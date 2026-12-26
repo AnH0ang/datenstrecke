@@ -38,7 +38,7 @@ export function TriggerSheet({ draft, nodes, onClose }: { draft: Draft | null; n
   const known = nodes.length ? nodes : graphDerive(files).nodes.map((node) => node.name);
   return (
     <Sheet open={draft !== null} onOpenChange={(open) => !open && onClose()}>
-      <SheetContent className="sm:max-w-[480px]">
+      <SheetContent className="sm:max-w-120">
         <form
           className="flex h-full flex-col"
           onSubmit={(event) => {

@@ -73,7 +73,7 @@ export const CheckList = ({
       <li key={`${check.node}-${check.index}`} className="flex items-start gap-2 text-sm">
         <CheckIcon check={check} />
         <div className="min-w-0 flex-1">
-          <div className="font-mono text-[13px] break-words">{check.label}</div>
+          <div className="font-mono text-[13px] wrap-break-word">{check.label}</div>
           {check.detail && <div className="text-muted-foreground">{check.detail}</div>}
         </div>
         {action?.(check)}

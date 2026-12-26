@@ -51,7 +51,7 @@ export function TokenSheet({
   const texts = Object.fromEntries((data?.scopes ?? []).map((item) => [item.scope, item.description]));
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent className="sm:max-w-[480px]">
+      <SheetContent className="sm:max-w-120">
         <form
           className="flex h-full min-h-0 flex-col"
           onSubmit={(event) => {

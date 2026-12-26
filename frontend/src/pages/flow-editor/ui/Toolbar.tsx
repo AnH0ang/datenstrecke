@@ -44,7 +44,7 @@ type Props = {
   onFilter: (text: string) => void;
 };
 
-const Line = ({ className = "" }) => <Separator orientation="vertical" className={`mx-1 !h-5 ${className}`} />;
+const Line = ({ className = "" }) => <Separator orientation="vertical" className={`mx-1 h-5! ${className}`} />;
 
 /** Floats at the bottom centre of the canvas. */
 export function Toolbar(props: Props) {

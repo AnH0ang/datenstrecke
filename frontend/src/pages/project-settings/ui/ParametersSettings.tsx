@@ -146,7 +146,7 @@ export function ParametersSettings() {
         }
       </Loaded>
       <Sheet open={draft !== null} onOpenChange={(open) => !open && setDraft(null)}>
-        <SheetContent className="sm:max-w-[480px]">
+        <SheetContent className="sm:max-w-120">
           {draft && (
             <form
               className="flex h-full flex-col"

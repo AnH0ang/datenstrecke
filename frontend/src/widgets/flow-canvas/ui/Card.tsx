@@ -25,7 +25,7 @@ const BLOCKS: Record<Tone, string> = {
   neutral: "bg-card",
 };
 
-const HANDLE = "!size-3 !rounded-full !border-2 !border-border !bg-secondary-background hover:!bg-main";
+const HANDLE = "size-3! rounded-full! border-2! border-border! bg-secondary-background! hover:bg-main!";
 
 export const Card = memo(function Card({ data, selected }: NodeProps<CardNode>) {
   const { card, connectable, vertical, refused } = data;

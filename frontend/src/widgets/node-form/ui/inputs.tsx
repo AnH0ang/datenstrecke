@@ -225,7 +225,7 @@ export function ExpressionInput({
         aria-controls={listId}
         placeholder={placeholder}
         value={value}
-        className="min-h-9 resize-none py-[7px] font-mono text-[13px] md:text-[13px]"
+        className="min-h-9 resize-none py-1.75 font-mono text-[13px] md:text-[13px]"
         onChange={(event) => {
           onChange(event.target.value);
           requestAnimationFrame(read);
