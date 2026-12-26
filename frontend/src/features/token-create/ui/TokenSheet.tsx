@@ -147,9 +147,14 @@ export function TokenSheet({
                 Done
               </Button>
             ) : (
-              <Button type="submit" disabled={!name || !scopes.length || pending || !ready}>
-                Create token
-              </Button>
+              <>
+                <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+                  Cancel
+                </Button>
+                <Button type="submit" disabled={!name || !scopes.length || pending || !ready}>
+                  Create token
+                </Button>
+              </>
             )}
           </SheetFooter>
         </form>
@@ -172,7 +177,7 @@ export const TokenTable = ({
   <Table>
     <TableHeader>
       <TableRow>
-        <TableHead className="pl-5">Token</TableHead>
+        <TableHead>Token</TableHead>
         <TableHead>{showOwner ? "Account" : "Project"}</TableHead>
         <TableHead>Scopes</TableHead>
         <TableHead>Last used</TableHead>
@@ -182,8 +187,8 @@ export const TokenTable = ({
     </TableHeader>
     <TableBody>
       {tokens.map((token) => (
-        <TableRow key={token.id} className="h-12">
-          <TableCell className="pl-5">
+        <TableRow key={token.id} className="h-14">
+          <TableCell>
             <div className="font-bold">{token.name}</div>
             <div className="font-mono text-xs text-muted-foreground">{token.prefix}…</div>
           </TableCell>

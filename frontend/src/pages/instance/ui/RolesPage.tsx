@@ -57,7 +57,7 @@ export function RolesPage() {
           <>
             <div className="grid gap-4 md:grid-cols-2">
               {all.map((role) => (
-                <Card key={role.id} className="gap-3 py-5">
+                <Card key={role.id} className="gap-4 py-5">
                   <CardHeader className="px-5">
                     <CardTitle className="flex items-center gap-2 font-mono text-[15px]">
                       {role.name}
@@ -194,6 +194,9 @@ function RoleSheet({
               </Field>
             </FieldGroup>
             <SheetFooter className="flex-row justify-end">
+              <Button type="button" variant="outline" onClick={() => onChange(null)}>
+                Cancel
+              </Button>
               <Button type="submit" disabled={!draft.name || !chosen.length || pending}>
                 Save role
               </Button>

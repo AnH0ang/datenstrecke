@@ -48,7 +48,7 @@ export function BranchesSettings() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="pl-5">Branch</TableHead>
+                  <TableHead>Branch</TableHead>
                   <TableHead>Last commit</TableHead>
                   <TableHead>Against main</TableHead>
                   <TableHead>Last build</TableHead>
@@ -59,7 +59,7 @@ export function BranchesSettings() {
               <TableBody>
                 {all.map((branch) => (
                   <TableRow key={branch.name} className="h-14">
-                    <TableCell className="pl-5">
+                    <TableCell>
                       <span className="flex items-center gap-2">
                         <span className="font-mono text-[13px] font-bold">{branch.name}</span>
                         {branch.protected && <StatusBadge tone="success">prod</StatusBadge>}

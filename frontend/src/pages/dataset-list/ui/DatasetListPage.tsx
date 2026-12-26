@@ -78,7 +78,6 @@ export function DatasetListPage() {
                 <ToggleGroup
                   type="single"
                   variant="outline"
-                  size="sm"
                   value={state}
                   onValueChange={(value) => value && setState(value)}
                 >

@@ -67,7 +67,6 @@ export function ChecksPage() {
                 <ToggleGroup
                   type="single"
                   variant="outline"
-                  size="sm"
                   value={state}
                   onValueChange={(value) => value && setState(value)}
                 >
@@ -76,14 +75,14 @@ export function ChecksPage() {
                   <ToggleGroupItem value="passed">Passed</ToggleGroupItem>
                 </ToggleGroup>
                 <Combobox
-                  className="h-8 w-52"
+                  className="w-52"
                   value={node}
                   onChange={setNode}
                   options={[...new Set(current.map((check) => check.node))].map((name) => ({ value: name }))}
                   placeholder="Any node"
                 />
                 <Select value={days} onValueChange={setDays}>
-                  <SelectTrigger size="sm" className="ml-auto w-36" aria-label="Time range">
+                  <SelectTrigger className="ml-auto w-36" aria-label="Time range">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -97,17 +96,17 @@ export function ChecksPage() {
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead className="pl-5">Check</TableHead>
+                      <TableHead>Check</TableHead>
                       <TableHead>Node</TableHead>
                       <TableHead>Result</TableHead>
                       <TableHead>History</TableHead>
-                      <TableHead className="pr-5">Last run</TableHead>
+                      <TableHead>Last run</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {shown.map((check) => (
                       <TableRow key={`${idOf(check)}-${check.index}`} className="h-14">
-                        <TableCell className="max-w-80 pl-5">
+                        <TableCell className="max-w-80">
                           <div className="truncate font-mono text-[13px]">{check.label}</div>
                           {check.detail && <div className="truncate text-xs text-muted-foreground">{check.detail}</div>}
                         </TableCell>
@@ -138,7 +137,7 @@ export function ChecksPage() {
                             ))}
                           </div>
                         </TableCell>
-                        <TableCell className="pr-5 text-muted-foreground">
+                        <TableCell className="text-muted-foreground">
                           {check.run ? (
                             <Link
                               to="/projects/$project/runs/$run"
@@ -180,7 +179,7 @@ function Series({ items }: { items: CheckResult[] }) {
   const last = items.at(-1);
   const config = { value: { label: last?.type ?? "Value", color: "var(--chart-2)" } } satisfies ChartConfig;
   return (
-    <Card className="gap-3 py-5">
+    <Card className="gap-4 py-5">
       <CardHeader className="px-5">
         <CardDescription className="truncate font-mono text-xs">{last?.node}</CardDescription>
         <CardTitle className="truncate font-mono text-[13px]">{last?.label}</CardTitle>

@@ -1,8 +1,8 @@
-import { BotIcon, PlusIcon, UsersIcon, UserIcon } from "lucide-react";
+import { BotIcon, UsersIcon, UserIcon } from "lucide-react";
 import { useState } from "react";
 
 import type { Binding, MemberListOutput, PrincipalKind } from "@/shared/api";
-import { ActionButton, Combobox, Confirm, StatusBadge } from "@/shared/kit";
+import { Combobox, Confirm, StatusBadge } from "@/shared/kit";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
@@ -18,6 +18,9 @@ type Props = {
   instance?: boolean;
   blocked: string | undefined;
   pending: boolean;
+  /** The form to add a binding. The page opens it from its header, where every page has its main action. */
+  adding: boolean;
+  onAdding: (open: boolean) => void;
   onAdd: (binding: NewBinding, done: () => void) => void;
   onRemove: (binding: Binding) => void;
   onInspect?: (binding: Binding) => void;
@@ -31,23 +34,27 @@ const HINTS = {
 };
 
 /** Bindings of people, groups and service accounts to roles. */
-export function MemberTable({ data, instance, blocked, pending, onAdd, onRemove, onInspect }: Props) {
-  const [adding, setAdding] = useState(false);
+export function MemberTable({
+  data,
+  instance,
+  blocked,
+  pending,
+  adding,
+  onAdding: setAdding,
+  onAdd,
+  onRemove,
+  onInspect,
+}: Props) {
   const [removing, setRemoving] = useState<Binding | null>(null);
   const [value, setValue] = useState<NewBinding>({ kind: "person", principal: "", role: "", environments: "all" });
   const role = data.roles.find((item) => item.id === value.role);
   return (
     <>
-      <div className="flex justify-end">
-        <ActionButton size="sm" blocked={blocked} onClick={() => setAdding(true)}>
-          <PlusIcon /> Add {instance ? "access" : "member"}
-        </ActionButton>
-      </div>
       <Card className="overflow-hidden py-0">
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className="pl-5">Member</TableHead>
+              <TableHead>Member</TableHead>
               <TableHead>Role</TableHead>
               {!instance && <TableHead>Environments</TableHead>}
               <TableHead className="w-40" />
@@ -58,7 +65,7 @@ export function MemberTable({ data, instance, blocked, pending, onAdd, onRemove,
               const Icon = ICONS[binding.kind as PrincipalKind];
               return (
                 <TableRow key={binding.id} className="h-14">
-                  <TableCell className="pl-5">
+                  <TableCell>
                     <span className="flex items-center gap-3">
                       <span className="flex size-8 items-center justify-center rounded-full bg-muted">
                         <Icon className="size-4 text-muted-foreground" />
@@ -95,7 +102,7 @@ export function MemberTable({ data, instance, blocked, pending, onAdd, onRemove,
                       </StatusBadge>
                     </TableCell>
                   )}
-                  <TableCell className="space-x-1 pr-4 text-right">
+                  <TableCell className="space-x-1 text-right">
                     {onInspect && binding.kind !== "group" && (
                       <Button size="sm" variant="ghost" onClick={() => onInspect(binding)}>
                         Scopes

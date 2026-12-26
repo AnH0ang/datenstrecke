@@ -43,7 +43,6 @@ export function InboxPage() {
               <ToggleGroup
                 type="single"
                 variant="outline"
-                size="sm"
                 value={kind}
                 onValueChange={(value) => value && setKind(value)}
               >

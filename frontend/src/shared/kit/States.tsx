@@ -29,7 +29,7 @@ export const ErrorState = ({ error, retry, className }: { error: unknown; retry?
     className={className ?? "border"}
     action={
       retry && (
-        <Button variant="outline" size="sm" onClick={retry}>
+        <Button variant="outline" onClick={retry}>
           Try again
         </Button>
       )

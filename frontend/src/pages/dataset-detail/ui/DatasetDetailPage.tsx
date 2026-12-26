@@ -93,7 +93,7 @@ function Detail({ data }: { data: NodeGetOutput }) {
           <>
             {data.outputs.length > 1 && (
               <Select value={output} onValueChange={setOutput}>
-                <SelectTrigger size="sm" className="font-mono" aria-label="Output">
+                <SelectTrigger className="font-mono" aria-label="Output">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -107,7 +107,6 @@ function Detail({ data }: { data: NodeGetOutput }) {
             )}
             <ActionButton
               variant="outline"
-              size="sm"
               blocked={isMain ? "Notebooks are added on a branch" : allowed("code:write")}
               disabled={!state.snapshot || explore.isPending}
               onClick={() =>
@@ -120,11 +119,11 @@ function Detail({ data }: { data: NodeGetOutput }) {
               <BookOpenIcon /> Open in a notebook
             </ActionButton>
             {allowed("dataset:export") || !state.snapshot ? (
-              <ActionButton variant="outline" size="sm" blocked={allowed("dataset:export") ?? "Nothing is built yet"}>
+              <ActionButton variant="outline" blocked={allowed("dataset:export") ?? "Nothing is built yet"}>
                 <DownloadIcon /> Export
               </ActionButton>
             ) : (
-              <Button variant="outline" size="sm" asChild>
+              <Button variant="outline" asChild>
                 <a
                   href={`/api/v1/projects/${project}/nodes/${state.node}/data?${new URLSearchParams({ env, output }).toString()}`}
                   download
@@ -133,12 +132,12 @@ function Detail({ data }: { data: NodeGetOutput }) {
                 </a>
               </Button>
             )}
-            <Button variant="outline" size="sm" asChild>
+            <Button variant="outline" asChild>
               <Link to="/projects/$project" params={{ project }} search={{ env, flow: state.flow, node: state.node }}>
                 <WorkflowIcon /> Open in flow
               </Link>
             </Button>
-            <BuildButton targets={[state.node]} size="sm" />
+            <BuildButton targets={[state.node]} />
           </>
         }
       />
@@ -170,18 +169,18 @@ function Detail({ data }: { data: NodeGetOutput }) {
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead className="pl-5">Column</TableHead>
+                    <TableHead>Column</TableHead>
                     <TableHead>Type</TableHead>
                     <TableHead className="text-right">Nulls</TableHead>
                     <TableHead className="text-right">Distinct</TableHead>
                     <TableHead>Range</TableHead>
-                    <TableHead className="pr-5">Distribution</TableHead>
+                    <TableHead>Distribution</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {columns.map((column) => (
                     <TableRow key={column.name}>
-                      <TableCell className="pl-5">
+                      <TableCell>
                         <div className="font-mono text-[13px]">{column.name}</div>
                         {data.described[column.name] && (
                           <div className="max-w-56 truncate text-xs text-muted-foreground">
@@ -205,7 +204,7 @@ function Detail({ data }: { data: NodeGetOutput }) {
                           ? `${shortValue(column.min)} … ${shortValue(column.max)}`
                           : ""}
                       </TableCell>
-                      <TableCell className="pr-5">
+                      <TableCell>
                         <Histogram column={column} total={total} />
                       </TableCell>
                     </TableRow>
@@ -217,7 +216,7 @@ function Detail({ data }: { data: NodeGetOutput }) {
             <EmptyState
               icon={Table2Icon}
               title={state.type === "source" ? "Read in place" : "Not built yet"}
-              action={state.type !== "source" && <BuildButton targets={[state.node]} size="sm" />}
+              action={state.type !== "source" && <BuildButton targets={[state.node]} />}
             >
               {state.type === "source"
                 ? "Files are never copied, so there is no snapshot with statistics. The Data tab shows the first rows."
@@ -333,23 +332,23 @@ function Detail({ data }: { data: NodeGetOutput }) {
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead className="pl-5">Fingerprint</TableHead>
+                    <TableHead>Fingerprint</TableHead>
                     <TableHead>Built</TableHead>
                     <TableHead>In</TableHead>
                     <TableHead className="text-right">Rows</TableHead>
                     <TableHead className="text-right">Size</TableHead>
-                    <TableHead className="pr-5" />
+                    <TableHead />
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {data.history.map((snapshot) => (
-                    <TableRow key={snapshot.fingerprint} className="h-11">
-                      <TableCell className="pl-5 font-mono text-[13px]">{snapshot.fingerprint}</TableCell>
+                    <TableRow key={snapshot.fingerprint} className="h-14">
+                      <TableCell className="font-mono text-[13px]">{snapshot.fingerprint}</TableCell>
                       <TableCell className="text-muted-foreground">{moment(snapshot.built_at)}</TableCell>
                       <TableCell className="font-mono text-[13px]">{snapshot.environment}</TableCell>
                       <TableCell className="text-right tabular-nums">{rows(snapshot.rows)}</TableCell>
                       <TableCell className="text-right tabular-nums">{bytes(snapshot.size)}</TableCell>
-                      <TableCell className="pr-5 text-right">
+                      <TableCell className="text-right">
                         {snapshot.fingerprint === state.snapshot?.fingerprint && (
                           <StatusBadge tone="success">current</StatusBadge>
                         )}
@@ -388,7 +387,7 @@ function CheckHistory({ results }: { results: CheckResult[] }) {
   return (
     <div className="grid gap-4 md:grid-cols-2">
       {series.map(([label, items]) => (
-        <Card key={label} className="gap-3 py-5">
+        <Card key={label} className="gap-4 py-5">
           <CardHeader className="px-5">
             <CardTitle className="truncate font-mono text-[13px]">{label}</CardTitle>
             <CardDescription>{metric(items.at(-1)?.value)} now</CardDescription>

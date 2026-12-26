@@ -16,8 +16,8 @@ services:
       DATENSTRECKE_HOST: ":80"                      # plain HTTP for any host name; portless serves HTTPS
       DATENSTRECKE_TRUSTED_PROXIES: private_ranges  # keep the scheme and client address that portless forwards
     volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile:ro
-      - ./docker/studio.dev.caddy:/etc/caddy/studio.caddy:ro
+      - ./docker/proxy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./docker/proxy/studio.dev.caddy:/etc/caddy/studio.caddy:ro
     depends_on:
       frontend:
         condition: service_started
@@ -27,7 +27,7 @@ services:
     restart: unless-stopped
     build:
       context: .
-      dockerfile: docker/frontend.Dockerfile
+      dockerfile: docker/frontend/Dockerfile
     develop:
       watch:
         - { action: sync, path: ./frontend/src, target: /studio/src, ignore: ["shared/api/generated"] }

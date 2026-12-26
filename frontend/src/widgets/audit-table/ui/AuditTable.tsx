@@ -11,7 +11,7 @@ export const AuditTable = ({ entries, showProject }: { entries: AuditListOutput[
     <Table>
       <TableHeader>
         <TableRow>
-          <TableHead className="pl-5">Time</TableHead>
+          <TableHead>Time</TableHead>
           <TableHead>Who</TableHead>
           <TableHead>What</TableHead>
           {showProject && <TableHead>Project</TableHead>}
@@ -23,7 +23,7 @@ export const AuditTable = ({ entries, showProject }: { entries: AuditListOutput[
       <TableBody>
         {entries.map((entry) => (
           <TableRow key={entry.id}>
-            <TableCell className="pl-5 whitespace-nowrap text-muted-foreground tabular-nums">
+            <TableCell className="whitespace-nowrap text-muted-foreground tabular-nums">
               {moment(entry.created_at)}
             </TableCell>
             <TableCell className="max-w-48 truncate">

@@ -128,7 +128,6 @@ function Editor() {
   const [deleting, setDeleting] = useState<string[] | null>(null);
   const [cutting, setCutting] = useState<Pending["edge"] | null>(null);
   const [naming, setNaming] = useState<Naming | null>(null);
-  const hinted = useRef(false);
 
   const { cards, edges, legend } = useMemo(
     () =>
@@ -512,6 +511,7 @@ function Editor() {
         <FlowCanvas
           ref={canvas}
           graphId={`${project}@${branch}|${flow}|${collapsed.join()}`}
+          positionsKey={`positions:${project}|${flow}`}
           cards={cards}
           edges={edges}
           selected={selected}
@@ -537,11 +537,6 @@ function Editor() {
           onEdgesDelete={(edge) => setCutting(edge)}
           connectionProblem={(source, target) => flows.connectionProblem(graph, source, target)}
           onRefused={(reason) => toast.error(reason)}
-          onDragTried={() => {
-            if (hinted.current) return;
-            hinted.current = true;
-            toast.info("Positions are computed, so nodes stay where they are");
-          }}
           notice={
             broken ? (
               <button
