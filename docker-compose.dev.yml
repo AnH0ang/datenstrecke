@@ -11,9 +11,9 @@ services:
     ports: !override
       - "127.0.0.1:${DATENSTRECKE_PORT:-8080}:80"     # one plain HTTP port; portless moves it to a free one
     labels:
-      portless.name: studio                         # https://studio.<project>.localhost
+      portless.name: studio                         # http://studio.<project>.localhost:1355
     environment:
-      DATENSTRECKE_HOST: ":80"                      # plain HTTP for any host name; portless serves HTTPS
+      DATENSTRECKE_HOST: ":80"                      # plain HTTP for any host name, such as the one from portless
       DATENSTRECKE_TRUSTED_PROXIES: private_ranges  # keep the scheme and client address that portless forwards
     volumes:
       - ./docker/proxy/Caddyfile:/etc/caddy/Caddyfile:ro
