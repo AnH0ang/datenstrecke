@@ -69,6 +69,15 @@ A line on the canvas is a reference in a file.
 To connect two nodes, choose the upstream node in a field of the downstream node, such as **Input**, or drag from the handle of one card to another card.
 To disconnect them, select the line and delete it. If the target needs an input, its form asks for a new one.
 
+## Arrange the canvas
+
+The Studio computes the position of every node from the graph, so a flow file holds no coordinates.
+To arrange the canvas for yourself, drag a node. It snaps to a grid, and the frame of its flow follows it.
+
+The positions that you choose are kept in your browser, for each project and flow. They aren't saved to the files, so a teammate sees the computed layout.
+
+To go back to the computed layout, click **Tidy up** on the toolbar. To switch between a layout from left to right and one from top to bottom, click the layout button next to it.
+
 ## Preview the rows of a node
 
 To see the first rows of a node before you build it, select the node and press <kbd>P</kbd>. The **Preview** panel opens at the bottom of the canvas.
