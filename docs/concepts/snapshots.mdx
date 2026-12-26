@@ -3,9 +3,7 @@ title: "Snapshots and builds"
 description: "Every result is an immutable snapshot with a fingerprint. Learn how a build decides what to run and what to reuse."
 ---
 
-When a node runs, it writes a snapshot: an immutable copy of its output.
-The engine identifies each snapshot by a fingerprint, which is a hash of everything that the output was made from.
-Two nodes with the same fingerprint have the same output, so the engine computes it once and reuses it everywhere.
+When a node runs, it writes a snapshot: an immutable copy of its output. The engine identifies each snapshot by a fingerprint, which is a hash of everything that the output was made from. Two nodes with the same fingerprint have the same output, so the engine computes it once and reuses it everywhere.
 
 ## What goes into a fingerprint
 
@@ -26,11 +24,13 @@ For files, the source part comes from the size and the modification time or ETag
 
 ## The plan
 
-A build starts with a plan.
-The plan lists every node that the targets need and gives each one an action and a reason. Nothing runs until you start the build.
+A build starts with a plan. The plan lists every node that the targets need and gives each one an action and a reason. Nothing runs until you start the build.
 
 <Frame>
-  <img src="/images/build-plan.png" alt="The plan dialog in the Studio with one row for each node: its name, the action, the reason, and the usual duration" />
+  <img
+    src="/images/build-plan.png"
+    alt="The plan dialog in the Studio with one row for each node: its name, the action, the reason, and the usual duration"
+  />
 </Frame>
 
 | Action | Meaning |
@@ -53,9 +53,7 @@ To see the plan on the command line, run `datenstrecke plan`.
 
 ## Pointers
 
-A snapshot becomes visible through a pointer.
-Each environment has one pointer per node, and the pointer names the current snapshot of that node.
-When a node builds and all of its checks pass, the pointer moves to the new snapshot. If a check with the severity `error` fails, the pointer stays where it is, and the nodes that read the output keep the last good data.
+A snapshot becomes visible through a pointer. Each environment has one pointer per node, and the pointer names the current snapshot of that node. When a node builds and all of its checks pass, the pointer moves to the new snapshot. If a check with the severity `error` fails, the pointer stays where it is, and the nodes that read the output keep the last good data.
 
 Because pointers are separate from snapshots, the following operations copy no data:
 
@@ -74,14 +72,11 @@ In both cases, the node still builds if it has no snapshot at all and another ta
 
 ## Deterministic builds
 
-A build must give the same result each time, so an expression can't call functions such as `NOW()`, `RANDOM()`, or `CURRENT_DATE`.
-Use `${run.date}` instead. It's the logical date of the run: today by default, or the date that you set when you start a build.
+A build must give the same result each time, so an expression can't call functions such as `NOW()`, `RANDOM()`, or `CURRENT_DATE`. Use `${run.date}` instead. It's the logical date of the run: today by default, or the date that you set when you start a build.
 
 ## Retention
 
-Snapshots take space, so a daily collector deletes the ones that nothing uses.
-It always keeps the snapshots that an environment points at, the snapshots of running builds, and the training data of current models.
-Of the rest, it keeps the newest five per node and environment, and everything younger than seven days.
+Snapshots take space, so a daily collector deletes the ones that nothing uses. It always keeps the snapshots that an environment points at, the snapshots of running builds, and the training data of current models. Of the rest, it keeps the newest five per node and environment, and everything younger than seven days.
 
 To change both numbers for a project, go to **Settings** > **General** and edit the fields under **Snapshot retention**.
 

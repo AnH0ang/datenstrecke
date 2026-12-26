@@ -3,11 +3,13 @@ title: "Welcome to datenstrecke"
 description: "Build Polars pipelines and machine learning models from files, in the browser or on a laptop."
 ---
 
-datenstrecke builds data pipelines and machine learning models from files that you keep in git.
-You describe a pipeline as a flow of nodes in YAML, add Python where YAML isn't enough, and let the engine work out what to run.
+datenstrecke builds data pipelines and machine learning models from files that you keep in git. You describe a pipeline as a flow of nodes in YAML, add Python where YAML isn't enough, and let the engine work out what to run.
 
 <Frame>
-  <img src="/images/flow-canvas.png" alt="The Studio with the flow of the churn example: eleven nodes from two sources to an export, and the inspector of the features node" />
+  <img
+    src="/images/flow-canvas.png"
+    alt="The Studio with the flow of the churn example: eleven nodes from two sources to an export, and the inspector of the features node"
+  />
 </Frame>
 
 Three ideas carry the rest of this documentation:
@@ -22,6 +24,7 @@ Three ideas carry the rest of this documentation:
   <Card title="Quickstart in the Studio" icon="mouse-pointer-click" href="/quickstart">
     Start the stack, create the example project, and build your first flow in the browser.
   </Card>
+
   <Card title="Quickstart on a laptop" icon="terminal" href="/quickstart-cli">
     Create a project folder and build it with the command line. No server needed.
   </Card>
@@ -33,12 +36,15 @@ Three ideas carry the rest of this documentation:
   <Card title="Projects" icon="folder-git-2" href="/concepts/projects">
     See which files make up a project and what each one is for.
   </Card>
+
   <Card title="Flows and nodes" icon="workflow" href="/concepts/flows-and-nodes">
     Learn the nine node types and how references connect them.
   </Card>
+
   <Card title="Snapshots and builds" icon="fingerprint" href="/concepts/snapshots">
     Understand why a build skips work that is already done.
   </Card>
+
   <Card title="Branches and environments" icon="git-branch" href="/concepts/environments">
     Work on a branch without touching production data.
   </Card>
@@ -50,18 +56,23 @@ Three ideas carry the rest of this documentation:
   <Card title="Build flows" icon="pencil-ruler" href="/build/edit-flows">
     Edit a flow on the canvas, in forms, or as YAML.
   </Card>
+
   <Card title="Check your data" icon="circle-check-big" href="/build/checks">
     Stop bad data before it reaches the nodes that read it.
   </Card>
+
   <Card title="Train models" icon="brain-circuit" href="/models/train">
     Fit, evaluate, and version scikit-learn compatible models.
   </Card>
+
   <Card title="Run and publish" icon="play" href="/operate/builds">
     Plan a build, review a branch, and publish it to production.
   </Card>
+
   <Card title="Self-host" icon="server" href="/self-hosting/docker-compose">
     Run datenstrecke on your own server with Docker Compose.
   </Card>
+
   <Card title="Reference" icon="book-open" href="/reference/nodes">
     Look up every field of every node, op, check, and command.
   </Card>

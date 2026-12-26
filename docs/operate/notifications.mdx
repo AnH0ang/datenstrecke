@@ -3,29 +3,28 @@ title: "Send notifications"
 description: "Send a message to Slack, to a webhook, or by email when a run or a check fails in prod."
 ---
 
-A failed run should reach a person.
-A project sends notifications about what happens in `prod` to channels that you set up: Slack, a webhook, or email.
-The channels are stored on the server. The rule that says when to use them is part of the manifest.
+A failed run should reach a person. A project sends notifications about what happens in `prod` to channels that you set up: Slack, a webhook, or email. The channels are stored on the server. The rule that says when to use them is part of the manifest.
 
 <Frame>
-  <img src="/images/notifications.png" alt="The Notifications settings page with the webhook channel ml-alerts and the rule that sends a message when a run or a check fails" />
+  <img
+    src="/images/notifications.png"
+    alt="The Notifications settings page with the webhook channel ml-alerts and the rule that sends a message when a run or a check fails"
+  />
 </Frame>
 
 ## Add a channel
 
 1. Go to **Settings** > **Notifications**.
-1. Click **Add channel**.
-1. Enter a name, such as `ml-alerts`. The manifest refers to the channel by this name.
-1. Choose a kind and enter where the messages go:
-
-    | Kind | Goes to |
-    | --- | --- |
-    | **Slack** | The address of an incoming webhook of a Slack app. |
-    | **Webhook** | Any HTTP address. It receives a JSON document. |
-    | **E-mail** | An email address. |
-
-1. Click **Save**.
-1. To check that the channel works, click **Test** in its row.
+2. Click **Add channel**.
+3. Enter a name, such as `ml-alerts`. The manifest refers to the channel by this name.
+4. Choose a kind and enter where the messages go:
+   | Kind | Goes to |
+   | --- | --- |
+   | **Slack** | The address of an incoming webhook of a Slack app. |
+   | **Webhook** | Any HTTP address. It receives a JSON document. |
+   | **E-mail** | An email address. |
+5. Click **Save**.
+6. To check that the channel works, click **Test** in its row.
 
 Whoever has the address of a webhook can post to it. The Studio stores the address encrypted and shows only its host.
 
@@ -36,8 +35,8 @@ Whoever has the address of a webhook can post to it. The Studio stores the addre
 ## Choose when to send
 
 1. On the same page, under **Send when something happens in prod**, select the events.
-1. Under **To**, select the channels.
-1. [Publish the branch](/operate/publish).
+2. Under **To**, select the channels.
+3. [Publish the branch](/operate/publish).
 
 The Studio saves each change to the rule at once, as a commit to the manifest on your branch. `prod` follows the rule after you publish.
 
@@ -80,8 +79,7 @@ Because the body names the event and the project, a webhook can also start somet
 
 ## When a message doesn't arrive
 
-A notification never fails a run.
-If a message can't be delivered, the **Last message** column of the channel shows the error. Fix the address, and click **Test** to try again.
+A notification never fails a run. If a message can't be delivered, the **Last message** column of the channel shows the error. Fix the address, and click **Test** to try again.
 
 ## Related pages
 

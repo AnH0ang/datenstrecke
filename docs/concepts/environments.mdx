@@ -3,8 +3,7 @@ title: "Branches and environments"
 description: "Every branch has its own environment. Learn how prod follows main and how a branch shares the snapshots that it didn't change."
 ---
 
-An environment is a set of pointers: for each node, it names the current snapshot.
-Every branch of a project has its own environment, so you can change and build a flow on a branch without touching the data that production reads.
+An environment is a set of pointers: for each node, it names the current snapshot. Every branch of a project has its own environment, so you can change and build a flow on a branch without touching the data that production reads.
 
 ## How branches map to environments
 
@@ -13,17 +12,18 @@ Every branch of a project has its own environment, so you can change and build a
 | `main` | `prod` | The published state. Triggers build it, and it's read-only in the Studio. |
 | Any other branch | Named after the branch | A place to work. The Studio labels these environments **dev**. |
 
-The switcher in the header of every project page shows the branch and its environment.
-To change the branch, click the switcher and choose one. To create a branch, click the switcher, and then click **Create branch**.
+The switcher in the header of every project page shows the branch and its environment. To change the branch, click the switcher and choose one. To create a branch, click the switcher, and then click **Create branch**.
 
 <Frame>
-  <img src="/images/branches.png" alt="The Branches settings page with the main branch, the first-steps branch, their last commits, and the storage that each one uses" />
+  <img
+    src="/images/branches.png"
+    alt="The Branches settings page with the main branch, the first-steps branch, their last commits, and the storage that each one uses"
+  />
 </Frame>
 
 ## What a branch costs
 
-A new branch starts with the pointers of the branch that it comes from, so it sees the same data right away.
-When you build on the branch, only the nodes that you changed, and the nodes after them, get new snapshots. Everything else has the same fingerprint as before and is shared.
+A new branch starts with the pointers of the branch that it comes from, so it sees the same data right away. When you build on the branch, only the nodes that you changed, and the nodes after them, get new snapshots. Everything else has the same fingerprint as before and is shared.
 
 The **Storage** column on the **Branches** settings page shows what each branch holds on its own.
 
@@ -37,14 +37,11 @@ A flow file is the same on every branch until you change it. Three things can di
 
 ## From a branch to prod
 
-Work reaches `prod` in one way: you publish a branch.
-Publishing checks the branch with the connections and parameters of `prod`, merges it into `main`, and can build `prod` right away.
-See [Review and publish a branch](/operate/publish).
+Work reaches `prod` in one way: you publish a branch. Publishing checks the branch with the connections and parameters of `prod`, merges it into `main`, and can build `prod` right away. See [Review and publish a branch](/operate/publish).
 
 ## Environments on the command line
 
-On a laptop, a project folder has environments too.
-Each command takes `--env`, which defaults to `dev`. The pointers of each environment live in the `.datenstrecke` folder of the project.
+On a laptop, a project folder has environments too. Each command takes `--env`, which defaults to `dev`. The pointers of each environment live in the `.datenstrecke` folder of the project.
 
 ```bash
 datenstrecke build --env prod

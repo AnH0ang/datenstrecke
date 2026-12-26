@@ -3,8 +3,7 @@ title: "HTTP API"
 description: "Call the API of a datenstrecke server: where its schema is, how to authenticate, and how requests are shaped."
 ---
 
-Everything that the Studio and the command line do goes through the HTTP API of the server.
-You can call the same API from a script or from CI.
+Everything that the Studio and the command line do goes through the HTTP API of the server. You can call the same API from a script or from CI.
 
 ## Schema
 
@@ -14,8 +13,7 @@ Every installation serves an OpenAPI schema of its API at the following address:
 https://DATENSTRECKE_HOST/api/v1/schema/openapi.yaml
 ```
 
-Replace `DATENSTRECKE_HOST` with the hostname of your installation.
-The schema lists every operation with its parameters, its body, and its answer. Load it into a tool such as Postman, or generate a client from it.
+Replace `DATENSTRECKE_HOST` with the hostname of your installation. The schema lists every operation with its parameters, its body, and its answer. Load it into a tool such as Postman, or generate a client from it.
 
 All paths in the schema are relative to `/api/v1`.
 

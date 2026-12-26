@@ -3,11 +3,13 @@ title: "Projects"
 description: "A project is a git repository of flows, Python steps, and notebooks. Learn which files it holds and what each one is for."
 ---
 
-A project is the unit of work and of access in datenstrecke.
-It's a git repository, and everything that defines a pipeline is a file in it. The Studio, the command line, and a text editor all read and write the same files, so you can switch between them at any time.
+A project is the unit of work and of access in datenstrecke. It's a git repository, and everything that defines a pipeline is a file in it. The Studio, the command line, and a text editor all read and write the same files, so you can switch between them at any time.
 
 <Frame>
-  <img src="/images/projects.png" alt="The Projects page with a card for each project that shows its description and its last run in prod" />
+  <img
+    src="/images/projects.png"
+    alt="The Projects page with a card for each project that shows its description and its last run in prod"
+  />
 </Frame>
 
 ## Project layout
@@ -58,37 +60,33 @@ On the command line, `datenstrecke init` creates the same files in a folder. See
 
 ## Edit files in the Studio
 
-Most edits happen on the canvas, but the **Files** page shows every file of the project and edits it as text.
-Flow files get completion and validation from the schema of the node types.
+Most edits happen on the canvas, but the **Files** page shows every file of the project and edits it as text. Flow files get completion and validation from the schema of the node types.
 
 <Frame>
-  <img src="/images/files.png" alt="The Files page with the file tree of the project on the left and flows/features.yaml open in the editor" />
+  <img
+    src="/images/files.png"
+    alt="The Files page with the file tree of the project on the left and flows/features.yaml open in the editor"
+  />
 </Frame>
 
 Every save is a commit on the branch that you work on. The `main` branch is read-only and changes only when you [publish a branch](/operate/publish).
 
 ## The Python environment
 
-A project declares its dependencies in `pyproject.toml` and locks them in `uv.lock`.
-Workers install the environment from the lockfile and never resolve versions themselves, so a node runs with the same packages everywhere.
+A project declares its dependencies in `pyproject.toml` and locks them in `uv.lock`. Workers install the environment from the lockfile and never resolve versions themselves, so a node runs with the same packages everywhere.
 
 To change a dependency, edit it in a checkout of the project and push both files:
 
 1. In the project folder, add the package:
-
-    ```bash
-    uv add PACKAGE
-    ```
-
-    Replace `PACKAGE` with the name of the package, such as `xgboost`.
-
-1. Commit `pyproject.toml` and `uv.lock` to your branch on the server:
-
-    ```bash
-    datenstrecke push BRANCH
-    ```
-
-    Replace `BRANCH` with the name of your branch.
+   ```bash
+   uv add PACKAGE
+   ```
+   Replace `PACKAGE` with the name of the package, such as `xgboost`.
+2. Commit `pyproject.toml` and `uv.lock` to your branch on the server:
+   ```bash
+   datenstrecke push BRANCH
+   ```
+   Replace `BRANCH` with the name of your branch.
 
 To see the locked packages of a branch, go to **Settings** > **Python environment**.
 

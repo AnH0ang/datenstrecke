@@ -3,27 +3,27 @@ title: "Run builds on a schedule"
 description: "Define a trigger that builds nodes in prod on a cron schedule, pause it, and start it by hand."
 ---
 
-A trigger starts a build of `prod` on a schedule.
-It names the nodes to build, and datenstrecke brings everything that those nodes need up to date as well.
-Triggers are part of the manifest, so a schedule is reviewed and published like any other change.
+A trigger starts a build of `prod` on a schedule. It names the nodes to build, and datenstrecke brings everything that those nodes need up to date as well. Triggers are part of the manifest, so a schedule is reviewed and published like any other change.
 
 <Frame>
-  <img src="/images/triggers.png" alt="The Triggers page with two triggers, weekly_scores and monthly_retrain, their schedules, the nodes that they build, and their next runs" />
+  <img
+    src="/images/triggers.png"
+    alt="The Triggers page with two triggers, weekly_scores and monthly_retrain, their schedules, the nodes that they build, and their next runs"
+  />
 </Frame>
 
 ## Create a trigger in the Studio
 
 1. Switch to a branch.
-1. Click **Triggers** in the sidebar, and then click **New trigger**.
-1. Enter a name.
-1. Choose a schedule: click **hourly**, **daily**, **weekly**, or **monthly**, or enter a cron expression with five fields.
+2. Click **Triggers** in the sidebar, and then click **New trigger**.
+3. Enter a name.
+4. Choose a schedule: click **hourly**, **daily**, **weekly**, or **monthly**, or enter a cron expression with five fields.
 
-    The dialog shows the schedule in words, such as "At 05:00, only on Monday".
-
-1. Choose a time zone.
-1. Under **Nodes to build**, add one or more nodes.
-1. Click **Save to the branch**.
-1. [Publish the branch](/operate/publish).
+   The dialog shows the schedule in words, such as "At 05:00, only on Monday".
+5. Choose a time zone.
+6. Under **Nodes to build**, add one or more nodes.
+7. Click **Save to the branch**.
+8. [Publish the branch](/operate/publish).
 
 The trigger starts to run in `prod` once the branch is published.
 
@@ -75,8 +75,7 @@ You need the `trigger:write` scope. The preset `operator` role has it.
 
 ## Change or delete a trigger
 
-To change a trigger, click **Actions** in its row, click **Edit**, and save the change to your branch.
-To delete one, click **Actions**, and then click **Delete**.
+To change a trigger, click **Actions** in its row, click **Edit**, and save the change to your branch. To delete one, click **Actions**, and then click **Delete**.
 
 A change takes effect when you publish the branch. Until then, the trigger goes on running in `prod` as it was.
 

@@ -3,15 +3,13 @@ title: "Instance access"
 description: "Decide who can create projects and administer the instance, and define custom roles."
 ---
 
-Most access is given per project. See [Members and roles](/manage/members).
-A few permissions belong to the installation as a whole: creating projects, defining roles, naming pools, and administering the instance.
-This page is for instance administrators.
+Most access is given per project. See [Members and roles](/manage/members). A few permissions belong to the installation as a whole: creating projects, defining roles, naming pools, and administering the instance. This page is for instance administrators.
 
 ## Give access on the instance
 
 1. In the sidebar of the **Projects** page, click **Access**.
-1. Click **Add access**.
-1. Choose a person or a group, and a role.
+2. Click **Add access**.
+3. Choose a person or a group, and a role.
 
 A role that you give here counts in every project. Two preset roles are meant for the instance:
 
@@ -27,7 +25,10 @@ Give `instance-admin` to few people. The first administrator gets it through `DA
 The **Roles** page lists every role with its scopes.
 
 <Frame>
-  <img src="/images/roles.png" alt="The Roles page with the preset roles viewer, analyst, developer, operator, and admin, each with its scopes" />
+  <img
+    src="/images/roles.png"
+    alt="The Roles page with the preset roles viewer, analyst, developer, operator, and admin, each with its scopes"
+  />
 </Frame>
 
 Preset roles can't be edited. They're written again at each start, so they always match the version that runs.
@@ -37,9 +38,9 @@ Preset roles can't be edited. They're written again at each start, so they alway
 To define a role of your own, such as a viewer who also sees rows:
 
 1. On the **Roles** page, click **New role**.
-1. Enter a name and a description.
-1. Select the scopes of the role.
-1. Click **Save role**.
+2. Enter a name and a description.
+3. Select the scopes of the role.
+4. Click **Save role**.
 
 You can give only scopes that you hold yourself. A scope can be a pattern with `*`, such as `dataset:*`.
 

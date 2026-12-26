@@ -3,35 +3,36 @@ title: "Members and roles"
 description: "Give people, groups, and service accounts a role in a project, for all environments, for prod, or for branches."
 ---
 
-Access to a project is given through roles.
-A role is a named set of scopes, and a binding gives a role to a person, a group, or a service account.
-A binding applies to all environments, to `prod` only, or to branches only, which lets you separate the people who build from the people who publish.
+Access to a project is given through roles. A role is a named set of scopes, and a binding gives a role to a person, a group, or a service account. A binding applies to all environments, to `prod` only, or to branches only, which lets you separate the people who build from the people who publish.
 
 <Frame>
-  <img src="/images/members.png" alt="The Members settings page with one member who holds the admin role in all environments, and the service accounts of the project" />
+  <img
+    src="/images/members.png"
+    alt="The Members settings page with one member who holds the admin role in all environments, and the service accounts of the project"
+  />
 </Frame>
 
 ## Add a member
 
 1. Go to **Settings** > **Members**.
-1. Click **Add member**.
-1. Under **Who**, choose **Person**, **Group**, or **Service account**, and pick one.
+2. Click **Add member**.
+3. Under **Who**, choose **Person**, **Group**, or **Service account**, and pick one.
 
-    To add a person who hasn't signed in yet, enter their email address. Where people sign up with a password, they need to sign up first.
-
-1. Choose a role.
-1. Under **Environments**, choose **All**, **prod**, or **Branches**.
-1. Click **Add**.
+   To add a person who hasn't signed in yet, enter their email address. Where people sign up with a password, they need to sign up first.
+4. Choose a role.
+5. Under **Environments**, choose **All**, **prod**, or **Branches**.
+6. Click **Add**.
 
 <Frame>
-  <img src="/images/member-add.png" alt="The Add a member dialog with the choice between person, group, and service account, a role, and the environments" />
+  <img
+    src="/images/member-add.png"
+    alt="The Add a member dialog with the choice between person, group, and service account, a role, and the environments"
+  />
 </Frame>
 
-The binding takes effect at once. A member can hold several roles, and their scopes add up.
-You can give only scopes that you hold yourself.
+The binding takes effect at once. A member can hold several roles, and their scopes add up. You can give only scopes that you hold yourself.
 
-To see what a member can do in total, including roles from groups and from the instance, click **Scopes** in their row.
-To take a role away, click **Remove**.
+To see what a member can do in total, including roles from groups and from the instance, click **Scopes** in their row. To take a role away, click **Remove**.
 
 ## Preset roles
 
@@ -61,16 +62,15 @@ A data scientist then builds anything on a branch, and somebody else publishes i
 
 ## Groups
 
-If your installation signs people in through an identity provider, their groups come from there.
-A binding for a group applies to everybody in it, so you manage access where you manage your teams. See [Sign-in](/self-hosting/sign-in).
+If your installation signs people in through an identity provider, their groups come from there. A binding for a group applies to everybody in it, so you manage access where you manage your teams. See [Sign-in](/self-hosting/sign-in).
 
 ## Service accounts
 
 A service account is a member that isn't a person. Use one for CI and for other systems that push files or start builds.
 
 1. On the **Members** page, under **Service accounts**, enter a name, such as `ci`, and click **Add**.
-1. Click **Add member**, choose **Service account**, and give the account a role.
-1. In the row of the account, click **New token**.
+2. Click **Add member**, choose **Service account**, and give the account a role.
+3. In the row of the account, click **New token**.
 
 Every project has a built-in service account named `trigger`, which runs the [triggers](/operate/triggers).
 

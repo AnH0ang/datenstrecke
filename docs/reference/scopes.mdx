@@ -3,9 +3,7 @@ title: "Scopes"
 description: "Every scope with its meaning, the scopes of each preset role, and which scopes depend on the environment."
 ---
 
-A scope is the permission for one kind of action, such as `flow:write` or `dataset:preview`.
-A role is a named set of scopes, and a token carries a list of scopes.
-Scope names are stable: new ones are added, and none is renamed.
+A scope is the permission for one kind of action, such as `flow:write` or `dataset:preview`. A role is a named set of scopes, and a token carries a list of scopes. Scope names are stable: new ones are added, and none is renamed.
 
 ## Project scopes
 
@@ -52,8 +50,7 @@ These scopes apply to the installation, not to one project. Give them on the **A
 
 ## Scopes that depend on the environment
 
-A binding gives a role in all environments, in `prod`, or on branches.
-For the following scopes, the environment of the action decides whether a binding counts:
+A binding gives a role in all environments, in `prod`, or on branches. For the following scopes, the environment of the action decides whether a binding counts:
 
 `flow:run`, `run:read`, `run:cancel`, `run:approve`, `dataset:read`, `dataset:preview`, `dataset:export`, `model:read`, `model:promote`, `notebook:run`, and `connection:use`.
 
@@ -62,7 +59,7 @@ Every other scope counts wherever the role is bound. For example, a person with 
 ## Preset roles
 
 | Scope | `viewer` | `analyst` | `developer` | `operator` | `admin` |
-| --- | :---: | :---: | :---: | :---: | :---: |
+| --- | :-: | :-: | :-: | :-: | :-: |
 | `project:read` | Yes | Yes | Yes | Yes | Yes |
 | `flow:read` | Yes | Yes | Yes | Yes | Yes |
 | `run:read` | Yes | Yes | Yes | Yes | Yes |
@@ -70,24 +67,24 @@ Every other scope counts wherever the role is bound. For example, a person with 
 | `model:read` | Yes | Yes | Yes | Yes | Yes |
 | `connection:read` | Yes | Yes | Yes | Yes | Yes |
 | `member:read` | Yes | Yes | Yes | Yes | Yes |
-| `flow:write` | | Yes | Yes | | Yes |
-| `flow:run` | | Yes | Yes | Yes | Yes |
-| `run:cancel` | | Yes | Yes | Yes | Yes |
-| `dataset:preview` | | Yes | Yes | Yes | Yes |
-| `connection:use` | | Yes | Yes | Yes | Yes |
-| `code:write` | | | Yes | | Yes |
-| `notebook:run` | | | Yes | | Yes |
-| `dataset:export` | | | Yes | | Yes |
-| `flow:publish` | | | | Yes | Yes |
-| `run:approve` | | | | Yes | Yes |
-| `model:promote` | | | | Yes | Yes |
-| `trigger:write` | | | | Yes | Yes |
-| `project:update` | | | | | Yes |
-| `project:delete` | | | | | Yes |
-| `connection:write` | | | | | Yes |
-| `member:write` | | | | | Yes |
-| `token:write` | | | | | Yes |
-| `audit:read` | | | | | Yes |
+| `flow:write` |  | Yes | Yes |  | Yes |
+| `flow:run` |  | Yes | Yes | Yes | Yes |
+| `run:cancel` |  | Yes | Yes | Yes | Yes |
+| `dataset:preview` |  | Yes | Yes | Yes | Yes |
+| `connection:use` |  | Yes | Yes | Yes | Yes |
+| `code:write` |  |  | Yes |  | Yes |
+| `notebook:run` |  |  | Yes |  | Yes |
+| `dataset:export` |  |  | Yes |  | Yes |
+| `flow:publish` |  |  |  | Yes | Yes |
+| `run:approve` |  |  |  | Yes | Yes |
+| `model:promote` |  |  |  | Yes | Yes |
+| `trigger:write` |  |  |  | Yes | Yes |
+| `project:update` |  |  |  |  | Yes |
+| `project:delete` |  |  |  |  | Yes |
+| `connection:write` |  |  |  |  | Yes |
+| `member:write` |  |  |  |  | Yes |
+| `token:write` |  |  |  |  | Yes |
+| `audit:read` |  |  |  |  | Yes |
 
 Two more preset roles are meant for the instance:
 

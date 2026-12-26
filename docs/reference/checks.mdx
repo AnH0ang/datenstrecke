@@ -3,8 +3,7 @@ title: "Checks"
 description: "Every check type with its fields: not_null, unique, expr, accepted_values, row_count, freshness, schema, metric, drift, and approval."
 ---
 
-A check is an entry in the `checks` list of a node.
-It's a mapping with one key that names the check, and an optional `severity`.
+A check is an entry in the `checks` list of a node. It's a mapping with one key that names the check, and an optional `severity`.
 
 ```yaml
 checks:
@@ -87,8 +86,7 @@ Passes when the listed columns exist with the listed types. Columns that the con
     signup_date: Date
 ```
 
-Write a type the way Polars prints it, such as `Int64`, `List(String)`, or `Datetime(time_unit='us', time_zone='UTC')`.
-In the Studio, **Pin the current schema** fills the contract from the columns that the node has now.
+Write a type the way Polars prints it, such as `Int64`, `List(String)`, or `Datetime(time_unit='us', time_zone='UTC')`. In the Studio, **Pin the current schema** fills the contract from the columns that the node has now.
 
 ## metric
 
@@ -117,7 +115,7 @@ Passes when the distribution of the columns stays close to a reference.
 
 | Field | Default | Description |
 | --- | --- | --- |
-| `against` | | Required. A `train` node, to compare with its training data, or `previous`, to compare with the snapshot before. |
+| `against` |  | Required. A `train` node, to compare with its training data, or `previous`, to compare with the snapshot before. |
 | `max_psi` | `0.2` | The largest allowed population stability index. |
 | `columns` | Every shared column | The columns to compare. |
 

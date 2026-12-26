@@ -3,8 +3,7 @@ title: "Nodes"
 description: "Every field of every node type: source, query, sql, python, split, train, predict, evaluate, and sink."
 ---
 
-A node is an entry under `nodes` in a flow file. Its `type` field decides which other fields it has.
-A field that a node type doesn't know is an error. For a type or a node name that doesn't exist, the check suggests the closest match.
+A node is an entry under `nodes` in a flow file. Its `type` field decides which other fields it has. A field that a node type doesn't know is an error. For a type or a node name that doesn't exist, the check suggests the closest match.
 
 ## Common fields
 
@@ -12,15 +11,15 @@ Every node accepts the following fields. None of them is part of the fingerprint
 
 | Field | Type | Default | Description |
 | --- | --- | --- | --- |
-| `type` | string | | Required. The node type. |
-| `description` | string | | Markdown, shown on the canvas and found by the search. |
-| `columns` | mapping | | Descriptions of output columns, by column name. |
-| `group` | string | | Draws a frame around the nodes that share the value. |
-| `materialize` | boolean | | `false` inlines the node into the nodes that read it. |
-| `rebuild` | `auto` or `explicit` | | `explicit` rebuilds the node only when it's a build target. |
-| `checks` | list | | Assertions on the output. See the [check reference](/reference/checks). |
+| `type` | string |  | Required. The node type. |
+| `description` | string |  | Markdown, shown on the canvas and found by the search. |
+| `columns` | mapping |  | Descriptions of output columns, by column name. |
+| `group` | string |  | Draws a frame around the nodes that share the value. |
+| `materialize` | boolean |  | `false` inlines the node into the nodes that read it. |
+| `rebuild` | `auto` or `explicit` |  | `explicit` rebuilds the node only when it's a build target. |
+| `checks` | list |  | Assertions on the output. See the [check reference](/reference/checks). |
 | `pool` | string | `default` | The worker pool that runs the node. |
-| `timeout` | duration | | The longest run time, such as `30m`. |
+| `timeout` | duration |  | The longest run time, such as `30m`. |
 | `retries` | integer | `2` | Extra attempts after an infrastructure failure. |
 
 A duration is a whole number with a unit: `s`, `m`, `h`, `d`, or `w`. Examples: `90s`, `30m`, `2d`.
@@ -40,12 +39,12 @@ events:
 
 | Field | Type | Default | Description |
 | --- | --- | --- | --- |
-| `connection` | string | | Required. The connection to read through. |
-| `path` | string | | A file, a folder, or a pattern such as `events/*.parquet`. |
-| `table` | string | | A database table. |
-| `query` | string | | A query that runs in the database. |
-| `format` | string | | The [file format](/reference/file-formats). Inferred from the file extension if you leave it out. |
-| `options` | mapping | | Arguments for the Polars reader, such as `separator` for CSV. |
+| `connection` | string |  | Required. The connection to read through. |
+| `path` | string |  | A file, a folder, or a pattern such as `events/*.parquet`. |
+| `table` | string |  | A database table. |
+| `query` | string |  | A query that runs in the database. |
+| `format` | string |  | The [file format](/reference/file-formats). Inferred from the file extension if you leave it out. |
+| `options` | mapping |  | Arguments for the Polars reader, such as `separator` for CSV. |
 | `refresh` | `always`, `never`, or a duration | `always` | For databases: how often the data counts as changed. |
 
 Give exactly one of `path`, `table`, or `query`. A `path` and a `query` can use `${params.NAME}` and `${run.date}`.
@@ -134,9 +133,9 @@ split:
 
 | Field | Type | Default | Description |
 | --- | --- | --- | --- |
-| `input` | reference | | Required. The node to divide. |
-| `into` | mapping | | Required. Maps each part name to its fraction. At least two parts, and the fractions sum to 1. |
-| `by` | list | | Key columns. Rows with the same key land in the same part on every build. |
+| `input` | reference |  | Required. The node to divide. |
+| `into` | mapping |  | Required. Maps each part name to its fraction. At least two parts, and the fractions sum to 1. |
+| `by` | list |  | Key columns. Rows with the same key land in the same part on every build. |
 | `seed` | integer | `0` | Changes the assignment. |
 
 Each part is an output: `split.train` and `split.test` in the example. Without `by`, rows are assigned by their position.
@@ -158,14 +157,14 @@ churn_model:
 
 | Field | Type | Default | Description |
 | --- | --- | --- | --- |
-| `input` | reference | | Required. The training dataset. |
-| `target` | string | | Required. The label column. |
-| `estimator` | string | | Required. The import path of a scikit-learn compatible class. |
-| `features` | list | | Feature columns. Empty means every column except the target. |
-| `exclude` | list | | Columns to leave out. Not together with `features`. |
-| `params` | mapping | | Arguments for the class. |
+| `input` | reference |  | Required. The training dataset. |
+| `target` | string |  | Required. The label column. |
+| `estimator` | string |  | Required. The import path of a scikit-learn compatible class. |
+| `features` | list |  | Feature columns. Empty means every column except the target. |
+| `exclude` | list |  | Columns to leave out. Not together with `features`. |
+| `params` | mapping |  | Arguments for the class. |
 | `validation` | mapping | `{holdout: 0.2}` | How the metrics are measured. |
-| `tune` | mapping | | A hyperparameter search. |
+| `tune` | mapping |  | A hyperparameter search. |
 | `metric` | string | `roc_auc` or `rmse` | The metric to optimize and to compare versions by. |
 | `seed` | integer | `0` | The random seed. |
 
@@ -182,8 +181,8 @@ The `tune` field takes the following:
 | Field | Type | Default | Description |
 | --- | --- | --- | --- |
 | `trials` | integer | `20` | The number of combinations to try. |
-| `timeout` | duration | | Stops the search after this time. |
-| `space` | mapping | | Required. Maps each parameter to the values that it can take. |
+| `timeout` | duration |  | Stops the search after this time. |
+| `space` | mapping |  | Required. Maps each parameter to the values that it can take. |
 
 Each entry of `space` takes exactly one of `int: [LOW, HIGH]`, `float: [LOW, HIGH]`, or `choice: [VALUES]`. Add `log: true` to sample a range on a logarithmic scale.
 
@@ -224,14 +223,14 @@ scores_export:
 
 | Field | Type | Default | Description |
 | --- | --- | --- | --- |
-| `input` | reference | | Required. The node to write. |
-| `connection` | string | | Required. The connection to write through. |
-| `path` | string | | The file to write. It can use `${params.NAME}` and `${run.date}`. |
-| `table` | string | | The database table to write. |
-| `format` | string | | The [file format](/reference/file-formats). Inferred from the file extension if you leave it out. |
-| `options` | mapping | | Arguments for the Polars writer. |
+| `input` | reference |  | Required. The node to write. |
+| `connection` | string |  | Required. The connection to write through. |
+| `path` | string |  | The file to write. It can use `${params.NAME}` and `${run.date}`. |
+| `table` | string |  | The database table to write. |
+| `format` | string |  | The [file format](/reference/file-formats). Inferred from the file extension if you leave it out. |
+| `options` | mapping |  | Arguments for the Polars writer. |
 | `mode` | `replace`, `append`, or `merge` | `replace` | What happens to data that is already there. |
-| `keys` | list | | The key columns for `merge`. |
+| `keys` | list |  | The key columns for `merge`. |
 
 Give exactly one of `path` or `table`. The modes depend on the target:
 

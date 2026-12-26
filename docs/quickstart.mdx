@@ -3,8 +3,7 @@ title: "Quickstart in the Studio"
 description: "Start the stack, create the example project, and build a flow that trains a churn model."
 ---
 
-This quickstart takes you from an empty machine to a trained model in the Studio, the web app of datenstrecke.
-It uses the churn example, which comes with demo data.
+This quickstart takes you from an empty machine to a trained model in the Studio, the web app of datenstrecke. It uses the churn example, which comes with demo data.
 
 ## Before you begin
 
@@ -17,26 +16,19 @@ Install the following tools:
 ## Start the stack
 
 1. Clone the repository and go to its folder:
-
-    ```bash
-    git clone https://github.com/AnH0ang/datenstrecke.git && cd datenstrecke
-    ```
-
-1. Install the tools and dependencies:
-
-    ```bash
-    just install
-    ```
-
-    This command also writes a `.env` file with random secrets and the account of the first administrator.
-
-1. Start every service with live reload:
-
-    ```bash
-    PORTLESS=0 just dev
-    ```
-
-    The Studio answers at `http://localhost:8080`. To use another port, set `DATENSTRECKE_PORT` in `.env`.
+   ```bash
+   git clone https://github.com/AnH0ang/datenstrecke.git && cd datenstrecke
+   ```
+2. Install the tools and dependencies:
+   ```bash
+   just install
+   ```
+   This command also writes a `.env` file with random secrets and the account of the first administrator.
+3. Start every service with live reload:
+   ```bash
+   PORTLESS=0 just dev
+   ```
+   The Studio answers at `http://localhost:8080`. To use another port, set `DATENSTRECKE_PORT` in `.env`.
 
 <Note>
   Without `PORTLESS=0`, the stack starts behind [portless](https://portless.sh) at `http://studio.<project>.localhost:1355`, so that several stacks can run side by side. The command prints the address.
@@ -45,30 +37,34 @@ Install the following tools:
 ## Sign in
 
 1. Open `http://localhost:8080` in a browser.
-1. Enter the values of `DATENSTRECKE_ADMIN_EMAIL` and `DATENSTRECKE_ADMIN_PASSWORD` from the `.env` file.
-1. Click **Sign in**.
+2. Enter the values of `DATENSTRECKE_ADMIN_EMAIL` and `DATENSTRECKE_ADMIN_PASSWORD` from the `.env` file.
+3. Click **Sign in**.
 
 <Frame>
-  <img src="/images/sign-in.png" alt="The sign-in page with a field for the email address and a field for the password" />
+  <img
+    src="/images/sign-in.png"
+    alt="The sign-in page with a field for the email address and a field for the password"
+  />
 </Frame>
 
 ## Create the example project
 
 1. On the **Projects** page, click **New project**.
-1. Under **Start from**, keep **Example** selected.
-1. In the **Key** field, enter `churn`.
+2. Under **Start from**, keep **Example** selected.
+3. In the **Key** field, enter `churn`.
 
-    The key is part of every address of the project and can't change later.
-
-1. Optional: In the **Description** field, enter what the project is for.
-1. Click **Create project**.
+   The key is part of every address of the project and can't change later.
+4. Optional: In the **Description** field, enter what the project is for.
+5. Click **Create project**.
 
 <Frame>
-  <img src="/images/new-project.png" alt="The New project dialog with the Example template selected and the key churn entered" />
+  <img
+    src="/images/new-project.png"
+    alt="The New project dialog with the Example template selected and the key churn entered"
+  />
 </Frame>
 
-The Studio creates the project and opens its flow on a new branch named `first-steps`.
-The `main` branch is read-only, so every project opens on a branch where you can start to work.
+The Studio creates the project and opens its flow on a new branch named `first-steps`. The `main` branch is read-only, so every project opens on a branch where you can start to work.
 
 ## Build the flow
 
@@ -76,19 +72,23 @@ The canvas shows two flows, `features` and `model`. A badge in the upper-left co
 
 1. Click **Build**.
 
-    The Studio shows the plan before anything runs. Each line names a node, what happens to it, and why.
-
-    <Frame>
-      <img src="/images/build-plan.png" alt="The plan dialog, which lists nine nodes with the action build and the reason never built" />
-    </Frame>
-
-1. Click **Build 9 nodes**.
-1. In the message that appears, click **Open run**.
+   The Studio shows the plan before anything runs. Each line names a node, what happens to it, and why.
+   <Frame>
+     <img
+       src="/images/build-plan.png"
+       alt="The plan dialog, which lists nine nodes with the action build and the reason never built"
+     />
+   </Frame>
+2. Click **Build 9 nodes**.
+3. In the message that appears, click **Open run**.
 
 The run page shows each node as it builds. The first build takes about a minute, most of it for training the model.
 
 <Frame>
-  <img src="/images/run-detail.png" alt="The page of a succeeded run with a timeline of nine built nodes and the details of the churn_model node" />
+  <img
+    src="/images/run-detail.png"
+    alt="The page of a succeeded run with a timeline of nine built nodes and the details of the churn_model node"
+  />
 </Frame>
 
 ## Look at the results
@@ -100,13 +100,15 @@ After the run succeeds, look at what it produced:
 - To see which checks ran, click **Checks**.
 
 <Frame>
-  <img src="/images/model-evaluation.png" alt="The Evaluation tab of the churn_model page with seven metrics, a ROC curve, and a calibration curve" />
+  <img
+    src="/images/model-evaluation.png"
+    alt="The Evaluation tab of the churn_model page with seven metrics, a ROC curve, and a calibration curve"
+  />
 </Frame>
 
 ## Build again
 
-Click **Flow** in the sidebar, and then click **Build** again.
-The button in the plan now reads **Everything is current**, because no definition and no source changed. This is the central promise of datenstrecke: a build does only the work that is missing.
+Click **Flow** in the sidebar, and then click **Build** again. The button in the plan now reads **Everything is current**, because no definition and no source changed. This is the central promise of datenstrecke: a build does only the work that is missing.
 
 ## What's next
 

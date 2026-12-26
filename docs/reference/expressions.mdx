@@ -3,8 +3,7 @@ title: "Expressions"
 description: "The language of filters, computed columns, aggregates, and rules: Polars SQL with variables for parameters and the date of the run."
 ---
 
-Several fields take an expression instead of a fixed value.
-Expressions are written in the SQL dialect of Polars, and can use variables for the parameters of the project and the date of the run.
+Several fields take an expression instead of a fixed value. Expressions are written in the SQL dialect of Polars, and can use variables for the parameters of the project and the date of the run.
 
 ## Where expressions are used
 
@@ -19,8 +18,7 @@ Expressions are written in the SQL dialect of Polars, and can use variables for 
 
 ## Syntax
 
-Column names are written as they are. Quote a name that isn't a plain identifier with double quotes.
-Text values use single quotes.
+Column names are written as they are. Quote a name that isn't a plain identifier with double quotes. Text values use single quotes.
 
 ```yaml
 - filter: plan IN ('basic', 'pro') AND "signup date" IS NOT NULL

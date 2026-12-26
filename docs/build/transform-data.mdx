@@ -3,19 +3,20 @@ title: "Transform data"
 description: "Build a query node step by step in the query builder, or write one SQL statement in a sql node."
 ---
 
-Most transformations need no code.
-A `query` node applies an ordered list of steps, called ops, to one input. A `sql` node runs one Polars SQL statement over one or more inputs.
-Both compile to a lazy Polars plan, so the engine reads only the columns and rows that the result needs.
+Most transformations need no code. A `query` node applies an ordered list of steps, called ops, to one input. A `sql` node runs one Polars SQL statement over one or more inputs. Both compile to a lazy Polars plan, so the engine reads only the columns and rows that the result needs.
 
 ## Build a query in the query builder
 
 The query builder shows a `query` node as a list of steps, with the data after each step.
 
 1. On the canvas, click a `query` node.
-1. In the inspector, click **Open the query builder**.
+2. In the inspector, click **Open the query builder**.
 
 <Frame>
-  <img src="/images/query-builder.png" alt="The query builder for the features node: three steps on the left, the form of the Add columns step, and a table of sample rows after that step" />
+  <img
+    src="/images/query-builder.png"
+    alt="The query builder for the features node: three steps on the left, the form of the Add columns step, and a table of sample rows after that step"
+  />
 </Frame>
 
 The left side lists the input and the steps in order. The middle shows the form of the selected step. The table at the bottom shows a sample of the data.
@@ -23,8 +24,8 @@ The left side lists the input and the steps in order. The middle shows the form 
 ### Add a step
 
 1. Click **Add a step**.
-1. Choose a step, such as **Filter rows** or **Join**.
-1. Fill in the form of the step.
+2. Choose a step, such as **Filter rows** or **Join**.
+3. Fill in the form of the step.
 
 The table updates as you type. To compare the data before and after the selected step, click **Before** or **After step**.
 
@@ -32,8 +33,7 @@ To start a step from a column, click the button next to a column name in the tab
 
 ### Reorder or remove a step
 
-To move a step, click **Move up** or **Move down** on it.
-To remove a step, click **Remove the step**.
+To move a step, click **Move up** or **Move down** on it. To remove a step, click **Remove the step**.
 
 ### Finish
 
@@ -87,8 +87,7 @@ An expression can use the parameters of the project as `${params.NAME}` and the 
 
 ## Write a sql node
 
-When a transformation reads better as one statement, use a `sql` node.
-Its `inputs` field gives each upstream node a table name:
+When a transformation reads better as one statement, use a `sql` node. Its `inputs` field gives each upstream node a table name:
 
 ```yaml
 churn_by_plan:
@@ -105,9 +104,7 @@ In the Studio, select the node and click **Open the SQL editor** in the inspecto
 
 ## Export a node as Polars code
 
-To continue a `query` or `sql` node in Python, export it.
-The **Code** tab of the inspector shows the node as a Python function that you can paste into the `steps/` folder.
-On the command line, run the following command:
+To continue a `query` or `sql` node in Python, export it. The **Code** tab of the inspector shows the node as a Python function that you can paste into the `steps/` folder. On the command line, run the following command:
 
 ```bash
 datenstrecke export activity

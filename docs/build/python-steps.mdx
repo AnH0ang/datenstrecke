@@ -3,8 +3,7 @@ title: "Write a Python step"
 description: "Call your own Python function from a flow. Type hints define the inputs, the outputs, and the settings of the step."
 ---
 
-When a transformation needs code, write it as a plain Python function and call it from a `python` node.
-The function needs no decorator and no base class. Its type hints tell datenstrecke what the inputs, the outputs, and the settings are.
+When a transformation needs code, write it as a plain Python function and call it from a `python` node. The function needs no decorator and no base class. Its type hints tell datenstrecke what the inputs, the outputs, and the settings are.
 
 ## Write the function
 
@@ -57,8 +56,7 @@ In the Studio, add a **python** node and choose the function in the form. The fo
 
 ## Return several outputs
 
-To return more than one dataset, declare a `TypedDict` as the return type.
-Each key becomes an output of the node:
+To return more than one dataset, declare a `TypedDict` as the return type. Each key becomes an output of the node:
 
 ```python steps/quality.py
 from typing import TypedDict
@@ -114,8 +112,7 @@ A `python` node is stale when its definition or its inputs change, like every no
 
 ## Train a model in a step
 
-A step can return a `datenstrecke.Model` when the `train` node doesn't fit your case.
-Wrap a fitted scikit-learn compatible estimator with the features and the target that it expects. The first input of the step must hold these columns:
+A step can return a `datenstrecke.Model` when the `train` node doesn't fit your case. Wrap a fitted scikit-learn compatible estimator with the features and the target that it expects. The first input of the step must hold these columns:
 
 ```python
 import polars as pl

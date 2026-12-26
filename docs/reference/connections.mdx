@@ -3,8 +3,7 @@ title: "Connections"
 description: "The fields of every connection type: s3, gcs, azure, database, and local."
 ---
 
-A connection has a type and the fields of that type.
-On the server, you enter the fields in the Studio under **Settings** > **Connections**. On a laptop, you write them in `connections.yaml`. See [Connections](/manage/connections).
+A connection has a type and the fields of that type. On the server, you enter the fields in the Studio under **Settings** > **Connections**. On a laptop, you write them in `connections.yaml`. See [Connections](/manage/connections).
 
 The fields marked as secret are stored encrypted on the server and are never shown again. In `connections.yaml`, write a secret as `env:NAME` to read it from the environment variable `NAME`.
 
@@ -82,8 +81,7 @@ On the server, the root is relative to the data folder of the project and can't 
 
 ## The project connection
 
-Every project has a connection named `project` that needs no setup.
-On the server, it holds the files that you upload. On a laptop, it's the `data` folder of the project.
+Every project has a connection named `project` that needs no setup. On the server, it holds the files that you upload. On a laptop, it's the `data` folder of the project.
 
 ## Related pages
 

@@ -3,9 +3,7 @@ title: "Command line"
 description: "Every command of the datenstrecke command line with its arguments, options, and exit codes."
 ---
 
-The `datenstrecke` command works on a project folder.
-It needs no server: it reads the files, keeps snapshots and pointers in the `.datenstrecke` folder of the project, and tracks models there too.
-Two commands, `push` and `build --remote`, talk to a server.
+The `datenstrecke` command works on a project folder. It needs no server: it reads the files, keeps snapshots and pointers in the `.datenstrecke` folder of the project, and tracks models there too. Two commands, `push` and `build --remote`, talk to a server.
 
 ```bash
 datenstrecke COMMAND [ARGUMENTS] [OPTIONS]
@@ -20,7 +18,7 @@ Most commands accept the following options:
 | Option | Default | Description |
 | --- | --- | --- |
 | `--env ENV` | `dev` | The environment: `prod`, or any other name, such as the name of a branch. It selects the pointers and the parameter overrides. |
-| `--param NAME=VALUE` | | The value of a parameter for this command. You can repeat the option. |
+| `--param NAME=VALUE` |  | The value of a parameter for this command. You can repeat the option. |
 | `--date DATE` | Today | The logical date of the run, as `2026-12-26`. It's the value of `${run.date}`. |
 | `--project FOLDER`, `-C FOLDER` | The current folder | The project folder. The command also looks for `datenstrecke.yaml` in the parent folders. |
 
@@ -34,7 +32,7 @@ datenstrecke init NAME [--template TEMPLATE]
 
 | Argument or option | Default | Description |
 | --- | --- | --- |
-| `NAME` | | The folder to create. Its name becomes the key of the project. The folder must be empty or not exist. |
+| `NAME` |  | The folder to create. Its name becomes the key of the project. The folder must be empty or not exist. |
 | `--template TEMPLATE` | `empty` | `empty` creates a manifest and a Python environment. `churn` creates the churn example with demo data. |
 
 ## check
@@ -91,7 +89,7 @@ datenstrecke preview NODE [--rows ROWS]
 
 | Argument or option | Default | Description |
 | --- | --- | --- |
-| `NODE` | | The node, or `NODE.OUTPUT` for a node with several outputs. |
+| `NODE` |  | The node, or `NODE.OUTPUT` for a node with several outputs. |
 | `--rows ROWS` | `10` | The number of rows to print. |
 
 Inputs are cut at 100,000 rows, so a preview of a large flow is fast but can differ from the build.
@@ -142,7 +140,7 @@ datenstrecke push BRANCH [--message MESSAGE]
 
 | Argument or option | Default | Description |
 | --- | --- | --- |
-| `BRANCH` | | The branch on the server. |
+| `BRANCH` |  | The branch on the server. |
 | `--message MESSAGE`, `-m MESSAGE` | `Push from the command line` | The message of the commit. |
 | `--url URL` | `DATENSTRECKE_URL` | The address of the server. |
 | `--token TOKEN` | `DATENSTRECKE_TOKEN` | A token. See [Tokens](/manage/tokens). |

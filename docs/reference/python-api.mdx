@@ -3,8 +3,7 @@ title: "Python API"
 description: "What Python steps and notebooks import from the datenstrecke package: dataset, model, Model, and Context."
 ---
 
-The `datenstrecke` package has a small surface for the code of a project.
-Notebooks and scripts use it to read snapshots and models. Python steps use it for type hints.
+The `datenstrecke` package has a small surface for the code of a project. Notebooks and scripts use it to read snapshots and models. Python steps use it for type hints.
 
 ```python
 import datenstrecke as ds
@@ -50,8 +49,7 @@ Returns the current version of a model.
 
 ## Model
 
-A fitted estimator with what is needed to use it.
-`ds.model` returns one, a Python step can receive one as an input, and a step can return one.
+A fitted estimator with what is needed to use it. `ds.model` returns one, a Python step can receive one as an input, and a step can return one.
 
 | Attribute | Type | Description |
 | --- | --- | --- |
@@ -69,8 +67,7 @@ A fitted estimator with what is needed to use it.
 model.predict(frame: polars.DataFrame) -> polars.DataFrame
 ```
 
-Returns the frame with a `prediction` column. For a classifier with two classes, it also adds `probability`. For more classes, it adds one `probability_CLASS` column per class.
-The frame must hold every feature column.
+Returns the frame with a `prediction` column. For a classifier with two classes, it also adds `probability`. For more classes, it adds one `probability_CLASS` column per class. The frame must hold every feature column.
 
 ### Create a model in a step
 

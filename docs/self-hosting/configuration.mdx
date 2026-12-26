@@ -3,9 +3,7 @@ title: "Configuration"
 description: "The environment variables that configure an installation, with their defaults."
 ---
 
-An installation is configured through the `.env` file next to `docker-compose.yml`.
-Docker Compose reads the file and passes each value to the services that need it.
-After you change a value, run `docker compose up -d` to apply it.
+An installation is configured through the `.env` file next to `docker-compose.yml`. Docker Compose reads the file and passes each value to the services that need it. After you change a value, run `docker compose up -d` to apply it.
 
 ## Required
 
@@ -44,14 +42,14 @@ DATENSTRECKE_ENCRYPTION_KEYS=new-key,old-key
 
 | Variable | Default | Description |
 | --- | --- | --- |
-| `OIDC_SERVER_URL` | | The address of the identity provider. An empty value turns single sign-on off. |
-| `OIDC_CLIENT_ID` | | The client ID of the application that you registered with the identity provider. |
-| `OIDC_CLIENT_SECRET` | | The client secret of that application. |
+| `OIDC_SERVER_URL` |  | The address of the identity provider. An empty value turns single sign-on off. |
+| `OIDC_CLIENT_ID` |  | The client ID of the application that you registered with the identity provider. |
+| `OIDC_CLIENT_SECRET` |  | The client secret of that application. |
 | `OIDC_NAME` | `Single sign-on` | The name on the sign-in button. |
 | `OIDC_EMAIL_VERIFIED` | `false` | Whether to trust every email address of the provider. Set it to `true` only for a provider that never sends the `email_verified` claim. |
 | `DATENSTRECKE_PASSWORD_SIGN_IN` | `false` | Whether people can sign in with an email address and a password. Without an identity provider, anyone can then sign up. |
-| `DATENSTRECKE_ADMIN_EMAIL` | | The email address of the first administrator. The person with this address gets the `instance-admin` role. |
-| `DATENSTRECKE_ADMIN_PASSWORD` | | The password of the first administrator. It's used only with password sign-in. |
+| `DATENSTRECKE_ADMIN_EMAIL` |  | The email address of the first administrator. The person with this address gets the `instance-admin` role. |
+| `DATENSTRECKE_ADMIN_PASSWORD` |  | The password of the first administrator. It's used only with password sign-in. |
 
 See [Sign-in](/self-hosting/sign-in) for how these values work together.
 

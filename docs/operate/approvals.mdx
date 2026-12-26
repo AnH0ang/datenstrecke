@@ -3,8 +3,7 @@ title: "Approve a snapshot"
 description: "Let a person decide whether a new snapshot becomes current in prod, and approve or reject it in the inbox."
 ---
 
-Some data shouldn't change without a person looking at it, such as scores that go to customers.
-An `approval` check holds a new snapshot until somebody approves it. Until then, the environment keeps the snapshot that it had.
+Some data shouldn't change without a person looking at it, such as scores that go to customers. An `approval` check holds a new snapshot until somebody approves it. Until then, the environment keeps the snapshot that it had.
 
 ## Ask for an approval
 
@@ -28,9 +27,9 @@ The check asks only in the named environment. A build of the same node on a bran
 When a build of `prod` reaches the node, the following happens:
 
 1. The node builds, and its other checks run.
-1. The node enters the `waiting` state. Its snapshot is written, but the pointer of `prod` doesn't move.
-1. The nodes that read it wait as well. The run stays active, and its page shows **Waiting for approval**.
-1. A person approves or rejects the snapshot.
+2. The node enters the `waiting` state. Its snapshot is written, but the pointer of `prod` doesn't move.
+3. The nodes that read it wait as well. The run stays active, and its page shows **Waiting for approval**.
+4. A person approves or rejects the snapshot.
 
 | Decision | Effect |
 | --- | --- |
@@ -44,18 +43,24 @@ If the run is cancelled first, the request expires.
 The **Inbox** shows the approvals that wait for you and the failed runs of `prod`, across all projects that you can see. A badge in the sidebar counts the open items.
 
 1. Click **Inbox** in the sidebar.
-1. Optional: To look at the run and the new snapshot first, click **Open the run**.
-1. Optional: Enter a comment.
-1. Click **Approve** or **Reject**.
+2. Optional: To look at the run and the new snapshot first, click **Open the run**.
+3. Optional: Enter a comment.
+4. Click **Approve** or **Reject**.
 
 <Frame>
-  <img src="/images/inbox.png" alt="The Inbox with one card: scores waits for an approval in the churn project, with a comment field and the buttons Approve and Reject" />
+  <img
+    src="/images/inbox.png"
+    alt="The Inbox with one card: scores waits for an approval in the churn project, with a comment field and the buttons Approve and Reject"
+  />
 </Frame>
 
 The page of the run shows the same request next to the waiting node.
 
 <Frame>
-  <img src="/images/run-approval.png" alt="The page of a running prod build in which the scores node waits for an approval" />
+  <img
+    src="/images/run-approval.png"
+    alt="The page of a running prod build in which the scores node waits for an approval"
+  />
 </Frame>
 
 You need the `run:approve` scope in the environment. The preset `operator` role has it. Every decision is recorded in the [audit log](/manage/audit-log).
@@ -66,8 +71,7 @@ To hear about a waiting approval without watching the inbox, add the event **A s
 
 ## Approve on the command line
 
-A local build that reaches an approval stops with exit code 1 and reports the node as waiting.
-To approve the node as part of the build, name it:
+A local build that reaches an approval stops with exit code 1 and reports the node as waiting. To approve the node as part of the build, name it:
 
 ```bash
 datenstrecke build --env prod --approve scores

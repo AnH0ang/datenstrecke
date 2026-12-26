@@ -3,9 +3,7 @@ title: "Flows and nodes"
 description: "A flow is a graph of nodes. Learn the node types, how references connect them, and how a flow file is written."
 ---
 
-A flow is a YAML file in the `flows/` folder that holds a set of nodes.
-Each node does one thing: it reads data, transforms it, trains a model, or writes a result.
-A node names the nodes that it reads, and the graph follows from these references.
+A flow is a YAML file in the `flows/` folder that holds a set of nodes. Each node does one thing: it reads data, transforms it, trains a model, or writes a result. A node names the nodes that it reads, and the graph follows from these references.
 
 ## A flow file
 
@@ -46,8 +44,7 @@ nodes:
       - unique: [customer_id]
 ```
 
-A flow file has two top-level fields: `description` and `nodes`.
-The key of each entry under `nodes` is the name of the node. A name uses lowercase letters, digits, and underscores, and starts with a letter.
+A flow file has two top-level fields: `description` and `nodes`. The key of each entry under `nodes` is the name of the node. A name uses lowercase letters, digits, and underscores, and starts with a letter.
 
 The `activity` node reads `events` because its `input` says so. The `features` node reads `customers` through `input` and `activity` through its `join` op. Nothing else connects them.
 
@@ -56,7 +53,10 @@ The `activity` node reads `events` because its `input` says so. The `features` n
 Every node has a `type`. The Studio shows the same nine types when you click **Add node**.
 
 <Frame>
-  <img src="/images/add-node.png" alt="The Add node menu on the canvas with the nine node types from source to sink" />
+  <img
+    src="/images/add-node.png"
+    alt="The Add node menu on the canvas with the nine node types from source to sink"
+  />
 </Frame>
 
 | Type | What it does | Gives |
@@ -75,8 +75,7 @@ For every field of every type, see the [node reference](/reference/nodes).
 
 ## References
 
-A node refers to another node by its name.
-If the other node has several outputs, add the output name after a dot:
+A node refers to another node by its name. If the other node has several outputs, add the output name after a dot:
 
 ```yaml
 churn_model:
@@ -88,19 +87,18 @@ The check that runs on every edit reports a reference that doesn't exist, an out
 
 ## Fields that every node has
 
-Besides the fields of its type, every node accepts the following fields.
-None of them changes the data, so editing one doesn't cause a rebuild.
+Besides the fields of its type, every node accepts the following fields. None of them changes the data, so editing one doesn't cause a rebuild.
 
 | Field | Default | Description |
 | --- | --- | --- |
-| `description` | | Markdown that the canvas and the search show. |
-| `columns` | | Descriptions of output columns, by column name. |
-| `group` | | A label. The canvas draws a frame around the nodes that share it. |
-| `materialize` | | `false` inlines the node into the nodes that read it, so it stores no snapshot. |
-| `rebuild` | | `explicit` rebuilds the node only when you name it as a build target. `auto` rebuilds it whenever it's stale. |
-| `checks` | | Assertions on the output. See [Check your data](/build/checks). |
+| `description` |  | Markdown that the canvas and the search show. |
+| `columns` |  | Descriptions of output columns, by column name. |
+| `group` |  | A label. The canvas draws a frame around the nodes that share it. |
+| `materialize` |  | `false` inlines the node into the nodes that read it, so it stores no snapshot. |
+| `rebuild` |  | `explicit` rebuilds the node only when you name it as a build target. `auto` rebuilds it whenever it's stale. |
+| `checks` |  | Assertions on the output. See [Check your data](/build/checks). |
 | `pool` | `default` | The worker pool that runs the node. See [Pools](/self-hosting/pools). |
-| `timeout` | | The longest run time, such as `30m`. |
+| `timeout` |  | The longest run time, such as `30m`. |
 | `retries` | `2` | Extra attempts after an infrastructure failure. |
 
 A `train` node behaves as if `rebuild` were `explicit` unless you set `rebuild: auto`, because training is expensive and a new model version is a decision.

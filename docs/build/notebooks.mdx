@@ -3,19 +3,20 @@ title: "Explore data in a notebook"
 description: "Open a marimo notebook inside the Studio or on a laptop and read the snapshots and models of a project."
 ---
 
-A project can hold [marimo](https://marimo.io) notebooks in its `notebooks/` folder.
-A notebook is a Python file, so it lives in git with the flows and shows up in a diff like any other file.
-Inside a notebook, the `datenstrecke` package reads the current snapshots and models of the environment that you work in.
+A project can hold [marimo](https://marimo.io) notebooks in its `notebooks/` folder. A notebook is a Python file, so it lives in git with the flows and shows up in a diff like any other file. Inside a notebook, the `datenstrecke` package reads the current snapshots and models of the environment that you work in.
 
 ## Open a notebook in the Studio
 
 1. Click **Notebooks** in the sidebar.
-1. Click **Open** next to a notebook.
+2. Click **Open** next to a notebook.
 
 The Studio starts a session on a worker of the `interactive` pool, with the Python environment of the project, and shows the notebook inside the page.
 
 <Frame>
-  <img src="/images/notebook.png" alt="A marimo notebook that runs inside the Studio, with cells that import datenstrecke and read the features dataset" />
+  <img
+    src="/images/notebook.png"
+    alt="A marimo notebook that runs inside the Studio, with cells that import datenstrecke and read the features dataset"
+  />
 </Frame>
 
 To end the session, click **Stop session**. When a session stops, the Studio commits the notebooks that you changed to your branch.
@@ -29,9 +30,9 @@ Only the person who started a session can reach it.
 ## Create a notebook
 
 1. On the **Notebooks** page, click **New notebook**.
-1. Enter a name, with lowercase letters, digits, and underscores.
-1. Optional: Under **Start with a dataset**, choose a dataset. The new notebook then starts with a cell that loads it.
-1. Click **Create and open**.
+2. Enter a name, with lowercase letters, digits, and underscores.
+3. Optional: Under **Start with a dataset**, choose a dataset. The new notebook then starts with a cell that loads it.
+4. Click **Create and open**.
 
 To start from a dataset instead, open its page under **Datasets** and click **Open in a notebook**.
 
@@ -54,8 +55,7 @@ scored = model.predict(features)
 | `ds.dataset(reference)` | The current snapshot of a node as a Polars `LazyFrame`. For a node with several outputs, add the output name after a dot. |
 | `ds.model(name)` | The current version of a model. Its `predict` method takes a `DataFrame` and returns it with a `prediction` column. |
 
-Both functions read the environment of the session. A notebook that you open on the `first-steps` branch reads the snapshots of `first-steps`.
-If a node has no snapshot in the environment yet, build it first.
+Both functions read the environment of the session. A notebook that you open on the `first-steps` branch reads the snapshots of `first-steps`. If a node has no snapshot in the environment yet, build it first.
 
 ## Work on a laptop
 

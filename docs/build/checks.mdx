@@ -3,20 +3,22 @@ title: "Check your data"
 description: "Add checks to a node so that bad data doesn't become the current snapshot. Learn the check types and what happens when one fails."
 ---
 
-A check is an assertion on the output of a node.
-When a node builds, its checks run on the new snapshot before the snapshot becomes current. If a check fails, the environment keeps the last good snapshot, and the nodes that read the output don't see the bad data.
+A check is an assertion on the output of a node. When a node builds, its checks run on the new snapshot before the snapshot becomes current. If a check fails, the environment keeps the last good snapshot, and the nodes that read the output don't see the bad data.
 
 ## Add a check in the Studio
 
 1. On the canvas, click the node.
-1. In the inspector, click the **Checks** tab.
-1. Click **Add check**, and then choose a check, such as **No nulls**.
-1. Fill in the fields of the check.
-1. Optional: To let a failing check warn instead of block, change **blocks** to **only warns**.
-1. [Save your edits](/build/edit-flows#save-your-edits).
+2. In the inspector, click the **Checks** tab.
+3. Click **Add check**, and then choose a check, such as **No nulls**.
+4. Fill in the fields of the check.
+5. Optional: To let a failing check warn instead of block, change **blocks** to **only warns**.
+6. [Save your edits](/build/edit-flows#save-your-edits).
 
 <Frame>
-  <img src="/images/node-checks.png" alt="The Checks tab of the features node with four checks: a unique key, a no nulls check, a rule, and a row count, followed by their last results" />
+  <img
+    src="/images/node-checks.png"
+    alt="The Checks tab of the features node with four checks: a unique key, a no nulls check, a rule, and a row count, followed by their last results"
+  />
 </Frame>
 
 The **Last results** section shows how each check did on the current snapshot.
@@ -72,16 +74,17 @@ A check needs a stored output. If a node has `materialize: false`, move its chec
 
 ## Change checks without rebuilding
 
-Checks aren't part of the fingerprint of a node, so adding or changing a check doesn't rebuild the node.
-The next build runs the new check on the snapshot that already exists. The plan shows the node with the action `reuse` and a reason such as `1 check to run`.
+Checks aren't part of the fingerprint of a node, so adding or changing a check doesn't rebuild the node. The next build runs the new check on the snapshot that already exists. The plan shows the node with the action `reuse` and a reason such as `1 check to run`.
 
 ## See the results
 
-The **Checks** page lists every check of the environment with its current result, and failing checks come first.
-To follow one check over time, look at its **History** column, and filter by node or by time range.
+The **Checks** page lists every check of the environment with its current result, and failing checks come first. To follow one check over time, look at its **History** column, and filter by node or by time range.
 
 <Frame>
-  <img src="/images/checks.png" alt="The Checks page with the passed checks of the project, the node of each one, and the time of its last run" />
+  <img
+    src="/images/checks.png"
+    alt="The Checks page with the passed checks of the project, the node of each one, and the time of its last run"
+  />
 </Frame>
 
 To find the rows that break a check, open the dataset page of the node, click the **Checks** tab, and then click **Show the rows** next to the failing check. This works for the checks that judge single rows: **No nulls**, **Unique key**, **Rule**, and **Accepted values**.

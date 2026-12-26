@@ -3,17 +3,18 @@ title: "Look at datasets"
 description: "Inspect the schema, the statistics, the rows, the checks, and the history of every output of a project."
 ---
 
-Every node that gives rows shows up on the **Datasets** page.
-Use it to see what a build wrote, to find a column, and to check whether the data of an environment is current.
+Every node that gives rows shows up on the **Datasets** page. Use it to see what a build wrote, to find a column, and to check whether the data of an environment is current.
 
 <Frame>
-  <img src="/images/datasets.png" alt="The Datasets page with one row per output: its flow, its state, the result of its checks, its rows, its size, and its last build" />
+  <img
+    src="/images/datasets.png"
+    alt="The Datasets page with one row per output: its flow, its state, the result of its checks, its rows, its size, and its last build"
+  />
 </Frame>
 
 ## Find a dataset
 
-The list shows the outputs of the environment that the branch switcher names.
-To narrow it down, do one of the following:
+The list shows the outputs of the environment that the branch switcher names. To narrow it down, do one of the following:
 
 - Enter a name, a part of a description, or a column name in the search field. The search also finds columns.
 - Click **Stale** to see the datasets whose snapshot doesn't match their definition.
@@ -35,7 +36,10 @@ To bring everything up to date, click **Build all**.
 Click the name of a dataset to open its page.
 
 <Frame>
-  <img src="/images/dataset-overview.png" alt="The Overview tab of the features dataset: nine columns with type, share of nulls, distinct values, range, and a small histogram, next to the facts of the current snapshot" />
+  <img
+    src="/images/dataset-overview.png"
+    alt="The Overview tab of the features dataset: nine columns with type, share of nulls, distinct values, range, and a small histogram, next to the facts of the current snapshot"
+  />
 </Frame>
 
 | Tab | Shows |
@@ -47,7 +51,10 @@ Click the name of a dataset to open its page.
 | **Lineage** | The nodes that this dataset is made from and the nodes that read it. |
 
 <Frame>
-  <img src="/images/dataset-data.png" alt="The Data tab of the features dataset, which shows the first rows of the snapshot in a table" />
+  <img
+    src="/images/dataset-data.png"
+    alt="The Data tab of the features dataset, which shows the first rows of the snapshot in a table"
+  />
 </Frame>
 
 ## Do more with a dataset

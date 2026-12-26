@@ -3,9 +3,7 @@ title: "Train a model"
 description: "Fit a scikit-learn compatible model with a train node, choose how it's validated, and search for good hyperparameters."
 ---
 
-A `train` node fits a model on a dataset.
-It works with any estimator that follows the scikit-learn interface, such as the estimators of scikit-learn, LightGBM, and XGBoost.
-Each build of the node becomes a new version of the model, with its metrics, its parameters, and a record of the data that it learned from.
+A `train` node fits a model on a dataset. It works with any estimator that follows the scikit-learn interface, such as the estimators of scikit-learn, LightGBM, and XGBoost. Each build of the node becomes a new version of the model, with its metrics, its parameters, and a record of the data that it learned from.
 
 ## Add a train node
 
@@ -48,9 +46,7 @@ The estimator must be installed in the [Python environment](/concepts/projects#t
 
 ## Split the data first
 
-A `split` node divides rows into named parts.
-With `by`, rows that share a key land in the same part on every build, even when new rows arrive. This keeps a customer from moving between the training data and the test data.
-Without `by`, the node assigns rows by their position.
+A `split` node divides rows into named parts. With `by`, rows that share a key land in the same part on every build, even when new rows arrive. This keeps a customer from moving between the training data and the test data. Without `by`, the node assigns rows by their position.
 
 The fractions in `into` must sum to 1. Other nodes read the parts as `split.train` and `split.test`.
 
@@ -63,8 +59,7 @@ You don't have to encode features by hand. The `train` node prepares each featur
 | Numbers and booleans | Missing values are replaced with the median. |
 | Strings, categoricals, and enums | One-hot encoded. Categories in fewer than 1% of the rows are grouped, and a category that the model has never seen is treated like a rare one. |
 
-The preparation is fitted with the estimator and stored inside the model, so scoring applies the same steps.
-A column of another type, such as a date, causes an error that names the column. Turn it into a number or a category in a `query` node, or exclude it.
+The preparation is fitted with the estimator and stored inside the model, so scoring applies the same steps. A column of another type, such as a date, causes an error that names the column. Turn it into a number or a category in a `query` node, or exclude it.
 
 ## Choose how the model is validated
 

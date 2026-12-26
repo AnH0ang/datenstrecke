@@ -3,11 +3,13 @@ title: "Pools"
 description: "Route nodes to named groups of workers, for more memory or to keep projects apart."
 ---
 
-A pool is a named group of workers.
-A node chooses the pool that runs it with its `pool` field. Use pools to give some nodes bigger machines, and to keep projects that must not trust each other on separate machines.
+A pool is a named group of workers. A node chooses the pool that runs it with its `pool` field. Use pools to give some nodes bigger machines, and to keep projects that must not trust each other on separate machines.
 
 <Frame>
-  <img src="/images/pools.png" alt="The Pools page with the pools default and interactive, each online with one worker" />
+  <img
+    src="/images/pools.png"
+    alt="The Pools page with the pools default and interactive, each online with one worker"
+  />
 </Frame>
 
 ## Built-in pools
@@ -26,24 +28,21 @@ The **Pools** page shows each pool with its workers, when each worker was last s
 A pool has two parts: a name on the instance, and at least one worker that serves the name.
 
 1. In the sidebar of the **Projects** page, click **Pools**.
-1. Click **New pool**.
-1. Enter a name, such as `highmem`, and a description, such as "64 GB machines for wide joins".
-1. Click **Save**.
-1. Start a worker for the pool. In a Compose deployment, add a service to `docker-compose.yml`:
-
-    ```yaml docker-compose.yml
-      worker-highmem:
-        <<: *server
-        command: ["python", "manage.py", "worker", "--pool", "highmem"]
-        depends_on: *after-migrate
-        stop_grace_period: 40s
-    ```
-
-1. Apply the change:
-
-    ```bash
-    docker compose up -d
-    ```
+2. Click **New pool**.
+3. Enter a name, such as `highmem`, and a description, such as "64 GB machines for wide joins".
+4. Click **Save**.
+5. Start a worker for the pool. In a Compose deployment, add a service to `docker-compose.yml`:
+   ```yaml docker-compose.yml
+     worker-highmem:
+       <<: *server
+       command: ["python", "manage.py", "worker", "--pool", "highmem"]
+       depends_on: *after-migrate
+       stop_grace_period: 40s
+   ```
+6. Apply the change:
+   ```bash
+   docker compose up -d
+   ```
 
 The pool works as soon as a worker with its name is running. The page shows it as online.
 
@@ -76,8 +75,7 @@ docker compose up -d --scale worker=3
 
 ## Delete a pool
 
-To delete a pool, click **Delete** on its card. The two built-in pools can't be deleted.
-Nodes that name a deleted pool wait until a pool with this name is back.
+To delete a pool, click **Delete** on its card. The two built-in pools can't be deleted. Nodes that name a deleted pool wait until a pool with this name is back.
 
 You need the `pool:write` scope to name and describe pools. The `instance-admin` role has it.
 
