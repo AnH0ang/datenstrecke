@@ -1,18 +1,18 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useSearch } from "@tanstack/react-router";
+import { Link, useSearch } from "@tanstack/react-router";
 import { useState } from "react";
 
 import { useSession } from "@/entities/session";
 import { errorText, sessionCreateMutation, sessionGetQueryKey } from "@/shared/api";
 import { Button } from "@/shared/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
-import { Field, FieldError, FieldGroup, FieldLabel, FieldSeparator } from "@/shared/ui/field";
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel, FieldSeparator } from "@/shared/ui/field";
 import { Input } from "@/shared/ui/input";
 
 const csrf = () => /csrftoken=([^;]+)/.exec(document.cookie)?.[1] ?? "";
 
 export function SignInPage() {
-  const { to = "/" } = useSearch({ from: "/sign-in" });
+  const { to = "/", refused } = useSearch({ from: "/sign-in" });
   const { data: session } = useSession();
   const client = useQueryClient();
   const [email, setEmail] = useState("");
@@ -36,6 +36,11 @@ export function SignInPage() {
         </CardHeader>
         <CardContent>
           <FieldGroup>
+            {refused && (
+              <FieldError>
+                You were not let in. If you have an account with this address already, ask an administrator.
+              </FieldError>
+            )}
             {session?.provider && (
               // The provider's flow is a page load, not a request of the Studio.
               <form method="post" action={`/accounts/oidc/oidc/login/?next=${encodeURIComponent(to)}`}>
@@ -81,6 +86,11 @@ export function SignInPage() {
                   <Button type="submit" variant={session.provider ? "outline" : "default"} disabled={signIn.isPending}>
                     Sign in
                   </Button>
+                  {session.sign_up && (
+                    <FieldDescription className="text-center">
+                      New here? <Link to="/sign-up">Sign up</Link>
+                    </FieldDescription>
+                  )}
                 </FieldGroup>
               </form>
             )}

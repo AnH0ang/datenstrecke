@@ -6,6 +6,7 @@ urlpatterns = [
     path("session", apis.SessionGetApi.as_view()),
     path("session/create", apis.SessionCreateApi.as_view()),
     path("session/delete", apis.SessionDeleteApi.as_view()),
+    path("account/create", apis.AccountCreateApi.as_view()),
     path("tokens", apis.TokenListApi.as_view()),
     path("tokens/create", apis.TokenCreateApi.as_view()),
     path("tokens/<uuid:token>/revoke", apis.TokenRevokeApi.as_view()),

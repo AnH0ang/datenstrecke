@@ -2,6 +2,8 @@ from config.env import env
 
 OIDC_SERVER_URL = env.str("OIDC_SERVER_URL", default="")
 OIDC_GROUP_CLAIM = env.str("OIDC_GROUP_CLAIM", default="groups")
+# For a provider that never sends `email_verified`, such as Microsoft Entra ID.
+OIDC_EMAIL_VERIFIED = env.bool("OIDC_EMAIL_VERIFIED", default=False)
 
 # For development and for an installation without an identity provider.
 DATENSTRECKE_PASSWORD_SIGN_IN = env.bool("DATENSTRECKE_PASSWORD_SIGN_IN", default=False)
@@ -22,9 +24,13 @@ ACCOUNT_SIGNUP_FIELDS = ["email*"]
 ACCOUNT_EMAIL_VERIFICATION = "none"
 SOCIALACCOUNT_ONLY = False
 SOCIALACCOUNT_LOGIN_ON_GET = False
+# A verified address opens the account that was added by it.
+SOCIALACCOUNT_EMAIL_AUTHENTICATION = True
+SOCIALACCOUNT_EMAIL_AUTHENTICATION_AUTO_CONNECT = True
 SOCIALACCOUNT_PROVIDERS = {
     "openid_connect": {
         "OAUTH_PKCE_ENABLED": True,
+        "VERIFIED_EMAIL": OIDC_EMAIL_VERIFIED,
         "APPS": [
             {
                 "provider_id": "oidc",

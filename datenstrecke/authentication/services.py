@@ -2,6 +2,7 @@ import hashlib
 import secrets
 from datetime import timedelta
 
+from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 
@@ -15,6 +16,11 @@ from datenstrecke.users.models import User
 
 PREFIX = "dst_"
 MAX_DAYS = 365
+
+
+def sign_up_open() -> bool:
+    """A provider makes the accounts itself. Next to it, a form would let anybody take a colleague's address."""
+    return settings.DATENSTRECKE_PASSWORD_SIGN_IN and not settings.OIDC_SERVER_URL
 
 
 def token_digest(secret: str) -> str:

@@ -97,7 +97,8 @@ docker compose up -d --build
 ```
 
 - `DATENSTRECKE_HOST` is the public name. Caddy gets a certificate for it.
-- `OIDC_SERVER_URL`, `OIDC_CLIENT_ID` and `OIDC_CLIENT_SECRET` connect an identity provider. Then set `DATENSTRECKE_PASSWORD_SIGN_IN=false`.
+- `OIDC_SERVER_URL`, `OIDC_CLIENT_ID` and `OIDC_CLIENT_SECRET` connect an identity provider. Then set `DATENSTRECKE_PASSWORD_SIGN_IN=false`. Set `OIDC_EMAIL_VERIFIED=true` for a provider that never says that an address is verified, such as Microsoft Entra ID, if nobody can choose their own address there.
+- Without a provider, `DATENSTRECKE_PASSWORD_SIGN_IN=true` lets anyone sign up. They see no project until somebody gives them a role. Addresses are not checked, so ask who it is first.
 - `DATENSTRECKE_STORE` moves the snapshots to a bucket, such as `s3://bucket/prefix`.
 - `DATENSTRECKE_ENCRYPTION_KEYS` encrypts connection secrets. Without it they cannot be read, so back it up apart from the database.
 - Back up the volumes `pgdata`, `repos`, `store`, `data` and `mlartifacts`.
