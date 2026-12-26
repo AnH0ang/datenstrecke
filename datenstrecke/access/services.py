@@ -1,5 +1,6 @@
 from typing import Any
 
+import structlog
 from django.contrib.auth.models import Group
 from django.db import transaction
 
@@ -9,6 +10,8 @@ from datenstrecke.access.selectors import scope_matches, scopes_held
 from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.projects.models import Project
 from datenstrecke.users.models import User
+
+logger = structlog.get_logger(__name__)
 
 
 def audit_record(
@@ -78,6 +81,14 @@ def binding_set(
     binding = RoleBinding(role=role, user=user, group=group, project=project, environments=environments)
     binding.full_clean()
     binding.save()
+    logger.info(
+        "role granted",
+        role=role.name,
+        user=str(user.id) if user else None,
+        group=group.name if group else None,
+        project=project.slug if project else None,
+        environments=environments,
+    )
     return binding
 
 
@@ -92,6 +103,14 @@ def binding_delete(*, binding: RoleBinding) -> None:
         if not others:
             raise ApplicationError("This is the last instance administrator", code="last_admin")
     binding.delete()
+    logger.info(
+        "role revoked",
+        role=binding.role.name,
+        user=str(binding.user_id) if binding.user_id else None,
+        group=binding.group.name if binding.group else None,
+        project=binding.project.slug if binding.project else None,
+        environments=binding.environments,
+    )
 
 
 def scopes_check(scopes: list[str]) -> None:

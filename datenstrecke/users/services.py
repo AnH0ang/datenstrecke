@@ -1,9 +1,12 @@
+import structlog
 from django.contrib.auth.models import Group
 from django.db import transaction
 from django.utils.text import slugify
 
 from datenstrecke.projects.models import Project
 from datenstrecke.users.models import User
+
+logger = structlog.get_logger(__name__)
 
 
 @transaction.atomic
@@ -16,14 +19,18 @@ def user_create(*, email: str, name: str = "", password: str | None = None) -> U
         user.set_unusable_password()
     user.full_clean()
     user.save()
+    logger.info("user created", user=str(user.id))
     return user
 
 
 @transaction.atomic
 def group_sync(*, user: User, names: list[str]) -> None:
     """The groups of a person are those of the identity provider, at each sign-in."""
+    before, after = set(user.groups.values_list("name", flat=True)), set(names)
     groups = [Group.objects.get_or_create(name=name)[0] for name in names]
     user.groups.set(groups)
+    if before != after:
+        logger.info("groups changed", user=str(user.id), added=sorted(after - before), removed=sorted(before - after))
 
 
 @transaction.atomic
