@@ -9,6 +9,7 @@ import urllib.request
 from collections.abc import Callable
 from pathlib import Path
 
+import structlog
 from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
@@ -26,6 +27,8 @@ from datenstrecke.projects.selectors import environment_commit
 from datenstrecke.projects.services import FileWrite, commit_create, path_check
 from datenstrecke.runs.services import payload_build
 from datenstrecke.users.models import User
+
+logger = structlog.get_logger(__name__)
 
 IDLE_MINUTES = 30
 START_SECONDS = 60
@@ -108,6 +111,11 @@ def answers(url: str) -> bool:
 def session_end(session: NotebookSession, status: str, error: str = "") -> None:
     session.status, session.error, session.ended_at, session.address = status, error[:500], timezone.now(), ""
     session.save()
+    log = logger.bind(session=str(session.id), project=session.project.slug, status=status)
+    if error:
+        log.warning("notebook session ended", error=session.error)
+    else:
+        log.info("notebook session ended")
 
 
 def notebook_serve(*, session_id: str, beat: Callable[[], None]) -> str:
@@ -153,6 +161,7 @@ def notebook_serve(*, session_id: str, beat: Callable[[], None]) -> str:
                 time.sleep(0.5)
             session.status, session.address = "running", f"{host_name()}:{port}"
             session.save()
+            logger.info("notebook session started", session=session_id, project=project.slug, address=session.address)
             while process.poll() is None:
                 beat()
                 NotebookSession.objects.filter(id=session.id).update(seen_at=timezone.now())

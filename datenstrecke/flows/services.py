@@ -7,6 +7,7 @@ import uuid
 from collections.abc import Callable
 from typing import Any
 
+import structlog
 from django.shortcuts import get_object_or_404
 
 from datenstrecke.core.exceptions import ApplicationError
@@ -17,6 +18,8 @@ from datenstrecke.integrations.store import preview_path, store_open
 from datenstrecke.projects import repositories
 from datenstrecke.projects.models import Project
 from datenstrecke.projects.selectors import environment_commit
+
+logger = structlog.get_logger(__name__)
 
 PATIENCE = 120
 """Seconds. The first task of a project may install its environment, and says so when it takes longer."""
@@ -33,6 +36,7 @@ def overrides_check(overrides: dict[str, str]) -> dict[str, str]:
 def task_run(*, project: Project, environment: str, task: str, commit: str = "", **values: Any) -> dict[str, Any]:
     """Run one task on the interactive pool and wait for its answer."""
     if not temporal.pool_workers(temporal.INTERACTIVE):
+        logger.warning("interactive pool is offline", project=project.slug, task=task)
         raise ApplicationError(
             "The interactive pool is offline, so previews and checks do not work", code="pool_offline"
         )
@@ -65,6 +69,9 @@ def task_execute(*, request: dict[str, Any], beat: Callable[[], None]) -> dict[s
     except ApplicationError as error:
         return {"value": None, "error": error.message, "code": error.code}
     except InfrastructureError as error:
+        logger.error(
+            "task failed", project=project.slug, environment=environment, task=request["task"], error=str(error)
+        )
         return {"value": None, "error": str(error), "code": "infrastructure"}
     return {"value": value, "error": "", "code": ""}
 

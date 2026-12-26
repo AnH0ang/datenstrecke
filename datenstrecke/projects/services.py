@@ -7,6 +7,7 @@ from typing import Any
 from urllib.parse import urlsplit
 
 import pygit2
+import structlog
 from django.conf import settings
 from django.core.files.uploadedfile import UploadedFile
 from django.db import transaction
@@ -19,6 +20,8 @@ from datenstrecke.engine.templates import template_files, template_seed
 from datenstrecke.projects import repositories
 from datenstrecke.projects.models import MAIN, MergeRequest, Project
 from datenstrecke.users.models import User
+
+logger = structlog.get_logger(__name__)
 
 SAFE_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._ -]{0,199}$")
 YAML_AREAS = ("flows/", "tests/")
@@ -85,6 +88,7 @@ def project_create(
     binding_set(role=Role.objects.get(name="admin"), project=project, environments="all", actor=None, user=actor)
     account = service_account_create(project=project, name="trigger")
     binding_set(role=Role.objects.get(name="trigger"), project=project, environments="prod", actor=None, user=account)
+    logger.info("project created", project=slug, template=template, cloned=bool(remote_url))
     return project
 
 
@@ -159,6 +163,7 @@ def project_delete(*, project: Project) -> None:
         root = f"{store.base.rstrip('/')}/{slug}"
         if store.files.exists(root):
             store.files.rm(root, recursive=True)
+        logger.info("project deleted", project=slug)
 
     # Runs and snapshots point at the accounts of the project, so they go first.
     project.runs.all().delete()
@@ -175,6 +180,7 @@ def remote_push(*, project: Project) -> None:
         project.remote_synced_at, project.remote_error = timezone.now(), ""
     except pygit2.GitError as error:
         project.remote_error = str(error)[:500]
+        logger.warning("push to the git host failed", project=project.slug, error=project.remote_error)
     project.save(update_fields=["remote_synced_at", "remote_error", "updated_at"])
 
 
