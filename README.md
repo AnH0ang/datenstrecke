@@ -66,7 +66,7 @@ cd ../churn && uv run datenstrecke build
 | `datenstrecke/*` | The Django apps: one endpoint per operation, services that write, selectors that read |
 | `config` | Settings of the server |
 | `frontend` | The Studio, in Feature-Sliced Design with shadcn/ui in the style of [neobrutalism.dev](https://www.neobrutalism.dev) |
-| `docker`, `Caddyfile`, `docker-compose.yml` | The deployment. `docker-compose.dev.yml` adds live reload |
+| `docker`, `docker-compose.yml` | The deployment, with one folder per container in `docker`. `docker-compose.dev.yml` adds live reload |
 | `examples/churn` | The golden project. Tests build it, and it is a template in the Studio |
 
 Adding a node type, an op, a check or a connection means adding one file in the matching folder of the engine. Its form in the Studio, its JSON Schema and its completion in the editor follow from the class.
