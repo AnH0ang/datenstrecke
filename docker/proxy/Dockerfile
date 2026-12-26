@@ -8,6 +8,6 @@ COPY frontend ./
 RUN pnpm api && pnpm build
 
 FROM caddy:2.11.9
-COPY Caddyfile /etc/caddy/Caddyfile
-COPY docker/studio.caddy /etc/caddy/studio.caddy
+COPY docker/proxy/Caddyfile /etc/caddy/Caddyfile
+COPY docker/proxy/studio.caddy /etc/caddy/studio.caddy
 COPY --from=studio /studio/dist /srv/frontend

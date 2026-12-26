@@ -25,6 +25,9 @@ type InputKind = Literal["lazy", "eager", "model"]
 KINDS: dict[Any, InputKind] = {pl.LazyFrame: "lazy", pl.DataFrame: "eager", Model: "model"}
 ANNOTATIONS: dict[str, InputKind] = {"LazyFrame": "lazy", "DataFrame": "eager", "Model": "model"}
 
+# The project that is on the import path. The path belongs to the whole process, so there is at most one.
+ENTERED: list[Path] = []
+
 
 @dataclass(frozen=True)
 class RunContext:
@@ -75,14 +78,29 @@ def modules_forget(root: Path) -> None:
     """Drop imported project modules, so that the next import sees the files as they are."""
     for name, module in list(sys.modules.items()):
         origin = getattr(module, "__file__", None)
-        if origin and Path(origin).is_relative_to(root) and ".venv" not in Path(origin).parts:
+        # A folder without __init__.py is a module too. It has no file, only a path.
+        places = [Path(place) for place in ([origin] if origin else getattr(module, "__path__", None) or [])]
+        if any(place.is_relative_to(root) and ".venv" not in place.parts for place in places):
             del sys.modules[name]
+
+
+def root_enter(root: Path) -> None:
+    """Make imports resolve in this project and in no other. Most projects have a package called `steps`."""
+    if root in ENTERED:
+        return
+    while ENTERED:
+        previous = ENTERED.pop()
+        modules_forget(previous)
+        if str(previous) in sys.path:
+            sys.path.remove(str(previous))
+    sys.path.insert(0, str(root))
+    ENTERED.append(root)
 
 
 def step_load(root: Path | None, reference: str) -> Callable:
     module_name, function_name = reference.split(":")
-    if root and str(root) not in sys.path:
-        sys.path.insert(0, str(root))
+    if root:
+        root_enter(root)
     try:
         module = importlib.import_module(module_name)
     except ModuleNotFoundError as error:
