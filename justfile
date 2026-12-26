@@ -1,115 +1,177 @@
-set quiet
 set dotenv-load
 set positional-arguments
+set shell := ["bash", "-cu"]
 
-# portless gives the stack a stable HTTPS name.
-compose := "portless compose -f docker-compose.yml -f docker-compose.dev.yml"
+export PORTLESS_UNPRIVILEGED := env("PORTLESS_UNPRIVILEGED", "1")
+export PORTLESS_PORT := env("PORTLESS_PORT", "1355")
 
-alias fmt := format
-alias check := lint
+# The name in .env goes first, because the volumes belong to it.
+project := env("COMPOSE_PROJECT_NAME", lowercase(file_name(justfile_directory())))
+compose := "portless compose -p " + project + " -f docker-compose.yml -f docker-compose.dev.yml"
 
-[private]
+# List available recipes
 default:
-    just --list --unsorted
+    @just --list
 
-[doc("Run the whole stack with live reload at https://studio.<project>.localhost")]
-[group("Stack")]
-dev:
-    {{ compose }} up --build --watch
+# --- deps ---------------------------------------------------------------
 
-[doc("Stop the stack and remove its routes, but keep the volumes")]
-[group("Stack")]
-down:
-    {{ compose }} down
-
-[doc("Run a manage.py command in the api container")]
-[group("Stack")]
-manage *args:
-    {{ compose }} exec api python manage.py "$@"
-
-[doc("Install tools, git hooks and dependencies, and write .env with random secrets")]
-[group("Dev")]
-setup: && sync
+# Install tools, git hooks and all dependencies, and write .env with random secrets
+[group('deps')]
+install: && sync
     mise install
     prek install
     test -f .env || sh docker/env.sh
 
-[doc("Install Python and Studio dependencies from the lockfiles and generate the typed client")]
-[group("Dev")]
+# Install dependencies from the lockfiles and generate the typed client
+[group('deps')]
 sync:
     uv sync --extra ml --extra server --extra lakes --locked
     pnpm --dir frontend install --frozen-lockfile
     pnpm --dir frontend api
 
-[doc("Update both lockfiles and sync the environment")]
-[group("Dev")]
+# Upgrade all dependencies
+[group('deps')]
 upgrade: && sync
     uv lock --upgrade
     pnpm --dir frontend update
 
-[doc("Regenerate the OpenAPI schema and the typed client")]
-[group("Dev")]
-api:
+# --- dev ----------------------------------------------------------------
+
+# Run the app with hot reload
+[group('dev')]
+dev *args: welcome
+    {{ compose }} up --build --watch --remove-orphans "$@"
+
+[private]
+welcome:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    if [ "${PORTLESS:-1}" = 0 ]; then
+        url="http://localhost:${DATENSTRECKE_PORT:-8080}"
+    else
+        url=$(portless get --no-worktree studio.{{ project }})
+    fi
+    echo
+    echo "════════════════════════════════════════════════════════════════════════"
+    echo
+    echo "  🚀 Welcome to datenstrecke!"
+    echo
+    echo "  Studio     $url"
+    echo "  API        $url/api/v1/schema/openapi.yaml"
+    echo "  MLflow     $url/mlflow/"
+    echo "  Temporal   $url/temporal/"
+    echo "  Admin      $url/admin/"
+    echo
+    echo "  Sign in with DATENSTRECKE_ADMIN_EMAIL and DATENSTRECKE_ADMIN_PASSWORD from .env"
+    echo
+    echo "════════════════════════════════════════════════════════════════════════"
+    echo
+
+# Stop the app
+[group('dev')]
+down *args:
+    {{ compose }} down --remove-orphans "$@"
+
+# Stop the app and delete its volumes
+[group('dev')]
+[confirm("Delete the volumes of " + project + " with every project in them? [y/N]")]
+reset: (down "--volumes")
+
+# Run a Django management command in the running api container
+[group('dev')]
+manage *args:
+    {{ compose }} exec api python manage.py "$@"
+
+# --- db -----------------------------------------------------------------
+
+# Create Django migrations, without a database
+[group('db')]
+db-makemigrations *args:
+    DATABASE_URL= DJANGO_DEBUG=on uv run --no-sync python manage.py makemigrations "$@"
+
+# Apply Django migrations
+[group('db')]
+db-migrate *args:
+    {{ compose }} exec api python manage.py migrate "$@"
+
+# --- gen ----------------------------------------------------------------
+
+# Generate the OpenAPI schema
+[group('gen')]
+gen-api-schema:
     DJANGO_DEBUG=on uv run --no-sync python manage.py spectacular --file frontend/openapi.yaml --validate --fail-on-warn
+
+# Generate the OpenAPI schema and the typed client
+[group('gen')]
+gen-api-client: gen-api-schema
     pnpm --dir frontend api
 
-[doc("Format Python and sort imports, plus the Studio for the full project")]
-[group("Dev")]
+# --- lint ---------------------------------------------------------------
+
+alias fmt := format
+alias check := lint
+
+# Format Python and sort imports, plus the Studio for the full project
+[group('lint')]
 format *path=".":
     uv run --no-sync ruff format "$@"
     uv run --no-sync ruff check --fix --unsafe-fixes --select I "$@"
     if [ "$1" = . ]; then pnpm --dir frontend format; fi
 
-[doc("Lint Python without autofix, plus the Studio for the full project")]
-[group("Dev")]
+# Lint Python without autofix, plus the Studio for the full project
+[group('lint')]
 lint *args=".":
     uv run --no-sync ruff check "$@"
     if [ "$1" = . ]; then pnpm --dir frontend lint; fi
 
-[doc("Type-check Python with Pyrefly")]
-[group("Dev")]
+# Type-check Python with Pyrefly
+[group('lint')]
 typecheck *args:
     uv run --no-sync pyrefly check "$@"
 
-[doc("Check lint, types, formatting and structure, as CI does")]
-[group("Dev")]
+# Check lint, types, formatting and workflows, and that no function or class is private, as CI does
+[group('lint')]
 verify: lint typecheck
     uv run --no-sync ruff format --check
     actionlint
-    # No function or class is private.
     ! grep -rnE '^\s*(def|class) _[a-z]' datenstrecke --include='*.py'
 
-[doc("Run Studio and Python tests, forwarding arguments to pytest")]
-[group("Test")]
-test *args: test-studio
-    just test-python "$@"
+# --- test ---------------------------------------------------------------
 
-[doc("Run the unit tests of the Studio")]
-[group("Test")]
-test-studio *args:
-    pnpm --dir frontend test "$@"
+# Run backend and frontend tests
+[group('test')]
+test: test-backend test-frontend
 
-[doc("Run the Python suite, which starts a throwaway Postgres in Docker")]
-[group("Test")]
-test-python *args:
+# Run backend tests, which start a throwaway Postgres in Docker
+[group('test')]
+test-backend *args:
     uv run --no-sync pytest "$@"
 
-[doc("Run the end-to-end tests against a running stack")]
-[group("Test")]
+# Run frontend tests
+[group('test')]
+test-frontend *args:
+    pnpm --dir frontend test "$@"
+
+# --- e2e ----------------------------------------------------------------
+
+# Run e2e tests against the running app
+[group('e2e')]
 e2e *args:
     pnpm --dir frontend e2e "$@"
 
-[doc("Build the production images from this checkout, tagged local")]
-[group("Release")]
+# --- release ------------------------------------------------------------
+
+# Build the production images from this checkout, tagged local
+[group('release')]
 images:
     docker buildx bake --file docker-bake.hcl
 
-[doc("Tag main with its version and push the tag, which starts the Release workflow")]
-[group("Release")]
+# Tag main with its version and push the tag, which starts the Release workflow
+[group('release')]
 release:
-    #!/bin/sh
-    set -eu
+    #!/usr/bin/env bash
+    set -euo pipefail
     git fetch --quiet origin main
-    version=$(git show origin/main:pyproject.toml | sed -n 's/^version = "\(.*\)"$/\1/p' | head -n 1)
+    version=$(git show origin/main:pyproject.toml | sed -n 's/^version = "\(.*\)"$/\1/p')
     git tag --annotate "v$version" --message "v$version" origin/main
     git push origin "v$version"

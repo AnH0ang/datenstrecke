@@ -11,14 +11,14 @@ The Studio, the command line and a text editor all work on the same files.
 You need Docker and [mise](https://mise.jdx.dev). mise installs the rest at the pinned versions.
 
 ```bash
-just setup
+just install
 ```
 
 ```bash
 just dev
 ```
 
-`just setup` installs the tools and dependencies and writes `.env` with random secrets. `just dev` starts everything with live reload at `https://studio.<project>.localhost`. The first start of [portless](https://portless.sh) creates a local certificate authority and may ask for your password. Without it, the stack answers on plain HTTP at the port in `.env`, 8080 by default:
+`just install` installs the tools and dependencies and writes `.env` with random secrets. `just dev` starts everything with live reload at `http://studio.<project>.localhost:1355` and prints the addresses. [portless](https://portless.sh) gives the stack that name, without a password or a certificate. Without it, the stack answers on plain HTTP at the port in `.env`, 8080 by default:
 
 ```bash
 PORTLESS=0 just dev
@@ -78,15 +78,17 @@ Adding a node type, an op, a check or a connection means adding one file in the 
 | Recipe | What it does |
 | --- | --- |
 | `just sync` | Installs the dependencies from the lockfiles and generates the typed client. Run it after a pull |
-| `just upgrade` | Updates both lockfiles |
+| `just upgrade` | Updates both lockfiles and installs from them |
 | `just format` | Formats both halves and sorts the imports of Python |
 | `just lint` | Lints both halves without fixing anything |
 | `just verify` | Everything that CI checks: formatting, lint, types and structure of both halves, and the workflows |
-| `just test` | Engine and server tests against a throwaway Postgres, and the unit tests of the Studio |
+| `just test` | Engine and server tests against a throwaway Postgres, and the unit tests of the Studio. `just test-backend` and `just test-frontend` run one half and take arguments |
 | `just e2e` | Playwright against the running stack. It creates and deletes the project `e2e-studio` |
-| `just api` | Regenerates the OpenAPI schema and the typed client after an endpoint changed |
+| `just gen-api-client` | Regenerates the OpenAPI schema and the typed client after an endpoint changed |
+| `just db-makemigrations` | Writes the migrations after a model changed. `just db-migrate` applies them in the container |
 | `just manage <command>` | Runs a `manage.py` command in the container |
 | `just down` | Stops the stack. The volumes stay |
+| `just reset` | Stops the stack and deletes its volumes, with every project in them |
 | `just images` | Builds the production images from the checkout, tagged `local` |
 | `just release` | Tags main with its version and pushes the tag, which starts a release |
 
