@@ -73,7 +73,7 @@ export function NotebookListPage() {
         {({ notebooks: files, sessions }) => (
           <>
             {sessions.length > 0 && (
-              <Card className="gap-3 py-5">
+              <Card className="gap-4 py-5">
                 <CardHeader className="px-5">
                   <CardTitle>Running sessions</CardTitle>
                 </CardHeader>

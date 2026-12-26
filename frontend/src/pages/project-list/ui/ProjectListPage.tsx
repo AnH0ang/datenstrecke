@@ -94,8 +94,8 @@ export function ProjectListPage() {
             .toSorted((a, b) => Number(stars.includes(b.slug)) - Number(stars.includes(a.slug)));
           return (
             <>
-              <div className="flex items-center gap-2">
-                <InputGroup className="flex-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <InputGroup className="max-w-sm">
                   <InputGroupAddon>
                     <SearchIcon />
                   </InputGroupAddon>
@@ -109,6 +109,7 @@ export function ProjectListPage() {
                 <ToggleGroup
                   type="single"
                   variant="outline"
+                  className="ml-auto"
                   value={view}
                   onValueChange={(value) => value && setView(value as "grid" | "list")}
                 >
@@ -175,7 +176,7 @@ export function ProjectListPage() {
                     </TableHeader>
                     <TableBody>
                       {shown.map((project) => (
-                        <TableRow key={project.slug} className="h-11">
+                        <TableRow key={project.slug} className="h-14">
                           <TableCell className="max-w-md">
                             <Link
                               to="/projects/$project"

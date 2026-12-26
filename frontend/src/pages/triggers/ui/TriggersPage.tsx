@@ -104,7 +104,7 @@ export function TriggersPage() {
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead className="pl-5">Trigger</TableHead>
+                      <TableHead>Trigger</TableHead>
                       <TableHead>Schedule</TableHead>
                       <TableHead>Builds</TableHead>
                       <TableHead>Next run</TableHead>
@@ -116,7 +116,7 @@ export function TriggersPage() {
                   <TableBody>
                     {live.map((trigger) => (
                       <TableRow key={trigger.name} className="h-14">
-                        <TableCell className="pl-5 font-mono text-[13px] font-bold">{trigger.name}</TableCell>
+                        <TableCell className="font-mono text-[13px] font-bold">{trigger.name}</TableCell>
                         <TableCell className="whitespace-normal">
                           {inWords(trigger.cron) ?? trigger.cron}
                           <div className="text-xs text-muted-foreground">
@@ -191,7 +191,7 @@ export function TriggersPage() {
                     ))}
                     {drafts.map((name) => (
                       <TableRow key={name} className="h-14">
-                        <TableCell className="pl-5 font-mono text-[13px] font-bold">{name}</TableCell>
+                        <TableCell className="font-mono text-[13px] font-bold">{name}</TableCell>
                         <TableCell className="whitespace-normal">
                           {inWords(written[name]?.cron ?? "") ?? written[name]?.cron}
                         </TableCell>

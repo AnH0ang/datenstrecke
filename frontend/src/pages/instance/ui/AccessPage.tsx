@@ -1,4 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { PlusIcon } from "lucide-react";
+import { useState } from "react";
 import { toast } from "sonner";
 
 import { useInstanceAllowed } from "@/entities/session";
@@ -8,13 +10,14 @@ import {
   instanceMemberDeleteMutation,
   instanceMemberListOptions,
 } from "@/shared/api";
-import { Loaded, Page, PageHeader } from "@/shared/kit";
+import { ActionButton, Loaded, Page, PageHeader } from "@/shared/kit";
 import { MemberTable } from "@/widgets/member-table";
 
 export function AccessPage() {
   const allowed = useInstanceAllowed();
   const client = useQueryClient();
   const members = useQuery(instanceMemberListOptions());
+  const [adding, setAdding] = useState(false);
   const settings = {
     onSuccess: () => void client.invalidateQueries({ queryKey: instanceMemberListOptions().queryKey }),
     onError: (error: unknown) => toast.error(errorText(error)),
@@ -26,6 +29,11 @@ export function AccessPage() {
       <PageHeader
         title="Access"
         description="Who may create projects, manage roles and pools, and administer the instance. A role given here counts in every project."
+        actions={
+          <ActionButton blocked={allowed("instance:admin")} onClick={() => setAdding(true)}>
+            <PlusIcon /> Add access
+          </ActionButton>
+        }
       />
       <Loaded query={members}>
         {(data) => (
@@ -34,6 +42,8 @@ export function AccessPage() {
             data={data}
             blocked={allowed("instance:admin")}
             pending={add.isPending}
+            adding={adding}
+            onAdding={setAdding}
             onAdd={(binding, done) => add.mutate({ body: { ...binding, environments: "all" } }, { onSuccess: done })}
             onRemove={(binding) => remove.mutate({ path: { binding: binding.id } })}
           />

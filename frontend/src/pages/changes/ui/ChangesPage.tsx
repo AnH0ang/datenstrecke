@@ -156,7 +156,7 @@ function Changes({ change }: { change: ChangeGetOutput }) {
           icon={GitCompareArrowsIcon}
           title="No changes yet"
           action={
-            <Button asChild size="sm">
+            <Button asChild>
               <Link to="/projects/$project" params={{ project }} search={{ env }}>
                 Open the flow
               </Link>
@@ -185,7 +185,7 @@ function Changes({ change }: { change: ChangeGetOutput }) {
         }
         description="Merges this branch into main. The prod environment follows main."
         actions={
-          <Button variant="ghost" size="sm" className="text-muted-foreground" onClick={() => setDeleting(true)}>
+          <Button variant="ghost" className="text-muted-foreground" onClick={() => setDeleting(true)}>
             Delete branch
           </Button>
         }
