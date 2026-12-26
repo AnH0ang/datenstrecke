@@ -1047,6 +1047,7 @@ dev = [
     { name = "pytest-django" },
     { name = "pytest-xdist" },
     { name = "ruff" },
+    { name = "testcontainers" },
 ]
 
 [package.metadata]
@@ -1096,6 +1097,7 @@ dev = [
     { name = "pytest-django", specifier = ">=4.14" },
     { name = "pytest-xdist", specifier = ">=3.8" },
     { name = "ruff", specifier = ">=0.17" },
+    { name = "testcontainers", specifier = ">=4.16" },
 ]
 
 [[package]]
@@ -4519,6 +4521,22 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/97/36/51f47fc77141a330be6aeca005fcb1b117ca4daac45b755b32dc78995061/temporalio-1.38.0-cp311-abi3-musllinux_1_2_aarch64.whl", hash = "sha256:04324067c715f89f8a342f1c9973452bc507ea65e424fc42c5c2f6cfe7f9abfb", size = 12688627, upload-time = "2026-12-09T00:32:45.438Z" },
     { url = "https://files.pythonhosted.org/packages/b0/fd/08beb6bfcf60a25c50b4966c5d7cf7dded5c88dc9b1455fcd9d66285cd77/temporalio-1.38.0-cp311-abi3-musllinux_1_2_x86_64.whl", hash = "sha256:741e687bb4736d2d4785c0aaade80adfa2ae3cdaa79e6f623f069cf1819cb2eb", size = 13321597, upload-time = "2026-12-09T00:32:48.097Z" },
     { url = "https://files.pythonhosted.org/packages/51/55/f22d33e48925600cb396e2c939e4465a06fcbd50a374975c2150ad29cd7f/temporalio-1.38.0-cp311-abi3-win_amd64.whl", hash = "sha256:860484b25b71f1a77855616afb22af24b6b042d30c0cd48825956c6d0c276f54", size = 14111335, upload-time = "2026-12-09T00:32:51.227Z" },
+]
+
+[[package]]
+name = "testcontainers"
+version = "4.16.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "docker" },
+    { name = "python-dotenv" },
+    { name = "typing-extensions" },
+    { name = "urllib3" },
+    { name = "wrapt" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/0f/e4/05d173ff005f3300b23e137219ac212c9ad5c876847fbc86b4e031af1807/testcontainers-4.16.0.tar.gz", hash = "sha256:9de5b02fd5267732fcfd07b3ef7aaef88f269cfededf018469979032135c3918", size = 99544, upload-time = "2026-12-23T19:22:01.116Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/06/4d/74c04dac8aa3358d922d109159b59368db391e2b74d6f95d13fc130f4662/testcontainers-4.16.0-py3-none-any.whl", hash = "sha256:c94137e015d578c87d987286cd1a0d7a77c66f5f172796390fa04fab92cb23c5", size = 165852, upload-time = "2026-12-23T19:21:59.626Z" },
 ]
 
 [[package]]
