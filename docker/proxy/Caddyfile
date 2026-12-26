@@ -1,7 +1,6 @@
 {
 	servers {
 		trusted_proxies static {$DATENSTRECKE_TRUSTED_PROXIES:127.0.0.1/32}
-		trusted_proxies_strict
 	}
 }
 
@@ -10,10 +9,7 @@
 
 	@api path /api/* /accounts/* /admin/* /static/*
 	handle @api {
-		reverse_proxy api:8000 {
-			# Attempts to sign in are counted by it. This replaces whatever a client sends.
-			header_up X-Client-IP {client_ip}
-		}
+		reverse_proxy api:8000
 	}
 
 	handle /mlflow/* {

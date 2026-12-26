@@ -6,8 +6,8 @@ paths:
   /account/create:
     post:
       operationId: account_create
-      description: Sign up with a password, where the installation allows passwords
-        and has no provider. This signs in as well.
+      description: Sign up and in with a password. The account sees no project until
+        somebody gives it a role.
       tags:
       - authentication
       requestBody:
@@ -2474,8 +2474,8 @@ paths:
   /roles:
     get:
       operationId: role_list
-      description: Every role and every scope. Any role is enough, because roles are
-        no secret among members.
+      description: Every role and every scope. Signing in is enough, because roles
+        are no secret.
       tags:
       - access
       security:
@@ -2783,7 +2783,7 @@ components:
           type: string
           format: email
           minLength: 1
-          maxLength: 254
+          maxLength: 150
         password:
           type: string
           minLength: 1

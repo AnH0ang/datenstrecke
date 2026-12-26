@@ -5,7 +5,7 @@ import { ClockIcon, FolderKanbanIcon, LayoutGridIcon, ListIcon, PlusIcon, Search
 import { useState } from "react";
 
 import { RunBadge } from "@/entities/run";
-import { useInstanceAllowed, useSession } from "@/entities/session";
+import { useInstanceAllowed } from "@/entities/session";
 import { projectListOptions, type ProjectRow } from "@/shared/api";
 import { ActionButton, Ago, EmptyState, IconButton, Loaded, Page, PageHeader, popAt, StatusBadge } from "@/shared/kit";
 import { plural } from "@/shared/lib/format";
@@ -46,7 +46,6 @@ const LastRun = ({ project }: { project: ProjectRow }) =>
 
 export function ProjectListPage() {
   const projects = useQuery({ ...projectListOptions(), refetchInterval: 15_000 });
-  const { data: session } = useSession();
   const allowed = useInstanceAllowed();
   const [creating, setCreating] = useState(false);
   const [search, setSearch] = useState("");
@@ -83,7 +82,7 @@ export function ProjectListPage() {
           if (!all.length && allowed("project:create")) {
             return (
               <EmptyState icon={FolderKanbanIcon} title="No access yet">
-                Ask an administrator to add {session?.user?.email} to a project. It appears here as soon as they do.
+                Ask an administrator to add you to a project.
               </EmptyState>
             );
           }

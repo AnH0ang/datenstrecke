@@ -22,7 +22,7 @@ from datenstrecke.access.selectors import (
 from datenstrecke.access.services import binding_delete, binding_set, role_delete, role_set
 from datenstrecke.api.base import Api
 from datenstrecke.api.pagination import Pagination
-from datenstrecke.authentication.services import provider_name
+from datenstrecke.authentication.services import sign_up_open
 from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.projects.models import Project
 from datenstrecke.projects.selectors import project_get
@@ -51,9 +51,7 @@ class ScopeSerializer(serializers.Serializer):
 
 
 class RoleListApi(Api):
-    """Every role and every scope. Any role is enough, because roles are no secret among members."""
-
-    needs_role = True
+    """Every role and every scope. Signing in is enough, because roles are no secret."""
 
     class OutputSerializer(serializers.Serializer):
         roles = RoleSerializer(many=True)
@@ -178,8 +176,8 @@ def principal_find(kind: str, principal: str, project: Project | None) -> dict[s
         return {"group": Group.objects.get_or_create(name=principal)[0]}
     if "@" in principal:
         found = User.objects.filter(email=principal.lower(), kind=User.Kind.PERSON).first()
-        if found is None and provider_name() is None:
-            # Without a provider nobody could ever open this account, and the address could not sign up any more.
+        if found is None and sign_up_open():
+            # An account without a password would only keep this person from signing up.
             raise ApplicationError(f"{principal} has no account. Ask them to sign up first", code="unknown_person")
         return {"user": found or user_create(email=principal)}
     owner = {"project": project} if kind == "service" else {}

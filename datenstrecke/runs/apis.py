@@ -492,8 +492,6 @@ class PoolSerializer(serializers.Serializer):
 class PoolListApi(Api):
     """Pools with their workers. Every form with a pool field needs the names."""
 
-    needs_role = True
-
     class OutputSerializer(serializers.Serializer):
         pools = PoolSerializer(many=True)
 
