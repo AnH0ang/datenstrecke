@@ -18,19 +18,24 @@ cd docs && pnpm dlx mint@latest broken-links
 
 ## Screenshots
 
-The pictures in `images/` come from a script, not from a person. It signs in to a running stack, creates the project `churn` from the example, builds and publishes it, and takes one picture per screen:
+The pictures in `images/` come from a script, not from a person. Take them again from a running stack:
 
 ```bash
 just screenshots
 ```
 
-Run it against a stack that has no project named `churn`. To take the pictures again on the same stack, let the script delete that project first:
+The first run creates the projects `churn` and `playground` from the example and brings them into the state that the pictures show. Later runs use them again. To start over, delete both projects in the Studio.
+
+To take the pictures of one page only, name its file:
 
 ```bash
-SCREENSHOTS_REPLACE=1 just screenshots
+pnpm --dir frontend screenshots datasets
 ```
 
-The script is `frontend/screenshots/capture.ts`. To add a picture, add a `shot(page, "name")` call there and refer to `/images/name.png` in a page.
+The code is in `frontend/screenshots/`:
+
+- `<page>.shot.ts` takes the pictures of one page of the Studio. `shot("name", ready)` waits until `ready` shows and writes `images/name.png`.
+- `setup.ts` signs in and prepares the projects. A picture that needs other data gets it here, because the pages run side by side and change nothing.
 
 ## Style
 
