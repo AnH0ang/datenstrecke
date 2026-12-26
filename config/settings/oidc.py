@@ -5,6 +5,8 @@ OIDC_GROUP_CLAIM = env.str("OIDC_GROUP_CLAIM", default="groups")
 
 # For development and for an installation without an identity provider.
 DATENSTRECKE_PASSWORD_SIGN_IN = env.bool("DATENSTRECKE_PASSWORD_SIGN_IN", default=False)
+# With passwords, people sign up by themselves. An empty list lets every address in.
+DATENSTRECKE_SIGN_UP_DOMAINS = env.list("DATENSTRECKE_SIGN_UP_DOMAINS", default=[])
 # The first person with instance:admin. Applied by `manage.py setup` and at sign-in.
 DATENSTRECKE_ADMIN_EMAIL = env.str("DATENSTRECKE_ADMIN_EMAIL", default="")
 DATENSTRECKE_ADMIN_PASSWORD = env.str("DATENSTRECKE_ADMIN_PASSWORD", default="")

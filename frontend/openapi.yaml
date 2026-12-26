@@ -3,6 +3,29 @@ info:
   title: datenstrecke
   version: '1'
 paths:
+  /account/create:
+    post:
+      operationId: account_create
+      description: Sign up with a password, where the installation allows passwords.
+        The new account is signed in.
+      tags:
+      - authentication
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AccountCreateInputRequest'
+        required: true
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountCreateOutput'
+          description: ''
   /gates/mlflow:
     get:
       operationId: gate_mlflow
@@ -2749,6 +2772,33 @@ components:
       - created_at
       - id
       - name
+    AccountCreateInputRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 150
+        email:
+          type: string
+          format: email
+          minLength: 1
+          maxLength: 150
+        password:
+          type: string
+          minLength: 1
+          maxLength: 128
+      required:
+      - email
+      - name
+      - password
+    AccountCreateOutput:
+      type: object
+      properties:
+        user:
+          $ref: '#/components/schemas/SessionUser'
+      required:
+      - user
     Action:
       enum:
       - build

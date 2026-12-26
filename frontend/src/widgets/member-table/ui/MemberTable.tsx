@@ -1,6 +1,7 @@
 import { BotIcon, UsersIcon, UserIcon } from "lucide-react";
 import { useState } from "react";
 
+import { useSession } from "@/entities/session";
 import type { Binding, MemberListOutput, PrincipalKind } from "@/shared/api";
 import { Combobox, Confirm, StatusBadge } from "@/shared/kit";
 import { Badge } from "@/shared/ui/badge";
@@ -47,6 +48,8 @@ export function MemberTable({
 }: Props) {
   const [removing, setRemoving] = useState<Binding | null>(null);
   const [value, setValue] = useState<NewBinding>({ kind: "person", principal: "", role: "", environments: "all" });
+  // Without a provider, people make their own accounts before they can be given a role.
+  const signUp = !useSession().data?.provider;
   const role = data.roles.find((item) => item.id === value.role);
   return (
     <>
@@ -155,7 +158,7 @@ export function MemberTable({
                   {!instance && <ToggleGroupItem value="service">Service account</ToggleGroupItem>}
                 </ToggleGroup>
                 <Combobox
-                  free={value.kind !== "service"}
+                  free={value.kind === "group" || (value.kind === "person" && !signUp)}
                   mono={false}
                   value={value.principal}
                   onChange={(principal) => setValue({ ...value, principal })}
@@ -164,7 +167,9 @@ export function MemberTable({
                     .map((item) => ({ value: item.id, label: item.name, hint: item.email }))}
                   placeholder="Choose…"
                 />
-                <FieldDescription>{HINTS[value.kind]}</FieldDescription>
+                <FieldDescription>
+                  {value.kind === "person" && signUp ? "Pick a person. Somebody new signs up first" : HINTS[value.kind]}
+                </FieldDescription>
               </Field>
               <Field>
                 <FieldLabel>Role</FieldLabel>

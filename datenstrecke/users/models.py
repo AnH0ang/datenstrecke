@@ -12,7 +12,7 @@ if TYPE_CHECKING:
 
 
 class User(AbstractUser):
-    """A person from the identity provider, or a service account of one project."""
+    """A person, or a service account of one project."""
 
     # Reverse relations and foreign ids, which Django adds at run time.
     bindings: "RelatedManager[RoleBinding]"

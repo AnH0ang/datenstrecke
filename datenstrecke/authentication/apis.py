@@ -11,7 +11,7 @@ from datenstrecke.access.selectors import scopes_effective
 from datenstrecke.api.base import Api
 from datenstrecke.authentication.models import Token
 from datenstrecke.authentication.selectors import token_list, token_list_services
-from datenstrecke.authentication.services import token_create, token_revoke
+from datenstrecke.authentication.services import account_create, token_create, token_revoke
 from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.projects.selectors import project_get
 from datenstrecke.users.models import User
@@ -74,6 +74,25 @@ class SessionCreateApi(Api):
         if user is None or user.kind != User.Kind.PERSON:  # type: ignore[attr-defined]
             raise ApplicationError("The e-mail address or the password is wrong", code="wrong_credentials")
         login(request._request, user)
+        return self.answer({"user": user})
+
+
+class AccountCreateApi(Api):
+    """Sign up with a password, where the installation allows passwords. The new account is signed in."""
+
+    public = True
+
+    class InputSerializer(serializers.Serializer):
+        name = serializers.CharField(max_length=150)
+        email = serializers.EmailField(max_length=150)
+        password = serializers.CharField(max_length=128)
+
+    class OutputSerializer(serializers.Serializer):
+        user = SessionUserSerializer()
+
+    def post(self, request: Request) -> Response:
+        user = account_create(**self.read(request))
+        login(request._request, user, backend="django.contrib.auth.backends.ModelBackend")
         return self.answer({"user": user})
 
 

@@ -1,6 +1,7 @@
 import json
 from typing import Any
 
+from django.conf import settings
 from django.contrib.auth.models import Group
 from django.http import StreamingHttpResponse
 from django.shortcuts import get_object_or_404
@@ -175,6 +176,9 @@ def principal_find(kind: str, principal: str, project: Project | None) -> dict[s
         return {"group": Group.objects.get_or_create(name=principal)[0]}
     if "@" in principal:
         found = User.objects.filter(email=principal.lower(), kind=User.Kind.PERSON).first()
+        if found is None and not settings.SOCIALACCOUNT_PROVIDERS["openid_connect"]["APPS"]:
+            # Without a provider nobody could ever open this account, and the address could not sign up any more.
+            raise ApplicationError(f"{principal} has no account. Ask them to sign up first", code="unknown_person")
         return {"user": found or user_create(email=principal)}
     owner = {"project": project} if kind == "service" else {}
     return {"user": get_object_or_404(User, id=principal, kind=kind, **owner)}

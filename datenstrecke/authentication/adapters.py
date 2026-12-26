@@ -17,7 +17,7 @@ def signed_in(*, user: Any) -> None:
 
 class AccountAdapter(DefaultAccountAdapter):
     def is_open_for_signup(self, request: HttpRequest) -> bool:
-        """Accounts come from the identity provider, never from a form."""
+        """The form of allauth stays closed. People sign up in the Studio, where passwords are allowed."""
         return False
 
 
