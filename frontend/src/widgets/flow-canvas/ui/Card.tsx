@@ -5,6 +5,7 @@ import { memo } from "react";
 
 import { nodeColor, NodeIcon } from "@/entities/flow";
 import { StatusDot, type Tone } from "@/shared/kit";
+import { outputShare } from "@/shared/lib/layout";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/ui/tooltip";
 
 import type { CanvasCard } from "../model/types";
@@ -128,9 +129,7 @@ export const Card = memo(function Card({ data, selected }: NodeProps<CardNode>) 
             isConnectable={connectable}
             className={HANDLE}
             style={
-              several
-                ? { [vertical ? "left" : "top"]: `${((index + 1) / (card.outputs.length + 1)) * 100}%` }
-                : undefined
+              several ? { [vertical ? "left" : "top"]: `${outputShare(index, card.outputs.length) * 100}%` } : undefined
             }
             title={output}
           />

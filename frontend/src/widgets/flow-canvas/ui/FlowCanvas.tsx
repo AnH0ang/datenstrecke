@@ -57,7 +57,7 @@ type Props = {
   selected: string[];
   direction?: Direction;
   editable?: boolean;
-  /** The canvas belongs to one graph. Another id fits the view again. */
+  /** The canvas belongs to one graph. Another id fits the view again, and so does another direction. */
   graphId: string;
   /** Where the browser keeps the cards that were moved by hand. Without it, cards stay where the layout puts them. */
   positionsKey?: string;
@@ -253,10 +253,10 @@ function Canvas(props: Props) {
   const fitted = useRef("");
   const ready = positions !== null && nodes.length > 0;
   useEffect(() => {
-    if (!ready || fitted.current === graphId) return;
-    fitted.current = graphId;
+    if (!ready || fitted.current === layoutId) return;
+    fitted.current = layoutId;
     requestAnimationFrame(() => void flow.fitView({ ...FIT, duration: 0 }));
-  }, [ready, graphId, flow]);
+  }, [ready, layoutId, flow]);
 
   // A tidied graph can be far from where its cards were dragged to, so it is brought back into view.
   const tidied = useRef(0);

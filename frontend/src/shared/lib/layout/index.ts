@@ -2,7 +2,7 @@ import type { ELK as Elk } from "elkjs/lib/elk-api";
 
 import { layout, type LayoutGraph, type Positions } from "./layout";
 
-export { frameAround, GRID } from "./layout";
+export { frameAround, GRID, outputShare } from "./layout";
 export type { Direction, Frame, LayoutGraph, Positions, Size } from "./layout";
 
 let engine: Promise<Elk> | null = null;

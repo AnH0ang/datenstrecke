@@ -11,12 +11,15 @@ export type LayoutGraph = {
 export type Positions = Record<string, { x: number; y: number }>;
 export type Frame = { x: number; y: number; width: number; height: number };
 
-/** Every position is a multiple of this, so that what was laid out and what was moved by hand line up. */
-export const GRID = 20;
+/**
+ * Every position is a multiple of this, so that what was laid out and what was moved by hand line up.
+ * It is fine enough for a card and a lower stub to be level at their handles.
+ */
+export const GRID = 10;
 const snap = (value: number) => Math.round(value / GRID) * GRID;
 
 /** Room inside a group: for its title above, and around its members. */
-const ROOM = { top: 44, left: 16, bottom: 16, right: 16 };
+const ROOM = { top: 40, left: 20, bottom: 20, right: 20 };
 
 // Two cells of the canvas grid between layers, one between neighbours.
 const fresh = {
@@ -41,6 +44,12 @@ const portIn = (id: string) => `${id}|in`;
 const portOut = (id: string, output: string) => `${id}|out|${output}`;
 
 /**
+ * How far along its side an output leaves a card: each in the middle of its equal share of the side.
+ * Two outputs leave at a quarter and at three quarters, which is on the grid for every size of card.
+ */
+export const outputShare = (index: number, count: number) => (2 * index + 1) / (2 * count);
+
+/**
  * Where the wires meet a card: one input in the middle of the near side, the outputs spread over the far side.
  * With them, ELK lines up the ends of a wire. Without them it lines up cards, and every wire gets a small kink.
  */
@@ -57,7 +66,7 @@ function ports(node: Node, direction: Direction): ElkPort[] {
       layoutOptions: { "elk.port.side": down ? "NORTH" : "WEST" },
     },
     ...outputs.map((output, index) => {
-      const share = (index + 1) / (outputs.length + 1);
+      const share = outputShare(index, outputs.length);
       return {
         id: portOut(node.id, output),
         ...point,

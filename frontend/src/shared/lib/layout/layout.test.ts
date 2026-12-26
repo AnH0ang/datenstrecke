@@ -36,23 +36,42 @@ test("a chain is a straight line, in both directions", async () => {
 });
 
 test("a wire from a named output is straight where its handle is", async () => {
-  // The two outputs of a leave at a third and at two thirds of its height. Each of b and c is level with its own.
-  const split: LayoutGraph = {
+  // The two outputs of a leave at a quarter and at three quarters of its height.
+  const nodes = [{ id: "a", size, outputs: ["train", "test"] }, ...["b", "c"].map((id) => ({ id, size }))];
+  for (const [output, share] of [
+    ["train", 0.25],
+    ["test", 0.75],
+  ] as const) {
+    const one = await layout(new ELK(), {
+      direction: "RIGHT",
+      nodes: nodes.slice(0, 2),
+      edges: [{ source: "a", target: "b", output }],
+    });
+    expect(one.b!.y + size.height / 2).toBe(one.a!.y + size.height * share);
+  }
+  const both = await layout(new ELK(), {
+    direction: "RIGHT",
+    nodes,
+    edges: [
+      { source: "a", target: "c", output: "test" },
+      { source: "a", target: "b", output: "train" },
+    ],
+  });
+  // In the order of the handles, so the two wires do not cross.
+  expect(both.b!.y).toBeLessThan(both.c!.y);
+});
+
+test("a card and a lower stub are level at their handles", async () => {
+  const stub = { width: 220, height: 60 };
+  const positions = await layout(new ELK(), {
     direction: "RIGHT",
     nodes: [
-      { id: "a", size: { width: 240, height: 120 }, outputs: ["train", "test"] },
-      { id: "b", size },
-      { id: "c", size },
+      { id: "a", size },
+      { id: "b", size: stub },
     ],
-    edges: [
-      { source: "a", target: "b", output: "train" },
-      { source: "a", target: "c", output: "test" },
-    ],
-  };
-  const positions = await layout(new ELK(), split);
-  expect(positions.b!.y).toBeLessThan(positions.c!.y);
-  expect(positions.b!.y + size.height / 2).toBeLessThan(positions.a!.y + 60);
-  expect(positions.c!.y + size.height / 2).toBeGreaterThan(positions.a!.y + 60);
+    edges: [{ source: "a", target: "b" }],
+  });
+  expect(positions.b!.y + stub.height / 2).toBe(positions.a!.y + size.height / 2);
 });
 
 test("adding a node moves none of the others", async () => {
