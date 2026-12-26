@@ -1029,6 +1029,7 @@ server = [
     { name = "numpy" },
     { name = "psycopg", extra = ["binary", "pool"] },
     { name = "pygit2" },
+    { name = "structlog" },
     { name = "temporalio" },
     { name = "whitenoise" },
 ]
@@ -1046,6 +1047,7 @@ dev = [
     { name = "pytest-django" },
     { name = "pytest-xdist" },
     { name = "ruff" },
+    { name = "testcontainers" },
 ]
 
 [package.metadata]
@@ -1077,6 +1079,7 @@ requires-dist = [
     { name = "ruamel-yaml", specifier = ">=0.19" },
     { name = "s3fs", marker = "extra == 'cloud'" },
     { name = "scikit-learn", marker = "extra == 'ml'", specifier = ">=1.10" },
+    { name = "structlog", marker = "extra == 'server'", specifier = ">=26.1.0" },
     { name = "temporalio", marker = "extra == 'server'", specifier = ">=1.38" },
     { name = "typer", specifier = ">=0.29" },
     { name = "whitenoise", marker = "extra == 'server'", specifier = ">=6.11" },
@@ -1094,6 +1097,7 @@ dev = [
     { name = "pytest-django", specifier = ">=4.14" },
     { name = "pytest-xdist", specifier = ">=3.8" },
     { name = "ruff", specifier = ">=0.17" },
+    { name = "testcontainers", specifier = ">=4.16" },
 ]
 
 [[package]]
@@ -4490,6 +4494,15 @@ wheels = [
 ]
 
 [[package]]
+name = "structlog"
+version = "26.1.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/5e/89/b4a0bcfdf4f71a3dea31379f095929613d7e4528a0996bca6aa964cd0dca/structlog-26.1.0.tar.gz", hash = "sha256:f63a716cbd1b1291cf7661de7794b455acfa4c43c5bcf1630e6ad5ddc1adb3b7", size = 1459881, upload-time = "2026-06-06T07:33:39.348Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/a9/18/489c97b834dfff9cf2fc2507cede4bcd4b11e67f84bc462acd1992496f86/structlog-26.1.0-py3-none-any.whl", hash = "sha256:e081a26d6c373e6d201eca24eede26d8ffab07f88f477822e679183428d3d91e", size = 73764, upload-time = "2026-06-06T07:33:38.046Z" },
+]
+
+[[package]]
 name = "temporalio"
 version = "1.38.0"
 source = { registry = "https://pypi.org/simple" }
@@ -4508,6 +4521,22 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/97/36/51f47fc77141a330be6aeca005fcb1b117ca4daac45b755b32dc78995061/temporalio-1.38.0-cp311-abi3-musllinux_1_2_aarch64.whl", hash = "sha256:04324067c715f89f8a342f1c9973452bc507ea65e424fc42c5c2f6cfe7f9abfb", size = 12688627, upload-time = "2026-12-09T00:32:45.438Z" },
     { url = "https://files.pythonhosted.org/packages/b0/fd/08beb6bfcf60a25c50b4966c5d7cf7dded5c88dc9b1455fcd9d66285cd77/temporalio-1.38.0-cp311-abi3-musllinux_1_2_x86_64.whl", hash = "sha256:741e687bb4736d2d4785c0aaade80adfa2ae3cdaa79e6f623f069cf1819cb2eb", size = 13321597, upload-time = "2026-12-09T00:32:48.097Z" },
     { url = "https://files.pythonhosted.org/packages/51/55/f22d33e48925600cb396e2c939e4465a06fcbd50a374975c2150ad29cd7f/temporalio-1.38.0-cp311-abi3-win_amd64.whl", hash = "sha256:860484b25b71f1a77855616afb22af24b6b042d30c0cd48825956c6d0c276f54", size = 14111335, upload-time = "2026-12-09T00:32:51.227Z" },
+]
+
+[[package]]
+name = "testcontainers"
+version = "4.16.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "docker" },
+    { name = "python-dotenv" },
+    { name = "typing-extensions" },
+    { name = "urllib3" },
+    { name = "wrapt" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/0f/e4/05d173ff005f3300b23e137219ac212c9ad5c876847fbc86b4e031af1807/testcontainers-4.16.0.tar.gz", hash = "sha256:9de5b02fd5267732fcfd07b3ef7aaef88f269cfededf018469979032135c3918", size = 99544, upload-time = "2026-12-23T19:22:01.116Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/06/4d/74c04dac8aa3358d922d109159b59368db391e2b74d6f95d13fc130f4662/testcontainers-4.16.0-py3-none-any.whl", hash = "sha256:c94137e015d578c87d987286cd1a0d7a77c66f5f172796390fa04fab92cb23c5", size = 165852, upload-time = "2026-12-23T19:21:59.626Z" },
 ]
 
 [[package]]

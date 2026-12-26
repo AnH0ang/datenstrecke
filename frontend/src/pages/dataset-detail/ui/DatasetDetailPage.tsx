@@ -276,7 +276,7 @@ function Detail({ data }: { data: NodeGetOutput }) {
           </div>
         </TabsContent>
         <TabsContent value="data">
-          <Card className="h-[32rem] gap-0 overflow-hidden py-0">
+          <Card className="h-128 gap-0 overflow-hidden py-0">
             <PreviewPane
               key={broken ? broken.label : "data"}
               request={broken ? { node: state.node, violations: broken.index } : { node: state.node, output }}
@@ -437,7 +437,7 @@ function Lineage({ data }: { data: NodeGetOutput }) {
       .map((need) => ({ source: need, output: "", target: node.node, local: need })),
   );
   return (
-    <Card className="h-[28rem] overflow-hidden py-0">
+    <Card className="h-112 overflow-hidden py-0">
       <FlowCanvas
         graphId={`lineage:${data.state.node}`}
         cards={cards}

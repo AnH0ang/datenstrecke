@@ -128,7 +128,7 @@ export function MemberTable({
         </Table>
       </Card>
       <Sheet open={adding} onOpenChange={setAdding}>
-        <SheetContent className="sm:max-w-[480px]">
+        <SheetContent className="sm:max-w-120">
           <form
             className="flex h-full flex-col"
             onSubmit={(event) => {

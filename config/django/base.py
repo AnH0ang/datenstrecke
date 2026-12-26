@@ -94,14 +94,7 @@ X_FRAME_OPTIONS = "SAMEORIGIN"
 
 DATA_UPLOAD_MAX_MEMORY_SIZE = 50 * 1024 * 1024
 
-LOGGING = {
-    "version": 1,
-    "disable_existing_loggers": False,
-    "handlers": {"console": {"class": "logging.StreamHandler"}},
-    "root": {"handlers": ["console"], "level": "INFO"},
-    "loggers": {"httpx": {"level": "WARNING"}, "temporalio": {"level": "WARNING"}},
-}
-
+from config.settings.logging import *  # noqa: E402, F403
 from config.settings.mlflow import *  # noqa: E402, F403
 from config.settings.oidc import *  # noqa: E402, F403
 from config.settings.rest import *  # noqa: E402, F403

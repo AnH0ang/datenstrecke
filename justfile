@@ -1,68 +1,99 @@
+set quiet
 set dotenv-load
+set positional-arguments
 
-# docker compose, run through portless so that the stack gets a stable HTTPS name
+# portless gives the stack a stable HTTPS name.
 compose := "portless compose -f docker-compose.yml -f docker-compose.dev.yml"
 
-# list the recipes
-default:
-    @just --list
+alias fmt := format
+alias check := lint
 
-# install tools, dependencies and git hooks, and write .env with random secrets
-setup:
-    mise install
-    @just install
-    prek install
-    @test -f .env || sh docker/env.sh
-
-# the dependencies of both halves, and the typed client that the Studio is built with
 [private]
-install:
-    uv sync --quiet --extra ml --extra server --extra lakes
-    pnpm --dir frontend install --silent
-    pnpm --dir frontend --silent api > /dev/null
+default:
+    just --list --unsorted
 
-# run the whole stack with live reload, at https://studio.<project>.localhost
+[doc("Run the whole stack with live reload at https://studio.<project>.localhost")]
+[group("Stack")]
 dev:
-    {{compose}} up --build --watch
+    {{ compose }} up --build --watch
 
-# stop the stack and remove its routes
+[doc("Stop the stack and remove its routes, but keep the volumes")]
+[group("Stack")]
 down:
-    {{compose}} down
+    {{ compose }} down
 
-# regenerate the OpenAPI schema and the typed client
-api:
-    DJANGO_DEBUG=on uv run python manage.py spectacular --file frontend/openapi.yaml --validate --fail-on-warn
+[doc("Run a manage.py command in the api container")]
+[group("Stack")]
+manage *args:
+    {{ compose }} exec api python manage.py "$@"
+
+[doc("Install tools, git hooks and dependencies, and write .env with random secrets")]
+[group("Dev")]
+setup: && sync
+    mise install
+    prek install
+    test -f .env || sh docker/env.sh
+
+[doc("Install Python and Studio dependencies from the lockfiles and generate the typed client")]
+[group("Dev")]
+sync:
+    uv sync --extra ml --extra server --extra lakes --locked
+    pnpm --dir frontend install --frozen-lockfile
     pnpm --dir frontend api
 
-# every check that CI runs
-check: install check-python check-studio
+[doc("Update both lockfiles and sync the environment")]
+[group("Dev")]
+upgrade: && sync
+    uv lock --upgrade
+    pnpm --dir frontend update
 
-[private]
-check-python:
-    uv run ruff format --check
-    uv run ruff check
-    uv run pyrefly check
+[doc("Regenerate the OpenAPI schema and the typed client")]
+[group("Dev")]
+api:
+    DJANGO_DEBUG=on uv run --no-sync python manage.py spectacular --file frontend/openapi.yaml --validate --fail-on-warn
+    pnpm --dir frontend api
+
+[doc("Format Python and sort imports, plus the Studio for the full project")]
+[group("Dev")]
+format *path=".":
+    uv run --no-sync ruff format "$@"
+    uv run --no-sync ruff check --fix --unsafe-fixes --select I "$@"
+    if [ "$1" = . ]; then pnpm --dir frontend format; fi
+
+[doc("Lint Python without autofix, plus the Studio for the full project")]
+[group("Dev")]
+lint *args=".":
+    uv run --no-sync ruff check "$@"
+    if [ "$1" = . ]; then pnpm --dir frontend lint; fi
+
+[doc("Type-check Python with Pyrefly")]
+[group("Dev")]
+typecheck *args:
+    uv run --no-sync pyrefly check "$@"
+
+[doc("Check lint, types, formatting and structure, as CI does")]
+[group("Dev")]
+verify: lint typecheck
+    uv run --no-sync ruff format --check
+    # No function or class is private.
     ! grep -rnE '^\s*(def|class) _[a-z]' datenstrecke --include='*.py'
 
-[private]
-check-studio:
-    pnpm --dir frontend lint
+[doc("Run Studio and Python tests, forwarding arguments to pytest")]
+[group("Test")]
+test *args: test-studio
+    just test-python "$@"
 
-# unit and service tests, against a throwaway Postgres
-test: install test-python test-studio
+[doc("Run the unit tests of the Studio")]
+[group("Test")]
+test-studio *args:
+    pnpm --dir frontend test "$@"
 
-[private]
-test-python:
-    sh docker/test-postgres.sh uv run pytest
+[doc("Run the Python suite, which starts a throwaway Postgres in Docker")]
+[group("Test")]
+test-python *args:
+    uv run --no-sync pytest "$@"
 
-[private]
-test-studio:
-    pnpm --dir frontend test
-
-# the end-to-end run against a running stack
-e2e:
-    pnpm --dir frontend e2e
-
-# run a manage.py command in the api container
-manage *args:
-    {{compose}} exec api python manage.py {{args}}
+[doc("Run the end-to-end tests against a running stack")]
+[group("Test")]
+e2e *args:
+    pnpm --dir frontend e2e "$@"

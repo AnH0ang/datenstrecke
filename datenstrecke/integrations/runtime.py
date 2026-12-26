@@ -3,7 +3,6 @@
 import fcntl
 import hashlib
 import json
-import logging
 import os
 import signal
 import subprocess
@@ -14,12 +13,13 @@ from contextlib import contextmanager, suppress
 from pathlib import Path
 from typing import Any
 
+import structlog
 from django.conf import settings
 
 from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.engine.runtime import PAYLOAD
 
-logger = logging.getLogger(__name__)
+logger = structlog.get_logger(__name__)
 
 POLL = 0.1
 FLUSH = 2.0

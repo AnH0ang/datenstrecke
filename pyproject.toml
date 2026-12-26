@@ -41,6 +41,7 @@ server = [
   "numpy>=2.3",
   "psycopg[binary,pool]>=3.3",
   "pygit2>=1.21",
+  "structlog>=26.1",
   "temporalio>=1.38",
   "whitenoise>=6.11",
 ]
@@ -59,6 +60,7 @@ dev = [
   "pytest-django>=4.14",
   "pytest-xdist>=3.8",
   "ruff>=0.17",
+  "testcontainers>=4.16",
 ]
 
 [build-system]
@@ -85,7 +87,7 @@ ignore = ["RUF001", "RUF012"]
 
 [tool.pytest.ini_options]
 testpaths = ["datenstrecke"]
-addopts = "-n 4 --dist loadgroup --ds config.django.test --reuse-db"
+addopts = "-n 4 --dist loadgroup --ds config.django.test"
 filterwarnings = ["ignore::DeprecationWarning", "ignore::FutureWarning"]
 
 [tool.pyrefly]

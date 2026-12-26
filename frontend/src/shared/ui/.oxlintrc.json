@@ -1,0 +1,13 @@
+{
+  "$schema": "../../../node_modules/oxlint/configuration_schema.json",
+  // The components come from shadcn, so only their Tailwind classes are checked.
+  "plugins": [],
+  "categories": { "correctness": "off" },
+  "jsPlugins": ["eslint-plugin-better-tailwindcss"],
+  "settings": {
+    "better-tailwindcss": { "entryPoint": "src/app/styles.css", "rootFontSize": 16 }
+  },
+  "rules": {
+    "better-tailwindcss/enforce-canonical-classes": ["error", { "collapse": false }]
+  }
+}

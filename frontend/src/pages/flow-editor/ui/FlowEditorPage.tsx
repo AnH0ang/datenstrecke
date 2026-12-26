@@ -821,7 +821,7 @@ function Editor() {
       </ResizablePanelGroup>
       {narrow && (
         <Sheet open={inspector && node !== undefined} onOpenChange={setInspector}>
-          <SheetContent className="w-full p-0 sm:max-w-[420px]">
+          <SheetContent className="w-full p-0 sm:max-w-105">
             <SheetHeader className="sr-only">
               <SheetTitle>Inspector</SheetTitle>
               <SheetDescription>The selected node</SheetDescription>

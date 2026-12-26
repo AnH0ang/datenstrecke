@@ -1,11 +1,11 @@
 """The server's side of MLflow: the alias that follows a pointer. Training logs from the runtime."""
 
-import logging
 import re
 
+import structlog
 from django.conf import settings
 
-logger = logging.getLogger(__name__)
+logger = structlog.get_logger(__name__)
 
 
 def alias_of(environment: str) -> str:
@@ -22,4 +22,4 @@ def model_alias_set(*, project: str, node: str, environment: str, version: str) 
         mlflow.set_workspace(project)
         mlflow.MlflowClient().set_registered_model_alias(node, alias_of(environment), version)
     except (MlflowException, OSError) as error:
-        logger.warning("MLflow alias of %s/%s was not set: %s", project, node, error)
+        logger.warning("mlflow alias was not set", project=project, node=node, error=str(error))
