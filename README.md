@@ -75,7 +75,11 @@ Adding a node type, an op, a check or a connection means adding one file in the 
 
 | Recipe | What it does |
 | --- | --- |
-| `just check` | Formatting, lint, types and structure of both halves |
+| `just sync` | Installs the dependencies from the lockfiles and generates the typed client. Run it after a pull |
+| `just upgrade` | Updates both lockfiles |
+| `just format` | Formats both halves and sorts the imports of Python |
+| `just lint` | Lints both halves without fixing anything |
+| `just verify` | Everything that CI checks: formatting, lint, types and structure of both halves |
 | `just test` | Engine and server tests against a throwaway Postgres, and the unit tests of the Studio |
 | `just e2e` | Playwright against the running stack. It creates and deletes the project `e2e-studio` |
 | `just api` | Regenerates the OpenAPI schema and the typed client after an endpoint changed |
