@@ -71,6 +71,9 @@ jobs:
     uses: docker/github-builder/.github/workflows/bake.yml@d05aa2abdc70e01efba93e917b2f135d31e5151e # v1.22.0
     with:
       target: ${{ matrix.image }}
+      # Named, because bake would otherwise read docker-compose.yml as well
+      # and stop at the variables that file requires.
+      files: docker-bake.hcl
       vars: |
         PLATFORMS=${{ inputs.platforms }}
       output: image
