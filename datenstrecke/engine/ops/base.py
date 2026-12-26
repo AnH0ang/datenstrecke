@@ -26,7 +26,7 @@ class Op(Family, ABC):
         return value.tag() if isinstance(value, Op) else None
 
     def references(self) -> list[str]:
-        """Other nodes the op reads."""
+        """Input ports the op reads, besides `data`."""
         return []
 
     @abstractmethod
@@ -35,8 +35,3 @@ class Op(Family, ABC):
     @abstractmethod
     def export(self, context: Context) -> str:
         """The method call as Polars code, without the frame."""
-
-
-def identifier(reference: str) -> str:
-    """A reference as a Python argument name: `split.train` becomes `split_train`."""
-    return reference.replace(".", "_")

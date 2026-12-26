@@ -1,36 +1,35 @@
 import hashlib
+from collections.abc import Mapping
 from typing import Annotated, Literal
 
 import polars as pl
 from pydantic import Field
 
+from datenstrecke.engine.data import Name
 from datenstrecke.engine.expressions import Context, Frames
-from datenstrecke.engine.nodes.base import LazyNode, Name, Reference
+from datenstrecke.engine.steps import StepDescription
+from datenstrecke.engine.transforms.base import DATA, LazyTransform, Signature
 
 PLACE = "__place"
 
 
-class Split(LazyNode):
-    """Divides rows into named parts."""
+class Split(LazyTransform):
+    """Divides rows into named parts. Every part is an output port."""
 
     type: Literal["split"] = "split"
-    input: Reference = Field(description="The node to divide")
-    into: Annotated[dict[Name, float], Field(min_length=2, description="Part name to fraction")]
+    into: Annotated[dict[Name, float], Field(min_length=2, description="Part, which is an output port, to fraction")]
     by: list[str] = Field(default=[], description="Rows with the same key land in the same part on every build")
     seed: int = Field(default=0, description="Changes the assignment")
 
-    def references(self) -> dict[str, str]:
-        return {"self": self.input}
-
-    def outputs(self) -> list[str]:
-        return list(self.into)
+    def signature(self, steps: Mapping[str, StepDescription]) -> Signature:
+        return Signature(dict(self.takes), dict.fromkeys(self.into, "dataset"))
 
     def problems(self) -> list[tuple[str, str]]:
         total = sum(self.into.values())
         return [] if abs(total - 1) < 1e-9 else [("into", f"The fractions sum to {total:g}, not to 1")]
 
     def compile(self, inputs: Frames, context: Context) -> Frames:
-        frame = inputs["self"]
+        frame = inputs[DATA]
         keys = self.by
         if not keys:
             frame, keys = frame.with_row_index("__row"), ["__row"]

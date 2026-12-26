@@ -1,4 +1,4 @@
-"""The command line. Exit code 0 is success, 1 a failed node, check or test, 2 an invalid project."""
+"""The command line. Exit code 0 is success, 1 a failed step, check or test, 2 an invalid project."""
 
 import logging
 import sys
@@ -12,8 +12,8 @@ import typer
 from datenstrecke.engine.check import project_check
 from datenstrecke.engine.documents import DocumentError, document_format
 from datenstrecke.engine.errors import DefinitionError, StepError
-from datenstrecke.engine.executor import NodeResult, plan_run
-from datenstrecke.engine.export import node_export
+from datenstrecke.engine.executor import StepResult, plan_run
+from datenstrecke.engine.export import transform_export
 from datenstrecke.engine.expressions import Context
 from datenstrecke.engine.flowtest import flow_tests_run
 from datenstrecke.engine.local import LocalProject, root_find
@@ -23,11 +23,11 @@ from datenstrecke.engine.workspace import Workspace
 
 app = typer.Typer(help="Build Polars pipelines and models from files.", no_args_is_help=True, add_completion=False)
 
-Targets = Annotated[list[str] | None, typer.Argument(help="Nodes or flows. None means everything.")]
+Targets = Annotated[list[str] | None, typer.Argument(help="Data nodes, transforms or flows. None means everything.")]
 Env = Annotated[str, typer.Option("--env", help="prod, or the name of a branch")]
 Params = Annotated[list[str] | None, typer.Option("--param", help="name=value, may be repeated")]
 Day = Annotated[str | None, typer.Option("--date", help="Logical date of the run, as 2026-12-26")]
-Force = Annotated[bool, typer.Option("--force", help="Build the targets even if they are current")]
+Force = Annotated[bool, typer.Option("--force", help="Run the targets even if they are current")]
 Folder = Annotated[Path, typer.Option("--project", "-C", help="The project folder")]
 
 Url = Annotated[str, typer.Option(envvar="DATENSTRECKE_URL", help="Address of the server")]
@@ -147,7 +147,8 @@ def check(env: Env = "dev", param: Params = None, day: Day = None, project: Fold
         typer.echo(item.shown())
     if any(item.severity == "error" for item in checked.diagnostics):
         raise typer.Exit(2)
-    typer.echo(f"ok     {len(found.project.nodes)} nodes in {len(flow_files(found.project.files))} flows")
+    counts = (len(found.project.data), len(found.project.transforms), len(flow_files(found.project.files)))
+    typer.echo(f"ok     {counts[0]} data nodes and {counts[1]} transforms in {counts[2]} flows")
 
 
 @app.command()
@@ -171,13 +172,13 @@ def build(
     param: Params = None,
     day: Day = None,
     force: Force = False,
-    approve: Annotated[list[str] | None, typer.Option(help="Approve a node that waits for a person")] = None,
+    approve: Annotated[list[str] | None, typer.Option(help="Approve a data node that waits for a person")] = None,
     on_server: Annotated[bool, typer.Option("--remote", help="Start the build on the server instead")] = False,
     url: Url = "",
     token: Token = "",
     project: Folder = HERE,
 ) -> None:
-    """Bring nodes up to date, in this process or on the server."""
+    """Bring data nodes up to date, in this process or on the server."""
     if on_server:
         key = project_key(opened(project, env))
         body = {"targets": targets or [], "force": force, "params": params_parse(param), "run_date": day}
@@ -188,13 +189,13 @@ def build(
     found = valid(project, env, param, day)
     ready = found.plan(targets, force)
 
-    def report(result: NodeResult) -> None:
+    def report(result: StepResult) -> None:
         shown = SHOWN.get(result.status, result.status)
         rows = f"rows={result.rows:,}" if result.rows is not None else ""
         typer.echo(f"  {shown:<6} {result.node:<18} {result.fingerprint:<12}  {result.error or rows or result.reason}")
         for item in result.checks:
             if item.status != "passed":
-                typer.echo(f"         {item.severity:<6} {item.label}: {item.detail}")
+                typer.echo(f"         {item.severity:<6} {item.node}: {item.label}: {item.detail}")
 
     results = plan_run(
         found.workspace(ready),
@@ -209,27 +210,26 @@ def build(
 
 @app.command()
 def preview(
-    node: str, rows: int = 10, env: Env = "dev", param: Params = None, day: Day = None, project: Folder = HERE
+    data: str, rows: int = 10, env: Env = "dev", param: Params = None, day: Day = None, project: Folder = HERE
 ) -> None:
-    """Print the first rows of a node. Inputs are cut at 100,000 rows."""
+    """Print the first rows of a dataset. What it reads is cut at 100,000 rows."""
     import polars as pl
 
     found = valid(project, env, param, day)
-    name, _, output = node.partition(".")
-    if name not in found.project.nodes:
-        raise refused(f"No node {name}")
-    frames = found.workspace(found.plan([name]), limit=100_000).frames(name)
+    if data not in found.project.data:
+        raise refused(f"No data node {data}")
+    frame = found.workspace(found.plan([data]), limit=100_000).frame(data)
     with pl.Config(tbl_rows=rows, tbl_cols=-1):
-        typer.echo(frames.get(output, next(iter(frames.values()))).head(rows).collect())
+        typer.echo(frame.head(rows).collect())
 
 
 @app.command()
-def export(node: str, env: Env = "dev", param: Params = None, day: Day = None, project: Folder = HERE) -> None:
-    """Print a query or sql node as Polars code."""
+def export(transform: str, env: Env = "dev", param: Params = None, day: Day = None, project: Folder = HERE) -> None:
+    """Print a query or sql transform as Polars code."""
     found = valid(project, env, param, day)
-    if node not in found.project.nodes:
-        raise refused(f"No node {node}")
-    typer.echo(node_export(node, found.project.nodes[node], found.context), nl=False)
+    if transform not in found.project.transforms:
+        raise refused(f"No transform {transform}")
+    typer.echo(transform_export(transform, found.project.transforms[transform], found.context), nl=False)
 
 
 @app.command("test")

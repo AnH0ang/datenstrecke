@@ -4,14 +4,13 @@ from datetime import datetime
 from typing import Any
 
 from datenstrecke.engine.expressions import Context, variables_in
-from datenstrecke.engine.nodes.python import Python
-from datenstrecke.engine.nodes.source import Source
 from datenstrecke.engine.project import Project
 from datenstrecke.engine.steps import code_hash
 from datenstrecke.engine.store import Parts
+from datenstrecke.engine.transforms.python import Python
 
 # Raise it when the engine starts to compute different data from the same definition.
-FORMAT = 1
+FORMAT = 2
 
 
 def digest(value: Any) -> str:
@@ -19,17 +18,26 @@ def digest(value: Any) -> str:
     return hashlib.blake2b(text.encode(), digest_size=6).hexdigest()
 
 
-def parts_of(project: Project, name: str, context: Context, inputs: dict[str, str], now: datetime) -> Parts:
-    """Everything that decides the output of a node, kept apart so that a change can be named."""
-    node = project.nodes[name]
-    definition = node.definition()
-    coded = isinstance(node, Python)
+def parts_of(project: Project, step: str, context: Context, inputs: dict[str, str], now: datetime) -> Parts:
+    """Everything that decides the outputs of a step, kept apart so that a change can be named."""
+    transform = project.transforms.get(step)
+    if transform is None:
+        spec = project.data[step]
+        definition = spec.place()
+        return Parts(
+            definition=digest(definition),
+            variables={variable: str(context.value(variable)) for variable in sorted(variables_in(definition))},
+            source=digest(spec.state(context, now)),
+        )
+    # A place outside the store is written once per snapshot, so a new place needs a new snapshot.
+    places = {name: project.data[name].place() for name in transform.outputs.values() if project.data[name].external}
+    definition = {**transform.definition(), "places": places}
+    coded = isinstance(transform, Python)
     return Parts(
         definition=digest(definition),
         variables={variable: str(context.value(variable)) for variable in sorted(variables_in(definition))},
         inputs=inputs,
-        source=digest(node.state(context, now)) if isinstance(node, Source) else "",
-        code=code_hash(project.files, node.function) if coded else "",
+        code=code_hash(project.files, transform.function) if coded else "",
         lock=project.lock_hash if coded else "",
     )
 

@@ -30,7 +30,8 @@ class Family(Strict, ABC):
 
     @classmethod
     def __pydantic_init_subclass__(cls, **kwargs: Any) -> None:
-        if not isabstract(cls):
+        # The class that holds the registry is the family, not one of its members.
+        if not isabstract(cls) and "registry" not in vars(cls):
             cls.registry[cls.tag()] = cls
 
     @classmethod

@@ -14,7 +14,7 @@ from datenstrecke.engine.workspace import Workspace
 
 EXAMPLE = Path(__file__).parents[3] / "examples" / "churn"
 DAY = date(2026, 12, 26)
-MANIFEST = "version: 1\nproject: shop\n"
+MANIFEST = "version: 2\nproject: shop\n"
 
 
 class Folder:
@@ -72,7 +72,7 @@ class Folder:
 
 @pytest.fixture
 def shop(tmp_path: Path) -> Folder:
-    """Two small source files and no nodes."""
+    """Two small files to read and no flow."""
     folder = Folder(tmp_path / "shop")
     folder.write("datenstrecke.yaml", MANIFEST)
     folder.write("connections.yaml", "files: {type: local, root: data}\n")
@@ -102,7 +102,12 @@ def example(built_example: Folder, tmp_path: Path) -> Folder:
     return Folder(tmp_path / "churn")
 
 
-def flow(nodes: str) -> Project:
-    """A project with one flow, given as the text of its nodes."""
-    body = "\n".join(f"  {line}" if line.strip() else line for line in nodes.strip("\n").splitlines())
-    return project_load({"datenstrecke.yaml": MANIFEST, "flows/main.yaml": f"nodes:\n{body}\n"})
+def flow(data: str = "", transforms: str = "", files: dict[str, str] | None = None) -> Project:
+    """A project with one flow, given as the text of its data nodes and of its transforms."""
+
+    def section(name: str, text: str) -> str:
+        lines = [f"  {line}" if line.strip() else line for line in text.strip("\n").splitlines()]
+        return "\n".join([f"{name}:", *lines, ""]) if lines else ""
+
+    text = section("data", data) + section("transforms", transforms)
+    return project_load({"datenstrecke.yaml": MANIFEST, "flows/main.yaml": text, **(files or {})})

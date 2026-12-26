@@ -11,7 +11,7 @@ FLOOR = 1e-4
 
 
 class DriftBound(Strict):
-    against: str = Field(description="A train node, for its training data, or `previous`")
+    against: str = Field(description="A model, for its training data, a dataset, or `previous`")
     max_psi: float = Field(default=0.2, gt=0)
     columns: list[str] = Field(default=[], description="Empty means every column both sides have")
 

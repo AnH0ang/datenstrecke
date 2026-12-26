@@ -30,21 +30,22 @@ def test_merge_keys_are_refused() -> None:
 
 MESSY = """\
 description: One   # why
-nodes:
+data:
     # reads orders
     orders:
         connection: files
-        type: source
         path: orders.parquet
-    big: {type: query, input: orders, ops: [{filter: amount > 10}]}
+transforms:
+    keep_big: {type: query, inputs: {data: orders}, outputs: {data: big}, ops: [{filter: amount > 10}]}
 
 
     # the end
-    last:
-        type: query
-        input: big   # keep this
+    cut:
+        outputs: {data: last}
         ops:
         - limit: 5
+        inputs: {data: big}   # keep this
+        type: query
 """
 
 
@@ -54,10 +55,11 @@ def test_format_is_canonical_and_keeps_comments() -> None:
     assert plain(document_load(formatted)) == plain(document_load(MESSY))
     for comment in ("# why", "# reads orders", "# the end", "# keep this"):
         assert comment in formatted
-    assert formatted.index("type: source") < formatted.index("connection: files")
-    assert "\n\n  # the end\n  last:\n" in formatted
+    assert formatted.index("type: query\n    inputs: {data: big}") < formatted.index("outputs: {data: last}")
+    assert "\n\n  # the end\n  cut:\n" in formatted
+    assert "path: orders.parquet\n\ntransforms:\n  keep_big:" in formatted
 
 
 def test_format_leaves_block_text_alone() -> None:
-    text = "nodes:\n  a:\n    type: sql\n    query: |\n      SELECT 1\n\n\n      # not a comment\n      FROM x\n"
+    text = "transforms:\n  a:\n    type: sql\n    query: |\n      SELECT 1\n\n\n      # not a comment\n      FROM x\n"
     assert plain(document_load(document_format(text))) == plain(document_load(text))

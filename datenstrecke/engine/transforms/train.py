@@ -3,6 +3,7 @@ from typing import Annotated, Any, ClassVar, Literal
 import polars as pl
 from pydantic import Field, PositiveInt, model_validator
 
+from datenstrecke.engine.data import Kind
 from datenstrecke.engine.durations import Duration, duration_parse
 from datenstrecke.engine.errors import DefinitionError, StepError
 from datenstrecke.engine.family import Strict
@@ -18,21 +19,23 @@ from datenstrecke.engine.learning import (
     model_measure,
     task_of,
 )
-from datenstrecke.engine.nodes.base import EagerNode, Execution, Kind, Outcome, Reference, Report
 from datenstrecke.engine.tracking import Trial
+from datenstrecke.engine.transforms.base import DATA, EagerTransform, Execution, Outcome, Port, Report
+
+MODEL = "model"
+VALIDATION = "validation"
 
 
 class Validation(Strict):
-    """How the metrics of a version are measured."""
+    """How the metrics of a version are measured, when no dataset is wired to the input `validation`."""
 
     holdout: Annotated[float, Field(gt=0, lt=1)] | None = None
     folds: Annotated[int, Field(ge=2, le=20)] | None = None
-    input: Reference | None = None
 
     @model_validator(mode="after")
     def one_way(self) -> "Validation":
-        if sum(value is not None for value in (self.holdout, self.folds, self.input)) != 1:
-            raise ValueError("Give one of holdout, folds or input")
+        if (self.holdout is None) == (self.folds is None):
+            raise ValueError("Give one of holdout or folds")
         return self
 
 
@@ -57,18 +60,21 @@ class Tune(Strict):
     space: Annotated[dict[str, Space], Field(min_length=1)]
 
 
-class Train(EagerNode):
-    """Fits a model."""
+class Train(EagerTransform):
+    """Fits a model on the input `data`. A dataset on the input `validation` measures it."""
 
-    kind: ClassVar[Kind] = "model"
+    takes: ClassVar[dict[str, Port]] = {DATA: Port(), VALIDATION: Port(required=False)}
+    gives: ClassVar[dict[str, Kind]] = {MODEL: "model"}
+
     type: Literal["train"] = "train"
-    input: Reference = Field(description="The training dataset")
     target: str = Field(description="The label column")
     estimator: str = Field(description="Import path of a scikit-learn compatible class")
     features: list[str] = Field(default=[], description="Feature columns. Empty means every column but the target")
     exclude: list[str] = Field(default=[], description="Columns to leave out")
     params: dict[str, Any] = Field(default={}, description="Arguments for the class")
-    validation: Validation = Field(default=Validation(holdout=0.2), description="How metrics are measured")
+    validation: Validation | None = Field(
+        default=None, description="How metrics are measured. Without it, a fifth of the rows is held out"
+    )
     tune: Tune | None = Field(default=None, description="Hyperparameter search")
     metric: str | None = Field(default=None, description="The metric to optimize and to compare versions by")
     seed: int = 0
@@ -83,15 +89,20 @@ class Train(EagerNode):
     def explicit(self) -> bool:
         return self.rebuild != "auto"
 
-    def references(self) -> dict[str, str]:
-        extra = {"validation": self.validation.input} if self.validation.input else {}
-        return {"self": self.input, **extra}
+    def problems(self) -> list[tuple[str, str]]:
+        if self.validation and VALIDATION in self.inputs:
+            return [("validation", "The input `validation` already measures the model. Remove one of the two")]
+        return []
+
+    @property
+    def measured(self) -> Validation:
+        return self.validation or Validation(holdout=0.2)
 
     def main_metric(self, task: str) -> str:
         return self.metric or MAIN_METRIC[task]
 
     def run(self, execution: Execution) -> Outcome:
-        frame = execution.frames["self"].collect()
+        frame = execution.frames[DATA].collect()
         features = features_choose(frame.schema, self.target, self.features, self.exclude)
         frame = frame.filter(pl.col(self.target).is_not_null())
         if frame.is_empty():
@@ -105,7 +116,7 @@ class Train(EagerNode):
         model = model_fit(estimator_build(self.estimator, params, self.seed), frame, self.target, features, params)
         model.metrics = metrics
         manifest = execution.tracker.model_log(
-            name=execution.node,
+            name=execution.outputs[MODEL],
             model=model,
             frame=frame,
             trained_on=execution.tags.get("datenstrecke.input", ""),
@@ -120,10 +131,10 @@ class Train(EagerNode):
         self, frame: pl.DataFrame, features: list[str], params: dict[str, Any], execution: Execution
     ) -> dict[str, float]:
         estimator = estimator_build(self.estimator, params, self.seed)
-        if self.validation.input:
-            held = execution.frames["validation"].collect().filter(pl.col(self.target).is_not_null())
+        if VALIDATION in execution.frames:
+            held = execution.frames[VALIDATION].collect().filter(pl.col(self.target).is_not_null())
             return model_measure(model_fit(estimator, frame, self.target, features, params), held)
-        if self.validation.folds:
+        if self.measured.folds:
             return self.cross_validate(estimator, frame, features)
         rest, held = self.holdout(frame, estimator)
         return model_measure(model_fit(estimator, rest, self.target, features, params), held)
@@ -135,7 +146,7 @@ class Train(EagerNode):
         rarest = min(labels.value_counts()["count"].to_list())
         stratify = labels.to_numpy() if task_of(estimator) == "classification" and rarest > 1 else None
         rest, held = train_test_split(
-            range(frame.height), test_size=self.validation.holdout, random_state=self.seed, stratify=stratify
+            range(frame.height), test_size=self.measured.holdout, random_state=self.seed, stratify=stratify
         )
         return frame[rest], frame[held]
 
@@ -143,7 +154,7 @@ class Train(EagerNode):
         from sklearn.model_selection import KFold, StratifiedKFold
 
         classify = task_of(estimator) == "classification"
-        folds = (StratifiedKFold if classify else KFold)(self.validation.folds, shuffle=True, random_state=self.seed)
+        folds = (StratifiedKFold if classify else KFold)(self.measured.folds, shuffle=True, random_state=self.seed)
         labels = frame.get_column(self.target).to_numpy()
         found = []
         for rest, held in folds.split(labels, labels):

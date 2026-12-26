@@ -1,4 +1,4 @@
-"""Inputs of a node: scans of snapshots, or the inlined plans of nodes that write none."""
+"""What a transform reads: scans of snapshots, rows in a connection, or the plans of data nodes that keep none."""
 
 from dataclasses import dataclass, field, replace
 
@@ -7,11 +7,10 @@ import polars as pl
 from datenstrecke.engine.errors import StepError
 from datenstrecke.engine.expressions import Context, Frames
 from datenstrecke.engine.learning import Model
-from datenstrecke.engine.nodes import LazyNode
-from datenstrecke.engine.nodes.python import Python
 from datenstrecke.engine.project import Project
 from datenstrecke.engine.store import Manifest, Store
 from datenstrecke.engine.tracking import Tracker
+from datenstrecke.engine.transforms import LazyTransform
 
 
 @dataclass
@@ -21,57 +20,61 @@ class Workspace:
     store: Store
     tracker: Tracker
     fingerprints: dict[str, str]
+    """Data node to the fingerprint of the plan."""
     current: dict[str, str] = field(default_factory=dict)
     limit: int | None = None
     """Rows that each input contributes to a preview. None reads everything."""
 
-    def manifest(self, name: str) -> Manifest | None:
-        return self.store.manifest_get(name, self.fingerprints[name]) if name in self.fingerprints else None
+    def manifest(self, data: str) -> Manifest | None:
+        return self.store.manifest_get(data, self.fingerprints[data]) if data in self.fingerprints else None
 
-    def frames(self, name: str) -> Frames:
-        """The outputs of a node."""
-        node = self.project.nodes[name]
-        manifest = self.manifest(name) if node.stored else None
-        if manifest:
-            return {output: self.cut(self.store.scan(manifest, output)) for output in manifest.outputs}
-        if not isinstance(node, LazyNode):
-            raise StepError(f"{name} has not been built yet")
-        frames = self.compile(name, node)
-        return {output: self.cut(frame) for output, frame in frames.items()} if node.type == "source" else frames
+    def frame(self, data: str) -> pl.LazyFrame:
+        """The rows of a data node."""
+        manifest = self.manifest(data) if self.project.stored(data) else None
+        if manifest and manifest.output:
+            return self.cut(self.store.scan(manifest))
+        if data not in self.project.origins:
+            return self.cut(self.project.data[data].scan(self.context))
+        name, port = self.project.origins[data]
+        if not isinstance(self.project.transforms[name], LazyTransform):
+            raise StepError(f"{data} has not been built yet")
+        frames = self.compile(name)
+        if port not in frames:
+            raise StepError(f"{name} gives no {port}")
+        return frames[port]
 
-    def compile(self, name: str, node: LazyNode) -> Frames:
+    def compile(self, name: str, transform: LazyTransform | None = None) -> Frames:
+        """The plans of a transform's outputs, by port."""
+        found = transform or self.project.transforms[name]
+        assert isinstance(found, LazyTransform)
         frames, models = self.inputs(name)
-        return node.compile(frames, replace(self.context, models=models))
+        return found.compile(frames, replace(self.context, models=models))
 
     def inputs(self, name: str) -> tuple[Frames, dict[str, Model]]:
-        """Datasets and models of a node, by local name."""
+        """Datasets and models of a transform, by port."""
         frames: Frames = {}
         models: dict[str, Model] = {}
-        for local, reference in self.project.nodes[name].references().items():
-            upstream, _, output = reference.partition(".")
-            if self.gives_model(upstream):
-                models[local] = self.model(upstream)
-                continue
-            outputs = self.frames(upstream)
-            if output not in outputs:
-                raise StepError(f"{upstream} has no output {output or 'without a name'}")
-            frames[local] = outputs[output]
+        for port, data in self.project.transforms[name].inputs.items():
+            if self.gives_model(data):
+                models[port] = self.model(data)
+            else:
+                frames[port] = self.frame(data)
         return frames, models
 
-    def gives_model(self, name: str) -> bool:
-        node = self.project.nodes[name]
-        if isinstance(node, Python):
-            manifest = self.manifest(name)
-            return bool(manifest and manifest.model)
-        return node.kind == "model"
+    def gives_model(self, data: str) -> bool:
+        if self.project.kinds[data] == "model":
+            return True
+        # What a Python function returns is known for sure only once it ran.
+        manifest = self.manifest(data)
+        return bool(manifest and manifest.model)
 
-    def model(self, name: str) -> Model:
-        manifest = self.manifest(name)
-        if manifest is None and self.limit is not None and name in self.current:
+    def model(self, data: str) -> Model:
+        manifest = self.manifest(data)
+        if manifest is None and self.limit is not None and data in self.current:
             # A preview with an unsaved change upstream still shows the current model.
-            manifest = self.store.manifest_get(name, self.current[name])
+            manifest = self.store.manifest_get(data, self.current[data])
         if manifest is None or manifest.model is None:
-            raise StepError(f"The model {name} has not been trained yet")
+            raise StepError(f"The model {data} has not been trained yet")
         return self.tracker.model_load(manifest.model, manifest.metrics)
 
     def cut(self, frame: pl.LazyFrame) -> pl.LazyFrame:
