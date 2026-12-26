@@ -6,7 +6,7 @@ import { Button } from "@/shared/ui/button";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/shared/ui/empty";
 import { Skeleton } from "@/shared/ui/skeleton";
 
-type EmptyProps = { icon: LucideIcon; title: string; children?: ReactNode; action?: ReactNode; className?: string };
+type EmptyProps = { icon: LucideIcon; title: ReactNode; children?: ReactNode; action?: ReactNode; className?: string };
 
 /** Says what a page is for and offers the one next action. */
 export const EmptyState = ({ icon: Icon, title, children, action, className }: EmptyProps) => (

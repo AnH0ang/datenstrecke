@@ -20,7 +20,7 @@ export const StatusDot = ({ tone, className }: { tone: Tone; className?: string 
 /** A status always has a word beside its colour. */
 export function StatusBadge({ tone, children, className }: { tone: Tone; children: ReactNode; className?: string }) {
   return (
-    <Badge variant="outline" className={cn("gap-1.5 font-normal", className)}>
+    <Badge variant="outline" className={cn("gap-1.5 font-sans font-normal", className)}>
       <StatusDot tone={tone} />
       {children}
     </Badge>

@@ -2,8 +2,7 @@ import { BotIcon, PlusIcon, UsersIcon, UserIcon } from "lucide-react";
 import { useState } from "react";
 
 import type { Binding, MemberListOutput, PrincipalKind } from "@/shared/api";
-import { ActionButton, Combobox, Confirm, StatusBadge } from "@/shared/kit";
-import { Badge } from "@/shared/ui/badge";
+import { ActionButton, Chip, Combobox, Confirm, StatusBadge } from "@/shared/kit";
 import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/shared/ui/field";
@@ -76,9 +75,7 @@ export function MemberTable({ data, instance, blocked, pending, onAdd, onRemove,
                     </span>
                   </TableCell>
                   <TableCell>
-                    <Badge variant="secondary" className="font-mono font-normal">
-                      {binding.role}
-                    </Badge>
+                    <Chip>{binding.role}</Chip>
                   </TableCell>
                   {!instance && (
                     <TableCell>
@@ -118,7 +115,7 @@ export function MemberTable({ data, instance, blocked, pending, onAdd, onRemove,
         </Table>
       </Card>
       <Sheet open={adding} onOpenChange={setAdding}>
-        <SheetContent className="sm:max-w-[480px]">
+        <SheetContent className="data-[side=right]:sm:max-w-[480px]">
           <form
             className="flex h-full flex-col"
             onSubmit={(event) => {
@@ -133,7 +130,7 @@ export function MemberTable({ data, instance, blocked, pending, onAdd, onRemove,
               <SheetTitle>{instance ? "Give access to the instance" : "Add a member"}</SheetTitle>
               <SheetDescription>You can give only scopes that you hold yourself.</SheetDescription>
             </SheetHeader>
-            <FieldGroup className="flex-1 overflow-auto px-4">
+            <FieldGroup className="flex-1 overflow-auto px-8">
               <Field>
                 <FieldLabel>Who</FieldLabel>
                 <ToggleGroup
@@ -206,7 +203,11 @@ export function MemberTable({ data, instance, blocked, pending, onAdd, onRemove,
       <Confirm
         open={removing !== null}
         onOpenChange={() => setRemoving(null)}
-        title={`Remove ${removing?.role ?? ""} from ${removing?.name ?? ""}?`}
+        title={
+          <>
+            Remove <span className="font-mono">{removing?.role}</span> from {removing?.name}?
+          </>
+        }
         description="It takes effect at once. Other roles of the same member stay."
         action="Remove"
         destructive

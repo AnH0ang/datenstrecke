@@ -824,7 +824,7 @@ function Editor() {
       </ResizablePanelGroup>
       {narrow && (
         <Sheet open={inspector && node !== undefined} onOpenChange={setInspector}>
-          <SheetContent className="w-full p-0 sm:max-w-[420px]">
+          <SheetContent className="p-0 data-[side=right]:w-full data-[side=right]:sm:max-w-[420px]">
             <SheetHeader className="sr-only">
               <SheetTitle>Inspector</SheetTitle>
               <SheetDescription>The selected node</SheetDescription>
@@ -859,7 +859,17 @@ function Editor() {
       <Confirm
         open={deleting !== null}
         onOpenChange={() => setDeleting(null)}
-        title={`Delete ${deleting?.length === 1 ? deleting[0] : plural(deleting?.length ?? 0, "node")}?`}
+        title={
+          <>
+            Delete{" "}
+            {deleting?.length === 1 ? (
+              <span className="font-mono">{deleting[0]}</span>
+            ) : (
+              plural(deleting?.length ?? 0, "node")
+            )}
+            ?
+          </>
+        }
         description={
           readers(deleting ?? []).length ? (
             <>
@@ -877,7 +887,12 @@ function Editor() {
       <Confirm
         open={cutting !== null}
         onOpenChange={() => setCutting(null)}
-        title={`Disconnect ${cutting?.source ?? ""} from ${cutting?.target ?? ""}?`}
+        title={
+          <>
+            Disconnect <span className="font-mono">{cutting?.source}</span> from{" "}
+            <span className="font-mono">{cutting?.target}</span>?
+          </>
+        }
         description="The target loses this input. If it needs one, the form asks for it."
         action="Disconnect"
         onConfirm={() =>
@@ -887,7 +902,11 @@ function Editor() {
       <NameDialog
         open={naming?.kind === "rename"}
         onClose={() => setNaming(null)}
-        title={`Rename ${naming?.kind === "rename" ? naming.node : ""}`}
+        title={
+          <>
+            Rename <span className="font-mono">{naming?.kind === "rename" && naming.node}</span>
+          </>
+        }
         initial={naming?.kind === "rename" ? naming.node : ""}
         taken={names}
         action="Rename"

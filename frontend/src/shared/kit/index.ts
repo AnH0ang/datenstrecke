@@ -1,3 +1,4 @@
+export { Chip } from "./Chip";
 export { Combobox, type Option } from "./Combobox";
 export { Confirm } from "./Confirm";
 export { ActionButton, Hint, IconButton } from "./Hint";

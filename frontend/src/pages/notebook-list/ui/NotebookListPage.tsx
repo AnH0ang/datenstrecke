@@ -143,7 +143,15 @@ export function NotebookListPage() {
                 ))}
               </div>
             ) : (
-              <EmptyState icon={BookOpenIcon} title={`No notebooks on ${branch}`} action={add}>
+              <EmptyState
+                icon={BookOpenIcon}
+                title={
+                  <>
+                    No notebooks on <span className="font-mono">{branch}</span>
+                  </>
+                }
+                action={add}
+              >
                 Start one from a dataset. It opens inside the Studio, next to the flow.
               </EmptyState>
             )}

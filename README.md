@@ -65,7 +65,7 @@ cd ../churn && uv run datenstrecke build
 | `datenstrecke/engine` | Compiler, check, planner, snapshot store and command line. It never imports the server |
 | `datenstrecke/*` | The Django apps: one endpoint per operation, services that write, selectors that read |
 | `config` | Settings of the server |
-| `frontend` | The Studio, in Feature-Sliced Design with stock shadcn/ui |
+| `frontend` | The Studio, in Feature-Sliced Design with stock shadcn/ui, style Sera with a teal accent |
 | `docker`, `Caddyfile`, `docker-compose.yml` | The deployment. `docker-compose.dev.yml` adds live reload |
 | `examples/churn` | The golden project. Tests build it, and it is a template in the Studio |
 

@@ -146,7 +146,7 @@ export function ParametersSettings() {
         }
       </Loaded>
       <Sheet open={draft !== null} onOpenChange={(open) => !open && setDraft(null)}>
-        <SheetContent className="sm:max-w-[480px]">
+        <SheetContent className="data-[side=right]:sm:max-w-[480px]">
           {draft && (
             <form
               className="flex h-full flex-col"
@@ -156,10 +156,18 @@ export function ParametersSettings() {
               }}
             >
               <SheetHeader>
-                <SheetTitle>{draft.known ? `Edit ${draft.name}` : "Add a parameter"}</SheetTitle>
+                <SheetTitle>
+                  {draft.known ? (
+                    <>
+                      Edit <span className="font-mono">{draft.name}</span>
+                    </>
+                  ) : (
+                    "Add a parameter"
+                  )}
+                </SheetTitle>
                 <SheetDescription>One commit on {branch}. prod uses it after you publish.</SheetDescription>
               </SheetHeader>
-              <FieldGroup className="flex-1 overflow-auto px-4">
+              <FieldGroup className="flex-1 overflow-auto px-8">
                 <Field>
                   <FieldLabel htmlFor="param-name">Name</FieldLabel>
                   <Input
@@ -239,7 +247,11 @@ export function ParametersSettings() {
       <Confirm
         open={deleting !== null}
         onOpenChange={() => setDeleting(null)}
-        title={`Delete the parameter ${deleting ?? ""}?`}
+        title={
+          <>
+            Delete the parameter <span className="font-mono">{deleting}</span>?
+          </>
+        }
         description={
           deleting && users(deleting).length
             ? `These nodes use it and will have an error: ${users(deleting).join(", ")}`

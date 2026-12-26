@@ -107,7 +107,9 @@ export function GeneralSettings() {
               note={
                 data.remote_url ? (
                   data.remote_error ? (
-                    <StatusBadge tone="destructive">{data.remote_error}</StatusBadge>
+                    <StatusBadge tone="destructive" className="tracking-normal normal-case">
+                      {data.remote_error}
+                    </StatusBadge>
                   ) : data.remote_synced_at ? (
                     <>
                       Pushed <Ago at={data.remote_synced_at} />
@@ -233,7 +235,11 @@ export function GeneralSettings() {
       <Confirm
         open={deleting}
         onOpenChange={setDeleting}
-        title={`Delete ${project} for good?`}
+        title={
+          <>
+            Delete <span className="font-mono">{project}</span> for good?
+          </>
+        }
         description="The repository, all data and all history are gone at once."
         action="Delete project"
         destructive

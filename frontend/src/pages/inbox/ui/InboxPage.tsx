@@ -69,7 +69,7 @@ export function InboxPage() {
                             to="/projects/$project/runs/$run"
                             params={{ project: item.project, run: item.run }}
                             search={{ env: item.environment }}
-                            className="text-info hover:underline"
+                            className="underline underline-offset-4 hover:text-primary"
                           >
                             Open the run
                           </Link>

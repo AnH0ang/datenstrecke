@@ -166,7 +166,7 @@ function Plan({ request, onClose }: { request: BuildRequest; onClose: () => void
         {kept.length > 0 && (
           <div className="mt-4 space-y-2">
             {kept.map((node) => (
-              <Label key={node} className="font-normal">
+              <Label key={node} className="text-sm font-normal tracking-normal normal-case">
                 <Checkbox
                   checked={include.includes(node)}
                   onCheckedChange={(on) =>
@@ -217,7 +217,7 @@ function Plan({ request, onClose }: { request: BuildRequest; onClose: () => void
               </Field>
               <Field orientation="horizontal">
                 <Switch id="force" checked={force} onCheckedChange={setForce} />
-                <FieldLabel htmlFor="force" className="font-normal">
+                <FieldLabel htmlFor="force" className="text-sm font-normal tracking-normal normal-case">
                   Build the targets even if they are current
                 </FieldLabel>
               </Field>

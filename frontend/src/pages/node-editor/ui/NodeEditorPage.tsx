@@ -60,7 +60,15 @@ export function NodeEditorPage() {
       <Page>
         <EmptyState
           icon={WorkflowIcon}
-          title={node ? "This node has no full editor" : `No node ${name} on ${branch}`}
+          title={
+            node ? (
+              "This node has no full editor"
+            ) : (
+              <>
+                No node <span className="font-mono">{name}</span> on <span className="font-mono">{branch}</span>
+              </>
+            )
+          }
           action={
             <Button asChild size="sm" variant="outline">
               <Link {...back}>Back to the flow</Link>

@@ -13,7 +13,7 @@ import {
   roleUpdateMutation,
   type Scope,
 } from "@/shared/api";
-import { ActionButton, Confirm, Loaded, Page, PageHeader } from "@/shared/kit";
+import { ActionButton, Chip, Confirm, Loaded, Page, PageHeader } from "@/shared/kit";
 import { plural } from "@/shared/lib/format";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
@@ -61,8 +61,16 @@ export function RolesPage() {
                   <CardHeader className="px-5">
                     <CardTitle className="flex items-center gap-2 font-mono text-[15px]">
                       {role.name}
-                      {role.preset && <Badge variant="secondary">preset</Badge>}
-                      {role.instance && <Badge variant="outline">instance</Badge>}
+                      {role.preset && (
+                        <Badge variant="secondary" className="font-sans">
+                          preset
+                        </Badge>
+                      )}
+                      {role.instance && (
+                        <Badge variant="outline" className="font-sans">
+                          instance
+                        </Badge>
+                      )}
                     </CardTitle>
                     <CardDescription>{role.description}</CardDescription>
                     {!role.preset && !blocked && (
@@ -82,9 +90,7 @@ export function RolesPage() {
                     </p>
                     <div className="flex flex-wrap gap-1">
                       {role.scopes.map((scope) => (
-                        <Badge key={scope} variant="outline" className="font-mono font-normal">
-                          {scope}
-                        </Badge>
+                        <Chip key={scope}>{scope}</Chip>
                       ))}
                     </div>
                   </CardContent>
@@ -108,7 +114,11 @@ export function RolesPage() {
       <Confirm
         open={deleting !== null}
         onOpenChange={() => setDeleting(null)}
-        title={`Delete the role ${deleting?.name ?? ""}?`}
+        title={
+          <>
+            Delete the role <span className="font-mono">{deleting?.name}</span>?
+          </>
+        }
         description="A role that somebody still holds cannot be deleted."
         action="Delete"
         destructive
@@ -134,7 +144,7 @@ function RoleSheet({
   const chosen = draft?.scopes ?? [];
   return (
     <Sheet open={draft !== null} onOpenChange={(open) => !open && onChange(null)}>
-      <SheetContent className="sm:max-w-[480px]">
+      <SheetContent className="data-[side=right]:sm:max-w-[480px]">
         {draft && (
           <form
             className="flex h-full min-h-0 flex-col"
@@ -147,7 +157,7 @@ function RoleSheet({
               <SheetTitle>{draft.id ? "Edit role" : "New role"}</SheetTitle>
               <SheetDescription>You can give only scopes that you hold yourself.</SheetDescription>
             </SheetHeader>
-            <FieldGroup className="min-h-0 flex-1 overflow-auto px-4">
+            <FieldGroup className="min-h-0 flex-1 overflow-auto px-8">
               <Field>
                 <FieldLabel htmlFor="role-name">Name</FieldLabel>
                 <Input
@@ -170,7 +180,7 @@ function RoleSheet({
                 <FieldLabel>Scopes</FieldLabel>
                 <div className="space-y-2.5">
                   {scopes.map((item) => (
-                    <Label key={item.scope} className="items-start font-normal">
+                    <Label key={item.scope} className="items-start text-sm font-normal tracking-normal normal-case">
                       <Checkbox
                         checked={chosen.includes(item.scope)}
                         onCheckedChange={(on) =>

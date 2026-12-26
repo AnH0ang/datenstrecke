@@ -158,7 +158,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <NavigationCommands project={project} />
       <Sidebar collapsible="icon">
         <SidebarHeader>
-          <SidebarMenu>
+          <SidebarMenu className="gap-2">
             <SidebarMenuItem>
               <ProjectSwitch project={project} />
             </SidebarMenuItem>

@@ -88,7 +88,7 @@ export function PoolsPage() {
                   {pool.reachable && !pool.workers.length && (
                     <p className="text-muted-foreground">
                       Start a worker with{" "}
-                      <code className="rounded bg-muted px-1 text-xs">manage.py worker --pool {pool.name}</code>
+                      <code className="rounded-sm bg-muted px-1 text-xs">manage.py worker --pool {pool.name}</code>
                     </p>
                   )}
                 </CardContent>
@@ -107,7 +107,15 @@ export function PoolsPage() {
             }}
           >
             <DialogHeader>
-              <DialogTitle>{draft?.known ? `Edit ${draft.name}` : "New pool"}</DialogTitle>
+              <DialogTitle>
+                {draft?.known ? (
+                  <>
+                    Edit <span className="font-mono">{draft.name}</span>
+                  </>
+                ) : (
+                  "New pool"
+                )}
+              </DialogTitle>
               <DialogDescription>The pool works as soon as a worker with its name is running.</DialogDescription>
             </DialogHeader>
             <FieldGroup>
@@ -145,7 +153,11 @@ export function PoolsPage() {
       <Confirm
         open={deleting !== null}
         onOpenChange={() => setDeleting(null)}
-        title={`Delete the pool ${deleting?.name ?? ""}?`}
+        title={
+          <>
+            Delete the pool <span className="font-mono">{deleting?.name}</span>?
+          </>
+        }
         description="Nodes that name it wait until a pool with this name is back."
         action="Delete"
         destructive

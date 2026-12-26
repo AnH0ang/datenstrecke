@@ -45,8 +45,8 @@ export function UserMenu() {
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <SidebarMenuButton size="lg" tooltip={user.name}>
-            <Avatar className="rounded-lg">
-              <AvatarFallback className="rounded-lg text-xs">{initials(user.name)}</AvatarFallback>
+            <Avatar>
+              <AvatarFallback className="text-xs">{initials(user.name)}</AvatarFallback>
             </Avatar>
             <span className="grid flex-1 text-left leading-tight">
               <span className="truncate text-sm font-medium">{user.name}</span>

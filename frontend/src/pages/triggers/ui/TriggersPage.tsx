@@ -197,7 +197,9 @@ export function TriggersPage() {
                         </TableCell>
                         <TableCell className="font-mono text-[13px]">{written[name]?.build.join(", ")}</TableCell>
                         <TableCell colSpan={3}>
-                          <StatusBadge tone="info">Starts after {branch} is published</StatusBadge>
+                          <StatusBadge tone="info">
+                            Starts after <span className="font-mono">{branch}</span> is published
+                          </StatusBadge>
                         </TableCell>
                         <TableCell className="text-right">
                           <Button variant="ghost" size="sm" onClick={() => edit(name)}>
@@ -227,7 +229,11 @@ export function TriggersPage() {
       <Confirm
         open={deleting !== null}
         onOpenChange={() => setDeleting(null)}
-        title={`Delete the trigger ${deleting ?? ""}?`}
+        title={
+          <>
+            Delete the trigger <span className="font-mono">{deleting}</span>?
+          </>
+        }
         description="It goes on running in prod until this branch is published."
         action="Delete on the branch"
         destructive

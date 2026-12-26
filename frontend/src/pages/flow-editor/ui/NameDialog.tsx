@@ -8,7 +8,7 @@ import { Input } from "@/shared/ui/input";
 type Props = {
   open: boolean;
   onClose: () => void;
-  title: string;
+  title: ReactNode;
   description?: ReactNode;
   initial?: string;
   taken: string[];

@@ -132,7 +132,7 @@ function Confusion({ labels, counts }: NonNullable<Report["confusion"]>) {
                     key={labels[predicted]}
                     className="h-16 rounded-md tabular-nums"
                     style={{
-                      background: `color-mix(in oklab, var(${truth === predicted ? "--chart-2" : "--chart-1"}) ${Math.round((value / total) * 45) + 4}%, var(--card))`,
+                      background: `color-mix(in oklab, var(${truth === predicted ? "--primary" : "--chart-2"}) ${Math.round((value / total) * 45) + 4}%, var(--card))`,
                     }}
                   >
                     {count(value)}

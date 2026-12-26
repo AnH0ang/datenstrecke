@@ -151,7 +151,13 @@ function Changes({ change }: { change: ChangeGetOutput }) {
   if (!change.files.length && !change.behind) {
     return (
       <>
-        <PageHeader title={`Changes on ${branch}`} />
+        <PageHeader
+          title={
+            <>
+              Changes on <span className="font-mono">{branch}</span>
+            </>
+          }
+        />
         <EmptyState
           icon={GitCompareArrowsIcon}
           title="No changes yet"
@@ -404,7 +410,7 @@ function Changes({ change }: { change: ChangeGetOutput }) {
                   <PlanLine label="Keeps" nodes={actions("keep").map((step) => step.node)} />
                 </>
               )}
-              <Label className="pt-2 font-normal">
+              <Label className="pt-2 text-sm font-normal tracking-normal normal-case">
                 <Checkbox
                   checked={build}
                   disabled={Boolean(prod("flow:run"))}
@@ -427,7 +433,11 @@ function Changes({ change }: { change: ChangeGetOutput }) {
       <Confirm
         open={confirming}
         onOpenChange={setConfirming}
-        title={`Publish ${branch} to prod?`}
+        title={
+          <>
+            Publish <span className="font-mono">{branch}</span> to prod?
+          </>
+        }
         description={`${plural(change.nodes.length, "node")} change in main. ${build ? `prod then builds ${plural(actions("build").length, "node")}.` : "prod changes with its next build."}${broken.length ? ` ${plural(broken.length, "flow test")} still fail.` : ""}`}
         action="Publish"
         onConfirm={() => {
@@ -439,7 +449,11 @@ function Changes({ change }: { change: ChangeGetOutput }) {
       <Confirm
         open={deleting}
         onOpenChange={setDeleting}
-        title={`Delete ${branch}?`}
+        title={
+          <>
+            Delete <span className="font-mono">{branch}</span>?
+          </>
+        }
         description={`Its ${plural(change.ahead, "unpublished commit")} and its environment are gone for good. Snapshots that nothing else uses are collected later.`}
         action="Delete branch"
         destructive
@@ -489,7 +503,7 @@ function Conflicts({
   const [texts, setTexts] = useState(conflicts);
   const open = Object.values(texts).some((text) => /^(<{7}|={7}|>{7})/m.test(text));
   return (
-    <Card className="gap-4 overflow-hidden border-warning/50 py-5">
+    <Card className="gap-4 overflow-hidden py-5 ring-warning/50">
       <CardHeader className="px-5">
         <CardTitle>Resolve {plural(Object.keys(conflicts).length, "file")}</CardTitle>
         <CardDescription>

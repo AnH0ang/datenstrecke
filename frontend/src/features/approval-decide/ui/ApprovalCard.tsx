@@ -39,7 +39,7 @@ export function ApprovalCard({ project, env, run, node, blocked, description, ch
   const send = (approve: boolean) =>
     decide.mutate({ path: { project, run, node }, query: { env }, body: { approve, comment } });
   return (
-    <Card className="gap-4 border-warning/50 py-5">
+    <Card className="gap-4 py-5 ring-warning/50">
       <CardHeader className="px-5">
         <CardTitle>
           <span className="font-mono">{node}</span> waits for an approval

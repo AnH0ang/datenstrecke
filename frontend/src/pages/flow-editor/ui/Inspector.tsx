@@ -26,7 +26,7 @@ import {
 } from "@/entities/flow";
 import { CheckList } from "@/entities/run";
 import { type CheckRunOutput, codeGet, errorText, type NodeState } from "@/shared/api";
-import { EmptyState, IconButton, StatusBadge } from "@/shared/kit";
+import { Chip, EmptyState, IconButton, StatusBadge } from "@/shared/kit";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Field, FieldLabel } from "@/shared/ui/field";
@@ -356,9 +356,7 @@ function NodeInspector({
                   {errors.some((item) => item.severity === "error") ? "Has errors" : status.state}
                 </span>
               </StatusBadge>
-              <Badge variant="secondary" className="font-mono font-normal">
-                {node.type}
-              </Badge>
+              <Chip>{node.type}</Chip>
             </div>
           )}
           <TabsList variant="line" className="-ml-2">

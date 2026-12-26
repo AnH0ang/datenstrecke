@@ -5,10 +5,9 @@ import { useState } from "react";
 
 import { useEnvironment } from "@/entities/environment";
 import { errorCode, fileGetOptions } from "@/shared/api";
-import { ActionButton, Loaded, Page, PageHeader, StatusBadge } from "@/shared/kit";
+import { ActionButton, Chip, Loaded, Page, PageHeader, StatusBadge } from "@/shared/kit";
 import { count } from "@/shared/lib/format";
 import { Alert, AlertDescription, AlertTitle } from "@/shared/ui/alert";
-import { Badge } from "@/shared/ui/badge";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
 import { Input } from "@/shared/ui/input";
 import { Table, TableBody, TableCell, TableRow } from "@/shared/ui/table";
@@ -76,9 +75,7 @@ export function PythonSettings() {
             <CardContent className="space-y-4 px-5">
               <div className="flex flex-wrap gap-1.5">
                 {direct(content).map((name) => (
-                  <Badge key={name} variant="secondary" className="font-mono font-normal">
-                    {name}
-                  </Badge>
+                  <Chip key={name}>{name}</Chip>
                 ))}
               </div>
               <div className="grid grid-cols-3 gap-4 text-sm">
@@ -98,8 +95,8 @@ export function PythonSettings() {
         <AlertTitle>Change a dependency on a laptop</AlertTitle>
         <AlertDescription>
           <p>
-            Run <code className="rounded bg-muted px-1 text-xs">uv add package</code> in a checkout of the project, then{" "}
-            <code className="rounded bg-muted px-1 text-xs">datenstrecke push {branch}</code>. That commits
+            Run <code className="rounded-sm bg-muted px-1 text-xs">uv add package</code> in a checkout of the project,
+            then <code className="rounded-sm bg-muted px-1 text-xs">datenstrecke push {branch}</code>. That commits
             pyproject.toml and uv.lock together. An environment is installed from the lockfile and never resolved on a
             worker.
           </p>

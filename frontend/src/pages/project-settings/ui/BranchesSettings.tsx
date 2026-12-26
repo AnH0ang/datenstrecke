@@ -106,7 +106,11 @@ export function BranchesSettings() {
       <Confirm
         open={deleting !== null}
         onOpenChange={() => setDeleting(null)}
-        title={`Delete ${deleting?.name ?? ""} and its environment?`}
+        title={
+          <>
+            Delete <span className="font-mono">{deleting?.name}</span> and its environment?
+          </>
+        }
         description={
           deleting?.ahead
             ? `${plural(deleting.ahead, "commit")} on it are not published and are gone for good.`

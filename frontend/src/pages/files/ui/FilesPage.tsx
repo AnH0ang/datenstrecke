@@ -233,7 +233,15 @@ export function FilesPage() {
               )}
             </div>
             {list.data && !entry ? (
-              <EmptyState icon={FileIcon} title={`No file ${open} on ${branch}`} className="border-0" />
+              <EmptyState
+                icon={FileIcon}
+                title={
+                  <>
+                    No file <span className="font-mono">{open}</span> on <span className="font-mono">{branch}</span>
+                  </>
+                }
+                className="border-0"
+              />
             ) : file.error ? (
               <ErrorState error={file.error} className="border-0" />
             ) : text === undefined ? (
@@ -317,7 +325,11 @@ export function FilesPage() {
       <Confirm
         open={deleting}
         onOpenChange={setDeleting}
-        title={`Delete ${open}?`}
+        title={
+          <>
+            Delete <span className="font-mono">{open}</span>?
+          </>
+        }
         description="It is one commit on the branch, so the history keeps the file."
         action="Delete"
         destructive

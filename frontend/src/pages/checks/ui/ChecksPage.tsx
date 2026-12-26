@@ -76,7 +76,7 @@ export function ChecksPage() {
                   <ToggleGroupItem value="passed">Passed</ToggleGroupItem>
                 </ToggleGroup>
                 <Combobox
-                  className="h-8 w-52"
+                  className="h-9 w-52"
                   value={node}
                   onChange={setNode}
                   options={[...new Set(current.map((check) => check.node))].map((name) => ({ value: name }))}

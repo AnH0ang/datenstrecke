@@ -4,8 +4,7 @@ import { useEffect, useState } from "react";
 
 import { graphDerive, manifestSet, useFlowDocument } from "@/entities/flow";
 import { useManifest } from "@/features/file-save";
-import { Combobox } from "@/shared/kit";
-import { Badge } from "@/shared/ui/badge";
+import { Chip, Combobox } from "@/shared/kit";
 import { Button } from "@/shared/ui/button";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/shared/ui/field";
 import { Input } from "@/shared/ui/input";
@@ -38,7 +37,7 @@ export function TriggerSheet({ draft, nodes, onClose }: { draft: Draft | null; n
   const known = nodes.length ? nodes : graphDerive(files).nodes.map((node) => node.name);
   return (
     <Sheet open={draft !== null} onOpenChange={(open) => !open && onClose()}>
-      <SheetContent className="sm:max-w-[480px]">
+      <SheetContent className="data-[side=right]:sm:max-w-[480px]">
         <form
           className="flex h-full flex-col"
           onSubmit={(event) => {
@@ -53,12 +52,20 @@ export function TriggerSheet({ draft, nodes, onClose }: { draft: Draft | null; n
           }}
         >
           <SheetHeader>
-            <SheetTitle>{fresh ? "New trigger" : `Edit ${draft?.name ?? ""}`}</SheetTitle>
+            <SheetTitle>
+              {fresh ? (
+                "New trigger"
+              ) : (
+                <>
+                  Edit <span className="font-mono">{draft?.name}</span>
+                </>
+              )}
+            </SheetTitle>
             <SheetDescription>
               A trigger is part of the manifest. It starts builds in prod once the branch is published.
             </SheetDescription>
           </SheetHeader>
-          <FieldGroup className="flex-1 overflow-auto px-4">
+          <FieldGroup className="flex-1 overflow-auto px-8">
             <Field data-invalid={taken}>
               <FieldLabel htmlFor="trigger-name">Name</FieldLabel>
               <Input
@@ -83,7 +90,7 @@ export function TriggerSheet({ draft, nodes, onClose }: { draft: Draft | null; n
                 onValueChange={(name) => name && setValue({ ...value, cron: COMMON[name as keyof typeof COMMON] })}
               >
                 {Object.keys(COMMON).map((name) => (
-                  <ToggleGroupItem key={name} value={name} className="capitalize">
+                  <ToggleGroupItem key={name} value={name}>
                     {name}
                   </ToggleGroupItem>
                 ))}
@@ -115,7 +122,7 @@ export function TriggerSheet({ draft, nodes, onClose }: { draft: Draft | null; n
               <FieldLabel>Nodes to build</FieldLabel>
               <div className="flex flex-wrap gap-1.5">
                 {value.build.map((name) => (
-                  <Badge key={name} variant="secondary" className="gap-1 font-mono font-normal">
+                  <Chip key={name}>
                     {name}
                     <button
                       type="button"
@@ -124,7 +131,7 @@ export function TriggerSheet({ draft, nodes, onClose }: { draft: Draft | null; n
                     >
                       <XIcon className="size-3" />
                     </button>
-                  </Badge>
+                  </Chip>
                 ))}
               </div>
               <Combobox

@@ -1,5 +1,5 @@
 import { cn } from "cn";
-import { CheckIcon, ChevronsUpDownIcon } from "lucide-react";
+import { ChevronsUpDownIcon } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
 
 import { Button } from "@/shared/ui/button";
@@ -57,7 +57,8 @@ export function Combobox({
           aria-invalid={invalid}
           disabled={disabled}
           className={cn(
-            "w-full min-w-0 shrink justify-between font-normal",
+            // Underlined like a select, because it is one.
+            "w-full min-w-0 shrink justify-between border-transparent border-b-input px-0 text-sm font-normal tracking-normal normal-case hover:bg-transparent aria-expanded:bg-transparent aria-invalid:border-transparent aria-invalid:border-b-destructive aria-invalid:ring-0 dark:hover:bg-transparent dark:aria-invalid:border-transparent dark:aria-invalid:border-b-destructive/50",
             mono && "font-mono text-[13px]",
             !value && "text-muted-foreground",
             className,
@@ -81,18 +82,14 @@ export function Combobox({
                   key={option.value}
                   value={`${option.value} ${option.label ?? ""}`}
                   disabled={option.disabled ?? false}
+                  data-checked={option.value === value}
                   onSelect={() => pick(option.value)}
                 >
                   {option.icon}
-                  <span className={cn("truncate", mono && "font-mono text-[13px]")}>
+                  <span className={cn("min-w-0 flex-1 truncate", mono && "font-mono text-[13px]")}>
                     {option.label ?? option.value}
                   </span>
-                  {option.hint && (
-                    <span className="ml-auto truncate pl-3 text-xs text-muted-foreground">{option.hint}</span>
-                  )}
-                  <CheckIcon
-                    className={cn(option.hint ? "" : "ml-auto", option.value === value ? "opacity-100" : "opacity-0")}
-                  />
+                  {option.hint && <span className="truncate pl-3 text-xs text-muted-foreground">{option.hint}</span>}
                 </CommandItem>
               ))}
               {free && typed && !options.some((option) => option.value === typed) && (

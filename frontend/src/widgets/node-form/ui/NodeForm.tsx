@@ -197,7 +197,7 @@ function FunctionField({ node, value, set, disabled, invalid, id }: FieldProps) 
             to="/projects/$project/files"
             params={{ project }}
             search={{ path: step.file, line: step.line }}
-            className="text-info hover:underline"
+            className="underline underline-offset-4 hover:text-primary"
           >
             Open {step.file}
           </Link>

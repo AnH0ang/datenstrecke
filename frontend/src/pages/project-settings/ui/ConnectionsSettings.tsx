@@ -259,7 +259,7 @@ export function ConnectionsSettings() {
       </Loaded>
       <Uploads />
       <Sheet open={draft !== null} onOpenChange={(next) => !next && setDraft(null)}>
-        <SheetContent className="sm:max-w-[480px]">
+        <SheetContent className="data-[side=right]:sm:max-w-[480px]">
           {draft && (
             <form
               className="flex h-full min-h-0 flex-col"
@@ -272,12 +272,20 @@ export function ConnectionsSettings() {
               }}
             >
               <SheetHeader>
-                <SheetTitle>{draft.known ? `Edit ${draft.name}` : "Add a connection"}</SheetTitle>
+                <SheetTitle>
+                  {draft.known ? (
+                    <>
+                      Edit <span className="font-mono">{draft.name}</span>
+                    </>
+                  ) : (
+                    "Add a connection"
+                  )}
+                </SheetTitle>
                 <SheetDescription>
                   Stored on the server and used at once. Flow files refer to it by name only.
                 </SheetDescription>
               </SheetHeader>
-              <FieldGroup className="min-h-0 flex-1 gap-5 overflow-auto px-4">
+              <FieldGroup className="min-h-0 flex-1 gap-5 overflow-auto px-8">
                 <Field>
                   <FieldLabel htmlFor="connection-name">Name</FieldLabel>
                   <Input
@@ -332,7 +340,11 @@ export function ConnectionsSettings() {
       <Confirm
         open={deleting !== null}
         onOpenChange={() => setDeleting(null)}
-        title={`Delete the connection ${deleting?.name ?? ""}?`}
+        title={
+          <>
+            Delete the connection <span className="font-mono">{deleting?.name}</span>?
+          </>
+        }
         description={
           deleting?.used_by.length
             ? `These nodes on main use it and will fail: ${deleting.used_by.join(", ")}. Its secrets are deleted as well.`

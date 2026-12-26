@@ -61,7 +61,7 @@ export function ProjectListPage() {
   const Star = ({ slug }: { slug: string }) => (
     <IconButton
       label={stars.includes(slug) ? "Remove from favourites" : "Add to favourites"}
-      className="relative z-10"
+      className="relative z-10 -my-2 -mr-2"
       onClick={(event) => {
         event.preventDefault();
         star(slug);
@@ -124,7 +124,7 @@ export function ProjectListPage() {
               {view === "grid" ? (
                 <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
                   {shown.map((project) => (
-                    <Card key={project.slug} className="relative gap-4 py-5 transition-colors hover:border-ring">
+                    <Card key={project.slug} className="relative gap-4 py-5 transition-shadow hover:ring-ring">
                       <CardHeader className="px-5">
                         <div className="flex items-start justify-between gap-2">
                           <CardTitle className="truncate font-mono text-[15px]">

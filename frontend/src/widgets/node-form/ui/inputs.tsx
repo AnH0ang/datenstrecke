@@ -4,8 +4,7 @@ import { PlusIcon, XIcon } from "lucide-react";
 import { type KeyboardEvent, type ReactNode, useId, useMemo, useRef, useState } from "react";
 
 import { NodeIcon, useFlowGraph } from "@/entities/flow";
-import { Combobox, IconButton } from "@/shared/kit";
-import { Badge } from "@/shared/ui/badge";
+import { Chip, Combobox, IconButton } from "@/shared/kit";
 import { Button } from "@/shared/ui/button";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/shared/ui/command";
 import { Input } from "@/shared/ui/input";
@@ -86,11 +85,7 @@ export function ColumnsSelect({
   return (
     <div className="flex flex-wrap items-center gap-1.5">
       {value.map((name) => (
-        <Badge
-          key={name}
-          variant="secondary"
-          className={cn("gap-1 font-mono font-normal", known.size > 0 && !known.has(name) && "text-destructive")}
-        >
+        <Chip key={name} className={cn(known.size > 0 && !known.has(name) && "text-destructive")}>
           {name}
           {!disabled && (
             <button
@@ -102,7 +97,7 @@ export function ColumnsSelect({
               <XIcon className="size-3" />
             </button>
           )}
-        </Badge>
+        </Chip>
       ))}
       {!disabled && (
         <Popover open={open} onOpenChange={setOpen}>
@@ -124,8 +119,8 @@ export function ColumnsSelect({
                   )}
                   {left.map((column) => (
                     <CommandItem key={column.name} value={column.name} onSelect={() => toggle(column.name)}>
-                      <span className="truncate font-mono text-[13px]">{column.name}</span>
-                      <span className="ml-auto text-xs text-muted-foreground">{column.type}</span>
+                      <span className="min-w-0 flex-1 truncate font-mono text-[13px]">{column.name}</span>
+                      <span className="text-xs text-muted-foreground">{column.type}</span>
                     </CommandItem>
                   ))}
                   {search && !known.has(search) && (

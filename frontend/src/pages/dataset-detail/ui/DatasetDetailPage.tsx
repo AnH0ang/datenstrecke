@@ -190,7 +190,7 @@ function Detail({ data }: { data: NodeGetOutput }) {
                         )}
                       </TableCell>
                       <TableCell>
-                        <Badge variant="outline" className="font-normal">
+                        <Badge variant="outline" className="font-mono text-xs font-normal">
                           {column.type.split("(")[0]}
                         </Badge>
                       </TableCell>
@@ -246,7 +246,7 @@ function Detail({ data }: { data: NodeGetOutput }) {
                                 to="/projects/$project/runs/$run"
                                 params={{ project, run: state.snapshot.run }}
                                 search={{ env: state.snapshot.environment }}
-                                className="font-mono text-[13px] text-info hover:underline"
+                                className="font-mono text-[13px] underline underline-offset-4 hover:text-primary"
                               >
                                 {state.snapshot.run.slice(-6)}
                               </Link>

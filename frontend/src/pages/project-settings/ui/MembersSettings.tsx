@@ -19,8 +19,7 @@ import {
   serviceTokenCreateMutation,
   serviceTokenRevokeMutation,
 } from "@/shared/api";
-import { ActionButton, Confirm, Loaded, Page, PageHeader } from "@/shared/kit";
-import { Badge } from "@/shared/ui/badge";
+import { ActionButton, Chip, Confirm, Loaded, Page, PageHeader } from "@/shared/kit";
 import { Button } from "@/shared/ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
 import { Input } from "@/shared/ui/input";
@@ -166,7 +165,11 @@ export function MembersSettings() {
       <TokenSheet
         open={tokenFor !== null}
         onOpenChange={(open) => !open && setTokenFor(null)}
-        title={`Token for ${tokenFor?.name ?? ""}`}
+        title={
+          <>
+            Token for <span className="font-mono">{tokenFor?.name}</span>
+          </>
+        }
         offered={(roles.data?.scopes ?? []).filter((scope) => !scope.instance_only).map((scope) => scope.scope)}
         secret={secret}
         error={token.isError ? errorText(token.error) : undefined}
@@ -177,7 +180,11 @@ export function MembersSettings() {
       <Confirm
         open={gone !== null}
         onOpenChange={() => setGone(null)}
-        title={`Delete the service account ${gone?.name ?? ""}?`}
+        title={
+          <>
+            Delete the service account <span className="font-mono">{gone?.name}</span>?
+          </>
+        }
         description="Its tokens stop working at once, and its roles are removed."
         action="Delete"
         destructive
@@ -196,12 +203,12 @@ function EffectiveScopes({ binding, onClose }: { binding: Binding | null; onClos
   });
   return (
     <Sheet open={binding !== null} onOpenChange={(open) => !open && onClose()}>
-      <SheetContent className="sm:max-w-[480px]">
+      <SheetContent className="data-[side=right]:sm:max-w-[480px]">
         <SheetHeader>
           <SheetTitle>What {binding?.name} may do</SheetTitle>
           <SheetDescription>All roles together, also those from groups and from the instance.</SheetDescription>
         </SheetHeader>
-        <div className="space-y-6 overflow-auto px-4 pb-6">
+        <div className="space-y-6 overflow-auto px-8 pb-6">
           <Loaded query={scopes} rows={3}>
             {(data) =>
               (["prod", "dev"] as const).map((kind) => (
@@ -209,9 +216,7 @@ function EffectiveScopes({ binding, onClose }: { binding: Binding | null; onClos
                   <h3 className="text-sm font-medium">{kind === "prod" ? "In prod" : "On branches"}</h3>
                   <div className="flex flex-wrap gap-1">
                     {data[kind].map((scope) => (
-                      <Badge key={scope} variant="outline" className="font-mono font-normal">
-                        {scope}
-                      </Badge>
+                      <Chip key={scope}>{scope}</Chip>
                     ))}
                     {!data[kind].length && <p className="text-sm text-muted-foreground">Nothing</p>}
                   </div>

@@ -114,7 +114,7 @@ export function RunListPage() {
           </SelectContent>
         </Select>
         <Combobox
-          className="h-8 w-52"
+          className="h-9 w-52"
           value={search.node ?? ""}
           onChange={(node) => set({ node })}
           options={(nodes?.nodes ?? []).map((node) => ({ value: node.node, hint: node.type }))}
@@ -147,7 +147,15 @@ export function RunListPage() {
             return (
               <EmptyState
                 icon={PlayIcon}
-                title={filtered ? "No run matches these filters" : `No runs in ${env} yet`}
+                title={
+                  filtered ? (
+                    "No run matches these filters"
+                  ) : (
+                    <>
+                      No runs in <span className="font-mono">{env}</span> yet
+                    </>
+                  )
+                }
                 action={!filtered && <BuildButton label="Plan and build" size="sm" />}
               >
                 {!filtered &&

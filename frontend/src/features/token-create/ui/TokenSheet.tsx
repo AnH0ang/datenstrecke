@@ -20,7 +20,7 @@ type Values = { name: string; scopes: string[]; days: number };
 type Props = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  title: string;
+  title: ReactNode;
   /** Scopes that can be given. */
   offered: string[];
   extra?: ReactNode;
@@ -51,7 +51,7 @@ export function TokenSheet({
   const texts = Object.fromEntries((data?.scopes ?? []).map((item) => [item.scope, item.description]));
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent className="sm:max-w-[480px]">
+      <SheetContent className="data-[side=right]:sm:max-w-[480px]">
         <form
           className="flex h-full min-h-0 flex-col"
           onSubmit={(event) => {
@@ -64,7 +64,7 @@ export function TokenSheet({
             <SheetDescription>For the command line and for CI. It is sent as a bearer token.</SheetDescription>
           </SheetHeader>
           {secret ? (
-            <div className="flex-1 space-y-4 px-4">
+            <div className="flex-1 space-y-4 px-8">
               <Alert>
                 <AlertTitle>Copy it now</AlertTitle>
                 <AlertDescription>It is stored as a hash and cannot be shown again.</AlertDescription>
@@ -90,7 +90,7 @@ export function TokenSheet({
               </div>
             </div>
           ) : (
-            <FieldGroup className="min-h-0 flex-1 overflow-auto px-4">
+            <FieldGroup className="min-h-0 flex-1 overflow-auto px-8">
               {extra}
               <Field>
                 <FieldLabel htmlFor="token-name">Name</FieldLabel>
@@ -123,7 +123,7 @@ export function TokenSheet({
                 <FieldDescription>Give only what the token needs.</FieldDescription>
                 <div className="space-y-2.5">
                   {offered.map((scope) => (
-                    <Label key={scope} className="items-start font-normal">
+                    <Label key={scope} className="items-start text-sm font-normal tracking-normal normal-case">
                       <Checkbox
                         checked={scopes.includes(scope)}
                         onCheckedChange={(on) =>
@@ -140,7 +140,7 @@ export function TokenSheet({
               </Field>
             </FieldGroup>
           )}
-          {error && <p className="px-4 text-sm text-destructive">{error}</p>}
+          {error && <p className="px-8 text-sm text-destructive">{error}</p>}
           <SheetFooter className="flex-row justify-end">
             {secret ? (
               <Button type="button" onClick={() => onOpenChange(false)}>

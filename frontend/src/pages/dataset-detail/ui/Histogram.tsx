@@ -15,7 +15,7 @@ export function Histogram({ column, total }: { column: Column; total: number }) 
         <Hint key={bin.label} text={`${bin.label}: ${count(bin.count)}`}>
           <span className="flex h-full flex-1 items-end hover:bg-accent">
             <span
-              className="w-full rounded-t-[1px] bg-chart-2"
+              className="w-full bg-chart-2"
               style={{ height: bin.count ? `max(${(bin.count / highest) * 100}%, 1px)` : 0 }}
             />
           </span>

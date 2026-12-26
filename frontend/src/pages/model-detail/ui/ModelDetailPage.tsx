@@ -10,9 +10,19 @@ import { CheckList } from "@/entities/run";
 import { useInstanceAllowed } from "@/entities/session";
 import { BuildButton } from "@/features/build-start";
 import { errorText, modelGetOptions, modelPointerMoveMutation, nodeListQueryKey, type Version } from "@/shared/api";
-import { ActionButton, Ago, Confirm, EmptyState, Facts, Loaded, Page, PageHeader, StatusBadge } from "@/shared/kit";
+import {
+  ActionButton,
+  Ago,
+  Chip,
+  Confirm,
+  EmptyState,
+  Facts,
+  Loaded,
+  Page,
+  PageHeader,
+  StatusBadge,
+} from "@/shared/kit";
 import { count, metric, moment, shortHash } from "@/shared/lib/format";
-import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
 import { Checkbox } from "@/shared/ui/checkbox";
@@ -92,9 +102,17 @@ function Detail({ node, versions }: { node: string; versions: Version[] }) {
         title={<span className="font-mono">{node}</span>}
         badges={
           current ? (
-            <StatusBadge tone="success">{`${env}: version ${current.version}`}</StatusBadge>
+            <StatusBadge tone="success">
+              <>
+                <span className="font-mono">{env}</span> version {current.version}
+              </>
+            </StatusBadge>
           ) : (
-            <StatusBadge tone="neutral">{`no version in ${env}`}</StatusBadge>
+            <StatusBadge tone="neutral">
+              <>
+                no version in <span className="font-mono">{env}</span>
+              </>
+            </StatusBadge>
           )
         }
         description={
@@ -248,9 +266,7 @@ function Detail({ node, versions }: { node: string; versions: Version[] }) {
                 />
                 <div className="flex flex-wrap gap-1">
                   {shown.features.map((feature) => (
-                    <Badge key={feature} variant="secondary" className="font-mono font-normal">
-                      {feature}
-                    </Badge>
+                    <Chip key={feature}>{feature}</Chip>
                   ))}
                 </div>
               </CardContent>
@@ -308,7 +324,12 @@ function Detail({ node, versions }: { node: string; versions: Version[] }) {
       <Confirm
         open={moving !== null}
         onOpenChange={() => setMoving(null)}
-        title={`${moving && forward(moving) ? "Promote" : "Roll back to"} version ${moving?.version ?? ""} in ${env}?`}
+        title={
+          <>
+            {moving && forward(moving) ? "Promote" : "Roll back to"} version {moving?.version} in{" "}
+            <span className="font-mono">{env}</span>?
+          </>
+        }
         description={`It replaces version ${current?.version ?? "–"}. The nodes that score with ${node} become stale and use it from their next build on. Nothing is trained again.`}
         action={moving && forward(moving) ? "Promote" : "Roll back"}
         disabled={move.isPending}

@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
-import { CheckIcon, ChevronsUpDownIcon, GitBranchIcon, PlusIcon } from "lucide-react";
+import { ChevronsUpDownIcon, GitBranchIcon, PlusIcon } from "lucide-react";
 import { useState } from "react";
 
 import { environmentOf, useEnvironment } from "@/entities/environment";
@@ -83,13 +83,17 @@ export function BranchSwitch() {
               <CommandEmpty>No branch found</CommandEmpty>
               <CommandGroup>
                 {data?.branches.map((item) => (
-                  <CommandItem key={item.name} value={item.name} onSelect={() => choose(item.name)}>
+                  <CommandItem
+                    key={item.name}
+                    value={item.name}
+                    data-checked={item.name === branch}
+                    onSelect={() => choose(item.name)}
+                  >
                     <StatusDot tone={item.protected ? "success" : "info"} />
-                    <span className="truncate font-mono text-[13px]">{item.name}</span>
-                    <span className="ml-auto text-xs text-muted-foreground">
+                    <span className="min-w-0 flex-1 truncate font-mono text-[13px]">{item.name}</span>
+                    <span className="text-xs text-muted-foreground">
                       {item.protected ? "prod" : item.ahead ? `${item.ahead} ahead` : ""}
                     </span>
-                    {item.name === branch && <CheckIcon />}
                   </CommandItem>
                 ))}
               </CommandGroup>

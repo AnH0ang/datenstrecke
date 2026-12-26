@@ -117,7 +117,9 @@ export function NotificationsSettings() {
                         </TableCell>
                         <TableCell>
                           {channel.send_error ? (
-                            <StatusBadge tone="destructive">{channel.send_error.slice(0, 60)}</StatusBadge>
+                            <StatusBadge tone="destructive" className="tracking-normal normal-case">
+                              {channel.send_error.slice(0, 60)}
+                            </StatusBadge>
                           ) : (
                             <Ago at={channel.sent_at} className="text-muted-foreground" />
                           )}
@@ -177,7 +179,7 @@ export function NotificationsSettings() {
           <div className="space-y-3">
             <h3 className="text-sm font-medium">When</h3>
             {Object.entries(EVENTS).map(([event, label]) => (
-              <Label key={event} className="font-normal">
+              <Label key={event} className="text-sm font-normal tracking-normal normal-case">
                 <Checkbox
                   checked={rule.when.includes(event)}
                   disabled={Boolean(locked) || manifest.saving}
@@ -190,7 +192,7 @@ export function NotificationsSettings() {
           <div className="space-y-3">
             <h3 className="text-sm font-medium">To</h3>
             {names.map((name) => (
-              <Label key={name} className="font-normal">
+              <Label key={name} className="text-sm font-normal tracking-normal normal-case">
                 <Checkbox
                   checked={rule.to.includes(name)}
                   disabled={Boolean(locked) || manifest.saving}
@@ -207,7 +209,7 @@ export function NotificationsSettings() {
         </div>
       </Section>
       <Sheet open={draft !== null} onOpenChange={(open) => !open && setDraft(null)}>
-        <SheetContent className="sm:max-w-[480px]">
+        <SheetContent className="data-[side=right]:sm:max-w-[480px]">
           {draft && (
             <form
               className="flex h-full flex-col"
@@ -220,12 +222,20 @@ export function NotificationsSettings() {
               }}
             >
               <SheetHeader>
-                <SheetTitle>{draft.known ? `Edit ${draft.name}` : "Add a channel"}</SheetTitle>
+                <SheetTitle>
+                  {draft.known ? (
+                    <>
+                      Edit <span className="font-mono">{draft.name}</span>
+                    </>
+                  ) : (
+                    "Add a channel"
+                  )}
+                </SheetTitle>
                 <SheetDescription>
                   A webhook may also start something, such as a retraining when data drifts.
                 </SheetDescription>
               </SheetHeader>
-              <FieldGroup className="flex-1 overflow-auto px-4">
+              <FieldGroup className="flex-1 overflow-auto px-8">
                 <Field>
                   <FieldLabel htmlFor="channel-name">Name</FieldLabel>
                   <Input
@@ -294,7 +304,11 @@ export function NotificationsSettings() {
       <Confirm
         open={deleting !== null}
         onOpenChange={() => setDeleting(null)}
-        title={`Delete the channel ${deleting ?? ""}?`}
+        title={
+          <>
+            Delete the channel <span className="font-mono">{deleting}</span>?
+          </>
+        }
         description={
           rule.to.includes(deleting ?? "")
             ? "The rule below still names it, so its messages go nowhere."

@@ -19,7 +19,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Kbd, KbdGroup } from "@/shared/ui/kbd";
 
 const Keys = ({ shortcut }: { shortcut: string }) => (
-  <KbdGroup className="ml-auto">
+  <KbdGroup>
     {shortcutKeys(shortcut).map((key) => (
       <Kbd key={key}>{key}</Kbd>
     ))}
@@ -92,10 +92,10 @@ export function CommandBar() {
           <DialogTitle>Command bar</DialogTitle>
           <DialogDescription>Find a page, an object or an action</DialogDescription>
         </DialogHeader>
-        <DialogContent className="overflow-hidden p-0">
+        <DialogContent className="overflow-hidden p-0" showCloseButton={false}>
           <Command
             filter={rank}
-            className="**:data-[slot=command-input-wrapper]:h-12 [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-muted-foreground [&_[cmdk-group]]:px-2 [&_[cmdk-group]:not([hidden])_~[cmdk-group]]:pt-0 [&_[cmdk-input-wrapper]_svg]:h-5 [&_[cmdk-input-wrapper]_svg]:w-5 [&_[cmdk-input]]:h-12 [&_[cmdk-item]]:px-2 [&_[cmdk-item]]:py-3 [&_[cmdk-item]_svg]:h-5 [&_[cmdk-item]_svg]:w-5"
+            className="**:data-[slot=command-input-wrapper]:h-12 [&_[cmdk-group]]:px-2 [&_[cmdk-group]:not([hidden])_~[cmdk-group]]:pt-0 [&_[cmdk-input-wrapper]_svg]:h-5 [&_[cmdk-input-wrapper]_svg]:w-5 [&_[cmdk-input]]:h-12 [&_[cmdk-item]]:py-3 [&_[cmdk-item]_svg]:h-5 [&_[cmdk-item]_svg]:w-5"
           >
             <CommandInput
               placeholder={project ? `Find in ${project}, or run an action…` : "Find a project, or run an action…"}
@@ -114,9 +114,9 @@ export function CommandBar() {
                       disabled={Boolean(command.disabled)}
                       onSelect={run(command.run)}
                     >
-                      {command.title}
+                      <span className="flex-1">{command.title}</span>
                       {command.disabled ? (
-                        <span className="ml-auto text-xs">{command.disabled}</span>
+                        <span className="text-xs">{command.disabled}</span>
                       ) : (
                         command.shortcut && <Keys shortcut={command.shortcut} />
                       )}
@@ -140,8 +140,8 @@ export function CommandBar() {
                       )}
                     >
                       <NodeIcon type={node.type} />
-                      <span className="font-mono text-[13px]">{node.node}</span>
-                      <span className="ml-auto text-xs text-muted-foreground">{node.type}</span>
+                      <span className="flex-1 font-mono text-[13px]">{node.node}</span>
+                      <span className="text-xs text-muted-foreground">{node.type}</span>
                     </CommandItem>
                   ))}
                 </CommandGroup>
@@ -162,8 +162,8 @@ export function CommandBar() {
                       )}
                     >
                       <Table2Icon />
-                      <span className="font-mono text-[13px]">{column}</span>
-                      <span className="ml-auto font-mono text-xs text-muted-foreground">{node}</span>
+                      <span className="flex-1 font-mono text-[13px]">{column}</span>
+                      <span className="font-mono text-xs text-muted-foreground">{node}</span>
                     </CommandItem>
                   ))}
                 </CommandGroup>
@@ -184,8 +184,10 @@ export function CommandBar() {
                       )}
                     >
                       <PlayIcon />
-                      <span className="font-mono text-[13px]">{item.id.slice(-6)}</span> {item.status}
-                      <span className="ml-auto text-xs text-muted-foreground">{ago(item.created_at)}</span>
+                      <span className="flex-1">
+                        <span className="font-mono text-[13px]">{item.id.slice(-6)}</span> {item.status}
+                      </span>
+                      <span className="text-xs text-muted-foreground">{ago(item.created_at)}</span>
                     </CommandItem>
                   ))}
                 </CommandGroup>

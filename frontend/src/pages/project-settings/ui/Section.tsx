@@ -34,7 +34,7 @@ export function Section({
   };
   return (
     <form onSubmit={submit}>
-      <Card className={`gap-5 overflow-hidden pt-5 pb-0 ${destructive ? "border-destructive/40" : ""}`}>
+      <Card className={`gap-5 overflow-hidden pt-5 pb-0 ${destructive ? "ring-destructive/40" : ""}`}>
         <CardHeader className="px-5">
           <CardTitle>{title}</CardTitle>
           {description && <CardDescription>{description}</CardDescription>}
