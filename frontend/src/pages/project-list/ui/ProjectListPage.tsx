@@ -79,6 +79,13 @@ export function ProjectListPage() {
       />
       <Loaded query={projects}>
         {({ projects: all }) => {
+          if (!all.length && allowed("project:create")) {
+            return (
+              <EmptyState icon={FolderKanbanIcon} title="No access yet">
+                Ask an administrator to add you to a project.
+              </EmptyState>
+            );
+          }
           if (!all.length) {
             return (
               <EmptyState icon={FolderKanbanIcon} title="No projects yet" action={create}>

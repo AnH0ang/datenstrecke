@@ -8,16 +8,18 @@ from django.http import HttpRequest
 from datenstrecke.access.services import audit_record, instance_admin_ensure
 
 
-def signed_in(*, user: Any) -> None:
-    """What happens at every sign-in, whatever the way."""
-    if settings.DATENSTRECKE_ADMIN_EMAIL and user.email.lower() == settings.DATENSTRECKE_ADMIN_EMAIL.lower():
+def signed_in(*, user: Any, claims: dict[str, Any]) -> None:
+    """What happens at every sign-in, whatever the way. Only a provider can vouch for the administrator's address."""
+    admin, email = settings.DATENSTRECKE_ADMIN_EMAIL.lower(), str(claims.get("email")).lower()
+    verified = settings.OIDC_EMAIL_VERIFIED or str(claims.get("email_verified")).lower() == "true"
+    if admin and admin == email and verified:
         instance_admin_ensure(user=user)
     audit_record(actor=user, operation="sign_in")
 
 
 class AccountAdapter(DefaultAccountAdapter):
     def is_open_for_signup(self, request: HttpRequest) -> bool:
-        """Accounts come from the identity provider, never from a form."""
+        """The form of allauth stays closed. The Studio has its own."""
         return False
 
 

@@ -21,9 +21,10 @@ class AuthenticationConfig(AppConfig):
                 claims = account.extra_data if account else {}
             else:
                 claims = login.account.extra_data
-            groups = claims.get("userinfo", claims).get(settings.OIDC_GROUP_CLAIM)
+            claims = claims.get("userinfo", claims)
+            groups = claims.get(settings.OIDC_GROUP_CLAIM)
             if isinstance(groups, list):
                 group_sync(user=user, names=[str(name) for name in groups])
-            signed_in(user=user)
+            signed_in(user=user, claims=claims)
 
         user_logged_in.connect(on_sign_in, weak=False, dispatch_uid="datenstrecke_sign_in")

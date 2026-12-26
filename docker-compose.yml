@@ -22,6 +22,7 @@ x-server: &server
     OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:-}
     OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:-}
     OIDC_NAME: ${OIDC_NAME:-Single sign-on}
+    OIDC_EMAIL_VERIFIED: ${OIDC_EMAIL_VERIFIED:-false}
   volumes:
     - repos:/var/lib/datenstrecke/repos
     - store:/var/lib/datenstrecke/store

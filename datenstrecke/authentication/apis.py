@@ -1,22 +1,26 @@
+from typing import Any
+
 from django.conf import settings
 from django.contrib.auth import authenticate, login, logout
+from django.contrib.auth.password_validation import validate_password
 from django.middleware.csrf import get_token
 from django.shortcuts import get_object_or_404
 from rest_framework import serializers
 from rest_framework.request import Request
 from rest_framework.response import Response
+from rest_framework.throttling import SimpleRateThrottle
 
 from datenstrecke.access.scopes import Scope
 from datenstrecke.access.selectors import scopes_effective
 from datenstrecke.api.base import Api
 from datenstrecke.authentication.models import Token
 from datenstrecke.authentication.selectors import token_list, token_list_services
-from datenstrecke.authentication.services import token_create, token_revoke
+from datenstrecke.authentication.services import sign_up_open, token_create, token_revoke
 from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.projects.selectors import project_get
 from datenstrecke.users.models import User
 from datenstrecke.users.selectors import service_account_list
-from datenstrecke.users.services import service_account_create, service_account_delete
+from datenstrecke.users.services import service_account_create, service_account_delete, user_create
 
 
 class SessionUserSerializer(serializers.Serializer):
@@ -38,6 +42,7 @@ class SessionGetApi(Api):
         user = SessionUserSerializer(allow_null=True)
         instance_scopes = serializers.ListField(child=serializers.CharField())
         password_sign_in = serializers.BooleanField()
+        sign_up = serializers.BooleanField()
         provider = serializers.CharField(allow_null=True)
 
     def get(self, request: Request) -> Response:
@@ -49,15 +54,26 @@ class SessionGetApi(Api):
                 "user": user,
                 "instance_scopes": scopes_effective(user=user, project="", environment="") if user else [],
                 "password_sign_in": settings.DATENSTRECKE_PASSWORD_SIGN_IN,
+                "sign_up": sign_up_open(),
                 "provider": apps[0]["name"] if apps else None,
             }
         )
+
+
+class ClientThrottle(SimpleRateThrottle):
+    """Attempts to sign in and up from one address. Each process of the API counts for itself."""
+
+    rate = "100/hour"
+
+    def get_cache_key(self, request: Request, view: Any) -> str:
+        return f"client:{self.get_ident(request)}"
 
 
 class SessionCreateApi(Api):
     """Sign in with a password, where the installation allows it."""
 
     public = True
+    throttle_classes = [ClientThrottle]
 
     class InputSerializer(serializers.Serializer):
         email = serializers.EmailField()
@@ -74,6 +90,30 @@ class SessionCreateApi(Api):
         if user is None or user.kind != User.Kind.PERSON:  # type: ignore[attr-defined]
             raise ApplicationError("The e-mail address or the password is wrong", code="wrong_credentials")
         login(request._request, user)
+        return self.answer({"user": user})
+
+
+class AccountCreateApi(Api):
+    """Sign up and in with a password. The account sees no project until somebody gives it a role."""
+
+    public = True
+    throttle_classes = [ClientThrottle]
+
+    class InputSerializer(serializers.Serializer):
+        name = serializers.CharField(max_length=150)
+        email = serializers.EmailField(max_length=150)
+        password = serializers.CharField(max_length=128)
+
+    class OutputSerializer(serializers.Serializer):
+        user = SessionUserSerializer()
+
+    def post(self, request: Request) -> Response:
+        if not sign_up_open():
+            raise ApplicationError("Accounts come from the identity provider", code="sign_up_closed")
+        values = self.read(request)
+        validate_password(values["password"])
+        user = user_create(**values)
+        login(request._request, user, backend="django.contrib.auth.backends.ModelBackend")
         return self.answer({"user": user})
 
 

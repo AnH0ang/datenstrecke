@@ -19,5 +19,9 @@ class Command(BaseCommand):
         password = settings.DATENSTRECKE_ADMIN_PASSWORD
         if email and password and settings.DATENSTRECKE_PASSWORD_SIGN_IN:
             user = User.objects.filter(email=email.lower()).first() or user_create(email=email, password=password)
+            if not user.check_password(password):
+                # Somebody else may have signed up with the address. This ends their sessions as well.
+                user.set_password(password)
+                user.save()
             instance_admin_ensure(user=user)
         self.stdout.write("Roles and pools are ready")
