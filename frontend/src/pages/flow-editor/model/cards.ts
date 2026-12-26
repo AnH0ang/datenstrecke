@@ -122,15 +122,15 @@ function tintOf(node: FlowNode, input: Input, legend: Map<string, string>): stri
   };
   switch (input.color) {
     case "checks":
-      return CHECK_TINT[state?.check_status ?? ""] ?? "var(--border)";
+      return CHECK_TINT[state?.check_status ?? ""] ?? "var(--muted)";
     case "age": {
-      if (!state?.snapshot) return "var(--border)";
+      if (!state?.snapshot) return "var(--muted)";
       const days = (Date.now() - Date.parse(state.snapshot.built_at)) / 86_400_000;
       return named(days < 1 ? "last day" : days < 7 ? "last week" : days < 30 ? "last month" : "older");
     }
     case "rows": {
       const count = state?.snapshot?.rows;
-      if (count === null || count === undefined) return "var(--border)";
+      if (count === null || count === undefined) return "var(--muted)";
       return named(
         count < 1000
           ? "under 1,000"
@@ -144,9 +144,9 @@ function tintOf(node: FlowNode, input: Input, legend: Map<string, string>): stri
     case "pool":
       return named(textOf(node.value.pool, "default"));
     case "connection":
-      return node.value.connection ? named(textOf(node.value.connection)) : "var(--border)";
+      return node.value.connection ? named(textOf(node.value.connection)) : "var(--muted)";
     case "changes":
-      return CHANGE_TINT[input.changes[node.name] ?? ""] ?? "var(--border)";
+      return CHANGE_TINT[input.changes[node.name] ?? ""] ?? "var(--muted)";
     default:
       return undefined;
   }

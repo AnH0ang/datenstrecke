@@ -12,7 +12,7 @@ export type FrameNode = Node<
 /** A group is a visual frame, one level deep. */
 export const Frame = memo(function Frame({ data }: NodeProps<FrameNode>) {
   return (
-    <div className="h-full w-full rounded-xl border bg-muted/40">
+    <div className="h-full w-full rounded-xl border border-dashed bg-secondary/60">
       <div className="nopan flex items-center gap-1 px-2 py-1.5">
         <Button
           variant="ghost"
@@ -25,13 +25,13 @@ export const Frame = memo(function Frame({ data }: NodeProps<FrameNode>) {
         {data.onOpen ? (
           <button
             type="button"
-            className="font-mono text-xs text-muted-foreground hover:text-foreground hover:underline"
+            className="font-mono text-xs font-bold text-foreground hover:underline"
             onClick={() => data.onOpen?.(data.label)}
           >
             {data.label}
           </button>
         ) : (
-          <span className="font-mono text-xs text-muted-foreground">{data.label}</span>
+          <span className="font-mono text-xs font-bold text-foreground">{data.label}</span>
         )}
       </div>
     </div>

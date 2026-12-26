@@ -549,7 +549,7 @@ function Editor() {
                 className="flex items-center gap-2 rounded-lg border bg-popover px-3 py-1.5 text-sm shadow-xs hover:bg-accent"
                 onClick={() => set({ flow: broken[0], yaml: true })}
               >
-                <TriangleAlertIcon className="size-4 shrink-0 text-destructive" />
+                <TriangleAlertIcon className="size-4 shrink-0 text-destructive-ink" />
                 <span title={`${broken[0]}: ${broken[1].message}`}>
                   Syntax error on line {broken[1].line}. This is the last valid state
                 </span>
@@ -569,7 +569,7 @@ function Editor() {
             )
           }
           status={
-            <div className="flex gap-1.5 [&_[data-slot=badge]]:bg-background">
+            <div className="flex gap-1.5">
               {newest && (
                 <Link
                   to="/projects/$project/runs/$run"
@@ -589,7 +589,7 @@ function Editor() {
                 <div className="flex gap-3 rounded-lg border bg-popover px-3 py-1 text-xs shadow-xs">
                   {legend.map(([name, tint]) => (
                     <span key={name} className="flex items-center gap-1.5">
-                      <span className="size-2 rounded-full" style={{ background: tint }} /> {name}
+                      <span className="size-3 rounded-sm border" style={{ background: tint }} /> {name}
                     </span>
                   ))}
                 </div>
@@ -619,7 +619,7 @@ function Editor() {
   const yamlFile = flow || node?.file || graph.flows[0]?.file;
   const yamlView = yamlFile && (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="flex h-10 shrink-0 items-center border-b px-4 font-mono text-xs text-muted-foreground">
+      <div className="flex h-10 shrink-0 items-center border-b bg-card px-4 font-mono text-xs text-muted-foreground">
         {yamlFile}
       </div>
       <Suspense fallback={<Skeleton className="m-4 h-40" />}>
@@ -720,7 +720,9 @@ function Editor() {
             onClick={() => setSaving(true)}
           >
             <SaveIcon /> Save
-            {dirty.length > 0 && <span className="size-1.5 rounded-full bg-warning" title="Unsaved changes" />}
+            {dirty.length > 0 && (
+              <span className="size-2.5 rounded-full border-[1.5px] bg-warning" title="Unsaved changes" />
+            )}
           </ActionButton>
         )}
         {!isMain && (
@@ -763,7 +765,7 @@ function Editor() {
               <>
                 <ResizableHandle />
                 <ResizablePanel id="drawer" defaultSize={280} minSize={120} groupResizeBehavior="preserve-pixel-size">
-                  <div className="flex h-full min-h-0 flex-col">
+                  <div className="flex h-full min-h-0 flex-col bg-card">
                     <div className="flex h-10 shrink-0 items-center gap-2 border-b px-4">
                       <ToggleGroup
                         type="single"
@@ -959,7 +961,8 @@ function ProblemList({
   error: unknown;
   onPick: (item: Problem) => void;
 }) {
-  if (error) return <p className="p-4 text-sm text-warning">{errorText(error)}. Editing and building still work.</p>;
+  if (error)
+    return <p className="p-4 text-sm text-warning-ink">{errorText(error)}. Editing and building still work.</p>;
   if (!problems.length)
     return <p className="p-6 text-center text-sm text-muted-foreground">No problems. Every schema could be derived.</p>;
   return (
@@ -974,12 +977,12 @@ function ProblemList({
             <TriangleAlertIcon
               className={
                 item.severity === "error"
-                  ? "mt-0.5 size-4 shrink-0 text-destructive"
-                  : "mt-0.5 size-4 shrink-0 text-warning"
+                  ? "mt-0.5 size-4 shrink-0 text-destructive-ink"
+                  : "mt-0.5 size-4 shrink-0 text-warning-ink"
               }
             />
             <span className="min-w-0 flex-1">
-              {item.node && <span className="mr-2 font-mono text-[13px] font-medium">{item.node}</span>}
+              {item.node && <span className="mr-2 font-mono text-[13px] font-bold">{item.node}</span>}
               {item.message}
             </span>
             <span className="shrink-0 font-mono text-xs text-muted-foreground">

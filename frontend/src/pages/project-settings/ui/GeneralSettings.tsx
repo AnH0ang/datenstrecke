@@ -218,7 +218,7 @@ export function GeneralSettings() {
                   onChange={(event) => setTyped(event.target.value)}
                   placeholder={`Type ${project} to confirm`}
                   aria-label={`Type ${project} to confirm`}
-                  className="w-64 bg-background"
+                  className="w-64"
                   disabled={Boolean(allowed("project:delete"))}
                 />
               }

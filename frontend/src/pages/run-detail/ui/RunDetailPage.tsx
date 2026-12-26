@@ -6,7 +6,7 @@ import { useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import { useEnvironment } from "@/entities/environment";
-import { NodeIcon } from "@/entities/flow";
+import { NodeTile } from "@/entities/flow";
 import { CheckList, ExecutionBadge, executionTone, isActive, RunBadge, runFetching } from "@/entities/run";
 import { ApprovalCard } from "@/features/approval-decide";
 import { BuildDialog, type BuildRequest } from "@/features/build-start";
@@ -167,7 +167,7 @@ function Detail({ run }: { run: RunGetOutput }) {
             <Card className="gap-4 py-5">
               <CardHeader className="px-5">
                 <CardTitle className="flex items-center gap-2">
-                  <NodeIcon type={node.type} className="size-4 text-muted-foreground" />
+                  <NodeTile type={node.type} className="size-6" />
                   <span className="font-mono text-[15px]">{node.node}</span>
                   <ExecutionBadge status={node.status} />
                 </CardTitle>
@@ -189,7 +189,7 @@ function Detail({ run }: { run: RunGetOutput }) {
                   : {node.reason}
                 </p>
                 {node.error && node.status !== "skipped" && (
-                  <p className="text-sm text-destructive" role="alert">
+                  <p className="text-sm text-destructive-ink" role="alert">
                     {node.error}
                   </p>
                 )}
@@ -264,7 +264,7 @@ const BAR: Record<string, string> = {
   destructive: "bg-destructive",
   info: "bg-info",
   warning: "bg-warning",
-  neutral: "bg-muted-foreground/40",
+  neutral: "bg-secondary-background",
 };
 
 function NodeTimeline({
@@ -293,16 +293,18 @@ function NodeTimeline({
               type="button"
               aria-current={node.node === selected}
               onClick={() => onSelect(node.node)}
-              className="grid h-9 w-full grid-cols-[minmax(0,10rem)_5.5rem_minmax(0,1fr)_4rem] items-center gap-3 rounded-md px-2 text-left text-sm hover:bg-accent aria-[current=true]:bg-accent"
+              className="grid h-9 w-full grid-cols-[minmax(0,10rem)_5.5rem_minmax(0,1fr)_4rem] items-center gap-3 rounded-md px-2 text-left text-sm hover:bg-accent aria-[current=true]:on-main"
             >
               <span className="truncate font-mono text-[13px]">{node.node}</span>
-              <span className={cn("text-xs", node.status === "failed" ? "text-destructive" : "text-muted-foreground")}>
+              <span
+                className={cn("text-xs", node.status === "failed" ? "text-destructive-ink" : "text-muted-foreground")}
+              >
                 {node.status}
               </span>
-              <span className="relative h-2 rounded-full bg-muted">
+              <span className="relative h-3 rounded-full bg-muted">
                 {from !== null && (
                   <span
-                    className={cn("absolute inset-y-0 min-w-1 rounded-full", BAR[executionTone(node.status)])}
+                    className={cn("absolute inset-y-0 min-w-2.5 rounded-full border", BAR[executionTone(node.status)])}
                     style={{
                       left: `${((from - start) / (end - start)) * 100}%`,
                       width: `${((to - from) / (end - start)) * 100}%`,

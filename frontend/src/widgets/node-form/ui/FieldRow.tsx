@@ -35,7 +35,7 @@ export function FieldRow({ id, label, hint, required, errors, children }: Props)
         item.severity === "error" ? (
           <FieldError key={item.message}>{item.message}</FieldError>
         ) : (
-          <p key={item.message} className="text-sm text-warning">
+          <p key={item.message} className="text-sm text-warning-ink">
             {item.message}
           </p>
         ),

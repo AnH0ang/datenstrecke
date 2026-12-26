@@ -3,7 +3,7 @@ import { cn } from "cn";
 import { ArrowUpRightIcon, CircleAlertIcon, LayersIcon } from "lucide-react";
 import { memo } from "react";
 
-import { NodeIcon } from "@/entities/flow";
+import { nodeColor, NodeIcon } from "@/entities/flow";
 import { StatusDot, type Tone } from "@/shared/kit";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/ui/tooltip";
 
@@ -18,14 +18,14 @@ const level = (state: ViewportStore) => {
 };
 
 const BLOCKS: Record<Tone, string> = {
-  success: "bg-success/25",
-  warning: "bg-warning/25",
-  info: "bg-info/25",
-  destructive: "bg-destructive/30",
-  neutral: "bg-muted",
+  success: "bg-success",
+  warning: "bg-warning",
+  info: "bg-info",
+  destructive: "bg-destructive",
+  neutral: "bg-card",
 };
 
-const HANDLE = "!size-2.5 !rounded-full !border-2 !border-background !bg-muted-foreground/70 hover:!bg-foreground";
+const HANDLE = "!size-3 !rounded-full !border-2 !border-border !bg-secondary-background hover:!bg-main";
 
 export const Card = memo(function Card({ data, selected }: NodeProps<CardNode>) {
   const { card, connectable, vertical, refused } = data;
@@ -36,14 +36,13 @@ export const Card = memo(function Card({ data, selected }: NodeProps<CardNode>) 
       aria-label={`${card.title}, ${card.type}, ${card.state}`}
       data-status={card.tone}
       className={cn(
-        "relative flex h-full w-full flex-col justify-center gap-1 rounded-lg border bg-card px-3 text-left shadow-xs transition-opacity",
-        card.look === "stub" && "border-dashed bg-background shadow-none",
-        selected && "outline-2 outline-offset-1 outline-ring",
-        card.error && "border-destructive",
+        "relative flex h-full w-full flex-col rounded-lg border bg-card text-left shadow-sm transition-opacity",
+        card.look === "stub" && "border-dashed shadow-none",
+        card.error && "shadow-[4px_4px_0_0_var(--destructive)]",
+        selected && "shadow-[0_0_0_3px_var(--main),0_0_0_5px_var(--border)]",
         (card.dimmed || refused) && "opacity-30",
         detail === "block" && BLOCKS[card.tone],
       )}
-      style={card.tint ? { borderLeft: `4px solid ${card.tint}` } : undefined}
     >
       {card.type !== "source" && (
         <Handle
@@ -55,30 +54,37 @@ export const Card = memo(function Card({ data, selected }: NodeProps<CardNode>) 
       )}
       {detail === "block" ? null : (
         <>
-          <div className="flex items-center gap-2">
+          <div
+            className={cn(
+              "on-bright flex items-center gap-2 px-2.5 text-foreground",
+              detail === "name" ? "h-full rounded-[3px]" : "h-7 shrink-0 rounded-t-[3px] border-b",
+              card.look === "stub" && "border-dashed",
+            )}
+            style={{ background: card.tint ?? nodeColor(card.type) }}
+          >
             {card.look === "box" ? (
-              <LayersIcon className="size-4 shrink-0 text-muted-foreground" />
+              <LayersIcon className="size-4 shrink-0" />
             ) : (
-              <NodeIcon type={card.type} className="size-4 shrink-0 text-muted-foreground" />
+              <NodeIcon type={card.type} className="size-4 shrink-0" />
             )}
             <span
               className={cn(
-                "min-w-0 flex-1 truncate font-mono font-medium",
+                "min-w-0 flex-1 truncate font-mono font-bold",
                 detail === "name" ? "text-lg" : "text-[13px]",
               )}
             >
               {card.title}
             </span>
             {card.look === "stub" ? (
-              <ArrowUpRightIcon className="size-3.5 shrink-0 text-muted-foreground" />
+              <ArrowUpRightIcon className="size-3.5 shrink-0" />
             ) : card.error ? (
-              <CircleAlertIcon className="size-4 shrink-0 text-destructive" />
+              <CircleAlertIcon className="size-4 shrink-0 text-destructive-ink" />
             ) : (
               <StatusDot tone={card.tone} />
             )}
           </div>
           {detail === "full" && (
-            <>
+            <div className="flex min-h-0 flex-1 flex-col justify-center gap-0.5 px-2.5">
               <div className="truncate text-xs text-muted-foreground">{card.detail}</div>
               {card.look !== "stub" && (
                 <div className="flex items-center gap-2 text-xs">
@@ -88,9 +94,9 @@ export const Card = memo(function Card({ data, selected }: NodeProps<CardNode>) 
                         className={cn(
                           "min-w-0 truncate",
                           card.error
-                            ? "text-destructive"
+                            ? "text-destructive-ink"
                             : card.tone === "warning"
-                              ? "text-warning"
+                              ? "text-warning-ink"
                               : "text-muted-foreground",
                         )}
                       >
@@ -103,12 +109,12 @@ export const Card = memo(function Card({ data, selected }: NodeProps<CardNode>) 
                   </Tooltip>
                   {card.checks && (
                     <span className="ml-auto flex shrink-0 items-center gap-1 text-muted-foreground">
-                      <StatusDot tone={card.checks.tone} className="size-1.5" /> {card.checks.label}
+                      <StatusDot tone={card.checks.tone} className="size-2" /> {card.checks.label}
                     </span>
                   )}
                 </div>
               )}
-            </>
+            </div>
           )}
         </>
       )}

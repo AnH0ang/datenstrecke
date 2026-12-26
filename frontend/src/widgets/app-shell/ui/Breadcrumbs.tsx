@@ -69,7 +69,7 @@ export function Breadcrumbs() {
                   </Link>
                 </BreadcrumbLink>
               ) : (
-                <BreadcrumbPage className={crumb.mono ? "truncate font-mono text-[13px]" : "truncate font-medium"}>
+                <BreadcrumbPage className={crumb.mono ? "truncate font-mono text-[13px]" : "truncate font-bold"}>
                   {crumb.title}
                 </BreadcrumbPage>
               )}

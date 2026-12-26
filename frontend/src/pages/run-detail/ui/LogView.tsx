@@ -38,7 +38,7 @@ export function LogView({ run, node, live }: { run: string; node: string; live: 
   return (
     <pre
       ref={box}
-      className="max-h-96 min-h-32 overflow-auto rounded-lg bg-muted p-4 font-mono text-xs leading-5 whitespace-pre-wrap"
+      className="max-h-96 min-h-32 overflow-auto rounded-lg border bg-muted p-4 font-mono text-xs leading-5 whitespace-pre-wrap"
       tabIndex={0}
       aria-label={`Log of ${node}`}
     >

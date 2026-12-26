@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import { NODE_TYPES, NodeIcon, type NodeType, nodeTypeLabel } from "@/entities/flow";
+import { NODE_TYPES, NodeTile, type NodeType, nodeTypeLabel } from "@/entities/flow";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -14,9 +14,9 @@ type Point = { x: number; y: number };
 const Items = ({ types, onPick }: { types: NodeType[]; onPick: (type: NodeType) => void }) =>
   types.map((type) => (
     <DropdownMenuItem key={type} onSelect={() => onPick(type)}>
-      <NodeIcon type={type} />
+      <NodeTile type={type} />
       <span>
-        <span className="block font-mono text-[13px]">{type}</span>
+        <span className="block font-mono text-[13px] font-bold">{type}</span>
         <span className="block text-xs text-muted-foreground">{nodeTypeLabel(type)}</span>
       </span>
     </DropdownMenuItem>

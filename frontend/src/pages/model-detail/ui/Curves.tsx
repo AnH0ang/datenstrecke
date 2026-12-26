@@ -77,7 +77,7 @@ function Curve({ name, points }: { name: string; points: [number, number][] }) {
                   { x: 0, y: 0 },
                   { x: 1, y: 1 },
                 ]}
-                stroke="var(--border)"
+                stroke="var(--muted-foreground)"
                 strokeDasharray="4 4"
               />
             )}
@@ -92,7 +92,7 @@ function Curve({ name, points }: { name: string; points: [number, number][] }) {
               dataKey="y"
               name={plot.y}
               stroke="var(--color-y)"
-              strokeWidth={2}
+              strokeWidth={3}
               dot={points.length < 15}
               isAnimationActive={false}
             />
@@ -130,7 +130,7 @@ function Confusion({ labels, counts }: NonNullable<Report["confusion"]>) {
                 {row.map((value, predicted) => (
                   <td
                     key={labels[predicted]}
-                    className="h-16 rounded-md tabular-nums"
+                    className="h-16 rounded-md border text-base font-bold tabular-nums"
                     style={{
                       background: `color-mix(in oklab, var(${truth === predicted ? "--chart-2" : "--chart-1"}) ${Math.round((value / total) * 45) + 4}%, var(--card))`,
                     }}
@@ -170,7 +170,15 @@ export function Importance({ items }: { items: [string, number][] }) {
             <ChartTooltip
               content={<ChartTooltipContent formatter={(value) => `${(Number(value) * 100).toFixed(1)}%`} />}
             />
-            <Bar dataKey="share" fill="var(--color-share)" radius={3} barSize={14} isAnimationActive={false} />
+            <Bar
+              dataKey="share"
+              fill="var(--color-share)"
+              stroke="var(--border)"
+              strokeWidth={2}
+              radius={3}
+              barSize={16}
+              isAnimationActive={false}
+            />
           </BarChart>
         </ChartContainer>
       </CardContent>

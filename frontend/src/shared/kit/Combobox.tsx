@@ -57,7 +57,8 @@ export function Combobox({
           aria-invalid={invalid}
           disabled={disabled}
           className={cn(
-            "w-full min-w-0 shrink justify-between font-normal",
+            // A field to choose from. It stays flat like the other fields.
+            "w-full min-w-0 shrink justify-between font-medium shadow-none hover:translate-x-0 hover:translate-y-0",
             mono && "font-mono text-[13px]",
             !value && "text-muted-foreground",
             className,

@@ -47,8 +47,8 @@ for (const [name, base] of [
     rules: [],
     colors:
       base === "vs"
-        ? { "editor.background": "#ffffff", "editorLineNumber.foreground": "#a1a1a1" }
-        : { "editor.background": "#0a0a0a", "editorLineNumber.foreground": "#525252" },
+        ? { "editor.background": "#fcfbf8", "editorLineNumber.foreground": "#6b7278" }
+        : { "editor.background": "#15222e", "editorLineNumber.foreground": "#8f9aa4" },
   });
 }
 

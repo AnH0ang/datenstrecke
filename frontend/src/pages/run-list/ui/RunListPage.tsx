@@ -179,7 +179,7 @@ export function RunListPage() {
                           to="/projects/$project/runs/$run"
                           params={{ project, run: run.id }}
                           search={{ env }}
-                          className="font-mono text-[13px] font-medium after:absolute after:inset-0 hover:underline"
+                          className="font-mono text-[13px] font-bold after:absolute after:inset-0 hover:underline"
                         >
                           {run.id.slice(-6)}
                         </Link>
@@ -275,7 +275,7 @@ const BARS: Record<string, string> = {
   failed: "bg-destructive",
   running: "bg-info",
   queued: "bg-info/50",
-  cancelled: "bg-muted-foreground/40",
+  cancelled: "bg-secondary-background",
 };
 
 /** When runs happened and how long they took. One lane per starter. */
@@ -288,9 +288,9 @@ function Timeline({ runs, project, env }: { runs: RunListOutput[]; project: stri
   return (
     <Card className="gap-0 p-5">
       {lanes.map(([lane, items]) => (
-        <div key={lane} className="flex items-center gap-4 border-b py-3 last:border-b-0">
+        <div key={lane} className="flex items-center gap-4 border-b border-border/20 py-3 last:border-b-0">
           <span className="w-36 shrink-0 truncate text-sm">{lane}</span>
-          <div className="relative h-6 min-w-0 flex-1 rounded-sm bg-muted/50">
+          <div className="relative h-6 min-w-0 flex-1 rounded-sm bg-muted">
             {items.map((run) => {
               const from = Date.parse(run.started_at ?? run.created_at);
               const to = Date.parse(run.finished_at ?? new Date().toISOString());
@@ -302,7 +302,7 @@ function Timeline({ runs, project, env }: { runs: RunListOutput[]; project: stri
                   search={{ env }}
                   title={`${targetsOf(run)}, ${run.status}, ${moment(run.created_at)}, ${duration(run.duration)}`}
                   aria-label={`Run ${run.id.slice(-6)}, ${run.status}`}
-                  className={`absolute top-1 h-4 min-w-1.5 rounded-xs hover:opacity-80 ${BARS[run.status] ?? ""}`}
+                  className={`absolute top-1 h-4 min-w-2.5 rounded-xs border hover:bg-main ${BARS[run.status] ?? ""}`}
                   style={{ left: place(from), width: `${Math.max(((to - from) / span) * 100, 0.4)}%` }}
                 />
               );

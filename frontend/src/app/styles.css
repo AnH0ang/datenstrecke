@@ -3,94 +3,128 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "@xyflow/react/base.css" layer(xyflow);
-@import "@fontsource-variable/geist";
+@import "@fontsource-variable/dm-sans";
 @import "@fontsource-variable/geist-mono";
 
 @custom-variant dark (&:is(.dark *));
 
+/* The components of neobrutalism.dev in the colours of overflow.sui.io: beige paper, navy ink, blue for what can be done. */
 :root {
-  --radius: 0.625rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.646 0.222 41.116);
-  --chart-2: oklch(0.6 0.118 184.704);
-  --chart-3: oklch(0.398 0.07 227.392);
-  --chart-4: oklch(0.828 0.189 84.429);
-  --chart-5: oklch(0.769 0.188 70.08);
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
-  /* The only additions to the shadcn theme: a hue always means a state. */
-  --success: oklch(0.508 0.118 165.612);
-  --warning: oklch(0.555 0.163 48.998);
-  --info: oklch(0.546 0.245 262.881);
+  --radius: 5px;
+  /* Lines, shadows and the text on every bright fill. */
+  --ink: #000f1d;
+  --main: #4da2ff;
+  --main-foreground: var(--ink);
+  --background: #f2eee4;
+  --foreground: var(--ink);
+  --card: #fcfbf8;
+  --card-foreground: var(--ink);
+  --popover: #fcfbf8;
+  --popover-foreground: var(--ink);
+  /* What is typed into or pressed: fields and neutral buttons. */
+  --secondary-background: #ffffff;
+  --primary: var(--main);
+  --primary-foreground: var(--main-foreground);
+  --secondary: #e4dcc8;
+  --secondary-foreground: var(--ink);
+  --muted: #ebe5d6;
+  --muted-foreground: #4b5359;
+  --accent: #d9eaff;
+  --accent-foreground: var(--ink);
+  --border: var(--ink);
+  --input: var(--ink);
+  --ring: var(--ink);
+  --overlay: rgb(0 15 29 / 60%);
+  /* The lines between nodes, and the squared paper behind them. */
+  --wire: var(--ink);
+  --grid: rgb(77 162 255 / 32%);
+  /* Checked for colour vision. Filled marks also carry an outline. */
+  --chart-1: #ff7a00;
+  --chart-2: #5c4ade;
+  --chart-3: #12a56b;
+  --chart-4: #d9a400;
+  --chart-5: #f04fc6;
+  --sidebar: #e4dcc8;
+  --sidebar-foreground: var(--ink);
+  --sidebar-primary: var(--main);
+  --sidebar-primary-foreground: var(--main-foreground);
+  --sidebar-accent: #f6f3ea;
+  --sidebar-accent-foreground: var(--ink);
+  --sidebar-border: var(--ink);
+  --sidebar-ring: var(--ink);
+  /* States. The plain colour fills and takes dark text, the ink is for text and icons on a surface. */
+  --success: #55db9c;
+  --success-ink: #00663f;
+  --warning: #ffd731;
+  --warning-ink: #7d4e00;
+  --info: #6de6f8;
+  --info-ink: #0056b3;
+  --destructive: #ff7466;
+  --destructive-ink: #b3221a;
+  /* Accents tell kinds of things apart, never states. They always take dark text. */
+  --pop-lilac: #e9ccff;
+  --pop-lime: #cdf583;
+  --pop-pink: #ff9ee6;
+  --pop-orange: #ffb673;
+  --pop-indigo: #aea4ff;
 }
 
+/* The navy half of the same site, with beige as the ink. */
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.488 0.243 264.376);
-  --chart-2: oklch(0.696 0.17 162.48);
-  --chart-3: oklch(0.769 0.188 70.08);
-  --chart-4: oklch(0.627 0.265 303.9);
-  --chart-5: oklch(0.645 0.246 16.439);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
-  --success: oklch(0.765 0.177 163.223);
-  --warning: oklch(0.828 0.189 84.429);
-  --info: oklch(0.707 0.165 254.624);
+  --background: #1a2937;
+  --foreground: #f2eee4;
+  --card: #31404e;
+  --card-foreground: #f2eee4;
+  --popover: #31404e;
+  --popover-foreground: #f2eee4;
+  --secondary-background: #15222e;
+  --secondary: #4a5a69;
+  --secondary-foreground: #f2eee4;
+  --muted: #243341;
+  --muted-foreground: #cbc6b9;
+  --accent: #435a72;
+  --accent-foreground: #f2eee4;
+  --border: #00070e;
+  --input: #00070e;
+  --ring: #f2eee4;
+  --overlay: rgb(0 7 14 / 72%);
+  --wire: #cbc6b9;
+  --grid: rgb(77 162 255 / 16%);
+  --chart-1: #f07800;
+  --chart-2: #9488ff;
+  --chart-3: #22ab73;
+  --chart-4: #c29500;
+  --chart-5: #e65ac0;
+  --sidebar: #0f1c28;
+  --sidebar-foreground: #f2eee4;
+  --sidebar-accent: #31404e;
+  --sidebar-accent-foreground: #f2eee4;
+  --sidebar-border: #00070e;
+  --sidebar-ring: #f2eee4;
+  --success-ink: #7ff0b9;
+  --warning-ink: #ffe27a;
+  --info-ink: #9ccbff;
+  --destructive-ink: #ffb0a6;
 }
 
 @theme inline {
-  --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "DM Sans Variable", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "Geist Mono Variable", ui-monospace, SFMono-Regular, Menlo, monospace;
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
+  --radius-sm: calc(var(--radius) - 2px);
+  --radius-md: var(--radius);
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  --radius-xl: var(--radius);
+  /* Every line is thick and every shadow is hard. */
+  --default-border-width: 2px;
+  --shadow-xs: 2px 2px 0 0 var(--border);
+  --shadow-sm: 3px 3px 0 0 var(--border);
+  --shadow-md: 4px 4px 0 0 var(--border);
+  --shadow-lg: 4px 4px 0 0 var(--border);
+  --shadow-xl: 6px 6px 0 0 var(--border);
+  --color-main: var(--main);
+  --color-main-foreground: var(--main-foreground);
+  --color-secondary-background: var(--secondary-background);
+  --color-overlay: var(--overlay);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -123,8 +157,46 @@
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-success: var(--success);
+  --color-success-ink: var(--success-ink);
   --color-warning: var(--warning);
+  --color-warning-ink: var(--warning-ink);
   --color-info: var(--info);
+  --color-info-ink: var(--info-ink);
+  --color-destructive-ink: var(--destructive-ink);
+  --color-pop-lilac: var(--pop-lilac);
+  --color-pop-pink: var(--pop-pink);
+  --color-pop-lime: var(--pop-lime);
+  --color-pop-orange: var(--pop-orange);
+  --color-pop-indigo: var(--pop-indigo);
+}
+
+/* A bright fill keeps dark text and white controls, in the dark theme too. */
+@utility on-bright {
+  --foreground: var(--ink);
+  --card-foreground: var(--ink);
+  --muted-foreground: color-mix(in oklab, var(--ink) 78%, transparent);
+  --secondary-background: #ffffff;
+  --secondary: #ffffff;
+  --secondary-foreground: var(--ink);
+  --success-ink: var(--ink);
+  --warning-ink: var(--ink);
+  --info-ink: var(--ink);
+  --destructive-ink: var(--ink);
+  color: var(--ink);
+}
+
+/* What is chosen or pointed at. */
+@utility on-main {
+  @apply on-bright;
+  background-color: var(--main);
+}
+
+/* The blue squared paper of overflow.sui.io. */
+@utility paper {
+  background-image:
+    linear-gradient(to right, var(--grid) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid) 1px, transparent 1px);
+  background-size: 48px 48px;
 }
 
 @layer base {
@@ -132,7 +204,11 @@
     @apply border-border outline-ring/50;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background font-medium text-foreground;
+  }
+  ::selection {
+    background-color: var(--main);
+    color: var(--main-foreground);
   }
   button:not(:disabled),
   [role="button"]:not(:disabled) {
