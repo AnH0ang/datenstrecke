@@ -3,7 +3,7 @@ x-server: &server
   image: ${COMPOSE_PROJECT_NAME:-datenstrecke}-server
   build:
     context: .
-    dockerfile: docker/server.Dockerfile
+    dockerfile: docker/server/Dockerfile
   restart: unless-stopped
   environment: &environment
     DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?Set DJANGO_SECRET_KEY in .env}
@@ -39,7 +39,7 @@ services:
     image: ${COMPOSE_PROJECT_NAME:-datenstrecke}-proxy
     build:
       context: .
-      dockerfile: docker/proxy.Dockerfile
+      dockerfile: docker/proxy/Dockerfile
     restart: unless-stopped
     ports:
       - "80:80"
@@ -92,7 +92,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
     volumes:
       - pgdata:/var/lib/postgresql
-      - ./docker/databases.sh:/docker-entrypoint-initdb.d/databases.sh:ro
+      - ./docker/postgres/databases.sh:/docker-entrypoint-initdb.d/databases.sh:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres -d mlflow"]
       interval: 2s
@@ -106,7 +106,7 @@ services:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
     volumes:
-      - ./docker/temporal-setup.sh:/setup.sh:ro
+      - ./docker/temporal-setup/setup.sh:/setup.sh:ro
     entrypoint: ["sh", "/setup.sh"]
     depends_on:
       postgres:
@@ -127,7 +127,7 @@ services:
       NUM_HISTORY_SHARDS: "512"
       DYNAMIC_CONFIG_FILE_PATH: /etc/temporal/dynamic.yaml
     volumes:
-      - ./docker/temporal.yaml:/etc/temporal/dynamic.yaml:ro
+      - ./docker/temporal/dynamic.yaml:/etc/temporal/dynamic.yaml:ro
     depends_on:
       temporal-setup:
         condition: service_completed_successfully
@@ -163,7 +163,7 @@ services:
     image: ${COMPOSE_PROJECT_NAME:-datenstrecke}-mlflow
     build:
       context: .
-      dockerfile: docker/mlflow.Dockerfile
+      dockerfile: docker/mlflow/Dockerfile
     restart: unless-stopped
     command:
       - mlflow
