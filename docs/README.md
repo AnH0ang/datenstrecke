@@ -10,11 +10,24 @@ You need Node.js 22.20 or later. `mise install` in the repository gives you a ve
 just docs
 ```
 
-The preview opens at `http://localhost:3000` and reloads when a file changes. Before you commit, check the links and the image paths:
+The preview opens at `http://localhost:3000` and reloads when a file changes. Before you commit, format the pages and check the content, the build and the links:
 
 ```bash
-cd docs && pnpm dlx mint@latest broken-links
+just docs-format docs-check
 ```
+
+## Publish
+
+`.github/workflows/docs.yaml` runs the same checks for every pull request that changes the documentation. On `main`, it then publishes the site to GitHub Pages at <https://anh0ang.github.io/datenstrecke>. For the first deployment, open **Settings** > **Pages** of the repository and set **Source** to **GitHub Actions**. The site is public, even while the repository is private.
+
+The site is a static export of Mintlify. To build it on your machine in `_site`:
+
+```bash
+just docs-export
+```
+
+- `docs.json` has no `version`, because the search of an export finds nothing with version 2 of a theme. The recipe fails if that happens.
+- The address of the site is in `docs.json`, under `seo`. Change it there if the repository gets another name or the site gets a domain of its own. A domain of its own also needs an export without a base path.
 
 ## Screenshots
 

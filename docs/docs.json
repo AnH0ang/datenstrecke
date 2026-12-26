@@ -1,7 +1,6 @@
 {
   "$schema": "https://mintlify.com/docs.json",
   "theme": "aspen",
-  "version": 2,
   "name": "datenstrecke",
   "description": "Build Polars pipelines and machine learning models from files, in the browser or on a laptop.",
   "colors": {
@@ -140,6 +139,12 @@
     "socials": {
       "github": "https://github.com/AnH0ang/datenstrecke"
     }
+  },
+  "seo": {
+    "metatags": {
+      "canonical": "https://anh0ang.github.io/datenstrecke"
+    },
+    "trailingSlash": true
   },
   "contextual": {
     "options": ["copy", "view", "chatgpt", "claude"]

@@ -86,7 +86,7 @@ Adding a node type, an op, a check or a connection means adding one file in the 
 | `just gen-api-client` | Regenerates the OpenAPI schema and the typed client after an endpoint changed |
 | `just db-makemigrations` | Writes the migrations after a model changed. `just db-migrate` applies them in the container |
 | `just manage <command>` | Runs a `manage.py` command in the container |
-| `just docs` | Previews the documentation at `http://localhost:3000` |
+| `just docs` | Previews the documentation at `http://localhost:3000`. `just docs-format docs-check` formats and checks it, as CI does |
 | `just screenshots` | Takes the screenshots of the documentation again, from the running stack. It creates the projects `churn` and `playground` |
 | `just down` | Stops the stack. The volumes stay |
 | `just reset` | Stops the stack and deletes its volumes, with every project in them |

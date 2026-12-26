@@ -160,10 +160,35 @@ e2e *args:
 
 # --- docs ---------------------------------------------------------------
 
+mint := "pnpm dlx mint@4.3"
+
 # Preview the documentation at http://localhost:3000
 [group('docs')]
 docs:
-    cd docs && pnpm dlx mint@latest dev
+    cd docs && {{ mint }} dev
+
+# Format the pages of the documentation
+[group('docs')]
+docs-format:
+    cd docs && {{ mint }} format
+
+# Check the content, the build and the links of the documentation
+[group('docs')]
+docs-check:
+    cd docs && {{ mint }} validate
+    cd docs && {{ mint }} broken-links --check-anchors
+
+# Export the documentation as static files to _site, to be served under a path
+[group('docs')]
+docs-export base_path="/datenstrecke":
+    rm -rf _site
+    cd docs && {{ mint }} export --base-path "$1" --output ../_site.zip
+    unzip -q _site.zip -d _site -x README.md serve.js 'Start Docs.*'
+    rm _site.zip
+    # Version 2 of a theme exports pages that the search does not find.
+    grep -q '"page"' _site/_mintlify/search-index.json
+    # The page menu and the pages themselves link to a Markdown version, which the export leaves out.
+    cd docs && find . -name '*.mdx' | while read -r page; do cp "$page" "../_site/${page%.mdx}.md"; done
 
 # Take the screenshots of the documentation again, from the running app
 [group('docs')]
