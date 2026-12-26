@@ -99,6 +99,7 @@ docker compose up -d --build
 - `DATENSTRECKE_STORE` moves the snapshots to a bucket, such as `s3://bucket/prefix`.
 - `DATENSTRECKE_ENCRYPTION_KEYS` encrypts connection secrets. Without it they cannot be read, so back it up apart from the database.
 - Back up the volumes `pgdata`, `repos`, `store`, `data` and `mlartifacts`.
+- The API and the workers log one JSON object per line. With `DJANGO_DEBUG=true` they log text instead.
 
 A worker runs the Python code of projects. Whoever may write code in a project can do what its worker can do, so give projects that must not trust each other their own pools on their own machines.
 

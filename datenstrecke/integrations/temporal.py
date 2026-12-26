@@ -1,7 +1,6 @@
 """The only place that talks to Temporal."""
 
 import asyncio
-import logging
 import threading
 from collections.abc import Coroutine
 from concurrent.futures import ThreadPoolExecutor
@@ -10,6 +9,7 @@ from functools import cache
 from importlib import import_module
 from typing import Any
 
+import structlog
 from django.apps import apps
 from django.conf import settings
 from django.db import close_old_connections, connection
@@ -35,7 +35,7 @@ from temporalio.worker import ActivityInboundInterceptor, ExecuteActivityInput, 
 
 from datenstrecke.core.exceptions import ApplicationError
 
-logger = logging.getLogger(__name__)
+logger = structlog.get_logger(__name__)
 
 DEFAULT = "default"
 INTERACTIVE = "interactive"
@@ -58,7 +58,7 @@ def waited[T](call: Coroutine[Any, Any, T], timeout: float = 30) -> T:
     except (RPCError, RuntimeError) as error:
         if isinstance(error, RPCError) and error.status == RPCStatusCode.NOT_FOUND:
             raise
-        logger.warning("Temporal: %s", error)
+        logger.warning("temporal cannot be reached", error=str(error))
         raise ApplicationError("The workflow service cannot be reached", code="temporal_offline") from error
 
 
@@ -106,7 +106,7 @@ def workflow_cancel(id: str) -> None:
     try:
         waited(cancel())
     except RPCError:
-        logger.info("Workflow %s has already ended", id)
+        logger.info("workflow has already ended", workflow=id)
 
 
 def workflow_signal(id: str, signal: str, *args: Any) -> None:
@@ -167,7 +167,7 @@ def schedule_delete(id: str) -> None:
     try:
         waited(delete())
     except RPCError:
-        logger.info("Schedule %s does not exist", id)
+        logger.info("schedule does not exist", schedule=id)
 
 
 def schedule_list(prefix: str) -> dict[str, datetime | None]:

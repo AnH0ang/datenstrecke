@@ -1,5 +1,4 @@
 import json
-import logging
 import smtplib
 import urllib.error
 import urllib.request
@@ -8,6 +7,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
 
+import structlog
 from django.core.mail import send_mail
 from django.db import transaction
 from django.utils import timezone
@@ -23,7 +23,7 @@ from datenstrecke.projects.models import Project
 from datenstrecke.projects.services import data_folder
 
 SPEC = member_adapter(ConnectionSpec)
-logger = logging.getLogger(__name__)
+logger = structlog.get_logger(__name__)
 
 
 @transaction.atomic
@@ -133,7 +133,7 @@ def channel_send(*, channel: Channel, title: str, text: str, event: dict[str, An
                 pass
         channel.send_error = ""
     except (OSError, urllib.error.URLError, smtplib.SMTPException) as error:
-        logger.warning("Channel %s failed: %s", channel.name, error)
+        logger.warning("channel failed", channel=channel.name, error=str(error))
         channel.send_error = str(error)[:500]
     channel.sent_at = timezone.now()
     channel.save(update_fields=["sent_at", "send_error", "updated_at"])

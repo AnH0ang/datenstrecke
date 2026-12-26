@@ -1,14 +1,14 @@
 import asyncio
-import logging
 import threading
 from typing import Any
 
+import structlog
 from django.core.management.base import BaseCommand, CommandParser
 
 from datenstrecke.integrations.temporal import DEFAULT, INTERACTIVE, worker_run
 from datenstrecke.runs.services import environments_warm, retention_schedule
 
-logger = logging.getLogger(__name__)
+logger = structlog.get_logger(__name__)
 
 
 class Command(BaseCommand):
@@ -24,5 +24,5 @@ class Command(BaseCommand):
             threading.Thread(target=environments_warm, daemon=True).start()
         if pool == DEFAULT:
             retention_schedule()
-        logger.info("Worker of pool %s started", pool)
+        logger.info("worker started", pool=pool)
         asyncio.run(worker_run(pool=pool))
