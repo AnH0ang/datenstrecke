@@ -41,6 +41,7 @@ server = [
   "numpy>=2.3",
   "psycopg[binary,pool]>=3.3",
   "pygit2>=1.21",
+  "structlog>=26.1",
   "temporalio>=1.38",
   "whitenoise>=6.11",
 ]
