@@ -88,7 +88,7 @@ export function RunListPage() {
           value={search.status ?? "all"}
           onValueChange={(value) => set({ status: value === "all" ? undefined : value })}
         >
-          <SelectTrigger size="sm" className="w-40" aria-label="Status">
+          <SelectTrigger className="w-40" aria-label="Status">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -104,7 +104,7 @@ export function RunListPage() {
           value={search.starter ?? "all"}
           onValueChange={(value) => set({ starter: value === "all" ? undefined : value })}
         >
-          <SelectTrigger size="sm" className="w-44" aria-label="Started by">
+          <SelectTrigger className="w-44" aria-label="Started by">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -114,24 +114,19 @@ export function RunListPage() {
           </SelectContent>
         </Select>
         <Combobox
-          className="h-8 w-52"
+          className="w-52"
           value={search.node ?? ""}
           onChange={(node) => set({ node })}
           options={(nodes?.nodes ?? []).map((node) => ({ value: node.node, hint: node.type }))}
           placeholder="Any node"
         />
         {filtered && (
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => set({ status: undefined, starter: undefined, node: undefined })}
-          >
+          <Button variant="ghost" onClick={() => set({ status: undefined, starter: undefined, node: undefined })}>
             <XIcon /> Clear
           </Button>
         )}
         <ToggleGroup
           type="single"
-          size="sm"
           variant="outline"
           className="ml-auto"
           value={search.view ?? "list"}
@@ -148,7 +143,7 @@ export function RunListPage() {
               <EmptyState
                 icon={PlayIcon}
                 title={filtered ? "No run matches these filters" : `No runs in ${env} yet`}
-                action={!filtered && <BuildButton label="Plan and build" size="sm" />}
+                action={!filtered && <BuildButton label="Plan and build" />}
               >
                 {!filtered &&
                   "A build brings nodes up to date. Its plan shows what runs, and why, before anything starts."}

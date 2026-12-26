@@ -30,7 +30,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         icon={CompassIcon}
         title="There is nothing at this address"
         action={
-          <Button asChild variant="outline" size="sm">
+          <Button asChild variant="outline">
             <Link to="/">All projects</Link>
           </Button>
         }

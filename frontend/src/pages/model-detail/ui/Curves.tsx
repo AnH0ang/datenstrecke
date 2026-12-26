@@ -53,13 +53,13 @@ function Curve({ name, points }: { name: string; points: [number, number][] }) {
   const plot = PLOTS[name];
   if (!plot) return null;
   return (
-    <Card className="gap-3 py-5">
+    <Card className="gap-4 py-5">
       <CardHeader className="px-5">
         <CardTitle>{plot.title}</CardTitle>
         <CardDescription>{plot.hint}</CardDescription>
       </CardHeader>
       <CardContent className="px-5">
-        <ChartContainer config={config} className="aspect-square max-h-72 w-full">
+        <ChartContainer config={config} className="aspect-auto h-72 w-full">
           <LineChart data={points.map(([x, y]) => ({ x, y }))} margin={{ left: 0, right: 8, top: 8, bottom: 16 }}>
             <CartesianGrid vertical={false} />
             <XAxis
@@ -106,7 +106,7 @@ function Curve({ name, points }: { name: string; points: [number, number][] }) {
 function Confusion({ labels, counts }: NonNullable<Report["confusion"]>) {
   const total = Math.max(...counts.flat(), 1);
   return (
-    <Card className="gap-3 py-5">
+    <Card className="gap-4 py-5">
       <CardHeader className="px-5">
         <CardTitle>Confusion matrix</CardTitle>
         <CardDescription>Rows are the truth, columns the prediction</CardDescription>
@@ -115,7 +115,8 @@ function Confusion({ labels, counts }: NonNullable<Report["confusion"]>) {
         <table className="w-full border-separate border-spacing-1 text-center text-sm">
           <thead>
             <tr>
-              <th aria-label="Actual by predicted" />
+              {/* As narrow as its labels, so that the counts fill the card like the plots beside them. */}
+              <th aria-label="Actual by predicted" className="w-px" />
               {labels.map((label) => (
                 <th key={label} className="pb-1 font-mono text-xs font-normal text-muted-foreground">
                   {label}
@@ -126,7 +127,9 @@ function Confusion({ labels, counts }: NonNullable<Report["confusion"]>) {
           <tbody>
             {counts.map((row, truth) => (
               <tr key={labels[truth]}>
-                <th className="pr-2 text-right font-mono text-xs font-normal text-muted-foreground">{labels[truth]}</th>
+                <th className="pr-2 text-right font-mono text-xs font-normal whitespace-nowrap text-muted-foreground">
+                  {labels[truth]}
+                </th>
                 {row.map((value, predicted) => (
                   <td
                     key={labels[predicted]}
@@ -150,7 +153,7 @@ function Confusion({ labels, counts }: NonNullable<Report["confusion"]>) {
 export function Importance({ items }: { items: [string, number][] }) {
   const data = items.slice(0, 12).map(([name, share]) => ({ name, share }));
   return (
-    <Card className="gap-3 py-5">
+    <Card className="gap-4 py-5">
       <CardHeader className="px-5">
         <CardTitle>Feature importance</CardTitle>
         <CardDescription>The share of each input column in the decisions of the estimator</CardDescription>
@@ -188,13 +191,13 @@ export function Importance({ items }: { items: [string, number][] }) {
 
 function ActualPredicted({ points }: { points: [number, number][] }) {
   return (
-    <Card className="gap-3 py-5">
+    <Card className="gap-4 py-5">
       <CardHeader className="px-5">
         <CardTitle>Actual and predicted</CardTitle>
         <CardDescription>On the diagonal, the prediction is exact</CardDescription>
       </CardHeader>
       <CardContent className="px-5">
-        <ChartContainer config={config} className="aspect-square max-h-72 w-full">
+        <ChartContainer config={config} className="aspect-auto h-72 w-full">
           <ScatterChart margin={{ left: 0, right: 8, top: 8, bottom: 8 }}>
             <CartesianGrid />
             <XAxis type="number" dataKey="x" name="Actual" domain={["auto", "auto"]} />

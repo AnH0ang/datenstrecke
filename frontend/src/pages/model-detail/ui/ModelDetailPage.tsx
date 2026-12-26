@@ -49,7 +49,7 @@ export function ModelDetailPage() {
               <EmptyState
                 icon={BrainCircuitIcon}
                 title="Not trained yet"
-                action={<BuildButton targets={[node]} label="Train" size="sm" />}
+                action={<BuildButton targets={[node]} label="Train" />}
               >
                 The first build trains version 1 and registers it in MLflow.
               </EmptyState>
@@ -118,18 +118,18 @@ function Detail({ node, versions }: { node: string; versions: Version[] }) {
         actions={
           <>
             {!instance("model:read") && (
-              <Button variant="outline" size="sm" asChild>
+              <Button variant="outline" asChild>
                 <a href={`/mlflow/#/experiments?workspace=${project}`} target="_blank" rel="noreferrer">
                   <ExternalLinkIcon /> Open in MLflow
                 </a>
               </Button>
             )}
-            <Button variant="outline" size="sm" asChild>
+            <Button variant="outline" asChild>
               <Link to="/projects/$project" params={{ project }} search={{ env, node }}>
                 <WorkflowIcon /> Open in flow
               </Link>
             </Button>
-            <BuildButton targets={[node]} label="Retrain" size="sm" />
+            <BuildButton targets={[node]} label="Retrain" />
           </>
         }
       />
@@ -176,7 +176,7 @@ function Detail({ node, versions }: { node: string; versions: Version[] }) {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="w-10 pl-4" aria-label="Compare" />
+                  <TableHead className="w-10" aria-label="Compare" />
                   <TableHead>Version</TableHead>
                   <TableHead>Used in</TableHead>
                   <TableHead className="text-right font-mono text-xs">{main}</TableHead>
@@ -190,10 +190,10 @@ function Detail({ node, versions }: { node: string; versions: Version[] }) {
                   return (
                     <TableRow
                       key={id}
-                      className={cn("h-12 cursor-pointer", version === shown && "on-main hover:bg-main")}
+                      className={cn("h-14 cursor-pointer", version === shown && "on-main hover:bg-main")}
                       onClick={() => setPicked(id)}
                     >
-                      <TableCell className="pl-4" onClick={(event) => event.stopPropagation()}>
+                      <TableCell onClick={(event) => event.stopPropagation()}>
                         <Checkbox
                           aria-label={`Compare version ${version.version}`}
                           checked={compared.includes(id)}
@@ -247,13 +247,13 @@ function Detail({ node, versions }: { node: string; versions: Version[] }) {
                 <Facts
                   items={{
                     "Training data": (
-                      <span className="font-mono text-xs" title={shown.trained_on}>
+                      <span className="font-mono text-[13px]" title={shown.trained_on}>
                         {shown.trained_on.split("@")[0]}
                       </span>
                     ),
-                    "Its fingerprint": <span className="font-mono text-xs">{shown.trained_on.split("@")[1]}</span>,
-                    Commit: <span className="font-mono text-xs">{shortHash(shown.snapshot.commit) || "–"}</span>,
-                    Lockfile: <span className="font-mono text-xs">{shown.lock || "–"}</span>,
+                    "Its fingerprint": <span className="font-mono text-[13px]">{shown.trained_on.split("@")[1]}</span>,
+                    Commit: <span className="font-mono text-[13px]">{shortHash(shown.snapshot.commit) || "–"}</span>,
+                    Lockfile: <span className="font-mono text-[13px]">{shown.lock || "–"}</span>,
                     ...Object.fromEntries(Object.entries(shown.params).map(([name, value]) => [name, String(value)])),
                   }}
                 />
@@ -281,7 +281,7 @@ function Detail({ node, versions }: { node: string; versions: Version[] }) {
         <TabsContent value="evaluation" className="space-y-4">
           {evaluation?.report ? (
             <>
-              <Card className="gap-3 py-5">
+              <Card className="gap-4 py-5">
                 <CardHeader className="px-5">
                   <CardTitle className="font-mono text-[15px]">{evaluation.node}</CardTitle>
                   <CardDescription>
@@ -351,10 +351,10 @@ function Compare({ a, b }: { a: Version; b: Version }) {
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead className="pl-5">Measure</TableHead>
+            <TableHead>Measure</TableHead>
             <TableHead>Version {older.version}</TableHead>
             <TableHead>Version {newer.version}</TableHead>
-            <TableHead className="pr-5 text-right">Change</TableHead>
+            <TableHead className="text-right">Change</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -363,7 +363,7 @@ function Compare({ a, b }: { a: Version; b: Version }) {
             const good = LOWER.has(name) ? change < 0 : change > 0;
             return (
               <TableRow key={name}>
-                <TableCell className="pl-5 font-mono text-[13px]">{name}</TableCell>
+                <TableCell className="font-mono text-[13px]">{name}</TableCell>
                 <TableCell className="tabular-nums">{metric(older.metrics[name])}</TableCell>
                 <TableCell className="tabular-nums">{metric(newer.metrics[name])}</TableCell>
                 <TableCell
@@ -384,14 +384,14 @@ function Compare({ a, b }: { a: Version; b: Version }) {
           })}
           {facts.map(([name, left, right]) => (
             <TableRow key={name}>
-              <TableCell className="pl-5">{name}</TableCell>
+              <TableCell>{name}</TableCell>
               <TableCell className="max-w-64 truncate font-mono text-xs" title={left}>
                 {left}
               </TableCell>
               <TableCell className="max-w-64 truncate font-mono text-xs" title={right}>
                 {right}
               </TableCell>
-              <TableCell className="pr-5 text-right text-xs text-muted-foreground">
+              <TableCell className="text-right text-xs text-muted-foreground">
                 {left === right ? "same" : "changed"}
               </TableCell>
             </TableRow>
