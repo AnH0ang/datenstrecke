@@ -18,17 +18,17 @@ The **What changes** section has three views:
 
 | View | Shows |
 | --- | --- |
-| **Text** | The names of the changed nodes, followed by the diff of each changed file. |
-| **Graph** | The changed nodes on the graph of the project. |
+| **Text** | The names of the changed data nodes and transforms, followed by the diff of each changed file. |
+| **Graph** | The changed data nodes and transforms on the graph of the project. |
 | **Commits** | The commits of the branch that `main` doesn't have. To undo a commit, click **Revert** next to it. |
 
-The **Plan for prod** section lists the nodes that the next build of `prod` builds after the merge, the nodes that it takes from the branch because their fingerprint is the same, and the nodes that stay as they are.
+The **Plan for prod** section lists the steps that the next build of `prod` runs after the merge, the steps whose snapshots it takes from the branch because their fingerprint is the same, and the steps that stay as they are.
 
 ## What must pass before publishing
 
 The **Before publishing** section shows three conditions:
 
-- **The check passes with the settings of `prod`.** The branch is checked with the connections and the parameters of `prod`, without reading data. A reference to a connection that has no binding in `prod` fails here.
+- **The check passes with the settings of `prod`.** The branch is checked with the connections and the parameters of `prod`, without reading data. A data node that is read from a connection that has no binding in `prod` fails here. For a data node that a transform writes to such a connection, the check warns, and the build of `prod` fails when it gets there.
 - **The flow tests pass.** See [Test a flow](../build/flow-tests.md).
 - **The branch is up to date with `main`.** If `main` has newer commits, click **Update from main**. If both sides changed the same lines, the page shows the conflict. Keep what is right, remove the conflict markers, and click **Update with this**.
 
@@ -46,7 +46,7 @@ Publishing does the following:
 1. Pushes the branches to the git remote, if the project has one.
 1. Starts a build of everything that is stale in `prod`, unless you cleared the checkbox.
 
-The build of `prod` reuses every snapshot that the branch already built with the same fingerprint. A node is computed again only where `prod` differs from the branch, such as a parameter with another value or a connection with another binding.
+The build of `prod` reuses every snapshot that the branch already built with the same fingerprint. A transform runs again only where `prod` differs from the branch, such as a parameter with another value or a connection with another binding.
 
 You need the `flow:publish` scope. To build `prod` right away, you also need `flow:run` and `connection:use` in `prod`.
 

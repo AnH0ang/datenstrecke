@@ -35,13 +35,13 @@ To start from a dataset instead, open its page under **Datasets** and click **Op
 
 ## Read data and models
 
-Import the package and ask for a node by its name:
+Import the package and ask for a data node by its name:
 
 ```python
 import datenstrecke as ds
 
 features = ds.dataset("features_binned").collect()
-train = ds.dataset("split.train")
+test = ds.dataset("churn_test")
 model = ds.model("churn_model")
 
 scored = model.predict(features)
@@ -49,11 +49,11 @@ scored = model.predict(features)
 
 | Function | Returns |
 | --- | --- |
-| `ds.dataset(reference)` | The current snapshot of a node as a Polars `LazyFrame`. For a node with several outputs, add the output name after a dot. |
+| `ds.dataset(name)` | The current snapshot of a dataset as a Polars `LazyFrame`. |
 | `ds.model(name)` | The current version of a model. Its `predict` method takes a `DataFrame` and returns it with a `prediction` column. |
 
-Both functions read the environment of the session. A notebook that you open on the `first-steps` branch reads the snapshots of `first-steps`.
-If a node has no snapshot in the environment yet, build it first.
+Both functions take the name of a data node and read the environment of the session. A notebook that you open on the `first-steps` branch reads the snapshots of `first-steps`.
+If a data node has no snapshot in the environment yet, build it first. A data node that is read from files keeps no snapshot unless you set `stored: true` on it, so `ds.dataset` can't return it.
 
 ## Work on a laptop
 

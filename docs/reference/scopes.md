@@ -21,7 +21,7 @@ Scope names are stable: new ones are added, and none is renamed.
 | `flow:run` | Start builds. |
 | `run:read` | See runs, plans, and logs. |
 | `run:cancel` | Cancel runs. |
-| `run:approve` | Approve or reject waiting nodes. |
+| `run:approve` | Approve or reject waiting snapshots. |
 | `dataset:read` | See schemas, statistics, check results, and lineage. |
 | `dataset:preview` | See rows. |
 | `dataset:export` | Download whole snapshots. |
@@ -37,7 +37,7 @@ Scope names are stable: new ones are added, and none is renamed.
 | `token:write` | Create and revoke tokens and service accounts. |
 | `audit:read` | Read the audit log. |
 
-`code:write` is separate from `flow:write` on purpose. A YAML file can only do what the node types allow. A Python file runs on a worker with the access of that worker.
+`code:write` is separate from `flow:write` on purpose. A YAML file can only do what the transform types allow. A Python file runs on a worker with the access of that worker.
 
 ## Instance scopes
 

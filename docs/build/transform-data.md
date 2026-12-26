@@ -1,51 +1,51 @@
 ---
 title: "Transform data"
-description: "Build a query node step by step in the query builder, or write one SQL statement in a sql node."
+description: "Build a query transform op by op in the query builder, or write one SQL statement in a sql transform."
 ---
 
 Most transformations need no code.
-A `query` node applies an ordered list of steps, called ops, to one input. A `sql` node runs one Polars SQL statement over one or more inputs.
+A `query` transform applies an ordered list of ops to a dataset. A `sql` transform runs one Polars SQL statement over one or more datasets.
 Both compile to a lazy Polars plan, so the engine reads only the columns and rows that the result needs.
 
 ## Build a query in the query builder
 
-The query builder shows a `query` node as a list of steps, with the data after each step.
+The query builder shows the ops of a `query` transform as a list, with the data after each one. The Studio calls an op a step.
 
-1. On the canvas, click a `query` node.
+1. On the canvas, click a `query` transform.
 1. In the inspector, click **Open the query builder**.
 
-![The query builder for the features node: three steps on the left, the form of the Add columns step, and a table of sample rows after that step](../images/query-builder.png)
+![The query builder of a query transform: its ops on the left, the form of the selected op, and a table of sample rows after that op](../images/query-builder.png)
 
-The left side lists the input and the steps in order. The middle shows the form of the selected step. The table at the bottom shows a sample of the data.
+The left side lists the input `data` and the ops in order. The middle shows the form of the selected op. The table at the bottom shows a sample of the data.
 
-### Add a step
+### Add an op
 
 1. Click **Add a step**.
-1. Choose a step, such as **Filter rows** or **Join**.
-1. Fill in the form of the step.
+1. Choose an op, such as **Filter rows** or **Join**.
+1. Fill in the form of the op.
 
-The table updates as you type. To compare the data before and after the selected step, click **Before** or **After step**.
+The table updates as you type. To compare the data before and after the selected op, click **Before** or **After step**.
 
-To start a step from a column, click the button next to a column name in the table, and then choose an action such as **Filter rows**, **Rename**, **Change the type**, or **Group by it**.
+To start an op from a column, click the button next to a column name in the table, and then choose an action such as **Filter rows**, **Rename**, **Change the type**, or **Group by it**.
 
-### Reorder or remove a step
+### Reorder or remove an op
 
-To move a step, click **Move up** or **Move down** on it.
-To remove a step, click **Remove the step**.
+To move an op, click **Move up** or **Move down** on it.
+To remove an op, click **Remove the step**.
 
 ### Finish
 
-To go back to the flow, click **Done**. Your steps are part of the unsaved edits of the flow, so [save them](edit-flows.md#save-your-edits) next.
+To go back to the flow, click **Done**. Your ops are part of the unsaved edits of the flow, so [save them](edit-flows.md#save-your-edits) next.
 
-## The steps
+## The ops
 
-The query builder offers 18 steps. Each one is an op in the YAML of the node.
+The query builder offers 18 ops. Each one is an entry in the `ops` list of the transform.
 
-| Step in the Studio | Op | What it does |
+| Name in the Studio | Op | What it does |
 | --- | --- | --- |
 | **Filter rows** | `filter` | Keeps the rows for which an expression is true. |
 | **Add columns** | `with_columns` | Computes new columns or replaces existing ones. |
-| **Join** | `join` | Adds the columns of another node. |
+| **Join** | `join` | Adds the columns of another input. |
 | **Group and aggregate** | `group_by` | Gives one row per group. |
 | **Keep columns** | `select` | Chooses columns and their order. |
 | **Drop columns** | `drop` | Removes columns. |
@@ -56,7 +56,7 @@ The query builder offers 18 steps. Each one is an op in the YAML of the node.
 | **Drop rows with nulls** | `drop_nulls` | Removes rows that miss a value. |
 | **Fill nulls** | `fill_null` | Replaces missing values. |
 | **Limit rows** | `limit` | Keeps the first rows. |
-| **Append rows** | `concat` | Adds the rows of other nodes. |
+| **Append rows** | `concat` | Adds the rows of other inputs. |
 | **Join nearest** | `join_asof` | Joins the nearest earlier or later row. |
 | **Pivot** | `pivot` | Turns the values of a column into columns. |
 | **Unpivot** | `unpivot` | Turns columns into rows. |
@@ -83,50 +83,74 @@ ops:
 
 An expression can use the parameters of the project as `${params.NAME}` and the date of the run as `${run.date}`. See [Expressions](../reference/expressions.md).
 
-## Write a sql node
+## Join another dataset
 
-When a transformation reads better as one statement, use a `sql` node.
-Its `inputs` field gives each upstream node a table name:
+The ops of a `query` transform start from its input `data`.
+A `join`, `join_asof`, or `concat` op reads a second dataset. Name that dataset in the `inputs` of the transform, under a port that you choose, and refer to the port in the `with` field of the op:
 
-```yaml
-churn_by_plan:
-  type: sql
-  inputs: {f: features}
-  query: |
-    SELECT plan, COUNT(*) AS customers, AVG(CAST(churned AS DOUBLE)) AS churn_rate
-    FROM f
-    GROUP BY plan
-    ORDER BY churn_rate DESC
+```yaml title="flows/features.yaml"
+transforms:
+  join_features:
+    type: query
+    inputs: {data: customers, activity: activity}
+    outputs: {data: features}
+    ops:
+      - join: {with: activity, on: [customer_id], how: left}
+      - drop: [email, signup_date, last_seen]
 ```
 
-In the Studio, select the node and click **Open the SQL editor** in the inspector.
+Here the port has the name of the data node that it reads, but it doesn't have to. With `inputs: {data: customers, a: activity}`, the op reads `with: a`.
 
-## Export a node as Polars code
+## Write a sql transform
 
-To continue a `query` or `sql` node in Python, export it.
-The **Code** tab of the inspector shows the node as a Python function that you can paste into the `steps/` folder.
+When a transformation reads better as one statement, use a `sql` transform.
+Each port in its `inputs` is a table name in the statement:
+
+```yaml title="flows/features.yaml"
+transforms:
+  rate_by_plan:
+    type: sql
+    inputs: {f: features}
+    outputs: {data: churn_by_plan}
+    query: |
+      SELECT plan, COUNT(*) AS customers, AVG(CAST(churned AS DOUBLE)) AS churn_rate
+      FROM f
+      GROUP BY plan
+      ORDER BY churn_rate DESC
+```
+
+In the Studio, select the transform and click **Open the SQL editor** in the inspector.
+
+## Export a transform as Polars code
+
+To continue a `query` or `sql` transform in Python, export it.
+In the Studio, the inspector shows the transform as a Python function that you can paste into the `steps/` folder.
 On the command line, run the following command:
 
 ```bash
-datenstrecke export activity
+datenstrecke export summarize_activity
 ```
 
 ```python
 import polars as pl
 
 
-def activity(events: pl.LazyFrame) -> pl.LazyFrame:
-    lf = events
+def summarize_activity(data: pl.LazyFrame) -> pl.LazyFrame:
+    lf = data
     lf = lf.filter(pl.sql_expr("ts >= DATE '2026-01-01'"))
     lf = lf.group_by(['customer_id']).agg(
         pl.sql_expr('COUNT(*)').alias('n_events'),
+        pl.sql_expr("COUNT(*) FILTER (WHERE kind = 'purchase')").alias('n_purchases'),
         pl.sql_expr('SUM(amount)').alias('spend'),
+        pl.sql_expr('MAX(ts)').alias('last_seen'),
     )
     return lf
 ```
 
+The arguments of the function are the input ports of the transform, so a `python` transform can run it with the same `inputs`.
+
 ## Related pages
 
 - See the [op reference](../reference/ops.md) for the fields of every op.
-- See [Write a Python step](python-steps.md) for transformations that need code.
-- See [Check your data](checks.md) to guard the output of a node.
+- See [Write a Python transform](python-steps.md) for transformations that need code.
+- See [Check your data](checks.md) to guard the data node that a transform writes.

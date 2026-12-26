@@ -3,8 +3,8 @@ title: "Manage model versions"
 description: "See the versions of a model, compare two of them, and promote or roll back the version that an environment uses."
 ---
 
-Every build of a `train` node is a version of the model.
-An environment uses one version at a time, the current one, and every `predict` and `evaluate` node of the environment reads it.
+Every build of a `train` transform is a version of its model.
+An environment uses one version at a time, the current one, and every transform of the environment that reads the model gets it.
 The **Models** page is where you see the versions and decide which one is current.
 
 ## See the versions of a model
@@ -14,7 +14,7 @@ The **Models** page is where you see the versions and decide which one is curren
 
 ![The page of the churn_model model with its main metric on validation and on evaluation, the list of versions, and what the selected version was trained from](../images/model-versions.png)
 
-The cards at the top show the main metric of the current version, measured during training and by the `evaluate` nodes of the flow, the state of its checks, and the number of versions.
+The cards at the top show the main metric of the current version, measured during training and by the `evaluate` transforms of the flow, the state of its checks, and the number of versions.
 
 The **Versions** tab lists every version with its metric, the time of its training, and the environments that use it. Select a version to see what it was trained from:
 
@@ -41,7 +41,7 @@ To choose another version by hand, move the pointer:
 1. Click **Promote** for a newer version, or **Roll back** for an older one.
 1. Confirm.
 
-Nothing is trained again. The nodes that score with the model become stale, and they use the chosen version from their next build on.
+Nothing is trained again. The transforms that read the model become stale, and they use the chosen version from their next build on.
 
 You need the `model:promote` scope in the environment. The preset `operator` role has it.
 

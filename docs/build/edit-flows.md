@@ -1,13 +1,13 @@
 ---
 title: "Edit a flow"
-description: "Add, connect, and change nodes on the canvas, in forms, or as YAML, and save your edits as a commit."
+description: "Add, connect, and change data nodes and transforms on the canvas, in forms, or as YAML, and save your edits as a commit."
 ---
 
 The **Flow** page is where you build.
 It shows the flows of a project as a graph and edits the same YAML files that the command line reads.
 Every edit on the canvas is an edit to a flow file, so you can switch between the graph and the text at any time.
 
-![The Flow page: the graph of the churn example on the canvas, the toolbar at the bottom, and the inspector of the selected features node on the right](../images/flow-canvas.png)
+![The Flow page: the graph of the churn example on the canvas, the toolbar at the bottom, and the inspector of the selected node on the right](../images/flow-canvas.png)
 
 ## Before you begin
 
@@ -19,51 +19,79 @@ To create one, click the branch switcher in the header, and then click **Create 
 The page has four areas:
 
 - **The header.** It holds the branch switcher, the flow selector, the result of the check, the switch between **Graph** and **YAML**, and the **Save**, **Publish**, and **Build** buttons.
-- **The canvas.** It shows each node as a card and each reference as a line. A frame groups the nodes of one flow. The dot on a card shows the state of the node.
-- **The toolbar.** It floats at the bottom of the canvas and holds **Add node**, undo and redo, the layout buttons, and the search field.
+- **The canvas.** It shows the data nodes and the transforms of the project, and a line for each input and output of a transform. A frame groups the nodes of one flow.
+- **The toolbar.** It floats at the bottom of the canvas and holds the add menu, undo and redo, the layout buttons, and the search field.
 - **The inspector.** It opens on the right when you select a node, and shows the node as a form.
+
+The top left corner of the canvas shows the state of the last run and, when something has to be built again, how many steps are stale.
 
 The Studio checks the project after every edit, without reading data. The badge in the header reads **Check passed** or shows the number of problems. To see the problems with their file and line, click the badge.
 
-## Add a node
+## Read the canvas
 
-1. On the toolbar, click **Add node**.
-1. Choose a node type, such as **query**.
+The canvas shows two kinds of nodes, and they look different:
 
-    The Studio adds the node with a name of its own and opens it in the inspector.
+- **A data node** is a square card. Its header has the color of its kind: dataset, model, or evaluation. The card shows the name, one fact, which is the number of rows, the version, or the main metric, and the state: fresh, stale, the result of the checks, or waiting for an approval. An external data node also shows its connection.
+- **A transform** is a smaller, rounder block in a neutral color. It shows its name, with its type as a caption.
+
+A transform lists its ports as rows, with the inputs on its left edge and the outputs on its right edge.
+The shape of a port says what it takes: a round port takes a dataset, and a diamond takes a model.
+A required port without a line stays visible and hollow, so you see what a transform still needs.
+A transform that only takes `data` and gives `data` lists no ports. Its two ports sit in the middle of its sides.
+The line of a model is dashed, so you can tell it from the lines that carry rows.
+
+When you zoom out, a transform shrinks to its icon and a data node to its name.
+
+## Add a data node or a transform
+
+1. On the toolbar, open the add menu. It has two groups, **Data** and **Transforms**.
+1. Choose what to add, such as **query** under **Transforms**.
+
+    The Studio adds the node with a name of its own and opens it in the inspector. A new transform comes with the data node that it writes. If a data node is selected, the new transform reads it.
 
 1. In the inspector, fill in the form. Required fields are marked with an asterisk.
-1. Optional: To give the node another name, click the **Actions** button at the top of the inspector, and then click **Rename**.
 
-![The Add node menu, which lists the node types source, query, sql, python, split, train, predict, evaluate, and sink](../images/add-node.png)
+![The add menu with its two groups, Data and Transforms](../images/add-node.png)
 
-To add a node that reads an existing node, select the existing node first, and then add the new one. The Studio fills in the input.
-To add a node between two connected nodes, point to the line between them and click the button that appears on it.
+To go on from a data node, drag a line from it into empty space.
+A menu opens with the transforms that can read the data node. When you pick one, the Studio creates the transform together with its output data node.
 
-To start from a file instead, drag a data file such as Parquet, CSV, or Excel onto the canvas. The Studio uploads the file and adds a `source` node that reads it.
+To put a transform in front of an input, point to the line that leads into a transform, and then click the plus on it.
+
+To start from a file instead, drag a data file such as Parquet, CSV, or Excel onto the canvas. The Studio uploads the file and adds a data node that reads it.
 
 ## Change a node
 
 1. On the canvas, click the node.
-1. In the inspector, use the tabs to change the node:
+1. In the inspector, change the node. What the inspector shows depends on the kind of node:
 
-    | Tab | Shows |
+    | Node | The inspector shows |
     | --- | --- |
-    | **Form** | The fields of the node type. The form follows from the schema of the type, so it offers only values that are valid. |
-    | **Schema** | The columns and types of the output, which the check derives without reading data. Add a description to a column here. |
-    | **Checks** | The assertions on the output and their last results. See [Check your data](checks.md). |
-    | **YAML** | The node as it's written in the flow file. |
-    | **Code** | The node as Polars code, for `query` and `sql` nodes. |
+    | A data node | **Settings**, with the description, where it lives, and whether it keeps a snapshot. **Schema**, with a description for each column. **Checks**. See [Check your data](checks.md). |
+    | A transform | **Form**, with its inputs and outputs first, and then the settings of its type. For a `query` or `sql` transform, **Code** shows it as Polars code. |
+
+    Both also have a **YAML** tab with the entry of the node in its file.
+
+    The forms follow from the schema of the file format, so they offer only values that are valid.
 
 1. To rename, duplicate, group, or delete the node, click the **Actions** button at the top of the inspector.
 
-Renaming a node changes every reference to it in the project.
+Renaming a data node changes every input and output that names it.
+A transform and the data nodes that it writes belong together: deleting one deletes the other, and the dialog says what goes along.
 
 ## Connect and disconnect nodes
 
-A line on the canvas is a reference in a file.
-To connect two nodes, choose the upstream node in a field of the downstream node, such as **Input**, or drag from the handle of one card to another card.
-To disconnect them, select the line and delete it. If the target needs an input, its form asks for a new one.
+A line on the canvas is an entry in the `inputs` or the `outputs` of a transform.
+
+To connect a data node to a transform, drag a line from the data node to an input port of the transform.
+While you drag, the ports of another kind fade, so a dataset doesn't end up on a port that takes a model.
+You can also drop the line on the transform itself. The data node then goes to the first free port of its kind.
+On a `query` or `sql` transform whose `data` port is taken, it becomes a new input with a port named after the data node. To change the name of that port, use the inspector.
+
+The inspector of a transform lists the same inputs and outputs, so you can also choose the data nodes there.
+
+To disconnect a data node from a transform, click the line between them, and then click **Disconnect**. If the port is required, it stays on the transform, hollow, until it gets a new line.
+The line from a transform to a data node that it writes can't be removed on the canvas. To write another data node, change the name under **Outputs** in the inspector.
 
 ## Arrange the canvas
 
@@ -74,17 +102,17 @@ The positions that you choose are kept in your browser, for each project and flo
 
 To go back to the computed layout, click **Tidy up** on the toolbar. To switch between a layout from left to right and one from top to bottom, click the layout button next to it.
 
-## Preview the rows of a node
+## Preview the rows of a dataset
 
-To see the first rows of a node before you build it, select the node and press <kbd>P</kbd>. The **Preview** panel opens at the bottom of the canvas.
-The preview runs the node on a sample: at most 100,000 rows of each input.
+To see the first rows of a dataset before you build it, select its data node and press <kbd>P</kbd>. The **Preview** panel opens at the bottom of the canvas. With a transform selected, the panel shows the rows that the transform would write.
+The preview runs the transforms on a sample: at most 100,000 rows of each data node that they read.
 
 ## Edit as YAML
 
 To see the text behind the graph, click **YAML** in the header.
-The editor completes field names, validates the file against the schema of the node types, and marks problems on the line where they occur.
+The editor completes field names, validates the file against the schema of the file format, and marks problems on the line where they occur.
 
-To edit any file of the project, including Python steps and tests, click **Files** in the sidebar.
+To edit any file of the project, including Python files and tests, click **Files** in the sidebar.
 
 ## Save your edits
 
@@ -110,17 +138,17 @@ While the canvas has the focus, the following single keys work:
 
 | Key | Action |
 | --- | --- |
-| <kbd>A</kbd> | Add a node after the selection |
+| <kbd>A</kbd> | Add a transform that reads the selection |
 | <kbd>P</kbd> | Preview the rows of the selection |
 | <kbd>B</kbd> | Build the selection |
 | <kbd>F</kbd> | Fit the graph to the window |
 | <kbd>Y</kbd> | Show or hide the YAML |
 | <kbd>/</kbd> | Search on the canvas by name, column, or type |
-| Arrow keys | Move the selection to an input, a consumer, or a neighbor |
+| Arrow keys | Move the selection to what a node comes from, to what comes from it, or to a neighbor |
 | <kbd>Esc</kbd> | Clear the selection |
 
 ## Related pages
 
-- See [Transform data](transform-data.md) to build a `query` node step by step.
+- See [Transform data](transform-data.md) to build a `query` transform in the query builder.
 - See [Plan and run a build](../operate/builds.md) to run what you edited.
-- See the [node reference](../reference/nodes.md) for every field of every node type.
+- See the [transform reference](../reference/transforms.md) and the [data node reference](../reference/data-nodes.md) for every field.
