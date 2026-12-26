@@ -11,7 +11,6 @@ import {
 } from "lucide-react";
 import type { Ref } from "react";
 
-import type { NodeType } from "@/entities/flow";
 import { ActionButton, IconButton } from "@/shared/kit";
 import {
   DropdownMenu,
@@ -25,7 +24,7 @@ import { Input } from "@/shared/ui/input";
 import { Separator } from "@/shared/ui/separator";
 
 import { type Color, COLORS } from "../model/cards";
-import { AddMenu } from "./AddMenu";
+import { type Addition, AddMenu } from "./AddMenu";
 
 type Props = {
   locked: string | undefined;
@@ -35,7 +34,7 @@ type Props = {
   vertical: boolean;
   filter: string;
   searchRef: Ref<HTMLInputElement>;
-  onAdd: (type: NodeType) => void;
+  onAdd: (choice: Addition) => void;
   onUndo: () => void;
   onRedo: () => void;
   onTidy: () => void;
@@ -57,12 +56,12 @@ export function Toolbar(props: Props) {
     >
       {locked ? (
         <ActionButton size="sm" blocked={locked}>
-          <PlusIcon /> Add node
+          <PlusIcon /> Add
         </ActionButton>
       ) : (
         <AddMenu onPick={props.onAdd}>
           <ActionButton size="sm">
-            <PlusIcon /> Add node
+            <PlusIcon /> Add
           </ActionButton>
         </AddMenu>
       )}

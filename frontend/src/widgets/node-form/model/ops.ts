@@ -11,7 +11,7 @@ export const OPS: Record<string, OpInfo> = {
     hint: "Compute new columns or replace old ones",
     start: () => ({ new_column: "" }),
   },
-  join: { title: "Join", hint: "Add the columns of another node", start: () => ({ with: "", on: [], how: "left" }) },
+  join: { title: "Join", hint: "Add the columns of another dataset", start: () => ({ with: "", on: [], how: "left" }) },
   group_by: {
     title: "Group and aggregate",
     hint: "One row per group",
@@ -26,7 +26,11 @@ export const OPS: Record<string, OpInfo> = {
   drop_nulls: { title: "Drop rows with nulls", hint: "Remove rows that miss a value", start: () => [] },
   fill_null: { title: "Fill nulls", hint: "Replace missing values", start: () => ({ columns: [], value: 0 }) },
   limit: { title: "Limit rows", hint: "Keep the first rows", start: () => 1000 },
-  concat: { title: "Append rows", hint: "Add the rows of other nodes", start: () => ({ with: [], how: "vertical" }) },
+  concat: {
+    title: "Append rows",
+    hint: "Add the rows of other datasets",
+    start: () => ({ with: [], how: "vertical" }),
+  },
   join_asof: {
     title: "Join nearest",
     hint: "Join the nearest earlier or later row",

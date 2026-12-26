@@ -29,11 +29,11 @@ export function ModelListPage() {
       />
       <Loaded query={nodes}>
         {({ nodes: all }) => {
-          const models = all.filter((node) => node.kind === "model");
+          const models = all.filter((node) => node.role === "data" && node.kind === "model");
           if (!models.length)
             return (
               <EmptyState icon={BrainCircuitIcon} title="No models yet">
-                Add a train node to a flow. Every build of it becomes a version here.
+                Add a train transform to a flow. Every build of the model that it writes becomes a version here.
               </EmptyState>
             );
           return (
@@ -52,7 +52,11 @@ export function ModelListPage() {
                 <TableBody>
                   {models.map((node) => {
                     const [name, value] = Object.entries(node.metrics)[0] ?? [];
-                    const step = check.data?.steps[node.node];
+                    // The step that trains it is the transform that writes it.
+                    const step = check.data?.steps[node.transform || node.node];
+                    const origin = node.transform
+                      ? `Trained by ${node.transform} in the flow ${flowName(node.flow)}`
+                      : flowName(node.flow);
                     return (
                       <TableRow key={node.node} className="relative h-14">
                         <TableCell>
@@ -64,7 +68,7 @@ export function ModelListPage() {
                           >
                             {node.node}
                           </Link>
-                          <div className="text-xs text-muted-foreground">{node.description || flowName(node.flow)}</div>
+                          <div className="text-xs text-muted-foreground">{node.description || origin}</div>
                         </TableCell>
                         <TableCell>
                           {node.version ? (

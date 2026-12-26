@@ -6,7 +6,7 @@ import { Suspense, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import { useEnvironment } from "@/entities/environment";
-import { isFlow, MANIFEST, useCheck } from "@/entities/flow";
+import { EMPTY_FLOW, isFlow, MANIFEST, useCheck } from "@/entities/flow";
 import { useFileSave } from "@/features/file-save";
 import { errorText, fileGetOptions, fileListOptions, testRunMutation } from "@/shared/api";
 import { ActionButton, Confirm, EmptyState, ErrorState, IconButton, StatusBadge } from "@/shared/kit";
@@ -40,7 +40,7 @@ function treeOf(paths: string[]): Tree {
 const isYaml = (path: string) => path === MANIFEST || path.startsWith("flows/") || path.startsWith("tests/");
 const STARTS: Record<string, string> = {
   py: 'import polars as pl\n\n\ndef my_step(rows: pl.LazyFrame, *, minimum: int = 0) -> pl.LazyFrame:\n    """Say what the step does."""\n    return rows\n',
-  yaml: "nodes: {}\n",
+  yaml: EMPTY_FLOW,
 };
 
 function Folder({
@@ -118,7 +118,12 @@ export function FilesPage() {
       if (!results.length) toast.info("There are no flow tests in the tests folder");
       else if (failed.length)
         toast.error(`${failed.length} of ${results.length} flow tests failed`, {
-          description: failed.map((item) => `${item.name}: ${item.message.split("\n")[0]}`).join("\n"),
+          // A flow test runs one transform on fixture rows.
+          description: failed
+            .map(
+              (item) => `${item.name}${item.transform ? `, on ${item.transform}` : ""}: ${item.message.split("\n")[0]}`,
+            )
+            .join("\n"),
         });
       else toast.success(`All ${results.length} flow tests passed`);
     },

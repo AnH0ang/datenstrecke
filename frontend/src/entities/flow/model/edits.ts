@@ -2,20 +2,27 @@
 import { type Document, isMap, type Pair, YAMLMap } from "yaml";
 
 import {
+  EMPTY_FLOW,
   fileParse,
   type Files,
+  type FlowGraph,
+  type FlowNode,
   graphDerive,
   isFlow,
   MANIFEST,
   mentionsOf,
   namingsOf,
-  type NodeType,
+  portFor,
+  type TransformType,
   type Value,
 } from "./graph";
+import { DATA } from "./ports";
 import { keyOf, type Path, textEdit, textWrite, valueCreate, valueMerge } from "./yaml";
 
+type Section = "data" | "transforms";
+
 function change(files: Files, file: string, edit: (document: Document) => void): Files {
-  const text = textEdit(files[file] ?? "nodes: {}\n", edit);
+  const text = textEdit(files[file] ?? EMPTY_FLOW, edit);
   return text === null ? files : { ...files, [file]: text };
 }
 
@@ -33,64 +40,144 @@ function valueSet(document: Document, path: Path, value: unknown) {
   if (after !== before) document.setIn(path, after);
 }
 
-const fileOf = (files: Files, name: string) => graphDerive(files).byName[name]?.file;
+const sectionOf = (node: FlowNode): Section => (node.role === "data" ? "data" : "transforms");
+const inputsOf = (node: FlowNode) => (node.value.inputs ?? {}) as Record<string, string>;
+const outputsOf = (node: FlowNode) => (node.value.outputs ?? {}) as Record<string, string>;
 
-/** Set one field of a node, or remove it with undefined. */
-export function nodeSet(files: Files, name: string, path: Path, value: unknown): Files {
-  const file = fileOf(files, name);
-  return file ? change(files, file, (document) => valueSet(document, ["nodes", name, ...path], value)) : files;
-}
-
-/** Puts a node behind the others, with an empty line in front of it. */
-function nodePush(document: Document, pair: Pair) {
-  if (!isMap(document.get("nodes", true))) document.set("nodes", new YAMLMap());
-  const nodes = document.get("nodes", true) as YAMLMap;
-  nodes.flow = false;
+/** Puts an entry behind the others of its section, with an empty line in front of it. */
+function entryPush(document: Document, section: Section, pair: Pair) {
+  if (!isMap(document.get(section, true))) {
+    const fresh = new YAMLMap();
+    // Data nodes stand above the transforms that use them.
+    if (section === "data" && isMap(document.contents)) {
+      const at = document.contents.items.findIndex((item) => keyOf(item) === "transforms");
+      document.contents.items.splice(
+        at < 0 ? document.contents.items.length : at,
+        0,
+        document.createPair(section, fresh),
+      );
+    } else document.set(section, fresh);
+  }
+  const entries = document.get(section, true) as YAMLMap;
+  entries.flow = false;
   if (typeof pair.key === "object" && pair.key)
-    (pair.key as { spaceBefore?: boolean }).spaceBefore = nodes.items.length > 0;
-  nodes.items.push(pair);
+    (pair.key as { spaceBefore?: boolean }).spaceBefore = entries.items.length > 0;
+  entries.items.push(pair);
 }
 
-export function nodeAdd(files: Files, file: string, name: string, value: Value): Files {
+function entryAdd(files: Files, file: string, section: Section, name: string, value: Value): Files {
   return change(files, file, (document) => {
-    const node = new YAMLMap();
+    const entry = new YAMLMap();
     for (const [key, inner] of Object.entries(value))
-      node.set(document.createNode(key), valueCreate(document, inner, [key]));
-    nodePush(document, document.createPair(name, node));
+      entry.set(document.createNode(key), valueCreate(document, inner, [key]));
+    entryPush(document, section, document.createPair(name, entry));
   });
 }
 
-export function nodesDelete(files: Files, names: string[]): Files {
-  let result = files;
+/** Takes the entry of a node away. A data node without an entry has none, and is gone when nothing writes it. */
+function entryDelete(files: Files, node: FlowNode): Files {
+  if (!node.declared) return files;
+  return change(files, node.file, (document) => {
+    document.deleteIn([sectionOf(node), node.name]);
+    const left = document.get(sectionOf(node), true);
+    if (node.role === "data" && isMap(left) && left.items.length === 0) document.delete("data");
+  });
+}
+
+/**
+ * Set one field of a data node or of a transform, or remove it with undefined.
+ * A data node gets its entry with its first setting and loses it with its last one.
+ */
+export function nodeSet(files: Files, name: string, path: Path, value: unknown): Files {
+  const node = graphDerive(files).byName[name];
+  if (!node) return files;
+  if (node.role === "data" && !node.declared) {
+    if (value === undefined) return files;
+    const [key = "", ...rest] = path;
+    const inner = rest.reduceRight<unknown>((result, part) => ({ [part]: result }), value);
+    return entryAdd(files, node.file, "data", name, { [key]: inner });
+  }
+  const next = change(files, node.file, (document) => valueSet(document, [sectionOf(node), name, ...path], value));
+  const after = graphDerive(next).byName[name];
+  const empty = after?.role === "data" && after.declared && after.writer && Object.keys(after.value).length === 0;
+  return empty && after ? entryDelete(next, after) : next;
+}
+
+export const transformAdd = (files: Files, file: string, name: string, value: Value) =>
+  entryAdd(files, file, "transforms", name, value);
+export const dataAdd = (files: Files, file: string, name: string, value: Value) =>
+  entryAdd(files, file, "data", name, value);
+
+/** What goes with the nodes when they are deleted: a transform takes what it writes, a data node its transform. */
+export function deletionOf(graph: FlowGraph, names: string[]): string[] {
+  const gone = new Set<string>();
   for (const name of names) {
-    const file = fileOf(result, name);
-    if (file) result = change(result, file, (document) => document.deleteIn(["nodes", name]));
+    const node = graph.byName[name];
+    if (!node) continue;
+    gone.add(name);
+    if (node.role === "transform") for (const slot of node.outputs) if (slot.data) gone.add(slot.data);
+    const writer = node.writer ? graph.byName[node.writer.name] : undefined;
+    // A part of a split leaves with its fraction. Any other data node is all that its transform is there for.
+    if (writer && (writer.type !== "split" || writer.outputs.every((slot) => !slot.data || names.includes(slot.data))))
+      for (const other of deletionOf(graph, [writer.name])) gone.add(other);
+  }
+  return [...gone];
+}
+
+export function nodesDelete(files: Files, names: string[]): Files {
+  const graph = graphDerive(files);
+  const gone = new Set(deletionOf(graph, names));
+  let result = files;
+  for (const name of gone) {
+    const node = graphDerive(result).byName[name];
+    if (!node) continue;
+    const writer = node.writer && !gone.has(node.writer.name) ? graph.byName[node.writer.name] : undefined;
+    if (writer) {
+      const port = node.writer?.port ?? "";
+      const without = <T>(wired: Record<string, T>) =>
+        Object.fromEntries(Object.entries(wired).filter(([key]) => key !== port));
+      const [outputs, into] = [
+        without(outputsOf(writer)),
+        without((writer.value.into ?? {}) as Record<string, number>),
+      ];
+      result = nodeSet(nodeSet(result, writer.name, ["outputs"], outputs), writer.name, ["into"], into);
+    }
+    result = entryDelete(result, graphDerive(result).byName[name] ?? node);
   }
   return result;
 }
 
-const renamed = (reference: string, from: string, to: string) =>
-  reference === from ? to : reference.startsWith(`${from}.`) ? to + reference.slice(from.length) : reference;
-
-/** Change a name and every reference to it, in every file of the project. */
+/** Change a name and every place that uses it, in every file of the project. */
 export function nodeRename(files: Files, from: string, to: string): Files {
   const graph = graphDerive(files);
+  const renamed = graph.byName[from];
+  if (!renamed) return files;
   let result = files;
   for (const file of Object.keys(files).filter(isFlow)) {
-    const touched = graph.nodes.filter((node) => node.file === file);
-    const places = touched.flatMap((node) =>
-      [...mentionsOf(node.value), ...namingsOf(node.value)]
-        .filter(({ reference }) => renamed(reference, from, to) !== reference)
-        .map((mention) => ({ node: node.name, ...mention })),
-    );
-    const own = touched.some((node) => node.name === from);
+    const places: Path[] = [];
+    if (renamed.role === "data") {
+      for (const node of graph.nodes.filter((item) => item.file === file)) {
+        if (node.role === "data")
+          places.push(
+            ...namingsOf(node.value)
+              .filter((item) => item.data === from)
+              .map((item) => ["data", node.name, ...item.path]),
+          );
+        for (const [side, wired] of [
+          ["inputs", inputsOf(node)],
+          ["outputs", outputsOf(node)],
+        ] as const)
+          for (const [port, data] of Object.entries(wired))
+            if (data === from) places.push(["transforms", node.name, side, port]);
+      }
+    }
+    const own = renamed.declared && renamed.file === file;
     if (!places.length && !own) continue;
     result = change(result, file, (document) => {
-      for (const { node, path, reference } of places)
-        document.setIn(["nodes", node, ...path], renamed(reference, from, to));
+      for (const path of places) document.setIn(path, to);
       if (!own) return;
-      const nodes = document.get("nodes", true) as YAMLMap;
-      const pair = nodes.items.find((item) => keyOf(item) === from);
+      const entries = document.get(sectionOf(renamed), true) as YAMLMap;
+      const pair = entries.items.find((item) => keyOf(item) === from);
       if (pair && typeof pair.key === "object" && pair.key) (pair.key as { value: unknown }).value = to;
     });
   }
@@ -103,34 +190,40 @@ export function nodeRename(files: Files, from: string, to: string): Files {
   return result;
 }
 
-/** Let `target` read `reference`, in the field that fits the kind of both. */
-export function edgeAdd(files: Files, reference: string, target: string): Files {
-  const graph = graphDerive(files);
-  const [source = ""] = reference.split(".");
-  const [from, to] = [graph.byName[source], graph.byName[target]];
-  if (!from || !to) return files;
-  if (from.kind === "model" && to.type !== "python") return nodeSet(files, target, ["model"], reference);
-  if (to.type !== "sql" && to.type !== "python") return nodeSet(files, target, ["input"], reference);
-  const inputs = (to.value.inputs ?? {}) as Record<string, string>;
-  if (Object.values(inputs).includes(reference)) return files;
-  const local = nameFree(reference.replace(".", "_"), Object.keys(inputs));
-  return nodeSet(files, target, ["inputs"], { ...inputs, [local]: reference });
+/** Give an input port of a transform another name, and follow it in the ops that read it. */
+export function portRename(files: Files, transform: string, from: string, to: string): Files {
+  const node = graphDerive(files).byName[transform];
+  if (!node || !to || from === to || to in inputsOf(node)) return files;
+  const inputs = Object.fromEntries(
+    Object.entries(inputsOf(node)).map(([port, data]) => [port === from ? to : port, data]),
+  );
+  const places = mentionsOf(node.value).filter((item) => item.port === from);
+  return change(nodeSet(files, transform, ["inputs"], inputs), node.file, (document) => {
+    for (const { path } of places) document.setIn(["transforms", transform, ...path], to);
+  });
 }
 
-/** Take one input away. A required field stays, empty, so that the form asks for it. */
-export function edgeDelete(files: Files, source: string, target: string, local: string): Files {
-  const node = graphDerive(files).byName[target];
-  if (!node) return files;
-  const mention = mentionsOf(node.value).find(
-    (item) => item.local === local && item.reference.split(".")[0] === source,
-  );
-  if (!mention) return files;
-  if (mention.path[0] === "ops") return nodeSet(files, target, mention.path.slice(0, 2), undefined);
-  if (mention.path[0] === "inputs") {
-    const { [local]: _, ...rest } = node.value.inputs as Record<string, string>;
-    return nodeSet(files, target, ["inputs"], rest);
-  }
-  return nodeSet(files, target, mention.path, "");
+/**
+ * Let a transform read a data node. Without a port, the data node takes the first free port of its kind,
+ * or a new port with its own name where the transform takes more. `+` asks for a new port.
+ */
+export function edgeAdd(files: Files, data: string, transform: string, port?: string | null): Files {
+  const graph = graphDerive(files);
+  const target = graph.byName[transform];
+  const wanted = port ?? portFor(graph, data, transform);
+  if (!target || !wanted) return files;
+  const inputs = inputsOf(target);
+  if (wanted !== "+") return nodeSet(files, transform, ["inputs"], { ...inputs, [wanted]: data });
+  if (Object.values(inputs).includes(data)) return files;
+  return nodeSet(files, transform, ["inputs"], { ...inputs, [nameFree(data, Object.keys(inputs))]: data });
+}
+
+/** Take one input of a transform away. A port that the transform needs stays on the canvas, empty. */
+export function edgeDelete(files: Files, transform: string, port: string): Files {
+  const node = graphDerive(files).byName[transform];
+  if (!node || !(port in inputsOf(node))) return files;
+  const { [port]: _, ...rest } = inputsOf(node);
+  return nodeSet(files, transform, ["inputs"], rest);
 }
 
 export function nameFree(wanted: string, taken: Iterable<string>): string {
@@ -143,117 +236,174 @@ export function nameFree(wanted: string, taken: Iterable<string>): string {
 
 const allNames = (files: Files) => graphDerive(files).nodes.map((node) => node.name);
 
-/** The fields a new node starts with. Empty ones are required and the form points at them. */
-export function nodeTemplate(type: NodeType, reference = ""): Value {
-  const input = { input: reference };
-  const inputs = reference ? { inputs: { [reference.replace(".", "_")]: reference } } : { inputs: {} };
-  const local = reference.replace(".", "_") || "t";
+/** How a new transform and what it writes are called: a verb in front of the input, a word behind it. */
+const WORDS: Record<TransformType, { verb: string; outputs: Record<string, string> }> = {
+  query: { verb: "prepare", outputs: { [DATA]: "prepared" } },
+  sql: { verb: "query", outputs: { [DATA]: "queried" } },
+  python: { verb: "run", outputs: { [DATA]: "processed" } },
+  split: { verb: "split", outputs: { train: "train", test: "test" } },
+  train: { verb: "train", outputs: { model: "model" } },
+  predict: { verb: "score", outputs: { [DATA]: "scored" } },
+  evaluate: { verb: "evaluate", outputs: { evaluation: "evaluation" } },
+  sync: { verb: "copy", outputs: { [DATA]: "copy" } },
+};
+
+/** The settings a new transform starts with. Empty ones are required and the form points at them. */
+function transformTemplate(type: TransformType, table: string): Value {
   switch (type) {
-    case "source":
-      return { type, connection: "project", path: "" };
     case "query":
-      return { type, ...input, ops: [] };
+      return { ops: [] };
     case "sql":
-      return { type, ...inputs, query: `SELECT *\nFROM ${local}\n` };
+      return { query: `SELECT *\nFROM ${table}\n` };
     case "python":
-      return { type, function: "", ...inputs };
+      return { function: "" };
     case "split":
-      return { type, ...input, into: { train: 0.8, test: 0.2 } };
+      return { into: { train: 0.8, test: 0.2 } };
     case "train":
-      return { type, ...input, target: "", estimator: "lightgbm.LGBMClassifier", validation: { holdout: 0.2 } };
-    case "predict":
-    case "evaluate":
-      return { type, model: "", ...input };
-    case "sink":
-      return { type, ...input, connection: "", path: "" };
+      return { target: "", estimator: "lightgbm.LGBMClassifier" };
+    default:
+      return {};
   }
 }
 
-const NAMES: Record<NodeType, string> = {
-  source: "source",
-  query: "query",
-  sql: "sql",
-  python: "step",
-  split: "split",
-  train: "model",
-  predict: "scores",
-  evaluate: "evaluation",
-  sink: "export",
-};
-
-/** A new node, connected to `reference` where one is given. Returns the files and the name. */
-export function nodeCreate(files: Files, file: string, type: NodeType, reference = ""): { files: Files; name: string } {
-  const name = nameFree(NAMES[type], allNames(files));
-  const source = reference ? graphDerive(files).byName[reference.split(".")[0] ?? ""] : undefined;
-  const value = nodeTemplate(type, source?.kind === "model" ? "" : reference);
-  if (source?.kind === "model" && "model" in value) value.model = reference;
-  return { files: nodeAdd(files, file, name, value), name };
+/**
+ * A new transform together with the data nodes it writes. `from` is the data node it reads first,
+ * which goes to the port of its kind. Returns the files and the name of the transform.
+ */
+export function transformCreate(
+  files: Files,
+  file: string,
+  type: TransformType,
+  from = "",
+): { files: Files; name: string } {
+  const graph = graphDerive(files);
+  const source = graph.byName[from]?.role === "data" ? graph.byName[from] : undefined;
+  const taken = allNames(files);
+  const words = WORDS[type];
+  const stem = source?.name ?? "";
+  const name = nameFree(stem ? `${words.verb}_${stem}` : words.verb, taken);
+  const outputs: Record<string, string> = {};
+  for (const [port, word] of Object.entries(words.outputs))
+    outputs[port] = nameFree(stem ? `${stem}_${word}` : word, [...taken, name, ...Object.values(outputs)]);
+  const open = type === "sql" || type === "python";
+  const port = source?.kind === "model" ? "model" : open ? source?.name : DATA;
+  const fits =
+    source && port && (source.kind === "dataset" || type === "predict" || type === "evaluate" || type === "python");
+  const inputs = fits ? { [port]: source.name } : {};
+  const value = { type, inputs, outputs, ...transformTemplate(type, open && fits ? port : "t") };
+  return { files: transformAdd(files, file, name, value), name };
 }
 
-/** Put a new node between two connected ones. */
-export function nodeInsert(
+/** A new data node that is read from a connection. Returns the files and its name. */
+export function dataCreate(
   files: Files,
-  type: NodeType,
-  edge: { source: string; output: string; target: string; local: string },
+  file: string,
+  value: Value = { connection: "project", path: "" },
+  wanted = "data",
 ) {
-  const reference = edge.output ? `${edge.source}.${edge.output}` : edge.source;
+  const name = nameFree(wanted, allNames(files));
+  return { files: dataAdd(files, file, name, value), name };
+}
+
+/** Put a new transform between a data node and the transform that reads it. */
+export function transformInsert(
+  files: Files,
+  type: TransformType,
+  edge: { source: string; target: string; port: string },
+) {
   const target = graphDerive(files).byName[edge.target];
   if (!target) return { files, name: "" };
-  const created = nodeCreate(files, target.file, type, reference);
-  const mention = mentionsOf(target.value).find((item) => item.local === edge.local && item.reference === reference);
+  const created = transformCreate(files, target.file, type, edge.source);
+  const written = graphDerive(created.files).byName[created.name]?.outputs.find(
+    (slot) => slot.kind !== "model" && slot.data,
+  );
   return {
     ...created,
-    files: mention ? nodeSet(created.files, edge.target, mention.path, created.name) : created.files,
+    files: written ? edgeAdd(created.files, written.data, edge.target, edge.port) : created.files,
   };
 }
 
+/** The entries of the nodes as YAML. A transform takes the entries of what it writes along. */
 export function nodesCopy(files: Files, names: string[]): string {
   const { byName } = graphDerive(files);
-  const picked = Object.fromEntries(names.flatMap((name) => (byName[name] ? [[name, byName[name].value]] : [])));
-  return textWrite({ nodes: picked });
+  const picked = names.flatMap((name) => (byName[name] ? [byName[name]] : []));
+  const transforms = picked.filter((node) => node.role === "transform");
+  const written = transforms.flatMap((node) =>
+    node.outputs.flatMap((slot) => (byName[slot.data] ? [byName[slot.data] as FlowNode] : [])),
+  );
+  const data = [...new Set([...picked.filter((node) => node.role === "data"), ...written])].filter(
+    (node) => node.declared,
+  );
+  return textWrite({
+    ...(data.length ? { data: Object.fromEntries(data.map((node) => [node.name, node.value])) } : {}),
+    ...(transforms.length ? { transforms: Object.fromEntries(transforms.map((node) => [node.name, node.value])) } : {}),
+  });
 }
 
-/** Add copied nodes under free names. References among the copied nodes follow the new names. */
+/**
+ * Add copied nodes under free names. A pasted transform writes new data nodes, because a data node has one
+ * transform that writes it. What the pasted transforms read from each other follows the new names.
+ */
 export function nodesPaste(files: Files, file: string, text: string): { files: Files; names: string[] } {
-  const nodes = fileParse(text).value.nodes;
-  if (typeof nodes !== "object" || nodes === null) return { files, names: [] };
+  const clip = fileParse(text).value;
+  const transforms = (typeof clip.transforms === "object" && clip.transforms ? clip.transforms : {}) as Record<
+    string,
+    Value
+  >;
+  const data = (typeof clip.data === "object" && clip.data ? clip.data : {}) as Record<string, Value>;
   const taken = allNames(files);
   const names: Record<string, string> = {};
-  for (const name of Object.keys(nodes)) names[name] = nameFree(name, [...taken, ...Object.values(names)]);
+  const fresh = (name: string) => (names[name] ??= nameFree(name, [...taken, ...Object.values(names)]));
+  for (const value of Object.values(transforms))
+    for (const output of Object.values((value.outputs ?? {}) as Record<string, string>)) fresh(output);
+  const pasted: string[] = [];
   let result = files;
-  for (const [name, raw] of Object.entries(nodes as Record<string, Value>)) {
-    const value = structuredClone(raw);
-    for (const { path, reference } of mentionsOf(value)) {
-      const [head = "", ...rest] = reference.split(".");
-      const to = names[head];
-      if (!to) continue;
-      const holder = path
-        .slice(0, -1)
-        .reduce<unknown>((at, key) => (at as Record<string | number, unknown>)[key], value);
-      (holder as Record<string | number, unknown>)[path.at(-1) as string | number] = [to, ...rest].join(".");
-    }
-    result = nodeAdd(result, file, names[name] ?? name, value);
+  for (const [name, value] of Object.entries(data)) {
+    // A data node that nothing in the clipboard writes is pasted only when it is read from a connection.
+    if (!(name in names) && !value.connection) continue;
+    result = dataAdd(result, file, fresh(name), structuredClone(value));
+    if (!Object.values(transforms).some((item) => Object.values((item.outputs ?? {}) as object).includes(name)))
+      pasted.push(fresh(name));
   }
-  return { files: result, names: Object.values(names) };
+  for (const [name, raw] of Object.entries(transforms)) {
+    const value = structuredClone(raw);
+    const follow = (wired: unknown) =>
+      Object.fromEntries(
+        Object.entries((wired ?? {}) as Record<string, string>).map(([port, item]) => [port, names[item] ?? item]),
+      );
+    value.inputs = follow(value.inputs);
+    value.outputs = follow(value.outputs);
+    const added = nameFree(name, [...taken, ...Object.values(names), ...pasted]);
+    result = transformAdd(result, file, added, value);
+    pasted.unshift(added);
+  }
+  return { files: result, names: pasted };
 }
 
 export const nodesGroup = (files: Files, names: string[], group: string | undefined) =>
   names.reduce((result, name) => nodeSet(result, name, ["group"], group), files);
 
-/** Move nodes to another flow file. References keep working, because names are unique in the project. */
+/** Move entries to another flow file. Everything keeps working, because names are unique in the project. */
 export function nodesMove(files: Files, names: string[], file: string): Files {
-  let result = file in files ? files : { ...files, [file]: "nodes: {}\n" };
-  for (const name of names) {
+  let result = file in files ? files : { ...files, [file]: EMPTY_FLOW };
+  const graph = graphDerive(result);
+  // What a transform writes goes where the transform goes.
+  const all = [
+    ...new Set(names.flatMap((name) => [name, ...(graph.byName[name]?.outputs.map((slot) => slot.data) ?? [])])),
+  ];
+  for (const name of all) {
     const node = graphDerive(result).byName[name];
-    if (!node || node.file === file) continue;
-    // The node itself moves, with its comments.
+    if (!node?.declared || node.file === file) continue;
+    const section = sectionOf(node);
+    // The entry itself moves, with its comments.
     let moved: Pair | undefined;
     result = change(result, node.file, (document) => {
-      const nodes = document.get("nodes", true) as YAMLMap;
-      moved = nodes.items.find((item) => keyOf(item) === name);
-      nodes.items = nodes.items.filter((item) => item !== moved);
+      const entries = document.get(section, true) as YAMLMap;
+      moved = entries.items.find((item) => keyOf(item) === name);
+      entries.items = entries.items.filter((item) => item !== moved);
+      if (section === "data" && entries.items.length === 0) document.delete("data");
     });
-    result = change(result, file, (document) => moved && nodePush(document, moved));
+    result = change(result, file, (document) => moved && entryPush(document, section, moved));
   }
   return result;
 }

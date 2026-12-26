@@ -1,13 +1,13 @@
 export { useCheck, useOverrides } from "./model/check";
 export {
+  dataAdd,
+  dataCreate,
+  deletionOf,
   edgeAdd,
   edgeDelete,
   flowDescribe,
   manifestSet,
   nameFree,
-  nodeAdd,
-  nodeCreate,
-  nodeInsert,
   nodeRename,
   nodesCopy,
   nodesDelete,
@@ -15,9 +15,14 @@ export {
   nodesGroup,
   nodesMove,
   nodesPaste,
+  portRename,
+  transformAdd,
+  transformCreate,
+  transformInsert,
 } from "./model/edits";
 export {
   connectionProblem,
+  EMPTY_FLOW,
   fileParse,
   type Files,
   type FlowEdge,
@@ -26,14 +31,17 @@ export {
   type FlowNode,
   graphDerive,
   isFlow,
-  type Kind,
   MANIFEST,
   mentionsOf,
-  NODE_TYPES,
-  type NodeType,
+  portFor,
   reach,
+  type Role,
+  type Slot,
+  TRANSFORM_TYPES,
+  type TransformType,
   type Value,
 } from "./model/graph";
+export { DATA, type Functions, type Kind, type Port } from "./model/ports";
 export { changedFiles, overridesOf, useFlowDocument } from "./model/store";
-export { useFlowGraph } from "./model/use-graph";
-export { nodeColor, NodeIcon, NodeTile, nodeTypeLabel } from "./ui/NodeIcon";
+export { useFlowGraph, useFunctions } from "./model/use-graph";
+export { KINDS, nodeColor, NodeIcon, nodeLabel, NodeTile } from "./ui/NodeIcon";

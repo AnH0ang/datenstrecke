@@ -38,6 +38,7 @@ export function ParametersSettings() {
   const [deleting, setDeleting] = useState<string | null>(null);
   const params = (manifest.value.params ?? {}) as Record<string, Value>;
   const environments = (manifest.value.environments ?? {}) as Record<string, { params?: Value }>;
+  /** The data nodes and transforms whose settings name the parameter. */
   const users = (name: string) =>
     graphDerive(files)
       .nodes.filter((node) => JSON.stringify(node.value).includes(`\${params.${name}}`))
@@ -74,7 +75,7 @@ export function ParametersSettings() {
     <Page>
       <PageHeader
         title="Parameters"
-        description={`Values that expressions use as \${params.name}. A node is rebuilt when a value it uses changes. Stored in the manifest on ${branch}.`}
+        description={`Values that expressions use as \${params.name}. What uses a value is rebuilt when the value changes. Stored in the manifest on ${branch}.`}
         actions={add}
       />
       <Loaded query={manifest.query}>
@@ -242,7 +243,7 @@ export function ParametersSettings() {
         title={`Delete the parameter ${deleting ?? ""}?`}
         description={
           deleting && users(deleting).length
-            ? `These nodes use it and will have an error: ${users(deleting).join(", ")}`
+            ? `These data nodes and transforms use it and will have an error: ${users(deleting).join(", ")}`
             : "No open flow uses it."
         }
         action="Delete"

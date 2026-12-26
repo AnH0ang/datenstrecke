@@ -98,7 +98,7 @@ export function valueCreate(document: Document, value: unknown, path: Path): unk
     isRecord(value) &&
     Object.values(value).every(plain) &&
     short &&
-    ["params", "into", "options", "validation", "join"].includes(key)
+    ["params", "into", "options", "validation", "join", "inputs", "outputs"].includes(key)
   )
     node.flow = true;
   return node;

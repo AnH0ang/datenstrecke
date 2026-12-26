@@ -49,16 +49,17 @@ type Props = {
   checks: Value[];
   onChange: (checks: Value[]) => void;
   columns: ColumnInfo[];
-  type: string;
+  /** What the data node holds. A model and an evaluation are checked by their metrics. */
+  kind: string;
   errors: Diagnostic[];
   variables: string[];
   disabled?: boolean | undefined;
 };
 
-/** The checks of a node. This is the only place where they are edited. */
-export function CheckEditor({ checks, onChange, columns, type, errors, variables, disabled }: Props) {
+/** The checks of a data node. This is the only place where they are edited. */
+export function CheckEditor({ checks, onChange, columns, kind, errors, variables, disabled }: Props) {
   const graph = useFlowGraph();
-  const measured = type === "train" || type === "evaluate";
+  const measured = kind === "model" || kind === "evaluation";
   const offered = Object.entries(TYPES).filter(([key, item]) =>
     measured ? item.models || key === "approval" : !item.models,
   );

@@ -2,19 +2,21 @@ import { cn } from "cn";
 import {
   BrainCircuitIcon,
   CodeIcon,
-  DatabaseIcon,
-  FileOutputIcon,
+  CopyIcon,
   FunctionSquareIcon,
   GaugeIcon,
   type LucideIcon,
   ShapesIcon,
   SparklesIcon,
   SplitIcon,
+  Table2Icon,
   WorkflowIcon,
 } from "lucide-react";
 
+import type { Kind } from "../model/ports";
+
+/** Transform types and the kinds of data nodes share one table: a name is one or the other. */
 const ICONS: Record<string, LucideIcon> = {
-  source: DatabaseIcon,
   query: WorkflowIcon,
   sql: CodeIcon,
   python: FunctionSquareIcon,
@@ -22,11 +24,13 @@ const ICONS: Record<string, LucideIcon> = {
   train: BrainCircuitIcon,
   predict: SparklesIcon,
   evaluate: GaugeIcon,
-  sink: FileOutputIcon,
+  sync: CopyIcon,
+  dataset: Table2Icon,
+  model: BrainCircuitIcon,
+  evaluation: GaugeIcon,
 };
 
 const LABELS: Record<string, string> = {
-  source: "Read files or a table",
   query: "Transform with steps",
   sql: "Transform with SQL",
   python: "Run a Python function",
@@ -34,35 +38,34 @@ const LABELS: Record<string, string> = {
   train: "Fit a model",
   predict: "Score rows with a model",
   evaluate: "Measure a model",
-  sink: "Write to a connection",
+  sync: "Copy to another place",
+  dataset: "Rows",
+  model: "A fitted model",
+  evaluation: "Metrics of a model",
 };
 
-/** The colour of a type says what it does in a flow: read, transform, learn or write. */
+/** A data node carries the colour of its kind. A transform is neutral, so that the data stands out. */
 const COLORS: Record<string, string> = {
-  source: "var(--pop-lime)",
-  query: "var(--pop-lilac)",
-  sql: "var(--pop-lilac)",
-  python: "var(--pop-lilac)",
-  split: "var(--pop-lilac)",
-  train: "var(--pop-pink)",
-  predict: "var(--pop-pink)",
-  evaluate: "var(--pop-pink)",
-  sink: "var(--pop-orange)",
+  dataset: "var(--pop-lime)",
+  model: "var(--pop-pink)",
+  evaluation: "var(--pop-orange)",
 };
 
-export const nodeColor = (type: string) => COLORS[type] ?? "var(--pop-indigo)";
-export const nodeTypeLabel = (type: string) => LABELS[type] ?? type;
+export const KINDS: Kind[] = ["dataset", "model", "evaluation"];
+export const nodeColor = (type: string) => COLORS[type] ?? "var(--secondary-background)";
+export const nodeLabel = (type: string) => LABELS[type] ?? type;
 
 export function NodeIcon({ type, className = "size-4" }: { type: string; className?: string }) {
   const Icon = ICONS[type] ?? ShapesIcon;
   return <Icon className={className} aria-hidden />;
 }
 
-/** The icon on the colour of its type. */
+/** The icon on the colour of a kind, or on the neutral ground of a transform, which is round like its node. */
 export const NodeTile = ({ type, className }: { type: string; className?: string }) => (
   <span
     className={cn(
-      "on-bright inline-flex size-7 shrink-0 items-center justify-center rounded-sm border border-border",
+      "on-bright inline-flex size-7 shrink-0 items-center justify-center border border-border",
+      type in COLORS ? "rounded-sm" : "rounded-full",
       className,
     )}
     style={{ background: nodeColor(type) }}

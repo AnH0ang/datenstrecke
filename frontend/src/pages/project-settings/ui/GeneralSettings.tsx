@@ -185,7 +185,7 @@ export function GeneralSettings() {
             >
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field>
-                  <FieldLabel htmlFor="keep-snapshots">Newest snapshots per node and environment</FieldLabel>
+                  <FieldLabel htmlFor="keep-snapshots">Newest snapshots per data node and environment</FieldLabel>
                   <Input
                     id="keep-snapshots"
                     type="number"

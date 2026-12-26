@@ -55,7 +55,7 @@ export function PythonSettings() {
     <Page>
       <PageHeader
         title="Python environment"
-        description="Every node of the project runs in this environment, on every worker and on a laptop."
+        description="Every transform of the project runs in this environment, on every worker and on a laptop."
         actions={edit}
       />
       <Loaded query={manifest}>
