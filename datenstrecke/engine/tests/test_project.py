@@ -101,7 +101,18 @@ def test_fractions_must_sum_to_one() -> None:
 
 def test_checks_need_a_snapshot() -> None:
     found = messages(ORDERS + "kept: {stored: false, checks: [{unique: [id]}]}", query("keep", "orders", "kept"))
-    assert "Checks need a snapshot" in found[0][2]
+    assert found[0][2].startswith("Checks need a snapshot. Remove `stored: false`")
+    # A file that is read is scanned in place, so it says how to get a snapshot instead.
+    found = messages("orders: {connection: files, path: orders.parquet, checks: [{unique: [id]}]}")
+    assert found[0][2].startswith("Checks need a snapshot. Set `stored: true`")
+    assert messages("orders: {connection: files, path: orders.parquet, stored: true, checks: [{unique: [id]}]}") == []
+
+
+def test_only_rows_are_read_through() -> None:
+    fit = "fit: {type: python, function: 'steps.fit:fit', inputs: {orders: orders}, outputs: {model: m}}\n"
+    project = flow(ORDERS + "m: {stored: false}", fit, {"steps/fit.py": FIT})
+    assert [item.message for item in project.diagnostics] == ["A model always keeps a snapshot. Remove `stored: false`"]
+    assert project.stored("m")
 
 
 def test_a_join_reads_an_input_by_its_port() -> None:

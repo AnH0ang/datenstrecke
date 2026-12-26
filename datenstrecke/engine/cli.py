@@ -192,7 +192,9 @@ def build(
     def report(result: StepResult) -> None:
         shown = SHOWN.get(result.status, result.status)
         rows = f"rows={result.rows:,}" if result.rows is not None else ""
-        typer.echo(f"  {shown:<6} {result.node:<18} {result.fingerprint:<12}  {result.error or rows or result.reason}")
+        # What was built says how much. Anything else says why nothing was built.
+        detail = result.error or rows or ("" if result.status == "built" else result.reason)
+        typer.echo(f"  {shown:<6} {result.node:<18} {result.fingerprint:<12}  {detail}".rstrip())
         for item in result.checks:
             if item.status != "passed":
                 typer.echo(f"         {item.severity:<6} {item.node}: {item.label}: {item.detail}")
@@ -271,7 +273,8 @@ def migrate(project: Folder = HERE) -> None:
     """Upgrade files to the current format version."""
     found = opened(project, "dev")
     if not found.project.manifest:
-        raise refused(f"{MANIFEST} is not valid")
+        wrong = [item.message for item in found.project.diagnostics if item.file == MANIFEST]
+        raise refused(wrong[0] if wrong else f"{MANIFEST} is not valid")
     typer.echo(f"Format version {found.project.manifest.version} is current. Nothing to migrate")
 
 

@@ -115,7 +115,9 @@ class Project:
         if data not in self.origins:
             # Files are scanned in place. A database is read once per build, so every reader sees the same rows.
             return spec.stored if spec.stored is not None else spec.path is None
-        return self.transforms[self.origins[data][0]].always_stored or spec.external or spec.stored is not False
+        # Only rows can be read through. A model, an evaluation and what lives outside the store are kept.
+        kept = self.transforms[self.origins[data][0]].always_stored or spec.external or self.kinds[data] != "dataset"
+        return kept or spec.stored is not False
 
     @cached_property
     def edges(self) -> dict[str, list[str]]:
@@ -379,16 +381,14 @@ def graph_diagnostics(project: Project) -> list[Diagnostic]:
                     f"A query reads from a database, but {origin[0]} writes {name}. Give a table or a path",
                     "query",
                 )
-            if spec.stored is False and writer.always_stored:
-                add(name, f"A {writer.type} transform cannot be read through. Remove `stored: false`", "stored")
+            if spec.stored is False and (writer.always_stored or project.kinds[name] != "dataset"):
+                add(name, f"A {project.kinds[name]} always keeps a snapshot. Remove `stored: false`", "stored")
             elif spec.stored is False and spec.external:
                 add(name, "An external data node always keeps a snapshot. Remove `stored: false`", "stored")
         if spec.checks and not project.stored(name):
-            add(
-                name,
-                "Checks need a snapshot. Remove `stored: false`, or check a data node that reads this one",
-                "checks",
-            )
+            # A file that is read keeps no snapshot unless it is asked to. Anything else keeps one unless told not to.
+            fix = "Remove `stored: false`" if spec.stored is False else "Set `stored: true`"
+            add(name, f"Checks need a snapshot. {fix}, or check a data node that reads this one", "checks")
         measured = origin is None or project.signatures[origin[0]].outputs is not None
         for index, check in enumerate(spec.checks):
             if isinstance(check, Metric) and measured and project.kinds[name] == "dataset":
