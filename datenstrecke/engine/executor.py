@@ -178,10 +178,9 @@ def step_run(
     result = StepResult(node=step.node, status="failed", fingerprint=step.fingerprint, reason=step.reason)
     project, store = workspace.project, workspace.store
     try:
-        stored = [output for output in step.outputs if project.stored(output)]
-        found = {output: store.manifest_get(output, step.fingerprint) for output in stored}
+        found = {output: store.manifest_get(output, step.fingerprint) for output in step.stored}
         manifests = {output: manifest for output, manifest in found.items() if manifest}
-        built = step.action != "reuse" or len(manifests) < len(stored)
+        built = step.action != "reuse" or len(manifests) < len(step.stored)
         if built:
             manifests = step_build(workspace, step, commit)
         checks = [
@@ -251,10 +250,9 @@ def plan_run(
             forced = plan.force and step.node in plan.targets
             result = step_run(workspace, step, commit=commit, approved=approved, forced=forced)
             if result.status in good:
-                for output in step.outputs:
-                    if workspace.project.stored(output):
-                        publish(output, step.fingerprint)
-                        workspace.current[output] = step.fingerprint
+                for output in step.stored:
+                    publish(output, step.fingerprint)
+                    workspace.current[output] = step.fingerprint
         results[step.node] = result
         report(result)
     return list(results.values())

@@ -21,6 +21,8 @@ class Step(BaseModel):
     node: str
     type: str
     outputs: list[str]
+    stored: list[str] = []
+    """The outputs that keep a snapshot."""
     action: Action
     reason: str
     fingerprint: str
@@ -148,6 +150,7 @@ def plan_create(
             "node": name,
             "type": project.type_of(name),
             "outputs": project.outputs(name),
+            "stored": outputs,
             "pool": transform.pool if transform else "default",
             "timeout": transform.timeout if transform else None,
             "retries": transform.retries if transform else 2,

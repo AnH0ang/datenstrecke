@@ -661,7 +661,7 @@ paths:
   /projects/{project}/check:
     post:
       operationId: check_run
-      description: Diagnostics, derived schemas and the state of every node, for the
+      description: Diagnostics, derived schemas and the state of every step, for the
         files as they are being edited.
       parameters:
       - in: query
@@ -729,7 +729,7 @@ paths:
   /projects/{project}/code:
     post:
       operationId: code_get
-      description: A query or sql node as Polars code.
+      description: A query or sql transform as Polars code.
       parameters:
       - in: query
         name: env
@@ -1419,8 +1419,8 @@ paths:
   /projects/{project}/nodes:
     get:
       operationId: node_list
-      description: What an environment holds for every node. Whether it is stale comes
-        from the check.
+      description: What an environment holds for every data node and transform. Whether
+        it is stale comes from the check.
       parameters:
       - in: query
         name: env
@@ -1448,8 +1448,8 @@ paths:
   /projects/{project}/nodes/{node}:
     get:
       operationId: node_get
-      description: 'One node: its current snapshot with statistics, its history, its
-        checks and its lineage.'
+      description: 'One data node: its current snapshot with statistics, its history,
+        its checks and its lineage.'
       parameters:
       - in: query
         name: env
@@ -1482,7 +1482,7 @@ paths:
   /projects/{project}/nodes/{node}/data:
     get:
       operationId: node_export
-      description: Download the current snapshot as Parquet.
+      description: Download the current snapshot of a dataset as Parquet.
       parameters:
       - in: query
         name: env
@@ -1495,11 +1495,6 @@ paths:
         schema:
           type: string
         required: true
-      - in: query
-        name: output
-        schema:
-          type: string
-        description: Name of the output, for a node with several
       - in: path
         name: project
         schema:
@@ -1722,8 +1717,10 @@ paths:
   /projects/{project}/preview:
     post:
       operationId: preview_create
-      description: Rows of a node as an Arrow stream. The header `X-Preview` holds
-        what is known about them.
+      description: |-
+        Rows of a data node, or of what a transform would write, as an Arrow stream.
+
+        The header `X-Preview` holds what is known about them.
       parameters:
       - in: query
         name: env
@@ -1812,6 +1809,7 @@ paths:
         name: node
         schema:
           type: string
+        description: A transform or a data node
       - in: path
         name: project
         schema:
@@ -1964,7 +1962,7 @@ paths:
   /projects/{project}/runs/{run}/logs:
     get:
       operationId: log_list
-      description: Log text of one node after a cursor.
+      description: Log text of one step after a cursor.
       parameters:
       - in: query
         name: after
@@ -2146,8 +2144,8 @@ paths:
   /projects/{project}/steps:
     get:
       operationId: step_list
-      description: The Python functions that a node can run, read from their source
-        text.
+      description: The Python functions that a transform can run, read from their
+        source text.
       parameters:
       - in: path
         name: project
@@ -3319,10 +3317,8 @@ components:
           additionalProperties:
             type: object
             additionalProperties:
-              type: object
-              additionalProperties:
-                type: string
-          description: Node, then output, then column to type
+              type: string
+          description: Data node, then column to type
         ops:
           type: object
           additionalProperties:
@@ -3331,11 +3327,12 @@ components:
               type: object
               additionalProperties:
                 type: string
-          description: Schemas before the first op and after each op of a query node
+          description: Schemas before the first op and after each op of a query transform
         steps:
           type: object
           additionalProperties:
             $ref: '#/components/schemas/StepState'
+          description: By transform, or by data node for one that is read
       required:
       - diagnostics
       - ops
@@ -3710,8 +3707,14 @@ components:
       properties:
         node:
           type: string
+          description: A transform, or a data node that is read from its connection
         type:
           type: string
+        outputs:
+          type: array
+          items:
+            type: string
+          description: The data nodes of the step
         action:
           $ref: '#/components/schemas/Action'
         reason:
@@ -3755,6 +3758,7 @@ components:
       - finished_at
       - needs
       - node
+      - outputs
       - peak_memory
       - reason
       - rows
@@ -3938,12 +3942,16 @@ components:
       properties:
         node:
           type: string
+        role:
+          $ref: '#/components/schemas/RoleEnum'
         flow:
           type: string
         type:
           type: string
+          description: Of the transform, or of what writes the data node
         kind:
           type: string
+          description: 'Of a data node: dataset, model or evaluation'
         description:
           type: string
         group:
@@ -3953,6 +3961,8 @@ components:
           type: array
           items:
             type: string
+          description: What a transform reads, or the transform that writes a data
+            node
         columns:
           type: object
           additionalProperties:
@@ -3965,6 +3975,7 @@ components:
       - kind
       - needs
       - node
+      - role
       - type
     Health:
       type: object
@@ -4355,15 +4366,19 @@ components:
       properties:
         node:
           type: string
+        role:
+          $ref: '#/components/schemas/RoleEnum'
         flow:
           type: string
         type:
           type: string
+          description: Type of a transform, or kind of a data node
         status:
           $ref: '#/components/schemas/ChangeStatus'
       required:
       - flow
       - node
+      - role
       - status
       - type
     NodeGetOutput:
@@ -4371,17 +4386,10 @@ components:
       properties:
         state:
           $ref: '#/components/schemas/NodeState'
-        outputs:
+        columns:
           type: array
           items:
-            $ref: '#/components/schemas/OutputPart'
-        columns:
-          type: object
-          additionalProperties:
-            type: array
-            items:
-              $ref: '#/components/schemas/Column'
-          description: By output name
+            $ref: '#/components/schemas/Column'
         described:
           type: object
           additionalProperties:
@@ -4399,12 +4407,17 @@ components:
           type: array
           items:
             type: string
+          description: Data nodes it comes from
         downstream:
           type: array
           items:
             type: string
-        receipt:
+          description: Data nodes that come from it
+        place:
+          allOf:
+          - $ref: '#/components/schemas/Place'
           nullable: true
+          description: Where an external data node lives
         report:
           nullable: true
       required:
@@ -4413,8 +4426,7 @@ components:
       - described
       - downstream
       - history
-      - outputs
-      - receipt
+      - place
       - report
       - state
       - upstream
@@ -4432,14 +4444,29 @@ components:
       properties:
         node:
           type: string
+        role:
+          $ref: '#/components/schemas/RoleEnum'
         flow:
           type: string
         type:
           type: string
+          description: Of the transform, or of what writes the data node
         kind:
           type: string
+          description: 'Of a data node: dataset, model or evaluation'
         description:
           type: string
+        transform:
+          type: string
+          description: 'Of a data node: the transform that writes it'
+        outputs:
+          type: array
+          items:
+            type: string
+          description: 'Of a transform: what it writes'
+        connection:
+          type: string
+          description: Of an external data node
         snapshot:
           allOf:
           - $ref: '#/components/schemas/Snapshot'
@@ -4473,19 +4500,29 @@ components:
         last_run:
           type: string
           readOnly: true
+        last_duration:
+          type: number
+          format: double
+          nullable: true
+          readOnly: true
       required:
       - check_status
       - checks
       - columns
+      - connection
       - description
       - flow
       - kind
+      - last_duration
       - last_error
       - last_run
       - last_status
       - metrics
       - node
+      - outputs
+      - role
       - snapshot
+      - transform
       - type
       - version
     Notebook:
@@ -4677,19 +4714,6 @@ components:
       - path
       - status
       - url
-    OutputPart:
-      type: object
-      properties:
-        name:
-          type: string
-        rows:
-          type: integer
-        size:
-          type: integer
-      required:
-      - name
-      - rows
-      - size
     PaginatedAuditListOutputList:
       type: object
       required:
@@ -4747,6 +4771,25 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/RunListOutput'
+    Place:
+      type: object
+      properties:
+        connection:
+          type: string
+        target:
+          type: string
+          description: The path, the table or `query`
+        mode:
+          type: string
+          description: How a transform writes it
+        written:
+          type: boolean
+          description: False for a data node that is only read
+      required:
+      - connection
+      - mode
+      - target
+      - written
     PlanCreateInputRequest:
       type: object
       properties:
@@ -4795,8 +4838,14 @@ components:
       properties:
         node:
           type: string
+          description: A transform, or a data node that is read from its connection
         type:
           type: string
+        outputs:
+          type: array
+          items:
+            type: string
+          description: The data nodes of the step
         action:
           $ref: '#/components/schemas/Action'
         reason:
@@ -4820,6 +4869,7 @@ components:
       - fingerprint
       - needs
       - node
+      - outputs
       - pool
       - reason
       - settled
@@ -4901,9 +4951,11 @@ components:
         node:
           type: string
           minLength: 1
+          description: A data node or a transform
         output:
           type: string
           default: ''
+          description: 'For a transform: the output port'
         ops:
           type: integer
           minimum: 0
@@ -5293,6 +5345,11 @@ components:
           type: boolean
       required:
       - deleted
+    RoleEnum:
+      enum:
+      - data
+      - transform
+      type: string
     RoleListOutput:
       type: object
       properties:
@@ -5427,7 +5484,7 @@ components:
           items:
             type: string
             minLength: 1
-          description: Nodes that are otherwise kept
+          description: What is otherwise run only on request
         force:
           type: boolean
           default: false
@@ -5939,6 +5996,7 @@ components:
           type: object
           additionalProperties:
             type: string
+          description: Argument to what it takes
         params:
           type: array
           items:
@@ -5946,6 +6004,12 @@ components:
         returns:
           type: string
           nullable: true
+        ports:
+          type: object
+          additionalProperties:
+            type: string
+          nullable: true
+          description: Output port to the kind it gives
       required:
       - description
       - file
@@ -5953,6 +6017,7 @@ components:
       - inputs
       - line
       - params
+      - ports
       - returns
     StepListOutput:
       type: object
@@ -5982,6 +6047,12 @@ components:
     StepState:
       type: object
       properties:
+        type:
+          type: string
+        outputs:
+          type: array
+          items:
+            type: string
         action:
           $ref: '#/components/schemas/Action'
         reason:
@@ -5993,8 +6064,10 @@ components:
       required:
       - action
       - fingerprint
+      - outputs
       - reason
       - settled
+      - type
     SystemGetOutput:
       type: object
       properties:
@@ -6026,7 +6099,7 @@ components:
           type: string
         name:
           type: string
-        node:
+        transform:
           type: string
         passed:
           type: boolean
@@ -6036,8 +6109,8 @@ components:
       - file
       - message
       - name
-      - node
       - passed
+      - transform
     TestRunOutput:
       type: object
       properties:

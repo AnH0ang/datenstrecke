@@ -2,7 +2,6 @@ from dataclasses import dataclass, field
 
 from django.shortcuts import get_object_or_404
 
-from datenstrecke.engine.nodes import Node
 from datenstrecke.engine.project import Project as Definition
 from datenstrecke.engine.project import project_load
 from datenstrecke.projects import repositories
@@ -20,8 +19,11 @@ class FileChange:
 @dataclass(frozen=True)
 class NodeChange:
     node: str
+    role: str
+    """`data` or `transform`."""
     flow: str
     type: str
+    """The type of a transform, or the kind of a data node."""
     status: str
 
 
@@ -54,21 +56,29 @@ def definition_get(*, project: Project, ref: str) -> Definition:
 
 
 def node_changes(before: Definition, after: Definition) -> list[NodeChange]:
-    def shape(definition: Definition, name: str) -> tuple[Node | None, str]:
-        return definition.nodes.get(name), definition.locations[name]
+    """The data nodes and transforms that differ between two versions of a project."""
+
+    def names(definition: Definition) -> set[str]:
+        return {*definition.data, *definition.locations}
+
+    def shape(definition: Definition, name: str) -> tuple[object, ...]:
+        return definition.transforms.get(name), definition.data.get(name), definition.file_of(name)
 
     found = []
-    for name in sorted(before.locations.keys() | after.locations.keys()):
-        if name not in before.locations:
+    for name in sorted(names(before) | names(after)):
+        if name not in names(before):
             status, side = "added", after
-        elif name not in after.locations:
+        elif name not in names(after):
             status, side = "removed", before
         elif shape(before, name) != shape(after, name):
             status, side = "changed", after
         else:
             continue
-        node = side.nodes.get(name)
-        found.append(NodeChange(name, side.locations[name], node.type if node else "", status))
+        if side.sections.get(name) == "transforms":
+            role, kind = "transform", side.transforms[name].type if name in side.transforms else ""
+        else:
+            role, kind = "data", side.kinds.get(name, "dataset")
+        found.append(NodeChange(name, role, side.file_of(name), kind, status))
     return found
 
 
