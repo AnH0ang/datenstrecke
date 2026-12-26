@@ -86,6 +86,8 @@ The first start creates the databases, runs the migrations, writes the preset ro
 | `mlflow` | MLflow, which tracks models and their versions. |
 | `migrate`, `temporal-setup`, `temporal-namespace` | One-off jobs that prepare the databases at each start. |
 
+The API and the workers log one JSON object per line. To follow them, run `docker compose logs -f api worker worker-interactive`.
+
 For how the services work together, see [Architecture](architecture.md).
 
 ## Addresses

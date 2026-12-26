@@ -25,10 +25,10 @@ Install the following tools:
 1. Install the tools and dependencies:
 
     ```bash
-    just install
+    mise install && just install
     ```
 
-    This command also writes a `.env` file with random secrets and the account of the first administrator.
+    The second command also writes a `.env` file with random secrets and the account of the first administrator.
 
 1. Start every service with live reload:
 
