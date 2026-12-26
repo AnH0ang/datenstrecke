@@ -36,7 +36,6 @@ export function PythonSettings() {
   const shown = packages.filter((item) => item.name.includes(search.toLowerCase()));
   const edit = (
     <ActionButton
-      size="sm"
       variant="outline"
       blocked={isMain ? "main is read-only. Edit on a branch" : allowed("code:write")}
       asChild={!isMain && !allowed("code:write")}
@@ -124,8 +123,8 @@ export function PythonSettings() {
               <TableBody>
                 {shown.map((item) => (
                   <TableRow key={item.name}>
-                    <TableCell className="pl-5 font-mono text-[13px]">{item.name}</TableCell>
-                    <TableCell className="pr-5 text-right font-mono text-[13px] text-muted-foreground">
+                    <TableCell className="font-mono text-[13px]">{item.name}</TableCell>
+                    <TableCell className="text-right font-mono text-[13px] text-muted-foreground">
                       {item.version}
                     </TableCell>
                   </TableRow>

@@ -23,7 +23,7 @@ export function NotebookDetailPage() {
       state.data?.status === "starting" || stopping ? 1000 : state.data?.status === "running" ? 5000 : false,
   });
   const back = (
-    <Button asChild size="sm" variant="outline">
+    <Button asChild variant="outline">
       <Link to="/projects/$project/notebooks" params={{ project }} search={{ env }}>
         All notebooks
       </Link>

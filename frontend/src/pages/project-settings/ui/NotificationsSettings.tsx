@@ -98,7 +98,7 @@ export function NotificationsSettings() {
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead className="pl-5">Channel</TableHead>
+                    <TableHead>Channel</TableHead>
                     <TableHead>Goes to</TableHead>
                     <TableHead>Last message</TableHead>
                     <TableHead className="w-48" />
@@ -108,8 +108,8 @@ export function NotificationsSettings() {
                   {all.map((channel) => {
                     const Icon = ICONS[channel.kind as Kind];
                     return (
-                      <TableRow key={channel.name} className="h-12">
-                        <TableCell className="pl-5 font-mono text-[13px] font-bold">{channel.name}</TableCell>
+                      <TableRow key={channel.name} className="h-14">
+                        <TableCell className="font-mono text-[13px] font-bold">{channel.name}</TableCell>
                         <TableCell>
                           <span className="flex items-center gap-2">
                             <Icon className="size-4 text-muted-foreground" /> {channel.target}
@@ -122,7 +122,7 @@ export function NotificationsSettings() {
                             <Ago at={channel.sent_at} className="text-muted-foreground" />
                           )}
                         </TableCell>
-                        <TableCell className="pr-4 text-right whitespace-nowrap">
+                        <TableCell className="text-right whitespace-nowrap">
                           <Button
                             size="sm"
                             variant="ghost"
@@ -283,6 +283,9 @@ export function NotificationsSettings() {
                 {save.isError && <FieldError>{errorText(save.error)}</FieldError>}
               </FieldGroup>
               <SheetFooter className="flex-row justify-end">
+                <Button type="button" variant="outline" onClick={() => setDraft(null)}>
+                  Cancel
+                </Button>
                 <Button type="submit" disabled={save.isPending}>
                   Save
                 </Button>

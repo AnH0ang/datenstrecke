@@ -34,6 +34,7 @@ export function MembersSettings() {
   const services = useQuery(serviceAccountListOptions({ path }));
   const roles = useQuery(roleListOptions());
   const [inspected, setInspected] = useState<Binding | null>(null);
+  const [adding, setAdding] = useState(false);
   const [name, setName] = useState("");
   const [tokenFor, setTokenFor] = useState<{ id: string; name: string } | null>(null);
   const [secret, setSecret] = useState<string | null>(null);
@@ -62,6 +63,11 @@ export function MembersSettings() {
       <PageHeader
         title="Members"
         description="A binding gives a role to a person, a group or a service account, in all environments, in prod or on branches."
+        actions={
+          <ActionButton blocked={allowed("member:write")} onClick={() => setAdding(true)}>
+            <PlusIcon /> Add member
+          </ActionButton>
+        }
       />
       <Loaded query={members}>
         {(data) => (
@@ -69,6 +75,8 @@ export function MembersSettings() {
             data={data}
             blocked={allowed("member:write")}
             pending={add.isPending}
+            adding={adding}
+            onAdding={setAdding}
             onAdd={(binding, done) => add.mutate({ path, body: binding }, { onSuccess: done })}
             onRemove={(binding) => remove.mutate({ path: { ...path, binding: binding.id } })}
             onInspect={setInspected}

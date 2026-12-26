@@ -164,7 +164,7 @@ export function ConnectionsSettings() {
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead className="pl-5">Name</TableHead>
+                    <TableHead>Name</TableHead>
                     <TableHead>prod</TableHead>
                     <TableHead>Branches</TableHead>
                     <TableHead>Used by</TableHead>
@@ -174,7 +174,7 @@ export function ConnectionsSettings() {
                 <TableBody>
                   {all.map((connection) => (
                     <TableRow key={connection.name} className="h-14">
-                      <TableCell className="pl-5">
+                      <TableCell>
                         <div className="font-mono text-[13px] font-bold">{connection.name}</div>
                         <div className="text-xs text-muted-foreground">{connection.description}</div>
                       </TableCell>

@@ -88,7 +88,7 @@ function Detail({ run }: { run: RunGetOutput }) {
         }
         actions={
           <>
-            <Button variant="outline" size="sm" asChild>
+            <Button variant="outline" asChild>
               <Link to="/projects/$project" params={{ project }} search={{ env }}>
                 <WorkflowIcon /> Open flow
               </Link>
@@ -96,7 +96,6 @@ function Detail({ run }: { run: RunGetOutput }) {
             {active ? (
               <ActionButton
                 variant="outline"
-                size="sm"
                 blocked={allowed("run:cancel")}
                 disabled={cancel.isPending}
                 onClick={() => cancel.mutate({ path: { ...path, run: run.id }, query })}
@@ -104,7 +103,7 @@ function Detail({ run }: { run: RunGetOutput }) {
                 <CircleStopIcon /> Cancel run
               </ActionButton>
             ) : (
-              <ActionButton size="sm" blocked={allowed("run:read")} onClick={() => setAgain({ targets: run.targets })}>
+              <ActionButton blocked={allowed("run:read")} onClick={() => setAgain({ targets: run.targets })}>
                 <PlayIcon /> Build again
               </ActionButton>
             )}
@@ -142,8 +141,8 @@ function Detail({ run }: { run: RunGetOutput }) {
       ))}
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="min-w-0 space-y-6">
-          <Card className="gap-3 py-5">
-            <Tabs defaultValue="timeline">
+          <Card className="py-5">
+            <Tabs defaultValue="timeline" className="gap-4">
               <CardHeader className="px-5">
                 <CardTitle>Nodes</CardTitle>
                 <CardAction>

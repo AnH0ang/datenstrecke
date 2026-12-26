@@ -84,7 +84,7 @@ export function ParametersSettings() {
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead className="pl-5">Parameter</TableHead>
+                    <TableHead>Parameter</TableHead>
                     <TableHead>Type</TableHead>
                     <TableHead>Default</TableHead>
                     <TableHead>prod</TableHead>
@@ -97,7 +97,7 @@ export function ParametersSettings() {
                     const over = (kind: string) => shown(environments[kind]?.params?.[name]);
                     return (
                       <TableRow key={name} className="h-14">
-                        <TableCell className="pl-5">
+                        <TableCell>
                           <div className="font-mono text-[13px] font-bold">{name}</div>
                           <div className="text-xs text-muted-foreground">{shown(param.description)}</div>
                         </TableCell>
