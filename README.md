@@ -98,7 +98,7 @@ Copy `.env.example` to `.env` on the server, fill it in, and start the productio
 docker compose up -d
 ```
 
-- `DATENSTRECKE_VERSION` is the release to run, such as `0.2.0`. Without it the stack runs `latest`. To update, change it, then run `docker compose pull` and `docker compose up -d`.
+- `DATENSTRECKE_VERSION` is the release to run, such as `v0.2.0`. Without it the stack runs `latest`. To update, change it, then run `docker compose pull` and `docker compose up -d`.
 - The images are private as long as the repository is. Sign in once with `docker login ghcr.io` and a token that may read packages.
 - `DATENSTRECKE_HOST` is the public name. Caddy gets a certificate for it.
 - `OIDC_SERVER_URL`, `OIDC_CLIENT_ID` and `OIDC_CLIENT_SECRET` connect an identity provider. Then set `DATENSTRECKE_PASSWORD_SIGN_IN=false`.
@@ -131,19 +131,16 @@ uv version --bump minor
 just release
 ```
 
-`just release` pushes the tag `v<version>`. The Release workflow then builds the images for both platforms, starts the production stack from them, moves the tags that follow a release, and last publishes the release on GitHub with notes from the merged pull requests. If a step fails, nothing that people pull has changed, and the workflow can run again.
+`just release` pushes the tag `v<version>`. The Release workflow then builds the images for both platforms, starts the production stack from them, moves `latest`, and last publishes the release on GitHub with notes from the merged pull requests. If a step fails, nothing that people pull has changed, and the workflow can run again.
 
 | Tag of an image | Is |
 | --- | --- |
-| `0.2.0` | That release. It never changes |
-| `0.2` | The newest release of the `0.2` line |
+| `v0.2.0` | That release |
 | `latest` | The newest release |
 | `edge` | The newest build of main that started |
 | `sha-<commit>` | The build of one commit of main |
 
-A version with a suffix, such as `0.3.0rc1`, becomes a pre-release and moves no other tag. From `1.0.0` on, the major version is a tag as well, such as `1`.
-
-Every image carries a signed record of how it was built and a list of what it contains. Dependabot keeps the actions of the workflows, which are pinned to commits, up to date.
+Only plain versions are released, not ones with a suffix such as `0.3.0rc1`. Every image carries a signed record of how it was built and a list of what it contains.
 
 ## Not built yet
 

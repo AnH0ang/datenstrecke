@@ -66,12 +66,6 @@ lint *args=".":
     uv run --no-sync ruff check "$@"
     if [ "$1" = . ]; then pnpm --dir frontend lint; fi
 
-[doc("Lint the GitHub workflows")]
-[group("Dev")]
-lint-workflows:
-    actionlint
-    zizmor --offline --quiet .github
-
 [doc("Type-check Python with Pyrefly")]
 [group("Dev")]
 typecheck *args:
@@ -79,8 +73,9 @@ typecheck *args:
 
 [doc("Check lint, types, formatting and structure, as CI does")]
 [group("Dev")]
-verify: lint typecheck lint-workflows
+verify: lint typecheck
     uv run --no-sync ruff format --check
+    actionlint
     # No function or class is private.
     ! grep -rnE '^\s*(def|class) _[a-z]' datenstrecke --include='*.py'
 

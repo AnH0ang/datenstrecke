@@ -1,6 +1,0 @@
-# zizmor checks the workflows for security mistakes. `just verify` runs it.
-rules:
-  # It wants `$/` instead of `./` for a workflow of this repository. For a reusable workflow both
-  # mean this commit, and actionlint does not know the new form yet.
-  self-repository:
-    disable: true

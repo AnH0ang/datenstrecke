@@ -1,5 +1,5 @@
 # The production stack, from the images that CI publishes. Only the proxy publishes a port.
-# DATENSTRECKE_VERSION picks the release: a version such as 0.2.0, latest for the newest release,
+# DATENSTRECKE_VERSION picks the release: a version such as v0.2.0, latest for the newest release,
 # or edge for the newest build of main. Development adds docker-compose.dev.yml, which builds
 # the images from the checkout instead.
 x-server: &server
