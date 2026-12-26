@@ -19,7 +19,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: jdx/mise-action@v5
-      - run: just check
+      - run: just sync
+      - run: just verify
 
   test:
     runs-on: ubuntu-latest
@@ -27,4 +28,5 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: jdx/mise-action@v5
+      - run: just sync
       - run: just test
