@@ -1,7 +1,7 @@
 """Fixtures for the server's tests. The engine's tests do not touch them."""
 
 import sys
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -12,6 +12,20 @@ if TYPE_CHECKING:
 
     from datenstrecke.projects.models import Project
     from datenstrecke.users.models import User
+
+
+@pytest.fixture(scope="session")
+def django_db_modify_db_settings() -> Iterator[None]:
+    """A Postgres in memory for each pytest worker, started by the first test that needs a database."""
+    from django.conf import settings
+    from testcontainers.community.postgres import PostgresContainer
+
+    from config.env import env
+
+    container = PostgresContainer("postgres:18").with_command("-c fsync=off").with_tmpfs_mount("/var/lib/postgresql")
+    with container as postgres:
+        settings.DATABASES["default"].update(env.db_url_config(postgres.get_connection_url(driver=None)))
+        yield
 
 
 @pytest.fixture

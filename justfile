@@ -88,10 +88,10 @@ test *args: test-studio
 test-studio *args:
     pnpm --dir frontend test "$@"
 
-[doc("Run the Python suite against a throwaway Postgres")]
+[doc("Run the Python suite, which starts a throwaway Postgres in Docker")]
 [group("Test")]
 test-python *args:
-    sh docker/test-postgres.sh uv run --no-sync pytest "$@"
+    uv run --no-sync pytest "$@"
 
 [doc("Run the end-to-end tests against a running stack")]
 [group("Test")]
