@@ -29,7 +29,7 @@ The first run creates the projects `churn` and `playground` from the example and
 To take the pictures of one page only, name its file:
 
 ```bash
-pnpm --dir frontend screenshots datasets
+just screenshots datasets
 ```
 
 The code is in `frontend/screenshots/`:

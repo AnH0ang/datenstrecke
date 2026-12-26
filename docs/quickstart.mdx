@@ -25,7 +25,7 @@ Install the following tools:
 1. Install the tools and dependencies:
 
     ```bash
-    just setup
+    just install
     ```
 
     This command also writes a `.env` file with random secrets and the account of the first administrator.
@@ -39,7 +39,7 @@ Install the following tools:
     The Studio answers at `http://localhost:8080`. To use another port, set `DATENSTRECKE_PORT` in `.env`.
 
 <Note>
-  Without `PORTLESS=0`, the stack starts behind [portless](https://portless.sh) at `https://studio.<project>.localhost`. The first start creates a local certificate authority and might ask for your password.
+  Without `PORTLESS=0`, the stack starts behind [portless](https://portless.sh) at `http://studio.<project>.localhost:1355`, so that several stacks can run side by side. The command prints the address.
 </Note>
 
 ## Sign in

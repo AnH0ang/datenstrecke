@@ -30,6 +30,12 @@ Password sign-in exists for development and for installations without an identit
 
     `OIDC_SERVER_URL` is the issuer address of the provider, under which its discovery document is found.
 
+1. If your provider never sends the `email_verified` claim, such as Microsoft Entra ID, confirm that people can't choose their own email address there. Then vouch for its addresses:
+
+    ```bash .env
+    OIDC_EMAIL_VERIFIED=true
+    ```
+
 1. Turn password sign-in off:
 
     ```bash .env
@@ -53,13 +59,14 @@ With an identity provider, there's nothing to create by hand:
 - **Access.** A new account has no access. Somebody must give the person, or one of their groups, a role.
 
 To give a role to somebody before their first sign-in, add them by their email address.
+Their first sign-in opens that account only if the provider verified the address. Otherwise, the sign-in page says that they weren't let in.
 
 ## The first administrator
 
 The person whose email address equals `DATENSTRECKE_ADMIN_EMAIL` gets the `instance-admin` role when they sign in.
 This person can then give access to everybody else on the **Access** page. See [Instance access](/self-hosting/access).
 
-With an identity provider, only the address is needed. With password sign-in, the first start also creates the account with the password from `DATENSTRECKE_ADMIN_PASSWORD`.
+With an identity provider, only the address is needed, and the provider must have verified it. With password sign-in, the first start also creates the account with the password from `DATENSTRECKE_ADMIN_PASSWORD`.
 
 ## Use password sign-in
 
@@ -69,10 +76,11 @@ To let people sign in with an email address and a password, set the following va
 DATENSTRECKE_PASSWORD_SIGN_IN=true
 ```
 
-There's no sign-up form. An instance administrator creates further accounts in the Django admin at `/admin/`.
+Without an identity provider, the sign-in page then also links to a sign-up form, where anyone who reaches the Studio can create an account.
+A new account sees no project until somebody gives it a role. To add a person as a member, ask them to sign up first.
 
 <Warning>
-  Password sign-in has no second factor and no password reset by email. Use an identity provider for an installation that other people can reach.
+  Password sign-in has no second factor and no password reset by email, and nobody checks the address that a person signs up with. Before you give a role to an account, ask the person whether it's theirs. Use an identity provider for an installation that other people can reach.
 </Warning>
 
 If neither way is configured, the sign-in page says so and nobody can sign in.
