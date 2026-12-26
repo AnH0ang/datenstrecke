@@ -91,7 +91,7 @@ export function OpForm({ op, onChange, columns, errors, variables, node, disable
       )}
       below={([name]) =>
         own(name).map((item) => (
-          <p key={item.message} className="pl-42 text-sm text-destructive" role="alert">
+          <p key={item.message} className="pl-42 text-sm text-destructive-ink" role="alert">
             {item.message}
           </p>
         ))

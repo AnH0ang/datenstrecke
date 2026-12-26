@@ -4,7 +4,7 @@ import { FolderKanbanIcon, PlayIcon, Table2Icon } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { useEnvironment } from "@/entities/environment";
-import { NodeIcon } from "@/entities/flow";
+import { NodeTile } from "@/entities/flow";
 import { nodeListOptions, projectListOptions, runListOptions } from "@/shared/api";
 import { ago } from "@/shared/lib/format";
 import {
@@ -95,7 +95,7 @@ export function CommandBar() {
         <DialogContent className="overflow-hidden p-0">
           <Command
             filter={rank}
-            className="**:data-[slot=command-input-wrapper]:h-12 [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-muted-foreground [&_[cmdk-group]]:px-2 [&_[cmdk-group]:not([hidden])_~[cmdk-group]]:pt-0 [&_[cmdk-input-wrapper]_svg]:h-5 [&_[cmdk-input-wrapper]_svg]:w-5 [&_[cmdk-input]]:h-12 [&_[cmdk-item]]:px-2 [&_[cmdk-item]]:py-3 [&_[cmdk-item]_svg]:h-5 [&_[cmdk-item]_svg]:w-5"
+            className="**:data-[slot=command-input-wrapper]:h-12 [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:font-bold [&_[cmdk-group-heading]]:text-muted-foreground [&_[cmdk-group]]:px-2 [&_[cmdk-group]:not([hidden])_~[cmdk-group]]:pt-0 [&_[cmdk-input-wrapper]_svg]:h-5 [&_[cmdk-input-wrapper]_svg]:w-5 [&_[cmdk-input]]:h-12 [&_[cmdk-item]]:px-2 [&_[cmdk-item]]:py-3 [&_[cmdk-item]_svg]:h-5 [&_[cmdk-item]_svg]:w-5"
           >
             <CommandInput
               placeholder={project ? `Find in ${project}, or run an action…` : "Find a project, or run an action…"}
@@ -139,7 +139,7 @@ export function CommandBar() {
                           }),
                       )}
                     >
-                      <NodeIcon type={node.type} />
+                      <NodeTile type={node.type} className="size-6" />
                       <span className="font-mono text-[13px]">{node.node}</span>
                       <span className="ml-auto text-xs text-muted-foreground">{node.type}</span>
                     </CommandItem>
@@ -216,7 +216,7 @@ export function CommandBar() {
           </DialogHeader>
           {grouped(Object.values(commands).filter((command) => command.shortcut)).map(([group, items]) => (
             <div key={group} className="space-y-2">
-              <h3 className="text-xs font-medium text-muted-foreground">{group}</h3>
+              <h3 className="text-xs font-bold text-muted-foreground">{group}</h3>
               {items.map((command) => (
                 <div key={command.id} className="flex items-center text-sm">
                   {command.title}

@@ -51,7 +51,7 @@ export function Toolbar(props: Props) {
   const { locked, color } = props;
   return (
     <div
-      className="flex items-center gap-0.5 rounded-xl border bg-popover p-1.5 shadow-md"
+      className="flex items-center gap-0.5 rounded-xl border bg-popover p-2 shadow-md"
       role="toolbar"
       aria-label="Canvas"
     >
@@ -116,7 +116,7 @@ export function Toolbar(props: Props) {
           }}
           placeholder="Name, column, type"
           aria-label="Search on the canvas"
-          className="h-8 w-44 pl-8"
+          className="h-8 w-48 pl-8"
         />
         {props.filter && (
           <button

@@ -64,7 +64,7 @@ export function MemberTable({ data, instance, blocked, pending, onAdd, onRemove,
                         <Icon className="size-4 text-muted-foreground" />
                       </span>
                       <span>
-                        <span className="block font-medium">{binding.name}</span>
+                        <span className="block font-bold">{binding.name}</span>
                         <span className="block text-xs text-muted-foreground">
                           {binding.kind === "person"
                             ? binding.email

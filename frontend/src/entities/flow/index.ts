@@ -36,4 +36,4 @@ export {
 } from "./model/graph";
 export { changedFiles, overridesOf, useFlowDocument } from "./model/store";
 export { useFlowGraph } from "./model/use-graph";
-export { NodeIcon, nodeTypeLabel } from "./ui/NodeIcon";
+export { nodeColor, NodeIcon, NodeTile, nodeTypeLabel } from "./ui/NodeIcon";

@@ -52,12 +52,12 @@ export const CheckBadge = ({ status }: { status: string }) => (
 
 function CheckIcon({ check }: { check: CheckResult }) {
   if (check.status === "passed")
-    return <CircleCheckIcon className="mt-0.5 size-4 shrink-0 text-success" aria-label="Passed" />;
+    return <CircleCheckIcon className="mt-0.5 size-4 shrink-0 text-success-ink" aria-label="Passed" />;
   if (check.status === "waiting")
-    return <ClockIcon className="mt-0.5 size-4 shrink-0 text-warning" aria-label="Waiting" />;
+    return <ClockIcon className="mt-0.5 size-4 shrink-0 text-warning-ink" aria-label="Waiting" />;
   if (check.severity === "warn")
-    return <TriangleAlertIcon className="mt-0.5 size-4 shrink-0 text-warning" aria-label="Warning" />;
-  return <CircleXIcon className="mt-0.5 size-4 shrink-0 text-destructive" aria-label="Failed" />;
+    return <TriangleAlertIcon className="mt-0.5 size-4 shrink-0 text-warning-ink" aria-label="Warning" />;
+  return <CircleXIcon className="mt-0.5 size-4 shrink-0 text-destructive-ink" aria-label="Failed" />;
 }
 
 /** The checks of one node, each with what it found. */

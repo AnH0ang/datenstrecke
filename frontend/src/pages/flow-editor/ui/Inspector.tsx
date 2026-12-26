@@ -18,7 +18,7 @@ import {
   type FlowGraph,
   flowName,
   type FlowNode,
-  NodeIcon,
+  NodeTile,
   nodeSet,
   useFlowDocument,
   useOverrides,
@@ -85,7 +85,7 @@ const Shell = ({
   onClose: () => void;
   children: ReactNode;
 }) => (
-  <aside className="flex h-full min-w-0 flex-col bg-background" aria-label="Inspector">
+  <aside className="flex h-full min-w-0 flex-col bg-card" aria-label="Inspector">
     <div className="flex h-12 shrink-0 items-center gap-2 border-b px-4">
       {icon}
       <div className="flex min-w-0 flex-1 items-center gap-2">{title}</div>
@@ -106,7 +106,7 @@ function FlowInspector({ graph, flow, locked, check, onClose }: Props) {
   return (
     <Shell
       icon={<WorkflowIcon className="size-4 text-muted-foreground" />}
-      title={<span className="truncate font-medium">{about ? flowName(about.file) : "All flows"}</span>}
+      title={<span className="truncate font-bold">{about ? flowName(about.file) : "All flows"}</span>}
       onClose={onClose}
     >
       <div className="space-y-5 overflow-auto p-4 text-sm">
@@ -128,7 +128,7 @@ function FlowInspector({ graph, flow, locked, check, onClose }: Props) {
                 <Link
                   to="."
                   search={(before: object) => ({ ...before, flow: item.file })}
-                  className="font-mono text-[13px] font-medium hover:underline"
+                  className="font-mono text-[13px] font-bold hover:underline"
                 >
                   {flowName(item.file)}
                 </Link>
@@ -155,20 +155,20 @@ function StepList({ node, locked }: { node: FlowNode; locked: string | undefined
   const ops = Array.isArray(node.value.ops) ? (node.value.ops as Value[]) : [];
   return (
     <div className="space-y-2">
-      <div className="text-sm font-medium">Steps</div>
+      <div className="text-sm font-bold">Steps</div>
       {ops.map((op, index) => (
         <Link
           key={index}
           to="/projects/$project/edit/$node"
           params={{ project, node: node.name }}
           search={{ env, step: index } as never}
-          className="flex items-start gap-3 rounded-lg border p-3 text-sm hover:bg-accent"
+          className="flex items-start gap-3 rounded-lg border bg-secondary-background p-3 text-sm hover:bg-accent"
         >
           <Badge variant="secondary" className="mt-px tabular-nums">
             {index + 1}
           </Badge>
           <span className="min-w-0">
-            <span className="block font-medium">{opTitle(op)}</span>
+            <span className="block font-bold">{opTitle(op)}</span>
             <span className="block truncate font-mono text-xs text-muted-foreground">{opSummary(op)}</span>
           </span>
         </Link>
@@ -257,7 +257,7 @@ function SchemaTab({
   }
   return outputs.map(([output, columns]) => (
     <div key={output} className="px-4 py-3">
-      {output && <h3 className="mb-2 font-mono text-[13px] font-medium">{output}</h3>}
+      {output && <h3 className="mb-2 font-mono text-[13px] font-bold">{output}</h3>}
       <table className="w-full text-sm">
         <tbody>
           {Object.entries(columns).map(([name, type]) => (
@@ -314,11 +314,11 @@ function NodeInspector({
   const exportable = node.type === "query" || node.type === "sql";
   return (
     <Shell
-      icon={<NodeIcon type={node.type} className="size-4 shrink-0 text-muted-foreground" />}
+      icon={<NodeTile type={node.type} />}
       title={
         <button
           type="button"
-          className="truncate font-mono text-[13px] font-medium enabled:hover:underline"
+          className="truncate font-mono text-[13px] font-bold enabled:hover:underline"
           onClick={onRename}
           disabled={Boolean(locked)}
           title={locked ? "" : "Rename"}
@@ -407,7 +407,7 @@ function NodeInspector({
           />
           {(state?.checks.length ?? 0) > 0 && (
             <div className="space-y-3 border-t pt-4">
-              <h3 className="text-sm font-medium">Last results</h3>
+              <h3 className="text-sm font-bold">Last results</h3>
               <CheckList checks={state?.checks ?? []} />
             </div>
           )}

@@ -140,7 +140,7 @@ export function TokenSheet({
               </Field>
             </FieldGroup>
           )}
-          {error && <p className="px-4 text-sm text-destructive">{error}</p>}
+          {error && <p className="px-4 text-sm text-destructive-ink">{error}</p>}
           <SheetFooter className="flex-row justify-end">
             {secret ? (
               <Button type="button" onClick={() => onOpenChange(false)}>
@@ -184,7 +184,7 @@ export const TokenTable = ({
       {tokens.map((token) => (
         <TableRow key={token.id} className="h-12">
           <TableCell className="pl-5">
-            <div className="font-medium">{token.name}</div>
+            <div className="font-bold">{token.name}</div>
             <div className="font-mono text-xs text-muted-foreground">{token.prefix}…</div>
           </TableCell>
           <TableCell className="font-mono text-[13px]">{showOwner ? token.owner : token.project}</TableCell>

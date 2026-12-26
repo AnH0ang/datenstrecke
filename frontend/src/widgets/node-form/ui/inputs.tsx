@@ -89,7 +89,7 @@ export function ColumnsSelect({
         <Badge
           key={name}
           variant="secondary"
-          className={cn("gap-1 font-mono font-normal", known.size > 0 && !known.has(name) && "text-destructive")}
+          className={cn("gap-1 font-mono font-normal", known.size > 0 && !known.has(name) && "text-destructive-ink")}
         >
           {name}
           {!disabled && (
@@ -247,7 +247,7 @@ export function ExpressionInput({
               aria-selected={index === at}
               className={cn(
                 "flex cursor-pointer items-center justify-between gap-3 rounded-sm px-2 py-1 font-mono text-[13px]",
-                index === at && "bg-accent",
+                index === at && "on-main",
               )}
               onMouseDown={(event) => {
                 event.preventDefault();

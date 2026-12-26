@@ -257,9 +257,9 @@ export function CheckEditor({ checks, onChange, columns, type, errors, variables
         const key = keyOf(check);
         const own = errors.filter((item) => item.field.startsWith(`checks.${index}`));
         return (
-          <div key={index} className="space-y-2 rounded-lg border p-3">
+          <div key={index} className="space-y-2 rounded-lg border bg-secondary-background p-3">
             <div className="flex items-center gap-2">
-              <span className="text-sm font-medium" title={TYPES[key]?.hint}>
+              <span className="text-sm font-bold" title={TYPES[key]?.hint}>
                 {TYPES[key]?.title ?? key}
               </span>
               <Choice
@@ -286,7 +286,7 @@ export function CheckEditor({ checks, onChange, columns, type, errors, variables
             </div>
             {body(check, (value) => replace(index, { ...check, [key]: value }))}
             {own.map((item) => (
-              <p key={item.message} className="text-sm text-destructive" role="alert">
+              <p key={item.message} className="text-sm text-destructive-ink" role="alert">
                 {item.message}
               </p>
             ))}

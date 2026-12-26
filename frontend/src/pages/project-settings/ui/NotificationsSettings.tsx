@@ -109,7 +109,7 @@ export function NotificationsSettings() {
                     const Icon = ICONS[channel.kind as Kind];
                     return (
                       <TableRow key={channel.name} className="h-12">
-                        <TableCell className="pl-5 font-mono text-[13px] font-medium">{channel.name}</TableCell>
+                        <TableCell className="pl-5 font-mono text-[13px] font-bold">{channel.name}</TableCell>
                         <TableCell>
                           <span className="flex items-center gap-2">
                             <Icon className="size-4 text-muted-foreground" /> {channel.target}
@@ -175,7 +175,7 @@ export function NotificationsSettings() {
       >
         <div className="grid gap-6 sm:grid-cols-2">
           <div className="space-y-3">
-            <h3 className="text-sm font-medium">When</h3>
+            <h3 className="text-sm font-bold">When</h3>
             {Object.entries(EVENTS).map(([event, label]) => (
               <Label key={event} className="font-normal">
                 <Checkbox
@@ -188,7 +188,7 @@ export function NotificationsSettings() {
             ))}
           </div>
           <div className="space-y-3">
-            <h3 className="text-sm font-medium">To</h3>
+            <h3 className="text-sm font-bold">To</h3>
             {names.map((name) => (
               <Label key={name} className="font-normal">
                 <Checkbox

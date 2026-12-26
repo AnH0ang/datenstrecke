@@ -14,7 +14,7 @@ import { Line, LineChart, XAxis, YAxis } from "recharts";
 import { toast } from "sonner";
 
 import { useEnvironment } from "@/entities/environment";
-import { NodeIcon, useCheck } from "@/entities/flow";
+import { nodeColor, NodeIcon, useCheck } from "@/entities/flow";
 import { CheckBadge, CheckList } from "@/entities/run";
 import { BuildButton } from "@/features/build-start";
 import {
@@ -78,7 +78,7 @@ function Detail({ data }: { data: NodeGetOutput }) {
         title={<span className="font-mono">{state.node}</span>}
         badges={
           <>
-            <Badge variant="secondary" className="gap-1.5 font-normal">
+            <Badge className="on-bright gap-1.5" style={{ background: nodeColor(state.type) }}>
               <NodeIcon type={state.type} className="size-3" /> {state.type}
             </Badge>
             {step && step.action !== "inline" && (
@@ -246,7 +246,7 @@ function Detail({ data }: { data: NodeGetOutput }) {
                                 to="/projects/$project/runs/$run"
                                 params={{ project, run: state.snapshot.run }}
                                 search={{ env: state.snapshot.environment }}
-                                className="font-mono text-[13px] text-info hover:underline"
+                                className="font-mono text-[13px] text-info-ink hover:underline"
                               >
                                 {state.snapshot.run.slice(-6)}
                               </Link>
@@ -402,7 +402,7 @@ function CheckHistory({ results }: { results: CheckResult[] }) {
                 <Line
                   dataKey="value"
                   stroke="var(--color-value)"
-                  strokeWidth={2}
+                  strokeWidth={3}
                   dot={items.length < 20}
                   isAnimationActive={false}
                 />

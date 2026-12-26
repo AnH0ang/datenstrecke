@@ -61,7 +61,7 @@ export function BranchesSettings() {
                   <TableRow key={branch.name} className="h-14">
                     <TableCell className="pl-5">
                       <span className="flex items-center gap-2">
-                        <span className="font-mono text-[13px] font-medium">{branch.name}</span>
+                        <span className="font-mono text-[13px] font-bold">{branch.name}</span>
                         {branch.protected && <StatusBadge tone="success">prod</StatusBadge>}
                       </span>
                     </TableCell>

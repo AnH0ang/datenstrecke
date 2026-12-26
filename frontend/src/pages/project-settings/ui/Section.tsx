@@ -34,14 +34,16 @@ export function Section({
   };
   return (
     <form onSubmit={submit}>
-      <Card className={`gap-5 overflow-hidden pt-5 pb-0 ${destructive ? "border-destructive/40" : ""}`}>
+      <Card
+        className={`gap-5 overflow-hidden pt-5 pb-0 ${destructive ? "shadow-[5px_5px_0_0_var(--destructive)]" : ""}`}
+      >
         <CardHeader className="px-5">
           <CardTitle>{title}</CardTitle>
           {description && <CardDescription>{description}</CardDescription>}
         </CardHeader>
         {children && <CardContent className="px-5">{children}</CardContent>}
         {(note || action) && (
-          <CardFooter className="min-h-14 justify-between gap-4 border-t bg-muted/40 px-5 py-3 text-sm text-muted-foreground [.border-t]:pt-3">
+          <CardFooter className="min-h-14 justify-between gap-4 border-t bg-muted px-5 py-3 text-sm text-muted-foreground [.border-t]:pt-3">
             <span>{note}</span>
             {action && (
               <ActionButton

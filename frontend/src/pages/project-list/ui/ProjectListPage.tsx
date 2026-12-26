@@ -7,7 +7,7 @@ import { useState } from "react";
 import { RunBadge } from "@/entities/run";
 import { useInstanceAllowed } from "@/entities/session";
 import { projectListOptions, type ProjectRow } from "@/shared/api";
-import { ActionButton, Ago, EmptyState, IconButton, Loaded, Page, PageHeader, StatusBadge } from "@/shared/kit";
+import { ActionButton, Ago, EmptyState, IconButton, Loaded, Page, PageHeader, popAt, StatusBadge } from "@/shared/kit";
 import { plural } from "@/shared/lib/format";
 import { useStored } from "@/shared/lib/storage";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/shared/ui/input-group";
@@ -67,7 +67,7 @@ export function ProjectListPage() {
         star(slug);
       }}
     >
-      <StarIcon className={cn(stars.includes(slug) ? "fill-current" : "text-muted-foreground")} />
+      <StarIcon className={cn(stars.includes(slug) ? "fill-main" : "text-muted-foreground")} />
     </IconButton>
   );
   return (
@@ -87,6 +87,8 @@ export function ProjectListPage() {
             );
           }
           const typed = search.toLowerCase();
+          // By age, so that a project keeps its colour when others are found, starred or created.
+          const age = all.toSorted((a, b) => a.created_at.localeCompare(b.created_at)).map(({ slug }) => slug);
           const shown = all
             .filter((project) => `${project.slug} ${project.description}`.toLowerCase().includes(typed))
             .toSorted((a, b) => Number(stars.includes(b.slug)) - Number(stars.includes(a.slug)));
@@ -124,10 +126,18 @@ export function ProjectListPage() {
               {view === "grid" ? (
                 <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
                   {shown.map((project) => (
-                    <Card key={project.slug} className="relative gap-4 py-5 transition-colors hover:border-ring">
-                      <CardHeader className="px-5">
+                    <Card
+                      key={project.slug}
+                      className="relative gap-0 overflow-hidden py-0 transition-[translate,box-shadow] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-xl"
+                    >
+                      <CardHeader
+                        className={cn(
+                          "on-bright border-b px-5 pt-5 [.border-b]:pb-3",
+                          popAt(age.indexOf(project.slug)),
+                        )}
+                      >
                         <div className="flex items-start justify-between gap-2">
-                          <CardTitle className="truncate font-mono text-[15px]">
+                          <CardTitle className="truncate font-mono text-base">
                             <Link
                               to="/projects/$project"
                               params={{ project: project.slug }}
@@ -143,9 +153,9 @@ export function ProjectListPage() {
                           {project.description || "No description"}
                         </CardDescription>
                       </CardHeader>
-                      <CardContent className="space-y-4 px-5">
+                      <CardContent className="space-y-4 px-5 py-4">
                         <Health project={project} />
-                        <p className="flex items-center gap-1.5 border-t pt-3 text-xs text-muted-foreground">
+                        <p className="flex items-center gap-1.5 border-t border-border/20 pt-3 text-xs text-muted-foreground">
                           <ClockIcon className="size-3.5" /> <LastRun project={project} />
                         </p>
                       </CardContent>
@@ -171,7 +181,7 @@ export function ProjectListPage() {
                               to="/projects/$project"
                               params={{ project: project.slug }}
                               search={{}}
-                              className="font-mono text-[13px] font-medium hover:underline"
+                              className="font-mono text-[13px] font-bold hover:underline"
                             >
                               {project.slug}
                             </Link>
