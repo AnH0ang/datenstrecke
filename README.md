@@ -68,6 +68,7 @@ cd ../churn && uv run datenstrecke build
 | `frontend` | The Studio, in Feature-Sliced Design with shadcn/ui in the style of [neobrutalism.dev](https://www.neobrutalism.dev) |
 | `docker`, `docker-compose.yml` | The deployment, with one folder per container in `docker`. `docker-compose.dev.yml` adds live reload |
 | `examples/churn` | The golden project. Tests build it, and it is a template in the Studio |
+| `docs` | The user documentation, built with Mintlify. `docs/README.md` says how to preview it and how its screenshots are taken |
 
 Adding a node type, an op, a check or a connection means adding one file in the matching folder of the engine. Its form in the Studio, its JSON Schema and its completion in the editor follow from the class.
 
@@ -85,6 +86,8 @@ Adding a node type, an op, a check or a connection means adding one file in the 
 | `just gen-api-client` | Regenerates the OpenAPI schema and the typed client after an endpoint changed |
 | `just db-makemigrations` | Writes the migrations after a model changed. `just db-migrate` applies them in the container |
 | `just manage <command>` | Runs a `manage.py` command in the container |
+| `just docs` | Previews the documentation at `http://localhost:3000` |
+| `just screenshots` | Takes the screenshots of the documentation again, from the running stack. It creates the project `churn` |
 | `just down` | Stops the stack. The volumes stay |
 | `just reset` | Stops the stack and deletes its volumes, with every project in them |
 

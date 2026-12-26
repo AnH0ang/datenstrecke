@@ -157,3 +157,15 @@ test-frontend *args:
 [group('e2e')]
 e2e *args:
     pnpm --dir frontend e2e "$@"
+
+# --- docs ---------------------------------------------------------------
+
+# Preview the documentation at http://localhost:3000
+[group('docs')]
+docs:
+    cd docs && pnpm dlx mint@latest dev
+
+# Take the screenshots of the documentation again, from the running app
+[group('docs')]
+screenshots *args:
+    pnpm --dir frontend screenshots "$@"
