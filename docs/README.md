@@ -1,45 +1,43 @@
 # Documentation
 
-The user documentation of datenstrecke, built with [Fumadocs](https://fumadocs.dev) on Next.js.
+The user documentation of datenstrecke, built with [Zensical](https://zensical.org).
 
-| Path                  | What it holds                                                                                               |
-| --------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `content`             | The pages, as MDX. The path of a file is its address, without folders in parentheses                        |
-| `content/*/meta.json` | One tab of the site each, with its pages in order. A page that is missing there has no entry in the sidebar |
-| `images`              | The pictures. A page names one as `/images/name.png`                                                        |
-| `lib/site.ts`         | The address of the site                                                                                     |
-| `app`, `components`   | The site around the pages                                                                                   |
+| Path | What it holds |
+| --- | --- |
+| `docs/**/*.md` | The pages. The path of a file is its address |
+| `docs/images` | The pictures |
+| `docs/assets` | The logo and the style sheet |
+| `zensical.toml` | The navigation, the look and the address of the site |
 
 ## Preview
-
-`mise install` in the repository gives you the right versions of Node.js and pnpm.
 
 ```bash
 just docs
 ```
 
-The preview opens at `http://localhost:3000` and reloads when a file changes. Before you commit, format the pages and run the check. It also finds links to pages and headings that don't exist:
+The preview opens at `http://localhost:8000/datenstrecke/` and reloads when a file changes. Before you commit, build the site. The build fails on a link to a page, a heading or a picture that doesn't exist:
 
 ```bash
-just docs-format docs-check
+just docs-build
 ```
 
 ## Write a page
 
-Pages are Markdown with a few components, which need no import:
+Create a Markdown file with a `title` and a `description` at the top, and add it to `nav` in `zensical.toml`.
 
-- `<Callout>` for a note, and `<Callout type="warn">` for a warning.
-- `<Cards>` with a `<Card title="..." href="...">` for each link.
-- A code block with the language `mermaid` for a diagram.
-- `title="path/to/file.yaml"` after the language of a code block for the name of the file.
+- Link to the file of the other page, such as `../build/checks.md#check-types`. The build doesn't check a link that starts with a slash.
+- Indent what belongs to a list item by four spaces, such as a code block under a step.
+- Write a note as `!!! note` and a warning as `!!! warning`, with the text indented by four spaces below it.
+- Put the name of a file after the language of a code block: `title="flows/model.yaml"`.
+- Draw a diagram in a code block with the language `mermaid`.
 
-[Markdown in Fumadocs](https://fumadocs.dev/docs/next/markdown) lists the rest.
+[Authoring in Zensical](https://zensical.org/docs/authoring/markdown/) lists the rest.
 
 ## Publish
 
-`.github/workflows/docs.yaml` checks and builds the site for every pull request that changes it. On `main`, it then publishes the site to GitHub Pages at <https://anh0ang.github.io/datenstrecke>. For the first deployment, open **Settings** > **Pages** of the repository and set **Source** to **GitHub Actions**. The site is public, even while the repository is private.
+`.github/workflows/docs.yaml` builds the site for every pull request that changes it. On `main`, it then publishes the site to GitHub Pages at <https://anh0ang.github.io/datenstrecke/>. For the first deployment, open **Settings** > **Pages** of the repository and set **Source** to **GitHub Actions**. The site is public, even while the repository is private.
 
-`just docs-build` builds the same files in `docs/out`. If the repository gets another name, or the site a domain of its own, change the address in `lib/site.ts`.
+If the repository gets another name, or the site a domain of its own, change `site_url` in `zensical.toml`.
 
 ## Screenshots
 

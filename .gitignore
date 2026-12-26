@@ -20,8 +20,5 @@ frontend/screenshots/.results/
 frontend/screenshots/.state.json
 
 # Documentation
-docs/.next/
-docs/.source/
-docs/out/
-docs/next-env.d.ts
-*.tsbuildinfo
+/site/
+/.cache/

@@ -2,9 +2,9 @@ name: Docs
 on:
   push:
     branches: [main]
-    paths: [docs/**, justfile, mise.toml, .github/workflows/docs.yaml]
+    paths: [docs/**, zensical.toml, pyproject.toml, uv.lock, justfile, .github/workflows/docs.yaml]
   pull_request:
-    paths: [docs/**, justfile, mise.toml, .github/workflows/docs.yaml]
+    paths: [docs/**, zensical.toml, pyproject.toml, uv.lock, justfile, .github/workflows/docs.yaml]
   workflow_dispatch:
 
 permissions:
@@ -19,13 +19,12 @@ jobs:
       - uses: actions/checkout@v7
       - uses: jdx/mise-action@v5
         with:
-          install_args: just node pnpm
-      - run: just docs-check
+          install_args: just python uv
       - run: just docs-build
       - uses: actions/upload-pages-artifact@v5
         if: github.ref == 'refs/heads/main'
         with:
-          path: docs/out
+          path: site
 
   deploy:
     needs: build

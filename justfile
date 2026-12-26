@@ -34,7 +34,6 @@ sync:
 upgrade: && sync
     uv lock --upgrade
     pnpm --dir frontend update
-    pnpm --dir docs update
 
 # --- dev ----------------------------------------------------------------
 
@@ -161,29 +160,17 @@ e2e *args:
 
 # --- docs ---------------------------------------------------------------
 
-[private]
-docs-sync:
-    pnpm --dir docs install --frozen-lockfile --silent
+zensical := "uv run --locked --only-group docs zensical"
 
-# Preview the documentation at http://localhost:3000
+# Preview the documentation with live reload
 [group('docs')]
-docs: docs-sync
-    pnpm --dir docs dev
+docs *args:
+    {{ zensical }} serve "$@"
 
-# Format the documentation
+# Build the documentation to site, and fail on a broken link
 [group('docs')]
-docs-format: docs-sync
-    pnpm --dir docs format
-
-# Check the formatting, lint, types and links of the documentation
-[group('docs')]
-docs-check: docs-sync
-    pnpm --dir docs lint
-
-# Build the documentation as static files in docs/out
-[group('docs')]
-docs-build: docs-sync
-    pnpm --dir docs build
+docs-build:
+    {{ zensical }} build --clean --strict
 
 # Take the screenshots of the documentation again, from the running app
 [group('docs')]

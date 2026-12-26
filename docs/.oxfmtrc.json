@@ -1,5 +1,0 @@
-{
-  "$schema": "./node_modules/oxfmt/configuration_schema.json",
-  "printWidth": 120,
-  "ignorePatterns": ["next-env.d.ts", "pnpm-lock.yaml", "pnpm-workspace.yaml"]
-}

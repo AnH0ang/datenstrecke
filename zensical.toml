@@ -1,0 +1,150 @@
+# The documentation. docs/README.md says how to preview, write and publish it.
+
+[project]
+site_name = "datenstrecke"
+site_description = "Build Polars pipelines and machine learning models from files, in the browser or on a laptop."
+# The address on GitHub Pages. Links work under its path.
+site_url = "https://anh0ang.github.io/datenstrecke/"
+extra_css = ["assets/extra.css"]
+# Notes for people who write the documentation, not a page of it.
+exclude_docs = "/README.md"
+
+# The order of the tabs, the sections and the pages. The title of a page is in the page.
+nav = [
+  { "Documentation" = [
+    { "Get started" = [
+      "index.md",
+      "quickstart.md",
+      "quickstart-cli.md",
+    ] },
+    { "Concepts" = [
+      "concepts/projects.md",
+      "concepts/flows-and-nodes.md",
+      "concepts/snapshots.md",
+      "concepts/environments.md",
+    ] },
+    { "Build flows" = [
+      "build/edit-flows.md",
+      "build/transform-data.md",
+      "build/python-steps.md",
+      "build/checks.md",
+      "build/parameters.md",
+      "build/flow-tests.md",
+      "build/notebooks.md",
+    ] },
+    { "Train models" = [
+      "models/train.md",
+      "models/evaluate-and-score.md",
+      "models/versions.md",
+    ] },
+    { "Run and publish" = [
+      "operate/builds.md",
+      "operate/datasets.md",
+      "operate/publish.md",
+      "operate/triggers.md",
+      "operate/approvals.md",
+      "operate/notifications.md",
+    ] },
+    { "Manage a project" = [
+      "manage/connections.md",
+      "manage/members.md",
+      "manage/tokens.md",
+      "manage/audit-log.md",
+    ] },
+  ] },
+  { "Self-hosting" = [
+    { "Deploy" = [
+      "self-hosting/docker-compose.md",
+      "self-hosting/configuration.md",
+      "self-hosting/sign-in.md",
+      "self-hosting/architecture.md",
+    ] },
+    { "Administer" = [
+      "self-hosting/access.md",
+      "self-hosting/pools.md",
+    ] },
+  ] },
+  { "Reference" = [
+    { "Project files" = [
+      "reference/manifest.md",
+      "reference/nodes.md",
+      "reference/ops.md",
+      "reference/checks.md",
+      "reference/expressions.md",
+      "reference/connections.md",
+      "reference/file-formats.md",
+    ] },
+    { "Tools" = [
+      "reference/cli.md",
+      "reference/python-api.md",
+      "reference/http-api.md",
+    ] },
+    { "Access" = [
+      "reference/scopes.md",
+    ] },
+  ] },
+]
+
+[project.theme]
+logo = "assets/logo.svg"
+favicon = "assets/logo.svg"
+font.text = "DM Sans"
+font.code = "Geist Mono"
+features = [
+  "content.action.copy",
+  "content.code.copy",
+  "navigation.footer",
+  "navigation.instant",
+  "navigation.instant.prefetch",
+  "navigation.sections",
+  "navigation.tabs",
+  "navigation.tabs.sticky",
+  "navigation.top",
+  "navigation.tracking",
+  "search.highlight",
+  "toc.follow",
+]
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme)"
+primary = "custom"
+accent = "custom"
+toggle.icon = "lucide/sun-moon"
+toggle.name = "Switch to light mode"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: light)"
+scheme = "default"
+primary = "custom"
+accent = "custom"
+toggle.icon = "lucide/sun"
+toggle.name = "Switch to dark mode"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: dark)"
+scheme = "slate"
+primary = "custom"
+accent = "custom"
+toggle.icon = "lucide/moon"
+toggle.name = "Follow the system"
+
+[[project.extra.social]]
+icon = "fontawesome/brands/github"
+link = "https://github.com/AnH0ang/datenstrecke"
+
+# A click on a picture opens it in full size.
+[project.plugins.glightbox]
+
+# Fonts and scripts come from the site itself, so a reader sends nothing to other servers.
+[project.plugins.privacy]
+# The theme names more files, for features that no page uses.
+assets_include = ["fonts.googleapis.com/*", "fonts.gstatic.com/*", "unpkg.com/glightbox*", "unpkg.com/mermaid*"]
+
+# llms.txt and a Markdown copy of each page, for AI tools and for the copy button.
+[project.plugins.llmstxt]
+full_output = "llms-full.txt"
+
+[project.plugins.llmstxt.sections]
+Documentation = ["index.md", "quickstart*.md", "concepts/*.md", "build/*.md", "models/*.md", "operate/*.md", "manage/*.md"]
+Self-hosting = ["self-hosting/*.md"]
+Reference = ["reference/*.md"]
