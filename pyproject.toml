@@ -62,6 +62,7 @@ dev = [
   "ruff>=0.17",
   "testcontainers>=4.16",
 ]
+docs = ["zensical>=0.1.8"]
 
 [build-system]
 requires = ["hatchling"]
@@ -76,7 +77,8 @@ packages = ["datenstrecke"]
 [tool.ruff]
 line-length = 120
 target-version = "py312"
-extend-exclude = ["**/migrations"]
+# The Python in the documentation is wrapped for the page, or the exact output of a command.
+extend-exclude = ["**/migrations", "docs"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM", "RUF", "PT", "PIE", "C4", "RET"]
