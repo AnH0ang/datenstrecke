@@ -157,3 +157,22 @@ test-frontend *args:
 [group('e2e')]
 e2e *args:
     pnpm --dir frontend e2e "$@"
+
+# --- docs ---------------------------------------------------------------
+
+zensical := "uv run --locked --only-group docs zensical"
+
+# Preview the documentation with live reload
+[group('docs')]
+docs *args:
+    {{ zensical }} serve "$@"
+
+# Build the documentation to site, and fail on a broken link
+[group('docs')]
+docs-build:
+    {{ zensical }} build --clean --strict
+
+# Take the screenshots of the documentation again, from the running app
+[group('docs')]
+screenshots *args:
+    pnpm --dir frontend screenshots "$@"

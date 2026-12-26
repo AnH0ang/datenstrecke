@@ -1,0 +1,23 @@
+/* The blue of the Studio */
+[data-md-color-primary="custom"] {
+  --md-primary-fg-color: #1668d6;
+  --md-typeset-a-color: #1668d6;
+}
+
+[data-md-color-accent="custom"] {
+  --md-accent-fg-color: #0f52ad;
+}
+
+[data-md-color-scheme="slate"][data-md-color-primary="custom"] {
+  --md-primary-fg-color: #4da2ff;
+  --md-typeset-a-color: #4da2ff;
+}
+
+[data-md-color-scheme="slate"][data-md-color-accent="custom"] {
+  --md-accent-fg-color: #8cc3ff;
+}
+
+/* The first column of a table holds names, which stay in one piece. */
+.md-typeset table:not([class]) td:first-child code {
+  white-space: nowrap;
+}
