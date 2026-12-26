@@ -59,17 +59,6 @@ def grant_check(*, actor: User, scopes: list[str], project: Project | None, envi
                 raise ApplicationError(f"You do not hold {scope}, so you cannot grant it", code="grant_ceiling")
 
 
-def binding_fields(binding: RoleBinding) -> dict[str, str | None]:
-    """What the log says about a binding. People are named by id, never by address."""
-    return {
-        "role": binding.role.name,
-        "user": str(binding.user_id) if binding.user_id else None,
-        "group": binding.group.name if binding.group else None,
-        "project": binding.project.slug if binding.project else None,
-        "environments": binding.environments,
-    }
-
-
 @transaction.atomic
 def binding_set(
     *,
@@ -92,7 +81,14 @@ def binding_set(
     binding = RoleBinding(role=role, user=user, group=group, project=project, environments=environments)
     binding.full_clean()
     binding.save()
-    logger.info("role granted", **binding_fields(binding))
+    logger.info(
+        "role granted",
+        role=role.name,
+        user=str(user.id) if user else None,
+        group=group.name if group else None,
+        project=project.slug if project else None,
+        environments=environments,
+    )
     return binding
 
 
@@ -107,7 +103,14 @@ def binding_delete(*, binding: RoleBinding) -> None:
         if not others:
             raise ApplicationError("This is the last instance administrator", code="last_admin")
     binding.delete()
-    logger.info("role revoked", **binding_fields(binding))
+    logger.info(
+        "role revoked",
+        role=binding.role.name,
+        user=str(binding.user_id) if binding.user_id else None,
+        group=binding.group.name if binding.group else None,
+        project=binding.project.slug if binding.project else None,
+        environments=binding.environments,
+    )
 
 
 def scopes_check(scopes: list[str]) -> None:
