@@ -1,0 +1,226 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { BotIcon, KeyRoundIcon, PlusIcon } from "lucide-react";
+import { useState } from "react";
+import { toast } from "sonner";
+
+import { useEnvironment } from "@/entities/environment";
+import { TokenSheet, TokenTable } from "@/features/token-create";
+import {
+  type Binding,
+  errorText,
+  memberCreateMutation,
+  memberDeleteMutation,
+  memberListOptions,
+  principalScopeListOptions,
+  roleListOptions,
+  serviceAccountCreateMutation,
+  serviceAccountDeleteMutation,
+  serviceAccountListOptions,
+  serviceTokenCreateMutation,
+  serviceTokenRevokeMutation,
+} from "@/shared/api";
+import { ActionButton, Confirm, Loaded, Page, PageHeader } from "@/shared/kit";
+import { Badge } from "@/shared/ui/badge";
+import { Button } from "@/shared/ui/button";
+import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
+import { Input } from "@/shared/ui/input";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/shared/ui/sheet";
+import { MemberTable } from "@/widgets/member-table";
+
+export function MembersSettings() {
+  const { path, allowed } = useEnvironment();
+  const client = useQueryClient();
+  const members = useQuery(memberListOptions({ path }));
+  const services = useQuery(serviceAccountListOptions({ path }));
+  const roles = useQuery(roleListOptions());
+  const [inspected, setInspected] = useState<Binding | null>(null);
+  const [name, setName] = useState("");
+  const [tokenFor, setTokenFor] = useState<{ id: string; name: string } | null>(null);
+  const [secret, setSecret] = useState<string | null>(null);
+  const [gone, setGone] = useState<{ id: string; name: string } | null>(null);
+  const failed = (error: unknown) => toast.error(errorText(error));
+  const refresh = () => {
+    void client.invalidateQueries({ queryKey: memberListOptions({ path }).queryKey });
+    void client.invalidateQueries({ queryKey: serviceAccountListOptions({ path }).queryKey });
+  };
+  const settings = { onSuccess: refresh, onError: failed };
+  const add = useMutation({ ...memberCreateMutation(), ...settings });
+  const remove = useMutation({ ...memberDeleteMutation(), ...settings });
+  const create = useMutation({ ...serviceAccountCreateMutation(), ...settings });
+  const drop = useMutation({ ...serviceAccountDeleteMutation(), ...settings });
+  const revoke = useMutation({ ...serviceTokenRevokeMutation(), ...settings });
+  const token = useMutation({
+    ...serviceTokenCreateMutation(),
+    onSuccess: ({ secret: created }) => {
+      setSecret(created);
+      refresh();
+    },
+  });
+  const writable = allowed("token:write");
+  return (
+    <Page>
+      <PageHeader
+        title="Members"
+        description="A binding gives a role to a person, a group or a service account, in all environments, in prod or on branches."
+      />
+      <Loaded query={members}>
+        {(data) => (
+          <MemberTable
+            data={data}
+            blocked={allowed("member:write")}
+            pending={add.isPending}
+            onAdd={(binding, done) => add.mutate({ path, body: binding }, { onSuccess: done })}
+            onRemove={(binding) => remove.mutate({ path: { ...path, binding: binding.id } })}
+            onInspect={setInspected}
+          />
+        )}
+      </Loaded>
+      <Card className="gap-4 overflow-hidden pt-5 pb-0">
+        <CardHeader className="px-5">
+          <CardTitle>Service accounts</CardTitle>
+          <CardDescription>For CI and other systems. Give one a role above, then a token here.</CardDescription>
+          <CardAction>
+            <form
+              className="flex gap-2"
+              onSubmit={(event) => {
+                event.preventDefault();
+                create.mutate({ path, body: { name } }, { onSuccess: () => setName("") });
+              }}
+            >
+              <Input
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+                placeholder="ci"
+                className="h-8 w-32"
+                aria-label="Name of the service account"
+                disabled={Boolean(writable)}
+              />
+              <ActionButton
+                type="submit"
+                size="sm"
+                variant="outline"
+                blocked={writable}
+                disabled={!name.trim() || create.isPending}
+              >
+                <PlusIcon /> Add
+              </ActionButton>
+            </form>
+          </CardAction>
+        </CardHeader>
+        <Loaded query={services} rows={2}>
+          {({ accounts, tokens }) => (
+            <>
+              <CardContent className="px-5">
+                <ul className="divide-y text-sm">
+                  {accounts.map((account) => (
+                    <li key={account.id} className="flex items-center gap-3 py-2">
+                      <BotIcon className="size-4 text-muted-foreground" />
+                      <span className="flex-1">
+                        {account.name}{" "}
+                        {account.built_in && (
+                          <span className="text-xs text-muted-foreground">built in, runs the triggers</span>
+                        )}
+                      </span>
+                      {!account.built_in && (
+                        <>
+                          <ActionButton
+                            size="sm"
+                            variant="ghost"
+                            blocked={writable}
+                            onClick={() => {
+                              setSecret(null);
+                              token.reset();
+                              setTokenFor(account);
+                            }}
+                          >
+                            <KeyRoundIcon /> New token
+                          </ActionButton>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            disabled={Boolean(writable)}
+                            onClick={() => setGone(account)}
+                          >
+                            Delete
+                          </Button>
+                        </>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </CardContent>
+              {tokens.length > 0 && (
+                <div className="border-t">
+                  <TokenTable
+                    showOwner
+                    tokens={tokens}
+                    blocked={writable}
+                    onRevoke={(item) => revoke.mutate({ path: { ...path, token: item.id } })}
+                  />
+                </div>
+              )}
+            </>
+          )}
+        </Loaded>
+      </Card>
+      <TokenSheet
+        open={tokenFor !== null}
+        onOpenChange={(open) => !open && setTokenFor(null)}
+        title={`Token for ${tokenFor?.name ?? ""}`}
+        offered={(roles.data?.scopes ?? []).filter((scope) => !scope.instance_only).map((scope) => scope.scope)}
+        secret={secret}
+        error={token.isError ? errorText(token.error) : undefined}
+        pending={token.isPending}
+        onSubmit={(values) => tokenFor && token.mutate({ path: { ...path, account: tokenFor.id }, body: values })}
+      />
+      <EffectiveScopes binding={inspected} onClose={() => setInspected(null)} />
+      <Confirm
+        open={gone !== null}
+        onOpenChange={() => setGone(null)}
+        title={`Delete the service account ${gone?.name ?? ""}?`}
+        description="Its tokens stop working at once, and its roles are removed."
+        action="Delete"
+        destructive
+        onConfirm={() => gone && drop.mutate({ path: { ...path, account: gone.id } })}
+      />
+    </Page>
+  );
+}
+
+/** Everything a member may do, from all of their roles together. */
+function EffectiveScopes({ binding, onClose }: { binding: Binding | null; onClose: () => void }) {
+  const { project } = useEnvironment();
+  const scopes = useQuery({
+    ...principalScopeListOptions({ path: { project, principal: binding?.principal_id ?? "" } }),
+    enabled: binding !== null,
+  });
+  return (
+    <Sheet open={binding !== null} onOpenChange={(open) => !open && onClose()}>
+      <SheetContent className="sm:max-w-[480px]">
+        <SheetHeader>
+          <SheetTitle>What {binding?.name} may do</SheetTitle>
+          <SheetDescription>All roles together, also those from groups and from the instance.</SheetDescription>
+        </SheetHeader>
+        <div className="space-y-6 overflow-auto px-4 pb-6">
+          <Loaded query={scopes} rows={3}>
+            {(data) =>
+              (["prod", "dev"] as const).map((kind) => (
+                <section key={kind} className="space-y-2">
+                  <h3 className="text-sm font-medium">{kind === "prod" ? "In prod" : "On branches"}</h3>
+                  <div className="flex flex-wrap gap-1">
+                    {data[kind].map((scope) => (
+                      <Badge key={scope} variant="outline" className="font-mono font-normal">
+                        {scope}
+                      </Badge>
+                    ))}
+                    {!data[kind].length && <p className="text-sm text-muted-foreground">Nothing</p>}
+                  </div>
+                </section>
+              ))
+            }
+          </Loaded>
+        </div>
+      </SheetContent>
+    </Sheet>
+  );
+}

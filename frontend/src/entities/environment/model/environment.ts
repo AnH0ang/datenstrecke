@@ -1,0 +1,17 @@
+import { useParams, useSearch } from "@tanstack/react-router";
+
+import { useAllowed } from "@/entities/session/@x/environment";
+
+export const branchOf = (env: string) => (env === "prod" ? "main" : env);
+export const environmentOf = (branch: string) => (branch === "main" ? "prod" : branch);
+
+/** The one switch that sets the context of every project page: the branch, and with it the environment. */
+export function useEnvironment() {
+  const { project = "" } = useParams({ strict: false }) as { project?: string };
+  const { env = "prod" } = useSearch({ strict: false }) as { env?: string };
+  const allowed = useAllowed(project, env);
+  const branch = branchOf(env);
+  const isMain = branch === "main";
+  const locked = isMain ? "main is read-only. Edit on a branch" : allowed("flow:write");
+  return { project, env, branch, isMain, allowed, locked, path: { project }, query: { env } };
+}

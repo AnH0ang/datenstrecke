@@ -1,0 +1,18 @@
+from django.urls import include, path
+from drf_spectacular.views import SpectacularAPIView
+
+APPS = (
+    "authentication",
+    "access",
+    "projects",
+    "connections",
+    "flows",
+    "runs",
+    "registry",
+    "notebooks",
+)
+
+urlpatterns = [
+    path("schema/openapi.yaml", SpectacularAPIView.as_view(), name="openapi"),
+    *(path("", include(f"datenstrecke.{app}.urls")) for app in APPS),
+]

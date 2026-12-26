@@ -1,0 +1,28 @@
+version: 1
+project: churn
+description: Weekly churn scores for the retention team.
+
+params:
+  train_start:
+    type: date
+    default: 2025-01-01
+    description: First day of the training window.
+
+environments:
+  dev:
+    params:
+      train_start: 2026-01-01     # shorter window while developing
+
+triggers:
+  weekly_scores:
+    cron: "0 5 * * 1"
+    timezone: Europe/Berlin
+    build: [scores_export]
+  monthly_retrain:
+    cron: "0 3 1 * *"
+    timezone: Europe/Berlin
+    build: [churn_model]
+
+notify:
+  when: [run_failed, check_failed]
+  to: [ml-alerts]

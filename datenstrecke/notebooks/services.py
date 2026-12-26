@@ -1,0 +1,213 @@
+import json
+import os
+import shutil
+import socket
+import subprocess
+import time
+import urllib.error
+import urllib.request
+from collections.abc import Callable
+from pathlib import Path
+
+from django.conf import settings
+from django.db import transaction
+from django.utils import timezone
+
+from datenstrecke.access.scopes import Scope
+from datenstrecke.access.selectors import scope_granted
+from datenstrecke.core.exceptions import ApplicationError
+from datenstrecke.engine.runtime import PAYLOAD
+from datenstrecke.integrations import temporal
+from datenstrecke.integrations.runtime import environment_ensure, process_environment, process_kill
+from datenstrecke.notebooks.models import NotebookSession
+from datenstrecke.projects import repositories
+from datenstrecke.projects.models import MAIN, Project, branch_of
+from datenstrecke.projects.selectors import environment_commit
+from datenstrecke.projects.services import FileWrite, commit_create, path_check
+from datenstrecke.runs.services import payload_build
+from datenstrecke.users.models import User
+
+IDLE_MINUTES = 30
+START_SECONDS = 60
+
+EMPTY = """import marimo
+
+app = marimo.App(width="medium")
+
+
+@app.cell
+def _():
+    import marimo as mo
+
+    import datenstrecke as ds
+
+    return ds, mo
+
+
+@app.cell
+def _({arguments}):
+    {body}
+    return
+
+
+if __name__ == "__main__":
+    app.run()
+"""
+
+
+def notebook_create(*, project: Project, branch: str, name: str, dataset: str, actor: User) -> str:
+    """A new notebook, empty or with a dataset already loaded."""
+    path = path_check(f"notebooks/{name.removesuffix('.py')}.py")
+    body = f'ds.dataset("{dataset}").collect()' if dataset else f'mo.md("# {name}")'
+    text = EMPTY.format(arguments="ds" if dataset else "mo", body=body)
+    file = FileWrite(path=path, content=text, base_hash=None)
+    commit_create(project=project, branch=branch, message=f"Add the notebook {name}", files=[file], actor=actor)
+    return path
+
+
+@transaction.atomic
+def notebook_session_start(*, project: Project, environment: str, path: str, actor: User) -> NotebookSession:
+    repositories.file_read(project.slug, branch_of(environment), path)
+    running = NotebookSession.objects.filter(
+        project=project, environment=environment, path=path, owner=actor, status__in=NotebookSession.ACTIVE
+    ).first()
+    if running:
+        return running
+    session = NotebookSession.objects.create(project=project, environment=environment, path=path, owner=actor)
+    transaction.on_commit(
+        lambda: temporal.workflow_start(
+            "notebook", str(session.id), id=f"notebook:{session.id}", pool=temporal.INTERACTIVE
+        )
+    )
+    return session
+
+
+def notebook_session_stop(*, session: NotebookSession) -> NotebookSession:
+    if session.status not in NotebookSession.ACTIVE:
+        raise ApplicationError("The session has already stopped", code="session_ended")
+    temporal.workflow_cancel(f"notebook:{session.id}")
+    return session
+
+
+def port_free() -> int:
+    with socket.socket() as probe:
+        probe.bind(("", 0))
+        return probe.getsockname()[1]
+
+
+def answers(url: str) -> bool:
+    try:
+        with urllib.request.urlopen(url, timeout=2):
+            return True
+    except urllib.error.HTTPError:
+        return True
+    except OSError:
+        return False
+
+
+def session_end(session: NotebookSession, status: str, error: str = "") -> None:
+    session.status, session.error, session.ended_at, session.address = status, error[:500], timezone.now(), ""
+    session.save()
+
+
+def notebook_serve(*, session_id: str, beat: Callable[[], None]) -> str:
+    """Run a marimo edit server until it is idle or stopped, then commit what changed."""
+    session = NotebookSession.objects.select_related("project", "owner").get(id=session_id)
+    project = session.project
+    folder = settings.ENVIRONMENTS_DIR / "sessions" / str(session.id)
+    try:
+        commit = environment_commit(project=project, environment=session.environment)
+        checkout = repositories.checkout(project.slug, commit)
+        python = environment_ensure(checkout, beat)
+        shutil.copytree(checkout, folder, dirs_exist_ok=True)
+    except ApplicationError as error:
+        session_end(session, "failed", error.message)
+        return "failed"
+    home = folder / ".home"
+    home.mkdir(exist_ok=True)
+    payload, _ = payload_build(
+        project=project, environment=session.environment, commit=commit, task="session", checkout=str(folder), result=""
+    )
+    # A session reads snapshots, not connections. Their addresses are left out as well.
+    payload["connections"] = {}
+    (home / "payload.json").write_text(json.dumps(payload, default=str))
+    port = port_free()
+    environment = {**process_environment(str(home), {}), PAYLOAD: str(home / "payload.json")}
+    command = [
+        str(python), "-m", "marimo", "edit", session.path, "--headless", "--host", "0.0.0.0", "--port", str(port),
+        "--base-url", f"/notebooks/{session.id}", "--no-token", "--timeout", str(IDLE_MINUTES), "--skip-update-check",
+    ]  # fmt: skip
+    with (home / "marimo.log").open("wb") as log:
+        process = subprocess.Popen(
+            command, cwd=folder, env=environment, stdout=log, stderr=subprocess.STDOUT, start_new_session=True
+        )
+        try:
+            local = f"http://127.0.0.1:{port}/notebooks/{session.id}/"
+            deadline = time.monotonic() + START_SECONDS
+            while not answers(local):
+                beat()
+                if process.poll() is not None or time.monotonic() > deadline:
+                    lines = (home / "marimo.log").read_text(errors="replace").strip().splitlines()
+                    session_end(session, "failed", lines[-1] if lines else "marimo did not start")
+                    return "failed"
+                time.sleep(0.5)
+            session.status, session.address = "running", f"{host_name()}:{port}"
+            session.save()
+            while process.poll() is None:
+                beat()
+                NotebookSession.objects.filter(id=session.id).update(seen_at=timezone.now())
+                time.sleep(2)
+        finally:
+            process_kill(process)
+            notebook_keep(session=session, folder=folder, commit=commit)
+            shutil.rmtree(folder, ignore_errors=True)
+    return "stopped"
+
+
+def host_name() -> str:
+    """The address of this worker inside the compose network."""
+    return os.environ.get("DATENSTRECKE_WORKER_HOST") or socket.gethostname()
+
+
+def notebook_keep(*, session: NotebookSession, folder: Path, commit: str) -> None:
+    """Commit the notebooks that a session changed, on top of whatever the branch holds by now."""
+    session.refresh_from_db()
+    if session.status not in NotebookSession.ACTIVE:
+        return
+    project, branch = session.project, branch_of(session.environment)
+    before = repositories.files_read(project.slug, commit)
+    changed = {}
+    for file in (folder / "notebooks").rglob("*.py"):
+        path = file.relative_to(folder).as_posix()
+        text = file.read_text(errors="replace")
+        if "__marimo__" not in path and before.get(path) != text:
+            changed[path] = text
+    allowed = branch != MAIN and scope_granted(
+        user=session.owner, scope=Scope.CODE_WRITE, project=project.slug, environment=session.environment
+    )
+    if not changed or not allowed:
+        session_end(session, "stopped", "The changes were not saved" if changed else "")
+        return
+    hashes = {file.path: file.hash for file in repositories.file_list(project.slug, branch)}
+    old = {file.path: file.hash for file in repositories.file_list(project.slug, commit)}
+    files = []
+    for path, text in changed.items():
+        if hashes.get(path) != old.get(path) and path in hashes:
+            current, _ = repositories.file_read(project.slug, branch, path)
+            text, conflict = repositories.text_merge(project.slug, old.get(path), text, current, path)
+            if conflict:
+                path, text = path.replace(".py", f"_{str(session.id)[-6:]}.py"), changed[path]
+        files.append(FileWrite(path=path, content=text, base_hash=hashes.get(path)))
+    names = ", ".join(Path(file.path).stem for file in files)
+    try:
+        saved = commit_create(
+            project=project,
+            branch=branch,
+            message=f"Edit {names} in a notebook session",
+            files=files,
+            actor=session.owner,
+        )
+        session.commit = saved.commit
+        session_end(session, "stopped")
+    except ApplicationError as error:
+        session_end(session, "stopped", f"The changes were not saved: {error.message}")

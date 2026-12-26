@@ -1,0 +1,86 @@
+from fnmatch import fnmatchcase
+
+from django.db.models import Q, QuerySet
+
+from datenstrecke.access.models import AuditEntry, Role, RoleBinding
+from datenstrecke.access.scopes import ENVIRONMENT_SCOPES, INSTANCE_SCOPES, Scope
+from datenstrecke.authentication.models import Token
+from datenstrecke.projects.models import Project
+from datenstrecke.users.models import User
+
+
+def bindings_of(*, user: User, project: str) -> QuerySet[RoleBinding]:
+    """Bindings on the instance and on the project, given to the user or to one of their groups."""
+    return RoleBinding.objects.filter(
+        Q(project=None) | Q(project__slug=project), Q(user=user) | Q(group__in=user.groups.all())
+    ).select_related("role")
+
+
+def scopes_held(*, user: User, project: str, environment: str) -> set[str]:
+    """Scope patterns for one environment. An empty environment stands for any."""
+    bindings = bindings_of(user=user, project=project)
+    if environment:
+        kind = RoleBinding.Environments.PROD if environment == "prod" else RoleBinding.Environments.DEV
+        bindings = bindings.filter(environments__in=[RoleBinding.Environments.ALL, kind])
+    return {scope for binding in bindings for scope in binding.role.scopes}
+
+
+def scope_matches(scope: str, patterns: set[str] | list[str]) -> bool:
+    return any(fnmatchcase(scope, pattern) for pattern in patterns)
+
+
+def scope_granted(*, user: User, scope: str, project: str, environment: str, token: Token | None = None) -> bool:
+    if token and (token.project.slug != project or not scope_matches(scope, token.scopes)):
+        return False
+    if not user.is_active:
+        return False
+    # A scope that does not depend on the environment counts wherever the role is bound.
+    where = environment if scope in ENVIRONMENT_SCOPES else ""
+    return scope_matches(scope, scopes_held(user=user, project=project, environment=where))
+
+
+def scopes_effective(*, user: User, project: str, environment: str) -> list[str]:
+    """Every single scope that the user has, with patterns written out."""
+    everywhere = scopes_held(user=user, project=project, environment="")
+    here = scopes_held(user=user, project=project, environment=environment)
+    return [scope for scope in Scope if scope_matches(scope, here if scope in ENVIRONMENT_SCOPES else everywhere)]
+
+
+def projects_readable(*, user: User, token: Token | None = None) -> QuerySet[Project]:
+    projects = Project.objects.all()
+    if token:
+        projects = projects.filter(id=token.project_id)
+    slugs = [
+        project.slug
+        for project in projects
+        if scope_granted(user=user, scope=Scope.PROJECT_READ, project=project.slug, environment="", token=token)
+    ]
+    return Project.objects.filter(slug__in=slugs)
+
+
+def role_list(*, instance: bool = False) -> list[Role]:
+    """Roles that can be bound. Instance roles hold a scope that only exists there."""
+    roles = Role.objects.exclude(name="trigger").order_by("-preset", "created_at")
+    return [role for role in roles if instance or not role_is_instance(role)]
+
+
+def role_is_instance(role: Role) -> bool:
+    return "*" in role.scopes or bool(set(role.scopes) & {str(scope) for scope in INSTANCE_SCOPES})
+
+
+def binding_list(*, project: Project | None) -> QuerySet[RoleBinding]:
+    return (
+        RoleBinding.objects.filter(project=project)
+        .exclude(role__name="trigger")
+        .select_related("role", "user", "group")
+        .order_by("created_at")
+    )
+
+
+def audit_list(*, project: str | None = None, search: str = "") -> QuerySet[AuditEntry]:
+    entries = AuditEntry.objects.all() if project is None else AuditEntry.objects.filter(project=project)
+    if search:
+        entries = entries.filter(
+            Q(principal__icontains=search) | Q(operation__icontains=search) | Q(target__icontains=search)
+        )
+    return entries

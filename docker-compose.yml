@@ -1,0 +1,195 @@
+# The production stack. Only the proxy publishes a port. Development adds docker-compose.dev.yml.
+x-server: &server
+  image: ${COMPOSE_PROJECT_NAME:-datenstrecke}-server
+  build:
+    context: .
+    dockerfile: docker/server.Dockerfile
+  restart: unless-stopped
+  environment: &environment
+    DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?Set DJANGO_SECRET_KEY in .env}
+    DJANGO_DEBUG: ${DJANGO_DEBUG:-false}
+    DATABASE_URL: postgres://postgres:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/datenstrecke
+    DATENSTRECKE_HOST: ${DATENSTRECKE_HOST:-localhost}
+    DATENSTRECKE_STORE: ${DATENSTRECKE_STORE:-/var/lib/datenstrecke/store}
+    DATENSTRECKE_ENCRYPTION_KEYS: ${DATENSTRECKE_ENCRYPTION_KEYS:?Set DATENSTRECKE_ENCRYPTION_KEYS in .env}
+    DATENSTRECKE_PASSWORD_SIGN_IN: ${DATENSTRECKE_PASSWORD_SIGN_IN:-false}
+    DATENSTRECKE_ADMIN_EMAIL: ${DATENSTRECKE_ADMIN_EMAIL:-}
+    DATENSTRECKE_ADMIN_PASSWORD: ${DATENSTRECKE_ADMIN_PASSWORD:-}
+    TEMPORAL_ADDRESS: temporal:7233
+    MLFLOW_TRACKING_URI: http://mlflow:5000/mlflow
+    MLFLOW_DISABLE_AGENT_HINT: "1"
+    OIDC_SERVER_URL: ${OIDC_SERVER_URL:-}
+    OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:-}
+    OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:-}
+    OIDC_NAME: ${OIDC_NAME:-Single sign-on}
+  volumes:
+    - repos:/var/lib/datenstrecke/repos
+    - store:/var/lib/datenstrecke/store
+    - data:/var/lib/datenstrecke/data
+    - uv-cache:/var/cache/uv
+
+x-after-migrate: &after-migrate
+  migrate:
+    condition: service_completed_successfully
+  temporal-namespace:
+    condition: service_completed_successfully
+
+services:
+  proxy:
+    image: ${COMPOSE_PROJECT_NAME:-datenstrecke}-proxy
+    build:
+      context: .
+      dockerfile: docker/proxy.Dockerfile
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DATENSTRECKE_HOST: ${DATENSTRECKE_HOST:-localhost}
+      DATENSTRECKE_TRUSTED_PROXIES: ${DATENSTRECKE_TRUSTED_PROXIES:-127.0.0.1/32}
+    volumes:
+      - caddy:/data
+    depends_on:
+      api:
+        condition: service_healthy
+
+  api:
+    <<: *server
+    depends_on:
+      <<: *after-migrate
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-H", "Host: localhost", "http://127.0.0.1:8000/api/v1/session"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  worker:
+    <<: *server
+    command: ["python", "manage.py", "worker", "--pool", "default"]
+    depends_on: *after-migrate
+    stop_grace_period: 40s
+
+  # Previews, checks and notebook sessions.
+  worker-interactive:
+    <<: *server
+    command: ["python", "manage.py", "worker", "--pool", "interactive"]
+    depends_on: *after-migrate
+    stop_grace_period: 40s
+
+  migrate:
+    <<: *server
+    restart: "no"
+    command: ["sh", "-c", "python manage.py migrate --noinput && python manage.py setup"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  postgres:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql
+      - ./docker/databases.sh:/docker-entrypoint-initdb.d/databases.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d mlflow"]
+      interval: 2s
+      timeout: 3s
+      retries: 40
+
+  temporal-setup:
+    image: temporalio/admin-tools:1.32.4
+    restart: "no"
+    environment: &temporal
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - ./docker/temporal-setup.sh:/setup.sh:ro
+    entrypoint: ["sh", "/setup.sh"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  temporal:
+    image: temporalio/server:1.32.4
+    restart: unless-stopped
+    environment:
+      DB: postgres12
+      DB_PORT: "5432"
+      DBNAME: temporal
+      VISIBILITY_DBNAME: temporal_visibility
+      POSTGRES_SEEDS: postgres
+      POSTGRES_USER: postgres
+      POSTGRES_PWD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      BIND_ON_IP: 0.0.0.0
+      NUM_HISTORY_SHARDS: "512"
+      DYNAMIC_CONFIG_FILE_PATH: /etc/temporal/dynamic.yaml
+    volumes:
+      - ./docker/temporal.yaml:/etc/temporal/dynamic.yaml:ro
+    depends_on:
+      temporal-setup:
+        condition: service_completed_successfully
+
+  temporal-namespace:
+    image: temporalio/admin-tools:1.32.4
+    restart: "no"
+    environment:
+      TEMPORAL_ADDRESS: temporal:7233
+    entrypoint:
+      - sh
+      - -c
+      - |
+        until temporal operator cluster health >/dev/null 2>&1; do sleep 1; done
+        temporal operator namespace describe default >/dev/null 2>&1 ||
+          temporal operator namespace create --retention 168h default
+        until temporal operator namespace describe default >/dev/null 2>&1; do sleep 1; done
+    depends_on:
+      temporal:
+        condition: service_started
+
+  temporal-ui:
+    image: temporalio/ui:2.61.0
+    restart: unless-stopped
+    environment:
+      TEMPORAL_ADDRESS: temporal:7233
+      TEMPORAL_UI_PUBLIC_PATH: /temporal
+    depends_on:
+      temporal:
+        condition: service_started
+
+  mlflow:
+    image: ${COMPOSE_PROJECT_NAME:-datenstrecke}-mlflow
+    build:
+      context: .
+      dockerfile: docker/mlflow.Dockerfile
+    restart: unless-stopped
+    command:
+      - mlflow
+      - server
+      - --host=0.0.0.0
+      - --port=5000
+      - --workers=1
+      - --backend-store-uri=postgresql://postgres:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/mlflow
+      - --artifacts-destination=/mlartifacts
+      - --static-prefix=/mlflow
+      - --enable-workspaces
+      - --allowed-hosts=*
+    environment:
+      MLFLOW_DISABLE_AGENT_HINT: "1"
+      MLFLOW_SERVER_ENABLE_JOB_EXECUTION: "false"   # eight processes for scoring LLM traces, a gigabyte in all
+    volumes:
+      - mlartifacts:/mlartifacts
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  caddy:
+  data:
+  mlartifacts:
+  pgdata:
+  repos:
+  store:
+  uv-cache:

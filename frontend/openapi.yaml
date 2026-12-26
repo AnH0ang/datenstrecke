@@ -1,0 +1,6356 @@
+openapi: 3.0.3
+info:
+  title: datenstrecke
+  version: '1'
+paths:
+  /gates/mlflow:
+    get:
+      operationId: gate_mlflow
+      description: Caddy asks before each request to the MLflow UI, which shows the
+        experiments of every project.
+      tags:
+      - access
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GateTemporalOutput'
+          description: ''
+  /gates/notebook:
+    get:
+      operationId: gate_notebook
+      description: Caddy asks before each request to a session. The answer names the
+        worker that hosts it.
+      tags:
+      - notebooks
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GateNotebookOutput'
+          description: ''
+  /gates/temporal:
+    get:
+      operationId: gate_temporal
+      description: One operation. Its class name names it in the schema, the client
+        and the audit log.
+      tags:
+      - access
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GateTemporalOutput'
+          description: ''
+  /inbox:
+    get:
+      operationId: inbox_list
+      description: Approvals that wait for the caller, and what is broken in `prod`.
+      tags:
+      - runs
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InboxListOutput'
+          description: ''
+  /instance/audit:
+    get:
+      operationId: instance_audit_list
+      description: One operation. Its class name names it in the schema, the client
+        and the audit log.
+      parameters:
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - name: limit
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Part of a principal, an operation or a target
+      tags:
+      - access
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedInstanceAuditListOutputList'
+          description: ''
+  /instance/members:
+    get:
+      operationId: instance_member_list
+      description: One operation. Its class name names it in the schema, the client
+        and the audit log.
+      tags:
+      - access
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InstanceMemberListOutput'
+          description: ''
+  /instance/members/{binding}/delete:
+    post:
+      operationId: instance_member_delete
+      description: One operation. Its class name names it in the schema, the client
+        and the audit log.
+      parameters:
+      - in: path
+        name: binding
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - access
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InstanceMemberDeleteOutput'
+          description: ''
+  /instance/members/create:
+    post:
+      operationId: instance_member_create
+      description: One operation. Its class name names it in the schema, the client
+        and the audit log.
+      tags:
+      - access
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InstanceMemberCreateInputRequest'
+        required: true
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InstanceMemberCreateOutput'
+          description: ''
+  /instance/system:
+    get:
+      operationId: system_get
+      description: One operation. Its class name names it in the schema, the client
+        and the audit log.
+      tags:
+      - runs
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SystemGetOutput'
+          description: ''
+  /pools:
+    get:
+      operationId: pool_list
+      description: Pools with their workers. Every form with a pool field needs the
+        names.
+      tags:
+      - runs
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PoolListOutput'
+          description: ''
+  /pools/{pool}/delete:
+    post:
+      operationId: pool_delete
+      description: One operation. Its class name names it in the schema, the client
+        and the audit log.
+      parameters:
+      - in: path
+        name: pool
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - runs
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PoolDeleteOutput'
+          description: ''
+  /pools/set:
+    post:
+      operationId: pool_set
+      description: One operation. Its class name names it in the schema, the client
+        and the audit log.
+      tags:
+      - runs
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PoolSetInputRequest'
+        required: true
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PoolSetOutput'
+          description: ''
+  /projects:
+    get:
+      operationId: project_list
+      description: The projects that the caller can see, each with the health of `prod`.
+      tags:
+      - projects
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectListOutput'
+          description: ''
+  /projects/{project}:
+    get:
+      operationId: project_get
+      description: One operation. Its class name names it in the schema, the client
+        and the audit log.
+      parameters:
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - projects
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectGetOutput'
+          description: ''
+  /projects/{project}/audit:
+    get:
+      operationId: audit_list
+      description: One operation. Its class name names it in the schema, the client
+        and the audit log.
+      parameters:
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - name: limit
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Part of a principal, an operation or a target
+      tags:
+      - access
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedAuditListOutputList'
+          description: ''
+  /projects/{project}/audit/export:
+    get:
+      operationId: audit_export
+      description: The log of a project as JSON lines.
+      parameters:
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - access
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/x-ndjson:
+              schema:
+                type: string
+          description: ''
+  /projects/{project}/branches:
+    get:
+      operationId: branch_list
+      description: One operation. Its class name names it in the schema, the client
+        and the audit log.
+      parameters:
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - projects
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BranchListOutput'
+          description: ''
+  /projects/{project}/branches/create:
+    post:
+      operationId: branch_create
+      description: One operation. Its class name names it in the schema, the client
+        and the audit log.
+      parameters:
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - projects
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BranchCreateInputRequest'
+        required: true
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BranchCreateOutput'
+          description: ''
+  /projects/{project}/branches/delete:
+    post:
+      operationId: branch_delete
+      description: One operation. Its class name names it in the schema, the client
+        and the audit log.
+      parameters:
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - projects
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BranchDeleteInputRequest'
+        required: true
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BranchDeleteOutput'
+          description: ''
+  /projects/{project}/branches/update:
+    post:
+      operationId: branch_update
+      description: Merge `main` into a branch, with the text of the files that had
+        conflicts.
+      parameters:
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - projects
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BranchUpdateInputRequest'
+        required: true
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BranchUpdateOutput'
+          description: ''
+  /projects/{project}/build:
+    post:
+      operationId: run_create
+      description: One operation. Its class name names it in the schema, the client
+        and the audit log.
+      parameters:
+      - in: query
+        name: env
+        schema:
+          type: string
+        description: Environment name
+        required: true
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - runs
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RunCreateInputRequest'
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RunCreateOutput'
+          description: ''
+  /projects/{project}/change:
+    get:
+      operationId: change_get
+      description: What a branch brings to `main`.
+      parameters:
+      - in: query
+        name: branch
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - projects
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChangeGetOutput'
+          description: ''
+  /projects/{project}/channels:
+    get:
+      operationId: channel_list
+      description: One operation. Its class name names it in the schema, the client
+        and the audit log.
+      parameters:
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - connections
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChannelListOutput'
+          description: ''
+  /projects/{project}/channels/{name}:
+    post:
+      operationId: channel_set
+      description: One operation. Its class name names it in the schema, the client
+        and the audit log.
+      parameters:
+      - in: path
+        name: name
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - connections
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChannelSetInputRequest'
+        required: true
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChannelSetOutput'
+          description: ''
+  /projects/{project}/channels/{name}/delete:
+    post:
+      operationId: channel_delete
+      description: One operation. Its class name names it in the schema, the client
+        and the audit log.
+      parameters:
+      - in: path
+        name: name
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - connections
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChannelDeleteOutput'
+          description: ''
+  /projects/{project}/channels/{name}/test:
+    post:
+      operationId: channel_test
+      description: One operation. Its class name names it in the schema, the client
+        and the audit log.
+      parameters:
+      - in: path
+        name: name
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - connections
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChannelTestOutput'
+          description: ''
+  /projects/{project}/check:
+    post:
+      operationId: check_run
+      description: Diagnostics, derived schemas and the state of every node, for the
+        files as they are being edited.
+      parameters:
+      - in: query
+        name: env
+        schema:
+          type: string
+        description: Environment name
+        required: true
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - flows
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CheckRunInputRequest'
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CheckRunOutput'
+          description: ''
+  /projects/{project}/checks:
+    get:
+      operationId: check_list
+      description: The current result of every check, and the results of the last
+        days.
+      parameters:
+      - in: query
+        name: days
+        schema:
+          type: integer
+        description: How far back the history goes. 30 when omitted
+      - in: query
+        name: env
+        schema:
+          type: string
+        description: Environment name
+        required: true
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - runs
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CheckListOutput'
+          description: ''
+  /projects/{project}/code:
+    post:
+      operationId: code_get
+      description: A query or sql node as Polars code.
+      parameters:
+      - in: query
+        name: env
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - flows
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CodeGetInputRequest'
+        required: true
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CodeGetOutput'
+          description: ''
+  /projects/{project}/commits:
+    post:
+      operationId: commit_create
+      description: Validate one or more files and commit them. Each file carries the
+        hash it was based on.
+      parameters:
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - projects
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CommitCreateInputRequest'
+        required: true
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommitCreateOutput'
+          description: ''
+  /projects/{project}/commits/revert:
+    post:
+      operationId: commit_revert
+      description: One operation. Its class name names it in the schema, the client
+        and the audit log.
+      parameters:
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - projects
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CommitRevertInputRequest'
+        required: true
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommitRevertOutput'
+          description: ''
+  /projects/{project}/connections:
+    get:
+      operationId: connection_list
+      description: One operation. Its class name names it in the schema, the client
+        and the audit log.
+      parameters:
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - connections
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConnectionListOutput'
+          description: ''
+  /projects/{project}/connections/{name}:
+    post:
+      operationId: connection_set
+      description: Define a connection and its bindings. A secret that is left out
+        keeps its value.
+      parameters:
+      - in: path
+        name: name
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - connections
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConnectionSetInputRequest'
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConnectionSetOutput'
+          description: ''
+  /projects/{project}/connections/{name}/browse:
+    get:
+      operationId: connection_browse
+      description: Files and tables of a connection, for the source form.
+      parameters:
+      - in: query
+        name: env
+        schema:
+          type: string
+        description: Environment name
+        required: true
+      - in: path
+        name: name
+        schema:
+          type: string
+        required: true
+      - in: query
+        name: prefix
+        schema:
+          type: string
+        description: Folder, or the start of a table name
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - connections
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConnectionBrowseOutput'
+          description: ''
+  /projects/{project}/connections/{name}/delete:
+    post:
+      operationId: connection_delete
+      description: One operation. Its class name names it in the schema, the client
+        and the audit log.
+      parameters:
+      - in: path
+        name: name
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - connections
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConnectionDeleteOutput'
+          description: ''
+  /projects/{project}/connections/{name}/test:
+    post:
+      operationId: connection_test
+      description: List the root of a connection, from a worker.
+      parameters:
+      - in: path
+        name: name
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - connections
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConnectionTestInputRequest'
+        required: true
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConnectionTestOutput'
+          description: ''
+  /projects/{project}/delete:
+    post:
+      operationId: project_delete
+      description: One operation. Its class name names it in the schema, the client
+        and the audit log.
+      parameters:
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - projects
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProjectDeleteInputRequest'
+        required: true
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectDeleteOutput'
+          description: ''
+  /projects/{project}/files:
+    get:
+      operationId: file_list
+      description: One operation. Its class name names it in the schema, the client
+        and the audit log.
+      parameters:
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      - in: query
+        name: ref
+        schema:
+          type: string
+        description: Branch or commit. main when omitted
+      tags:
+      - projects
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FileListOutput'
+          description: ''
+  /projects/{project}/files/{path}:
+    get:
+      operationId: file_get
+      description: One operation. Its class name names it in the schema, the client
+        and the audit log.
+      parameters:
+      - in: path
+        name: path
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      - in: query
+        name: ref
+        schema:
+          type: string
+        description: Branch or commit. main when omitted
+      tags:
+      - projects
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FileGetOutput'
+          description: ''
+  /projects/{project}/files/merge:
+    post:
+      operationId: file_merge
+      description: Merge an edit that was based on an older version with the version
+        on the branch.
+      parameters:
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - projects
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FileMergeInputRequest'
+        required: true
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FileMergeOutput'
+          description: ''
+  /projects/{project}/flow-files:
+    get:
+      operationId: flow_file_list
+      description: 'The text of every flow and of the manifest at once: what the editor
+        opens.'
+      parameters:
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      - in: query
+        name: ref
+        schema:
+          type: string
+        description: Branch or commit. main when omitted
+      tags:
+      - projects
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FlowFileListOutput'
+          description: ''
+  /projects/{project}/graph:
+    get:
+      operationId: graph_get
+      description: One operation. Its class name names it in the schema, the client
+        and the audit log.
+      parameters:
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      - in: query
+        name: ref
+        schema:
+          type: string
+        description: Branch or commit. main when omitted
+      tags:
+      - flows
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GraphGetOutput'
+          description: ''
+  /projects/{project}/health:
+    get:
+      operationId: health_get
+      description: One operation. Its class name names it in the schema, the client
+        and the audit log.
+      parameters:
+      - in: query
+        name: env
+        schema:
+          type: string
+        description: Environment name
+        required: true
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - projects
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthGetOutput'
+          description: ''
+  /projects/{project}/history:
+    get:
+      operationId: commit_list
+      description: One operation. Its class name names it in the schema, the client
+        and the audit log.
+      parameters:
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      - in: query
+        name: ref
+        schema:
+          type: string
+        description: Branch or commit. main when omitted
+      tags:
+      - projects
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommitListOutput'
+          description: ''
+  /projects/{project}/members:
+    get:
+      operationId: member_list
+      description: One operation. Its class name names it in the schema, the client
+        and the audit log.
+      parameters:
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - access
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemberListOutput'
+          description: ''
+  /projects/{project}/members/{binding}/delete:
+    post:
+      operationId: member_delete
+      description: One operation. Its class name names it in the schema, the client
+        and the audit log.
+      parameters:
+      - in: path
+        name: binding
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - access
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemberDeleteOutput'
+          description: ''
+  /projects/{project}/members/create:
+    post:
+      operationId: member_create
+      description: One operation. Its class name names it in the schema, the client
+        and the audit log.
+      parameters:
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - access
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MemberCreateInputRequest'
+        required: true
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemberCreateOutput'
+          description: ''
+  /projects/{project}/merge-request:
+    post:
+      operationId: merge_request_set
+      description: One operation. Its class name names it in the schema, the client
+        and the audit log.
+      parameters:
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - projects
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MergeRequestSetInputRequest'
+        required: true
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MergeRequestSetOutput'
+          description: ''
+  /projects/{project}/merges:
+    post:
+      operationId: branch_publish
+      description: Merge a branch into `main`, after its check passes with the connections
+        of `prod`.
+      parameters:
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - runs
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BranchPublishInputRequest'
+        required: true
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BranchPublishOutput'
+          description: ''
+  /projects/{project}/models/{node}:
+    get:
+      operationId: model_get
+      description: Versions of a model with their metrics, evaluations and the environments
+        that use them.
+      parameters:
+      - in: query
+        name: env
+        schema:
+          type: string
+        description: Environment name
+        required: true
+      - in: path
+        name: node
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - registry
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ModelGetOutput'
+          description: ''
+  /projects/{project}/models/{node}/pointer:
+    post:
+      operationId: model_pointer_move
+      description: Make a version the current one in an environment, forward or back.
+      parameters:
+      - in: query
+        name: env
+        schema:
+          type: string
+        description: Environment name
+        required: true
+      - in: path
+        name: node
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - registry
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModelPointerMoveInputRequest'
+        required: true
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ModelPointerMoveOutput'
+          description: ''
+  /projects/{project}/nodes:
+    get:
+      operationId: node_list
+      description: What an environment holds for every node. Whether it is stale comes
+        from the check.
+      parameters:
+      - in: query
+        name: env
+        schema:
+          type: string
+        description: Environment name
+        required: true
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - runs
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NodeListOutput'
+          description: ''
+  /projects/{project}/nodes/{node}:
+    get:
+      operationId: node_get
+      description: 'One node: its current snapshot with statistics, its history, its
+        checks and its lineage.'
+      parameters:
+      - in: query
+        name: env
+        schema:
+          type: string
+        description: Environment name
+        required: true
+      - in: path
+        name: node
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - runs
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NodeGetOutput'
+          description: ''
+  /projects/{project}/nodes/{node}/data:
+    get:
+      operationId: node_export
+      description: Download the current snapshot as Parquet.
+      parameters:
+      - in: query
+        name: env
+        schema:
+          type: string
+        description: Environment name
+        required: true
+      - in: path
+        name: node
+        schema:
+          type: string
+        required: true
+      - in: query
+        name: output
+        schema:
+          type: string
+        description: Name of the output, for a node with several
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - runs
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/vnd.apache.parquet:
+              schema:
+                type: string
+                format: binary
+          description: ''
+  /projects/{project}/notebooks:
+    get:
+      operationId: notebook_list
+      description: One operation. Its class name names it in the schema, the client
+        and the audit log.
+      parameters:
+      - in: query
+        name: env
+        schema:
+          type: string
+        description: Environment name
+        required: true
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - notebooks
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotebookListOutput'
+          description: ''
+  /projects/{project}/notebooks/create:
+    post:
+      operationId: notebook_create
+      description: One operation. Its class name names it in the schema, the client
+        and the audit log.
+      parameters:
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - notebooks
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NotebookCreateInputRequest'
+        required: true
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotebookCreateOutput'
+          description: ''
+  /projects/{project}/notebooks/sessions:
+    post:
+      operationId: notebook_session_start
+      description: One operation. Its class name names it in the schema, the client
+        and the audit log.
+      parameters:
+      - in: query
+        name: env
+        schema:
+          type: string
+        description: Environment name
+        required: true
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - notebooks
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NotebookSessionStartInputRequest'
+        required: true
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotebookSessionStartOutput'
+          description: ''
+  /projects/{project}/notebooks/sessions/{session}:
+    get:
+      operationId: notebook_session_get
+      description: One operation. Its class name names it in the schema, the client
+        and the audit log.
+      parameters:
+      - in: query
+        name: env
+        schema:
+          type: string
+        description: Environment name
+        required: true
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: session
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - notebooks
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotebookSessionGetOutput'
+          description: ''
+  /projects/{project}/notebooks/sessions/{session}/stop:
+    post:
+      operationId: notebook_session_stop
+      description: One operation. Its class name names it in the schema, the client
+        and the audit log.
+      parameters:
+      - in: query
+        name: env
+        schema:
+          type: string
+        description: Environment name
+        required: true
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: session
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - notebooks
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotebookSessionStopOutput'
+          description: ''
+  /projects/{project}/plan:
+    post:
+      operationId: plan_create
+      description: Plan a build without running it.
+      parameters:
+      - in: query
+        name: env
+        schema:
+          type: string
+        description: Environment name
+        required: true
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      - in: query
+        name: ref
+        schema:
+          type: string
+        description: Branch or commit. main when omitted
+      tags:
+      - flows
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlanCreateInputRequest'
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlanCreateOutput'
+          description: ''
+  /projects/{project}/preview:
+    post:
+      operationId: preview_create
+      description: Rows of a node as an Arrow stream. The header `X-Preview` holds
+        what is known about them.
+      parameters:
+      - in: query
+        name: env
+        schema:
+          type: string
+        description: Environment name
+        required: true
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - flows
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PreviewCreateInputRequest'
+        required: true
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/vnd.apache.arrow.stream:
+              schema:
+                type: string
+                format: binary
+          description: ''
+  /projects/{project}/principals/{principal}/scopes:
+    get:
+      operationId: principal_scope_list
+      description: One operation. Its class name names it in the schema, the client
+        and the audit log.
+      parameters:
+      - in: path
+        name: principal
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - access
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PrincipalScopeListOutput'
+          description: ''
+  /projects/{project}/runs:
+    get:
+      operationId: run_list
+      description: One operation. Its class name names it in the schema, the client
+        and the audit log.
+      parameters:
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - in: query
+        name: env
+        schema:
+          type: string
+        description: Environment name
+        required: true
+      - name: limit
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: node
+        schema:
+          type: string
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      - in: query
+        name: starter
+        schema:
+          type: string
+          enum:
+          - person
+          - trigger
+      - in: query
+        name: status
+        schema:
+          type: string
+        description: One or more, separated by commas
+      - in: query
+        name: trigger
+        schema:
+          type: string
+      tags:
+      - runs
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedRunListOutputList'
+          description: ''
+  /projects/{project}/runs/{run}:
+    get:
+      operationId: run_get
+      description: One operation. Its class name names it in the schema, the client
+        and the audit log.
+      parameters:
+      - in: query
+        name: env
+        schema:
+          type: string
+        description: Environment name
+        required: true
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: run
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - runs
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RunGetOutput'
+          description: ''
+  /projects/{project}/runs/{run}/approvals/{node}:
+    post:
+      operationId: approval_decide
+      description: One operation. Its class name names it in the schema, the client
+        and the audit log.
+      parameters:
+      - in: query
+        name: env
+        schema:
+          type: string
+        description: Environment name
+        required: true
+      - in: path
+        name: node
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: run
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - runs
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApprovalDecideInputRequest'
+        required: true
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApprovalDecideOutput'
+          description: ''
+  /projects/{project}/runs/{run}/cancel:
+    post:
+      operationId: run_cancel
+      description: One operation. Its class name names it in the schema, the client
+        and the audit log.
+      parameters:
+      - in: query
+        name: env
+        schema:
+          type: string
+        description: Environment name
+        required: true
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: run
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - runs
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RunCancelOutput'
+          description: ''
+  /projects/{project}/runs/{run}/logs:
+    get:
+      operationId: log_list
+      description: Log text of one node after a cursor.
+      parameters:
+      - in: query
+        name: after
+        schema:
+          type: integer
+      - in: query
+        name: env
+        schema:
+          type: string
+        description: Environment name
+        required: true
+      - in: query
+        name: node
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: run
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - runs
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LogListOutput'
+          description: ''
+  /projects/{project}/scopes:
+    get:
+      operationId: scope_list
+      description: What the caller may do in a project. The Studio disables the rest
+        and names the missing scope.
+      parameters:
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - access
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScopeListOutput'
+          description: ''
+  /projects/{project}/service-accounts:
+    get:
+      operationId: service_account_list
+      description: One operation. Its class name names it in the schema, the client
+        and the audit log.
+      parameters:
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - authentication
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceAccountListOutput'
+          description: ''
+  /projects/{project}/service-accounts/{account}/delete:
+    post:
+      operationId: service_account_delete
+      description: One operation. Its class name names it in the schema, the client
+        and the audit log.
+      parameters:
+      - in: path
+        name: account
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - authentication
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceAccountDeleteOutput'
+          description: ''
+  /projects/{project}/service-accounts/{account}/tokens:
+    post:
+      operationId: service_token_create
+      description: One operation. Its class name names it in the schema, the client
+        and the audit log.
+      parameters:
+      - in: path
+        name: account
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - authentication
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ServiceTokenCreateInputRequest'
+        required: true
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceTokenCreateOutput'
+          description: ''
+  /projects/{project}/service-accounts/create:
+    post:
+      operationId: service_account_create
+      description: One operation. Its class name names it in the schema, the client
+        and the audit log.
+      parameters:
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - authentication
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ServiceAccountCreateInputRequest'
+        required: true
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceAccountCreateOutput'
+          description: ''
+  /projects/{project}/steps:
+    get:
+      operationId: step_list
+      description: The Python functions that a node can run, read from their source
+        text.
+      parameters:
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      - in: query
+        name: ref
+        schema:
+          type: string
+        description: Branch or commit. main when omitted
+      tags:
+      - flows
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StepListOutput'
+          description: ''
+  /projects/{project}/sync:
+    post:
+      operationId: project_sync
+      description: Push every branch to the connected git host.
+      parameters:
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - projects
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectSyncOutput'
+          description: ''
+  /projects/{project}/tests:
+    post:
+      operationId: test_run
+      description: Run the flow tests of a branch against their fixtures.
+      parameters:
+      - in: query
+        name: env
+        schema:
+          type: string
+        description: Environment name
+        required: true
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - flows
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TestRunOutput'
+          description: ''
+  /projects/{project}/tokens/{token}/revoke:
+    post:
+      operationId: service_token_revoke
+      description: One operation. Its class name names it in the schema, the client
+        and the audit log.
+      parameters:
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: token
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - authentication
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceTokenRevokeOutput'
+          description: ''
+  /projects/{project}/triggers:
+    get:
+      operationId: trigger_list
+      description: One operation. Its class name names it in the schema, the client
+        and the audit log.
+      parameters:
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - runs
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TriggerListOutput'
+          description: ''
+  /projects/{project}/triggers/{name}/pause:
+    post:
+      operationId: trigger_pause
+      description: One operation. Its class name names it in the schema, the client
+        and the audit log.
+      parameters:
+      - in: path
+        name: name
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - runs
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TriggerPauseInputRequest'
+        required: true
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TriggerPauseOutput'
+          description: ''
+  /projects/{project}/triggers/{name}/run:
+    post:
+      operationId: trigger_run
+      description: Start what a trigger starts, now and as the caller.
+      parameters:
+      - in: query
+        name: env
+        schema:
+          type: string
+        description: Environment name
+        required: true
+      - in: path
+        name: name
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - runs
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TriggerRunOutput'
+          description: ''
+  /projects/{project}/update:
+    post:
+      operationId: project_update
+      description: One operation. Its class name names it in the schema, the client
+        and the audit log.
+      parameters:
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - projects
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProjectUpdateInputRequest'
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectUpdateOutput'
+          description: ''
+  /projects/{project}/uploads:
+    get:
+      operationId: upload_list
+      description: The files of the built-in `project` connection.
+      parameters:
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - projects
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UploadListOutput'
+          description: ''
+  /projects/{project}/uploads/create:
+    post:
+      operationId: upload_create
+      description: One operation. Its class name names it in the schema, the client
+        and the audit log.
+      parameters:
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - projects
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/UploadCreateInputRequest'
+        required: true
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UploadCreateOutput'
+          description: ''
+  /projects/{project}/uploads/delete:
+    post:
+      operationId: upload_delete
+      description: One operation. Its class name names it in the schema, the client
+        and the audit log.
+      parameters:
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - projects
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UploadDeleteInputRequest'
+        required: true
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UploadDeleteOutput'
+          description: ''
+  /projects/create:
+    post:
+      operationId: project_create
+      description: One operation. Its class name names it in the schema, the client
+        and the audit log.
+      tags:
+      - projects
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProjectCreateInputRequest'
+        required: true
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectCreateOutput'
+          description: ''
+  /roles:
+    get:
+      operationId: role_list
+      description: Every role and every scope. Signing in is enough, because roles
+        are no secret.
+      tags:
+      - access
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoleListOutput'
+          description: ''
+  /roles/{role}/delete:
+    post:
+      operationId: role_delete
+      description: One operation. Its class name names it in the schema, the client
+        and the audit log.
+      parameters:
+      - in: path
+        name: role
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - access
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoleDeleteOutput'
+          description: ''
+  /roles/{role}/update:
+    post:
+      operationId: role_update
+      description: One operation. Its class name names it in the schema, the client
+        and the audit log.
+      parameters:
+      - in: path
+        name: role
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - access
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RoleUpdateInputRequest'
+        required: true
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoleUpdateOutput'
+          description: ''
+  /roles/create:
+    post:
+      operationId: role_create
+      description: One operation. Its class name names it in the schema, the client
+        and the audit log.
+      tags:
+      - access
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RoleCreateInputRequest'
+        required: true
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoleCreateOutput'
+          description: ''
+  /schema/check.json:
+    get:
+      operationId: check_schema_get
+      description: The JSON Schema of the file format. It is the same for everybody.
+      tags:
+      - flows
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /schema/connection.json:
+    get:
+      operationId: connection_schema_get
+      description: The JSON Schema of the file format. It is the same for everybody.
+      tags:
+      - flows
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /schema/flow.json:
+    get:
+      operationId: flow_schema_get
+      description: The JSON Schema of the file format. It is the same for everybody.
+      tags:
+      - flows
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /schema/manifest.json:
+    get:
+      operationId: manifest_schema_get
+      description: The JSON Schema of the file format. It is the same for everybody.
+      tags:
+      - flows
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /session:
+    get:
+      operationId: session_get
+      description: Who is signed in, and how a person can sign in.
+      tags:
+      - authentication
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionGetOutput'
+          description: ''
+  /session/create:
+    post:
+      operationId: session_create
+      description: Sign in with a password, where the installation allows it.
+      tags:
+      - authentication
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SessionCreateInputRequest'
+        required: true
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionCreateOutput'
+          description: ''
+  /session/delete:
+    post:
+      operationId: session_delete
+      description: One operation. Its class name names it in the schema, the client
+        and the audit log.
+      tags:
+      - authentication
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionDeleteOutput'
+          description: ''
+  /tokens:
+    get:
+      operationId: token_list
+      description: The personal tokens of the caller.
+      tags:
+      - authentication
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenListOutput'
+          description: ''
+  /tokens/{token}/revoke:
+    post:
+      operationId: token_revoke
+      description: One operation. Its class name names it in the schema, the client
+        and the audit log.
+      parameters:
+      - in: path
+        name: token
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - authentication
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenRevokeOutput'
+          description: ''
+  /tokens/create:
+    post:
+      operationId: token_create
+      description: One operation. Its class name names it in the schema, the client
+        and the audit log.
+      tags:
+      - authentication
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TokenCreateInputRequest'
+        required: true
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenCreateOutput'
+          description: ''
+components:
+  schemas:
+    Account:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        built_in:
+          type: boolean
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - built_in
+      - created_at
+      - id
+      - name
+    Action:
+      enum:
+      - build
+      - reuse
+      - inline
+      - keep
+      type: string
+    Approval:
+      type: object
+      properties:
+        node:
+          type: string
+        status:
+          $ref: '#/components/schemas/ApprovalStatus'
+        comment:
+          type: string
+        decided_by:
+          type: string
+          readOnly: true
+        decided_at:
+          type: string
+          format: date-time
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - comment
+      - created_at
+      - decided_at
+      - decided_by
+      - node
+      - status
+    ApprovalDecideInputRequest:
+      type: object
+      properties:
+        approve:
+          type: boolean
+        comment:
+          type: string
+          default: ''
+          maxLength: 2000
+      required:
+      - approve
+    ApprovalDecideOutput:
+      type: object
+      properties:
+        node:
+          type: string
+        status:
+          type: string
+      required:
+      - node
+      - status
+    ApprovalStatus:
+      enum:
+      - waiting
+      - approved
+      - rejected
+      - expired
+      type: string
+    AuditListOutput:
+      type: object
+      properties:
+        id:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
+        principal:
+          type: string
+        token:
+          type: string
+        operation:
+          type: string
+        scope:
+          type: string
+        project:
+          type: string
+        environment:
+          type: string
+        target:
+          type: string
+        outcome:
+          type: string
+      required:
+      - created_at
+      - environment
+      - id
+      - operation
+      - outcome
+      - principal
+      - project
+      - scope
+      - target
+      - token
+    Bin:
+      type: object
+      properties:
+        label:
+          type: string
+        count:
+          type: integer
+      required:
+      - count
+      - label
+    Binding:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        role:
+          type: string
+        role_id:
+          type: string
+          format: uuid
+        environments:
+          type: string
+        kind:
+          type: string
+          readOnly: true
+        principal_id:
+          type: string
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        email:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - created_at
+      - email
+      - environments
+      - id
+      - kind
+      - name
+      - principal_id
+      - role
+      - role_id
+    BindingView:
+      type: object
+      properties:
+        kind:
+          type: string
+        type:
+          type: string
+        config:
+          type: object
+          additionalProperties: {}
+        secrets:
+          type: array
+          items:
+            type: string
+          description: Names of the secrets that are set. Their values can never be
+            read back.
+          readOnly: true
+        tested_at:
+          type: string
+          format: date-time
+          nullable: true
+        test_error:
+          type: string
+      required:
+      - config
+      - kind
+      - secrets
+      - test_error
+      - tested_at
+      - type
+    Branch:
+      type: object
+      properties:
+        name:
+          type: string
+        environment:
+          type: string
+        protected:
+          type: boolean
+        commit:
+          $ref: '#/components/schemas/Commit'
+        ahead:
+          type: integer
+        behind:
+          type: integer
+        storage:
+          type: integer
+        last_built_at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - ahead
+      - behind
+      - commit
+      - environment
+      - last_built_at
+      - name
+      - protected
+      - storage
+    BranchCreateInputRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        start:
+          type: string
+          minLength: 1
+          default: main
+          maxLength: 100
+      required:
+      - name
+    BranchCreateOutput:
+      type: object
+      properties:
+        name:
+          type: string
+        commit:
+          type: string
+      required:
+      - commit
+      - name
+    BranchDeleteInputRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+      required:
+      - name
+    BranchDeleteOutput:
+      type: object
+      properties:
+        deleted:
+          type: boolean
+      required:
+      - deleted
+    BranchListOutput:
+      type: object
+      properties:
+        branches:
+          type: array
+          items:
+            $ref: '#/components/schemas/Branch'
+      required:
+      - branches
+    BranchPublishInputRequest:
+      type: object
+      properties:
+        branch:
+          type: string
+          minLength: 1
+        build:
+          type: boolean
+          default: false
+          description: Build prod afterwards
+      required:
+      - branch
+    BranchPublishOutput:
+      type: object
+      properties:
+        commit:
+          type: string
+        run:
+          type: string
+          format: uuid
+          nullable: true
+      required:
+      - commit
+      - run
+    BranchUpdateInputRequest:
+      type: object
+      properties:
+        branch:
+          type: string
+          minLength: 1
+        resolutions:
+          type: object
+          additionalProperties:
+            type: string
+            minLength: 1
+      required:
+      - branch
+    BranchUpdateOutput:
+      type: object
+      properties:
+        commit:
+          type: string
+      required:
+      - commit
+    ChangeGetOutput:
+      type: object
+      properties:
+        branch:
+          type: string
+        base:
+          type: string
+        head:
+          type: string
+        ahead:
+          type: integer
+        behind:
+          type: integer
+        files:
+          type: array
+          items:
+            $ref: '#/components/schemas/FileChange'
+        nodes:
+          type: array
+          items:
+            $ref: '#/components/schemas/NodeChange'
+        conflicts:
+          type: object
+          additionalProperties:
+            type: string
+        request:
+          allOf:
+          - $ref: '#/components/schemas/MergeRequest'
+          nullable: true
+      required:
+      - ahead
+      - base
+      - behind
+      - branch
+      - conflicts
+      - files
+      - head
+      - nodes
+      - request
+    ChangeStatus:
+      enum:
+      - added
+      - changed
+      - removed
+      type: string
+    Channel:
+      type: object
+      properties:
+        name:
+          type: string
+        kind:
+          type: string
+        target:
+          type: string
+        sent_at:
+          type: string
+          format: date-time
+          nullable: true
+        send_error:
+          type: string
+      required:
+      - kind
+      - name
+      - send_error
+      - sent_at
+      - target
+    ChannelDeleteOutput:
+      type: object
+      properties:
+        deleted:
+          type: boolean
+      required:
+      - deleted
+    ChannelListOutput:
+      type: object
+      properties:
+        channels:
+          type: array
+          items:
+            $ref: '#/components/schemas/Channel'
+      required:
+      - channels
+    ChannelSetInputKindEnum:
+      enum:
+      - webhook
+      - slack
+      - email
+      type: string
+    ChannelSetInputRequest:
+      type: object
+      properties:
+        kind:
+          $ref: '#/components/schemas/ChannelSetInputKindEnum'
+        target:
+          type: string
+          default: ''
+          description: An e-mail address
+          maxLength: 500
+        url:
+          type: string
+          writeOnly: true
+          default: ''
+          maxLength: 2000
+      required:
+      - kind
+    ChannelSetOutput:
+      type: object
+      properties:
+        name:
+          type: string
+        kind:
+          type: string
+        target:
+          type: string
+        sent_at:
+          type: string
+          format: date-time
+          nullable: true
+        send_error:
+          type: string
+      required:
+      - kind
+      - name
+      - send_error
+      - sent_at
+      - target
+    ChannelTestOutput:
+      type: object
+      properties:
+        name:
+          type: string
+        kind:
+          type: string
+        target:
+          type: string
+        sent_at:
+          type: string
+          format: date-time
+          nullable: true
+        send_error:
+          type: string
+      required:
+      - kind
+      - name
+      - send_error
+      - sent_at
+      - target
+    CheckListOutput:
+      type: object
+      properties:
+        current:
+          type: array
+          items:
+            $ref: '#/components/schemas/CheckResult'
+        history:
+          type: array
+          items:
+            $ref: '#/components/schemas/CheckResult'
+      required:
+      - current
+      - history
+    CheckResult:
+      type: object
+      properties:
+        node:
+          type: string
+        index:
+          type: integer
+        type:
+          type: string
+        label:
+          type: string
+        severity:
+          $ref: '#/components/schemas/CheckSeverity'
+        status:
+          $ref: '#/components/schemas/CheckStatus'
+        detail:
+          type: string
+        value:
+          type: number
+          format: double
+          nullable: true
+        fingerprint:
+          type: string
+        run:
+          type: string
+          format: uuid
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - created_at
+      - detail
+      - fingerprint
+      - index
+      - label
+      - node
+      - run
+      - severity
+      - status
+      - type
+      - value
+    CheckRunInputRequest:
+      type: object
+      description: Unsaved text of flows and of the manifest, by path.
+      properties:
+        overrides:
+          type: object
+          additionalProperties:
+            type: string
+            minLength: 1
+    CheckRunOutput:
+      type: object
+      properties:
+        diagnostics:
+          type: array
+          items:
+            $ref: '#/components/schemas/Diagnostic'
+        schemas:
+          type: object
+          additionalProperties:
+            type: object
+            additionalProperties:
+              type: object
+              additionalProperties:
+                type: string
+          description: Node, then output, then column to type
+        ops:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: object
+              additionalProperties:
+                type: string
+          description: Schemas before the first op and after each op of a query node
+        steps:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/StepState'
+      required:
+      - diagnostics
+      - ops
+      - schemas
+      - steps
+    CheckSeverity:
+      enum:
+      - error
+      - warn
+      type: string
+    CheckStatus:
+      enum:
+      - passed
+      - failed
+      - waiting
+      type: string
+    CheckSummary:
+      enum:
+      - none
+      - passed
+      - warned
+      - failed
+      - waiting
+      type: string
+    CodeGetInputRequest:
+      type: object
+      description: Unsaved text of flows and of the manifest, by path.
+      properties:
+        overrides:
+          type: object
+          additionalProperties:
+            type: string
+            minLength: 1
+        node:
+          type: string
+          minLength: 1
+      required:
+      - node
+    CodeGetOutput:
+      type: object
+      properties:
+        code:
+          type: string
+      required:
+      - code
+    Column:
+      type: object
+      properties:
+        name:
+          type: string
+        type:
+          type: string
+        nulls:
+          type: integer
+        distinct:
+          type: integer
+          nullable: true
+        min:
+          nullable: true
+        max:
+          nullable: true
+        mean:
+          type: number
+          format: double
+          nullable: true
+        histogram:
+          type: array
+          items:
+            $ref: '#/components/schemas/Bin'
+      required:
+      - distinct
+      - histogram
+      - max
+      - mean
+      - min
+      - name
+      - nulls
+      - type
+    Commit:
+      type: object
+      properties:
+        id:
+          type: string
+        message:
+          type: string
+        author:
+          type: string
+        email:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        parents:
+          type: array
+          items:
+            type: string
+      required:
+      - author
+      - created_at
+      - email
+      - id
+      - message
+      - parents
+    CommitCreateInputRequest:
+      type: object
+      properties:
+        branch:
+          type: string
+          minLength: 1
+        message:
+          type: string
+          default: ''
+          maxLength: 2000
+        files:
+          type: array
+          items:
+            $ref: '#/components/schemas/FileWriteRequest'
+      required:
+      - branch
+      - files
+    CommitCreateOutput:
+      type: object
+      properties:
+        commit:
+          type: string
+        changed:
+          type: boolean
+        files:
+          type: array
+          items:
+            $ref: '#/components/schemas/CommittedFile'
+      required:
+      - changed
+      - commit
+      - files
+    CommitListOutput:
+      type: object
+      properties:
+        commits:
+          type: array
+          items:
+            $ref: '#/components/schemas/Commit'
+      required:
+      - commits
+    CommitRevertInputRequest:
+      type: object
+      properties:
+        branch:
+          type: string
+          minLength: 1
+        commit:
+          type: string
+          minLength: 1
+      required:
+      - branch
+      - commit
+    CommitRevertOutput:
+      type: object
+      properties:
+        commit:
+          type: string
+      required:
+      - commit
+    CommittedFile:
+      type: object
+      properties:
+        path:
+          type: string
+        hash:
+          type: string
+          nullable: true
+        content:
+          type: string
+          nullable: true
+      required:
+      - content
+      - hash
+      - path
+    Connection:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        bindings:
+          type: array
+          items:
+            $ref: '#/components/schemas/BindingView'
+        used_by:
+          type: array
+          items:
+            type: string
+          readOnly: true
+      required:
+      - bindings
+      - description
+      - name
+      - used_by
+    ConnectionBrowseOutput:
+      type: object
+      properties:
+        entries:
+          type: array
+          items:
+            $ref: '#/components/schemas/Entry'
+      required:
+      - entries
+    ConnectionDeleteOutput:
+      type: object
+      properties:
+        deleted:
+          type: boolean
+      required:
+      - deleted
+    ConnectionListOutput:
+      type: object
+      properties:
+        connections:
+          type: array
+          items:
+            $ref: '#/components/schemas/Connection'
+      required:
+      - connections
+    ConnectionSetInputRequest:
+      type: object
+      properties:
+        description:
+          type: string
+          default: ''
+          maxLength: 200
+        prod:
+          type: object
+          additionalProperties: {}
+          nullable: true
+        dev:
+          type: object
+          additionalProperties: {}
+          nullable: true
+    ConnectionSetOutput:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        bindings:
+          type: array
+          items:
+            $ref: '#/components/schemas/BindingView'
+        used_by:
+          type: array
+          items:
+            type: string
+          readOnly: true
+      required:
+      - bindings
+      - description
+      - name
+      - used_by
+    ConnectionTestInputKindEnum:
+      enum:
+      - prod
+      - dev
+      type: string
+    ConnectionTestInputRequest:
+      type: object
+      properties:
+        kind:
+          $ref: '#/components/schemas/ConnectionTestInputKindEnum'
+      required:
+      - kind
+    ConnectionTestOutput:
+      type: object
+      properties:
+        ok:
+          type: boolean
+        error:
+          type: string
+        entries:
+          type: integer
+      required:
+      - entries
+      - error
+      - ok
+    Diagnostic:
+      type: object
+      properties:
+        severity:
+          $ref: '#/components/schemas/DiagnosticSeverity'
+        message:
+          type: string
+        file:
+          type: string
+        node:
+          type: string
+          nullable: true
+        field:
+          type: string
+        line:
+          type: integer
+        code:
+          type: string
+      required:
+      - code
+      - field
+      - file
+      - line
+      - message
+      - node
+      - severity
+    DiagnosticSeverity:
+      enum:
+      - error
+      - warning
+      type: string
+    Entry:
+      type: object
+      properties:
+        name:
+          type: string
+        path:
+          type: string
+        kind:
+          $ref: '#/components/schemas/EntryKind'
+        size:
+          type: integer
+          nullable: true
+      required:
+      - kind
+      - name
+      - path
+      - size
+    EntryKind:
+      enum:
+      - directory
+      - file
+      - table
+      type: string
+    EnvironmentsEnum:
+      enum:
+      - all
+      - prod
+      - dev
+      type: string
+    Evaluation:
+      type: object
+      properties:
+        node:
+          type: string
+        fingerprint:
+          type: string
+        built_at:
+          type: string
+          format: date-time
+        metrics:
+          type: object
+          additionalProperties:
+            type: number
+            format: double
+          readOnly: true
+        report:
+          nullable: true
+      required:
+      - built_at
+      - fingerprint
+      - metrics
+      - node
+      - report
+    Execution:
+      type: object
+      properties:
+        node:
+          type: string
+        type:
+          type: string
+        action:
+          $ref: '#/components/schemas/Action'
+        reason:
+          type: string
+        fingerprint:
+          type: string
+        needs:
+          type: array
+          items:
+            type: string
+        status:
+          $ref: '#/components/schemas/ExecutionStatusEnum'
+        attempts:
+          type: integer
+        rows:
+          type: integer
+          nullable: true
+        peak_memory:
+          type: integer
+          nullable: true
+        error:
+          type: string
+        started_at:
+          type: string
+          format: date-time
+          nullable: true
+        finished_at:
+          type: string
+          format: date-time
+          nullable: true
+        duration:
+          type: number
+          format: double
+          nullable: true
+      required:
+      - action
+      - attempts
+      - duration
+      - error
+      - fingerprint
+      - finished_at
+      - needs
+      - node
+      - peak_memory
+      - reason
+      - rows
+      - started_at
+      - status
+      - type
+    ExecutionStatusEnum:
+      enum:
+      - queued
+      - running
+      - waiting
+      - built
+      - reused
+      - kept
+      - inlined
+      - failed
+      - skipped
+      type: string
+    File:
+      type: object
+      properties:
+        path:
+          type: string
+        hash:
+          type: string
+        size:
+          type: integer
+      required:
+      - hash
+      - path
+      - size
+    FileChange:
+      type: object
+      properties:
+        path:
+          type: string
+        status:
+          $ref: '#/components/schemas/ChangeStatus'
+        before:
+          type: string
+          nullable: true
+        after:
+          type: string
+          nullable: true
+      required:
+      - after
+      - before
+      - path
+      - status
+    FileGetOutput:
+      type: object
+      properties:
+        path:
+          type: string
+        hash:
+          type: string
+        content:
+          type: string
+      required:
+      - content
+      - hash
+      - path
+    FileListOutput:
+      type: object
+      properties:
+        commit:
+          type: string
+        files:
+          type: array
+          items:
+            $ref: '#/components/schemas/File'
+      required:
+      - commit
+      - files
+    FileMergeInputRequest:
+      type: object
+      properties:
+        branch:
+          type: string
+          minLength: 1
+        path:
+          type: string
+          minLength: 1
+        base_hash:
+          type: string
+          nullable: true
+          minLength: 1
+        content:
+          type: string
+          minLength: 1
+      required:
+      - base_hash
+      - branch
+      - content
+      - path
+    FileMergeOutput:
+      type: object
+      properties:
+        content:
+          type: string
+        conflict:
+          type: boolean
+        base_hash:
+          type: string
+      required:
+      - base_hash
+      - conflict
+      - content
+    FileWriteRequest:
+      type: object
+      properties:
+        path:
+          type: string
+          minLength: 1
+          maxLength: 300
+        content:
+          type: string
+          nullable: true
+        base_hash:
+          type: string
+          nullable: true
+          minLength: 1
+      required:
+      - content
+      - path
+    FlowFile:
+      type: object
+      properties:
+        path:
+          type: string
+        hash:
+          type: string
+        content:
+          type: string
+      required:
+      - content
+      - hash
+      - path
+    FlowFileListOutput:
+      type: object
+      properties:
+        commit:
+          type: string
+        files:
+          type: array
+          items:
+            $ref: '#/components/schemas/FlowFile'
+      required:
+      - commit
+      - files
+    GateNotebookOutput:
+      type: object
+      properties:
+        allowed:
+          type: boolean
+      required:
+      - allowed
+    GateTemporalOutput:
+      type: object
+      properties:
+        allowed:
+          type: boolean
+      required:
+      - allowed
+    GraphGetOutput:
+      type: object
+      properties:
+        nodes:
+          type: array
+          items:
+            $ref: '#/components/schemas/GraphNode'
+        diagnostics:
+          type: array
+          items:
+            $ref: '#/components/schemas/Diagnostic'
+      required:
+      - diagnostics
+      - nodes
+    GraphNode:
+      type: object
+      properties:
+        node:
+          type: string
+        flow:
+          type: string
+        type:
+          type: string
+        kind:
+          type: string
+        description:
+          type: string
+        group:
+          type: string
+          nullable: true
+        needs:
+          type: array
+          items:
+            type: string
+        columns:
+          type: object
+          additionalProperties:
+            type: string
+      required:
+      - columns
+      - description
+      - flow
+      - group
+      - kind
+      - needs
+      - node
+      - type
+    Health:
+      type: object
+      properties:
+        last_run:
+          allOf:
+          - $ref: '#/components/schemas/LastRun'
+          nullable: true
+        failing_checks:
+          type: integer
+        waiting:
+          type: integer
+      required:
+      - failing_checks
+      - last_run
+      - waiting
+    HealthGetOutput:
+      type: object
+      properties:
+        last_run:
+          allOf:
+          - $ref: '#/components/schemas/LastRun'
+          nullable: true
+        failing_checks:
+          type: integer
+        waiting:
+          type: integer
+      required:
+      - failing_checks
+      - last_run
+      - waiting
+    InboxItem:
+      type: object
+      properties:
+        kind:
+          $ref: '#/components/schemas/InboxKind'
+        project:
+          type: string
+        environment:
+          type: string
+        run:
+          type: string
+          format: uuid
+        node:
+          type: string
+        text:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        can_decide:
+          type: boolean
+      required:
+      - can_decide
+      - created_at
+      - environment
+      - kind
+      - node
+      - project
+      - run
+      - text
+    InboxKind:
+      enum:
+      - approval
+      - run
+      - check
+      type: string
+    InboxListOutput:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/InboxItem'
+      required:
+      - items
+    InstanceAuditListOutput:
+      type: object
+      properties:
+        id:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
+        principal:
+          type: string
+        token:
+          type: string
+        operation:
+          type: string
+        scope:
+          type: string
+        project:
+          type: string
+        environment:
+          type: string
+        target:
+          type: string
+        outcome:
+          type: string
+      required:
+      - created_at
+      - environment
+      - id
+      - operation
+      - outcome
+      - principal
+      - project
+      - scope
+      - target
+      - token
+    InstanceMemberCreateInputRequest:
+      type: object
+      properties:
+        kind:
+          $ref: '#/components/schemas/PrincipalKind'
+        principal:
+          type: string
+          minLength: 1
+          description: An id, or the e-mail address of a person or the name of a group
+        role:
+          type: string
+          format: uuid
+        environments:
+          allOf:
+          - $ref: '#/components/schemas/EnvironmentsEnum'
+          default: all
+      required:
+      - kind
+      - principal
+      - role
+    InstanceMemberCreateOutput:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        role:
+          type: string
+        role_id:
+          type: string
+          format: uuid
+        environments:
+          type: string
+        kind:
+          type: string
+          readOnly: true
+        principal_id:
+          type: string
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        email:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - created_at
+      - email
+      - environments
+      - id
+      - kind
+      - name
+      - principal_id
+      - role
+      - role_id
+    InstanceMemberDeleteOutput:
+      type: object
+      properties:
+        deleted:
+          type: boolean
+      required:
+      - deleted
+    InstanceMemberListOutput:
+      type: object
+      properties:
+        bindings:
+          type: array
+          items:
+            $ref: '#/components/schemas/Binding'
+        principals:
+          type: array
+          items:
+            $ref: '#/components/schemas/Principal'
+        roles:
+          type: array
+          items:
+            $ref: '#/components/schemas/Role'
+      required:
+      - bindings
+      - principals
+      - roles
+    LastRun:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        finished_at:
+          type: string
+          format: date-time
+          nullable: true
+        trigger:
+          type: string
+      required:
+      - created_at
+      - finished_at
+      - id
+      - status
+      - trigger
+    LogListOutput:
+      type: object
+      properties:
+        text:
+          type: string
+        cursor:
+          type: integer
+      required:
+      - cursor
+      - text
+    MemberCreateInputRequest:
+      type: object
+      properties:
+        kind:
+          $ref: '#/components/schemas/PrincipalKind'
+        principal:
+          type: string
+          minLength: 1
+          description: An id, or the e-mail address of a person or the name of a group
+        role:
+          type: string
+          format: uuid
+        environments:
+          allOf:
+          - $ref: '#/components/schemas/EnvironmentsEnum'
+          default: all
+      required:
+      - kind
+      - principal
+      - role
+    MemberCreateOutput:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        role:
+          type: string
+        role_id:
+          type: string
+          format: uuid
+        environments:
+          type: string
+        kind:
+          type: string
+          readOnly: true
+        principal_id:
+          type: string
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        email:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - created_at
+      - email
+      - environments
+      - id
+      - kind
+      - name
+      - principal_id
+      - role
+      - role_id
+    MemberDeleteOutput:
+      type: object
+      properties:
+        deleted:
+          type: boolean
+      required:
+      - deleted
+    MemberListOutput:
+      type: object
+      properties:
+        bindings:
+          type: array
+          items:
+            $ref: '#/components/schemas/Binding'
+        principals:
+          type: array
+          items:
+            $ref: '#/components/schemas/Principal'
+        roles:
+          type: array
+          items:
+            $ref: '#/components/schemas/Role'
+      required:
+      - bindings
+      - principals
+      - roles
+    MergeRequest:
+      type: object
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        author:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - author
+      - created_at
+      - description
+      - title
+    MergeRequestSetInputRequest:
+      type: object
+      properties:
+        branch:
+          type: string
+          minLength: 1
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        description:
+          type: string
+          default: ''
+      required:
+      - branch
+      - title
+    MergeRequestSetOutput:
+      type: object
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+      required:
+      - description
+      - title
+    ModelGetOutput:
+      type: object
+      properties:
+        node:
+          type: string
+        versions:
+          type: array
+          items:
+            $ref: '#/components/schemas/Version'
+      required:
+      - node
+      - versions
+    ModelPointerMoveInputRequest:
+      type: object
+      properties:
+        fingerprint:
+          type: string
+          minLength: 1
+      required:
+      - fingerprint
+    ModelPointerMoveOutput:
+      type: object
+      properties:
+        environment:
+          type: string
+        fingerprint:
+          type: string
+      required:
+      - environment
+      - fingerprint
+    NodeChange:
+      type: object
+      properties:
+        node:
+          type: string
+        flow:
+          type: string
+        type:
+          type: string
+        status:
+          $ref: '#/components/schemas/ChangeStatus'
+      required:
+      - flow
+      - node
+      - status
+      - type
+    NodeGetOutput:
+      type: object
+      properties:
+        state:
+          $ref: '#/components/schemas/NodeState'
+        outputs:
+          type: array
+          items:
+            $ref: '#/components/schemas/OutputPart'
+        columns:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              $ref: '#/components/schemas/Column'
+          description: By output name
+        described:
+          type: object
+          additionalProperties:
+            type: string
+          description: Descriptions of columns
+        history:
+          type: array
+          items:
+            $ref: '#/components/schemas/Snapshot'
+        check_history:
+          type: array
+          items:
+            $ref: '#/components/schemas/CheckResult'
+        upstream:
+          type: array
+          items:
+            type: string
+        downstream:
+          type: array
+          items:
+            type: string
+        receipt:
+          nullable: true
+        report:
+          nullable: true
+      required:
+      - check_history
+      - columns
+      - described
+      - downstream
+      - history
+      - outputs
+      - receipt
+      - report
+      - state
+      - upstream
+    NodeListOutput:
+      type: object
+      properties:
+        nodes:
+          type: array
+          items:
+            $ref: '#/components/schemas/NodeState'
+      required:
+      - nodes
+    NodeState:
+      type: object
+      properties:
+        node:
+          type: string
+        flow:
+          type: string
+        type:
+          type: string
+        kind:
+          type: string
+        description:
+          type: string
+        snapshot:
+          allOf:
+          - $ref: '#/components/schemas/Snapshot'
+          nullable: true
+        check_status:
+          $ref: '#/components/schemas/CheckSummary'
+        checks:
+          type: array
+          items:
+            $ref: '#/components/schemas/CheckResult'
+        columns:
+          type: array
+          items:
+            type: string
+          readOnly: true
+        metrics:
+          type: object
+          additionalProperties:
+            type: number
+            format: double
+          readOnly: true
+        version:
+          type: string
+          readOnly: true
+        last_status:
+          type: string
+          readOnly: true
+        last_error:
+          type: string
+          readOnly: true
+        last_run:
+          type: string
+          readOnly: true
+      required:
+      - check_status
+      - checks
+      - columns
+      - description
+      - flow
+      - kind
+      - last_error
+      - last_run
+      - last_status
+      - metrics
+      - node
+      - snapshot
+      - type
+      - version
+    Notebook:
+      type: object
+      properties:
+        path:
+          type: string
+        size:
+          type: integer
+      required:
+      - path
+      - size
+    NotebookCreateInputRequest:
+      type: object
+      properties:
+        branch:
+          type: string
+          minLength: 1
+        name:
+          type: string
+          minLength: 1
+          maxLength: 64
+          pattern: ^[a-z][a-z0-9_]*$
+        dataset:
+          oneOf:
+          - type: string
+            default: ''
+            pattern: ^[a-z0-9_.]*$
+          - type: string
+            maxLength: 0
+      required:
+      - branch
+      - name
+    NotebookCreateOutput:
+      type: object
+      properties:
+        path:
+          type: string
+      required:
+      - path
+    NotebookListOutput:
+      type: object
+      properties:
+        notebooks:
+          type: array
+          items:
+            $ref: '#/components/schemas/Notebook'
+        sessions:
+          type: array
+          items:
+            $ref: '#/components/schemas/Session'
+      required:
+      - notebooks
+      - sessions
+    NotebookSessionGetOutput:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        path:
+          type: string
+        environment:
+          type: string
+        status:
+          $ref: '#/components/schemas/SessionStatus'
+        owner:
+          type: string
+        owner_id:
+          type: string
+          format: uuid
+        error:
+          type: string
+        commit:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        ended_at:
+          type: string
+          format: date-time
+          nullable: true
+        url:
+          type: string
+          readOnly: true
+      required:
+      - commit
+      - created_at
+      - ended_at
+      - environment
+      - error
+      - id
+      - owner
+      - owner_id
+      - path
+      - status
+      - url
+    NotebookSessionStartInputRequest:
+      type: object
+      properties:
+        path:
+          type: string
+          minLength: 1
+      required:
+      - path
+    NotebookSessionStartOutput:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        path:
+          type: string
+        environment:
+          type: string
+        status:
+          $ref: '#/components/schemas/SessionStatus'
+        owner:
+          type: string
+        owner_id:
+          type: string
+          format: uuid
+        error:
+          type: string
+        commit:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        ended_at:
+          type: string
+          format: date-time
+          nullable: true
+        url:
+          type: string
+          readOnly: true
+      required:
+      - commit
+      - created_at
+      - ended_at
+      - environment
+      - error
+      - id
+      - owner
+      - owner_id
+      - path
+      - status
+      - url
+    NotebookSessionStopOutput:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        path:
+          type: string
+        environment:
+          type: string
+        status:
+          $ref: '#/components/schemas/SessionStatus'
+        owner:
+          type: string
+        owner_id:
+          type: string
+          format: uuid
+        error:
+          type: string
+        commit:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        ended_at:
+          type: string
+          format: date-time
+          nullable: true
+        url:
+          type: string
+          readOnly: true
+      required:
+      - commit
+      - created_at
+      - ended_at
+      - environment
+      - error
+      - id
+      - owner
+      - owner_id
+      - path
+      - status
+      - url
+    OutputPart:
+      type: object
+      properties:
+        name:
+          type: string
+        rows:
+          type: integer
+        size:
+          type: integer
+      required:
+      - name
+      - rows
+      - size
+    PaginatedAuditListOutputList:
+      type: object
+      required:
+      - results
+      properties:
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D"
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/AuditListOutput'
+    PaginatedInstanceAuditListOutputList:
+      type: object
+      required:
+      - results
+      properties:
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D"
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/InstanceAuditListOutput'
+    PaginatedRunListOutputList:
+      type: object
+      required:
+      - results
+      properties:
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D"
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/RunListOutput'
+    PlanCreateInputRequest:
+      type: object
+      properties:
+        targets:
+          type: array
+          items:
+            type: string
+            minLength: 1
+        force:
+          type: boolean
+          default: false
+        params:
+          type: object
+          additionalProperties: {}
+        run_date:
+          type: string
+          format: date
+          nullable: true
+    PlanCreateOutput:
+      type: object
+      properties:
+        environment:
+          type: string
+        run_date:
+          type: string
+          format: date
+        params:
+          type: object
+          additionalProperties: {}
+        targets:
+          type: array
+          items:
+            type: string
+        steps:
+          type: array
+          items:
+            $ref: '#/components/schemas/PlanStep'
+      required:
+      - environment
+      - params
+      - run_date
+      - steps
+      - targets
+    PlanStep:
+      type: object
+      properties:
+        node:
+          type: string
+        type:
+          type: string
+        action:
+          $ref: '#/components/schemas/Action'
+        reason:
+          type: string
+        fingerprint:
+          type: string
+        needs:
+          type: array
+          items:
+            type: string
+        settled:
+          type: boolean
+        pool:
+          type: string
+        usual_duration:
+          type: number
+          format: double
+          nullable: true
+      required:
+      - action
+      - fingerprint
+      - needs
+      - node
+      - pool
+      - reason
+      - settled
+      - type
+      - usual_duration
+    Pool:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        description:
+          type: string
+        reachable:
+          type: boolean
+        workers:
+          type: array
+          items:
+            $ref: '#/components/schemas/Worker'
+        running:
+          type: integer
+      required:
+      - description
+      - id
+      - name
+      - reachable
+      - running
+      - workers
+    PoolDeleteOutput:
+      type: object
+      properties:
+        deleted:
+          type: boolean
+      required:
+      - deleted
+    PoolListOutput:
+      type: object
+      properties:
+        pools:
+          type: array
+          items:
+            $ref: '#/components/schemas/Pool'
+      required:
+      - pools
+    PoolSetInputRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 64
+        description:
+          type: string
+          default: ''
+          maxLength: 200
+      required:
+      - name
+    PoolSetOutput:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+      required:
+      - description
+      - name
+    PreviewCreateInputRequest:
+      type: object
+      description: Unsaved text of flows and of the manifest, by path.
+      properties:
+        overrides:
+          type: object
+          additionalProperties:
+            type: string
+            minLength: 1
+        node:
+          type: string
+          minLength: 1
+        output:
+          type: string
+          default: ''
+        ops:
+          type: integer
+          minimum: 0
+          nullable: true
+        rows:
+          type: integer
+          maximum: 10000
+          minimum: 1
+          default: 1000
+        limit:
+          type: integer
+          maximum: 10000000
+          minimum: 1
+          default: 100000
+        violations:
+          type: integer
+          minimum: 0
+          nullable: true
+        params:
+          type: object
+          additionalProperties: {}
+      required:
+      - node
+    Principal:
+      type: object
+      properties:
+        id:
+          type: string
+        kind:
+          type: string
+        name:
+          type: string
+        email:
+          type: string
+      required:
+      - email
+      - id
+      - kind
+      - name
+    PrincipalKind:
+      enum:
+      - person
+      - service
+      - group
+      type: string
+    PrincipalScopeListOutput:
+      type: object
+      properties:
+        prod:
+          type: array
+          items:
+            type: string
+        dev:
+          type: array
+          items:
+            type: string
+      required:
+      - dev
+      - prod
+    ProjectCreateInputRequest:
+      type: object
+      properties:
+        slug:
+          type: string
+          minLength: 1
+          maxLength: 64
+          pattern: ^[a-z][a-z0-9_-]*$
+        description:
+          type: string
+          default: ''
+          maxLength: 500
+        template:
+          allOf:
+          - $ref: '#/components/schemas/Template'
+          default: empty
+        remote_url:
+          type: string
+          default: ''
+          maxLength: 500
+        remote_token:
+          type: string
+          writeOnly: true
+          default: ''
+          maxLength: 1000
+      required:
+      - slug
+    ProjectCreateOutput:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        slug:
+          type: string
+        description:
+          type: string
+        remote_url:
+          type: string
+        remote_synced_at:
+          type: string
+          format: date-time
+          nullable: true
+        remote_error:
+          type: string
+        keep_snapshots:
+          type: integer
+        keep_days:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - created_at
+      - description
+      - id
+      - keep_days
+      - keep_snapshots
+      - remote_error
+      - remote_synced_at
+      - remote_url
+      - slug
+    ProjectDeleteInputRequest:
+      type: object
+      properties:
+        confirm:
+          type: string
+          minLength: 1
+          description: The key of the project
+      required:
+      - confirm
+    ProjectDeleteOutput:
+      type: object
+      properties:
+        deleted:
+          type: boolean
+      required:
+      - deleted
+    ProjectGetOutput:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        slug:
+          type: string
+        description:
+          type: string
+        remote_url:
+          type: string
+        remote_synced_at:
+          type: string
+          format: date-time
+          nullable: true
+        remote_error:
+          type: string
+        keep_snapshots:
+          type: integer
+        keep_days:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - created_at
+      - description
+      - id
+      - keep_days
+      - keep_snapshots
+      - remote_error
+      - remote_synced_at
+      - remote_url
+      - slug
+    ProjectListOutput:
+      type: object
+      properties:
+        projects:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectRow'
+      required:
+      - projects
+    ProjectRow:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        slug:
+          type: string
+        description:
+          type: string
+        remote_url:
+          type: string
+        remote_synced_at:
+          type: string
+          format: date-time
+          nullable: true
+        remote_error:
+          type: string
+        keep_snapshots:
+          type: integer
+        keep_days:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
+        health:
+          allOf:
+          - $ref: '#/components/schemas/Health'
+          readOnly: true
+      required:
+      - created_at
+      - description
+      - health
+      - id
+      - keep_days
+      - keep_snapshots
+      - remote_error
+      - remote_synced_at
+      - remote_url
+      - slug
+    ProjectSyncOutput:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        slug:
+          type: string
+        description:
+          type: string
+        remote_url:
+          type: string
+        remote_synced_at:
+          type: string
+          format: date-time
+          nullable: true
+        remote_error:
+          type: string
+        keep_snapshots:
+          type: integer
+        keep_days:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - created_at
+      - description
+      - id
+      - keep_days
+      - keep_snapshots
+      - remote_error
+      - remote_synced_at
+      - remote_url
+      - slug
+    ProjectUpdateInputRequest:
+      type: object
+      properties:
+        remote_url:
+          type: string
+          maxLength: 500
+        remote_token:
+          type: string
+          writeOnly: true
+          minLength: 1
+          maxLength: 1000
+        keep_snapshots:
+          type: integer
+          maximum: 1000
+          minimum: 1
+        keep_days:
+          type: integer
+          maximum: 3650
+          minimum: 0
+    ProjectUpdateOutput:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        slug:
+          type: string
+        description:
+          type: string
+        remote_url:
+          type: string
+        remote_synced_at:
+          type: string
+          format: date-time
+          nullable: true
+        remote_error:
+          type: string
+        keep_snapshots:
+          type: integer
+        keep_days:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - created_at
+      - description
+      - id
+      - keep_days
+      - keep_snapshots
+      - remote_error
+      - remote_synced_at
+      - remote_url
+      - slug
+    Role:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        description:
+          type: string
+        scopes:
+          type: array
+          items:
+            type: string
+        preset:
+          type: boolean
+        instance:
+          type: boolean
+          readOnly: true
+      required:
+      - description
+      - id
+      - instance
+      - name
+      - preset
+      - scopes
+    RoleCreateInputRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 64
+          pattern: ^[-a-zA-Z0-9_]+$
+        description:
+          type: string
+          default: ''
+          maxLength: 200
+        scopes:
+          type: array
+          items:
+            type: string
+            minLength: 1
+      required:
+      - name
+      - scopes
+    RoleCreateOutput:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        description:
+          type: string
+        scopes:
+          type: array
+          items:
+            type: string
+        preset:
+          type: boolean
+        instance:
+          type: boolean
+          readOnly: true
+      required:
+      - description
+      - id
+      - instance
+      - name
+      - preset
+      - scopes
+    RoleDeleteOutput:
+      type: object
+      properties:
+        deleted:
+          type: boolean
+      required:
+      - deleted
+    RoleListOutput:
+      type: object
+      properties:
+        roles:
+          type: array
+          items:
+            $ref: '#/components/schemas/Role'
+        scopes:
+          type: array
+          items:
+            $ref: '#/components/schemas/Scope'
+      required:
+      - roles
+      - scopes
+    RoleUpdateInputRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 64
+          pattern: ^[-a-zA-Z0-9_]+$
+        description:
+          type: string
+          default: ''
+          maxLength: 200
+        scopes:
+          type: array
+          items:
+            type: string
+            minLength: 1
+      required:
+      - name
+      - scopes
+    RoleUpdateOutput:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        description:
+          type: string
+        scopes:
+          type: array
+          items:
+            type: string
+        preset:
+          type: boolean
+        instance:
+          type: boolean
+          readOnly: true
+      required:
+      - description
+      - id
+      - instance
+      - name
+      - preset
+      - scopes
+    RunCancelOutput:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        environment:
+          type: string
+        commit:
+          type: string
+        targets:
+          type: array
+          items:
+            type: string
+        params:
+          type: object
+          additionalProperties: {}
+        run_date:
+          type: string
+          format: date
+        force:
+          type: boolean
+        status:
+          $ref: '#/components/schemas/RunStatus'
+        error:
+          type: string
+        trigger:
+          type: string
+        starter:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        started_at:
+          type: string
+          format: date-time
+          nullable: true
+        finished_at:
+          type: string
+          format: date-time
+          nullable: true
+        duration:
+          type: number
+          format: double
+          nullable: true
+      required:
+      - commit
+      - created_at
+      - duration
+      - environment
+      - error
+      - finished_at
+      - force
+      - id
+      - params
+      - run_date
+      - started_at
+      - starter
+      - status
+      - targets
+      - trigger
+    RunCreateInputRequest:
+      type: object
+      properties:
+        targets:
+          type: array
+          items:
+            type: string
+            minLength: 1
+        include:
+          type: array
+          items:
+            type: string
+            minLength: 1
+          description: Nodes that are otherwise kept
+        force:
+          type: boolean
+          default: false
+        params:
+          type: object
+          additionalProperties: {}
+        run_date:
+          type: string
+          format: date
+          nullable: true
+    RunCreateOutput:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        environment:
+          type: string
+        commit:
+          type: string
+        targets:
+          type: array
+          items:
+            type: string
+        params:
+          type: object
+          additionalProperties: {}
+        run_date:
+          type: string
+          format: date
+        force:
+          type: boolean
+        status:
+          $ref: '#/components/schemas/RunStatus'
+        error:
+          type: string
+        trigger:
+          type: string
+        starter:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        started_at:
+          type: string
+          format: date-time
+          nullable: true
+        finished_at:
+          type: string
+          format: date-time
+          nullable: true
+        duration:
+          type: number
+          format: double
+          nullable: true
+      required:
+      - commit
+      - created_at
+      - duration
+      - environment
+      - error
+      - finished_at
+      - force
+      - id
+      - params
+      - run_date
+      - started_at
+      - starter
+      - status
+      - targets
+      - trigger
+    RunGetOutput:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        environment:
+          type: string
+        commit:
+          type: string
+        targets:
+          type: array
+          items:
+            type: string
+        params:
+          type: object
+          additionalProperties: {}
+        run_date:
+          type: string
+          format: date
+        force:
+          type: boolean
+        status:
+          $ref: '#/components/schemas/RunStatus'
+        error:
+          type: string
+        trigger:
+          type: string
+        starter:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        started_at:
+          type: string
+          format: date-time
+          nullable: true
+        finished_at:
+          type: string
+          format: date-time
+          nullable: true
+        duration:
+          type: number
+          format: double
+          nullable: true
+        nodes:
+          type: array
+          items:
+            $ref: '#/components/schemas/Execution'
+        checks:
+          type: array
+          items:
+            $ref: '#/components/schemas/CheckResult'
+        approvals:
+          type: array
+          items:
+            $ref: '#/components/schemas/Approval'
+        usual_durations:
+          type: object
+          additionalProperties:
+            type: number
+            format: double
+          readOnly: true
+      required:
+      - approvals
+      - checks
+      - commit
+      - created_at
+      - duration
+      - environment
+      - error
+      - finished_at
+      - force
+      - id
+      - nodes
+      - params
+      - run_date
+      - started_at
+      - starter
+      - status
+      - targets
+      - trigger
+      - usual_durations
+    RunListOutput:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        environment:
+          type: string
+        commit:
+          type: string
+        targets:
+          type: array
+          items:
+            type: string
+        params:
+          type: object
+          additionalProperties: {}
+        run_date:
+          type: string
+          format: date
+        force:
+          type: boolean
+        status:
+          $ref: '#/components/schemas/RunStatus'
+        error:
+          type: string
+        trigger:
+          type: string
+        starter:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        started_at:
+          type: string
+          format: date-time
+          nullable: true
+        finished_at:
+          type: string
+          format: date-time
+          nullable: true
+        duration:
+          type: number
+          format: double
+          nullable: true
+        node_count:
+          type: integer
+        node_done:
+          type: integer
+      required:
+      - commit
+      - created_at
+      - duration
+      - environment
+      - error
+      - finished_at
+      - force
+      - id
+      - node_count
+      - node_done
+      - params
+      - run_date
+      - started_at
+      - starter
+      - status
+      - targets
+      - trigger
+    RunStatus:
+      enum:
+      - queued
+      - running
+      - succeeded
+      - failed
+      - cancelled
+      type: string
+    Scope:
+      type: object
+      properties:
+        scope:
+          type: string
+        description:
+          type: string
+        per_environment:
+          type: boolean
+        instance_only:
+          type: boolean
+      required:
+      - description
+      - instance_only
+      - per_environment
+      - scope
+    ScopeListOutput:
+      type: object
+      properties:
+        prod:
+          type: array
+          items:
+            type: string
+        dev:
+          type: array
+          items:
+            type: string
+      required:
+      - dev
+      - prod
+    ServiceAccountCreateInputRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 64
+      required:
+      - name
+    ServiceAccountCreateOutput:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+      required:
+      - id
+      - name
+    ServiceAccountDeleteOutput:
+      type: object
+      properties:
+        deleted:
+          type: boolean
+      required:
+      - deleted
+    ServiceAccountListOutput:
+      type: object
+      properties:
+        accounts:
+          type: array
+          items:
+            $ref: '#/components/schemas/Account'
+        tokens:
+          type: array
+          items:
+            $ref: '#/components/schemas/Token'
+      required:
+      - accounts
+      - tokens
+    ServiceTokenCreateInputRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 64
+        scopes:
+          type: array
+          items:
+            type: string
+            minLength: 1
+        days:
+          type: integer
+          maximum: 365
+          minimum: 1
+          default: 90
+      required:
+      - name
+      - scopes
+    ServiceTokenCreateOutput:
+      type: object
+      properties:
+        token:
+          $ref: '#/components/schemas/Token'
+        secret:
+          type: string
+          description: Shown once
+      required:
+      - secret
+      - token
+    ServiceTokenRevokeOutput:
+      type: object
+      properties:
+        revoked:
+          type: boolean
+      required:
+      - revoked
+    Session:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        path:
+          type: string
+        environment:
+          type: string
+        status:
+          $ref: '#/components/schemas/SessionStatus'
+        owner:
+          type: string
+        owner_id:
+          type: string
+          format: uuid
+        error:
+          type: string
+        commit:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        ended_at:
+          type: string
+          format: date-time
+          nullable: true
+        url:
+          type: string
+          readOnly: true
+      required:
+      - commit
+      - created_at
+      - ended_at
+      - environment
+      - error
+      - id
+      - owner
+      - owner_id
+      - path
+      - status
+      - url
+    SessionCreateInputRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          minLength: 1
+        password:
+          type: string
+          minLength: 1
+      required:
+      - email
+      - password
+    SessionCreateOutput:
+      type: object
+      properties:
+        user:
+          $ref: '#/components/schemas/SessionUser'
+      required:
+      - user
+    SessionDeleteOutput:
+      type: object
+      properties:
+        signed_out:
+          type: boolean
+      required:
+      - signed_out
+    SessionGetOutput:
+      type: object
+      properties:
+        user:
+          allOf:
+          - $ref: '#/components/schemas/SessionUser'
+          nullable: true
+        instance_scopes:
+          type: array
+          items:
+            type: string
+        password_sign_in:
+          type: boolean
+        provider:
+          type: string
+          nullable: true
+      required:
+      - instance_scopes
+      - password_sign_in
+      - provider
+      - user
+    SessionStatus:
+      enum:
+      - starting
+      - running
+      - stopped
+      - failed
+      type: string
+    SessionUser:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+        name:
+          type: string
+        groups:
+          type: array
+          items:
+            type: string
+          readOnly: true
+      required:
+      - email
+      - groups
+      - id
+      - name
+    Snapshot:
+      type: object
+      properties:
+        fingerprint:
+          type: string
+        kind:
+          type: string
+        rows:
+          type: integer
+          nullable: true
+        size:
+          type: integer
+        commit:
+          type: string
+        environment:
+          type: string
+        run:
+          type: string
+          format: uuid
+          nullable: true
+        built_at:
+          type: string
+          format: date-time
+        duration:
+          type: number
+          format: double
+          readOnly: true
+      required:
+      - built_at
+      - commit
+      - duration
+      - environment
+      - fingerprint
+      - kind
+      - rows
+      - run
+      - size
+    StepFunction:
+      type: object
+      properties:
+        function:
+          type: string
+        file:
+          type: string
+        line:
+          type: integer
+        description:
+          type: string
+        inputs:
+          type: object
+          additionalProperties:
+            type: string
+        params:
+          type: array
+          items:
+            $ref: '#/components/schemas/StepParam'
+        returns:
+          type: string
+          nullable: true
+      required:
+      - description
+      - file
+      - function
+      - inputs
+      - line
+      - params
+      - returns
+    StepListOutput:
+      type: object
+      properties:
+        steps:
+          type: array
+          items:
+            $ref: '#/components/schemas/StepFunction'
+      required:
+      - steps
+    StepParam:
+      type: object
+      properties:
+        name:
+          type: string
+        type:
+          type: string
+        required:
+          type: boolean
+        default:
+          nullable: true
+      required:
+      - default
+      - name
+      - required
+      - type
+    StepState:
+      type: object
+      properties:
+        action:
+          $ref: '#/components/schemas/Action'
+        reason:
+          type: string
+        fingerprint:
+          type: string
+        settled:
+          type: boolean
+      required:
+      - action
+      - fingerprint
+      - reason
+      - settled
+    SystemGetOutput:
+      type: object
+      properties:
+        version:
+          type: string
+        store:
+          type: string
+        snapshots:
+          type: integer
+        bytes:
+          type: integer
+        runs:
+          type: integer
+      required:
+      - bytes
+      - runs
+      - snapshots
+      - store
+      - version
+    Template:
+      enum:
+      - empty
+      - churn
+      type: string
+    Test:
+      type: object
+      properties:
+        file:
+          type: string
+        name:
+          type: string
+        node:
+          type: string
+        passed:
+          type: boolean
+        message:
+          type: string
+      required:
+      - file
+      - message
+      - name
+      - node
+      - passed
+    TestRunOutput:
+      type: object
+      properties:
+        tests:
+          type: array
+          items:
+            $ref: '#/components/schemas/Test'
+      required:
+      - tests
+    Token:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        prefix:
+          type: string
+        owner:
+          type: string
+        owner_id:
+          type: string
+          format: uuid
+        project:
+          type: string
+        scopes:
+          type: array
+          items:
+            type: string
+        created_at:
+          type: string
+          format: date-time
+        expires_at:
+          type: string
+          format: date-time
+        last_used_at:
+          type: string
+          format: date-time
+          nullable: true
+        expired:
+          type: boolean
+      required:
+      - created_at
+      - expired
+      - expires_at
+      - id
+      - last_used_at
+      - name
+      - owner
+      - owner_id
+      - prefix
+      - project
+      - scopes
+    TokenCreateInputRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 64
+        scopes:
+          type: array
+          items:
+            type: string
+            minLength: 1
+        days:
+          type: integer
+          maximum: 365
+          minimum: 1
+          default: 90
+        project:
+          type: string
+          minLength: 1
+      required:
+      - name
+      - project
+      - scopes
+    TokenCreateOutput:
+      type: object
+      properties:
+        token:
+          $ref: '#/components/schemas/Token'
+        secret:
+          type: string
+          description: Shown once
+      required:
+      - secret
+      - token
+    TokenListOutput:
+      type: object
+      properties:
+        tokens:
+          type: array
+          items:
+            $ref: '#/components/schemas/Token'
+      required:
+      - tokens
+    TokenRevokeOutput:
+      type: object
+      properties:
+        revoked:
+          type: boolean
+      required:
+      - revoked
+    Trigger:
+      type: object
+      properties:
+        name:
+          type: string
+        cron:
+          type: string
+        timezone:
+          type: string
+        build:
+          type: array
+          items:
+            type: string
+        params:
+          type: object
+          additionalProperties:
+            type: string
+        paused:
+          type: boolean
+        next_run_at:
+          type: string
+          format: date-time
+          nullable: true
+        last_run:
+          allOf:
+          - $ref: '#/components/schemas/LastRun'
+          nullable: true
+      required:
+      - build
+      - cron
+      - last_run
+      - name
+      - next_run_at
+      - params
+      - paused
+      - timezone
+    TriggerListOutput:
+      type: object
+      properties:
+        triggers:
+          type: array
+          items:
+            $ref: '#/components/schemas/Trigger'
+        online:
+          type: boolean
+          description: Whether the scheduler could be reached
+      required:
+      - online
+      - triggers
+    TriggerPauseInputRequest:
+      type: object
+      properties:
+        paused:
+          type: boolean
+      required:
+      - paused
+    TriggerPauseOutput:
+      type: object
+      properties:
+        name:
+          type: string
+        paused:
+          type: boolean
+      required:
+      - name
+      - paused
+    TriggerRunOutput:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        environment:
+          type: string
+        commit:
+          type: string
+        targets:
+          type: array
+          items:
+            type: string
+        params:
+          type: object
+          additionalProperties: {}
+        run_date:
+          type: string
+          format: date
+        force:
+          type: boolean
+        status:
+          $ref: '#/components/schemas/RunStatus'
+        error:
+          type: string
+        trigger:
+          type: string
+        starter:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        started_at:
+          type: string
+          format: date-time
+          nullable: true
+        finished_at:
+          type: string
+          format: date-time
+          nullable: true
+        duration:
+          type: number
+          format: double
+          nullable: true
+      required:
+      - commit
+      - created_at
+      - duration
+      - environment
+      - error
+      - finished_at
+      - force
+      - id
+      - params
+      - run_date
+      - started_at
+      - starter
+      - status
+      - targets
+      - trigger
+    Upload:
+      type: object
+      properties:
+        name:
+          type: string
+        size:
+          type: integer
+      required:
+      - name
+      - size
+    UploadCreateInputRequest:
+      type: object
+      properties:
+        file:
+          type: string
+          format: binary
+      required:
+      - file
+    UploadCreateOutput:
+      type: object
+      properties:
+        name:
+          type: string
+      required:
+      - name
+    UploadDeleteInputRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+      required:
+      - name
+    UploadDeleteOutput:
+      type: object
+      properties:
+        deleted:
+          type: boolean
+      required:
+      - deleted
+    UploadListOutput:
+      type: object
+      properties:
+        files:
+          type: array
+          items:
+            $ref: '#/components/schemas/Upload'
+      required:
+      - files
+    Version:
+      type: object
+      properties:
+        version:
+          type: string
+        run_id:
+          type: string
+        task:
+          type: string
+        target:
+          type: string
+        features:
+          type: array
+          items:
+            type: string
+        params:
+          type: object
+          additionalProperties: {}
+        trained_on:
+          type: string
+        metrics:
+          type: object
+          additionalProperties:
+            type: number
+            format: double
+          readOnly: true
+        importance:
+          type: array
+          items:
+            type: array
+            items:
+              oneOf:
+              - type: string
+              - type: number
+                format: double
+          readOnly: true
+        lock:
+          type: string
+          readOnly: true
+        snapshot:
+          $ref: '#/components/schemas/Snapshot'
+        environments:
+          type: array
+          items:
+            type: string
+        checks:
+          type: array
+          items:
+            $ref: '#/components/schemas/CheckResult'
+        evaluations:
+          type: array
+          items:
+            $ref: '#/components/schemas/Evaluation'
+      required:
+      - checks
+      - environments
+      - evaluations
+      - features
+      - importance
+      - lock
+      - metrics
+      - params
+      - run_id
+      - snapshot
+      - target
+      - task
+      - trained_on
+      - version
+    Worker:
+      type: object
+      properties:
+        identity:
+          type: string
+        seen_at:
+          type: string
+      required:
+      - identity
+      - seen_at
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: sessionid
+    token:
+      type: http
+      scheme: bearer
+servers:
+- url: /api/v1

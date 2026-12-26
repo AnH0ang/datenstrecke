@@ -1,0 +1,82 @@
+from typing import TYPE_CHECKING
+
+from django.conf import settings
+from django.core.validators import RegexValidator
+from django.db import models
+from encrypted_fields.fields import EncryptedCharField
+
+from datenstrecke.common.models import BaseModel
+
+if TYPE_CHECKING:
+    from django.db.models.fields.related_descriptors import RelatedManager
+
+    from datenstrecke.connections.models import Channel, Connection
+    from datenstrecke.runs.models import CheckResult, Pointer, Run, Snapshot, TriggerState
+
+MAIN = "main"
+PROD = "prod"
+
+
+class Project(BaseModel):
+    """A git repository. The unit of collaboration and access."""
+
+    # Reverse relations, which Django adds at run time.
+    channels: "RelatedManager[Channel]"
+    check_results: "RelatedManager[CheckResult]"
+    connections: "RelatedManager[Connection]"
+    pointers: "RelatedManager[Pointer]"
+    runs: "RelatedManager[Run]"
+    snapshots: "RelatedManager[Snapshot]"
+    trigger_states: "RelatedManager[TriggerState]"
+
+    slug = models.CharField(
+        max_length=64,
+        unique=True,
+        validators=[RegexValidator(r"^[a-z][a-z0-9_-]*$", "Use lower-case letters, digits, - and _")],
+    )
+    description = models.CharField(max_length=500, blank=True)
+    """Copied from the manifest on `main`, so that a list of projects reads no repository."""
+    remote_url = models.CharField(max_length=500, blank=True)
+    remote_token = EncryptedCharField(max_length=1000, blank=True, null=True)
+    remote_synced_at = models.DateTimeField(null=True, blank=True)
+    remote_error = models.CharField(max_length=500, blank=True)
+    keep_snapshots = models.PositiveIntegerField(default=5)
+    keep_days = models.PositiveIntegerField(default=7)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="+")
+
+    def __str__(self) -> str:
+        return self.slug
+
+
+class MergeRequest(BaseModel):
+    """Title and description of what a branch brings to `main`. One is open per branch."""
+
+    class Status(models.TextChoices):
+        OPEN = "open"
+        MERGED = "merged"
+        CLOSED = "closed"
+
+    project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="merge_requests")
+    branch = models.CharField(max_length=128)
+    title = models.CharField(max_length=200)
+    description = models.TextField(blank=True)
+    status = models.CharField(max_length=8, choices=Status, default=Status.OPEN)
+    author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    merged_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.PROTECT, related_name="+")
+    merged_commit = models.CharField(max_length=40, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["project", "branch"], condition=models.Q(status="open"), name="merge_request_one_open"
+            )
+        ]
+
+
+def branch_of(environment: str) -> str:
+    """`prod` follows `main`. Every other environment is named after its branch."""
+    return MAIN if environment == PROD else environment
+
+
+def environment_of(branch: str) -> str:
+    return PROD if branch == MAIN else branch

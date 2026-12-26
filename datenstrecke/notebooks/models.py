@@ -1,0 +1,29 @@
+from django.db import models
+
+from datenstrecke.common.models import BaseModel
+from datenstrecke.projects.models import Project
+from datenstrecke.users.models import User
+
+
+class NotebookSession(BaseModel):
+    """One marimo edit server. Only its owner reaches it."""
+
+    class Status(models.TextChoices):
+        STARTING = "starting"
+        RUNNING = "running"
+        STOPPED = "stopped"
+        FAILED = "failed"
+
+    ACTIVE = (Status.STARTING, Status.RUNNING)
+
+    project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="notebook_sessions")
+    environment = models.CharField(max_length=128)
+    path = models.CharField(max_length=300)
+    owner = models.ForeignKey(User, on_delete=models.CASCADE, related_name="+")
+    status = models.CharField(max_length=16, choices=Status, default=Status.STARTING)
+    address = models.CharField(max_length=128, blank=True)
+    """Host and port of the worker that runs it."""
+    error = models.CharField(max_length=500, blank=True)
+    commit = models.CharField(max_length=40, blank=True)
+    seen_at = models.DateTimeField(null=True)
+    ended_at = models.DateTimeField(null=True)

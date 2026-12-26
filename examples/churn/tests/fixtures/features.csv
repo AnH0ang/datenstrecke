@@ -1,0 +1,4 @@
+customer_id,plan,churned
+1,free,true
+2,free,false
+3,pro,false

@@ -1,0 +1,178 @@
+"""Starts `datenstrecke.engine.runtime` in the environment of a project. Nothing else runs project code."""
+
+import fcntl
+import hashlib
+import json
+import logging
+import os
+import signal
+import subprocess
+import tempfile
+import time
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager, suppress
+from pathlib import Path
+from typing import Any
+
+from django.conf import settings
+
+from datenstrecke.core.exceptions import ApplicationError
+from datenstrecke.engine.runtime import PAYLOAD
+
+logger = logging.getLogger(__name__)
+
+POLL = 0.1
+FLUSH = 2.0
+
+
+class InfrastructureError(Exception):
+    """The process, the disk or the network failed. Temporal tries again."""
+
+
+def nothing(*_: Any) -> None:
+    return None
+
+
+@contextmanager
+def file_lock(path: Path, beat: Callable[[], None]) -> Iterator[None]:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w") as file:
+        while True:
+            try:
+                fcntl.flock(file, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except BlockingIOError:
+                beat()
+                time.sleep(0.5)
+        yield
+
+
+def package_folder() -> Path:
+    """A folder that holds only the datenstrecke package, so that a project never imports the server's settings."""
+    folder = settings.ENVIRONMENTS_DIR / "package"
+    link = folder / "datenstrecke"
+    if not link.exists():
+        folder.mkdir(parents=True, exist_ok=True)
+        with suppress(FileExistsError):
+            link.symlink_to(settings.PACKAGE_DIR / "datenstrecke")
+    return folder
+
+
+def environment_ensure(checkout: Path, beat: Callable[[], None] = nothing) -> Path:
+    """The Python of the project's environment. Environments are cached by the hash of the lockfile."""
+    lock = checkout / "uv.lock"
+    if not lock.exists():
+        raise ApplicationError("The project has no uv.lock. Lock its dependencies first", code="no_lock")
+    digest = hashlib.blake2b(lock.read_bytes(), digest_size=8).hexdigest()
+    folder = settings.ENVIRONMENTS_DIR / digest
+    python, ready = folder / "bin" / "python", folder / ".ready"
+    if ready.exists():
+        return python
+    with file_lock(settings.ENVIRONMENTS_DIR / f"{digest}.lock", beat):
+        if not ready.exists():
+            # The engine comes from the server, and everything it needs from the lockfile.
+            command = ["uv", "sync", "--frozen", "--no-dev", "--no-install-package", "datenstrecke"]
+            environment = {**os.environ, "UV_PROJECT_ENVIRONMENT": str(folder)}
+            environment.pop("VIRTUAL_ENV", None)
+            code, output = process_wait(command, checkout, environment, beat, nothing)
+            if code:
+                last = output.strip().splitlines()[-1] if output.strip() else f"exit code {code}"
+                raise ApplicationError(f"The Python environment cannot be installed: {last}", code="environment")
+            ready.touch()
+    return python
+
+
+def process_kill(process: subprocess.Popen) -> None:
+    """The process and everything it started."""
+    for sign in (signal.SIGTERM, signal.SIGKILL):
+        try:
+            os.killpg(process.pid, sign)
+        except ProcessLookupError:
+            return
+        try:
+            process.wait(5)
+            return
+        except subprocess.TimeoutExpired:
+            continue
+
+
+def process_wait(
+    command: list[str],
+    folder: Path,
+    environment: dict[str, str],
+    beat: Callable[[], None],
+    output: Callable[[str], None],
+) -> tuple[int, str]:
+    """Run a process to its end. `beat` may raise, which kills the process."""
+    with tempfile.TemporaryFile() as log:
+        process = subprocess.Popen(
+            command, cwd=folder, env=environment, stdout=log, stderr=subprocess.STDOUT, start_new_session=True
+        )
+        read, last = 0, time.monotonic()
+
+        def flush() -> None:
+            nonlocal read
+            size = os.fstat(log.fileno()).st_size
+            if size > read:
+                output(os.pread(log.fileno(), size - read, read).decode(errors="replace"))
+                read = size
+
+        try:
+            while process.poll() is None:
+                time.sleep(POLL)
+                if time.monotonic() - last > FLUSH:
+                    beat()
+                    flush()
+                    last = time.monotonic()
+        except BaseException:
+            process_kill(process)
+            raise
+        finally:
+            flush()
+        return process.returncode, os.pread(log.fileno(), 100_000, max(read - 100_000, 0)).decode(errors="replace")
+
+
+def process_environment(home: str, secrets: dict[str, str]) -> dict[str, str]:
+    """What project code sees. Nothing of the server's own environment is passed on."""
+    return {
+        "PATH": os.environ.get("PATH", "/usr/bin:/bin"),
+        "HOME": home,
+        "TMPDIR": home,
+        "LANG": "C.UTF-8",
+        "PYTHONPATH": str(package_folder()),
+        "PYTHONUNBUFFERED": "1",
+        # Without this every task compiles scikit-learn again, which takes seconds.
+        "PYTHONPYCACHEPREFIX": str(settings.ENVIRONMENTS_DIR / "bytecode"),
+        "MPLBACKEND": "agg",
+        # A wrong address should fail in seconds, not after the minutes that MLflow waits by default.
+        "MLFLOW_HTTP_REQUEST_MAX_RETRIES": "3",
+        **secrets,
+    }
+
+
+def runtime_run(
+    *,
+    checkout: Path,
+    payload: dict[str, Any],
+    secrets: dict[str, str],
+    beat: Callable[[], None] = nothing,
+    output: Callable[[str], None] = nothing,
+) -> dict[str, Any]:
+    """Run one task and return its answer. An error in the project is an ApplicationError."""
+    python = environment_ensure(checkout, beat)
+    with tempfile.TemporaryDirectory(prefix="datenstrecke-") as home:
+        result, file = Path(home) / "result.json", Path(home) / "payload.json"
+        file.write_text(json.dumps({**payload, "checkout": str(checkout), "result": str(result)}, default=str))
+        environment = {**process_environment(home, secrets), PAYLOAD: str(file)}
+        command = [str(python), "-m", "datenstrecke.engine.runtime", str(file)]
+        code, tail = process_wait(command, checkout, environment, beat, output)
+        if not result.exists():
+            last = tail.strip().splitlines()[-1] if tail.strip() else ""
+            reason = "ran out of memory or was killed" if code in (-9, 137) else f"ended with code {code}"
+            raise InfrastructureError(f"The process {reason}. {last}".strip())
+        answer = json.loads(result.read_text())
+    if not answer["ok"]:
+        if answer["retryable"]:
+            raise InfrastructureError(answer["error"])
+        raise ApplicationError(answer["error"], code="project_error")
+    return answer["value"]

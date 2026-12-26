@@ -1,0 +1,113 @@
+import asyncio
+from datetime import timedelta
+
+from temporalio import workflow
+from temporalio.common import RetryPolicy, SearchAttributeKey
+from temporalio.exceptions import ActivityError, is_cancelled_exception
+
+with workflow.unsafe.imports_passed_through():
+    from datenstrecke.runs import activities
+    from datenstrecke.runs.services import Step
+
+BEAT = timedelta(seconds=30)
+SHORT = timedelta(minutes=5)
+SCHEDULED = SearchAttributeKey.for_datetime("TemporalScheduledStartTime")
+
+
+@workflow.defn(name="build")
+class BuildWorkflow:
+    """Walks a finished plan in dependency order. Everything else happens in activities."""
+
+    def __init__(self) -> None:
+        self.decided: set[str] = set()
+
+    @workflow.signal
+    def decide(self, node: str) -> None:
+        self.decided.add(node)
+
+    @workflow.run
+    async def run(self, run_id: str) -> str:
+        cancelled = False
+        try:
+            # The first plan of a project may install its Python environment.
+            steps = await workflow.execute_activity(
+                activities.run_plan,
+                run_id,
+                start_to_close_timeout=timedelta(minutes=30),
+                heartbeat_timeout=BEAT,
+                retry_policy=RetryPolicy(maximum_attempts=3),
+            )
+            await self.walk(run_id, steps)
+        except BaseException as error:
+            if not is_cancelled_exception(error):
+                raise
+            cancelled = True
+        return await workflow.execute_activity(
+            activities.run_finish,
+            args=[run_id, cancelled],
+            start_to_close_timeout=SHORT,
+            cancellation_type=workflow.ActivityCancellationType.ABANDON,
+        )
+
+    async def walk(self, run_id: str, steps: list[Step]) -> None:
+        results: dict[str, asyncio.Task[bool]] = {}
+
+        async def step_run(step: Step) -> bool:
+            upstream = await asyncio.gather(*(results[need] for need in step.needs))
+            return all(upstream) and await self.node_run(run_id, step)
+
+        for step in steps:
+            results[step.node] = asyncio.create_task(step_run(step))
+        await asyncio.gather(*results.values())
+
+    async def node_run(self, run_id: str, step: Step) -> bool:
+        try:
+            outcome = await workflow.execute_activity(
+                activities.node_execute,
+                args=[run_id, step.node],
+                task_queue=step.pool,
+                start_to_close_timeout=timedelta(seconds=step.timeout),
+                heartbeat_timeout=BEAT,
+                retry_policy=RetryPolicy(maximum_attempts=step.retries + 1),
+                cancellation_type=workflow.ActivityCancellationType.WAIT_CANCELLATION_COMPLETED,
+            )
+        except ActivityError as error:
+            if is_cancelled_exception(error):
+                raise
+            reason = str(error.cause or error)
+            await workflow.execute_activity(
+                activities.node_fail, args=[run_id, step.node, reason], start_to_close_timeout=SHORT
+            )
+            return False
+        if outcome == "waiting":
+            # No worker is held while a person decides.
+            await workflow.wait_condition(lambda: step.node in self.decided)
+            outcome = await workflow.execute_activity(
+                activities.approval_apply, args=[run_id, step.node], start_to_close_timeout=SHORT
+            )
+        return outcome == "good"
+
+
+@workflow.defn(name="trigger")
+class TriggerWorkflow:
+    """Started by a schedule. It lasts as long as its run, so a slow run skips the next one."""
+
+    @workflow.run
+    async def run(self, slug: str, name: str) -> str:
+        scheduled = workflow.info().typed_search_attributes.get(SCHEDULED) or workflow.now()
+        run_id = await workflow.execute_activity(
+            activities.trigger_fire, args=[slug, name, scheduled.isoformat()], start_to_close_timeout=SHORT
+        )
+        if run_id is None:
+            return "nothing"
+        return await workflow.execute_child_workflow(BuildWorkflow.run, run_id, id=run_id)
+
+
+@workflow.defn(name="retention")
+class RetentionWorkflow:
+    @workflow.run
+    async def run(self) -> int:
+        return await workflow.execute_activity(activities.snapshots_collect, start_to_close_timeout=timedelta(hours=1))
+
+
+WORKFLOWS = [BuildWorkflow, TriggerWorkflow, RetentionWorkflow]

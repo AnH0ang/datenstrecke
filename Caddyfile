@@ -1,0 +1,45 @@
+{
+	servers {
+		trusted_proxies static {$DATENSTRECKE_TRUSTED_PROXIES:127.0.0.1/32}
+	}
+}
+
+{$DATENSTRECKE_HOST:localhost} {
+	encode zstd gzip
+
+	@api path /api/* /accounts/* /admin/* /static/*
+	handle @api {
+		reverse_proxy api:8000
+	}
+
+	handle /mlflow/* {
+		forward_auth api:8000 {
+			uri /api/v1/gates/mlflow
+		}
+		reverse_proxy mlflow:5000
+	}
+
+	handle /temporal/* {
+		forward_auth api:8000 {
+			uri /api/v1/gates/temporal
+		}
+		reverse_proxy temporal-ui:8080
+	}
+
+	# Notebooks run on the Studio's origin, and only the Studio may show them in a frame.
+	handle /notebooks/* {
+		forward_auth api:8000 {
+			uri /api/v1/gates/notebook
+			copy_headers X-Upstream
+		}
+		reverse_proxy {http.request.header.X-Upstream} {
+			header_up -X-Upstream
+			header_down Content-Security-Policy "frame-ancestors 'self'"
+			header_down -X-Frame-Options
+		}
+	}
+
+	handle {
+		import /etc/caddy/studio.caddy
+	}
+}

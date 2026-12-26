@@ -1,0 +1,138 @@
+"""Fixtures for the server's tests. The engine's tests do not touch them."""
+
+import sys
+from collections.abc import Callable
+from pathlib import Path
+from typing import TYPE_CHECKING, Any
+
+import pytest
+
+if TYPE_CHECKING:
+    from rest_framework.test import APIClient
+
+    from datenstrecke.projects.models import Project
+    from datenstrecke.users.models import User
+
+
+@pytest.fixture
+def roles(db: None) -> None:
+    from datenstrecke.access.services import roles_setup
+
+    roles_setup()
+
+
+@pytest.fixture
+def owner(roles: None) -> "User":
+    from datenstrecke.access.services import instance_admin_ensure
+    from datenstrecke.runs.tests.factories import UserFactory
+
+    user = UserFactory(email="owner@example.com", first_name="Olga")
+    instance_admin_ensure(user=user)
+    return user
+
+
+@pytest.fixture
+def server(settings: Any, tmp_path: Path) -> Path:
+    """Folders of their own for one test."""
+    settings.DATENSTRECKE_STORE = str(tmp_path / "store")
+    settings.REPOS_DIR = tmp_path / "repos"
+    settings.LOCAL_DATA_DIR = tmp_path / "data"
+    settings.ENVIRONMENTS_DIR = tmp_path / "environments"
+    settings.MLFLOW_TRACKING_URI = f"sqlite:///{tmp_path / 'mlflow.db'}"
+    return tmp_path
+
+
+@pytest.fixture
+def shop(server: Path, owner: "User") -> "Project":
+    """A project with two sources, a query, a sink and a branch called `work`."""
+    import polars as pl
+
+    from datenstrecke.connections.services import connection_set
+    from datenstrecke.projects import repositories
+    from datenstrecke.projects.services import branch_create, data_folder, project_create
+
+    project = project_create(slug="shop", actor=owner)
+    folder = data_folder(project) / "files"
+    folder.mkdir(parents=True)
+    pl.DataFrame({"id": [1, 2, 3], "kind": ["a", "b", "a"], "amount": [1.0, 2.0, 3.0]}).write_parquet(
+        folder / "orders.parquet"
+    )
+    bindings = {"prod": {"type": "local", "root": "files"}, "dev": {"type": "local", "root": "files"}}
+    connection_set(project=project, name="files", description="", bindings=bindings)
+    repositories.commit_write("shop", "main", {"flows/main.yaml": FLOW}, "Add a flow", "Olga", "owner@example.com")
+    branch_create(project=project, name="work")
+    return project
+
+
+FLOW = """\
+nodes:
+  orders:
+    type: source
+    connection: files
+    path: orders.parquet
+
+  totals:
+    type: query
+    input: orders
+    ops:
+      - group_by:
+          by: [kind]
+          agg: {amount: SUM(amount)}
+    checks:
+      - unique: [kind]
+
+  out:
+    type: sink
+    input: totals
+    connection: files
+    path: out/totals.parquet
+"""
+
+
+@pytest.fixture
+def inline(monkeypatch: pytest.MonkeyPatch, server: Path) -> Callable[[str], str]:
+    """Temporal replaced by plain calls. The engine still runs in a subprocess, as on a worker."""
+    from datenstrecke.flows import services as flows
+    from datenstrecke.integrations import runtime, temporal
+    from datenstrecke.runs import services
+
+    schedules: dict[str, dict[str, Any]] = {}
+    monkeypatch.setattr(runtime, "environment_ensure", lambda checkout, beat=None: Path(sys.executable))
+    monkeypatch.setattr(temporal, "pool_workers", lambda pool: [{"identity": "test", "seen_at": ""}])
+    monkeypatch.setattr(temporal, "schedule_set", lambda id, **values: schedules.update({id: values}))
+    monkeypatch.setattr(temporal, "schedule_delete", lambda id: schedules.pop(id))
+    monkeypatch.setattr(temporal, "schedule_list", lambda prefix: dict.fromkeys(schedules))
+    monkeypatch.setattr(temporal, "workflow_start", lambda name, *args, **options: None)
+    monkeypatch.setattr(temporal, "workflow_signal", lambda id, signal, *args: None)
+    monkeypatch.setattr(
+        temporal,
+        "workflow_run",
+        lambda name, request, **options: flows.task_execute(request=request, beat=lambda: None),
+    )
+
+    def walk(run_id: str) -> str:
+        """What the workflow does, one node after the other."""
+        outcomes: dict[str, str] = {}
+        for step in services.run_plan(run_id=run_id, beat=lambda: None):
+            if all(outcomes[need] == "good" for need in step.needs):
+                outcomes[step.node] = services.node_execute(run_id=run_id, node=step.node, beat=lambda: None)
+            else:
+                outcomes[step.node] = "skipped"
+        if "waiting" in outcomes.values():
+            return "waiting"
+        return services.run_finish(run_id=run_id, cancelled=False)
+
+    walk.schedules = schedules  # type: ignore[attr-defined]
+    return walk
+
+
+@pytest.fixture
+def client_of() -> "Callable[[User], APIClient]":
+    from rest_framework.test import APIClient
+
+    def make(user: "User") -> APIClient:
+        client = APIClient()
+        client.force_login(user)
+        return client
+
+    return make

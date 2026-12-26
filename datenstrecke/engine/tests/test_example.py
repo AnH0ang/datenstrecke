@@ -1,0 +1,125 @@
+"""The golden project: the example must keep its schemas, plans and check results."""
+
+import pickle
+from datetime import date
+
+import polars as pl
+import pytest
+
+from datenstrecke.engine.check import project_check
+from datenstrecke.engine.checks.drift import psi
+from datenstrecke.engine.documents import document_format
+from datenstrecke.engine.export import node_export
+from datenstrecke.engine.flowtest import flow_tests_run
+from datenstrecke.engine.steps import steps_describe
+from datenstrecke.engine.tests.conftest import Folder
+
+pytestmark = pytest.mark.xdist_group("example")
+
+
+def test_every_node_was_built(built_example: Folder) -> None:
+    statuses = built_example.statuses  # type: ignore[attr-defined]
+    assert {name for name, status in statuses.items() if status == "inlined"} == {"customers", "events"}
+    assert {status for name, status in statuses.items()} == {"inlined", "built"}
+
+
+def test_plan_after_a_build_has_no_work(built_example: Folder) -> None:
+    assert not built_example.plan().work
+
+
+def test_the_weekly_plan_keeps_the_model(built_example: Folder) -> None:
+    assert built_example.actions(["scores_export"], day=date(2026, 12, 27)) == {
+        "customers": "inline", "events": "inline", "activity": "reuse", "features": "build",
+        "features_binned": "build", "churn_model": "keep", "scores": "build", "scores_export": "build",
+    }  # fmt: skip
+
+
+def test_check_is_clean_and_knows_the_schemas(built_example: Folder) -> None:
+    checked = project_check(built_example.project(), built_example.context())
+    assert checked.diagnostics == []
+    assert checked.schemas["features"][""] == {
+        "customer_id": "Int64", "plan": "String", "country": "String", "churned": "Boolean", "n_events": "Int64",
+        "n_purchases": "Int64", "spend": "Float64", "tenure_days": "Int64", "days_since_seen": "Int64",
+    }  # fmt: skip
+    assert checked.schemas["scores"][""]["probability"] == "Float64"
+    assert len(checked.ops["features"]) == 4
+
+
+def test_the_model_is_registered_and_good(built_example: Folder) -> None:
+    local = built_example.local()
+    manifest = local.store().manifest_get("churn_model", local.current()["churn_model"])
+    assert manifest
+    assert manifest.model
+    assert manifest.model.version == "1"
+    assert manifest.model.trained_on.startswith("split.train@")
+    mlflow = local.tracker().connect()
+    version = mlflow.MlflowClient().get_model_version("churn_model", "1")
+    run = mlflow.get_run(version.run_id)
+    assert run.data.tags["datenstrecke.fingerprint"] == manifest.fingerprint
+    assert run.inputs.dataset_inputs[0].dataset.digest == manifest.model.trained_on.split("@")[1]
+    assert 0.7 < manifest.metrics["roc_auc"] < 0.95
+
+
+def test_a_failing_metric_check_blocks_the_version(example: Folder) -> None:
+    before = example.local().current()["evaluation"]
+    example.replace("flows/model.yaml", "min: 0.75", "min: 0.999")
+    assert example.build(["evaluation"])["evaluation"] == "failed"
+    assert example.local().current()["evaluation"] == before
+
+
+def test_exported_code_is_a_valid_step(built_example: Folder) -> None:
+    project = built_example.project()
+    code = node_export("features", project.nodes["features"], built_example.context())
+    space: dict = {}
+    exec(code, space)
+    workspace = built_example.workspace(built_example.plan(["features"]))
+    frames = {name: workspace.frames(name)[""] for name in ("activity", "customers")}
+    exported = space["features"](**frames).collect().sort("customer_id")
+    assert exported.equals(workspace.frames("features")[""].collect().sort("customer_id"))
+
+
+def test_flow_tests_pass(built_example: Folder) -> None:
+    results = flow_tests_run(built_example.project(), built_example.context())
+    assert len(results) == 2
+    assert all(result.passed for result in results), results
+
+
+def test_the_files_are_formatted(built_example: Folder) -> None:
+    for path in ("datenstrecke.yaml", "flows/features.yaml", "flows/model.yaml"):
+        text = (built_example.root / path).read_text()
+        assert document_format(text) == text
+
+
+def test_steps_are_described_without_an_import(built_example: Folder) -> None:
+    step = steps_describe(built_example.project().files)[0]
+    assert (step.function, step.inputs) == ("steps.features:bin_recency", {"features": "lazy"})
+    assert [(param.name, param.type, param.required) for param in step.params] == [("edges", "list[int]", True)]
+
+
+def test_steps_and_notebooks_read_snapshots(built_example: Folder, monkeypatch: pytest.MonkeyPatch) -> None:
+    import datenstrecke as ds
+
+    monkeypatch.chdir(built_example.root / "notebooks")
+    assert ds.dataset("features").collect().height == 1_500
+    assert ds.dataset("split.test").collect().height < 500
+    assert ds.model("churn_model").features[0] == "plan"
+
+
+def test_a_model_does_not_depend_on_datenstrecke(built_example: Folder) -> None:
+    import datenstrecke as ds
+
+    local = built_example.local()
+    manifest = local.store().manifest_get("churn_model", local.current()["churn_model"])
+    assert manifest
+    assert manifest.model
+    model = local.tracker().model_load(manifest.model, {})
+    assert isinstance(model, ds.Model)
+    assert b"datenstrecke" not in pickle.dumps(model.estimator)
+
+
+def test_drift() -> None:
+    before = pl.LazyFrame({"x": list(range(1000)), "c": ["a", "b"] * 500})
+    after = pl.LazyFrame({"x": [value + 400 for value in range(1000)], "c": ["a", "z"] * 500})
+    assert psi(before, before, "x") == pytest.approx(0)
+    assert psi(before, after, "x") > 0.2
+    assert psi(before, after, "c") > 0.2

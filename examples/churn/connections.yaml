@@ -1,0 +1,3 @@
+# Bindings for local runs. The server has its own and does not read this file.
+lake: {type: local, root: data/lake}
+warehouse: {type: local, root: data/warehouse}

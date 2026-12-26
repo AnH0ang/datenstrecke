@@ -1,0 +1,191 @@
+import uuid
+
+from django.core.validators import RegexValidator
+from django.db import models
+
+from datenstrecke.common.models import BaseModel
+from datenstrecke.projects.models import Project
+from datenstrecke.users.models import User
+
+
+class Run(BaseModel):
+    """One execution of a build plan."""
+
+    class Status(models.TextChoices):
+        QUEUED = "queued"
+        RUNNING = "running"
+        SUCCEEDED = "succeeded"
+        FAILED = "failed"
+        CANCELLED = "cancelled"
+
+    ACTIVE = (Status.QUEUED, Status.RUNNING)
+
+    project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="runs")
+    environment = models.CharField(max_length=128)
+    commit = models.CharField(max_length=40)
+    targets = models.JSONField(default=list, blank=True)
+    """Empty means every node that is not rebuilt only on request."""
+    params = models.JSONField(default=dict, blank=True)
+    run_date = models.DateField()
+    force = models.BooleanField(default=False)
+    status = models.CharField(max_length=16, choices=Status, default=Status.QUEUED)
+    error = models.CharField(max_length=1000, blank=True)
+    trigger = models.CharField(max_length=64, blank=True)
+    plan = models.JSONField(null=True, blank=True)
+    started_at = models.DateTimeField(null=True, blank=True)
+    finished_at = models.DateTimeField(null=True, blank=True)
+    created_by = models.ForeignKey(User, on_delete=models.PROTECT, related_name="+")
+
+    class Meta:
+        indexes = [models.Index(fields=["project", "environment", "-created_at"])]
+
+    @property
+    def active(self) -> bool:
+        return self.status in self.ACTIVE
+
+    @property
+    def duration(self) -> float | None:
+        if not self.started_at or not self.finished_at:
+            return None
+        return (self.finished_at - self.started_at).total_seconds()
+
+
+class NodeExecution(BaseModel):
+    """One node in one run."""
+
+    run_id: uuid.UUID
+
+    class Status(models.TextChoices):
+        QUEUED = "queued"
+        RUNNING = "running"
+        WAITING = "waiting"
+        BUILT = "built"
+        REUSED = "reused"
+        KEPT = "kept"
+        INLINED = "inlined"
+        FAILED = "failed"
+        SKIPPED = "skipped"
+
+    run = models.ForeignKey(Run, on_delete=models.CASCADE, related_name="nodes")
+    node = models.CharField(max_length=128)
+    type = models.CharField(max_length=32)
+    position = models.PositiveIntegerField()
+    action = models.CharField(max_length=16)
+    reason = models.CharField(max_length=1000, blank=True)
+    fingerprint = models.CharField(max_length=32)
+    needs = models.JSONField(default=list)
+    status = models.CharField(max_length=16, choices=Status, default=Status.QUEUED)
+    attempts = models.PositiveIntegerField(default=0)
+    rows = models.BigIntegerField(null=True)
+    peak_memory = models.BigIntegerField(null=True)
+    error = models.TextField(blank=True)
+    started_at = models.DateTimeField(null=True)
+    finished_at = models.DateTimeField(null=True)
+
+    class Meta:
+        ordering = ["position"]
+        constraints = [models.UniqueConstraint(fields=["run", "node"], name="execution_node")]
+
+    @property
+    def duration(self) -> float | None:
+        if not self.started_at or not self.finished_at:
+            return None
+        return (self.finished_at - self.started_at).total_seconds()
+
+
+class Snapshot(BaseModel):
+    """One immutable build of an output. The rows are in the store, this is what lists need."""
+
+    project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="snapshots")
+    node = models.CharField(max_length=128)
+    fingerprint = models.CharField(max_length=32)
+    kind = models.CharField(max_length=16)
+    rows = models.BigIntegerField(null=True)
+    size = models.BigIntegerField(default=0)
+    commit = models.CharField(max_length=40, blank=True)
+    environment = models.CharField(max_length=128)
+    """Where it was built first."""
+    run = models.ForeignKey(Run, null=True, on_delete=models.SET_NULL, related_name="snapshots")
+    built_at = models.DateTimeField()
+    manifest = models.JSONField()
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["project", "node", "fingerprint"], name="snapshot_key")]
+
+
+class CheckResult(BaseModel):
+    """The result of one check on one snapshot in one run."""
+
+    project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="check_results")
+    environment = models.CharField(max_length=128)
+    node = models.CharField(max_length=128)
+    fingerprint = models.CharField(max_length=32)
+    run = models.ForeignKey(Run, null=True, on_delete=models.SET_NULL, related_name="check_results")
+    key = models.CharField(max_length=32)
+    index = models.PositiveIntegerField()
+    type = models.CharField(max_length=32)
+    label = models.CharField(max_length=500)
+    severity = models.CharField(max_length=8)
+    status = models.CharField(max_length=8)
+    detail = models.CharField(max_length=500, blank=True)
+    value = models.FloatField(null=True)
+
+    class Meta:
+        indexes = [models.Index(fields=["project", "environment", "node", "-created_at"])]
+
+
+class Pointer(BaseModel):
+    """The current snapshot of a node in one environment."""
+
+    snapshot_id: uuid.UUID
+
+    project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="pointers")
+    environment = models.CharField(max_length=128)
+    node = models.CharField(max_length=128)
+    fingerprint = models.CharField(max_length=32)
+    snapshot = models.ForeignKey(Snapshot, on_delete=models.RESTRICT, related_name="pointers")
+    moved_by = models.ForeignKey(User, null=True, on_delete=models.SET_NULL, related_name="+")
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["project", "environment", "node"], name="pointer_key")]
+
+
+class Approval(BaseModel):
+    """A snapshot that waits for a person."""
+
+    class Status(models.TextChoices):
+        WAITING = "waiting"
+        APPROVED = "approved"
+        REJECTED = "rejected"
+        EXPIRED = "expired"
+
+    run = models.ForeignKey(Run, on_delete=models.CASCADE, related_name="approvals")
+    node = models.CharField(max_length=128)
+    fingerprint = models.CharField(max_length=32)
+    status = models.CharField(max_length=16, choices=Status, default=Status.WAITING)
+    comment = models.TextField(blank=True)
+    decided_by = models.ForeignKey(User, null=True, on_delete=models.PROTECT, related_name="+")
+    decided_at = models.DateTimeField(null=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["run", "node"], name="approval_node")]
+
+
+class TriggerState(BaseModel):
+    """Whether a trigger is paused. Its schedule is in the manifest."""
+
+    project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="trigger_states")
+    name = models.CharField(max_length=64)
+    paused = models.BooleanField(default=False)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["project", "name"], name="trigger_state_name")]
+
+
+class Pool(BaseModel):
+    """A named group of workers that nodes can be routed to."""
+
+    name = models.CharField(
+        max_length=64, unique=True, validators=[RegexValidator(r"^[a-z][a-z0-9_-]*$", "Use lower-case letters")]
+    )
+    description = models.CharField(max_length=200, blank=True)
