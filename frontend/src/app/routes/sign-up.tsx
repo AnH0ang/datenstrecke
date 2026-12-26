@@ -1,15 +1,15 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 
-import { nextSearch, SignUpPage } from "@/pages/sign-in";
+import { signInSearch, SignUpPage } from "@/pages/sign-in";
 import { sessionGetOptions } from "@/shared/api";
 
 export const Route = createFileRoute("/sign-up")({
-  validateSearch: nextSearch,
+  validateSearch: signInSearch,
   beforeLoad: async ({ context, search }) => {
     const session = await context.queryClient.ensureQueryData(sessionGetOptions());
     if (session.user) throw redirect({ href: search.to ?? "/" });
-    // Without passwords, the identity provider makes the accounts.
-    if (!session.password_sign_in) throw redirect({ to: "/sign-in", search });
+    // Next to an identity provider, or without passwords, nobody signs up here.
+    if (!session.sign_up) throw redirect({ to: "/sign-in", search });
   },
   component: SignUpPage,
 });

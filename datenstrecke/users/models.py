@@ -23,6 +23,10 @@ class User(AbstractUser):
         PERSON = "person"
         SERVICE = "service"
 
+    # The e-mail address of a person. Django's own rule for user names refuses addresses such as o'brien@example.com.
+    username = models.CharField(
+        max_length=254, unique=True, error_messages={"unique": "An account with this address exists already."}
+    )
     id = models.UUIDField(primary_key=True, default=uuid.uuid7, editable=False)
     kind = models.CharField(max_length=16, choices=Kind, default=Kind.PERSON)
     project = models.ForeignKey(

@@ -11,7 +11,14 @@ from datenstrecke.access.selectors import scopes_effective
 from datenstrecke.api.base import Api
 from datenstrecke.authentication.models import Token
 from datenstrecke.authentication.selectors import token_list, token_list_services
-from datenstrecke.authentication.services import account_create, token_create, token_revoke
+from datenstrecke.authentication.services import (
+    account_create,
+    provider_name,
+    sign_up_open,
+    token_create,
+    token_revoke,
+)
+from datenstrecke.authentication.throttles import ClientThrottle, SignInThrottle, SignUpThrottle
 from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.projects.selectors import project_get
 from datenstrecke.users.models import User
@@ -38,18 +45,19 @@ class SessionGetApi(Api):
         user = SessionUserSerializer(allow_null=True)
         instance_scopes = serializers.ListField(child=serializers.CharField())
         password_sign_in = serializers.BooleanField()
+        sign_up = serializers.BooleanField()
         provider = serializers.CharField(allow_null=True)
 
     def get(self, request: Request) -> Response:
         get_token(request._request)
         user = request.user if isinstance(request.user, User) else None
-        apps = settings.SOCIALACCOUNT_PROVIDERS["openid_connect"]["APPS"]
         return self.answer(
             {
                 "user": user,
                 "instance_scopes": scopes_effective(user=user, project="", environment="") if user else [],
                 "password_sign_in": settings.DATENSTRECKE_PASSWORD_SIGN_IN,
-                "provider": apps[0]["name"] if apps else None,
+                "sign_up": sign_up_open(),
+                "provider": provider_name(),
             }
         )
 
@@ -58,6 +66,7 @@ class SessionCreateApi(Api):
     """Sign in with a password, where the installation allows it."""
 
     public = True
+    throttle_classes = [SignInThrottle, ClientThrottle]
 
     class InputSerializer(serializers.Serializer):
         email = serializers.EmailField()
@@ -73,18 +82,20 @@ class SessionCreateApi(Api):
         user = authenticate(request._request, username=values["email"].lower(), password=values["password"])
         if user is None or user.kind != User.Kind.PERSON:  # type: ignore[attr-defined]
             raise ApplicationError("The e-mail address or the password is wrong", code="wrong_credentials")
+        SignInThrottle().forget(request, self)
         login(request._request, user)
         return self.answer({"user": user})
 
 
 class AccountCreateApi(Api):
-    """Sign up with a password, where the installation allows passwords. The new account is signed in."""
+    """Sign up with a password, where the installation allows passwords and has no provider. This signs in as well."""
 
     public = True
+    throttle_classes = [SignUpThrottle]
 
     class InputSerializer(serializers.Serializer):
         name = serializers.CharField(max_length=150)
-        email = serializers.EmailField(max_length=150)
+        email = serializers.EmailField(max_length=254)
         password = serializers.CharField(max_length=128)
 
     class OutputSerializer(serializers.Serializer):

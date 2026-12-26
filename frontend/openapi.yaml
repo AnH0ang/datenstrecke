@@ -6,8 +6,8 @@ paths:
   /account/create:
     post:
       operationId: account_create
-      description: Sign up with a password, where the installation allows passwords.
-        The new account is signed in.
+      description: Sign up with a password, where the installation allows passwords
+        and has no provider. This signs in as well.
       tags:
       - authentication
       requestBody:
@@ -2474,8 +2474,8 @@ paths:
   /roles:
     get:
       operationId: role_list
-      description: Every role and every scope. Signing in is enough, because roles
-        are no secret.
+      description: Every role and every scope. Any role is enough, because roles are
+        no secret among members.
       tags:
       - access
       security:
@@ -2783,7 +2783,7 @@ components:
           type: string
           format: email
           minLength: 1
-          maxLength: 150
+          maxLength: 254
         password:
           type: string
           minLength: 1
@@ -5849,6 +5849,8 @@ components:
             type: string
         password_sign_in:
           type: boolean
+        sign_up:
+          type: boolean
         provider:
           type: string
           nullable: true
@@ -5856,6 +5858,7 @@ components:
       - instance_scopes
       - password_sign_in
       - provider
+      - sign_up
       - user
     SessionStatus:
       enum:

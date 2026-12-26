@@ -16,6 +16,10 @@ def bindings_of(*, user: User, project: str) -> QuerySet[RoleBinding]:
     ).select_related("role")
 
 
+def has_role(*, user: User) -> bool:
+    return RoleBinding.objects.filter(Q(user=user) | Q(group__in=user.groups.all())).exists()
+
+
 def scopes_held(*, user: User, project: str, environment: str) -> set[str]:
     """Scope patterns for one environment. An empty environment stands for any."""
     bindings = bindings_of(user=user, project=project)

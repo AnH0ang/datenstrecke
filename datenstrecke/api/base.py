@@ -1,8 +1,9 @@
+import math
 import re
-from typing import Any
+from typing import Any, NoReturn
 
 from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema_view
-from rest_framework import serializers
+from rest_framework import exceptions, serializers
 from rest_framework.pagination import CursorPagination
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -22,6 +23,8 @@ class Api(APIView):
     scope: Scope | None = None
     """None means that signing in is enough. The operation then only touches what belongs to the caller."""
     public = False
+    needs_role = False
+    """For what everybody in the installation may see, but not an account that nobody has given a role yet."""
     audited: bool | None = None
     """Every POST is audited, and every GET that sets this."""
     permission_classes = [HasScope]
@@ -68,6 +71,12 @@ class Api(APIView):
         super().initial(request, *args, **kwargs)
         if self.scope in ENVIRONMENT_SCOPES and "env" not in request.query_params:
             raise serializers.ValidationError({"env": "Name the environment"})
+
+    def throttled(self, request: Request, wait: float | None) -> NoReturn:
+        minutes = math.ceil((wait or 0) / 60)
+        error = exceptions.Throttled(detail=f"Too many attempts. Try again in {minutes} min")
+        vars(error)["wait"] = wait  # For the header Retry-After. As an argument it would add its own words.
+        raise error
 
     def read(self, request: Request) -> dict[str, Any]:
         """The validated body of the request."""

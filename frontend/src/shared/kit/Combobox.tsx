@@ -81,6 +81,8 @@ export function Combobox({
                 <CommandItem
                   key={option.value}
                   value={`${option.value} ${option.label ?? ""}`}
+                  // People are looked for by the address, which is their hint.
+                  keywords={option.hint ? [option.hint] : []}
                   disabled={option.disabled ?? false}
                   onSelect={() => pick(option.value)}
                 >

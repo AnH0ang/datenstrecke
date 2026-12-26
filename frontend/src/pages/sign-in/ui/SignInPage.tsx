@@ -12,8 +12,19 @@ import { Frame } from "./Frame";
 
 const csrf = () => /csrftoken=([^;]+)/.exec(document.cookie)?.[1] ?? "";
 
+/** Why the provider let nobody in. The server names the problem in the address. */
+const PROBLEMS = new Map([
+  ["cancelled", "The sign-in was cancelled."],
+  ["inactive", "This account is switched off."],
+  ["no_address", "Your account at the provider has no e-mail address, and you need one here."],
+  [
+    "address_taken",
+    "There is an account with your address already, and the provider does not say that the address is verified. Ask an administrator.",
+  ],
+]);
+
 export function SignInPage() {
-  const { to } = useSearch({ from: "/sign-in" });
+  const { to, problem } = useSearch({ from: "/sign-in" });
   const { data: session } = useSession();
   const client = useQueryClient();
   const [email, setEmail] = useState("");
@@ -28,6 +39,7 @@ export function SignInPage() {
   return (
     <Frame title="Sign in">
       <FieldGroup>
+        {problem && <FieldError>{PROBLEMS.get(problem) ?? "The sign-in did not work. Try it again."}</FieldError>}
         {session?.provider && (
           // The provider's flow is a page load, not a request of the Studio.
           <form method="post" action={`/accounts/oidc/oidc/login/?next=${encodeURIComponent(to ?? "/")}`}>
@@ -73,12 +85,14 @@ export function SignInPage() {
               <Button type="submit" variant={session.provider ? "outline" : "default"} disabled={signIn.isPending}>
                 Sign in
               </Button>
-              <FieldDescription className="text-center">
-                New here?{" "}
-                <Link to="/sign-up" search={to ? { to } : {}}>
-                  Sign up
-                </Link>
-              </FieldDescription>
+              {session.sign_up && (
+                <FieldDescription className="text-center">
+                  New here?{" "}
+                  <Link to="/sign-up" search={to ? { to } : {}}>
+                    Sign up
+                  </Link>
+                </FieldDescription>
+              )}
             </FieldGroup>
           </form>
         )}

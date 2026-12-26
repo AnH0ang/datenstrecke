@@ -1,7 +1,6 @@
 import json
 from typing import Any
 
-from django.conf import settings
 from django.contrib.auth.models import Group
 from django.http import StreamingHttpResponse
 from django.shortcuts import get_object_or_404
@@ -23,6 +22,7 @@ from datenstrecke.access.selectors import (
 from datenstrecke.access.services import binding_delete, binding_set, role_delete, role_set
 from datenstrecke.api.base import Api
 from datenstrecke.api.pagination import Pagination
+from datenstrecke.authentication.services import provider_name
 from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.projects.models import Project
 from datenstrecke.projects.selectors import project_get
@@ -51,7 +51,9 @@ class ScopeSerializer(serializers.Serializer):
 
 
 class RoleListApi(Api):
-    """Every role and every scope. Signing in is enough, because roles are no secret."""
+    """Every role and every scope. Any role is enough, because roles are no secret among members."""
+
+    needs_role = True
 
     class OutputSerializer(serializers.Serializer):
         roles = RoleSerializer(many=True)
@@ -176,7 +178,7 @@ def principal_find(kind: str, principal: str, project: Project | None) -> dict[s
         return {"group": Group.objects.get_or_create(name=principal)[0]}
     if "@" in principal:
         found = User.objects.filter(email=principal.lower(), kind=User.Kind.PERSON).first()
-        if found is None and not settings.SOCIALACCOUNT_PROVIDERS["openid_connect"]["APPS"]:
+        if found is None and provider_name() is None:
             # Without a provider nobody could ever open this account, and the address could not sign up any more.
             raise ApplicationError(f"{principal} has no account. Ask them to sign up first", code="unknown_person")
         return {"user": found or user_create(email=principal)}
