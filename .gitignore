@@ -19,6 +19,9 @@ frontend/e2e/.state.json
 frontend/screenshots/.results/
 frontend/screenshots/.state.json
 
-# The exported documentation
-/_site
-/_site.zip
+# Documentation
+docs/.next/
+docs/.source/
+docs/out/
+docs/next-env.d.ts
+*.tsbuildinfo

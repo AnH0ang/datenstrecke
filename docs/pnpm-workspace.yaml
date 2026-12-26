@@ -1,0 +1,5 @@
+packages:
+  - .
+# esbuild works without its install script.
+allowBuilds:
+  esbuild: false

@@ -1,0 +1,90 @@
+---
+title: "Connections"
+description: "The fields of every connection type: s3, gcs, azure, database, and local."
+---
+
+A connection has a type and the fields of that type. On the server, you enter the fields in the Studio under **Settings** > **Connections**. On a laptop, you write them in `connections.yaml`. See [Connections](/manage/connections).
+
+The fields marked as secret are stored encrypted on the server and are never shown again. In `connections.yaml`, write a secret as `env:NAME` to read it from the environment variable `NAME`.
+
+A `path` of a node is relative to the root of its connection and must stay inside it. A path that starts with `/` or contains `..` is an error.
+
+## s3
+
+Amazon S3, or any store that speaks its protocol.
+
+```yaml title="connections.yaml"
+lake:
+  type: s3
+  bucket: acme-lake/raw
+  region: eu-central-1
+  access_key_id: env:AWS_ACCESS_KEY_ID
+  secret_access_key: env:AWS_SECRET_ACCESS_KEY
+```
+
+| Field               | Secret | Description                                                       |
+| ------------------- | ------ | ----------------------------------------------------------------- |
+| `bucket`            | No     | Required. The bucket, with an optional prefix such as `lake/raw`. |
+| `region`            | No     | The region of the bucket.                                         |
+| `endpoint_url`      | No     | The address of the store. Only for stores other than AWS.         |
+| `access_key_id`     | No     | The access key. Empty uses the credentials of the machine.        |
+| `secret_access_key` | Yes    | The secret key that belongs to the access key.                    |
+
+## gcs
+
+Google Cloud Storage.
+
+| Field                 | Secret | Description                                                                   |
+| --------------------- | ------ | ----------------------------------------------------------------------------- |
+| `bucket`              | No     | Required. The bucket, with an optional prefix.                                |
+| `service_account_key` | Yes    | The JSON key of a service account. Empty uses the credentials of the machine. |
+
+## azure
+
+Azure Blob Storage and Azure Data Lake Storage.
+
+| Field          | Secret | Description                                                                |
+| -------------- | ------ | -------------------------------------------------------------------------- |
+| `container`    | No     | Required. The container, with an optional prefix.                          |
+| `account_name` | No     | Required. The name of the storage account.                                 |
+| `account_key`  | Yes    | The key of the storage account. Empty uses the credentials of the machine. |
+
+## database
+
+Any database that Polars has a driver for.
+
+```yaml title="connections.yaml"
+crm:
+  type: database
+  url: postgresql://reader@db.example.com:5432/crm
+  password: env:CRM_PASSWORD
+```
+
+| Field      | Secret | Description                                                                                              |
+| ---------- | ------ | -------------------------------------------------------------------------------------------------------- |
+| `url`      | No     | Required. The address of the database, such as `postgresql://user@host:5432/name`, without the password. |
+| `password` | Yes    | The password of the user.                                                                                |
+
+A `source` node reads a database with `table` or `query`, and a `sink` node writes with `table`. A table name has up to three parts, such as `schema.table`.
+
+The drivers for PostgreSQL and SQLite come with datenstrecke. For another database, add its driver to the [Python environment](/concepts/projects#the-python-environment) of the project. If a driver is missing, the error names the package.
+
+## local
+
+A folder that the workers can see.
+
+| Field  | Secret | Description           |
+| ------ | ------ | --------------------- |
+| `root` | No     | Required. The folder. |
+
+On the server, the root is relative to the data folder of the project and can't leave it. In `connections.yaml`, the root is relative to the project folder.
+
+## The project connection
+
+Every project has a connection named `project` that needs no setup. On the server, it holds the files that you upload. On a laptop, it's the `data` folder of the project.
+
+## Related pages
+
+- See [Connections](/manage/connections) to add a connection in the Studio.
+- See [File formats](/reference/file-formats) for what a file connection reads and writes.
+- See the [node reference](/reference/nodes#source) for the nodes that use connections.

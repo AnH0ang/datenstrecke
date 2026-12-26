@@ -20,12 +20,12 @@ jobs:
       - uses: jdx/mise-action@v5
         with:
           install_args: just node pnpm
-      - run: just docs-format && git diff --exit-code docs
       - run: just docs-check
-      # GitHub Pages serves a project under the name of its repository.
-      - run: just docs-export "/${{ github.event.repository.name }}"
+      - run: just docs-build
       - uses: actions/upload-pages-artifact@v5
         if: github.ref == 'refs/heads/main'
+        with:
+          path: docs/out
 
   deploy:
     needs: build

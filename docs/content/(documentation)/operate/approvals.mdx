@@ -1,0 +1,73 @@
+---
+title: "Approve a snapshot"
+description: "Let a person decide whether a new snapshot becomes current in prod, and approve or reject it in the inbox."
+---
+
+Some data shouldn't change without a person looking at it, such as scores that go to customers. An `approval` check holds a new snapshot until somebody approves it. Until then, the environment keeps the snapshot that it had.
+
+## Ask for an approval
+
+Add an `approval` check to the node and name the environment in which a person decides:
+
+```yaml title="flows/model.yaml"
+scores:
+  type: predict
+  model: churn_model
+  input: features_binned
+  checks:
+    - approval: prod
+```
+
+In the Studio, select the node, click the **Checks** tab of the inspector, click **Add check**, and choose **Approval**.
+
+The check asks only in the named environment. A build of the same node on a branch passes the check without a question.
+
+## What happens during a build
+
+When a build of `prod` reaches the node, the following happens:
+
+1. The node builds, and its other checks run.
+2. The node enters the `waiting` state. Its snapshot is written, but the pointer of `prod` doesn't move.
+3. The nodes that read it wait as well. The run stays active, and its page shows **Waiting for approval**.
+4. A person approves or rejects the snapshot.
+
+| Decision    | Effect                                                                                                                             |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| **Approve** | The snapshot becomes current in `prod`, and the run goes on with the nodes that read it.                                           |
+| **Reject**  | The node fails with the name of the person and the comment. The nodes that read it are skipped, and `prod` keeps its old snapshot. |
+
+If the run is cancelled first, the request expires.
+
+## Decide in the inbox
+
+The **Inbox** shows the approvals that wait for you and the failed runs of `prod`, across all projects that you can see. A badge in the sidebar counts the open items.
+
+1. Click **Inbox** in the sidebar.
+2. Optional: To look at the run and the new snapshot first, click **Open the run**.
+3. Optional: Enter a comment.
+4. Click **Approve** or **Reject**.
+
+![The Inbox with one card: scores waits for an approval in the churn project, with a comment field and the buttons Approve and Reject](/images/inbox.png)
+
+The page of the run shows the same request next to the waiting node.
+
+![The page of a running prod build in which the scores node waits for an approval](/images/run-approval.png)
+
+You need the `run:approve` scope in the environment. The preset `operator` role has it. Every decision is recorded in the [audit log](/manage/audit-log).
+
+## Get notified
+
+To hear about a waiting approval without watching the inbox, add the event **A snapshot waits for an approval** to the notification rule of the project. See [Send notifications](/operate/notifications).
+
+## Approve on the command line
+
+A local build that reaches an approval stops with exit code 1 and reports the node as waiting. To approve the node as part of the build, name it:
+
+```bash
+datenstrecke build --env prod --approve scores
+```
+
+## Related pages
+
+- See [Check your data](/build/checks) for the other check types.
+- See [Members and roles](/manage/members) to decide who can approve.

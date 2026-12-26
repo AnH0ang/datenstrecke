@@ -1,0 +1,15 @@
+{
+  "title": "Self-hosting",
+  "icon": "Server",
+  "root": true,
+  "pages": [
+    "---[Server]Deploy---",
+    "docker-compose",
+    "configuration",
+    "sign-in",
+    "architecture",
+    "---[Shield]Administer---",
+    "access",
+    "pools"
+  ]
+}
