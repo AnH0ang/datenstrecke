@@ -190,7 +190,7 @@ function ChartTooltipContent({
   return (
     <div
       className={cn(
-        "grid min-w-[8rem] items-start gap-1.5 rounded-lg border border-border bg-secondary-background px-2.5 py-1.5 text-xs shadow-xs",
+        "grid min-w-32 items-start gap-1.5 rounded-lg border border-border bg-secondary-background px-2.5 py-1.5 text-xs shadow-xs",
         className
       )}
     >
@@ -221,7 +221,7 @@ function ChartTooltipContent({
                       !hideIndicator && (
                         <div
                           className={cn(
-                            "shrink-0 rounded-[2px] border-(--color-border) bg-(--color-bg)",
+                            "shrink-0 rounded-[2px] border-(--indicator-border) bg-(--indicator-bg)",
                             {
                               "h-2.5 w-2.5": indicator === "dot",
                               "w-1": indicator === "line",
@@ -232,8 +232,8 @@ function ChartTooltipContent({
                           )}
                           style={
                             {
-                              "--color-bg": indicatorColor,
-                              "--color-border": indicatorColor,
+                              "--indicator-bg": indicatorColor,
+                              "--indicator-border": indicatorColor,
                             } as React.CSSProperties
                           }
                         />

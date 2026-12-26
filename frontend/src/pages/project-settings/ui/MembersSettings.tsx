@@ -204,7 +204,7 @@ function EffectiveScopes({ binding, onClose }: { binding: Binding | null; onClos
   });
   return (
     <Sheet open={binding !== null} onOpenChange={(open) => !open && onClose()}>
-      <SheetContent className="sm:max-w-[480px]">
+      <SheetContent className="sm:max-w-120">
         <SheetHeader>
           <SheetTitle>What {binding?.name} may do</SheetTitle>
           <SheetDescription>All roles together, also those from groups and from the instance.</SheetDescription>

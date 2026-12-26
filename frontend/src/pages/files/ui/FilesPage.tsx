@@ -78,7 +78,7 @@ function Folder({
           type="button"
           aria-current={path === open}
           onClick={() => onOpen(path)}
-          className="flex h-7 w-full items-center gap-1.5 rounded-md px-2 text-left text-sm hover:bg-accent aria-[current=true]:font-bold aria-[current=true]:on-main"
+          className="flex h-7 w-full items-center gap-1.5 rounded-md px-2 text-left text-sm hover:bg-accent aria-current:font-bold aria-current:on-main"
           style={{ paddingLeft: 28 + depth * 14 }}
         >
           <FileIcon className="size-4 shrink-0 text-muted-foreground" />
