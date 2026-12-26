@@ -1,0 +1,161 @@
+name: Images
+
+# Builds the images of the production stack. When it publishes them, it starts the stack from
+# exactly those images and only then moves the tags that people pull, such as latest.
+# Check calls it for pull requests and for main, Release for version tags.
+on:
+  workflow_call:
+    inputs:
+      tag:
+        description: The tag that names this build, such as 0.2.0. It is never moved to another build.
+        type: string
+        required: true
+      aliases:
+        description: The tags to move to this build once the stack has started from it, separated by spaces.
+        type: string
+        default: ""
+      push:
+        description: Publish to ghcr.io. Without it the images are only built.
+        type: boolean
+        default: false
+      platforms:
+        description: The platforms to build for, separated by commas.
+        type: string
+        default: linux/amd64,linux/arm64
+
+permissions: {}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  # docker-bake.hcl is the one list of images and their names.
+  targets:
+    name: Read docker-bake.hcl
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      matrix: ${{ steps.bake.outputs.matrix }}
+      names: ${{ steps.bake.outputs.names }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: List the images
+        id: bake
+        run: |
+          definition=$(docker buildx bake --file docker-bake.hcl --print)
+          names='[.target | to_entries[] | {image: .key, name: (.value.tags[0] | sub(":[^:]*$"; ""))}]'
+          {
+            echo "matrix=$(jq --compact-output "$names" <<< "$definition")"
+            echo "names=$(jq --raw-output "$names | map(.name) | join(\" \")" <<< "$definition")"
+          } >> "$GITHUB_OUTPUT"
+
+  # Docker's own workflow builds each platform on a runner of that platform, signs the provenance
+  # and the software bill of materials, and joins the platforms under one tag.
+  build:
+    name: ${{ matrix.image }}
+    needs: targets
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.targets.outputs.matrix) }}
+    permissions:
+      contents: read
+      id-token: write # signs the provenance and the build cache as this workflow
+      packages: write # pushes to ghcr.io
+    uses: docker/github-builder/.github/workflows/bake.yml@d05aa2abdc70e01efba93e917b2f135d31e5151e # v1.22.0
+    with:
+      target: ${{ matrix.image }}
+      vars: |
+        PLATFORMS=${{ inputs.platforms }}
+      output: image
+      push: ${{ inputs.push }}
+      sbom: ${{ inputs.push }}
+      cache: true
+      cache-mode: max # also the stage that builds the Studio, which is not part of the final image
+      set-meta-labels: true
+      meta-images: ${{ matrix.name }}
+      meta-tags: type=raw,value=${{ inputs.tag }}
+      meta-flavor: latest=false
+    secrets:
+      registry-auths: |
+        - registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+  smoke:
+    name: Start the stack
+    if: inputs.push
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: read # pulls from ghcr.io
+    env:
+      DATENSTRECKE_VERSION: ${{ inputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Write .env with random secrets
+        run: sh docker/env.sh
+
+      - name: Start the production stack from the published images
+        run: docker compose up --detach --wait --wait-timeout 300
+
+      # Caddy signs the certificate for localhost itself, so curl cannot verify it.
+      - name: Ask for the Studio and the API through the proxy
+        run: |
+          ask() { curl --fail --silent --show-error --insecure --retry 10 --retry-delay 3 --retry-all-errors "$1"; }
+          studio=$(ask https://localhost/)
+          grep --quiet '<div id="root">' <<< "$studio"
+          session=$(ask https://localhost/api/v1/session)
+          jq --exit-status 'has("user")' <<< "$session"
+
+      - name: Show the logs
+        if: failure()
+        run: docker compose logs --no-color --tail 200
+
+  promote:
+    name: Move the tags
+    if: inputs.push && inputs.aliases != ''
+    needs: [targets, smoke]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      packages: write # pushes to ghcr.io
+    steps:
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # A tag is a name for the build as it is in the registry: nothing is built or copied again,
+      # and the signatures stay with it.
+      - name: Point the tags at this build
+        env:
+          NAMES: ${{ needs.targets.outputs.names }}
+          TAG: ${{ inputs.tag }}
+          ALIASES: ${{ inputs.aliases }}
+        run: |
+          for name in $NAMES; do
+            tags=()
+            for alias in $ALIASES; do
+              tags+=(--tag "$name:$alias")
+            done
+            docker buildx imagetools create "${tags[@]}" "$name:$TAG"
+          done

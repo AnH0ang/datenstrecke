@@ -1,0 +1,13 @@
+# The workflows pin every action to a commit. Dependabot moves the pins, in one pull request a week.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    # A release has to be a week old, so that a compromised one is noticed before it gets here.
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ["*"]

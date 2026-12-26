@@ -66,6 +66,12 @@ lint *args=".":
     uv run --no-sync ruff check "$@"
     if [ "$1" = . ]; then pnpm --dir frontend lint; fi
 
+[doc("Lint the GitHub workflows")]
+[group("Dev")]
+lint-workflows:
+    actionlint
+    zizmor --offline --quiet .github
+
 [doc("Type-check Python with Pyrefly")]
 [group("Dev")]
 typecheck *args:
@@ -73,7 +79,7 @@ typecheck *args:
 
 [doc("Check lint, types, formatting and structure, as CI does")]
 [group("Dev")]
-verify: lint typecheck
+verify: lint typecheck lint-workflows
     uv run --no-sync ruff format --check
     # No function or class is private.
     ! grep -rnE '^\s*(def|class) _[a-z]' datenstrecke --include='*.py'
@@ -97,3 +103,18 @@ test-python *args:
 [group("Test")]
 e2e *args:
     pnpm --dir frontend e2e "$@"
+
+[doc("Build the production images from this checkout, tagged local")]
+[group("Release")]
+images:
+    docker buildx bake --file docker-bake.hcl
+
+[doc("Tag main with its version and push the tag, which starts the Release workflow")]
+[group("Release")]
+release:
+    #!/bin/sh
+    set -eu
+    git fetch --quiet origin main
+    version=$(git show origin/main:pyproject.toml | sed -n 's/^version = "\(.*\)"$/\1/p' | head -n 1)
+    git tag --annotate "v$version" --message "v$version" origin/main
+    git push origin "v$version"

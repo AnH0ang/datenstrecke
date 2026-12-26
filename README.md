@@ -66,7 +66,9 @@ cd ../churn && uv run datenstrecke build
 | `datenstrecke/*` | The Django apps: one endpoint per operation, services that write, selectors that read |
 | `config` | Settings of the server |
 | `frontend` | The Studio, in Feature-Sliced Design with shadcn/ui in the style of [neobrutalism.dev](https://www.neobrutalism.dev) |
-| `docker`, `docker-compose.yml` | The deployment, with one folder per container in `docker`. `docker-compose.dev.yml` adds live reload |
+| `docker`, `docker-compose.yml` | The deployment, from published images, with one folder per container in `docker`. `docker-compose.dev.yml` builds the images from the checkout and adds live reload |
+| `docker-bake.hcl` | The images of the deployment and their names. CI and `just images` build what it lists |
+| `.github` | The workflows: Check for every pull request and main, Images to build and publish, Release for a version tag |
 | `examples/churn` | The golden project. Tests build it, and it is a template in the Studio |
 
 Adding a node type, an op, a check or a connection means adding one file in the matching folder of the engine. Its form in the Studio, its JSON Schema and its completion in the editor follow from the class.
@@ -79,21 +81,25 @@ Adding a node type, an op, a check or a connection means adding one file in the 
 | `just upgrade` | Updates both lockfiles |
 | `just format` | Formats both halves and sorts the imports of Python |
 | `just lint` | Lints both halves without fixing anything |
-| `just verify` | Everything that CI checks: formatting, lint, types and structure of both halves |
+| `just verify` | Everything that CI checks: formatting, lint, types and structure of both halves, and the workflows |
 | `just test` | Engine and server tests against a throwaway Postgres, and the unit tests of the Studio |
 | `just e2e` | Playwright against the running stack. It creates and deletes the project `e2e-studio` |
 | `just api` | Regenerates the OpenAPI schema and the typed client after an endpoint changed |
 | `just manage <command>` | Runs a `manage.py` command in the container |
 | `just down` | Stops the stack. The volumes stay |
+| `just images` | Builds the production images from the checkout, tagged `local` |
+| `just release` | Tags main with its version and pushes the tag, which starts a release |
 
 ## Deploy
 
-Copy `.env.example` to `.env` on the server, fill it in, and start the production stack:
+Copy `.env.example` to `.env` on the server, fill it in, and start the production stack. It runs the images that CI publishes to `ghcr.io`, for `linux/amd64` and `linux/arm64`, so the server builds nothing:
 
 ```bash
-docker compose up -d --build
+docker compose up -d
 ```
 
+- `DATENSTRECKE_VERSION` is the release to run, such as `0.2.0`. Without it the stack runs `latest`. To update, change it, then run `docker compose pull` and `docker compose up -d`.
+- The images are private as long as the repository is. Sign in once with `docker login ghcr.io` and a token that may read packages.
 - `DATENSTRECKE_HOST` is the public name. Caddy gets a certificate for it.
 - `OIDC_SERVER_URL`, `OIDC_CLIENT_ID` and `OIDC_CLIENT_SECRET` connect an identity provider. Then set `DATENSTRECKE_PASSWORD_SIGN_IN=false`.
 - `DATENSTRECKE_STORE` moves the snapshots to a bucket, such as `s3://bucket/prefix`.
@@ -102,6 +108,42 @@ docker compose up -d --build
 - The API and the workers log one JSON object per line. With `DJANGO_DEBUG=true` they log text instead.
 
 A worker runs the Python code of projects. Whoever may write code in a project can do what its worker can do, so give projects that must not trust each other their own pools on their own machines.
+
+To run the production stack from a checkout instead, build the images and name their tag:
+
+```bash
+just images
+```
+
+```bash
+DATENSTRECKE_VERSION=local docker compose up -d
+```
+
+## Release
+
+The version is the one in `pyproject.toml`. To release, change it in a pull request, merge it, and tag main:
+
+```bash
+uv version --bump minor
+```
+
+```bash
+just release
+```
+
+`just release` pushes the tag `v<version>`. The Release workflow then builds the images for both platforms, starts the production stack from them, moves the tags that follow a release, and last publishes the release on GitHub with notes from the merged pull requests. If a step fails, nothing that people pull has changed, and the workflow can run again.
+
+| Tag of an image | Is |
+| --- | --- |
+| `0.2.0` | That release. It never changes |
+| `0.2` | The newest release of the `0.2` line |
+| `latest` | The newest release |
+| `edge` | The newest build of main that started |
+| `sha-<commit>` | The build of one commit of main |
+
+A version with a suffix, such as `0.3.0rc1`, becomes a pre-release and moves no other tag. From `1.0.0` on, the major version is a tag as well, such as `1`.
+
+Every image carries a signed record of how it was built and a list of what it contains. Dependabot keeps the actions of the workflows, which are pinned to commits, up to date.
 
 ## Not built yet
 
