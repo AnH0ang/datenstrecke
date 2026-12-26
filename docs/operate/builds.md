@@ -23,7 +23,7 @@ The plan is always shown before a build starts.
 
     ![The plan for the first-steps environment: its steps with the action build and the reason never built](../images/build-plan.png)
 
-1. Optional: To also run a transform that runs only on request, such as the training of a model, select its **Also rebuild** checkbox.
+1. Optional: To also run a transform that runs only on request, such as the training of a model, select its **Also run** checkbox.
 1. Optional: To set parameters, the date of the run, or to force the build, click **Parameters, date and force**.
 1. Click **Build**. The button shows how much there is to build.
 

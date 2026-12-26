@@ -137,7 +137,7 @@ A `train` transform runs only on request. A build of everything that is stale ke
 To train a new version, do one of the following:
 
 - In the Studio, go to **Models** and click **Retrain** in the row of the model.
-- In the plan dialog of a build, select the **Also rebuild** checkbox of the `train` transform.
+- In the plan dialog of a build, select the **Also run** checkbox of the `train` transform.
 - On the command line, name the model: `datenstrecke build churn_model`.
 - In a [trigger](../operate/triggers.md), list the model under `build`.
 

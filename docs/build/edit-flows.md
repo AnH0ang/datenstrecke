@@ -40,7 +40,7 @@ A required port without a line stays visible and hollow, so you see what a trans
 A transform that only takes `data` and gives `data` lists no ports. Its two ports sit in the middle of its sides.
 The line of a model is dashed, so you can tell it from the lines that carry rows.
 
-When you zoom out, a transform shrinks to its icon and a data node to its name.
+When you zoom out, a node shows only its name, and from further away only the color of its state.
 
 ## Add a data node or a transform
 
