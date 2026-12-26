@@ -460,7 +460,7 @@ const Gate = ({ state, title, children }: { state: "good" | "bad" | "open"; titl
     )}
     <div className="min-w-0">
       <div className="font-bold">{title}</div>
-      {children && <div className="break-words text-muted-foreground">{children}</div>}
+      {children && <div className="wrap-break-word text-muted-foreground">{children}</div>}
     </div>
   </div>
 );
@@ -472,7 +472,7 @@ const PlanLine = ({ label, nodes, hint }: { label: string; nodes: string[]; hint
         <span className="text-muted-foreground">{label}</span>
         <span className="tabular-nums">{plural(nodes.length, "node")}</span>
       </div>
-      <div className="font-mono text-xs break-words">{nodes.join(", ")}</div>
+      <div className="font-mono text-xs wrap-break-word">{nodes.join(", ")}</div>
       {hint && <div className="text-xs text-muted-foreground">{hint}</div>}
     </div>
   );
@@ -551,7 +551,7 @@ function DiffGraph({ change }: { change: ChangeGetOutput }) {
     ...before.edges.filter((edge) => status[edge.source] === "removed" || status[edge.target] === "removed"),
   ].filter((edge) => known.has(edge.source) && known.has(edge.target));
   return (
-    <div className="h-[28rem] border-t">
+    <div className="h-112 border-t">
       <FlowCanvas
         graphId={`diff:${change.head}`}
         cards={cards}

@@ -259,7 +259,7 @@ export function ConnectionsSettings() {
       </Loaded>
       <Uploads />
       <Sheet open={draft !== null} onOpenChange={(next) => !next && setDraft(null)}>
-        <SheetContent className="sm:max-w-[480px]">
+        <SheetContent className="sm:max-w-120">
           {draft && (
             <form
               className="flex h-full min-h-0 flex-col"

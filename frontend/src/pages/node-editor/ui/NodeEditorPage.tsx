@@ -190,7 +190,7 @@ function QueryBuilder({ node, locked }: { node: FlowNode; locked: string | undef
             type="button"
             aria-current={at === -1}
             onClick={() => go(-1)}
-            className="flex items-center gap-3 rounded-lg border bg-card p-3 text-left text-sm hover:bg-accent aria-[current=true]:shadow-sm aria-[current=true]:on-main"
+            className="flex items-center gap-3 rounded-lg border bg-card p-3 text-left text-sm hover:bg-accent aria-current:shadow-sm aria-current:on-main"
           >
             <span className="text-muted-foreground">Input</span>
             <span className="truncate font-mono text-[13px]">{textOf(node.value.input || "not chosen")}</span>
@@ -204,7 +204,7 @@ function QueryBuilder({ node, locked }: { node: FlowNode; locked: string | undef
                   type="button"
                   aria-current={at === index}
                   onClick={() => go(index)}
-                  className="flex w-full items-start gap-3 rounded-lg border bg-card p-3 text-left text-sm hover:bg-accent aria-[current=true]:shadow-sm aria-[current=true]:on-main"
+                  className="flex w-full items-start gap-3 rounded-lg border bg-card p-3 text-left text-sm hover:bg-accent aria-current:shadow-sm aria-current:on-main"
                 >
                   <Badge variant={broken ? "destructive" : "secondary"} className="mt-px tabular-nums">
                     {index + 1}

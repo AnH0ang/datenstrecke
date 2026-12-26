@@ -275,7 +275,7 @@ function Canvas(props: Props) {
           pannable
           zoomable
           position="bottom-right"
-          className="!m-4 hidden overflow-hidden rounded-lg border shadow-sm @min-[880px]:block"
+          className="m-4! hidden overflow-hidden rounded-lg border shadow-sm @min-[880px]:block"
           style={{ width: 160, height: 100 }}
           bgColor="var(--card)"
           maskColor="color-mix(in oklab, var(--muted) 70%, transparent)"

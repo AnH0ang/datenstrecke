@@ -293,7 +293,7 @@ function NodeTimeline({
               type="button"
               aria-current={node.node === selected}
               onClick={() => onSelect(node.node)}
-              className="grid h-9 w-full grid-cols-[minmax(0,10rem)_5.5rem_minmax(0,1fr)_4rem] items-center gap-3 rounded-md px-2 text-left text-sm hover:bg-accent aria-[current=true]:on-main"
+              className="grid h-9 w-full grid-cols-[minmax(0,10rem)_5.5rem_minmax(0,1fr)_4rem] items-center gap-3 rounded-md px-2 text-left text-sm hover:bg-accent aria-current:on-main"
             >
               <span className="truncate font-mono text-[13px]">{node.node}</span>
               <span

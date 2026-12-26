@@ -134,7 +134,7 @@ function RoleSheet({
   const chosen = draft?.scopes ?? [];
   return (
     <Sheet open={draft !== null} onOpenChange={(open) => !open && onChange(null)}>
-      <SheetContent className="sm:max-w-[480px]">
+      <SheetContent className="sm:max-w-120">
         {draft && (
           <form
             className="flex h-full min-h-0 flex-col"
