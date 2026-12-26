@@ -115,7 +115,9 @@ def run_start(*, run: Run) -> None:
         temporal.workflow_start("build", str(run.id), id=str(run.id))
     except ApplicationError as error:
         Run.objects.filter(id=run.id).update(status="failed", error=error.message, finished_at=timezone.now())
+        logger.error("run could not be started", run=str(run.id), project=run.project.slug, error=error.message)
         raise
+    logger.info("run started", run=str(run.id), project=run.project.slug, environment=run.environment)
 
 
 def payload_build(
@@ -159,6 +161,7 @@ def run_plan(*, run_id: str, beat: Callable[[], None]) -> list[Step]:
     run = Run.objects.select_related("project").get(id=run_id)
     run.status, run.started_at = Run.Status.RUNNING, run.started_at or timezone.now()
     run.save()
+    log = logger.bind(run=run_id, project=run.project.slug, environment=run.environment)
     payload, secrets = run_payload(run, task="plan")
     checkout = repositories.checkout(run.project.slug, run.commit)
     try:
@@ -166,10 +169,12 @@ def run_plan(*, run_id: str, beat: Callable[[], None]) -> list[Step]:
     except ApplicationError as error:
         run.status, run.error, run.finished_at = Run.Status.FAILED, error.message[:1000], timezone.now()
         run.save()
+        log.warning("run could not be planned", code=error.code)
         return []
     if run.trigger and not plan.work:
         # A frequent trigger is cheap: nothing is stale, so nothing is recorded.
         run.delete()
+        log.info("trigger had nothing to build", trigger=run.trigger)
         return []
     with transaction.atomic():
         run.plan = plan.model_dump(mode="json")
@@ -188,6 +193,7 @@ def run_plan(*, run_id: str, beat: Callable[[], None]) -> list[Step]:
                 status=SETTLED[step.action] if step.settled else NodeExecution.Status.QUEUED,
             )
     working = {step.node for step in plan.work}
+    log.info("run planned", nodes=len(plan.steps), work=len(working))
     return [
         Step(
             node=step.node,
@@ -205,11 +211,15 @@ def fingerprint_lock(project: Project, node: str, fingerprint: str, beat: Callab
     """Two runs that need the same snapshot do not compute it twice. The second waits and reuses it."""
     digest = hashlib.blake2b(f"{project.id}/{node}/{fingerprint}".encode(), digest_size=8).digest()
     key = int.from_bytes(digest, "big", signed=True)
+    waiting = False
     with database.cursor() as cursor:
         while True:
             cursor.execute("SELECT pg_try_advisory_lock(%s)", [key])
             if cursor.fetchone()[0]:  # type: ignore[index]
                 break
+            if not waiting:
+                logger.info("node waits for the same snapshot in another run", project=project.slug, node=node)
+                waiting = True
             beat()
             time.sleep(1)
         try:
@@ -232,6 +242,7 @@ def node_execute(*, run_id: str, node: str, beat: Callable[[], None]) -> str:
     plan = Plan.model_validate(run.plan)
     store = store_open(project.slug)
     number = execution.attempts * 1_000_000
+    log = logger.bind(run=run_id, project=project.slug, node=node, attempt=execution.attempts)
 
     def output(text: str) -> None:
         nonlocal number
@@ -254,13 +265,18 @@ def node_execute(*, run_id: str, node: str, beat: Callable[[], None]) -> str:
             result = NodeResult(node=node, status="failed", error=error.message)
         except InfrastructureError as error:
             output(f"{error}\n")
+            log.warning("node attempt failed", error=str(error))
             raise
     if result.retryable:
         output(f"{result.error}\n")
+        log.warning("node attempt failed", error=result.error)
         raise InfrastructureError(result.error)
     if result.error:
         output(f"{result.error}\n")
-    return node_record(execution=execution, result=result)
+    outcome = node_record(execution=execution, result=result)
+    # An error of project code can quote data, so its text stays in the log of the run.
+    log.info("node finished", status=result.status, rows=result.rows, duration=round(result.duration, 2))
+    return outcome
 
 
 @transaction.atomic
@@ -328,6 +344,7 @@ def node_fail(*, run_id: str, node: str, error: str) -> None:
     NodeExecution.objects.filter(run_id=run_id, node=node).update(
         status="failed", error=error, finished_at=timezone.now()
     )
+    logger.error("node failed after its last attempt", run=run_id, node=node, error=error)
 
 
 def run_finish(*, run_id: str, cancelled: bool) -> str:
@@ -344,8 +361,16 @@ def run_finish(*, run_id: str, cancelled: bool) -> str:
         broken_skip(run)
         failed = run.nodes.filter(status__in=["failed", "skipped"]).exists() or bool(run.error)
         run.status = "cancelled" if cancelled else "failed" if failed else "succeeded"
-        run.finished_at = timezone.now()
+        run.finished_at = ended = timezone.now()
         run.save()
+    logger.info(
+        "run finished",
+        run=run_id,
+        project=run.project.slug,
+        environment=run.environment,
+        status=run.status,
+        duration=round((ended - (run.started_at or ended)).total_seconds(), 2),
+    )
     if run.status == "failed":
         broken = run.nodes.filter(status="failed", error__startswith="checks failed").exists()
         notify(run=run, event="check_failed" if broken else "run_failed")
@@ -419,6 +444,7 @@ def approval_apply(*, run_id: str, node: str) -> str:
         snapshot = Snapshot.objects.get(project=run.project, node=node, fingerprint=execution.fingerprint)
         actor = approval.decided_by or run.created_by
         pointer_move(project=run.project, environment=run.environment, snapshot=snapshot, actor=actor)
+    logger.info("approval applied", run=run_id, project=run.project.slug, node=node, approved=approved)
     return "good" if approved else "failed"
 
 
@@ -489,6 +515,7 @@ def branch_publish(*, project: Project, branch: str, build: bool, actor: User) -
         message = f"{wrong[0]['file']}:{wrong[0]['line']}: {wrong[0]['message']}"
         raise ApplicationError(f"The check in prod failed. {message}", code="check_failed", extra=rest)
     commit = branch_merge(project=project, branch=branch, actor=actor)
+    logger.info("branch published", project=project.slug, branch=branch, commit=commit)
     trigger_sync(project=project)
     remote_push(project=project)
     run = run_create(project=project, environment=PROD, actor=actor) if build else None
@@ -536,6 +563,7 @@ def trigger_fire(*, slug: str, name: str, scheduled_at: datetime) -> str | None:
     """Create the run of a trigger. It belongs to the trigger account, never to who wrote the trigger."""
     project = Project.objects.filter(slug=slug).first()
     if project is None:
+        logger.warning("trigger of a deleted project fired", project=slug, trigger=name)
         return None
     _, trigger = trigger_find(project=project, name=name)
     account = User.objects.get(project=project, username=f"{slug}+trigger")
@@ -548,6 +576,7 @@ def trigger_fire(*, slug: str, name: str, scheduled_at: datetime) -> str | None:
         run_date=scheduled_at.astimezone(timezone.get_current_timezone()).date(),
         trigger=name,
     )
+    logger.info("trigger fired", run=str(run.id), project=slug, trigger=name)
     return str(run.id)
 
 
@@ -630,6 +659,8 @@ def snapshots_collect(*, project: Project, now: datetime | None = None) -> int:
             snapshot.delete()
             store.delete(*key)
             deleted += 1
+    if deleted:
+        logger.info("snapshots deleted", project=project.slug, deleted=deleted)
     return deleted
 
 
@@ -643,5 +674,6 @@ def environments_warm() -> None:
         (folder / name).write_text(template_files("empty", "churn", source=str(settings.PACKAGE_DIR))[name])
     try:
         environment_ensure(folder)
+        logger.info("template environment is ready")
     except ApplicationError as error:
         logger.warning("template environment was not installed", error=str(error))

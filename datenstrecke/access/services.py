@@ -1,5 +1,6 @@
 from typing import Any
 
+import structlog
 from django.contrib.auth.models import Group
 from django.db import transaction
 
@@ -9,6 +10,8 @@ from datenstrecke.access.selectors import scope_matches, scopes_held
 from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.projects.models import Project
 from datenstrecke.users.models import User
+
+logger = structlog.get_logger(__name__)
 
 
 def audit_record(
@@ -56,6 +59,17 @@ def grant_check(*, actor: User, scopes: list[str], project: Project | None, envi
                 raise ApplicationError(f"You do not hold {scope}, so you cannot grant it", code="grant_ceiling")
 
 
+def binding_fields(binding: RoleBinding) -> dict[str, str | None]:
+    """What the log says about a binding. People are named by id, never by address."""
+    return {
+        "role": binding.role.name,
+        "user": str(binding.user_id) if binding.user_id else None,
+        "group": binding.group.name if binding.group else None,
+        "project": binding.project.slug if binding.project else None,
+        "environments": binding.environments,
+    }
+
+
 @transaction.atomic
 def binding_set(
     *,
@@ -78,6 +92,7 @@ def binding_set(
     binding = RoleBinding(role=role, user=user, group=group, project=project, environments=environments)
     binding.full_clean()
     binding.save()
+    logger.info("role granted", **binding_fields(binding))
     return binding
 
 
@@ -92,6 +107,7 @@ def binding_delete(*, binding: RoleBinding) -> None:
         if not others:
             raise ApplicationError("This is the last instance administrator", code="last_admin")
     binding.delete()
+    logger.info("role revoked", **binding_fields(binding))
 
 
 def scopes_check(scopes: list[str]) -> None:
