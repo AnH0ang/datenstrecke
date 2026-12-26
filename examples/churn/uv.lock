@@ -880,6 +880,7 @@ requires-dist = [
     { name = "ruamel-yaml", specifier = ">=0.19" },
     { name = "s3fs", marker = "extra == 'cloud'" },
     { name = "scikit-learn", marker = "extra == 'ml'", specifier = ">=1.10" },
+    { name = "structlog", marker = "extra == 'server'", specifier = ">=26.1" },
     { name = "temporalio", marker = "extra == 'server'", specifier = ">=1.38" },
     { name = "typer", specifier = ">=0.29" },
     { name = "whitenoise", marker = "extra == 'server'", specifier = ">=6.11" },

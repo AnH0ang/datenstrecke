@@ -1,5 +1,4 @@
 import hashlib
-import logging
 import time
 import uuid
 from collections.abc import Callable, Iterator
@@ -8,6 +7,7 @@ from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from typing import Any
 
+import structlog
 from django.conf import settings
 from django.db import connection as database
 from django.db import transaction
@@ -44,7 +44,7 @@ from datenstrecke.runs.models import (
 )
 from datenstrecke.users.models import User
 
-logger = logging.getLogger(__name__)
+logger = structlog.get_logger(__name__)
 
 RETENTION = "retention"
 SETTLED = {"reuse": "reused", "keep": "kept", "inline": "inlined"}
@@ -644,4 +644,4 @@ def environments_warm() -> None:
     try:
         environment_ensure(folder)
     except ApplicationError as error:
-        logger.warning("The template environment was not installed: %s", error)
+        logger.warning("template environment was not installed", error=str(error))
