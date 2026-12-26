@@ -69,12 +69,12 @@ export function NewProject({ open, onOpenChange }: { open: boolean; onOpenChange
                   aria-checked={way === key}
                   onClick={() => setWay(key)}
                   className={cn(
-                    "space-y-1 rounded-lg border p-3 text-left text-sm hover:bg-accent",
-                    way === key && "border-primary ring-1 ring-primary",
+                    "space-y-1 rounded-lg border p-3 text-left text-sm",
+                    way === key ? "on-main shadow-sm" : "bg-card hover:bg-accent",
                   )}
                 >
                   <Icon className="size-4 text-muted-foreground" />
-                  <span className="block font-medium">{title}</span>
+                  <span className="block font-bold">{title}</span>
                   <span className="block text-xs text-muted-foreground">{hint}</span>
                 </button>
               ))}

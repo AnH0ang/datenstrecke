@@ -10,7 +10,18 @@ import { CheckList } from "@/entities/run";
 import { useInstanceAllowed } from "@/entities/session";
 import { BuildButton } from "@/features/build-start";
 import { errorText, modelGetOptions, modelPointerMoveMutation, nodeListQueryKey, type Version } from "@/shared/api";
-import { ActionButton, Ago, Confirm, EmptyState, Facts, Loaded, Page, PageHeader, StatusBadge } from "@/shared/kit";
+import {
+  ActionButton,
+  Ago,
+  Confirm,
+  EmptyState,
+  Facts,
+  Loaded,
+  Page,
+  PageHeader,
+  popAt,
+  StatusBadge,
+} from "@/shared/kit";
 import { count, metric, moment, shortHash } from "@/shared/lib/format";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
@@ -144,10 +155,10 @@ function Detail({ node, versions }: { node: string; versions: Version[] }) {
                 : "Add one to guard a promotion",
           ],
           ["Versions", count(versions.length), `Last trained ${moment(versions[0]?.snapshot.built_at ?? "")}`],
-        ].map(([title, value, hint]) => (
-          <Card key={title} className="gap-1 px-5 py-4">
+        ].map(([title, value, hint], index) => (
+          <Card key={title} className={cn("on-bright gap-1 px-5 py-4", popAt(index))}>
             <span className="text-sm text-muted-foreground">{title}</span>
-            <span className="text-3xl font-semibold tracking-tight tabular-nums">{value}</span>
+            <span className="text-3xl font-extrabold tracking-tight tabular-nums">{value}</span>
             <span className="text-xs text-muted-foreground">{hint}</span>
           </Card>
         ))}
@@ -179,7 +190,7 @@ function Detail({ node, versions }: { node: string; versions: Version[] }) {
                   return (
                     <TableRow
                       key={id}
-                      className={cn("h-12 cursor-pointer", version === shown && "bg-accent hover:bg-accent")}
+                      className={cn("h-12 cursor-pointer", version === shown && "on-main hover:bg-main")}
                       onClick={() => setPicked(id)}
                     >
                       <TableCell className="pl-4" onClick={(event) => event.stopPropagation()}>
@@ -191,7 +202,7 @@ function Detail({ node, versions }: { node: string; versions: Version[] }) {
                           }
                         />
                       </TableCell>
-                      <TableCell className="font-medium tabular-nums">{version.version}</TableCell>
+                      <TableCell className="font-bold tabular-nums">{version.version}</TableCell>
                       <TableCell>
                         <span className="flex flex-wrap gap-1">
                           {version.environments.map((name) => (
@@ -281,7 +292,7 @@ function Detail({ node, versions }: { node: string; versions: Version[] }) {
                   {Object.entries(evaluation.metrics).map(([name, value]) => (
                     <div key={name}>
                       <div className="font-mono text-xs text-muted-foreground">{name}</div>
-                      <div className="text-lg font-semibold tabular-nums">{metric(value)}</div>
+                      <div className="text-lg font-bold tabular-nums">{metric(value)}</div>
                     </div>
                   ))}
                 </CardContent>
@@ -358,7 +369,11 @@ function Compare({ a, b }: { a: Version; b: Version }) {
                 <TableCell
                   className={cn(
                     "pr-5 text-right tabular-nums",
-                    Math.abs(change) < 0.0005 ? "text-muted-foreground" : good ? "text-success" : "text-destructive",
+                    Math.abs(change) < 0.0005
+                      ? "text-muted-foreground"
+                      : good
+                        ? "text-success-ink"
+                        : "text-destructive-ink",
                   )}
                 >
                   {change > 0 ? "+" : ""}

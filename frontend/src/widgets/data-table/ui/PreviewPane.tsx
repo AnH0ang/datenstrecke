@@ -75,7 +75,7 @@ export function PreviewPane({ request, marked, header, actions, className }: Pro
   const { data, error, isFetching, blocked } = usePreview(asked);
   const offline = errorCode(error) === "pool_offline" || errorCode(error) === "temporal_offline";
   return (
-    <div className={cn("flex min-h-0 flex-col", className)}>
+    <div className={cn("flex min-h-0 flex-col bg-card", className)}>
       <div className="flex min-h-10 shrink-0 items-center gap-3 border-b px-4 py-1.5 text-xs text-muted-foreground">
         {data && data.about.outputs.length > 1 && (
           <ToggleGroup
@@ -100,7 +100,7 @@ export function PreviewPane({ request, marked, header, actions, className }: Pro
       </div>
       {(blocked || error) && (
         <p
-          className={cn("shrink-0 border-b px-4 py-2 text-sm", offline ? "text-warning" : "text-destructive")}
+          className={cn("shrink-0 border-b px-4 py-2 text-sm", offline ? "text-warning-ink" : "text-destructive-ink")}
           role="alert"
         >
           {blocked ?? (offline ? `${errorText(error)}. Editing and building still work.` : errorText(error))}

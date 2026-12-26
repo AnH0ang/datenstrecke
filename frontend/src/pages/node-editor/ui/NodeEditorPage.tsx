@@ -190,7 +190,7 @@ function QueryBuilder({ node, locked }: { node: FlowNode; locked: string | undef
             type="button"
             aria-current={at === -1}
             onClick={() => go(-1)}
-            className="flex items-center gap-3 rounded-lg border p-3 text-left text-sm hover:bg-accent aria-[current=true]:border-ring aria-[current=true]:bg-accent"
+            className="flex items-center gap-3 rounded-lg border bg-card p-3 text-left text-sm hover:bg-accent aria-[current=true]:shadow-sm aria-[current=true]:on-main"
           >
             <span className="text-muted-foreground">Input</span>
             <span className="truncate font-mono text-[13px]">{textOf(node.value.input || "not chosen")}</span>
@@ -204,14 +204,14 @@ function QueryBuilder({ node, locked }: { node: FlowNode; locked: string | undef
                   type="button"
                   aria-current={at === index}
                   onClick={() => go(index)}
-                  className="flex w-full items-start gap-3 rounded-lg border p-3 text-left text-sm hover:bg-accent aria-[current=true]:border-ring aria-[current=true]:bg-accent"
+                  className="flex w-full items-start gap-3 rounded-lg border bg-card p-3 text-left text-sm hover:bg-accent aria-[current=true]:shadow-sm aria-[current=true]:on-main"
                 >
                   <Badge variant={broken ? "destructive" : "secondary"} className="mt-px tabular-nums">
                     {index + 1}
                   </Badge>
                   <span className="min-w-0 flex-1">
                     <span className="flex items-baseline justify-between gap-2">
-                      <span className="font-medium">{opTitle(item)}</span>
+                      <span className="font-bold">{opTitle(item)}</span>
                       <span className="shrink-0 text-xs text-muted-foreground group-focus-within:invisible group-hover:invisible">
                         {broken ? "error" : count ? plural(count, "column") : ""}
                       </span>
@@ -288,7 +288,7 @@ function QueryBuilder({ node, locked }: { node: FlowNode; locked: string | undef
                 {op ? (
                   <>
                     <div>
-                      <h1 className="text-lg font-semibold">{opTitle(op)}</h1>
+                      <h1 className="text-lg font-extrabold">{opTitle(op)}</h1>
                       <p className="text-sm text-muted-foreground">
                         Step {at + 1} · {OPS[opKey(op)]?.hint}
                       </p>
@@ -313,7 +313,7 @@ function QueryBuilder({ node, locked }: { node: FlowNode; locked: string | undef
                   <EmptyState
                     icon={WorkflowIcon}
                     title={ops.length ? "The input, before any step" : "No steps yet"}
-                    className="border-0"
+                    className="border-0 bg-transparent"
                   >
                     {ops.length
                       ? "Choose a step on the left to edit it."
@@ -325,8 +325,8 @@ function QueryBuilder({ node, locked }: { node: FlowNode; locked: string | undef
           </ResizablePanel>
           <ResizableHandle />
           <ResizablePanel id="data" minSize={120}>
-            <Tabs defaultValue="data" className="h-full gap-0">
-              <div className="flex h-11 shrink-0 items-center gap-3 border-b px-4">
+            <Tabs defaultValue="data" className="h-full gap-0 bg-card">
+              <div className="flex h-11 shrink-0 items-center gap-3 border-b bg-card px-4">
                 <TabsList variant="line">
                   <TabsTrigger value="data">Data</TabsTrigger>
                   <TabsTrigger value="schema">Schema</TabsTrigger>
@@ -364,7 +364,7 @@ function QueryBuilder({ node, locked }: { node: FlowNode; locked: string | undef
               <TabsContent value="schema" className="min-h-0 overflow-auto p-4">
                 <ul className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2 lg:grid-cols-3">
                   {(side === "before" || !op ? before : after).map((column) => (
-                    <li key={column.name} className="flex justify-between gap-3 border-b py-1.5">
+                    <li key={column.name} className="flex justify-between gap-3 border-b border-border/20 py-1.5">
                       <span className="truncate font-mono text-[13px]">{column.name}</span>
                       <span className="shrink-0 text-xs text-muted-foreground">
                         {column.type}
@@ -440,7 +440,7 @@ function SqlEditor({ node, locked }: { node: FlowNode; locked: string | undefine
         <div className="h-full space-y-5 overflow-auto p-4 text-sm">
           {inputs.map(([local, reference]) => (
             <div key={local}>
-              <div className="mb-1 font-mono text-[13px] font-medium">
+              <div className="mb-1 font-mono text-[13px] font-bold">
                 {local}{" "}
                 {local !== reference && <span className="font-normal text-muted-foreground">= {reference}</span>}
               </div>
@@ -498,7 +498,7 @@ function SqlEditor({ node, locked }: { node: FlowNode; locked: string | undefine
                 />
               </Suspense>
               {errors.map((item) => (
-                <p key={item.message} className="shrink-0 border-t px-4 py-2 text-sm text-destructive" role="alert">
+                <p key={item.message} className="shrink-0 border-t px-4 py-2 text-sm text-destructive-ink" role="alert">
                   {item.message}
                 </p>
               ))}

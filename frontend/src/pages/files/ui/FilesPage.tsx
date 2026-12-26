@@ -78,12 +78,14 @@ function Folder({
           type="button"
           aria-current={path === open}
           onClick={() => onOpen(path)}
-          className="flex h-7 w-full items-center gap-1.5 rounded-md px-2 text-left text-sm hover:bg-accent aria-[current=true]:bg-accent aria-[current=true]:font-medium"
+          className="flex h-7 w-full items-center gap-1.5 rounded-md px-2 text-left text-sm hover:bg-accent aria-[current=true]:font-bold aria-[current=true]:on-main"
           style={{ paddingLeft: 28 + depth * 14 }}
         >
           <FileIcon className="size-4 shrink-0 text-muted-foreground" />
           <span className="truncate">{path.split("/").at(-1)}</span>
-          {changed.has(path) && <span className="ml-auto size-1.5 shrink-0 rounded-full bg-warning" title="Unsaved" />}
+          {changed.has(path) && (
+            <span className="ml-auto size-2.5 shrink-0 rounded-full border-[1.5px] bg-warning" title="Unsaved" />
+          )}
         </button>
       ))}
     </>
@@ -218,7 +220,7 @@ export function FilesPage() {
         <ResizableHandle />
         <ResizablePanel id="text" minSize={320}>
           <div className="flex h-full min-h-0 flex-col">
-            <div className="flex h-10 shrink-0 items-center gap-2 border-b px-4 text-sm">
+            <div className="flex h-10 shrink-0 items-center gap-2 border-b bg-card px-4 text-sm">
               <span className="truncate font-mono text-[13px]">{open}</span>
               {entry && <span className="text-xs text-muted-foreground">{bytes(entry.size)}</span>}
               {lock && (

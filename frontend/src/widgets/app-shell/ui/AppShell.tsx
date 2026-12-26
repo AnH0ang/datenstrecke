@@ -59,8 +59,8 @@ function ProjectSwitch({ project }: { project: string }) {
         <SidebarMenuButton size="lg" tooltip={project || "datenstrecke"}>
           <img src="/icon.svg" alt="" className="size-8 rounded-lg" />
           <span className="grid flex-1 text-left leading-tight">
-            <span className="truncate font-medium">{project || "datenstrecke"}</span>
-            <span className="truncate text-xs text-muted-foreground">{project ? "Project" : "All projects"}</span>
+            <span className="truncate font-extrabold">{project || "datenstrecke"}</span>
+            <span className="truncate text-xs text-sidebar-foreground/75">{project ? "Project" : "All projects"}</span>
           </span>
           <ChevronsUpDownIcon className="ml-auto opacity-50" />
         </SidebarMenuButton>
@@ -184,7 +184,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   <SidebarMenuButton asChild tooltip="Back to the project">
                     <Link to="/projects/$project" params={{ project }} search={{ env }}>
                       <ChevronLeftIcon />
-                      <span className="font-medium">Settings</span>
+                      <span className="font-bold">Settings</span>
                     </Link>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
@@ -211,7 +211,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </SidebarFooter>
       </Sidebar>
       <SidebarInset className="min-w-0 overflow-hidden">
-        <header className="flex h-14 shrink-0 items-center gap-2 border-b px-4">
+        <header className="flex h-14 shrink-0 items-center gap-2 border-b bg-card px-4">
           <SidebarTrigger className="-ml-1" />
           <Breadcrumbs />
           {project && <BranchSwitch />}

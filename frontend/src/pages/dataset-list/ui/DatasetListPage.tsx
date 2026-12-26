@@ -4,7 +4,7 @@ import { SearchIcon, Table2Icon } from "lucide-react";
 import { useState } from "react";
 
 import { useEnvironment } from "@/entities/environment";
-import { flowName, NodeIcon, useCheck } from "@/entities/flow";
+import { flowName, NodeTile, useCheck } from "@/entities/flow";
 import { CheckBadge } from "@/entities/run";
 import { BuildButton } from "@/features/build-start";
 import { nodeListOptions } from "@/shared/api";
@@ -106,12 +106,12 @@ export function DatasetListPage() {
                         <TableRow key={node.node} className="relative h-14">
                           <TableCell className="max-w-96">
                             <span className="flex items-center gap-2">
-                              <NodeIcon type={node.type} className="size-4 shrink-0 text-muted-foreground" />
+                              <NodeTile type={node.type} className="size-6" />
                               <Link
                                 to="/projects/$project/datasets/$node"
                                 params={{ project, node: node.node }}
                                 search={{ env }}
-                                className="truncate font-mono text-[13px] font-medium after:absolute after:inset-0 hover:underline"
+                                className="truncate font-mono text-[13px] font-bold after:absolute after:inset-0 hover:underline"
                               >
                                 {node.node}
                               </Link>

@@ -54,7 +54,7 @@ export function DataTable({ grid, marked, header, className }: Props) {
   return (
     <div ref={scroll} className={cn("overflow-auto", className)} tabIndex={0} role="region" aria-label="Rows">
       <table className="w-full border-separate border-spacing-0 font-mono text-xs">
-        <thead className="sticky top-0 z-10 bg-background">
+        <thead className="sticky top-0 z-10 bg-secondary text-secondary-foreground">
           <tr>
             {grid.columns.map((column, index) => {
               const content = (
@@ -65,7 +65,7 @@ export function DataTable({ grid, marked, header, className }: Props) {
                   title="Sort the rows shown"
                 >
                   <span className="min-w-0">
-                    <span className={cn("block truncate font-medium", marked?.has(column.name) && "text-info")}>
+                    <span className={cn("block truncate font-bold", marked?.has(column.name) && "text-info-ink")}>
                       {column.name}
                     </span>
                     <span className="block font-sans text-[11px] font-normal text-muted-foreground">
@@ -81,7 +81,7 @@ export function DataTable({ grid, marked, header, className }: Props) {
                 <th
                   key={column.name}
                   aria-sort={sort?.index === index ? (sort.down ? "descending" : "ascending") : "none"}
-                  className="max-w-72 border-r border-b px-3 py-1.5 text-left whitespace-nowrap last:border-r-0"
+                  className="max-w-72 border-r-1 border-b px-3 py-1.5 text-left whitespace-nowrap last:border-r-0"
                 >
                   {header ? header(column.name, column.type, content) : content}
                 </th>
@@ -92,12 +92,12 @@ export function DataTable({ grid, marked, header, className }: Props) {
         <tbody>
           {first && first.start > 0 && <tr style={{ height: first.start }} />}
           {items.map((item) => (
-            <tr key={item.key} style={{ height: ROW }} className="hover:bg-muted/50">
+            <tr key={item.key} style={{ height: ROW }} className="hover:bg-accent">
               {rows[item.index]?.map((value, index) => (
                 <td
                   key={grid.columns[index]?.name}
                   className={cn(
-                    "max-w-72 truncate border-r border-b px-3 whitespace-nowrap last:border-r-0",
+                    "max-w-72 truncate border-r-1 border-b-1 border-border/20 px-3 whitespace-nowrap last:border-r-0",
                     grid.columns[index]?.numeric && "text-right tabular-nums",
                   )}
                 >

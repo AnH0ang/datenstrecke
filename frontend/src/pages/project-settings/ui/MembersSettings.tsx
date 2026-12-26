@@ -206,7 +206,7 @@ function EffectiveScopes({ binding, onClose }: { binding: Binding | null; onClos
             {(data) =>
               (["prod", "dev"] as const).map((kind) => (
                 <section key={kind} className="space-y-2">
-                  <h3 className="text-sm font-medium">{kind === "prod" ? "In prod" : "On branches"}</h3>
+                  <h3 className="text-sm font-bold">{kind === "prod" ? "In prod" : "On branches"}</h3>
                   <div className="flex flex-wrap gap-1">
                     {data[kind].map((scope) => (
                       <Badge key={scope} variant="outline" className="font-mono font-normal">

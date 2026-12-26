@@ -49,8 +49,10 @@ export function UserMenu() {
               <AvatarFallback className="rounded-lg text-xs">{initials(user.name)}</AvatarFallback>
             </Avatar>
             <span className="grid flex-1 text-left leading-tight">
-              <span className="truncate text-sm font-medium">{user.name}</span>
-              {user.name !== user.email && <span className="truncate text-xs text-muted-foreground">{user.email}</span>}
+              <span className="truncate text-sm font-bold">{user.name}</span>
+              {user.name !== user.email && (
+                <span className="truncate text-xs text-sidebar-foreground/75">{user.email}</span>
+              )}
             </span>
             <ChevronsUpDownIcon className="ml-auto opacity-50" />
           </SidebarMenuButton>

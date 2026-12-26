@@ -132,7 +132,7 @@ export function ChecksPage() {
                                 text={`${moment(item.created_at)}: ${item.status}${item.detail ? `, ${item.detail}` : ""}`}
                               >
                                 <span
-                                  className={`h-5 w-1.5 rounded-xs ${item.status === "failed" && item.severity === "warn" ? "bg-warning" : (TONE[item.status] ?? "")}`}
+                                  className={`h-5 w-2 rounded-xs border-[1.5px] ${item.status === "failed" && item.severity === "warn" ? "bg-warning" : (TONE[item.status] ?? "")}`}
                                 />
                               </Hint>
                             ))}
@@ -160,7 +160,7 @@ export function ChecksPage() {
               </Card>
               {series.length > 0 && (
                 <section className="space-y-4">
-                  <h2 className="text-lg font-semibold">Measured over time</h2>
+                  <h2 className="text-lg font-bold">Measured over time</h2>
                   <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
                     {series.map(([id, items]) => (
                       <Series key={id} items={items} />
@@ -186,13 +186,13 @@ function Series({ items }: { items: CheckResult[] }) {
         <CardTitle className="truncate font-mono text-[13px]">{last?.label}</CardTitle>
       </CardHeader>
       <CardContent className="px-5">
-        <div className="mb-2 text-2xl font-semibold tabular-nums">{metric(last?.value)}</div>
+        <div className="mb-2 text-2xl font-bold tabular-nums">{metric(last?.value)}</div>
         <ChartContainer config={config} className="aspect-auto h-20 w-full">
           <LineChart data={items.map((item) => ({ at: moment(item.created_at), value: item.value }))}>
             <XAxis dataKey="at" hide />
             <YAxis hide domain={["auto", "auto"]} />
             <ChartTooltip content={<ChartTooltipContent />} />
-            <Line dataKey="value" stroke="var(--color-value)" strokeWidth={2} dot={false} isAnimationActive={false} />
+            <Line dataKey="value" stroke="var(--color-value)" strokeWidth={3} dot={false} isAnimationActive={false} />
           </LineChart>
         </ChartContainer>
         <p className="pt-2 text-xs text-muted-foreground">{plural(items.length, "result")}</p>

@@ -246,9 +246,9 @@ function Changes({ change }: { change: ChangeGetOutput }) {
                         <span className="font-mono">{node.node}</span>
                         <span
                           className={cn(
-                            node.status === "added" && "text-success",
-                            node.status === "removed" && "text-destructive",
-                            node.status === "changed" && "text-warning",
+                            node.status === "added" && "text-success-ink",
+                            node.status === "removed" && "text-destructive-ink",
+                            node.status === "changed" && "text-warning-ink",
                           )}
                         >
                           {node.status}
@@ -257,7 +257,7 @@ function Changes({ change }: { change: ChangeGetOutput }) {
                     ))}
                   </div>
                 )}
-                <div className="flex flex-wrap gap-1 border-y bg-muted/40 px-4 py-2">
+                <div className="flex flex-wrap gap-1 border-y bg-muted px-4 py-2">
                   {change.files.map((item) => (
                     <Button
                       key={item.path}
@@ -382,7 +382,7 @@ function Changes({ change }: { change: ChangeGetOutput }) {
             </CardHeader>
             <CardContent className="space-y-3 px-5 text-sm">
               {plan.error ? (
-                <p className="text-destructive">{errorText(plan.error)}</p>
+                <p className="text-destructive-ink">{errorText(plan.error)}</p>
               ) : !plan.data ? (
                 <p className="text-muted-foreground">
                   {prod("run:read") ?? (change.behind ? "It shows once the branch is up to date." : "Planning…")}
@@ -452,14 +452,14 @@ function Changes({ change }: { change: ChangeGetOutput }) {
 const Gate = ({ state, title, children }: { state: "good" | "bad" | "open"; title: string; children?: ReactNode }) => (
   <div className="flex items-start gap-2 text-sm">
     {state === "good" ? (
-      <CircleCheckIcon className="mt-0.5 size-4 shrink-0 text-success" />
+      <CircleCheckIcon className="mt-0.5 size-4 shrink-0 text-success-ink" />
     ) : state === "bad" ? (
-      <CircleXIcon className="mt-0.5 size-4 shrink-0 text-destructive" />
+      <CircleXIcon className="mt-0.5 size-4 shrink-0 text-destructive-ink" />
     ) : (
       <MinusCircleIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
     )}
     <div className="min-w-0">
-      <div className="font-medium">{title}</div>
+      <div className="font-bold">{title}</div>
       {children && <div className="break-words text-muted-foreground">{children}</div>}
     </div>
   </div>
@@ -489,7 +489,7 @@ function Conflicts({
   const [texts, setTexts] = useState(conflicts);
   const open = Object.values(texts).some((text) => /^(<{7}|={7}|>{7})/m.test(text));
   return (
-    <Card className="gap-4 overflow-hidden border-warning/50 py-5">
+    <Card className="gap-4 overflow-hidden py-5 shadow-[5px_5px_0_0_var(--warning)]">
       <CardHeader className="px-5">
         <CardTitle>Resolve {plural(Object.keys(conflicts).length, "file")}</CardTitle>
         <CardDescription>

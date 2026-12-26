@@ -118,7 +118,7 @@ function PathField({ node, value, set, disabled, invalid, id }: FieldProps) {
             </Button>
           )}
           {isFetching && !data && <Skeleton className="m-2 h-6" />}
-          {error && <p className="p-2 text-sm text-destructive">{errorText(error)}</p>}
+          {error && <p className="p-2 text-sm text-destructive-ink">{errorText(error)}</p>}
           {data?.entries.map((entry) => (
             <Button
               key={entry.path}
@@ -197,7 +197,7 @@ function FunctionField({ node, value, set, disabled, invalid, id }: FieldProps) 
             to="/projects/$project/files"
             params={{ project }}
             search={{ path: step.file, line: step.line }}
-            className="text-info hover:underline"
+            className="text-info-ink hover:underline"
           >
             Open {step.file}
           </Link>

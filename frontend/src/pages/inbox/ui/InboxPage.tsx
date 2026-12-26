@@ -69,7 +69,7 @@ export function InboxPage() {
                             to="/projects/$project/runs/$run"
                             params={{ project: item.project, run: item.run }}
                             search={{ env: item.environment }}
-                            className="text-info hover:underline"
+                            className="text-info-ink hover:underline"
                           >
                             Open the run
                           </Link>
@@ -80,9 +80,9 @@ export function InboxPage() {
                     <Item key={`${item.run}-${item.kind}`} variant="outline">
                       <ItemMedia>
                         {item.kind === "check" ? (
-                          <CircleAlertIcon className="size-5 text-destructive" />
+                          <CircleAlertIcon className="size-5 text-destructive-ink" />
                         ) : (
-                          <CircleXIcon className="size-5 text-destructive" />
+                          <CircleXIcon className="size-5 text-destructive-ink" />
                         )}
                       </ItemMedia>
                       <ItemContent>

@@ -98,7 +98,7 @@ export function ParametersSettings() {
                     return (
                       <TableRow key={name} className="h-14">
                         <TableCell className="pl-5">
-                          <div className="font-mono text-[13px] font-medium">{name}</div>
+                          <div className="font-mono text-[13px] font-bold">{name}</div>
                           <div className="text-xs text-muted-foreground">{shown(param.description)}</div>
                         </TableCell>
                         <TableCell className="text-muted-foreground">{shown(param.type)}</TableCell>

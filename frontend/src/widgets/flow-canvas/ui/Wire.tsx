@@ -42,12 +42,8 @@ export const Wire = memo(function Wire({
         path={path}
         interactionWidth={18}
         style={{
-          strokeWidth: selected ? 2 : 1.5,
-          stroke: active
-            ? "var(--info)"
-            : selected
-              ? "var(--foreground)"
-              : "color-mix(in oklab, var(--muted-foreground) 45%, transparent)",
+          strokeWidth: selected || active ? 3 : 2,
+          stroke: active ? "var(--info)" : "var(--wire)",
           opacity: data?.dimmed ? 0.25 : 1,
         }}
       />
@@ -57,7 +53,7 @@ export const Wire = memo(function Wire({
           style={{ transform: `translate(-50%, -50%) translate(${x}px, ${y}px)` }}
         >
           {data?.edge.label && (
-            <span className="rounded-sm border bg-background px-1 font-mono text-[10px] text-muted-foreground">
+            <span className="rounded-sm border bg-card px-1 font-mono text-[10px] font-bold text-foreground">
               {data.edge.label}
             </span>
           )}
@@ -65,7 +61,7 @@ export const Wire = memo(function Wire({
             <Button
               variant="outline"
               size="icon-xs"
-              className="size-5 rounded-full opacity-0 transition-opacity hover:opacity-100 focus-visible:opacity-100"
+              className="size-5 rounded-full opacity-0 shadow-none transition-opacity hover:translate-x-0 hover:translate-y-0 hover:bg-main hover:opacity-100 focus-visible:opacity-100"
               aria-label={`Insert a node between ${data.edge.source} and ${data.edge.target}`}
               onClick={(event) => data.onInsert?.(data.edge, { x: event.clientX, y: event.clientY })}
             >

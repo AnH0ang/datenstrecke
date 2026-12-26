@@ -24,6 +24,7 @@ import {
   useState,
 } from "react";
 
+import { nodeColor } from "@/entities/flow";
 import { IconButton } from "@/shared/kit";
 import { type Direction, type Layout, type LayoutGraph, layoutRun } from "@/shared/lib/layout";
 
@@ -268,23 +269,21 @@ function Canvas(props: Props) {
       proOptions={{ hideAttribution: true }}
       className="bg-background"
     >
-      <Background
-        variant={BackgroundVariant.Dots}
-        gap={24}
-        size={1.5}
-        color="color-mix(in oklab, var(--muted-foreground) 40%, transparent)"
-        bgColor="var(--background)"
-      />
+      <Background variant={BackgroundVariant.Lines} gap={40} color="var(--grid)" bgColor="var(--background)" />
       {minimap && cards.length > 8 && (
         <MiniMap
           pannable
           zoomable
           position="bottom-right"
-          className="!m-4 hidden overflow-hidden rounded-lg border @min-[880px]:block"
+          className="!m-4 hidden overflow-hidden rounded-lg border shadow-sm @min-[880px]:block"
           style={{ width: 160, height: 100 }}
           bgColor="var(--card)"
           maskColor="color-mix(in oklab, var(--muted) 70%, transparent)"
-          nodeColor={(node) => (node.type === "frame" ? "transparent" : "var(--muted-foreground)")}
+          nodeColor={(node: CardNode | FrameNode) =>
+            node.type === "card" ? (node.data.card.tint ?? nodeColor(node.data.card.type)) : "transparent"
+          }
+          nodeStrokeColor={(node) => (node.type === "card" ? "var(--border)" : "transparent")}
+          nodeStrokeWidth={6}
         />
       )}
       {status && (
