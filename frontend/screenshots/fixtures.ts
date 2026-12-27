@@ -9,7 +9,7 @@ export const UNBUILT = "playground";
 type Fixtures = {
   /** Opens a page of the project. */
   open: (path: string, env?: string) => Promise<void>;
-  /** Writes docs/images/<name>.png once `ready` shows and nothing loads or moves any more. */
+  /** Writes <name>.png once `ready` shows and nothing loads or moves any more. */
   shot: (name: string, ready: Locator) => Promise<void>;
 };
 

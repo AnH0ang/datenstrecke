@@ -1,10 +1,19 @@
-name: Docs
+# The website with the documentation below it.
+name: Site
 on:
   push:
     branches: [main]
-    paths: [docs/**, zensical.toml, pyproject.toml, uv.lock, justfile, .github/workflows/docs.yaml]
+    paths: &paths
+      - docs/**
+      - website/**
+      - frontend/src/app/theme.css
+      - zensical.toml
+      - pyproject.toml
+      - uv.lock
+      - justfile
+      - .github/workflows/docs.yaml
   pull_request:
-    paths: [docs/**, zensical.toml, pyproject.toml, uv.lock, justfile, .github/workflows/docs.yaml]
+    paths: *paths
   workflow_dispatch:
 
 permissions:
@@ -19,8 +28,9 @@ jobs:
       - uses: actions/checkout@v7
       - uses: jdx/mise-action@v5
         with:
-          install_args: just python uv
-      - run: just docs-build
+          install_args: just node pnpm python uv
+      - run: pnpm --dir website install --frozen-lockfile
+      - run: just site
       - uses: actions/upload-pages-artifact@v5
         if: github.ref == 'refs/heads/main'
         with:

@@ -1,0 +1,60 @@
+@import "tailwindcss";
+/* With the optical sizes, which make a large headline tighter and finer. */
+@import "@fontsource-variable/dm-sans/opsz.css";
+@import "@fontsource-variable/geist-mono";
+/* The colours, fonts and lines of the Studio. */
+@import "../../frontend/src/app/theme.css";
+
+@theme {
+  --text-display: clamp(2.625rem, 6.6vw, 5.25rem);
+  --text-display--line-height: 1;
+  --text-display--letter-spacing: -0.03em;
+  --text-title: clamp(2rem, 4.2vw, 3.25rem);
+  --text-title--line-height: 1.06;
+  --text-title--letter-spacing: -0.03em;
+  --text-heading: 1.1875rem;
+  --text-heading--line-height: 1.3;
+  --text-heading--letter-spacing: -0.015em;
+  --font-weight-heading: 750;
+  /* The space above and below a section. */
+  --spacing-section: calc(clamp(5rem, 11vw, 9rem) / 2);
+}
+
+/* The width of the content. */
+@utility wrap {
+  width: min(100% - 2.5rem, 75rem);
+  margin-inline: auto;
+}
+
+/* The squared paper of the canvas, fainter than in the Studio because text stands on it. */
+@utility paper {
+  --square: color-mix(in srgb, var(--grid) 70%, transparent);
+  background-image:
+    linear-gradient(to right, var(--square) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--square) 1px, transparent 1px);
+  background-position: 50% 0;
+  background-size: 48px 48px;
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  html {
+    @apply scroll-pt-20 motion-safe:scroll-smooth;
+  }
+  body {
+    @apply bg-background text-[1.0625rem]/[1.6] font-medium text-foreground;
+  }
+  :focus-visible {
+    @apply outline-3 outline-offset-3 outline-info-ink;
+  }
+  ::selection {
+    background-color: var(--main);
+    color: var(--main-foreground);
+  }
+  button,
+  summary {
+    cursor: pointer;
+  }
+}

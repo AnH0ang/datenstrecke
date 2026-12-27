@@ -1,11 +1,10 @@
 # Documentation
 
-The website of datenstrecke: the start page, and the user documentation built with [Zensical](https://zensical.org).
+The user documentation of datenstrecke, built with [Zensical](https://zensical.org). It is published below the [website](../website/README.md), which is the start page of the site.
 
 | Path | What it holds |
 | --- | --- |
 | `docs/**/*.md` | The pages. The path of a file is its address |
-| `docs/index.html`, `docs/home` | The start page, with its style sheet, script and fonts |
 | `docs/images` | The pictures |
 | `docs/assets` | The logo and the style sheet |
 | `zensical.toml` | The navigation, the look and the address of the site |
@@ -16,7 +15,7 @@ The website of datenstrecke: the start page, and the user documentation built wi
 just docs
 ```
 
-The preview opens at `http://localhost:8000/datenstrecke/` and reloads when a file changes. Before you commit, build the site. The build fails on a link to a page, a heading or a picture that doesn't exist:
+The preview opens at `http://localhost:8000/datenstrecke/overview/` and reloads when a file changes. Before you commit, build the site. The build fails on a link to a page, a heading or a picture that doesn't exist:
 
 ```bash
 just docs-build
@@ -34,22 +33,11 @@ Create a Markdown file with a `title` and a `description` at the top, and add it
 
 [Authoring in Zensical](https://zensical.org/docs/authoring/markdown/) lists the rest.
 
-## Change the start page
-
-`docs/index.html` is plain HTML that Zensical copies as it is, so it has no template and no build step. It takes its colours from `frontend/src/app/styles.css` and its pictures from `docs/images/home-*.png`.
-
-Say only what datenstrecke does today, and check it against the documentation:
-
-- The code of `join_features` comes from `examples/churn/flows/features.yaml`, and its Polars code from `datenstrecke export join_features`.
-- The plans in `docs/home/home.js` are what `datenstrecke plan` prints after each edit of the churn example. To record them again, build the example, make the edit, run the command, and undo the edit. Do it in the same folder, because the path of a file is a part of its fingerprint.
-
-The build doesn't check the links of this page.
-
 ## Publish
 
-`.github/workflows/docs.yaml` builds the site for every pull request that changes it. On `main`, it then publishes the site to GitHub Pages at <https://anh0ang.github.io/datenstrecke/>. For the first deployment, open **Settings** > **Pages** of the repository and set **Source** to **GitHub Actions**. The site is public, even while the repository is private.
+`.github/workflows/docs.yaml` builds the site for every pull request that changes it. On `main`, it then publishes the site to GitHub Pages, with the documentation at <https://anh0ang.github.io/datenstrecke/overview/>. For the first deployment, open **Settings** > **Pages** of the repository and set **Source** to **GitHub Actions**. The site is public, even while the repository is private.
 
-If the repository gets another name, or the site a domain of its own, change `site_url` in `zensical.toml`.
+If the repository gets another name, or the site a domain of its own, change `site_url` in `zensical.toml`, and `base`, `ORIGIN` and `BASE` in `website`.
 
 ## Screenshots
 
@@ -67,10 +55,11 @@ To take the pictures of one page only, name its file:
 just screenshots datasets
 ```
 
+The pictures of the website are taken in the same way, by `website.shot.ts`.
+
 The code is in `frontend/screenshots/`:
 
 - `<page>.shot.ts` takes the pictures of one page of the Studio. `shot("name", ready)` waits until `ready` shows and writes `images/name.png`.
-- `home.shot.ts` takes the pictures of the start page.
 - `setup.ts` signs in and prepares the projects. A picture that needs other data gets it here, because the pages run side by side and change nothing.
 
 ## Style

@@ -1,0 +1,10 @@
+  inline customers          e8a5ce9e02c5  read in place
+  inline events             b0555f7e1cb5  read in place
+  reuse  summarize_activity a7367f863832  current
+  reuse  join_features      dd1899ff3922  current
+  reuse  bin_recency        95a41e22d40d  current
+  build  rate_by_plan       fc9a0c54279d  definition changed
+  reuse  split_customers    39d63f0bebd6  current
+  keep   train_churn        5cb3bd28700d  rebuilt only on request
+  reuse  evaluate_churn     d2904cd55f32  current
+  reuse  score_customers    713b23501749  current

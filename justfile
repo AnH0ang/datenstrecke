@@ -28,12 +28,14 @@ sync:
     uv sync --extra ml --extra server --extra lakes --locked
     pnpm --dir frontend install --frozen-lockfile
     pnpm --dir frontend api
+    pnpm --dir website install --frozen-lockfile
 
 # Upgrade all dependencies
 [group('deps')]
 upgrade: && sync
     uv lock --upgrade
     pnpm --dir frontend update
+    pnpm --dir website update
 
 # --- dev ----------------------------------------------------------------
 
@@ -111,18 +113,18 @@ gen-api-client: gen-api-schema
 alias fmt := format
 alias check := lint
 
-# Format Python and sort imports, plus the Studio for the full project
+# Format Python and sort imports, plus the Studio and the website for the full project
 [group('lint')]
 format *path=".":
     uv run --no-sync ruff format "$@"
     uv run --no-sync ruff check --fix --unsafe-fixes --select I "$@"
-    if [ "$1" = . ]; then pnpm --dir frontend format; fi
+    if [ "$1" = . ]; then pnpm --dir frontend format && pnpm --dir website format; fi
 
-# Lint Python without autofix, plus the Studio for the full project
+# Lint Python without autofix, plus the Studio and the website for the full project
 [group('lint')]
 lint *args=".":
     uv run --no-sync ruff check "$@"
-    if [ "$1" = . ]; then pnpm --dir frontend lint; fi
+    if [ "$1" = . ]; then pnpm --dir frontend lint && pnpm --dir website lint; fi
 
 # Type-check Python with Pyrefly
 [group('lint')]
@@ -172,7 +174,21 @@ docs *args:
 docs-build:
     {{ zensical }} build --clean --strict
 
-# Take the screenshots of the documentation again, from the running app
+# Take the screenshots of the documentation and of the website again, from the running app
 [group('docs')]
 screenshots *args:
     pnpm --dir frontend screenshots "$@"
+
+# --- website ------------------------------------------------------------
+
+# Run the website with live reload, without the documentation
+[group('website')]
+website *args:
+    pnpm --dir website dev "$@"
+
+# Build the website and the documentation to site as they are published, and fail on a broken link
+[group('website')]
+site: docs-build
+    pnpm --dir website build
+    cp -R website/dist/. site/
+    node website/scripts/check-links.ts site

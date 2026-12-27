@@ -2,7 +2,9 @@ import { defineConfig } from "@playwright/test";
 
 import studio from "./playwright.config";
 
-// Takes the pictures of the documentation from a running stack, and writes them to docs/images.
+const pages = { dependencies: ["setup"], use: { storageState: "screenshots/.state.json" } };
+
+// Takes the pictures of the documentation and of the website from a running stack.
 export default defineConfig({
   testDir: "./screenshots",
   outputDir: "./screenshots/.results",
@@ -22,11 +24,12 @@ export default defineConfig({
   },
   projects: [
     { name: "setup", testMatch: "**/setup.ts" },
+    { ...pages, name: "pages", testMatch: "**/*.shot.ts", testIgnore: "**/website.shot.ts" },
     {
-      name: "pages",
-      testMatch: "**/*.shot.ts",
-      dependencies: ["setup"],
-      use: { storageState: "screenshots/.state.json" },
+      ...pages,
+      name: "website",
+      testMatch: "**/website.shot.ts",
+      snapshotPathTemplate: "../website/src/images/{arg}{ext}",
     },
   ],
 });

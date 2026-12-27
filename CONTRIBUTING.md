@@ -13,6 +13,7 @@
 | `docker`, `docker-compose.yml` | The deployment, from the images of a release, with one folder per container in `docker`. `docker-compose.dev.yml` builds the images from the checkout and adds live reload |
 | `examples/churn` | The golden project. Tests build it, and it is a template in the Studio |
 | `examples/bikeshare` | The template that uses every feature. A test fails when a type or a field of the engine is missing in it |
+| `website` | The start page of the published site, a small React app with the colours of the Studio. See [its README](website/README.md) |
 | `docs` | The user documentation, built with Zensical. `docs/README.md` says how to preview it and how its screenshots are taken |
 
 Adding a transform type, an op, a check or a connection means adding one file to the matching folder of the engine, with one class in it. The class registers itself, and its form in the Studio, its JSON Schema and its completion in the editor follow from its fields:
@@ -73,8 +74,9 @@ Where the project differs on purpose:
 | `just gen-api-client` | Regenerates the OpenAPI schema and the typed client after an endpoint changed |
 | `just db-makemigrations` | Writes the migrations after a model changed. `just db-migrate` applies them in the container |
 | `just manage <command>` | Runs a `manage.py` command in the container |
-| `just docs` | Previews the documentation at `http://localhost:8000/datenstrecke/`. `just docs-build` builds it and finds broken links |
-| `just screenshots` | Takes the screenshots of the documentation again, from the running stack. It creates the projects `churn` and `playground` |
+| `just docs` | Previews the documentation at `http://localhost:8000/datenstrecke/overview/`. `just docs-build` builds it and finds broken links |
+| `just website` | Runs the website at `http://localhost:5174/datenstrecke/`. `just site` builds it and the documentation as they are published |
+| `just screenshots` | Takes the screenshots of the documentation and of the website again, from the running stack. It creates the projects `churn` and `playground` |
 | `just down` | Stops the stack. The volumes stay |
 | `just reset` | Stops the stack and deletes its volumes, with every project in them |
 

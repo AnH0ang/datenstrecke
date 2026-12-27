@@ -1,0 +1,10 @@
+  inline customers          e8a5ce9e02c5  read in place
+  inline events             b0555f7e1cb5  read in place
+  build  summarize_activity ebc04cca44bf  definition changed
+  build  join_features      77e3bafc3bdc  upstream rebuilt: activity
+  build  bin_recency        80d5cbdae8ae  upstream rebuilt: features
+  build  rate_by_plan       8d1443e2142c  upstream rebuilt: features
+  build  split_customers    03a32a466f8b  upstream rebuilt: features_binned
+  keep   train_churn        5cb3bd28700d  rebuilt only on request
+  build  evaluate_churn     d208d52d3a28  upstream rebuilt: churn_test
+  build  score_customers    a3116ac6d0b7  upstream rebuilt: features_binned
