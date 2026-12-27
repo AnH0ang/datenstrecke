@@ -1,9 +1,9 @@
 from typing import TYPE_CHECKING
 
 from rest_framework.permissions import BasePermission
-from rest_framework.request import Request
 
 from datenstrecke.access.selectors import scope_granted
+from datenstrecke.api.request import Request
 from datenstrecke.authentication.models import Token
 from datenstrecke.users.models import User
 

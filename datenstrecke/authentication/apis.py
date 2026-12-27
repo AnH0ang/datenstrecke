@@ -6,13 +6,14 @@ from django.contrib.auth.password_validation import validate_password
 from django.middleware.csrf import get_token
 from django.shortcuts import get_object_or_404
 from rest_framework import serializers
-from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.throttling import SimpleRateThrottle
 
 from datenstrecke.access.scopes import Scope
 from datenstrecke.access.selectors import scopes_effective
 from datenstrecke.api.base import BaseApi
+from datenstrecke.api.request import Request
+from datenstrecke.api.utils import inline_serializer
 from datenstrecke.authentication.models import Token
 from datenstrecke.authentication.selectors import sign_up_open, token_list, token_list_services
 from datenstrecke.authentication.services import token_create, token_revoke
@@ -29,13 +30,15 @@ class SessionGetApi(BaseApi):
     public = True
 
     class OutputSerializer(serializers.Serializer):
-        class UserSerializer(serializers.Serializer):
-            id = serializers.UUIDField()
-            email = serializers.CharField()
-            name = serializers.CharField(source="label")
-            groups = serializers.ListField(child=serializers.CharField(), source="group_names")
-
-        user = UserSerializer(allow_null=True)
+        user = inline_serializer(
+            allow_null=True,
+            fields={
+                "id": serializers.UUIDField(),
+                "email": serializers.CharField(),
+                "name": serializers.CharField(source="label"),
+                "groups": serializers.ListField(child=serializers.CharField(), source="group_names"),
+            },
+        )
         instance_scopes = serializers.ListField(child=serializers.CharField())
         password_sign_in = serializers.BooleanField()
         sign_up = serializers.BooleanField()
@@ -45,7 +48,7 @@ class SessionGetApi(BaseApi):
         get_token(request._request)
         user = request.user if isinstance(request.user, User) else None
         apps = settings.SOCIALACCOUNT_PROVIDERS["openid_connect"]["APPS"]
-        return self.answer(
+        data = self.OutputSerializer(
             {
                 "user": user,
                 "instance_scopes": scopes_effective(user=user, project="", environment="") if user else [],
@@ -53,7 +56,8 @@ class SessionGetApi(BaseApi):
                 "sign_up": sign_up_open(),
                 "provider": apps[0]["name"] if apps else None,
             }
-        )
+        ).data
+        return Response(data)
 
 
 class ClientThrottle(SimpleRateThrottle):
@@ -61,7 +65,7 @@ class ClientThrottle(SimpleRateThrottle):
 
     rate = "100/hour"
 
-    def get_cache_key(self, request: Request, view: Any) -> str:
+    def get_cache_key(self, request: Any, view: Any) -> str:
         return f"client:{self.get_ident(request)}"
 
 
@@ -76,23 +80,28 @@ class SessionCreateApi(BaseApi):
         password = serializers.CharField()
 
     class OutputSerializer(serializers.Serializer):
-        class UserSerializer(serializers.Serializer):
-            id = serializers.UUIDField()
-            email = serializers.CharField()
-            name = serializers.CharField(source="label")
-            groups = serializers.ListField(child=serializers.CharField(), source="group_names")
-
-        user = UserSerializer()
+        user = inline_serializer(
+            fields={
+                "id": serializers.UUIDField(),
+                "email": serializers.CharField(),
+                "name": serializers.CharField(source="label"),
+                "groups": serializers.ListField(child=serializers.CharField(), source="group_names"),
+            }
+        )
 
     def post(self, request: Request) -> Response:
         if not settings.DATENSTRECKE_PASSWORD_SIGN_IN:
             raise ApplicationError("Sign in through the identity provider", code="password_disabled")
-        values = self.read(request)
+        serializer = self.InputSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        values = serializer.validated_data
         user = authenticate(request._request, username=values["email"].lower(), password=values["password"])
         if user is None or user.kind != User.Kind.PERSON:  # type: ignore[attr-defined]
             raise ApplicationError("The e-mail address or the password is wrong", code="wrong_credentials")
         login(request._request, user)
-        return self.answer({"user": user})
+        data = self.OutputSerializer({"user": user}).data
+        return Response(data)
 
 
 class AccountCreateApi(BaseApi):
@@ -107,22 +116,27 @@ class AccountCreateApi(BaseApi):
         password = serializers.CharField(max_length=128)
 
     class OutputSerializer(serializers.Serializer):
-        class UserSerializer(serializers.Serializer):
-            id = serializers.UUIDField()
-            email = serializers.CharField()
-            name = serializers.CharField(source="label")
-            groups = serializers.ListField(child=serializers.CharField(), source="group_names")
-
-        user = UserSerializer()
+        user = inline_serializer(
+            fields={
+                "id": serializers.UUIDField(),
+                "email": serializers.CharField(),
+                "name": serializers.CharField(source="label"),
+                "groups": serializers.ListField(child=serializers.CharField(), source="group_names"),
+            }
+        )
 
     def post(self, request: Request) -> Response:
         if not sign_up_open():
             raise ApplicationError("Accounts come from the identity provider", code="sign_up_closed")
-        values = self.read(request)
+        serializer = self.InputSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        values = serializer.validated_data
         validate_password(values["password"])
         user = user_create(**values)
         login(request._request, user, backend="django.contrib.auth.backends.ModelBackend")
-        return self.answer({"user": user})
+        data = self.OutputSerializer({"user": user}).data
+        return Response(data)
 
 
 class SessionDeleteApi(BaseApi):
@@ -131,30 +145,34 @@ class SessionDeleteApi(BaseApi):
 
     def post(self, request: Request) -> Response:
         logout(request._request)
-        return self.answer({"signed_out": True})
+        data = self.OutputSerializer({"signed_out": True}).data
+        return Response(data)
 
 
 class TokenListApi(BaseApi):
     """The personal tokens of the caller."""
 
     class OutputSerializer(serializers.Serializer):
-        class TokenSerializer(serializers.Serializer):
-            id = serializers.UUIDField()
-            name = serializers.CharField()
-            prefix = serializers.CharField()
-            owner = serializers.CharField(source="user.label")
-            owner_id = serializers.UUIDField(source="user.id")
-            project = serializers.CharField(source="project.slug")
-            scopes = serializers.ListField(child=serializers.CharField())
-            created_at = serializers.DateTimeField()
-            expires_at = serializers.DateTimeField()
-            last_used_at = serializers.DateTimeField(allow_null=True)
-            expired = serializers.BooleanField()
-
-        tokens = TokenSerializer(many=True)
+        tokens = inline_serializer(
+            many=True,
+            fields={
+                "id": serializers.UUIDField(),
+                "name": serializers.CharField(),
+                "prefix": serializers.CharField(),
+                "owner": serializers.CharField(source="user.label"),
+                "owner_id": serializers.UUIDField(source="user.id"),
+                "project": serializers.CharField(source="project.slug"),
+                "scopes": serializers.ListField(child=serializers.CharField()),
+                "created_at": serializers.DateTimeField(),
+                "expires_at": serializers.DateTimeField(),
+                "last_used_at": serializers.DateTimeField(allow_null=True),
+                "expired": serializers.BooleanField(),
+            },
+        )
 
     def get(self, request: Request) -> Response:
-        return self.answer({"tokens": token_list(user=self.user)})
+        data = self.OutputSerializer({"tokens": token_list(user=request.user)}).data
+        return Response(data)
 
 
 class TokenCreateApi(BaseApi):
@@ -165,29 +183,34 @@ class TokenCreateApi(BaseApi):
         project = serializers.CharField()
 
     class OutputSerializer(serializers.Serializer):
-        class TokenSerializer(serializers.Serializer):
-            id = serializers.UUIDField()
-            name = serializers.CharField()
-            prefix = serializers.CharField()
-            owner = serializers.CharField(source="user.label")
-            owner_id = serializers.UUIDField(source="user.id")
-            project = serializers.CharField(source="project.slug")
-            scopes = serializers.ListField(child=serializers.CharField())
-            created_at = serializers.DateTimeField()
-            expires_at = serializers.DateTimeField()
-            last_used_at = serializers.DateTimeField(allow_null=True)
-            expired = serializers.BooleanField()
-
-        token = TokenSerializer()
+        token = inline_serializer(
+            fields={
+                "id": serializers.UUIDField(),
+                "name": serializers.CharField(),
+                "prefix": serializers.CharField(),
+                "owner": serializers.CharField(source="user.label"),
+                "owner_id": serializers.UUIDField(source="user.id"),
+                "project": serializers.CharField(source="project.slug"),
+                "scopes": serializers.ListField(child=serializers.CharField()),
+                "created_at": serializers.DateTimeField(),
+                "expires_at": serializers.DateTimeField(),
+                "last_used_at": serializers.DateTimeField(allow_null=True),
+                "expired": serializers.BooleanField(),
+            }
+        )
         secret = serializers.CharField(help_text="Shown once")
 
     def post(self, request: Request) -> Response:
         if request.auth:
             raise ApplicationError("A token cannot create tokens", code="needs_session")
-        values = self.read(request)
+        serializer = self.InputSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        values = serializer.validated_data
         project = project_get(slug=values.pop("project"))
-        token, secret = token_create(owner=self.user, project=project, **values)
-        return self.answer({"token": token, "secret": secret})
+        token, secret = token_create(owner=request.user, project=project, **values)
+        data = self.OutputSerializer({"token": token, "secret": secret}).data
+        return Response(data)
 
 
 class TokenRevokeApi(BaseApi):
@@ -195,40 +218,46 @@ class TokenRevokeApi(BaseApi):
         revoked = serializers.BooleanField()
 
     def post(self, request: Request, token: str) -> Response:
-        token_revoke(token=get_object_or_404(Token, id=token, user=self.user))
-        return self.answer({"revoked": True})
+        token_revoke(token=get_object_or_404(Token, id=token, user=request.user))
+        data = self.OutputSerializer({"revoked": True}).data
+        return Response(data)
 
 
 class ServiceAccountListApi(BaseApi):
     scope = Scope.MEMBER_READ
 
     class OutputSerializer(serializers.Serializer):
-        class TokenSerializer(serializers.Serializer):
-            id = serializers.UUIDField()
-            name = serializers.CharField()
-            prefix = serializers.CharField()
-            owner = serializers.CharField(source="user.label")
-            owner_id = serializers.UUIDField(source="user.id")
-            project = serializers.CharField(source="project.slug")
-            scopes = serializers.ListField(child=serializers.CharField())
-            created_at = serializers.DateTimeField()
-            expires_at = serializers.DateTimeField()
-            last_used_at = serializers.DateTimeField(allow_null=True)
-            expired = serializers.BooleanField()
-
-        class AccountSerializer(serializers.Serializer):
-            id = serializers.UUIDField()
-            name = serializers.CharField(source="label")
-            built_in = serializers.BooleanField()
-            created_at = serializers.DateTimeField(source="date_joined")
-
-        accounts = AccountSerializer(many=True)
-        tokens = TokenSerializer(many=True)
+        accounts = inline_serializer(
+            many=True,
+            fields={
+                "id": serializers.UUIDField(),
+                "name": serializers.CharField(source="label"),
+                "built_in": serializers.BooleanField(),
+                "created_at": serializers.DateTimeField(source="date_joined"),
+            },
+        )
+        tokens = inline_serializer(
+            many=True,
+            fields={
+                "id": serializers.UUIDField(),
+                "name": serializers.CharField(),
+                "prefix": serializers.CharField(),
+                "owner": serializers.CharField(source="user.label"),
+                "owner_id": serializers.UUIDField(source="user.id"),
+                "project": serializers.CharField(source="project.slug"),
+                "scopes": serializers.ListField(child=serializers.CharField()),
+                "created_at": serializers.DateTimeField(),
+                "expires_at": serializers.DateTimeField(),
+                "last_used_at": serializers.DateTimeField(allow_null=True),
+                "expired": serializers.BooleanField(),
+            },
+        )
 
     def get(self, request: Request, project: str) -> Response:
         found = project_get(slug=project)
         accounts = service_account_list(project=found)
-        return self.answer({"accounts": accounts, "tokens": token_list_services(project=found)})
+        data = self.OutputSerializer({"accounts": accounts, "tokens": token_list_services(project=found)}).data
+        return Response(data)
 
 
 class ServiceAccountCreateApi(BaseApi):
@@ -242,7 +271,12 @@ class ServiceAccountCreateApi(BaseApi):
         name = serializers.CharField(source="label")
 
     def post(self, request: Request, project: str) -> Response:
-        return self.answer(service_account_create(project=project_get(slug=project), **self.read(request)))
+        serializer = self.InputSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        account = service_account_create(project=project_get(slug=project), **serializer.validated_data)
+        data = self.OutputSerializer(account).data
+        return Response(data)
 
 
 class ServiceAccountDeleteApi(BaseApi):
@@ -256,7 +290,8 @@ class ServiceAccountDeleteApi(BaseApi):
         if user.built_in:
             raise ApplicationError("Triggers need this account", code="built_in_account")
         service_account_delete(user=user)
-        return self.answer({"deleted": True})
+        data = self.OutputSerializer({"deleted": True}).data
+        return Response(data)
 
 
 class ServiceTokenCreateApi(BaseApi):
@@ -268,26 +303,31 @@ class ServiceTokenCreateApi(BaseApi):
         days = serializers.IntegerField(min_value=1, max_value=365, default=90)
 
     class OutputSerializer(serializers.Serializer):
-        class TokenSerializer(serializers.Serializer):
-            id = serializers.UUIDField()
-            name = serializers.CharField()
-            prefix = serializers.CharField()
-            owner = serializers.CharField(source="user.label")
-            owner_id = serializers.UUIDField(source="user.id")
-            project = serializers.CharField(source="project.slug")
-            scopes = serializers.ListField(child=serializers.CharField())
-            created_at = serializers.DateTimeField()
-            expires_at = serializers.DateTimeField()
-            last_used_at = serializers.DateTimeField(allow_null=True)
-            expired = serializers.BooleanField()
-
-        token = TokenSerializer()
+        token = inline_serializer(
+            fields={
+                "id": serializers.UUIDField(),
+                "name": serializers.CharField(),
+                "prefix": serializers.CharField(),
+                "owner": serializers.CharField(source="user.label"),
+                "owner_id": serializers.UUIDField(source="user.id"),
+                "project": serializers.CharField(source="project.slug"),
+                "scopes": serializers.ListField(child=serializers.CharField()),
+                "created_at": serializers.DateTimeField(),
+                "expires_at": serializers.DateTimeField(),
+                "last_used_at": serializers.DateTimeField(allow_null=True),
+                "expired": serializers.BooleanField(),
+            }
+        )
         secret = serializers.CharField(help_text="Shown once")
 
     def post(self, request: Request, project: str, account: str) -> Response:
+        serializer = self.InputSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
         user = get_object_or_404(User, id=account, project__slug=project)
-        token, secret = token_create(owner=user, project=project_get(slug=project), **self.read(request))
-        return self.answer({"token": token, "secret": secret})
+        token, secret = token_create(owner=user, project=project_get(slug=project), **serializer.validated_data)
+        data = self.OutputSerializer({"token": token, "secret": secret}).data
+        return Response(data)
 
 
 class ServiceTokenRevokeApi(BaseApi):
@@ -298,4 +338,5 @@ class ServiceTokenRevokeApi(BaseApi):
 
     def post(self, request: Request, project: str, token: str) -> Response:
         token_revoke(token=get_object_or_404(Token, id=token, project__slug=project, user__kind="service"))
-        return self.answer({"revoked": True})
+        data = self.OutputSerializer({"revoked": True}).data
+        return Response(data)

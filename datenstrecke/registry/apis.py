@@ -1,11 +1,12 @@
 from rest_framework import serializers
-from rest_framework.request import Request
 from rest_framework.response import Response
 
 from datenstrecke.access.scopes import Scope
 from datenstrecke.api.base import BaseApi
+from datenstrecke.api.request import Request
+from datenstrecke.api.utils import inline_serializer
 from datenstrecke.projects.selectors import project_get
-from datenstrecke.registry.selectors import Version, model_version_get, model_version_list
+from datenstrecke.registry.selectors import model_version_get, model_version_list
 from datenstrecke.registry.services import model_pointer_move
 
 
@@ -15,61 +16,73 @@ class ModelGetApi(BaseApi):
     scope = Scope.MODEL_READ
 
     class OutputSerializer(serializers.Serializer):
-        class VersionSerializer(serializers.Serializer):
-            class SnapshotSerializer(serializers.Serializer):
-                fingerprint = serializers.CharField()
-                kind = serializers.CharField()
-                rows = serializers.IntegerField(allow_null=True)
-                size = serializers.IntegerField()
-                commit = serializers.CharField(allow_blank=True)
-                environment = serializers.CharField()
-                run = serializers.UUIDField(source="run_id", allow_null=True)
-                built_at = serializers.DateTimeField()
-                duration = serializers.FloatField()
-
-            class CheckSerializer(serializers.Serializer):
-                node = serializers.CharField()
-                index = serializers.IntegerField()
-                type = serializers.CharField()
-                label = serializers.CharField()
-                severity = serializers.ChoiceField(choices=["error", "warn"])
-                status = serializers.ChoiceField(choices=["passed", "failed", "waiting"])
-                detail = serializers.CharField(allow_blank=True)
-                value = serializers.FloatField(allow_null=True)
-                fingerprint = serializers.CharField()
-                run = serializers.UUIDField(source="run_id", allow_null=True)
-                created_at = serializers.DateTimeField()
-
-            class EvaluationSerializer(serializers.Serializer):
-                node = serializers.CharField()
-                fingerprint = serializers.CharField()
-                built_at = serializers.DateTimeField()
-                metrics = serializers.DictField(child=serializers.FloatField())
-                report = serializers.JSONField(source="manifest.report", allow_null=True)
-
-            version = serializers.CharField(source="snapshot.manifest.model.version")
-            run_id = serializers.CharField(source="snapshot.manifest.model.run_id")
-            task = serializers.CharField(source="snapshot.manifest.model.task")
-            target = serializers.CharField(source="snapshot.manifest.model.target")
-            features = serializers.ListField(child=serializers.CharField(), source="snapshot.manifest.model.features")
-            params = serializers.DictField(source="snapshot.manifest.model.params")
-            trained_on = serializers.CharField(source="snapshot.manifest.model.trained_on")
-            metrics = serializers.DictField(child=serializers.FloatField(), source="snapshot.metrics")
-            importance = serializers.SerializerMethodField()
-            lock = serializers.CharField()
-            snapshot = SnapshotSerializer()
-            environments = serializers.ListField(child=serializers.CharField())
-            checks = CheckSerializer(many=True)
-            evaluations = EvaluationSerializer(many=True)
-
-            def get_importance(self, version: Version) -> list[list[str | float]]:
-                return version.importance
-
         node = serializers.CharField()
-        versions = VersionSerializer(many=True)
+        versions = inline_serializer(
+            many=True,
+            fields={
+                "version": serializers.CharField(source="snapshot.manifest.model.version"),
+                "run_id": serializers.CharField(source="snapshot.manifest.model.run_id"),
+                "task": serializers.CharField(source="snapshot.manifest.model.task"),
+                "target": serializers.CharField(source="snapshot.manifest.model.target"),
+                "features": serializers.ListField(
+                    child=serializers.CharField(), source="snapshot.manifest.model.features"
+                ),
+                "params": serializers.DictField(source="snapshot.manifest.model.params"),
+                "trained_on": serializers.CharField(source="snapshot.manifest.model.trained_on"),
+                "metrics": serializers.DictField(child=serializers.FloatField(), source="snapshot.metrics"),
+                "importance": serializers.ListField(
+                    child=serializers.ListField(child=serializers.JSONField()),
+                    help_text="Pairs of a feature and its weight",
+                ),
+                "lock": serializers.CharField(),
+                "snapshot": inline_serializer(
+                    fields={
+                        "fingerprint": serializers.CharField(),
+                        "kind": serializers.CharField(),
+                        "rows": serializers.IntegerField(allow_null=True),
+                        "size": serializers.IntegerField(),
+                        "commit": serializers.CharField(allow_blank=True),
+                        "environment": serializers.CharField(),
+                        "run": serializers.UUIDField(source="run_id", allow_null=True),
+                        "built_at": serializers.DateTimeField(),
+                        "duration": serializers.FloatField(),
+                    }
+                ),
+                "environments": serializers.ListField(child=serializers.CharField()),
+                "checks": inline_serializer(
+                    many=True,
+                    fields={
+                        "node": serializers.CharField(),
+                        "index": serializers.IntegerField(),
+                        "type": serializers.CharField(),
+                        "label": serializers.CharField(),
+                        "severity": serializers.ChoiceField(choices=["error", "warn"]),
+                        "status": serializers.ChoiceField(choices=["passed", "failed", "waiting"]),
+                        "detail": serializers.CharField(allow_blank=True),
+                        "value": serializers.FloatField(allow_null=True),
+                        "fingerprint": serializers.CharField(),
+                        "run": serializers.UUIDField(source="run_id", allow_null=True),
+                        "created_at": serializers.DateTimeField(),
+                    },
+                ),
+                "evaluations": inline_serializer(
+                    many=True,
+                    fields={
+                        "node": serializers.CharField(),
+                        "fingerprint": serializers.CharField(),
+                        "built_at": serializers.DateTimeField(),
+                        "metrics": serializers.DictField(child=serializers.FloatField()),
+                        "report": serializers.JSONField(source="manifest.report", allow_null=True),
+                    },
+                ),
+            },
+        )
 
     def get(self, request: Request, project: str, node: str) -> Response:
-        return self.answer({"node": node, "versions": model_version_list(project=project_get(slug=project), node=node)})
+        data = self.OutputSerializer(
+            {"node": node, "versions": model_version_list(project=project_get(slug=project), node=node)}
+        ).data
+        return Response(data)
 
 
 class ModelPointerMoveApi(BaseApi):
@@ -85,6 +98,11 @@ class ModelPointerMoveApi(BaseApi):
         fingerprint = serializers.CharField()
 
     def post(self, request: Request, project: str, node: str) -> Response:
+        serializer = self.InputSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
         found = project_get(slug=project)
-        snapshot = model_version_get(project=found, node=node, **self.read(request))
-        return self.answer(model_pointer_move(project=found, environment=self.env, snapshot=snapshot, actor=self.user))
+        snapshot = model_version_get(project=found, node=node, **serializer.validated_data)
+        pointer = model_pointer_move(project=found, environment=self.env, snapshot=snapshot, actor=request.user)
+        data = self.OutputSerializer(pointer).data
+        return Response(data)

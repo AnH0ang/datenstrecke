@@ -1,14 +1,14 @@
 from typing import Any
 
 from django.shortcuts import get_object_or_404
-from drf_spectacular.utils import OpenApiParameter
 from rest_framework import serializers
-from rest_framework.request import Request
 from rest_framework.response import Response
 
 from datenstrecke.access.scopes import Scope
 from datenstrecke.api.base import BaseApi
-from datenstrecke.connections.models import Binding, Channel, Connection
+from datenstrecke.api.request import Request
+from datenstrecke.api.utils import inline_serializer
+from datenstrecke.connections.models import Binding, Channel
 from datenstrecke.connections.selectors import channel_list, connection_get, connection_list, connection_users
 from datenstrecke.connections.services import (
     channel_delete,
@@ -29,29 +29,36 @@ class ConnectionListApi(BaseApi):
     scope = Scope.CONNECTION_READ
 
     class OutputSerializer(serializers.Serializer):
-        class ConnectionSerializer(serializers.Serializer):
-            class BindingSerializer(serializers.Serializer):
-                kind = serializers.CharField()
-                type = serializers.CharField()
-                config = serializers.DictField()
-                secrets = serializers.ListField(child=serializers.CharField(), source="secret_names")
-                tested_at = serializers.DateTimeField(allow_null=True)
-                test_error = serializers.CharField()
-
-            name = serializers.CharField()
-            description = serializers.CharField()
-            bindings = BindingSerializer(many=True, source="bindings.all")
-            used_by = serializers.SerializerMethodField()
-
-            def get_used_by(self, connection: Connection) -> list[str]:
-                return self.context.get("used", {}).get(connection.name, [])
-
-        connections = ConnectionSerializer(many=True)
+        connections = inline_serializer(
+            many=True,
+            fields={
+                "name": serializers.CharField(source="connection.name"),
+                "description": serializers.CharField(source="connection.description"),
+                "bindings": inline_serializer(
+                    many=True,
+                    source="connection.bindings.all",
+                    fields={
+                        "kind": serializers.CharField(),
+                        "type": serializers.CharField(),
+                        "config": serializers.DictField(),
+                        "secrets": serializers.ListField(child=serializers.CharField(), source="secret_names"),
+                        "tested_at": serializers.DateTimeField(allow_null=True),
+                        "test_error": serializers.CharField(),
+                    },
+                ),
+                "used_by": serializers.ListField(child=serializers.CharField(), help_text="Datasets on main"),
+            },
+        )
 
     def get(self, request: Request, project: str) -> Response:
         found = project_get(slug=project)
         used = connection_users(project=found)
-        return self.answer({"connections": connection_list(project=found)}, context={"used": used})
+        connections = [
+            {"connection": connection, "used_by": used.get(connection.name, [])}
+            for connection in connection_list(project=found)
+        ]
+        data = self.OutputSerializer({"connections": connections}).data
+        return Response(data)
 
 
 class ConnectionSetApi(BaseApi):
@@ -65,28 +72,33 @@ class ConnectionSetApi(BaseApi):
         dev = serializers.DictField(allow_null=True, required=False)
 
     class OutputSerializer(serializers.Serializer):
-        class BindingSerializer(serializers.Serializer):
-            kind = serializers.CharField()
-            type = serializers.CharField()
-            config = serializers.DictField()
-            secrets = serializers.ListField(child=serializers.CharField(), source="secret_names")
-            tested_at = serializers.DateTimeField(allow_null=True)
-            test_error = serializers.CharField()
-
-        name = serializers.CharField()
-        description = serializers.CharField()
-        bindings = BindingSerializer(many=True, source="bindings.all")
-        used_by = serializers.SerializerMethodField()
-
-        def get_used_by(self, connection: Connection) -> list[str]:
-            return self.context.get("used", {}).get(connection.name, [])
+        name = serializers.CharField(source="connection.name")
+        description = serializers.CharField(source="connection.description")
+        bindings = inline_serializer(
+            many=True,
+            source="connection.bindings.all",
+            fields={
+                "kind": serializers.CharField(),
+                "type": serializers.CharField(),
+                "config": serializers.DictField(),
+                "secrets": serializers.ListField(child=serializers.CharField(), source="secret_names"),
+                "tested_at": serializers.DateTimeField(allow_null=True),
+                "test_error": serializers.CharField(),
+            },
+        )
+        used_by = serializers.ListField(child=serializers.CharField(), help_text="Datasets on main")
 
     def post(self, request: Request, project: str, name: str) -> Response:
-        values = self.read(request)
+        serializer = self.InputSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        values = serializer.validated_data
         bindings: dict[str, Any] = {kind: values[kind] for kind in ("prod", "dev") if kind in values}
         found = project_get(slug=project)
         connection = connection_set(project=found, name=name, description=values["description"], bindings=bindings)
-        return self.answer(connection, context={"used": connection_users(project=found)})
+        used_by = connection_users(project=found).get(name, [])
+        data = self.OutputSerializer({"connection": connection, "used_by": used_by}).data
+        return Response(data)
 
 
 class ConnectionDeleteApi(BaseApi):
@@ -97,7 +109,8 @@ class ConnectionDeleteApi(BaseApi):
 
     def post(self, request: Request, project: str, name: str) -> Response:
         connection_delete(connection=connection_get(project=project_get(slug=project), name=name))
-        return self.answer({"deleted": True})
+        data = self.OutputSerializer({"deleted": True}).data
+        return Response(data)
 
 
 def environment_for(project: str, kind: str) -> str:
@@ -124,7 +137,10 @@ class ConnectionTestApi(BaseApi):
         entries = serializers.IntegerField()
 
     def post(self, request: Request, project: str, name: str) -> Response:
-        kind, found = self.read(request)["kind"], project_get(slug=project)
+        serializer = self.InputSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        kind, found = serializer.validated_data["kind"], project_get(slug=project)
         connection = connection_get(project=found, name=name)
         environment, error, entries = environment_for(project, kind), "", 0
         try:
@@ -135,46 +151,60 @@ class ConnectionTestApi(BaseApi):
                 raise
             error = failure.message
         connection_tested(connection=connection, kind=kind, error=error)
-        return self.answer({"ok": not error, "error": error, "entries": entries})
+        data = self.OutputSerializer({"ok": not error, "error": error, "entries": entries}).data
+        return Response(data)
 
 
 class ConnectionBrowseApi(BaseApi):
     """Files and tables of a connection, for the source form."""
 
     scope = Scope.CONNECTION_USE
-    parameters = [OpenApiParameter("prefix", str, description="Folder, or the start of a table name")]
+
+    class FilterSerializer(serializers.Serializer):
+        prefix = serializers.CharField(default="", allow_blank=True, help_text="Folder, or the start of a table name")
 
     class OutputSerializer(serializers.Serializer):
-        class EntrySerializer(serializers.Serializer):
-            name = serializers.CharField()
-            path = serializers.CharField()
-            kind = serializers.ChoiceField(choices=["directory", "file", "table"])
-            size = serializers.IntegerField(allow_null=True)
-
-        entries = EntrySerializer(many=True)
+        entries = inline_serializer(
+            many=True,
+            fields={
+                "name": serializers.CharField(),
+                "path": serializers.CharField(),
+                "kind": serializers.ChoiceField(choices=["directory", "file", "table"]),
+                "size": serializers.IntegerField(allow_null=True),
+            },
+        )
 
     def get(self, request: Request, project: str, name: str) -> Response:
+        filters_serializer = self.FilterSerializer(data=request.query_params)
+        filters_serializer.is_valid(raise_exception=True)
+
         found = project_get(slug=project)
         repositories.commit_get(project, branch_of(self.env))
-        prefix = request.query_params.get("prefix", "")
-        return self.answer(task_run(project=found, environment=self.env, task="browse", connection=name, prefix=prefix))
+        listing = task_run(
+            project=found, environment=self.env, task="browse", connection=name, **filters_serializer.validated_data
+        )
+        data = self.OutputSerializer(listing).data
+        return Response(data)
 
 
 class ChannelListApi(BaseApi):
     scope = Scope.CONNECTION_READ
 
     class OutputSerializer(serializers.Serializer):
-        class ChannelSerializer(serializers.Serializer):
-            name = serializers.CharField()
-            kind = serializers.CharField()
-            target = serializers.CharField()
-            sent_at = serializers.DateTimeField(allow_null=True)
-            send_error = serializers.CharField()
-
-        channels = ChannelSerializer(many=True)
+        channels = inline_serializer(
+            many=True,
+            fields={
+                "name": serializers.CharField(),
+                "kind": serializers.CharField(),
+                "target": serializers.CharField(),
+                "sent_at": serializers.DateTimeField(allow_null=True),
+                "send_error": serializers.CharField(),
+            },
+        )
 
     def get(self, request: Request, project: str) -> Response:
-        return self.answer({"channels": channel_list(project=project_get(slug=project))})
+        data = self.OutputSerializer({"channels": channel_list(project=project_get(slug=project))}).data
+        return Response(data)
 
 
 class ChannelSetApi(BaseApi):
@@ -193,7 +223,12 @@ class ChannelSetApi(BaseApi):
         send_error = serializers.CharField()
 
     def post(self, request: Request, project: str, name: str) -> Response:
-        return self.answer(channel_set(project=project_get(slug=project), name=name, **self.read(request)))
+        serializer = self.InputSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        channel = channel_set(project=project_get(slug=project), name=name, **serializer.validated_data)
+        data = self.OutputSerializer(channel).data
+        return Response(data)
 
 
 class ChannelDeleteApi(BaseApi):
@@ -204,7 +239,8 @@ class ChannelDeleteApi(BaseApi):
 
     def post(self, request: Request, project: str, name: str) -> Response:
         channel_delete(channel=get_object_or_404(Channel, project__slug=project, name=name))
-        return self.answer({"deleted": True})
+        data = self.OutputSerializer({"deleted": True}).data
+        return Response(data)
 
 
 class ChannelTestApi(BaseApi):
@@ -219,6 +255,7 @@ class ChannelTestApi(BaseApi):
 
     def post(self, request: Request, project: str, name: str) -> Response:
         channel = get_object_or_404(Channel, project__slug=project, name=name)
-        text = f"{self.user.label} sent a test message from datenstrecke"
+        text = f"{request.user.label} sent a test message from datenstrecke"
         channel_send(channel=channel, title=f"{project}: test message", text=text, event={"event": "test"})
-        return self.answer(channel)
+        data = self.OutputSerializer(channel).data
+        return Response(data)

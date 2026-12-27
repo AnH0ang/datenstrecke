@@ -1,50 +1,61 @@
 from django.shortcuts import get_object_or_404
 from rest_framework import serializers
-from rest_framework.request import Request
 from rest_framework.response import Response
 
 from datenstrecke.access.scopes import Scope
-from datenstrecke.api.base import ENV, BaseApi
+from datenstrecke.api.base import BaseApi
+from datenstrecke.api.request import Request
+from datenstrecke.api.utils import inline_serializer
 from datenstrecke.notebooks.models import NotebookSession
 from datenstrecke.notebooks.selectors import notebook_list, notebook_session_at, notebook_session_list
 from datenstrecke.notebooks.services import notebook_create, notebook_session_start, notebook_session_stop
-from datenstrecke.projects.models import PROD, branch_of
+from datenstrecke.projects.models import branch_of
 from datenstrecke.projects.selectors import project_get
 
 
 class NotebookListApi(BaseApi):
     scope = Scope.FLOW_READ
-    parameters = [ENV]
+
+    class FilterSerializer(serializers.Serializer):
+        env = serializers.CharField(help_text="Environment name")
 
     class OutputSerializer(serializers.Serializer):
-        class SessionSerializer(serializers.Serializer):
-            id = serializers.UUIDField()
-            path = serializers.CharField()
-            environment = serializers.CharField()
-            status = serializers.ChoiceField(choices=NotebookSession.Status.choices)
-            owner = serializers.CharField(source="owner.label")
-            owner_id = serializers.UUIDField()
-            error = serializers.CharField(allow_blank=True)
-            commit = serializers.CharField(allow_blank=True)
-            created_at = serializers.DateTimeField()
-            ended_at = serializers.DateTimeField(allow_null=True)
-            url = serializers.CharField()
-
-        class NotebookSerializer(serializers.Serializer):
-            path = serializers.CharField()
-            size = serializers.IntegerField()
-
-        notebooks = NotebookSerializer(many=True)
-        sessions = SessionSerializer(many=True)
+        notebooks = inline_serializer(
+            many=True,
+            fields={
+                "path": serializers.CharField(),
+                "size": serializers.IntegerField(),
+            },
+        )
+        sessions = inline_serializer(
+            many=True,
+            fields={
+                "id": serializers.UUIDField(),
+                "path": serializers.CharField(),
+                "environment": serializers.CharField(),
+                "status": serializers.ChoiceField(choices=NotebookSession.Status.choices),
+                "owner": serializers.CharField(source="owner.label"),
+                "owner_id": serializers.UUIDField(),
+                "error": serializers.CharField(allow_blank=True),
+                "commit": serializers.CharField(allow_blank=True),
+                "created_at": serializers.DateTimeField(),
+                "ended_at": serializers.DateTimeField(allow_null=True),
+                "url": serializers.CharField(),
+            },
+        )
 
     def get(self, request: Request, project: str) -> Response:
-        found, environment = project_get(slug=project), request.query_params.get("env", PROD)
-        return self.answer(
+        filters_serializer = self.FilterSerializer(data=request.query_params)
+        filters_serializer.is_valid(raise_exception=True)
+
+        found, environment = project_get(slug=project), filters_serializer.validated_data["env"]
+        data = self.OutputSerializer(
             {
                 "notebooks": notebook_list(project=found, ref=branch_of(environment)),
                 "sessions": notebook_session_list(project=found, environment=environment),
             }
-        )
+        ).data
+        return Response(data)
 
 
 class NotebookCreateApi(BaseApi):
@@ -59,8 +70,12 @@ class NotebookCreateApi(BaseApi):
         path = serializers.CharField()
 
     def post(self, request: Request, project: str) -> Response:
-        path = notebook_create(project=project_get(slug=project), actor=self.user, **self.read(request))
-        return self.answer({"path": path})
+        serializer = self.InputSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        path = notebook_create(project=project_get(slug=project), actor=request.user, **serializer.validated_data)
+        data = self.OutputSerializer({"path": path}).data
+        return Response(data)
 
 
 class NotebookSessionStartApi(BaseApi):
@@ -83,10 +98,14 @@ class NotebookSessionStartApi(BaseApi):
         url = serializers.CharField()
 
     def post(self, request: Request, project: str) -> Response:
+        serializer = self.InputSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
         session = notebook_session_start(
-            project=project_get(slug=project), environment=self.env, actor=self.user, **self.read(request)
+            project=project_get(slug=project), environment=self.env, actor=request.user, **serializer.validated_data
         )
-        return self.answer(session)
+        data = self.OutputSerializer(session).data
+        return Response(data)
 
 
 class NotebookSessionGetApi(BaseApi):
@@ -106,9 +125,11 @@ class NotebookSessionGetApi(BaseApi):
         url = serializers.CharField()
 
     def get(self, request: Request, project: str, session: str) -> Response:
-        return self.answer(
-            get_object_or_404(NotebookSession, id=session, project__slug=project, environment=self.env, owner=self.user)
+        found = get_object_or_404(
+            NotebookSession, id=session, project__slug=project, environment=self.env, owner=request.user
         )
+        data = self.OutputSerializer(found).data
+        return Response(data)
 
 
 class NotebookSessionStopApi(BaseApi):
@@ -129,9 +150,11 @@ class NotebookSessionStopApi(BaseApi):
 
     def post(self, request: Request, project: str, session: str) -> Response:
         found = get_object_or_404(
-            NotebookSession, id=session, project__slug=project, environment=self.env, owner=self.user
+            NotebookSession, id=session, project__slug=project, environment=self.env, owner=request.user
         )
-        return self.answer(notebook_session_stop(session=found))
+        stopped = notebook_session_stop(session=found)
+        data = self.OutputSerializer(stopped).data
+        return Response(data)
 
 
 class GateNotebookApi(BaseApi):
@@ -141,7 +164,7 @@ class GateNotebookApi(BaseApi):
         allowed = serializers.BooleanField()
 
     def get(self, request: Request) -> Response:
-        session = notebook_session_at(uri=request.headers.get("X-Forwarded-Uri", ""), user=self.user)
+        session = notebook_session_at(uri=request.headers.get("X-Forwarded-Uri", ""), user=request.user)
         if session is None:
             self.permission_denied(request, message="Only the owner of a running session can open it")
         assert session
