@@ -9,6 +9,7 @@ import { useEnvironment } from "@/entities/environment";
 import { EMPTY_FLOW, isFlow, MANIFEST, useCheck } from "@/entities/flow";
 import { useFileSave } from "@/features/file-save";
 import { errorText, fileGetOptions, fileListOptions, testRunMutation } from "@/shared/api";
+import { Form, useAppForm } from "@/shared/form";
 import { ActionButton, Confirm, EmptyState, ErrorState, IconButton, StatusBadge } from "@/shared/kit";
 import { useCommands } from "@/shared/lib/commands";
 import { bytes } from "@/shared/lib/format";
@@ -108,9 +109,34 @@ export function FilesPage() {
   const check = useCheck();
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [creating, setCreating] = useState(false);
-  const [name, setName] = useState("");
   const [deleting, setDeleting] = useState(false);
   const save = useFileSave();
+  const creation = useAppForm({
+    defaultValues: { path: "" },
+    onSubmit: ({ value, formApi }) => {
+      const target = value.path.trim();
+      const start = isFlow(target) ? STARTS.yaml : (STARTS[target.split(".").at(-1) ?? ""] ?? "\n");
+      save.mutate(
+        {
+          message: `Add ${target}`,
+          files: [
+            {
+              path: target,
+              content: target.startsWith("tests/") && target.endsWith(".yaml") ? "{}\n" : (start ?? "\n"),
+              base_hash: null,
+            },
+          ],
+        },
+        {
+          onSuccess: () => {
+            setCreating(false);
+            formApi.reset();
+            go(target);
+          },
+        },
+      );
+    },
+  });
   const tests = useMutation({
     ...testRunMutation(),
     onSuccess: ({ tests: results }) => {
@@ -270,55 +296,37 @@ export function FilesPage() {
       </ResizablePanelGroup>
       <Dialog open={creating} onOpenChange={setCreating}>
         <DialogContent>
-          <form
-            className="grid gap-6"
-            onSubmit={(event) => {
-              event.preventDefault();
-              const target = name.trim();
-              const start = isFlow(target) ? STARTS.yaml : (STARTS[target.split(".").at(-1) ?? ""] ?? "\n");
-              save.mutate(
-                {
-                  message: `Add ${target}`,
-                  files: [
-                    {
-                      path: target,
-                      content: target.startsWith("tests/") && target.endsWith(".yaml") ? "{}\n" : (start ?? "\n"),
-                      base_hash: null,
-                    },
-                  ],
-                },
-                {
-                  onSuccess: () => {
-                    setCreating(false);
-                    setName("");
-                    go(target);
-                  },
-                },
-              );
-            }}
-          >
+          <Form form={creation} className="grid gap-6">
             <DialogHeader>
               <DialogTitle>New file</DialogTitle>
               <DialogDescription>Flows live in flows/, Python steps in steps/, tests in tests/.</DialogDescription>
             </DialogHeader>
-            <Input
-              autoFocus
-              required
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-              placeholder="steps/cleaning.py"
-              aria-label="Path"
-              className="font-mono"
-            />
+            <creation.Field name="path">
+              {(field) => (
+                <Input
+                  autoFocus
+                  value={field.state.value}
+                  onChange={(event) => field.handleChange(event.target.value)}
+                  onBlur={field.handleBlur}
+                  placeholder="steps/cleaning.py"
+                  aria-label="Path"
+                  className="font-mono"
+                />
+              )}
+            </creation.Field>
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setCreating(false)}>
                 Cancel
               </Button>
-              <Button type="submit" disabled={!name.trim() || save.isPending}>
-                Create
-              </Button>
+              <creation.Subscribe selector={(state) => !state.values.path.trim()}>
+                {(empty) => (
+                  <Button type="submit" disabled={empty || save.isPending}>
+                    Create
+                  </Button>
+                )}
+              </creation.Subscribe>
             </DialogFooter>
-          </form>
+          </Form>
         </DialogContent>
       </Dialog>
       <Confirm

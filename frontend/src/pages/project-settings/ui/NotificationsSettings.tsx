@@ -6,24 +6,16 @@ import { toast } from "sonner";
 import { useEnvironment } from "@/entities/environment";
 import { manifestSet } from "@/entities/flow";
 import { useManifest } from "@/features/file-save";
-import {
-  channelDeleteMutation,
-  channelListOptions,
-  channelSetMutation,
-  channelTestMutation,
-  errorText,
-} from "@/shared/api";
+import { channelDeleteMutation, channelListOptions, channelTestMutation, errorText } from "@/shared/api";
 import { ActionButton, Ago, Confirm, EmptyState, Loaded, Page, PageHeader, StatusBadge } from "@/shared/kit";
 import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
 import { Checkbox } from "@/shared/ui/checkbox";
-import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/shared/ui/field";
-import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
-import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/shared/ui/sheet";
+import { Sheet, SheetContent } from "@/shared/ui/sheet";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
-import { ToggleGroup, ToggleGroupItem } from "@/shared/ui/toggle-group";
 
+import { type ChannelDraft, ChannelForm, type ChannelKind } from "./ChannelForm";
 import { Section } from "./Section";
 
 const EVENTS = {
@@ -33,7 +25,6 @@ const EVENTS = {
   run_succeeded: "A run succeeds",
 };
 const ICONS = { slack: MessageSquareIcon, webhook: WebhookIcon, email: MailIcon };
-type Kind = keyof typeof ICONS;
 
 export function NotificationsSettings() {
   const { path, branch, locked, allowed } = useEnvironment();
@@ -41,20 +32,11 @@ export function NotificationsSettings() {
   const options = channelListOptions({ path });
   const channels = useQuery(options);
   const manifest = useManifest();
-  const [draft, setDraft] = useState<{ known: boolean; name: string; kind: Kind; target: string; url: string } | null>(
-    null,
-  );
+  const [draft, setDraft] = useState<ChannelDraft | null>(null);
   const [deleting, setDeleting] = useState<string | null>(null);
   const rule = (manifest.value.notify ?? { when: [], to: [] }) as { when: string[]; to: string[] };
   const refresh = () => client.invalidateQueries({ queryKey: options.queryKey });
   const failed = (error: unknown) => toast.error(errorText(error));
-  const save = useMutation({
-    ...channelSetMutation(),
-    onSuccess: () => {
-      setDraft(null);
-      void refresh();
-    },
-  });
   const test = useMutation({
     ...channelTestMutation(),
     onSuccess: (channel) => {
@@ -76,10 +58,7 @@ export function NotificationsSettings() {
   const add = (
     <ActionButton
       blocked={blocked}
-      onClick={() => {
-        save.reset();
-        setDraft({ known: false, name: "", kind: "slack", target: "", url: "" });
-      }}
+      onClick={() => setDraft({ known: false, name: "", kind: "slack", target: "", url: "" })}
     >
       <PlusIcon /> Add channel
     </ActionButton>
@@ -106,7 +85,7 @@ export function NotificationsSettings() {
                 </TableHeader>
                 <TableBody>
                   {all.map((channel) => {
-                    const Icon = ICONS[channel.kind as Kind];
+                    const Icon = ICONS[channel.kind as ChannelKind];
                     return (
                       <TableRow key={channel.name} className="h-14">
                         <TableCell className="font-mono text-[13px] font-bold">{channel.name}</TableCell>
@@ -139,7 +118,7 @@ export function NotificationsSettings() {
                               setDraft({
                                 known: true,
                                 name: channel.name,
-                                kind: channel.kind as Kind,
+                                kind: channel.kind as ChannelKind,
                                 target: channel.kind === "email" ? channel.target : "",
                                 url: "",
                               })
@@ -208,90 +187,7 @@ export function NotificationsSettings() {
       </Section>
       <Sheet open={draft !== null} onOpenChange={(open) => !open && setDraft(null)}>
         <SheetContent className="sm:max-w-120">
-          {draft && (
-            <form
-              className="flex h-full flex-col"
-              onSubmit={(event) => {
-                event.preventDefault();
-                save.mutate({
-                  path: { ...path, name: draft.name },
-                  body: { kind: draft.kind, target: draft.target, url: draft.url },
-                });
-              }}
-            >
-              <SheetHeader>
-                <SheetTitle>{draft.known ? `Edit ${draft.name}` : "Add a channel"}</SheetTitle>
-                <SheetDescription>
-                  A webhook may also start something, such as a retraining when data drifts.
-                </SheetDescription>
-              </SheetHeader>
-              <FieldGroup className="flex-1 overflow-auto px-4">
-                <Field>
-                  <FieldLabel htmlFor="channel-name">Name</FieldLabel>
-                  <Input
-                    id="channel-name"
-                    required
-                    pattern="[a-z][a-z0-9_\-]*"
-                    disabled={draft.known}
-                    value={draft.name}
-                    onChange={(event) => setDraft({ ...draft, name: event.target.value })}
-                    className="font-mono"
-                    placeholder="ml-alerts"
-                  />
-                </Field>
-                <Field>
-                  <FieldLabel>Kind</FieldLabel>
-                  <ToggleGroup
-                    type="single"
-                    variant="outline"
-                    value={draft.kind}
-                    onValueChange={(kind) => kind && setDraft({ ...draft, kind: kind as Kind })}
-                  >
-                    <ToggleGroupItem value="slack">Slack</ToggleGroupItem>
-                    <ToggleGroupItem value="webhook">Webhook</ToggleGroupItem>
-                    <ToggleGroupItem value="email">E-mail</ToggleGroupItem>
-                  </ToggleGroup>
-                </Field>
-                {draft.kind === "email" ? (
-                  <Field>
-                    <FieldLabel htmlFor="channel-target">Address</FieldLabel>
-                    <Input
-                      id="channel-target"
-                      type="email"
-                      required
-                      value={draft.target}
-                      onChange={(event) => setDraft({ ...draft, target: event.target.value })}
-                    />
-                  </Field>
-                ) : (
-                  <Field>
-                    <FieldLabel htmlFor="channel-url">Webhook address</FieldLabel>
-                    <Input
-                      id="channel-url"
-                      type="url"
-                      required={!draft.known}
-                      autoComplete="off"
-                      value={draft.url}
-                      onChange={(event) => setDraft({ ...draft, url: event.target.value })}
-                      placeholder={draft.known ? "Unchanged" : "https://hooks.slack.com/services/…"}
-                    />
-                    <FieldDescription>
-                      Whoever has it can post, so it is stored encrypted and only its host is shown.
-                    </FieldDescription>
-                  </Field>
-                )}
-                {save.isError && <FieldError>{errorText(save.error)}</FieldError>}
-              </FieldGroup>
-              <SheetFooter className="flex-row justify-end">
-                <Button type="button" variant="outline" onClick={() => setDraft(null)}>
-                  Cancel
-                </Button>
-                <Button type="submit" disabled={save.isPending}>
-                  Save
-                </Button>
-              </SheetFooter>
-            </form>
-          )}
+          {draft && <ChannelForm draft={draft} onClose={() => setDraft(null)} />}
         </SheetContent>
       </Sheet>
       <Confirm

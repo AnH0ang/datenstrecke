@@ -1,12 +1,10 @@
-import { type ReactNode, useEffect, useState } from "react";
+import type { ReactNode } from "react";
 
+import { Form, identifier, useAppForm } from "@/shared/form";
 import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
-import { Field, FieldError, FieldLabel } from "@/shared/ui/field";
-import { Input } from "@/shared/ui/input";
 
-type Props = {
-  open: boolean;
+type NameProps = {
   onClose: () => void;
   title: string;
   description?: ReactNode;
@@ -19,71 +17,61 @@ type Props = {
   free?: boolean;
 };
 
-const NAME = /^[a-z][a-z0-9_]*$/;
-
 /** Asks for one name: of a node, a group or a flow. */
-export function NameDialog({
-  open,
-  onClose,
-  title,
-  description,
-  initial = "",
-  taken,
-  action,
-  effect,
-  onSubmit,
-  free,
-}: Props) {
-  const [name, setName] = useState(initial);
-  useEffect(() => {
-    if (open) setName(initial);
-  }, [open, initial]);
-  const problem =
-    !name || name === initial
-      ? ""
-      : taken.includes(name)
-        ? `${name} is already used`
-        : !free && !NAME.test(name)
-          ? "Use lower-case letters, digits and _"
-          : "";
+export const NameDialog = ({ open, ...props }: NameProps & { open: boolean }) => (
+  <Dialog open={open} onOpenChange={(next) => !next && props.onClose()}>
+    <DialogContent>
+      <NameForm {...props} />
+    </DialogContent>
+  </Dialog>
+);
+
+/** It is there only while the dialog is open, so it starts with the initial name every time. */
+function NameForm({ onClose, title, description, initial = "", taken, action, effect, onSubmit, free }: NameProps) {
+  const form = useAppForm({
+    defaultValues: { name: initial },
+    onSubmit: ({ value }) => {
+      onSubmit(value.name.trim());
+      onClose();
+    },
+  });
+  const check = ({ value }: { value: string }) => {
+    if (value === initial) return undefined;
+    if (taken.includes(value)) return `${value} is already used`;
+    return free ? undefined : identifier({ value });
+  };
   return (
-    <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
-      <DialogContent>
-        <form
-          className="grid gap-6"
-          onSubmit={(event) => {
-            event.preventDefault();
-            onSubmit(name.trim());
-            onClose();
-          }}
+    <Form form={form} className="grid gap-6">
+      <DialogHeader>
+        <DialogTitle>{title}</DialogTitle>
+        {description && <DialogDescription>{description}</DialogDescription>}
+      </DialogHeader>
+      <form.AppField name="name" validators={{ onChange: check }}>
+        {(field) => (
+          <field.TextField
+            id="new-name"
+            label="Name"
+            autoFocus
+            onFocus={(event) => event.target.select()}
+            className="font-mono"
+          />
+        )}
+      </form.AppField>
+      {effect && <form.Subscribe selector={(state) => state.values.name}>{(name) => effect(name)}</form.Subscribe>}
+      <DialogFooter>
+        <Button type="button" variant="outline" onClick={onClose}>
+          Cancel
+        </Button>
+        <form.Subscribe
+          selector={({ values, canSubmit }) => canSubmit && values.name.trim() !== "" && values.name !== initial}
         >
-          <DialogHeader>
-            <DialogTitle>{title}</DialogTitle>
-            {description && <DialogDescription>{description}</DialogDescription>}
-          </DialogHeader>
-          <Field data-invalid={problem !== ""}>
-            <FieldLabel htmlFor="new-name">Name</FieldLabel>
-            <Input
-              id="new-name"
-              autoFocus
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-              onFocus={(event) => event.target.select()}
-              className="font-mono"
-            />
-            {problem && <FieldError>{problem}</FieldError>}
-          </Field>
-          {effect?.(name)}
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose}>
-              Cancel
-            </Button>
-            <Button type="submit" disabled={!name.trim() || name === initial || problem !== ""}>
+          {(ready) => (
+            <Button type="submit" disabled={!ready}>
               {action}
             </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+          )}
+        </form.Subscribe>
+      </DialogFooter>
+    </Form>
   );
 }

@@ -1,8 +1,9 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { type ReactNode, useState } from "react";
+import type { ReactNode } from "react";
 import { toast } from "sonner";
 
 import { approvalDecideMutation, errorText, inboxListQueryKey, runGetQueryKey } from "@/shared/api";
+import { useAppForm } from "@/shared/form";
 import { ActionButton } from "@/shared/kit";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/shared/ui/card";
 import { Textarea } from "@/shared/ui/textarea";
@@ -21,7 +22,6 @@ type Props = {
 /** A snapshot of a dataset that waits for a person. No worker is held while it waits. */
 export function ApprovalCard({ project, env, run, node, blocked, description, children }: Props) {
   const client = useQueryClient();
-  const [comment, setComment] = useState("");
   const decide = useMutation({
     ...approvalDecideMutation(),
     onSuccess: async (_, { body }) => {
@@ -37,8 +37,13 @@ export function ApprovalCard({ project, env, run, node, blocked, description, ch
     },
     onError: (error) => toast.error(errorText(error)),
   });
-  const send = (approve: boolean) =>
-    decide.mutate({ path: { project, run, node }, query: { env }, body: { approve, comment } });
+  const form = useAppForm({
+    defaultValues: { comment: "" },
+    // Each of the two buttons says which decision it sends.
+    onSubmitMeta: { approve: false },
+    onSubmit: ({ value, meta }) =>
+      decide.mutate({ path: { project, run, node }, query: { env }, body: { ...meta, ...value } }),
+  });
   return (
     <Card className="gap-4 py-5 shadow-[5px_5px_0_0_var(--warning)]">
       <CardHeader className="px-5">
@@ -51,16 +56,26 @@ export function ApprovalCard({ project, env, run, node, blocked, description, ch
       </CardHeader>
       <CardContent className="space-y-3 px-5">
         {children}
-        <Textarea
-          value={comment}
-          onChange={(event) => setComment(event.target.value)}
-          placeholder="Comment (optional)"
-          aria-label="Comment"
-          rows={2}
-        />
+        <form.Field name="comment">
+          {(field) => (
+            <Textarea
+              value={field.state.value}
+              onChange={(event) => field.handleChange(event.target.value)}
+              onBlur={field.handleBlur}
+              placeholder="Comment (optional)"
+              aria-label="Comment"
+              rows={2}
+            />
+          )}
+        </form.Field>
       </CardContent>
       <CardFooter className="gap-2 px-5">
-        <ActionButton size="sm" blocked={blocked} disabled={decide.isPending} onClick={() => send(true)}>
+        <ActionButton
+          size="sm"
+          blocked={blocked}
+          disabled={decide.isPending}
+          onClick={() => void form.handleSubmit({ approve: true })}
+        >
           Approve
         </ActionButton>
         <ActionButton
@@ -68,7 +83,7 @@ export function ApprovalCard({ project, env, run, node, blocked, description, ch
           variant="outline"
           blocked={blocked}
           disabled={decide.isPending}
-          onClick={() => send(false)}
+          onClick={() => void form.handleSubmit({ approve: false })}
         >
           Reject
         </ActionButton>

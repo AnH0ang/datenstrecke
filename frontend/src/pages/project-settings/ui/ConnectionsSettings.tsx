@@ -1,15 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  CloudIcon,
-  DatabaseIcon,
-  FolderIcon,
-  type LucideIcon,
-  MoreHorizontalIcon,
-  PlugIcon,
-  PlusIcon,
-  Trash2Icon,
-  UploadIcon,
-} from "lucide-react";
+import { MoreHorizontalIcon, PlugIcon, PlusIcon, Trash2Icon, UploadIcon } from "lucide-react";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 
@@ -20,7 +10,6 @@ import {
   connectionDeleteMutation,
   connectionListOptions,
   connectionSchemaGet,
-  connectionSetMutation,
   connectionTestMutation,
   errorText,
   uploadCreateMutation,
@@ -43,27 +32,11 @@ import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/shared/ui/dropdown-menu";
-import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/shared/ui/field";
-import { Input } from "@/shared/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
-import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/shared/ui/sheet";
+import { Sheet, SheetContent } from "@/shared/ui/sheet";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/tabs";
-import { Textarea } from "@/shared/ui/textarea";
 
-const TYPES: Record<string, { label: string; icon: LucideIcon }> = {
-  local: { label: "Folder on the server", icon: FolderIcon },
-  s3: { label: "Amazon S3 or compatible", icon: CloudIcon },
-  gcs: { label: "Google Cloud Storage", icon: CloudIcon },
-  azure: { label: "Azure Blob Storage", icon: CloudIcon },
-  database: { label: "Database", icon: DatabaseIcon },
-};
-type Property = { description?: string; default?: unknown; writeOnly?: boolean; title?: string };
-type Shapes = Record<string, { properties: Record<string, Property>; required?: string[] }>;
-type Side = { bound: boolean; type: string; values: Record<string, string>; secrets: string[] };
-type Draft = { known: boolean; name: string; description: string; prod: Side; dev: Side };
+import { type ConnectionDraft, ConnectionForm, type Shapes, type Side, UNBOUND } from "./ConnectionForm";
 
-const UNBOUND: Side = { bound: false, type: "s3", values: {}, secrets: [] };
 const placeOf = (binding: BindingView | undefined) => {
   if (!binding) return null;
   const config = binding.config as Record<string, string>;
@@ -95,18 +68,10 @@ export function ConnectionsSettings() {
     },
     staleTime: Number.POSITIVE_INFINITY,
   });
-  const [draft, setDraft] = useState<Draft | null>(null);
+  const [draft, setDraft] = useState<ConnectionDraft | null>(null);
   const [deleting, setDeleting] = useState<Connection | null>(null);
   const refresh = () => client.invalidateQueries({ queryKey: options.queryKey });
   const failed = (error: unknown) => toast.error(errorText(error));
-  const save = useMutation({
-    ...connectionSetMutation(),
-    onSuccess: () => {
-      toast.success("Saved. The next build uses it");
-      setDraft(null);
-      void refresh();
-    },
-  });
   const test = useMutation({
     ...connectionTestMutation(),
     onSuccess: ({ ok, error, entries }, { path: { name }, body }) => {
@@ -122,7 +87,6 @@ export function ConnectionsSettings() {
   const remove = useMutation({ ...connectionDeleteMutation(), onSuccess: () => void refresh(), onError: failed });
   const blocked = allowed("connection:write");
   const open = (connection?: Connection) => {
-    save.reset();
     setDraft(
       connection
         ? {
@@ -141,10 +105,6 @@ export function ConnectionsSettings() {
           },
     );
   };
-  const body = (side: Side) =>
-    side.bound
-      ? { type: side.type, ...Object.fromEntries(Object.entries(side.values).filter(([, value]) => value !== "")) }
-      : null;
   const add = (
     <ActionButton blocked={blocked} onClick={() => open()}>
       <PlusIcon /> Add connection
@@ -260,73 +220,7 @@ export function ConnectionsSettings() {
       <Uploads />
       <Sheet open={draft !== null} onOpenChange={(next) => !next && setDraft(null)}>
         <SheetContent className="sm:max-w-120">
-          {draft && (
-            <form
-              className="flex h-full min-h-0 flex-col"
-              onSubmit={(event) => {
-                event.preventDefault();
-                save.mutate({
-                  path: { ...path, name: draft.name },
-                  body: { description: draft.description, prod: body(draft.prod), dev: body(draft.dev) },
-                });
-              }}
-            >
-              <SheetHeader>
-                <SheetTitle>{draft.known ? `Edit ${draft.name}` : "Add a connection"}</SheetTitle>
-                <SheetDescription>
-                  Stored on the server and used at once. Flow files refer to it by name only.
-                </SheetDescription>
-              </SheetHeader>
-              <FieldGroup className="min-h-0 flex-1 gap-5 overflow-auto px-4">
-                <Field>
-                  <FieldLabel htmlFor="connection-name">Name</FieldLabel>
-                  <Input
-                    id="connection-name"
-                    required
-                    pattern="[a-z][a-z0-9_\-]*"
-                    disabled={draft.known}
-                    value={draft.name}
-                    onChange={(event) => setDraft({ ...draft, name: event.target.value })}
-                    className="font-mono"
-                    placeholder="lake"
-                  />
-                </Field>
-                <Field>
-                  <FieldLabel htmlFor="connection-about">Description</FieldLabel>
-                  <Input
-                    id="connection-about"
-                    value={draft.description}
-                    onChange={(event) => setDraft({ ...draft, description: event.target.value })}
-                  />
-                </Field>
-                <Tabs defaultValue="prod">
-                  <TabsList className="w-full">
-                    <TabsTrigger value="prod">prod</TabsTrigger>
-                    <TabsTrigger value="dev">Branches</TabsTrigger>
-                  </TabsList>
-                  {(["prod", "dev"] as const).map((kind) => (
-                    <TabsContent key={kind} value={kind} className="pt-3">
-                      <BindingFields
-                        kind={kind}
-                        side={draft[kind]}
-                        shapes={shapes ?? {}}
-                        onChange={(side) => setDraft({ ...draft, [kind]: side })}
-                      />
-                    </TabsContent>
-                  ))}
-                </Tabs>
-                {save.isError && <FieldError>{errorText(save.error)}</FieldError>}
-              </FieldGroup>
-              <SheetFooter className="flex-row justify-end">
-                <Button type="button" variant="outline" onClick={() => setDraft(null)}>
-                  Cancel
-                </Button>
-                <Button type="submit" disabled={save.isPending}>
-                  Save
-                </Button>
-              </SheetFooter>
-            </form>
-          )}
+          {draft && <ConnectionForm draft={draft} shapes={shapes ?? {}} onClose={() => setDraft(null)} />}
         </SheetContent>
       </Sheet>
       <Confirm
@@ -343,100 +237,6 @@ export function ConnectionsSettings() {
         onConfirm={() => deleting && remove.mutate({ path: { ...path, name: deleting.name } })}
       />
     </Page>
-  );
-}
-
-function BindingFields({
-  kind,
-  side,
-  shapes,
-  onChange,
-}: {
-  kind: "prod" | "dev";
-  side: Side;
-  shapes: Shapes;
-  onChange: (side: Side) => void;
-}) {
-  if (!side.bound) {
-    return (
-      <div className="space-y-3 rounded-lg border border-dashed p-4 text-center text-sm text-muted-foreground">
-        <p>{kind === "dev" ? "Without a binding here, no branch can write to it by accident." : "Not used in prod."}</p>
-        <Button type="button" size="sm" variant="outline" onClick={() => onChange({ ...side, bound: true })}>
-          Bind it {kind === "dev" ? "for branches" : "in prod"}
-        </Button>
-      </div>
-    );
-  }
-  const shape = shapes[side.type];
-  const fields = Object.entries(shape?.properties ?? {}).filter(([name]) => name !== "type");
-  return (
-    <FieldGroup className="gap-4">
-      <Field>
-        <FieldLabel>Type</FieldLabel>
-        <Select value={side.type} onValueChange={(type) => onChange({ ...side, type, values: {}, secrets: [] })}>
-          <SelectTrigger aria-label="Type">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {Object.keys(shapes).map((type) => {
-              const { label, icon: Icon } = TYPES[type] ?? { label: type, icon: PlugIcon };
-              return (
-                <SelectItem key={type} value={type}>
-                  <Icon /> {label}
-                </SelectItem>
-              );
-            })}
-          </SelectContent>
-        </Select>
-      </Field>
-      {fields.map(([name, property]) => {
-        const id = `${kind}-${name}`;
-        const shared = {
-          id,
-          value: side.values[name] ?? "",
-          required: Boolean(shape?.required?.includes(name)) && !property.writeOnly,
-          placeholder: property.writeOnly && side.secrets.includes(name) ? "•••••••• set, leave empty to keep it" : "",
-        };
-        const set = (value: string) => onChange({ ...side, values: { ...side.values, [name]: value } });
-        return (
-          <Field key={name}>
-            <FieldLabel htmlFor={id}>{(name.charAt(0).toUpperCase() + name.slice(1)).replaceAll("_", " ")}</FieldLabel>
-            {name === "service_account_key" ? (
-              <Textarea
-                {...shared}
-                rows={3}
-                className="font-mono text-xs"
-                onChange={(event) => set(event.target.value)}
-              />
-            ) : (
-              <Input
-                {...shared}
-                type={property.writeOnly ? "password" : "text"}
-                autoComplete="off"
-                onChange={(event) => set(event.target.value)}
-              />
-            )}
-            {(property.description || property.writeOnly) && (
-              <FieldDescription>
-                {property.description || "Written once and never shown. It appears in no file, log or fingerprint."}
-              </FieldDescription>
-            )}
-          </Field>
-        );
-      })}
-      {side.type === "local" && (
-        <FieldDescription>Relative to the data folder of this project on the server.</FieldDescription>
-      )}
-      <Button
-        type="button"
-        size="sm"
-        variant="ghost"
-        className="self-start text-muted-foreground"
-        onClick={() => onChange(UNBOUND)}
-      >
-        Remove this binding
-      </Button>
-    </FieldGroup>
   );
 }
 

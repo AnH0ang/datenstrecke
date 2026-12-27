@@ -1,22 +1,24 @@
 import { useMutation } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { useState } from "react";
 
 import { accountCreateMutation, errorText } from "@/shared/api";
+import { email, every, Form, required, useAppForm } from "@/shared/form";
 import { Button } from "@/shared/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
-import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/shared/ui/field";
-import { Input } from "@/shared/ui/input";
+import { FieldDescription, FieldError, FieldGroup } from "@/shared/ui/field";
 
 const FIELDS = [
-  { name: "name", label: "Name", type: "text", autoComplete: "name" },
-  { name: "email", label: "E-mail", type: "email", autoComplete: "username" },
-  { name: "password", label: "Password", type: "password", autoComplete: "new-password" },
+  { name: "name", label: "Name", type: "text", autoComplete: "name", check: required },
+  { name: "email", label: "E-mail", type: "email", autoComplete: "username", check: every(required, email) },
+  { name: "password", label: "Password", type: "password", autoComplete: "new-password", check: required },
 ] as const;
 
 export function SignUpPage() {
-  const [values, setValues] = useState({ name: "", email: "", password: "" });
   const signUp = useMutation({ ...accountCreateMutation(), onSuccess: () => window.location.assign("/") });
+  const form = useAppForm({
+    defaultValues: { name: "", email: "", password: "" },
+    onSubmit: ({ value }) => signUp.mutate({ body: value }),
+  });
   return (
     <main className="flex min-h-svh flex-col items-center justify-center paper gap-6 bg-background p-6">
       <Card className="w-full max-w-sm">
@@ -25,24 +27,12 @@ export function SignUpPage() {
           <CardDescription>You see a project once somebody gives you a role in it.</CardDescription>
         </CardHeader>
         <CardContent>
-          <form
-            onSubmit={(event) => {
-              event.preventDefault();
-              signUp.mutate({ body: values });
-            }}
-          >
+          <Form form={form}>
             <FieldGroup>
-              {FIELDS.map(({ name, label, ...input }) => (
-                <Field key={name}>
-                  <FieldLabel htmlFor={name}>{label}</FieldLabel>
-                  <Input
-                    id={name}
-                    required
-                    value={values[name]}
-                    onChange={(event) => setValues({ ...values, [name]: event.target.value })}
-                    {...input}
-                  />
-                </Field>
+              {FIELDS.map(({ name, check, ...input }) => (
+                <form.AppField key={name} name={name} validators={{ onSubmit: check }}>
+                  {(field) => <field.TextField id={name} {...input} />}
+                </form.AppField>
               ))}
               {signUp.isError && <FieldError>{errorText(signUp.error)}</FieldError>}
               <Button type="submit" disabled={signUp.isPending}>
@@ -52,7 +42,7 @@ export function SignUpPage() {
                 Have an account? <Link to="/sign-in">Sign in</Link>
               </FieldDescription>
             </FieldGroup>
-          </form>
+          </Form>
         </CardContent>
       </Card>
     </main>

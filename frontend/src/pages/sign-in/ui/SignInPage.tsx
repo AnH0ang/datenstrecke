@@ -1,13 +1,12 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, useSearch } from "@tanstack/react-router";
-import { useState } from "react";
 
 import { useSession } from "@/entities/session";
 import { errorText, sessionCreateMutation, sessionGetQueryKey } from "@/shared/api";
+import { email, every, Form, required, useAppForm } from "@/shared/form";
 import { Button } from "@/shared/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
-import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel, FieldSeparator } from "@/shared/ui/field";
-import { Input } from "@/shared/ui/input";
+import { FieldDescription, FieldError, FieldGroup, FieldSeparator } from "@/shared/ui/field";
 
 const csrf = () => /csrftoken=([^;]+)/.exec(document.cookie)?.[1] ?? "";
 
@@ -15,14 +14,16 @@ export function SignInPage() {
   const { to = "/", refused } = useSearch({ from: "/sign-in" });
   const { data: session } = useSession();
   const client = useQueryClient();
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
   const signIn = useMutation({
     ...sessionCreateMutation(),
     onSuccess: async () => {
       await client.invalidateQueries({ queryKey: sessionGetQueryKey() });
       window.location.assign(to);
     },
+  });
+  const form = useAppForm({
+    defaultValues: { email: "", password: "" },
+    onSubmit: ({ value }) => signIn.mutate({ body: value }),
   });
   return (
     <main className="flex min-h-svh flex-col items-center justify-center paper gap-6 bg-background p-6">
@@ -52,37 +53,22 @@ export function SignInPage() {
             )}
             {session?.provider && session.password_sign_in && <FieldSeparator>or</FieldSeparator>}
             {session?.password_sign_in && (
-              <form
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  signIn.mutate({ body: { email, password } });
-                }}
-              >
+              <Form form={form}>
                 <FieldGroup>
-                  <Field>
-                    <FieldLabel htmlFor="email">E-mail</FieldLabel>
-                    <Input
-                      id="email"
-                      type="email"
-                      autoComplete="username"
-                      required
-                      value={email}
-                      onChange={(event) => setEmail(event.target.value)}
-                    />
-                  </Field>
-                  <Field data-invalid={signIn.isError}>
-                    <FieldLabel htmlFor="password">Password</FieldLabel>
-                    <Input
-                      id="password"
-                      type="password"
-                      autoComplete="current-password"
-                      required
-                      value={password}
-                      onChange={(event) => setPassword(event.target.value)}
-                      aria-invalid={signIn.isError}
-                    />
-                    {signIn.isError && <FieldError>{errorText(signIn.error)}</FieldError>}
-                  </Field>
+                  <form.AppField name="email" validators={{ onSubmit: every(required, email) }}>
+                    {(field) => <field.TextField id="email" label="E-mail" type="email" autoComplete="username" />}
+                  </form.AppField>
+                  <form.AppField name="password" validators={{ onSubmit: required }}>
+                    {(field) => (
+                      <field.TextField
+                        id="password"
+                        label="Password"
+                        type="password"
+                        autoComplete="current-password"
+                        error={signIn.isError ? errorText(signIn.error) : undefined}
+                      />
+                    )}
+                  </form.AppField>
                   <Button type="submit" variant={session.provider ? "outline" : "default"} disabled={signIn.isPending}>
                     Sign in
                   </Button>
@@ -92,7 +78,7 @@ export function SignInPage() {
                     </FieldDescription>
                   )}
                 </FieldGroup>
-              </form>
+              </Form>
             )}
             {session && !session.provider && !session.password_sign_in && (
               <p className="text-sm text-muted-foreground">

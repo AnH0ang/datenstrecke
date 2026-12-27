@@ -13,6 +13,7 @@ import {
   roleUpdateMutation,
   type Scope,
 } from "@/shared/api";
+import { Form, required, useAppForm } from "@/shared/form";
 import { ActionButton, Confirm, Loaded, Page, PageHeader } from "@/shared/kit";
 import { plural } from "@/shared/lib/format";
 import { Badge } from "@/shared/ui/badge";
@@ -20,7 +21,6 @@ import { Button } from "@/shared/ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
 import { Checkbox } from "@/shared/ui/checkbox";
 import { Field, FieldGroup, FieldLabel } from "@/shared/ui/field";
-import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/shared/ui/sheet";
 
@@ -91,17 +91,22 @@ export function RolesPage() {
                 </Card>
               ))}
             </div>
-            <RoleSheet
-              draft={draft}
-              scopes={scopes}
-              pending={create.isPending || update.isPending}
-              onChange={setDraft}
-              onSubmit={({ id, name, description, scopes: chosen }) => {
-                const body = { name, description, scopes: chosen };
-                if (id) update.mutate({ path: { role: id }, body });
-                else create.mutate({ body });
-              }}
-            />
+            <Sheet open={draft !== null} onOpenChange={(open) => !open && setDraft(null)}>
+              <SheetContent className="sm:max-w-120">
+                {draft && (
+                  <RoleForm
+                    draft={draft}
+                    scopes={scopes}
+                    pending={create.isPending || update.isPending}
+                    onCancel={() => setDraft(null)}
+                    onSubmit={(body) => {
+                      if (draft.id) update.mutate({ path: { role: draft.id }, body });
+                      else create.mutate({ body });
+                    }}
+                  />
+                )}
+              </SheetContent>
+            </Sheet>
           </>
         )}
       </Loaded>
@@ -118,92 +123,78 @@ export function RolesPage() {
   );
 }
 
-function RoleSheet({
-  draft,
+function RoleForm({
+  draft: { id, name, description, scopes: held },
   scopes,
   pending,
-  onChange,
+  onCancel,
   onSubmit,
 }: {
-  draft: Draft | null;
+  draft: Draft;
   scopes: Scope[];
   pending: boolean;
-  onChange: (draft: Draft | null) => void;
-  onSubmit: (draft: Draft) => void;
+  onCancel: () => void;
+  onSubmit: (role: Omit<Draft, "id">) => void;
 }) {
-  const chosen = draft?.scopes ?? [];
+  const form = useAppForm({
+    defaultValues: { name, description, scopes: held },
+    onSubmit: ({ value }) => onSubmit(value),
+  });
   return (
-    <Sheet open={draft !== null} onOpenChange={(open) => !open && onChange(null)}>
-      <SheetContent className="sm:max-w-120">
-        {draft && (
-          <form
-            className="flex h-full min-h-0 flex-col"
-            onSubmit={(event) => {
-              event.preventDefault();
-              onSubmit(draft);
-            }}
-          >
-            <SheetHeader>
-              <SheetTitle>{draft.id ? "Edit role" : "New role"}</SheetTitle>
-              <SheetDescription>You can give only scopes that you hold yourself.</SheetDescription>
-            </SheetHeader>
-            <FieldGroup className="min-h-0 flex-1 overflow-auto px-4">
-              <Field>
-                <FieldLabel htmlFor="role-name">Name</FieldLabel>
-                <Input
-                  id="role-name"
-                  required
-                  value={draft.name}
-                  onChange={(event) => onChange({ ...draft, name: event.target.value })}
-                  className="font-mono"
-                />
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="role-about">Description</FieldLabel>
-                <Input
-                  id="role-about"
-                  value={draft.description}
-                  onChange={(event) => onChange({ ...draft, description: event.target.value })}
-                />
-              </Field>
-              <Field>
-                <FieldLabel>Scopes</FieldLabel>
-                <div className="space-y-2.5">
-                  {scopes.map((item) => (
-                    <Label key={item.scope} className="items-start font-normal">
-                      <Checkbox
-                        checked={chosen.includes(item.scope)}
-                        onCheckedChange={(on) =>
-                          onChange({
-                            ...draft,
-                            scopes: on ? [...chosen, item.scope] : chosen.filter((scope) => scope !== item.scope),
-                          })
-                        }
-                      />
-                      <span>
-                        <span className="block font-mono text-[13px] leading-4">{item.scope}</span>
-                        <span className="text-xs text-muted-foreground">
-                          {item.description}
-                          {item.per_environment && " · per environment"}
-                          {item.instance_only && " · instance only"}
-                        </span>
+    <Form form={form} className="flex h-full min-h-0 flex-col">
+      <SheetHeader>
+        <SheetTitle>{id ? "Edit role" : "New role"}</SheetTitle>
+        <SheetDescription>You can give only scopes that you hold yourself.</SheetDescription>
+      </SheetHeader>
+      <FieldGroup className="min-h-0 flex-1 overflow-auto px-4">
+        <form.AppField name="name" validators={{ onSubmit: required }}>
+          {(field) => <field.TextField id="role-name" label="Name" className="font-mono" />}
+        </form.AppField>
+        <form.AppField name="description">
+          {(field) => <field.TextField id="role-about" label="Description" />}
+        </form.AppField>
+        <form.Field name="scopes">
+          {(field) => (
+            <Field>
+              <FieldLabel>Scopes</FieldLabel>
+              <div className="space-y-2.5">
+                {scopes.map((item) => (
+                  <Label key={item.scope} className="items-start font-normal">
+                    <Checkbox
+                      checked={field.state.value.includes(item.scope)}
+                      onCheckedChange={(on) =>
+                        field.handleChange((chosen) =>
+                          on ? [...chosen, item.scope] : chosen.filter((scope) => scope !== item.scope),
+                        )
+                      }
+                    />
+                    <span>
+                      <span className="block font-mono text-[13px] leading-4">{item.scope}</span>
+                      <span className="text-xs text-muted-foreground">
+                        {item.description}
+                        {item.per_environment && " · per environment"}
+                        {item.instance_only && " · instance only"}
                       </span>
-                    </Label>
-                  ))}
-                </div>
-              </Field>
-            </FieldGroup>
-            <SheetFooter className="flex-row justify-end">
-              <Button type="button" variant="outline" onClick={() => onChange(null)}>
-                Cancel
-              </Button>
-              <Button type="submit" disabled={!draft.name || !chosen.length || pending}>
-                Save role
-              </Button>
-            </SheetFooter>
-          </form>
-        )}
-      </SheetContent>
-    </Sheet>
+                    </span>
+                  </Label>
+                ))}
+              </div>
+            </Field>
+          )}
+        </form.Field>
+      </FieldGroup>
+      <SheetFooter className="flex-row justify-end">
+        <Button type="button" variant="outline" onClick={onCancel}>
+          Cancel
+        </Button>
+        <form.Subscribe selector={({ values }) => !values.name || !values.scopes.length}>
+          {(incomplete) => (
+            <Button type="submit" disabled={incomplete || pending}>
+              Save role
+            </Button>
+          )}
+        </form.Subscribe>
+      </SheetFooter>
+    </Form>
   );
 }

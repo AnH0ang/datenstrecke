@@ -14,8 +14,9 @@ import {
   projectSyncMutation,
   projectUpdateMutation,
 } from "@/shared/api";
+import { url, useAppForm, useStore, wholeNumber } from "@/shared/form";
 import { ActionButton, Ago, Confirm, Loaded, Page, PageHeader, StatusBadge } from "@/shared/kit";
-import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/shared/ui/field";
+import { FieldGroup } from "@/shared/ui/field";
 import { Input } from "@/shared/ui/input";
 
 import { Section } from "./Section";
@@ -27,18 +28,7 @@ export function GeneralSettings() {
   const navigate = useNavigate();
   const found = useQuery(projectGetOptions({ path }));
   const manifest = useManifest();
-  const [about, setAbout] = useState("");
-  const [remote, setRemote] = useState({ url: "", token: "" });
-  const [keep, setKeep] = useState({ snapshots: "5", days: "7" });
-  const [typed, setTyped] = useState("");
   const [deleting, setDeleting] = useState(false);
-  const written = textOf(manifest.value.description);
-  useEffect(() => setAbout(written), [written]);
-  useEffect(() => {
-    if (!found.data) return;
-    setRemote({ url: found.data.remote_url, token: "" });
-    setKeep({ snapshots: String(found.data.keep_snapshots), days: String(found.data.keep_days) });
-  }, [found.data]);
   const refresh = () => client.invalidateQueries({ queryKey: projectGetOptions({ path }).queryKey });
   const failed = (error: unknown) => toast.error(errorText(error));
   const update = useMutation({
@@ -67,6 +57,41 @@ export function GeneralSettings() {
     },
     onError: failed,
   });
+  const written = textOf(manifest.value.description);
+  const about = useAppForm({
+    defaultValues: { text: written },
+    onSubmit: ({ value }) =>
+      manifest.change("Change the description", (files) => manifestSet(files, ["description"], value.text)),
+  });
+  const remote = useAppForm({
+    defaultValues: { url: found.data?.remote_url ?? "", token: "" },
+    onSubmit: ({ value }) =>
+      update.mutate({
+        path,
+        body: { remote_url: value.url, ...(value.token ? { remote_token: value.token } : {}) },
+      }),
+  });
+  const keep = useAppForm({
+    defaultValues: {
+      snapshots: String(found.data?.keep_snapshots ?? 5),
+      days: String(found.data?.keep_days ?? 7),
+    },
+    onSubmit: ({ value }) =>
+      update.mutate({ path, body: { keep_snapshots: Number(value.snapshots), keep_days: Number(value.days) } }),
+  });
+  const goodbye = useAppForm({ defaultValues: { typed: "" }, onSubmit: () => setDeleting(true) });
+  const same = {
+    about: useStore(about.store, (state) => state.isDefaultValue),
+    remote: useStore(remote.store, (state) => state.isDefaultValue),
+    keep: useStore(keep.store, (state) => state.isDefaultValue),
+  };
+  const confirmed = useStore(goodbye.store, (state) => state.values.typed === project);
+  // What is stored now replaces what was typed, also after a save.
+  useEffect(() => about.reset(), [about, written]);
+  useEffect(() => {
+    remote.reset();
+    keep.reset();
+  }, [remote, keep, found.data]);
   const blocked = allowed("project:update");
   return (
     <Page>
@@ -88,18 +113,21 @@ export function GeneralSettings() {
               note={`Stored in the manifest, as a commit on ${branch}`}
               action="Save"
               blocked={locked}
-              disabled={about === written || manifest.saving}
-              onSubmit={() =>
-                manifest.change("Change the description", (files) => manifestSet(files, ["description"], about))
-              }
+              disabled={same.about || manifest.saving}
+              form={about}
             >
-              <Input
-                value={about}
-                onChange={(event) => setAbout(event.target.value)}
-                disabled={Boolean(locked)}
-                aria-label="Description"
-                placeholder="What the project is for"
-              />
+              <about.Field name="text">
+                {(field) => (
+                  <Input
+                    value={field.state.value}
+                    onChange={(event) => field.handleChange(event.target.value)}
+                    onBlur={field.handleBlur}
+                    disabled={Boolean(locked)}
+                    aria-label="Description"
+                    placeholder="What the project is for"
+                  />
+                )}
+              </about.Field>
             </Section>
             <Section
               title="Git remote"
@@ -121,39 +149,34 @@ export function GeneralSettings() {
               }
               action="Save"
               blocked={blocked}
-              disabled={update.isPending || (remote.url === data.remote_url && !remote.token)}
-              onSubmit={() =>
-                update.mutate({
-                  path,
-                  body: { remote_url: remote.url, ...(remote.token ? { remote_token: remote.token } : {}) },
-                })
-              }
+              disabled={update.isPending || same.remote}
+              form={remote}
             >
               <FieldGroup className="gap-4">
-                <Field>
-                  <FieldLabel htmlFor="remote-url">Address</FieldLabel>
-                  <Input
-                    id="remote-url"
-                    type="url"
-                    value={remote.url}
-                    onChange={(event) => setRemote({ ...remote, url: event.target.value })}
-                    placeholder="https://github.com/acme/churn.git"
-                    disabled={Boolean(blocked)}
-                  />
-                </Field>
-                <Field>
-                  <FieldLabel htmlFor="remote-token">Access token</FieldLabel>
-                  <Input
-                    id="remote-token"
-                    type="password"
-                    autoComplete="off"
-                    value={remote.token}
-                    onChange={(event) => setRemote({ ...remote, token: event.target.value })}
-                    placeholder="Unchanged"
-                    disabled={Boolean(blocked)}
-                  />
-                  <FieldDescription>It can be replaced but never read back.</FieldDescription>
-                </Field>
+                <remote.AppField name="url" validators={{ onSubmit: url }}>
+                  {(field) => (
+                    <field.TextField
+                      id="remote-url"
+                      label="Address"
+                      type="url"
+                      placeholder="https://github.com/acme/churn.git"
+                      disabled={Boolean(blocked)}
+                    />
+                  )}
+                </remote.AppField>
+                <remote.AppField name="token">
+                  {(field) => (
+                    <field.TextField
+                      id="remote-token"
+                      label="Access token"
+                      description="It can be replaced but never read back."
+                      type="password"
+                      autoComplete="off"
+                      placeholder="Unchanged"
+                      disabled={Boolean(blocked)}
+                    />
+                  )}
+                </remote.AppField>
                 {data.remote_url && (
                   <ActionButton
                     type="button"
@@ -175,37 +198,32 @@ export function GeneralSettings() {
               note="Stored on the server. Takes effect with the next collection"
               action="Save"
               blocked={blocked}
-              disabled={
-                update.isPending ||
-                (keep.snapshots === String(data.keep_snapshots) && keep.days === String(data.keep_days))
-              }
-              onSubmit={() =>
-                update.mutate({ path, body: { keep_snapshots: Number(keep.snapshots), keep_days: Number(keep.days) } })
-              }
+              disabled={update.isPending || same.keep}
+              form={keep}
             >
               <div className="grid gap-4 sm:grid-cols-2">
-                <Field>
-                  <FieldLabel htmlFor="keep-snapshots">Newest snapshots per dataset and environment</FieldLabel>
-                  <Input
-                    id="keep-snapshots"
-                    type="number"
-                    min={1}
-                    value={keep.snapshots}
-                    onChange={(event) => setKeep({ ...keep, snapshots: event.target.value })}
-                    disabled={Boolean(blocked)}
-                  />
-                </Field>
-                <Field>
-                  <FieldLabel htmlFor="keep-days">And everything younger than (days)</FieldLabel>
-                  <Input
-                    id="keep-days"
-                    type="number"
-                    min={0}
-                    value={keep.days}
-                    onChange={(event) => setKeep({ ...keep, days: event.target.value })}
-                    disabled={Boolean(blocked)}
-                  />
-                </Field>
+                <keep.AppField name="snapshots" validators={{ onSubmit: wholeNumber(1) }}>
+                  {(field) => (
+                    <field.TextField
+                      id="keep-snapshots"
+                      label="Newest snapshots per dataset and environment"
+                      type="number"
+                      min={1}
+                      disabled={Boolean(blocked)}
+                    />
+                  )}
+                </keep.AppField>
+                <keep.AppField name="days" validators={{ onSubmit: wholeNumber(0) }}>
+                  {(field) => (
+                    <field.TextField
+                      id="keep-days"
+                      label="And everything younger than (days)"
+                      type="number"
+                      min={0}
+                      disabled={Boolean(blocked)}
+                    />
+                  )}
+                </keep.AppField>
               </div>
             </Section>
             <Section
@@ -213,19 +231,24 @@ export function GeneralSettings() {
               title="Delete the project"
               description="Deletes the repository, every snapshot, the runs and the uploaded files. This cannot be undone."
               note={
-                <Input
-                  value={typed}
-                  onChange={(event) => setTyped(event.target.value)}
-                  placeholder={`Type ${project} to confirm`}
-                  aria-label={`Type ${project} to confirm`}
-                  className="w-64"
-                  disabled={Boolean(allowed("project:delete"))}
-                />
+                <goodbye.Field name="typed">
+                  {(field) => (
+                    <Input
+                      value={field.state.value}
+                      onChange={(event) => field.handleChange(event.target.value)}
+                      onBlur={field.handleBlur}
+                      placeholder={`Type ${project} to confirm`}
+                      aria-label={`Type ${project} to confirm`}
+                      className="w-64"
+                      disabled={Boolean(allowed("project:delete"))}
+                    />
+                  )}
+                </goodbye.Field>
               }
               action="Delete project"
               blocked={allowed("project:delete")}
-              disabled={typed !== project}
-              onSubmit={() => setDeleting(true)}
+              disabled={!confirmed}
+              form={goodbye}
             />
           </>
         )}

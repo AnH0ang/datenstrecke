@@ -19,6 +19,7 @@ import {
   serviceTokenCreateMutation,
   serviceTokenRevokeMutation,
 } from "@/shared/api";
+import { Form, useAppForm } from "@/shared/form";
 import { ActionButton, Confirm, Loaded, Page, PageHeader } from "@/shared/kit";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
@@ -35,7 +36,6 @@ export function MembersSettings() {
   const roles = useQuery(roleListOptions());
   const [inspected, setInspected] = useState<Binding | null>(null);
   const [adding, setAdding] = useState(false);
-  const [name, setName] = useState("");
   const [tokenFor, setTokenFor] = useState<{ id: string; name: string } | null>(null);
   const [secret, setSecret] = useState<string | null>(null);
   const [gone, setGone] = useState<{ id: string; name: string } | null>(null);
@@ -56,6 +56,10 @@ export function MembersSettings() {
       setSecret(created);
       refresh();
     },
+  });
+  const account = useAppForm({
+    defaultValues: { name: "" },
+    onSubmit: ({ value, formApi }) => create.mutate({ path, body: value }, { onSuccess: () => formApi.reset() }),
   });
   const writable = allowed("token:write");
   return (
@@ -88,31 +92,32 @@ export function MembersSettings() {
           <CardTitle>Service accounts</CardTitle>
           <CardDescription>For CI and other systems. Give one a role above, then a token here.</CardDescription>
           <CardAction>
-            <form
-              className="flex gap-2"
-              onSubmit={(event) => {
-                event.preventDefault();
-                create.mutate({ path, body: { name } }, { onSuccess: () => setName("") });
-              }}
-            >
-              <Input
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-                placeholder="ci"
-                className="h-8 w-32"
-                aria-label="Name of the service account"
-                disabled={Boolean(writable)}
-              />
-              <ActionButton
-                type="submit"
-                size="sm"
-                variant="outline"
-                blocked={writable}
-                disabled={!name.trim() || create.isPending}
-              >
-                <PlusIcon /> Add
-              </ActionButton>
-            </form>
+            <Form form={account} className="flex gap-2">
+              <account.Field name="name">
+                {(field) => (
+                  <>
+                    <Input
+                      value={field.state.value}
+                      onChange={(event) => field.handleChange(event.target.value)}
+                      onBlur={field.handleBlur}
+                      placeholder="ci"
+                      className="h-8 w-32"
+                      aria-label="Name of the service account"
+                      disabled={Boolean(writable)}
+                    />
+                    <ActionButton
+                      type="submit"
+                      size="sm"
+                      variant="outline"
+                      blocked={writable}
+                      disabled={!field.state.value.trim() || create.isPending}
+                    >
+                      <PlusIcon /> Add
+                    </ActionButton>
+                  </>
+                )}
+              </account.Field>
+            </Form>
           </CardAction>
         </CardHeader>
         <Loaded query={services} rows={2}>
@@ -120,16 +125,16 @@ export function MembersSettings() {
             <>
               <CardContent className="px-5">
                 <ul className="divide-y text-sm">
-                  {accounts.map((account) => (
-                    <li key={account.id} className="flex items-center gap-3 py-2">
+                  {accounts.map((item) => (
+                    <li key={item.id} className="flex items-center gap-3 py-2">
                       <BotIcon className="size-4 text-muted-foreground" />
                       <span className="flex-1">
-                        {account.name}{" "}
-                        {account.built_in && (
+                        {item.name}{" "}
+                        {item.built_in && (
                           <span className="text-xs text-muted-foreground">built in, runs the triggers</span>
                         )}
                       </span>
-                      {!account.built_in && (
+                      {!item.built_in && (
                         <>
                           <ActionButton
                             size="sm"
@@ -138,17 +143,12 @@ export function MembersSettings() {
                             onClick={() => {
                               setSecret(null);
                               token.reset();
-                              setTokenFor(account);
+                              setTokenFor(item);
                             }}
                           >
                             <KeyRoundIcon /> New token
                           </ActionButton>
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            disabled={Boolean(writable)}
-                            onClick={() => setGone(account)}
-                          >
+                          <Button size="sm" variant="ghost" disabled={Boolean(writable)} onClick={() => setGone(item)}>
                             Delete
                           </Button>
                         </>
