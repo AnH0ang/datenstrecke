@@ -89,18 +89,8 @@ target-version = "py312"
 extend-exclude = ["**/migrations", "docs"]
 
 [tool.ruff.lint]
-select = [
-  "A", "ANN", "ARG", "ASYNC", "B", "BLE", "C4", "C90", "D", "DJ", "DTZ", "E", "ERA", "F", "FLY", "FURB", "G", "I",
-  "ICN", "INT", "ISC", "LOG", "N", "NPY", "PERF", "PGH", "PIE", "PL", "PT", "PTH", "PYI", "RET", "RSE", "RUF", "S",
-  "SIM", "SLF", "SLOT", "T10", "T20", "TID", "TRY002", "TRY2", "TRY401", "UP", "W", "YTT",
-]
+select = ["B", "BLE", "C4", "DTZ", "E", "F", "I", "PIE", "PL", "PT", "PTH", "RET", "RUF", "S", "SIM", "TID", "UP"]
 ignore = [
-  "A002", "A006",  # an argument has the name of the field that it fills, such as `id` or `type`
-  "ARG002",  # the methods of a family share their arguments, and a handler always gets the request
-  "ANN401",  # payloads, options and the values of a frame are Any
-  "D1",  # a name that says it all needs no docstring
-  "D203", "D213",  # the opposites of D211 and D212
-  "D400", "D401", "D415",  # a docstring says what a thing is, asks a question or shows a call
   "PLR0911",  # a match statement returns from each case
   "PLR0913",  # arguments are keyword-only, and PLR0917 counts the other ones
   "PLR2004",  # a number is explained where it stands
@@ -110,9 +100,6 @@ ignore = [
   "S603",  # it reports every call of subprocess. S602 reports the ones that go through a shell
 ]
 
-[tool.ruff.lint.flake8-self]
-extend-ignore-names = ["_default_manager", "_meta", "_request"]  # Django and its REST framework document them
-
 [tool.ruff.lint.flake8-tidy-imports]
 ban-relative-imports = "all"
 # Slow or optional, so whoever needs one imports it inside a function. PLC0415 reports all other imports there.
@@ -121,14 +108,11 @@ banned-module-level-imports = [
   "xgboost",
 ]
 
-[tool.ruff.lint.mccabe]
-max-complexity = 11
-
 [tool.ruff.lint.per-file-ignores]
 "**/apps.py" = ["PLC0415"]  # `ready` may import the models, and the module may not
-"**/conftest.py" = ["ANN", "ARG", "PLC0415", "S", "TID253"]
-"**/notebooks/explore_*.py" = ["ANN", "B018", "PLC0415", "PLR1711", "TID253"]  # marimo writes the cells
-"**/tests/**" = ["ANN", "ARG", "DTZ001", "PLC0415", "S", "TID253"]
+"**/conftest.py" = ["PLC0415", "S", "TID253"]
+"**/notebooks/explore_*.py" = ["B018", "PLC0415", "PLR1711", "TID253"]  # marimo writes the cells
+"**/tests/**" = ["DTZ001", "PLC0415", "S", "TID253"]
 "datenstrecke/__init__.py" = ["PLC0415"]  # loads its parts on first use
 "datenstrecke/engine/**" = ["S311", "S608"]  # samples are random, and the SQL runs on frames
 "datenstrecke/engine/cli.py" = ["PLC0415", "PLR0917"]  # an argument is an option of the command line

@@ -13,10 +13,10 @@ class Histogram(BaseTreeReader):
         return isinstance(estimator, kinds) and hasattr(estimator, "_predictors")
 
     def count(self, estimator: Any) -> int:
-        return sum(len(trees) for trees in estimator._predictors)  # noqa: SLF001
+        return sum(len(trees) for trees in estimator._predictors)
 
     def nodes(self, estimator: Any, number: int) -> list[Node]:
-        trees = [tree for trees in estimator._predictors for tree in trees]  # noqa: SLF001
+        trees = [tree for trees in estimator._predictors for tree in trees]
         return [
             Node(
                 value=float(node["value"]),
