@@ -344,11 +344,14 @@ def checkout(slug: str, commit: str) -> Path:
     return folder
 
 
-def commit_paths(slug: str, commit: str) -> list[str]:
-    """The paths that a commit changed, compared with its first parent."""
+def commit_undone(slug: str, commit: str) -> dict[str, str | None]:
+    """The files that a commit changed, with the text they had before it. A file that it added had none."""
     repo = repository_open(slug)
     found = resolve(repo, commit)
     if not found.parents:
-        return [path for path, _ in blobs(repo, found.tree)]
+        return dict.fromkeys(path for path, _ in blobs(repo, found.tree))
+    before = files_read(slug, str(found.parents[0].id))
     difference = repo.diff(found.parents[0], found)
-    return [delta.new_file.path or delta.old_file.path for delta in difference.deltas]
+    return {
+        path: before.get(path) for delta in difference.deltas for path in (delta.old_file.path, delta.new_file.path)
+    }

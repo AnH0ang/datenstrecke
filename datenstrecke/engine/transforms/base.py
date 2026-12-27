@@ -80,8 +80,12 @@ class BaseTransform(BaseTyped, ABC):
         cosmetic = {"description", "group", "rebuild", "pool", "timeout", "retries"}
         return self.model_dump(mode="json", by_alias=True, exclude=cosmetic)
 
-    def code(self, files: Mapping[str, str]) -> str:
-        """A hash of the project code that it runs, if it runs some."""
+    def scripts(self) -> list[str]:
+        """The Python code that stands in the definition itself. Writing it takes the scope for code."""
+        return []
+
+    def code_hash(self, files: Mapping[str, str]) -> str:
+        """A hash of the Python code that it runs, if it runs some."""
         return ""
 
     def signature(self, functions: Mapping[str, StepFunction]) -> Signature:

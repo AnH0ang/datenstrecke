@@ -34,7 +34,7 @@ churn/
 | --- | --- |
 | `datenstrecke.yaml` | The manifest. It names the project and defines parameters, triggers, and the notification rule. See the [manifest reference](../reference/manifest.md). |
 | `flows/*.yaml` | The flows. Each file holds a description, datasets, and transforms. See [Flows and nodes](flows-and-nodes.md). |
-| `steps/*.py` | Python functions that `python` and `train_python` transforms run. See [Write a Python transform](../build/python-steps.md). |
+| `steps/*.py` | Python functions that `python` and `train_python` transforms run, and that notebooks and tests can use. A `python` transform can also hold its code itself. See [Write a Python transform](../build/python-steps.md). |
 | `notebooks/*.py` | marimo notebooks for exploring the data of the project. See [Explore data in a notebook](../build/notebooks.md). |
 | `tests/*.yaml` | Flow tests, which run one transform on a few rows of fixture data. See [Test a flow](../build/flow-tests.md). |
 | `connections.yaml` | The connections that the command line uses on your machine. The server has its own and doesn't read this file. See [Connections](../manage/connections.md). |

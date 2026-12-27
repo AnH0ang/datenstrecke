@@ -16,7 +16,8 @@ import {
   type TransformType,
   type Value,
 } from "./graph";
-import { DATA } from "./ports";
+import { DATA, type Kind } from "./ports";
+import { argumentAdd, codeRead, codeTemplate } from "./python";
 import { keyOf, type Path, textEdit, textWrite, valueCreate, valueMerge } from "./yaml";
 
 type Section = "datasets" | "transforms";
@@ -215,7 +216,44 @@ export function edgeAdd(files: Files, data: string, transform: string, port?: st
   const inputs = inputsOf(target);
   if (wanted !== "+") return nodeSet(files, transform, ["inputs"], { ...inputs, [wanted]: data });
   if (Object.values(inputs).includes(data)) return files;
-  return nodeSet(files, transform, ["inputs"], { ...inputs, [nameFree(data, Object.keys(inputs))]: data });
+  const added = nameFree(data, [...Object.keys(inputs), ...target.inputs.map((slot) => slot.port)]);
+  const wired = nodeSet(files, transform, ["inputs"], { ...inputs, [added]: data });
+  const { code } = target.value;
+  if (typeof code !== "string") return wired;
+  return nodeSet(wired, transform, ["code"], argumentAdd(code, added, graph.byName[data]?.kind || "table"));
+}
+
+/**
+ * Write the code of a python transform. When one argument or one result got another name, the dataset on it
+ * follows: it is the only one without a port, and the port is the only one without a dataset.
+ */
+export function codeSet(files: Files, transform: string, code: string): Files {
+  const node = graphDerive(files).byName[transform];
+  if (!node) return files;
+  const written = nodeSet(files, transform, ["code"], code);
+  const read = codeRead(code);
+  if (!read) return written;
+  const follow = (result: Files, side: "inputs" | "outputs", wired: Record<string, string>, ports: string[]) => {
+    const loose = Object.keys(wired).filter((port) => !ports.includes(port));
+    const open = ports.filter((port) => !(port in wired));
+    if (loose.length !== 1 || open.length !== 1) return result;
+    const renamed = Object.entries(wired).map(([port, data]) => [port === loose[0] ? open[0] : port, data]);
+    return nodeSet(result, transform, [side], Object.fromEntries(renamed));
+  };
+  const inputs = follow(written, "inputs", inputsOf(node), Object.keys(read.inputs));
+  return follow(inputs, "outputs", outputsOf(node), Object.keys(read.ports));
+}
+
+/** Let a python transform run code of its own, or a function of the project. The other one goes. */
+export function codeSwitch(files: Files, transform: string, own: boolean): Files {
+  const node = graphDerive(files).byName[transform];
+  if (!node) return files;
+  const { byName } = graphDerive(files);
+  const wired = Object.entries(inputsOf(node)).map(([port, data]) => ({ port, kind: byName[data]?.kind || "table" }));
+  const cleared = nodeSet(files, transform, [own ? "function" : "code"], undefined);
+  return own
+    ? codeSet(cleared, transform, codeTemplate(transform, wired))
+    : nodeSet(cleared, transform, ["function"], "");
 }
 
 /** Take one input of a transform away. A port that the transform needs stays on the canvas, empty. */
@@ -250,14 +288,14 @@ const WORDS: Record<TransformType, { verb: string; outputs: Record<string, strin
 };
 
 /** The settings a new transform starts with. Empty ones are required and the form points at them. */
-function transformTemplate(type: TransformType, table: string): Value {
+function transformTemplate(type: TransformType, name: string, input?: { port: string; kind: Kind }): Value {
   switch (type) {
     case "query":
       return { ops: [] };
     case "sql":
-      return { query: `SELECT *\nFROM ${table}\n` };
+      return { query: `SELECT *\nFROM ${input?.port ?? "t"}\n` };
     case "python":
-      return { function: "" };
+      return { code: codeTemplate(name, input ? [input] : []) };
     case "split":
       return { into: { train: 0.8, test: 0.2 } };
     case "train":
@@ -293,7 +331,8 @@ export function transformCreate(
   const fits =
     source && port && (source.kind === "table" || type === "predict" || type === "evaluate" || type === "python");
   const inputs = fits ? { [port]: source.name } : {};
-  const value = { type, inputs, outputs, ...transformTemplate(type, open && fits ? port : "t") };
+  const input = fits ? { port, kind: source.kind || ("table" as const) } : undefined;
+  const value = { type, inputs, outputs, ...transformTemplate(type, name, input) };
   return { files: transformAdd(files, file, name, value), name };
 }
 

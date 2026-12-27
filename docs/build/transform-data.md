@@ -124,7 +124,7 @@ In the Studio, select the transform and click **Open the SQL editor** in the ins
 ## Export a transform as Polars code
 
 To continue a `query` or `sql` transform in Python, export it.
-In the Studio, the inspector shows the transform as a Python function that you can paste into the `steps/` folder.
+In the Studio, the **Code** tab of the inspector shows the transform as a Python function that you can paste into a `python` transform.
 On the command line, run the following command:
 
 ```bash

@@ -3,7 +3,8 @@ import pytest
 from datenstrecke.conftest import FLOW
 from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.projects import repositories
-from datenstrecke.projects.selectors.files import file_get, file_list, flow_file_list, path_is_code
+from datenstrecke.projects.selectors.files import code_is_new, file_get, file_list, flow_file_list, path_is_code
+from datenstrecke.projects.tests.utils import CODE, PATH, save
 
 
 def test_files_are_listed_at_one_commit(shop):
@@ -34,3 +35,14 @@ def test_what_runs_is_code(path):
 @pytest.mark.parametrize("path", ["datenstrecke.yaml", "flows/a.yaml", "tests/a.csv"])
 def test_what_is_only_read_is_no_code(path):
     assert not path_is_code(path)
+
+
+def test_code_is_new_when_no_version_has_it(shop, owner):
+    save(shop, owner, FLOW + CODE)
+    other = {PATH: FLOW + CODE.replace("* 2", "* 3")}
+    assert not code_is_new(project=shop, refs=["work"], files={})
+    assert not code_is_new(project=shop, refs=["work"], files={PATH: FLOW.replace("SUM", "MAX") + CODE})
+    assert not code_is_new(project=shop, refs=["work"], files={PATH: None})
+    assert code_is_new(project=shop, refs=["work"], files=other)
+    assert code_is_new(project=shop, refs=["main"], files={PATH: FLOW + CODE})
+    assert not code_is_new(project=shop, refs=["main", "work"], files={PATH: FLOW + CODE})

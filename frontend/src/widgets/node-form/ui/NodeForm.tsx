@@ -5,6 +5,8 @@ import { type ReactNode, useState } from "react";
 
 import { useEnvironment } from "@/entities/environment";
 import {
+  codeRead,
+  codeSwitch,
   DATA,
   edgeAdd,
   edgeDelete,
@@ -57,7 +59,7 @@ import { textOf } from "@/shared/lib/text";
 
 /** Fields that every transform accepts. They come last and folded, because defaults are right for most. */
 const COMMON = ["group", "rebuild", "pool", "timeout", "retries"];
-const HIDDEN = new Set(["type", "description", "inputs", "outputs", "ops", ...COMMON]);
+const HIDDEN = new Set(["type", "description", "inputs", "outputs", "ops", "code", ...COMMON]);
 const MULTILINE = new Set(["query"]);
 const NAME = /^[a-z][a-z0-9_]*$/;
 /** The transforms whose results can be read through, without a snapshot of their own. */
@@ -281,7 +283,13 @@ function Wiring({ node, errors, disabled }: { node: FlowNode; errors: Diagnostic
     <>
       <FieldRow
         label="Inputs"
-        hint={node.more ? "Each input has a port. Joins and SQL read an input by the name of its port" : undefined}
+        hint={
+          node.type === "python"
+            ? "Each input is an argument of the function"
+            : node.more
+              ? "Each input has a port. Joins and SQL read an input by the name of its port"
+              : undefined
+        }
         errors={own("inputs")}
       >
         <div className="space-y-2">
@@ -350,7 +358,7 @@ function Wiring({ node, errors, disabled }: { node: FlowNode; errors: Diagnostic
           ))}
           {node.outputs.length === 0 && (
             <p className="text-sm text-muted-foreground">
-              {node.type === "python" ? "Choose a function to see what it gives." : "It writes nothing yet."}
+              {node.type === "python" ? "The type hints of its function say what it gives." : "It writes nothing yet."}
             </p>
           )}
         </div>
@@ -368,7 +376,7 @@ function MappingField({ node, name, value, set, disabled }: FieldProps) {
       ? []
       : node.type === "train"
         ? (ESTIMATORS.find((item) => item.value === node.value.estimator)?.params ?? [])
-        : (step?.params.map((item) => item.name) ?? []);
+        : (step?.params.map((item) => item.name) ?? codeRead(textOf(node.value.code))?.params ?? []);
   const open = known.filter((item) => !entries.some(([key]) => key === item));
   return (
     <Rows
@@ -751,8 +759,11 @@ function TransformForm({ node, errors, disabled, children }: Props) {
   const { data: pools } = useQuery(poolListOptions());
   const columnsOf = useColumnsOf();
   const edit = useFlowDocument((state) => state.edit);
+  const { allowed } = useEnvironment();
   const definitions = root?.$defs ?? {};
   const schema = nodeSchema(node.type, definitions);
+  /** Of a python transform: whether its code stands in the flow. */
+  const inline = node.value.code !== undefined;
   if (isPending) return <Skeleton className="h-64" />;
   if (!schema?.properties)
     return (
@@ -766,7 +777,7 @@ function TransformForm({ node, errors, disabled, children }: Props) {
   const set = (name: string) => (value: unknown) =>
     edit((files) => nodeSet(files, node.name, [name], value), `${node.name}.${name}`);
   const own = (name: string) => errors.filter((item) => item.field === name || item.field.startsWith(`${name}.`));
-  const shown = Object.keys(schema.properties).filter((name) => !HIDDEN.has(name));
+  const shown = Object.keys(schema.properties).filter((name) => !HIDDEN.has(name) && !(name === "function" && inline));
   const field = (name: string) => {
     const inner = resolved(schema.properties?.[name] ?? {}, definitions);
     const found = own(name);
@@ -805,6 +816,17 @@ function TransformForm({ node, errors, disabled, children }: Props) {
       {first.map(field)}
       {children}
       {rest.map(field)}
+      {node.type === "python" && !disabled && !allowed("code:write") && (
+        <Button
+          type="button"
+          variant="link"
+          size="sm"
+          className="h-auto justify-start p-0 text-muted-foreground"
+          onClick={() => edit((files) => codeSwitch(files, node.name, !inline))}
+        >
+          {inline ? "Use a function of the project instead" : "Write the code here instead"}
+        </Button>
+      )}
       <Accordion type="single" collapsible>
         <AccordionItem value="more" className="border-b-0">
           <AccordionTrigger className="py-2 text-muted-foreground">How it runs</AccordionTrigger>

@@ -36,14 +36,19 @@ def modules_forget(root: Path) -> None:
         del sys.modules[name]
 
 
-def step_load(root: Path | None, reference: str) -> Callable:
-    """Import a function from this project and from no other. Most projects have a package called `steps`."""
+def project_enter(root: Path | None) -> None:
+    """Put this project on the import path and no other. Most projects have a package called `steps`."""
     if root and root not in ENTERED:
         for previous in ENTERED:
             modules_forget(previous)
             sys.path.remove(str(previous))
         sys.path.insert(0, str(root))
         ENTERED[:] = [root]
+
+
+def step_load(root: Path | None, reference: str) -> Callable:
+    """Import a function from this project and from no other."""
+    project_enter(root)
     module, name = reference.split(":")
     try:
         loaded = importlib.import_module(module)

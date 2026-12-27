@@ -1,4 +1,5 @@
 /** The ports of every transform type. The engine holds the same table in `datenstrecke/engine/transforms`. */
+import { codeRead } from "./python";
 
 export type Kind = "table" | "model" | "evaluation";
 /** What an input takes. A kind of null takes what the code asks for. */
@@ -47,14 +48,16 @@ export function signatureOf(type: string, value: Record<string, unknown>, functi
     return { ...(SIGNATURES.split as Signature), outputs: Object.fromEntries(into.map((part) => [part, "table"])) };
   }
   if (type === "python") {
-    const found = typeof value.function === "string" ? functions[value.function] : undefined;
+    const own = typeof value.code === "string";
+    const found = own ? codeRead(value.code as string) : functions[String(value.function)];
     if (!found) return UNKNOWN;
     return {
       inputs: Object.fromEntries(
         Object.entries(found.inputs).map(([name, takes]) => [name, takes === "model" ? model : table]),
       ),
       outputs: Object.fromEntries(Object.entries(found.ports).map(([port, kind]) => [port, kindOf(kind)])),
-      more: null,
+      // A new input of code is a new argument, which the edit writes along. Another function is not touched.
+      more: own ? { kind: null, required: false } : null,
     };
   }
   return SIGNATURES[type] ?? UNKNOWN;
