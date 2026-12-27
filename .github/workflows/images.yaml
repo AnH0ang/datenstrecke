@@ -11,7 +11,7 @@ jobs:
     if: github.ref_type == 'tag'
     strategy:
       matrix:
-        image: [server, proxy]
+        image: [server, frontend]
     permissions:
       contents: read
       id-token: write # signs the attestations
