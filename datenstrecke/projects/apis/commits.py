@@ -8,7 +8,7 @@ from datenstrecke.api.request import Request
 from datenstrecke.api.utils import inline_serializer
 from datenstrecke.projects.models import MAIN
 from datenstrecke.projects.selectors.commits import commit_has_code, commit_list
-from datenstrecke.projects.selectors.files import path_is_code
+from datenstrecke.projects.selectors.files import code_is_new, path_is_code
 from datenstrecke.projects.selectors.projects import project_get
 from datenstrecke.projects.services.commits import FileWrite, commit_create, commit_revert
 
@@ -82,9 +82,16 @@ class CommitCreateApi(BaseApi):
         serializer = self.InputSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
-        values = serializer.validated_data
+        values, found = serializer.validated_data, project_get(slug=project)
         files = [FileWrite(**file) for file in values.pop("files")]
-        commit = commit_create(project=project_get(slug=project), files=files, actor=request.user, **values)
+        # The paths have said whether there is a file of code. A flow can hold code as well.
+        texts, refs = {file.path: file.content for file in files}, [values["branch"]]
+        granted = scope_granted(
+            user=request.user, scope=Scope.CODE_WRITE, project=project, environment="", token=request.auth
+        )
+        if not granted and code_is_new(project=found, refs=refs, files=texts):
+            self.permission_denied(request, message=f"Missing scope {Scope.CODE_WRITE}")
+        commit = commit_create(project=found, files=files, actor=request.user, **values)
         data = self.OutputSerializer(commit).data
         return Response(data)
 

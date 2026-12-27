@@ -35,7 +35,7 @@ import { ScrollArea } from "@/shared/ui/scroll-area";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/tabs";
 import { Textarea } from "@/shared/ui/textarea";
-import { CodeEditor } from "@/widgets/code-editor";
+import { CodeEditor, SourceEditor } from "@/widgets/code-editor";
 import { CheckEditor, NodeForm, opSummary, opTitle, useVariables } from "@/widgets/node-form";
 
 import type { statusOf } from "../model/cards";
@@ -49,14 +49,13 @@ type Props = {
   state: NodeState | undefined;
   check: CheckRunOutput | undefined;
   locked: string | undefined;
-  tab: string;
-  onTab: (tab: string) => void;
+  tab: string | undefined;
+  onTab: (tab: string | undefined) => void;
   onClose: () => void;
   onRename: () => void;
   menu: ReactNode;
 };
 
-const TABS = ["form", "schema", "checks", "yaml", "code"];
 const STYLE = { lineWidth: 100, indentSeq: true, flowCollectionPadding: false } as const;
 
 /**
@@ -202,12 +201,30 @@ function CodeTab({ name }: { name: string }) {
   return (
     <div className="flex h-full flex-col">
       <div className="flex items-center justify-between border-b px-4 py-2 text-xs text-muted-foreground">
-        A valid Python step. Paste it into the steps folder to go on in code.
+        Paste it into a python transform to go on in code.
         <IconButton label="Copy" onClick={() => void navigator.clipboard.writeText(data)}>
           <CopyIcon />
         </IconButton>
       </div>
       <CodeEditor path="step.py" value={data} readOnly className="flex-1" />
+    </div>
+  );
+}
+
+/** The code of a python transform, where a click on the transform leads. */
+function SourceTab({ node, locked }: { node: FlowNode; locked: string | undefined }) {
+  const { project, env } = useEnvironment();
+  return (
+    <div className="flex h-full flex-col">
+      <div className="flex shrink-0 items-center justify-between gap-3 border-b px-4 py-2 text-xs text-muted-foreground">
+        Arguments are the inputs, the result is the output.
+        <Button asChild variant="outline" size="xs">
+          <Link to="/projects/$project/edit/$node" params={{ project, node: node.name }} search={{ env }}>
+            <SquarePenIcon /> Full editor
+          </Link>
+        </Button>
+      </div>
+      <SourceEditor node={node} locked={locked} wrap className="flex-1" />
     </div>
   );
 }
@@ -314,8 +331,14 @@ function NodeInspector({
   const data = node.role === "dataset";
   const broken = errors.some((item) => item.severity === "error");
   const exportable = !data && (node.type === "query" || node.type === "sql");
-  const offered = data ? ["form", "schema", "checks", "yaml"] : ["form", "yaml", ...(exportable ? ["code"] : [])];
-  const current = TABS.includes(tab) && offered.includes(tab) ? tab : "form";
+  const source = !data && node.type === "python" && node.value.code !== undefined;
+  // The first one opens with the node.
+  const offered = data
+    ? ["form", "schema", "checks", "yaml"]
+    : source
+      ? ["code", "form", "yaml"]
+      : ["form", "yaml", ...(exportable ? ["code"] : [])];
+  const current = tab && offered.includes(tab) ? tab : offered[0];
   const page = node.kind === "model" ? "/projects/$project/models/$node" : "/projects/$project/datasets/$node";
   return (
     <Shell
@@ -345,7 +368,11 @@ function NodeInspector({
       }
       onClose={onClose}
     >
-      <Tabs value={current} onValueChange={onTab} className="min-h-0 flex-1 gap-0">
+      <Tabs
+        value={current ?? "form"}
+        onValueChange={(next) => onTab(next === offered[0] ? undefined : next)}
+        className="min-h-0 flex-1 gap-0"
+      >
         <div className="shrink-0 space-y-2 border-b px-4 pt-3">
           {status && (
             <div className="flex items-center gap-2">
@@ -373,6 +400,7 @@ function NodeInspector({
             </div>
           )}
           <TabsList variant="line" className="-ml-2">
+            {source && <TabsTrigger value="code">Code</TabsTrigger>}
             <TabsTrigger value="form">{data ? "Settings" : "Form"}</TabsTrigger>
             {data && <TabsTrigger value="schema">Schema</TabsTrigger>}
             {data && (
@@ -430,6 +458,11 @@ function NodeInspector({
             <YamlTab node={node} locked={locked} />
           </Suspense>
         </TabsContent>
+        {source && (
+          <TabsContent value="code" className="min-h-0">
+            <SourceTab node={node} locked={locked} />
+          </TabsContent>
+        )}
         {exportable && (
           <TabsContent value="code" className="min-h-0">
             <Suspense fallback={<Skeleton className="m-4 h-40" />}>

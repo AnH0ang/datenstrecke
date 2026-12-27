@@ -35,7 +35,7 @@ const ICONS: Record<string, LucideIcon> = {
 const LABELS: Record<string, string> = {
   query: "Transform with steps",
   sql: "Transform with SQL",
-  python: "Run a Python function",
+  python: "Transform with Python",
   split: "Divide rows into parts",
   train: "Fit a model",
   train_python: "Fit a model with your own Python code",

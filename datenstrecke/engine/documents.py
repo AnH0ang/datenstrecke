@@ -7,6 +7,7 @@ from ruamel.yaml import YAML
 from ruamel.yaml.comments import CommentedMap, CommentedSeq
 from ruamel.yaml.error import MarkedYAMLError
 from ruamel.yaml.events import AliasEvent, DocumentStartEvent, NodeEvent, ScalarEvent
+from ruamel.yaml.scalarstring import LiteralScalarString
 
 
 class DocumentError(Exception):
@@ -84,6 +85,10 @@ def place(document: Any, path: tuple[Any, ...]) -> tuple[int, str]:
             line = current.lc.key(part)[0] + 1
         elif isinstance(current, CommentedSeq) and isinstance(part, int) and part < len(current):
             line = current.lc.item(part)[0] + 1
+        elif isinstance(current, LiteralScalarString) and isinstance(part, int):
+            # A line of a text that starts below its key.
+            line += part
+            continue
         else:
             continue
         shown.append(str(part))

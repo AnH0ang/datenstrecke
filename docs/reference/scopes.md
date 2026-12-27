@@ -16,7 +16,7 @@ Scope names are stable: new ones are added, and none is renamed.
 | `project:delete` | Delete the project. |
 | `flow:read` | Read files, the graph, and diffs. |
 | `flow:write` | Commit YAML files to branches other than `main`. |
-| `code:write` | Commit Python files, notebooks, and dependencies. |
+| `code:write` | Commit Python files, notebooks, and dependencies, and write the code of `python` transforms. |
 | `flow:publish` | Merge a branch into `main`. |
 | `flow:run` | Start builds. |
 | `run:read` | See runs, plans, and logs. |
@@ -37,7 +37,9 @@ Scope names are stable: new ones are added, and none is renamed.
 | `token:write` | Create and revoke tokens and service accounts. |
 | `audit:read` | Read the audit log. |
 
-`code:write` is separate from `flow:write` on purpose. A YAML file can only do what the transform types allow. A Python file runs on a worker with the access of that worker.
+`code:write` is separate from `flow:write` on purpose. Without code, a flow can only do what the transform types allow. Python code runs on a worker with the access of that worker.
+
+A flow can hold code in the field `code` of a `python` transform. Changing that code takes `code:write`, and so does checking or previewing code that isn't saved yet. With `flow:write` alone, you can change everything around the code, connect the transform to other datasets, and delete it.
 
 ## Instance scopes
 

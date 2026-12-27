@@ -1,6 +1,15 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useParams, useSearch } from "@tanstack/react-router";
-import { ArrowDownIcon, ArrowUpIcon, CheckIcon, LockIcon, PlusIcon, Trash2Icon, WorkflowIcon } from "lucide-react";
+import {
+  ArrowDownIcon,
+  ArrowUpIcon,
+  CheckIcon,
+  LockIcon,
+  PlayIcon,
+  PlusIcon,
+  Trash2Icon,
+  WorkflowIcon,
+} from "lucide-react";
 import { type ReactNode, Suspense, useEffect, useMemo, useState } from "react";
 
 import { useEnvironment } from "@/entities/environment";
@@ -13,25 +22,28 @@ import {
   nodeSet,
   useCheck,
   useFlowDocument,
+  useFlowGraph,
   useOverrides,
   type Value,
 } from "@/entities/flow";
 import { BuildButton } from "@/features/build-start";
 import { codeGet, errorText, flowFileListOptions } from "@/shared/api";
 import { EmptyState, IconButton, Page, StatusBadge } from "@/shared/kit";
+import { shortcutKeys, useCommands } from "@/shared/lib/commands";
 import { plural } from "@/shared/lib/format";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from "@/shared/ui/command";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/shared/ui/dropdown-menu";
+import { Kbd } from "@/shared/ui/kbd";
 import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/shared/ui/resizable";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/tabs";
 import { ToggleGroup, ToggleGroupItem } from "@/shared/ui/toggle-group";
 import { HeaderActions } from "@/widgets/app-shell";
-import { CodeEditor } from "@/widgets/code-editor";
-import { PreviewPane } from "@/widgets/data-table";
+import { CodeEditor, SourceEditor } from "@/widgets/code-editor";
+import { PreviewPane, type Trial } from "@/widgets/data-table";
 import {
   type ColumnInfo,
   OpForm,
@@ -42,9 +54,8 @@ import {
   useColumnsOf,
   useVariables,
 } from "@/widgets/node-form";
-import { textOf } from "@/shared/lib/text";
 
-/** The full editor of a query or sql transform. It keeps the header, so one step back returns to the same one. */
+/** The full editor of a query or sql transform, and of a python one with code of its own. It keeps the header, so one step back returns to the same one. */
 export function NodeEditorPage() {
   const { node: name = "" } = useParams({ strict: false }) as { node?: string };
   const { project, env, branch, path, locked } = useEnvironment();
@@ -57,7 +68,8 @@ export function NodeEditorPage() {
   const node = useMemo(() => graphDerive(files).byName[name], [files, name]);
   if (key !== wanted) return <Skeleton className="m-4 h-96" />;
   const back = { to: "/projects/$project", params: { project }, search: { env, node: name } } as const;
-  if (!node || node.role !== "transform" || (node.type !== "query" && node.type !== "sql")) {
+  const text = node?.type === "sql" || (node?.type === "python" && node.value.code !== undefined);
+  if (!node || node.role !== "transform" || (node.type !== "query" && !text)) {
     return (
       <Page>
         <EmptyState
@@ -87,7 +99,11 @@ export function NodeEditorPage() {
           </Link>
         </Button>
       </HeaderActions>
-      {node.type === "query" ? <QueryBuilder node={node} locked={locked} /> : <SqlEditor node={node} locked={locked} />}
+      {node.type === "query" ? (
+        <QueryBuilder node={node} locked={locked} />
+      ) : (
+        <TextEditor node={node} locked={locked} />
+      )}
     </>
   );
 }
@@ -426,20 +442,87 @@ function NodeCode({ name }: { name: string }) {
   );
 }
 
-function SqlEditor({ node, locked }: { node: FlowNode; locked: string | undefined }) {
+/** Rows of a python transform, on request: its code may take long, and half of it is no code. */
+function TrialPane({
+  node,
+  trial,
+  edited,
+  onRun,
+}: {
+  node: FlowNode;
+  trial: Trial | null;
+  /** Whether the text is another one than that of the trial. */
+  edited: boolean;
+  onRun: () => void;
+}) {
+  const run = (
+    <>
+      {trial && edited && <span className="text-xs text-muted-foreground">Edited since the last run</span>}
+      <Button size="xs" onClick={onRun}>
+        <PlayIcon /> Run
+        <Kbd className="bg-transparent text-inherit">{shortcutKeys("mod+enter").join("")}</Kbd>
+      </Button>
+    </>
+  );
+  if (trial)
+    return <PreviewPane className="h-full" request={{ node: node.name, rows: 200 }} trial={trial} actions={run} />;
+  return (
+    <div className="flex h-full flex-col bg-card">
+      <div className="flex min-h-10 shrink-0 items-center justify-end gap-2 border-b px-4 py-1.5">{run}</div>
+      <p className="p-6 text-center text-sm text-muted-foreground">
+        Run the code to see its first rows. It reads a sample of the inputs and writes nothing.
+      </p>
+    </div>
+  );
+}
+
+/** The editor of a transform that is a text: an sql statement, or the code of a python transform. */
+function TextEditor({ node, locked }: { node: FlowNode; locked: string | undefined }) {
   const edit = useFlowDocument((state) => state.edit);
-  const files = useFlowDocument((state) => state.files);
-  const check = useCheck();
+  const graph = useFlowGraph();
+  const overrides = useOverrides();
+  const { allowed } = useEnvironment();
   const columnsOf = useColumnsOf();
-  const errors = (check.data?.diagnostics ?? []).filter((item) => item.node === node.name);
-  const inputs = node.inputs.map((slot) => [slot.port, slot.data] as const);
-  const written = node.outputs.map((slot) => slot.data);
-  const others = graphDerive(files).nodes.filter(
-    (other) =>
-      other.role === "dataset" &&
-      other.kind === "table" &&
-      !written.includes(other.name) &&
-      !inputs.some(([, data]) => data === other.name),
+  const [trial, setTrial] = useState<Trial | null>(null);
+  const python = node.type === "python";
+  // A new input of code is a new argument, so it takes the scope for code.
+  const fixed = locked ?? (python ? allowed("code:write") : undefined);
+  const run = () => setTrial({ at: Date.now(), overrides });
+  useCommands([
+    {
+      id: "code:run",
+      title: "Run the code on the first rows",
+      group: "Page",
+      shortcut: "mod+enter",
+      run,
+      disabled: python ? allowed("dataset:preview") : "Only a python transform runs on request",
+    },
+  ]);
+  const used = [...node.inputs, ...node.outputs].map((slot) => slot.data);
+  const others = (kind: string | null | undefined) =>
+    graph.nodes.filter(
+      (other) => other.role === "dataset" && (!kind || other.kind === kind) && !used.includes(other.name),
+    );
+  const choice = (label: string, port: string, kind: string | null | undefined) => (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="outline" size="sm">
+          <PlusIcon /> {label}
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" className="max-h-72 overflow-auto">
+        {others(kind).map((other) => (
+          <DropdownMenuItem
+            key={other.name}
+            className="font-mono text-[13px]"
+            onSelect={() => edit((before) => edgeAdd(before, other.name, node.name, port))}
+          >
+            {other.name}
+          </DropdownMenuItem>
+        ))}
+        {others(kind).length === 0 && <DropdownMenuItem disabled>No other dataset fits</DropdownMenuItem>}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
   return (
     <ResizablePanelGroup orientation="horizontal" className="h-full">
@@ -451,69 +534,43 @@ function SqlEditor({ node, locked }: { node: FlowNode; locked: string | undefine
         groupResizeBehavior="preserve-pixel-size"
       >
         <div className="h-full space-y-5 overflow-auto p-4 text-sm">
-          {inputs.map(([port, data]) => (
-            <div key={port}>
+          {node.inputs.map((slot) => (
+            <div key={slot.port}>
               <div className="mb-1 font-mono text-[13px] font-bold">
-                {port} {port !== data && <span className="font-normal text-muted-foreground">= {data}</span>}
+                {slot.port}{" "}
+                {slot.data && slot.port !== slot.data && (
+                  <span className="font-normal text-muted-foreground">= {slot.data}</span>
+                )}
               </div>
+              {!slot.data && !locked && choice(`Choose a ${slot.kind ?? "dataset"}`, slot.port, slot.kind)}
               <ul>
-                {columnsOf(data).map((column) => (
+                {columnsOf(slot.data).map((column) => (
                   <li key={column.name} className="flex justify-between gap-2 py-0.5 font-mono text-xs">
                     <span className="truncate">{column.name}</span>
-                    <span className="shrink-0 text-muted-foreground">{column.type}</span>
+                    <span className="max-w-1/2 shrink-0 truncate text-muted-foreground" title={column.type}>
+                      {column.type}
+                    </span>
                   </li>
                 ))}
               </ul>
             </div>
           ))}
-          {!locked && (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="sm">
-                  <PlusIcon /> Add a table
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="start" className="max-h-72 overflow-auto">
-                {others.map((other) => (
-                  <DropdownMenuItem
-                    key={other.name}
-                    className="font-mono text-[13px]"
-                    onSelect={() => edit((before) => edgeAdd(before, other.name, node.name, "+"))}
-                  >
-                    {other.name}
-                  </DropdownMenuItem>
-                ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          )}
+          {!fixed && node.more && choice(python ? "Add an input" : "Add a table", "+", node.more.kind)}
         </div>
       </ResizablePanel>
       <ResizableHandle />
       <ResizablePanel id="work" minSize={360}>
         <ResizablePanelGroup orientation="vertical">
-          <ResizablePanel id="query" defaultSize="50" minSize={120}>
-            <div className="flex h-full flex-col">
-              <Suspense fallback={<Skeleton className="m-4 h-32" />}>
-                <CodeEditor
-                  path="query.sql"
-                  value={textOf(node.value.query)}
-                  readOnly={Boolean(locked)}
-                  onChange={(text) =>
-                    edit((before) => nodeSet(before, node.name, ["query"], text), `query.${node.name}`)
-                  }
-                  className="flex-1"
-                />
-              </Suspense>
-              {errors.map((item) => (
-                <p key={item.message} className="shrink-0 border-t px-4 py-2 text-sm text-destructive-ink" role="alert">
-                  {item.message}
-                </p>
-              ))}
-            </div>
+          <ResizablePanel id="query" defaultSize={python ? "60" : "50"} minSize={120}>
+            <SourceEditor node={node} locked={locked} {...(python ? { onRun: run } : {})} />
           </ResizablePanel>
           <ResizableHandle />
           <ResizablePanel id="data" minSize={120}>
-            <PreviewPane className="h-full" request={{ node: node.name, rows: 200 }} />
+            {python ? (
+              <TrialPane node={node} trial={trial} edited={trial?.overrides !== overrides} onRun={run} />
+            ) : (
+              <PreviewPane className="h-full" request={{ node: node.name, rows: 200 }} />
+            )}
           </ResizablePanel>
         </ResizablePanelGroup>
       </ResizablePanel>

@@ -57,6 +57,11 @@ class Project:
         return steps_describe(self.files)
 
     @cached_property
+    def scripts(self) -> set[str]:
+        """The Python code that stands in the flows."""
+        return {script for transform in self.transforms.values() for script in transform.scripts()}
+
+    @cached_property
     def signatures(self) -> dict[str, Signature]:
         return {name: transform.signature(self.functions) for name, transform in self.transforms.items()}
 

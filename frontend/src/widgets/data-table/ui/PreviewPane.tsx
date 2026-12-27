@@ -3,7 +3,7 @@ import { cn } from "cn";
 import { type ReactNode, useMemo, useState } from "react";
 
 import { useEnvironment } from "@/entities/environment";
-import { useOverrides } from "@/entities/flow";
+import { useSettledOverrides } from "@/entities/flow";
 import { errorCode, errorText, previewCreate } from "@/shared/api";
 import { type Grid, gridRead } from "@/shared/lib/arrow";
 import { count } from "@/shared/lib/format";
@@ -21,15 +21,21 @@ export type PreviewRequest = {
   violations?: number | null;
   rows?: number;
 };
+/** One run of the unsaved text as it was at a moment. A later moment asks again, also for the same text. */
+export type Trial = { at: number; overrides: Record<string, string> };
 type About = { rows: number; limit: number; sampled: boolean; total: number | null; outputs: string[]; output: string };
 
-/** Rows of a dataset, or of what a transform would write, for the text as it is being edited. */
-export function usePreview(request: PreviewRequest | null) {
+/**
+ * Rows of a dataset, or of what a transform would write, for the text as it is being edited.
+ * With a trial it is the text of that trial, so that typing alone runs nothing.
+ */
+export function usePreview(request: PreviewRequest | null, trial?: Trial) {
   const { path, query, allowed } = useEnvironment();
-  const overrides = useOverrides();
+  const settled = useSettledOverrides();
+  const overrides = trial?.overrides ?? settled;
   const blocked = allowed("dataset:preview");
   const found = useQuery({
-    queryKey: ["preview", path.project, query.env, request, overrides],
+    queryKey: ["preview", path.project, query.env, request, overrides, trial?.at],
     queryFn: async ({ signal }) => {
       const body = { ...request, node: request?.node ?? "", overrides };
       const { data, response } = await previewCreate({
@@ -65,16 +71,17 @@ function described(about: About, grid: Grid): string {
 
 type Props = {
   request: PreviewRequest;
+  trial?: Trial;
   marked?: Set<string>;
   header?: (column: string, type: string, content: ReactNode) => ReactNode;
   actions?: ReactNode;
   className?: string;
 };
 
-export function PreviewPane({ request, marked, header, actions, className }: Props) {
+export function PreviewPane({ request, trial, marked, header, actions, className }: Props) {
   const [output, setOutput] = useState<string | undefined>();
   const asked = useMemo(() => (output ? { ...request, output } : request), [request, output]);
-  const { data, error, isFetching, blocked } = usePreview(asked);
+  const { data, error, isFetching, blocked } = usePreview(asked, trial);
   const offline = errorCode(error) === "pool_offline" || errorCode(error) === "temporal_offline";
   return (
     <div className={cn("flex min-h-0 flex-col bg-card", className)}>
