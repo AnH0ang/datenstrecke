@@ -41,7 +41,7 @@ The API follows a few rules:
 
 ## Start a build
 
-The `targets` of a build are data nodes. The name of a transform or of a flow file also works, and an empty list stands for everything that is stale.
+The `targets` of a build are datasets. The name of a transform or of a flow file also works, and an empty list stands for everything that is stale.
 The following request builds everything that is stale in `prod`:
 
 ```bash
@@ -68,29 +68,29 @@ curl --header "Authorization: Bearer $DATENSTRECKE_TOKEN" \
   "https://datenstrecke.example.com/api/v1/projects/churn/runs/01a2b2a0-4649-72b8-acea-517a6fcb6940?env=prod"
 ```
 
-## Data nodes, transforms, and steps
+## Datasets, transforms, and steps
 
-A flow has data nodes and transforms, and a build works in steps. The answers of the API keep the three apart.
+A flow has datasets and transforms, and a build works in steps. The answers of the API keep the three apart.
 
 ### Lists of nodes
 
 Two operations list the nodes of a project: `GET /projects/PROJECT/graph` reads them from the files of a branch, and `GET /projects/PROJECT/nodes` adds what an environment holds for them.
-Both answer with `nodes`, a list that holds data nodes and transforms. Each entry says what it is:
+Both answer with `nodes`, a list that holds datasets and transforms. Each entry says what it is:
 
-| Field | For a data node | For a transform |
+| Field | For a dataset | For a transform |
 | --- | --- | --- |
 | `node` | Its name. | Its name. |
-| `role` | `data` | `transform` |
+| `role` | `dataset` | `transform` |
 | `type` | The type of the transform that writes it, or `input` if it's read from its connection. | Its type. |
-| `kind` | `dataset`, `model`, or `evaluation`. | Empty. |
+| `kind` | `table`, `model`, or `evaluation`. | Empty. |
 
-In the answer of `GET /projects/PROJECT/nodes`, a data node also has its `snapshot`, its `checks` with their results, the `transform` that writes it, and its `connection`. A transform has its `outputs`, the data nodes that it writes.
+In the answer of `GET /projects/PROJECT/nodes`, a dataset also has its `snapshot`, its `checks` with their results, the `transform` that writes it, and its `connection`. A transform has its `outputs`, the datasets that it writes.
 
-Snapshots, check results, and approvals belong to data nodes. `GET /projects/PROJECT/nodes/NODE` therefore answers for a data node and with the status code 404 for a transform, and the address of an approval, `/projects/PROJECT/runs/RUN/approvals/NODE`, names the data node that waits.
+Snapshots, check results, and approvals belong to datasets. `GET /projects/PROJECT/nodes/NODE` therefore answers for a dataset and with the status code 404 for a transform, and the address of an approval, `/projects/PROJECT/runs/RUN/approvals/NODE`, names the dataset that waits.
 
 ### Steps
 
-A plan and a run hold steps. A step is a transform with the data nodes that it writes, or the read of a data node from its connection.
+A plan and a run hold steps. A step is a transform with the datasets that it writes, or the read of a dataset from its connection.
 `POST /projects/PROJECT/plan` answers with `steps`, and `GET /projects/PROJECT/runs/RUN` lists the steps of the run under `nodes`. A step of a plan looks like this:
 
 ```json
@@ -110,12 +110,12 @@ A plan and a run hold steps. A step is a transform with the data nodes that it w
 
 | Field | Description |
 | --- | --- |
-| `node` | The name of the step: the transform, or the data node that is read. |
+| `node` | The name of the step: the transform, or the dataset that is read. |
 | `type` | The type of the transform, or `input` for a read. |
-| `outputs` | The data nodes of the step. They become current together. |
+| `outputs` | The datasets of the step. They become current together. |
 | `needs` | The steps that must finish first. |
 
-In a run, a step also has its `status`, its `attempts`, its `rows`, and its `error`. The log of a run is read per step, with the `node` parameter of `GET /projects/PROJECT/runs/RUN/logs`. The `checks` of a run name the data node of each result in `node`.
+In a run, a step also has its `status`, its `attempts`, its `rows`, and its `error`. The log of a run is read per step, with the `node` parameter of `GET /projects/PROJECT/runs/RUN/logs`. The `checks` of a run name the dataset of each result in `node`.
 
 ### The check
 
@@ -123,8 +123,8 @@ In a run, a step also has its `status`, its `attempts`, its `rows`, and its `err
 
 | Field | Holds |
 | --- | --- |
-| `diagnostics` | The problems, each with its file, its line, and the data node or the transform that it's about. |
-| `schemas` | The columns and types of each dataset, by data node. |
+| `diagnostics` | The problems, each with its file, its line, and the dataset or the transform that it's about. |
+| `schemas` | The columns and types of each table, by dataset. |
 | `ops` | For each `query` transform: the schema before the first op and after each op. |
 | `steps` | The state of each step, by the name of the step: its `outputs`, its `action`, its `reason`, and whether it's `settled`. |
 

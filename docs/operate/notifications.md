@@ -74,7 +74,7 @@ A channel of the kind **Webhook** receives an HTTP POST request with a JSON body
 }
 ```
 
-The `text` lists each failed step with its error. The `node` field names the data node that waits, for the event `approval_waiting`, and is empty otherwise.
+The `text` lists each failed step with its error. The `node` field names the dataset that waits, for the event `approval_waiting`, and is empty otherwise.
 
 Because the body names the event and the project, a webhook can also start something, such as a retraining when a drift check fails.
 

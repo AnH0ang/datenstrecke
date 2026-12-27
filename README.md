@@ -9,7 +9,7 @@
   </p>
 </div>
 
-![The Studio with the flow of the churn example: data nodes and transforms on the canvas, and the inspector of the selected node](docs/images/flow-canvas.png)
+![The Studio with the flow of the churn example: datasets and transforms on the canvas, and the inspector of the selected node](docs/images/flow-canvas.png)
 
 ## Highlights
 

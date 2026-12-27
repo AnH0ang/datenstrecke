@@ -4,14 +4,14 @@ description: "Build Polars pipelines and machine learning models from files, in 
 ---
 
 datenstrecke builds data pipelines and machine learning models from files that you keep in git.
-You describe a pipeline as a flow of data nodes and transforms in YAML, add Python where YAML isn't enough, and let the engine work out what to run.
+You describe a pipeline as a flow of datasets and transforms in YAML, add Python where YAML isn't enough, and let the engine work out what to run.
 
-![The Studio with the flow of the churn example: data nodes and transforms on the canvas, and the inspector of the selected node](images/flow-canvas.png)
+![The Studio with the flow of the churn example: datasets and transforms on the canvas, and the inspector of the selected node](images/flow-canvas.png)
 
 Three ideas carry the rest of this documentation:
 
 - **A project is a git repository.** It holds flows in YAML, Python functions, and marimo notebooks. The Studio, the command line, and a text editor all work on the same files.
-- **A flow is a graph of data nodes and transforms.** A data node holds a result: a dataset, a model, or an evaluation. A transform reads data nodes and writes data nodes. The graph follows from the inputs and outputs that each transform names.
+- **A flow is a graph of datasets and transforms.** A dataset holds a result: a table, a model, or an evaluation. A transform reads datasets and writes datasets. The graph follows from the inputs and outputs that each transform names.
 - **Every result is a snapshot.** The engine identifies a snapshot by a fingerprint of everything it was made from. A build runs only what changed, and a branch shares every snapshot that it didn't touch.
 
 ## Get started
@@ -38,7 +38,7 @@ Three ideas carry the rest of this documentation:
 
 -   :lucide-workflow:{ .lg .middle } **[Flows and nodes](concepts/flows-and-nodes.md)**
 
-    Learn what data nodes and transforms are and how ports connect them.
+    Learn what datasets and transforms are and how ports connect them.
 
 -   :lucide-fingerprint:{ .lg .middle } **[Snapshots and builds](concepts/snapshots.md)**
 
@@ -76,6 +76,6 @@ Three ideas carry the rest of this documentation:
 
 -   :lucide-book-open:{ .lg .middle } **[Reference](reference/transforms.md)**
 
-    Look up every field of every data node, transform, op, check, and command.
+    Look up every field of every dataset, transform, op, check, and command.
 
 </div>

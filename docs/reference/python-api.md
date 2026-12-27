@@ -20,15 +20,15 @@ Returns the current snapshot of a dataset as a lazy frame.
 
 | Parameter | Description |
 | --- | --- |
-| `name` | The name of a data node that holds a dataset. |
+| `name` | The name of a dataset that holds a table. |
 
 ```python
 features = ds.dataset("features")
 test = ds.dataset("churn_test").collect()
 ```
 
-The function raises an error if the data node has no snapshot in the environment. Build it first.
-A data node that is read from files keeps no snapshot unless you set `stored: true` on it.
+The function raises an error if the dataset has no snapshot in the environment. Build it first.
+A dataset that is read from files keeps no snapshot unless you set `stored: true` on it.
 
 ## model
 
@@ -40,7 +40,7 @@ Returns the current version of a model.
 
 | Parameter | Description |
 | --- | --- |
-| `name` | The name of a data node that holds a model: the `model` output of a `train` transform, or of a `python` transform whose function returns a model. |
+| `name` | The name of a dataset that holds a model: the `model` output of a `train` transform, or of a `python` transform whose function returns a model. |
 
 ## Which environment is read
 

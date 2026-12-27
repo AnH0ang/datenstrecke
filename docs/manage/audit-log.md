@@ -26,7 +26,7 @@ Each entry has the following fields:
 | **Who** | The person or the service account, and the token if one was used. |
 | **What** | The operation and the scope that it needed. |
 | **Environment** | The environment that it applied to. |
-| **Target** | What it was about, such as a data node with its fingerprint. |
+| **Target** | What it was about, such as a dataset with its fingerprint. |
 | **Outcome** | Whether it was allowed. A denied attempt is recorded too. |
 
 ## Read the log

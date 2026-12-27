@@ -35,7 +35,7 @@ To start from a dataset instead, open its page under **Datasets** and click **Op
 
 ## Read data and models
 
-Import the package and ask for a data node by its name:
+Import the package and ask for a dataset by its name:
 
 ```python
 import datenstrecke as ds
@@ -52,8 +52,8 @@ scored = model.predict(features)
 | `ds.dataset(name)` | The current snapshot of a dataset as a Polars `LazyFrame`. |
 | `ds.model(name)` | The current version of a model. Its `predict` method takes a `DataFrame` and returns it with a `prediction` column. |
 
-Both functions take the name of a data node and read the environment of the session. A notebook that you open on the `first-steps` branch reads the snapshots of `first-steps`.
-If a data node has no snapshot in the environment yet, build it first. A data node that is read from files keeps no snapshot unless you set `stored: true` on it, so `ds.dataset` can't return it.
+Both functions take the name of a dataset and read the environment of the session. A notebook that you open on the `first-steps` branch reads the snapshots of `first-steps`.
+If a dataset has no snapshot in the environment yet, build it first. A dataset that is read from files keeps no snapshot unless you set `stored: true` on it, so `ds.dataset` can't return it.
 
 ## Work on a laptop
 

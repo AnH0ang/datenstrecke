@@ -137,7 +137,7 @@ Turns list columns into rows: one row per list item.
 
 ## Combine inputs
 
-The ops of this section read a second dataset. Their `with` field names an input port of the transform, not a data node, so the transform lists the dataset in its `inputs`:
+The ops of this section read a second table. Their `with` field names an input port of the transform, not a dataset, so the transform lists the dataset in its `inputs`:
 
 ```yaml
 join_features:

@@ -64,7 +64,7 @@ join_features:
 In the Studio, open **How it runs** in the form of the transform and choose the pool.
 
 The `pool` field isn't part of the fingerprint, so moving a transform to another pool doesn't run it again.
-A data node that is read from a database is read on the `default` pool.
+A dataset that is read from a database is read on the `default` pool.
 
 ## Add capacity
 

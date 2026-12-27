@@ -29,8 +29,8 @@ The signature follows these rules:
 
 | Type hint | As an input | As a return type |
 | --- | --- | --- |
-| `pl.LazyFrame` | A lazy plan of the dataset. Nothing is read until your code collects it. | A dataset |
-| `pl.DataFrame` | The dataset, collected into memory. | A dataset |
+| `pl.LazyFrame` | A lazy plan of the table. Nothing is read until your code collects it. | A table |
+| `pl.DataFrame` | The table, collected into memory. | A table |
 | `datenstrecke.Model` | The current version of a model. | A model |
 
 Prefer `pl.LazyFrame` for both. A function that only transforms a lazy plan stays part of the plan of the transforms that read its result, and the check can derive the schema without reading data.
@@ -52,11 +52,11 @@ transforms:
 | Field | Description |
 | --- | --- |
 | `function` | The module path and the function name, separated by a colon. |
-| `inputs` | Maps each input argument of the function to a data node. The port is the name of the argument. |
-| `outputs` | Maps each result of the function to a data node. A function that returns one frame has the port `data`. A function that returns one model has the port `model`. |
+| `inputs` | Maps each input argument of the function to a dataset. The port is the name of the argument. |
+| `outputs` | Maps each result of the function to a dataset. A function that returns one frame has the port `data`. A function that returns one model has the port `model`. |
 | `params` | The keyword arguments of the function. A value can use `${params.NAME}` and `${run.date}`. |
 
-In the example, the argument `features` reads the data node `features`, and the frame that the function returns becomes the data node `features_binned`.
+In the example, the argument `features` reads the dataset `features`, and the frame that the function returns becomes the dataset `features_binned`.
 
 In the Studio, add a **python** transform and choose the function in the form. The form lists every function of the project that has type hints, and builds the ports and the fields for the settings from the signature.
 
@@ -81,7 +81,7 @@ def separate(orders: pl.LazyFrame) -> Parts:
     return {"valid": orders.filter(ok), "rejected": orders.filter(~ok)}
 ```
 
-The transform gives each port a data node:
+The transform gives each port a dataset:
 
 ```yaml
 separate_orders:
@@ -91,7 +91,7 @@ separate_orders:
   function: steps.quality:separate
 ```
 
-Other transforms read `orders_valid` and `orders_rejected` like any other data node.
+Other transforms read `orders_valid` and `orders_rejected` like any other dataset.
 
 ## Read the context of the run
 
@@ -152,7 +152,7 @@ pick_top_risks:
 ## Train a model in a function
 
 A function can return a `datenstrecke.Model` when the `train` transform doesn't fit your case.
-Wrap a fitted scikit-learn compatible estimator with the features and the target that it expects. The first dataset in `inputs` must hold these columns:
+Wrap a fitted scikit-learn compatible estimator with the features and the target that it expects. The first table in `inputs` must hold these columns:
 
 ```python title="steps/models.py"
 import polars as pl

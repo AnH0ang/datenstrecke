@@ -1,10 +1,10 @@
 ---
 title: "File formats"
-description: "The file formats that an external data node is read from and written to, and how a format is chosen."
+description: "The file formats that an external dataset is read from and written to, and how a format is chosen."
 ---
 
-An external data node is read from files or written to a file, through a connection that holds files.
-The format follows from the file extension. To choose it yourself, or for a format without an extension, set the `format` field of the data node.
+An external dataset is read from files or written to a file, through a connection that holds files.
+The format follows from the file extension. To choose it yourself, or for a format without an extension, set the `format` field of the dataset.
 
 | Format | Extensions | Read | Write | Notes |
 | --- | --- | --- | --- | --- |
@@ -25,23 +25,23 @@ Formats without a note in the last column are scanned lazily: the engine reads o
 
 ## Read several files
 
-The `path` of a data node that is read can name one file, a folder, or a pattern with `*`:
+The `path` of a dataset that is read can name one file, a folder, or a pattern with `*`:
 
 ```yaml
-data:
+datasets:
   events:
     connection: lake
     path: events/*.parquet
 ```
 
-The data node is stale when a file that matches is added, removed, or changed.
+The dataset is stale when a file that matches is added, removed, or changed.
 
 ## Pass options to the reader or writer
 
-The `options` field of a data node is passed to the Polars function that reads or writes the format:
+The `options` field of a dataset is passed to the Polars function that reads or writes the format:
 
 ```yaml
-data:
+datasets:
   orders:
     connection: lake
     path: exports/orders.csv
@@ -54,5 +54,5 @@ For the options of each format, see the [input and output reference of Polars](h
 
 ## Related pages
 
-- See the [data node reference](data-nodes.md#external-data-nodes) for the fields of an external data node.
+- See the [dataset reference](datasets.md#external-datasets) for the fields of an external dataset.
 - See the [connection reference](connections.md) for where files live.
