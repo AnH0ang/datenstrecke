@@ -35,6 +35,18 @@ test("a chain is a straight line, in both directions", async () => {
   expect(new Set(Object.values(down).map((at) => at.x)).size).toBe(1);
 });
 
+test("handles that are level stay level when their cards snap to the grid", async () => {
+  // Cards of three heights, so that a handle in the middle is at 40, at 30 and at 50.
+  const heights = [80, 60, 80, 100, 80];
+  const uneven: LayoutGraph = {
+    direction: "RIGHT",
+    nodes: heights.map((height, at) => ({ id: "abcde"[at]!, size: { width: 200, height } })),
+    edges: [0, 1, 2, 3].map((at) => ({ source: "abcde"[at]!, target: "abcde"[at + 1]! })),
+  };
+  const { positions } = await layout(new ELK(), uneven);
+  expect(new Set(uneven.nodes.map(({ id, size }) => positions[id]!.y + size.height / 2)).size).toBe(1);
+});
+
 test("a wire is straight where its handles are", async () => {
   // The two outputs of a leave at a third and at two thirds of its height. Each of b and c is level with its own.
   const split: LayoutGraph = {
@@ -100,6 +112,22 @@ test("adding a node moves none of the others", async () => {
   expect(after.f!.x).toBeGreaterThan(after.d!.x);
 });
 
+test("a new node is level with the handle that it reads from", async () => {
+  const elk = new ELK();
+  for (const direction of ["RIGHT", "DOWN"] as const) {
+    const { positions: before } = await layout(elk, { ...graph, direction });
+    const small = { width: 180, height: 60 };
+    const more: LayoutGraph = {
+      nodes: [...graph.nodes, { id: "f", size: small }],
+      edges: [...graph.edges, { source: "d", target: "f" }],
+      direction,
+    };
+    const { positions: after } = await layout(elk, more, before);
+    if (direction === "RIGHT") expect(after.f!.y + small.height / 2).toBe(after.d!.y + size.height / 2);
+    else expect(after.f!.x + small.width / 2).toBe(after.d!.x + size.width / 2);
+  }
+});
+
 test("a new node that reads another new node sits behind it", async () => {
   // A new transform f comes with the dataset g that it writes.
   const elk = new ELK();
@@ -162,6 +190,6 @@ test("a wire that passes a card goes around it", async () => {
       expect(apart).toBe(true);
     }
   }
-  // A wire between neighbours is a straight line.
-  expect(routes[routeKey({ source: "a", target: "b" })]).toHaveLength(2);
+  // A wire between neighbours has nothing to go around.
+  expect(Object.keys(routes)).toHaveLength(1);
 });
