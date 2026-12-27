@@ -35,6 +35,12 @@ def fit_breakdown(features: pl.DataFrame, labels: pl.Series, *, depth: int) -> B
     return make_pipeline(prepare, trees).fit(features, labels)
 
 
+def caught_early(rows: pl.DataFrame) -> float:
+    """The share of all breakdowns among the tenth of the bikes that looks most at risk."""
+    riskiest = rows.sort("probability", descending=True).head(rows.height // 10)
+    return riskiest["breaks"].sum() / rows["breaks"].sum()
+
+
 def plan_workshop(risks: pl.DataFrame, ctx: Context, *, slots: int, threshold: float) -> pl.DataFrame:
     """The bikes with the highest risk, with the day on which they were picked."""
     chosen = risks.filter(pl.col("probability") >= threshold).sort("probability", descending=True).head(slots)

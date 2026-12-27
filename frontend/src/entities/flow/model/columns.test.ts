@@ -264,6 +264,69 @@ transforms:
   expect(typed).toContain("rename: {b: spend}");
 });
 
+describe("the settings of a model", () => {
+  const files = {
+    [FILE]: `
+datasets:
+  t: {connection: files, path: t.csv}
+transforms:
+  cut:
+    type: split
+    inputs: {data: t}
+    outputs: {old: old, new: new}
+    into: {old: 0.8, new: 0.2}
+    order: day
+  fit:
+    type: train_auto
+    inputs: {data: old}
+    outputs: {model: m}
+    target: label
+    algorithms: [linear, day]
+    validation: {folds: 3, by: [day]}
+    weight: day
+    monotonic: {day: increasing}
+    metric: day
+  measure:
+    type: evaluate
+    inputs: {model: m, data: new}
+    outputs: {evaluation: e}
+    metrics: ["day:day", day]
+  score: {type: predict, inputs: {model: m, data: t}, outputs: {data: scored}}
+  keep: {type: query, inputs: {data: scored}, outputs: {data: kept}, ops: [{select: [day, prediction]}]}
+`,
+  };
+  const graph = graphDerive(files);
+  const after = (edits: ReturnType<typeof columnEdits>) => parsed(editsApply(files, edits)).transforms;
+
+  test("take a new name where they name a column, and nowhere else", () => {
+    const renamed = {
+      cut: { order: "date" },
+      fit: {
+        algorithms: ["linear", "day"],
+        validation: { folds: 3, by: ["date"] },
+        weight: "date",
+        monotonic: { date: "increasing" },
+        metric: "day",
+      },
+      measure: { metrics: ["day:day", "day"] },
+    };
+    expect(after(columnEdits(graph, "day", "date"))).toMatchObject(renamed);
+    const carried = columnCarry(graph, "t", "day", "date", { schemas: {}, ops: {} });
+    expect(after(carried.edits)).toMatchObject({ ...renamed, keep: { ops: [{ select: ["date", "prediction"] }] } });
+  });
+
+  test("a column that only divides or weighs the rows is not one that the model needs", () => {
+    const one = (validation: string) => {
+      const text = files[FILE]!.replace("{folds: 3, by: [day]}", validation).replace("weight: day", "weight: w");
+      const schema = { id: "Int64", day: "Date", w: "Float64", label: "Boolean" };
+      const known = { schemas: { t: schema, old: schema, new: schema }, ops: {} };
+      // Only the rows to score get another name, so the model and its rows no longer agree.
+      return columnCarry(graphDerive({ [FILE]: text }), "new", "day", "date", known).notes.length;
+    };
+    expect([one("{folds: 3, order: day}"), one("{folds: 3}")]).toEqual([0, 1]);
+  });
+});
+
 describe("two checks", () => {
   const schema = (...names: string[]) => Object.fromEntries(names.map((name) => [name, "Int64"]));
 

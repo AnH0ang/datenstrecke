@@ -69,7 +69,7 @@ transforms:
 | `function` | The module path and the function name, separated by a colon. |
 | `task` | `classification` or `regression`. The default is `classification`. It decides the metrics and how rows are held out. |
 | `params` | The keyword arguments of the function. A value can use `${params.NAME}` and `${run.date}`. |
-| `target`, `features`, `exclude`, `validation`, `tune`, `metric`, `seed` | The same as for a [`train` transform](train.md#add-a-train-transform). |
+| `target`, `features`, `exclude`, `validation`, `tune`, `metric`, `calibrate`, `interval`, `seed` | The same as for a [`train` transform](train.md#add-a-train-transform). |
 
 In the Studio, click the plus on the training dataset, choose **train_python** under **Models**, and choose the function in the form. The form lists every function of the project that has the type hints above. Write the function on the **Files** page and save it first.
 
@@ -79,7 +79,7 @@ The function runs more than once in a build: once for the version that is kept, 
 
 ## Search for hyperparameters
 
-A search works as it does for a `train` transform. Each name in `space` is a keyword argument of the function:
+A search works as it does for a `train` transform, but it always needs a `space`. Each name in it is a keyword argument of the function:
 
 ```yaml
 train_churn:
@@ -137,6 +137,7 @@ Its fingerprint also covers the module of the function, every project module tha
 
 | Use | When |
 | --- | --- |
+| [`train_auto`](train-auto.md) | You want to know which algorithm does best. |
 | [`train`](train.md) | One estimator class with the standard preparation of the features is enough. |
 | `train_python` | You want to prepare features, combine estimators, or fit in your own way, and have the model measured for you. |
 | [`python` with a function that returns a `Model`](../build/python-steps.md#train-a-model-in-a-function) | The function reads several tables, returns more than the model, or measures the model itself. |

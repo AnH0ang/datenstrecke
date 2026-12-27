@@ -43,10 +43,12 @@ const RULES: Record<string, Rule> = {
   value_name: { text: "new" },
   code: { text: "code" },
   params: { text: "name", keys: "other", values: "name" },
+  monotonic: { keys: "name", values: "other" },
   ...Object.fromEntries(
     (
       "type description comment color group inputs outputs rebuild enabled pool timeout retries " +
-      "function estimator metric seed task into validation tune rows " +
+      "function estimator metric metrics seed task into tune rows " +
+      "preset algorithms ensemble balance calibrate interval " +
       "with how suffix keep value strategy tolerance on_columns aggregate limit " +
       "severity approval row_count against max_psi max_age " +
       "connection path table format options refresh mode stored"

@@ -8,7 +8,10 @@ if TYPE_CHECKING:
     from datenstrecke.engine.learning.model import Model
     from datenstrecke.engine.steps.context import RunContext as Context
 
-__all__ = ["Context", "Model", "dataset", "model"]
+type Loss = float
+"""What a function returns that measures a model, when less is better."""
+
+__all__ = ["Context", "Loss", "Model", "dataset", "model"]
 
 
 def __getattr__(name: str) -> Any:

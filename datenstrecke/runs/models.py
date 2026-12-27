@@ -5,7 +5,7 @@ from django.core.validators import RegexValidator
 from django.db import models
 
 from datenstrecke.common.models import BaseModel
-from datenstrecke.engine.learning.metrics import METRICS
+from datenstrecke.engine.learning.metrics import metrics_sort
 from datenstrecke.projects.models import Project
 from datenstrecke.users.models import User
 
@@ -136,10 +136,8 @@ class Snapshot(BaseModel):
 
     @property
     def metrics(self) -> dict[str, float]:
-        """The main metric first, then the usual ones. A JSON column does not keep an order."""
-        metrics, main = self.manifest["metrics"], (self.manifest["model"] or {}).get("metric", "")
-        names = dict.fromkeys([main, *METRICS, *sorted(metrics)])
-        return {name: metrics[name] for name in names if name in metrics}
+        """The main metric first."""
+        return metrics_sort(self.manifest["metrics"], (self.manifest["model"] or {}).get("metric", ""))
 
 
 class CheckResult(BaseModel):

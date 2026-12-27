@@ -142,15 +142,19 @@ function detailOf(node: FlowNode, state: NodeState | undefined): string {
       ? plural(Array.isArray(value.ops) ? value.ops.length : 0, "step")
       : type === "train"
         ? textOf(value.estimator).split(".").at(-1)
-        : type === "split"
-          ? Object.values((value.into as Record<string, number> | null) ?? {})
-              .map((share) => `${Math.round(share * 100)}%`)
-              .join(" · ")
-          : type === "python" || type === "train_python"
-            ? typeof value.code === "string"
-              ? plural(value.code.trimEnd().split("\n").length, "line")
-              : textOf(value.function).split(":").at(-1)
-            : "";
+        : type === "train_auto"
+          ? Array.isArray(value.algorithms) && value.algorithms.length
+            ? plural(value.algorithms.length, "algorithm")
+            : textOf(value.preset, "quick")
+          : type === "split"
+            ? Object.values((value.into as Record<string, number> | null) ?? {})
+                .map((share) => `${Math.round(share * 100)}%`)
+                .join(" · ")
+            : type === "python" || type === "train_python"
+              ? typeof value.code === "string"
+                ? plural(value.code.trimEnd().split("\n").length, "line")
+                : textOf(value.function).split(":").at(-1)
+              : "";
   return fact ? `${type} · ${textOf(fact)}` : type || "unknown type";
 }
 

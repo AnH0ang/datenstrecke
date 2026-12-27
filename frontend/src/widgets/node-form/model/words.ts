@@ -14,76 +14,20 @@ export const TYPES = [
   "UInt64",
 ];
 
-export const ESTIMATORS: { value: string; label: string; hint: string; params: string[] }[] = [
-  {
-    value: "lightgbm.LGBMClassifier",
-    label: "LightGBM classifier",
-    hint: "Gradient boosting",
-    params: [
-      "n_estimators",
-      "learning_rate",
-      "num_leaves",
-      "max_depth",
-      "min_child_samples",
-      "subsample",
-      "colsample_bytree",
-    ],
+/** What the values of a setting do. */
+export const VALUES: Record<string, Record<string, string>> = {
+  balance: {
+    weights: "Rows of rare classes count more",
+    oversample: "Repeat rows of rare classes",
+    smote: "Make up similar rows of rare classes (SMOTE)",
   },
-  {
-    value: "lightgbm.LGBMRegressor",
-    label: "LightGBM regressor",
-    hint: "Gradient boosting",
-    params: ["n_estimators", "learning_rate", "num_leaves", "max_depth", "min_child_samples"],
-  },
-  {
-    value: "sklearn.linear_model.LogisticRegression",
-    label: "Logistic regression",
-    hint: "Linear classifier",
-    params: ["C", "max_iter", "class_weight"],
-  },
-  { value: "sklearn.linear_model.Ridge", label: "Ridge regression", hint: "Linear regressor", params: ["alpha"] },
-  { value: "sklearn.linear_model.LinearRegression", label: "Linear regression", hint: "Linear regressor", params: [] },
-  {
-    value: "sklearn.ensemble.RandomForestClassifier",
-    label: "Random forest classifier",
-    hint: "Bagged trees",
-    params: ["n_estimators", "max_depth", "min_samples_leaf", "max_features"],
-  },
-  {
-    value: "sklearn.ensemble.RandomForestRegressor",
-    label: "Random forest regressor",
-    hint: "Bagged trees",
-    params: ["n_estimators", "max_depth", "min_samples_leaf"],
-  },
-  {
-    value: "sklearn.tree.DecisionTreeClassifier",
-    label: "Decision tree classifier",
-    hint: "One tree",
-    params: ["max_depth", "min_samples_leaf"],
-  },
-  {
-    value: "sklearn.dummy.DummyClassifier",
-    label: "Baseline classifier",
-    hint: "Ignores the features",
-    params: ["strategy"],
-  },
-  {
-    value: "sklearn.dummy.DummyRegressor",
-    label: "Baseline regressor",
-    hint: "Ignores the features",
-    params: ["strategy"],
-  },
-];
+  calibrate: { sigmoid: "With a curve (sigmoid)", isotonic: "Step by step (isotonic), from about 1,000 rows" },
+  ensemble: { none: "Never", blend: "As their average (blend)", stack: "With a small model on top (stack)" },
+};
 
-export const METRICS = [
-  "roc_auc",
-  "average_precision",
-  "f1",
-  "precision",
-  "recall",
-  "accuracy",
-  "log_loss",
-  "rmse",
-  "mae",
-  "r2",
-];
+/** What happens without a setting. A setting that is named here can be taken back in the form. */
+export const UNSET: Record<string, string> = {
+  balance: "Every row counts the same",
+  calibrate: "Keep what the estimator says",
+  ensemble: "As the preset does",
+};

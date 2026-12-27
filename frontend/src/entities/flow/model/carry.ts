@@ -88,6 +88,7 @@ function transformCarry(
       own(main);
       return main;
     case "train":
+    case "train_auto":
     case "train_python":
       own(main);
       if (node.inputs.some((slot) => slot.port === "validation" && slot.data) && ports.size === 1)
@@ -119,11 +120,14 @@ function transformCarry(
 /** The columns that a model learned from, as far as its transform says. Null for one that a function returns. */
 function featuresOf(graph: FlowGraph, model: string, known: Known): Set<string> | null {
   const writer = graph.byName[graph.byName[model]?.writer?.name ?? ""];
-  if (writer?.type !== "train" && writer?.type !== "train_python") return null;
-  const { features, exclude, target } = writer.value;
+  if (!writer || !["train", "train_auto", "train_python"].includes(writer.type)) return null;
+  const { features, exclude, target, weight } = writer.value;
   if (list(features).length) return new Set(list(features));
+  // What says how rows count and how they are divided is no feature by itself.
+  const { by, order } = (writer.value.validation ?? {}) as Value;
+  const apart = [target, weight, order, ...list(exclude), ...list(by)];
   const schema = known.schemas[writer.inputs.find((slot) => slot.port === DATA)?.data ?? ""] ?? {};
-  return new Set(Object.keys(schema).filter((name) => name !== target && !list(exclude).includes(name)));
+  return new Set(Object.keys(schema).filter((name) => !apart.includes(name)));
 }
 
 function sqlCarry(node: FlowNode, ports: Map<string, Names>, known: Known, found: Carried): Names {

@@ -287,6 +287,7 @@ const WORDS: Record<TransformType, { verb: string; outputs: Record<string, strin
   python: { verb: "run", outputs: { [DATA]: "processed" } },
   split: { verb: "split", outputs: { train: "train", test: "test" } },
   train: { verb: "train", outputs: { model: "model" } },
+  train_auto: { verb: "train", outputs: { model: "model" } },
   train_python: { verb: "train", outputs: { model: "model" } },
   predict: { verb: "score", outputs: { [DATA]: "scored" } },
   evaluate: { verb: "evaluate", outputs: { evaluation: "evaluation" } },
@@ -306,6 +307,8 @@ function transformTemplate(type: TransformType, name: string, input?: { port: st
       return { into: { train: 0.8, test: 0.2 } };
     case "train":
       return { target: "", estimator: "lightgbm.LGBMClassifier" };
+    case "train_auto":
+      return { target: "", preset: "quick" };
     case "train_python":
       return { target: "", function: "" };
     default:

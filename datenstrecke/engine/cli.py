@@ -15,6 +15,7 @@ from datenstrecke.engine.executor import StepResult, plan_run
 from datenstrecke.engine.flow import MANIFEST, flow_files
 from datenstrecke.engine.flowtest import flow_tests_run
 from datenstrecke.engine.formatting import document_format
+from datenstrecke.engine.learning.notebook import notebook_write
 from datenstrecke.engine.loading import files_read
 from datenstrecke.engine.local import LocalProject, root_find
 from datenstrecke.engine.plan import plan_create
@@ -204,12 +205,25 @@ def preview(
 
 
 @app.command()
-def export(transform: str, env: Env = "dev", param: Params = None, day: Day = None, project: Folder = HERE) -> None:
-    """Print a query or sql transform as Polars code."""
+def export(
+    transform: Annotated[str, typer.Argument(help="A transform, or a model")],
+    env: Env = "dev",
+    param: Params = None,
+    day: Day = None,
+    project: Folder = HERE,
+) -> None:
+    """Print a query or sql transform as Polars code, or the training code of a model as a notebook."""
     workspace = valid(project, env, param, day)
-    if transform not in workspace.project.transforms:
-        raise refused(f"No transform {transform}")
-    typer.echo(workspace.project.transforms[transform].export(transform, workspace.context), nl=False)
+    found = workspace.project
+    if found.kinds.get(transform) == "model":
+        manifest = workspace.snapshot(transform)
+        if manifest is None or manifest.model is None:
+            raise refused(f"{transform} has no version in {env}. Build it first")
+        typer.echo(notebook_write(transform, manifest.model), nl=False)
+        return
+    if transform not in found.transforms:
+        raise refused(f"No transform or model {transform}")
+    typer.echo(found.transforms[transform].export(transform, workspace.context), nl=False)
 
 
 @app.command("test")

@@ -90,6 +90,18 @@ test("a transform lists its ports, wired or not", () => {
   ]);
 });
 
+test("every way of training has the same ports", () => {
+  for (const type of ["train_auto", "train_python"] as const) {
+    const { files: after, name } = edits.transformCreate(files, "flows/model.yaml", type, "churn_train");
+    const node = graphDerive(after).byName[name]!;
+    expect(node.inputs.map((slot) => [slot.port, slot.data])).toEqual([
+      ["data", "churn_train"],
+      ["validation", ""],
+    ]);
+    expect(node.outputs.map((slot) => [slot.port, slot.kind])).toEqual([["model", "model"]]);
+  }
+});
+
 test("a python transform takes and gives what its function says", () => {
   const functions = {
     "steps.features:bin_recency": { inputs: { features: "lazy", old: "model" }, ports: { model: "model" } },
