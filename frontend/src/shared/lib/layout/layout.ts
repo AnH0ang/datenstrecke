@@ -36,7 +36,7 @@ export const routeKey = (edge: Edge) => `${edge.source}|${edge.from ?? ""}>${edg
  */
 export const GRID = 10;
 // Two cards half way between two lines snap to the same side, whatever the last digit of their positions is.
-const snap = (value: number) => Math.round(value / GRID + 1e-6) * GRID;
+export const snap = (value: number) => Math.round(value / GRID + 1e-6) * GRID;
 
 /** How far a wire keeps away from the cards before and behind it where it turns. Its curve needs that much room. */
 export const TURN = 30;
@@ -171,7 +171,30 @@ export async function layout(elk: ELK, graph: LayoutGraph, previous?: Positions)
     if (!section || more.length || !drawn || !blocked(drawn, graph, found)) continue;
     routes[routeKey(drawn)] = [section.startPoint, ...(section.bendPoints ?? []), section.endPoint];
   }
-  return { positions: found, routes };
+  return seed ? stay({ positions: found, routes }, seed) : { positions: found, routes };
+}
+
+/**
+ * ELK starts every graph at zero, so a new card above the others pushes all of them down. This moves the graph back
+ * to where most of its cards were.
+ */
+function stay({ positions, routes }: Layout, before: Positions): Layout {
+  const kept = Object.keys(before).filter((id) => positions[id]);
+  const usual = (axis: "x" | "y") => {
+    const counts = new Map<number, number>();
+    for (const id of kept) {
+      const by = before[id]![axis] - positions[id]![axis];
+      counts.set(by, (counts.get(by) ?? 0) + 1);
+    }
+    return [...counts].reduce((best, next) => (next[1] > best[1] ? next : best), [0, 0])[0];
+  };
+  const by = { x: usual("x"), y: usual("y") };
+  if (!by.x && !by.y) return { positions, routes };
+  const shift = (point: Point) => ({ x: point.x + by.x, y: point.y + by.y });
+  return {
+    positions: Object.fromEntries(Object.entries(positions).map(([id, point]) => [id, shift(point)])),
+    routes: Object.fromEntries(Object.entries(routes).map(([key, points]) => [key, points.map(shift)])),
+  };
 }
 
 const portAt = (ports: LayoutPort[], wanted: string | undefined) =>

@@ -30,10 +30,14 @@ test.describe("canvas", () => {
     await shot("command-bar", page.getByRole("option", { name: "Preview the selection" }));
   });
 
+  test("add a transform after a dataset", async ({ page, shot }) => {
+    await page.getByRole("button", { name: "Add a transform after features", exact: true }).click();
+    await shot("add-after", page.getByRole("tab", { name: "Suggested" }));
+  });
+
   test("add menu", async ({ page, shot }) => {
     await page.getByRole("toolbar", { name: "Canvas" }).getByRole("button", { name: "Add", exact: true }).click();
-    // The menu has the groups Datasets and Transforms. sync is its last entry.
-    await shot("add-node", page.getByRole("menuitem", { name: /^sync/ }));
+    await shot("add-node", page.getByRole("option", { name: /^dataset/ }));
   });
 
   test("save", async ({ page, shot }) => {

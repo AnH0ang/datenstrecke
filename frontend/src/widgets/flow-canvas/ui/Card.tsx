@@ -17,6 +17,8 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/ui/tooltip";
 
 import { BODY, handlesOf, hasRows, HEAD, IN, OUT, ROW } from "../model/geometry";
 import type { CanvasCard, CanvasPort } from "../model/types";
+import { AddPort } from "./AddPort";
+import { PortMark } from "./PortMark";
 
 export type CardNode = Node<
   {
@@ -27,6 +29,11 @@ export type CardNode = Node<
     refused: boolean;
     /** The kind of the dataset whose wire is being dragged. Null while none is. */
     carried: string | null;
+    /** Of a dataset: a transform can read it. */
+    readable: boolean;
+    /** Of a dataset: nothing reads it yet. */
+    last: boolean;
+    onAdd: (id: string) => void;
   },
   "card"
 >;
@@ -49,32 +56,27 @@ const BLOCKS: Record<Tone, string> = {
 const BORDER = 2;
 
 type MarkProps = HandleProps & {
-  /** What goes through the handle. Its shape says so: rows are round, a model is a diamond, metrics a square. */
   kind: string | null | undefined;
-  /** It asks for a wire that it does not have. */
   open?: boolean;
   faded?: boolean;
+  color?: string | undefined;
   style?: CSSProperties;
 };
 
-/**
- * A handle in the shape of what goes through it. A diamond is turned inside its handle: React Flow takes the end of
- * a wire from the box of the handle, and the box of a turned one is larger, which would put the wire beside it.
- */
-function MarkedHandle({ kind, open = false, faded = false, ...props }: MarkProps) {
-  const look = cn(
-    "size-3! border-2! border-border!",
-    kind === "model" || kind === "evaluation" ? "rounded-[2px]!" : "rounded-full!",
-    open ? "border-dashed! border-destructive! bg-card!" : "bg-secondary-background!",
-    faded && "opacity-20",
-  );
-  if (kind !== "model") return <Handle {...props} className={cn(look, "hover:bg-main!")} />;
-  return (
-    <Handle {...props} className="group/handle size-3! border-0! bg-transparent!">
-      <span className={cn(look, "pointer-events-none absolute inset-0 rotate-45 group-hover/handle:bg-main!")} />
-    </Handle>
-  );
-}
+/** A handle in the shape of what goes through it. */
+const MarkedHandle = ({ kind, open = false, faded = false, color, ...props }: MarkProps) => (
+  <Handle
+    {...props}
+    className={cn(
+      "size-3! border-0! bg-transparent!",
+      // The wire that is being dragged would connect here.
+      "[&.connectingto.valid>span]:scale-150 [&.connectingto.valid>span]:bg-main!",
+      faded && "opacity-20",
+    )}
+  >
+    <PortMark kind={kind} open={open} color={color} />
+  </Handle>
+);
 
 const State = ({ card, className }: { card: CanvasCard; className?: string }) => (
   <Tooltip>
@@ -109,7 +111,7 @@ const Mark = ({ card }: { card: CanvasCard }) =>
  * A node of another flow and a collapsed group are drawn the same way, whatever they stand for.
  */
 function DataCard({ data, selected }: NodeProps<CardNode>) {
-  const { card, connectable, vertical, refused } = data;
+  const { card, connectable, vertical, refused, carried } = data;
   const detail = useViewportStore(level);
   return (
     <div
@@ -117,7 +119,7 @@ function DataCard({ data, selected }: NodeProps<CardNode>) {
       data-role={card.role}
       data-status={card.tone}
       className={cn(
-        "relative flex h-full w-full flex-col rounded-lg border bg-card text-left shadow-sm transition-opacity",
+        "group/card relative flex h-full w-full flex-col rounded-lg border bg-card text-left shadow-sm transition-opacity",
         (card.look === "stub" || card.hollow) && "border-dashed shadow-none",
         card.error && "shadow-[4px_4px_0_0_var(--destructive)]",
         selected && "shadow-[0_0_0_3px_var(--main),0_0_0_5px_var(--border)]",
@@ -179,13 +181,25 @@ function DataCard({ data, selected }: NodeProps<CardNode>) {
           )}
         </>
       )}
-      <MarkedHandle
-        id={OUT}
-        type="source"
-        position={vertical ? Position.Bottom : Position.Right}
-        isConnectable={connectable && card.role === "dataset"}
-        kind={card.type}
-      />
+      {connectable && data.readable ? (
+        <AddPort
+          name={card.id}
+          kind={card.type}
+          vertical={vertical}
+          last={data.last}
+          selected={selected}
+          busy={carried !== null}
+          onAdd={data.onAdd}
+        />
+      ) : (
+        <MarkedHandle
+          id={OUT}
+          type="source"
+          position={vertical ? Position.Bottom : Position.Right}
+          isConnectable={false}
+          kind={card.type}
+        />
+      )}
     </div>
   );
 }
@@ -220,10 +234,8 @@ function PortHandle({
       kind={port.kind}
       open={open}
       faded={faded}
-      style={{
-        [vertical ? "left" : "top"]: at - BORDER,
-        background: port.wired ? nodeColor(port.kind ?? "table") : undefined,
-      }}
+      color={port.wired ? nodeColor(port.kind ?? "table") : undefined}
+      style={{ [vertical ? "left" : "top"]: at - BORDER }}
     />
   );
 }
@@ -258,6 +270,8 @@ function TransformCard({ data, selected }: NodeProps<CardNode>) {
       data-status={card.tone}
       className={cn(
         "relative flex h-full w-full flex-col rounded-[20px] border bg-secondary-background text-left transition-opacity",
+        // The wire that is being dragged would connect here.
+        "has-[.connectingto.valid]:shadow-[0_0_0_3px_var(--main),0_0_0_5px_var(--border)]",
         card.look === "stub" && "border-dashed",
         card.tone === "info" && "border-info-ink",
         card.error && "shadow-[4px_4px_0_0_var(--destructive)]",

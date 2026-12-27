@@ -94,9 +94,9 @@ Use it for an intermediate result that is cheap to compute and that nobody looks
 
 ## Transforms
 
-Every transform has a `type`, `inputs`, and `outputs`. The Studio shows the same nine types in its add menu.
+Every transform has a `type`, `inputs`, and `outputs`. The Studio offers the same nine types when you add a transform, in the tabs **Rows**, **Models**, and **Connections**.
 
-![The add menu on the canvas with its two groups, Datasets and Transforms](../images/add-node.png)
+![The picker of the Add button on the canvas, with the tabs Suggested, Rows, Models, and Connections](../images/add-node.png)
 
 | Type | What it does | Inputs | Outputs |
 | --- | --- | --- | --- |

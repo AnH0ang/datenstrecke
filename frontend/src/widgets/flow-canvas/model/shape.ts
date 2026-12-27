@@ -1,13 +1,18 @@
-import type { FlowGraph, FlowNode } from "@/entities/flow";
+import { type FlowGraph, type FlowNode, isReadable } from "@/entities/flow";
 
 import type { CanvasCard, CanvasEdge } from "./types";
 
-type Shape = Pick<CanvasCard, "role" | "type" | "inputs" | "outputs" | "more" | "written">;
+type Shape = Pick<CanvasCard, "role" | "type" | "inputs" | "outputs" | "more" | "written" | "closed">;
 
 /** What makes a card a dataset or a transform: its role, its icon, and for a transform its ports. */
 export function cardShape(node: FlowNode, graph: FlowGraph): Shape {
   if (node.role === "dataset")
-    return { role: "dataset", type: node.kind || "table", written: node.writer !== undefined };
+    return {
+      role: "dataset",
+      type: node.kind || "table",
+      written: node.writer !== undefined,
+      closed: !isReadable(node),
+    };
   const wired = (data: string) => graph.byName[data]?.role === "dataset";
   return {
     role: "transform",

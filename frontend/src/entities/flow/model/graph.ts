@@ -259,6 +259,10 @@ export function portFor(graph: FlowGraph, data: string, transform: string): stri
   return to.inputs.find((slot) => slot.fixed && fits(slot))?.port ?? null;
 }
 
+/** What is added to a table in place has no snapshot that a transform could read. */
+export const isReadable = (node: FlowNode) =>
+  node.role === "dataset" && node.value.mode !== "append" && node.value.mode !== "merge";
+
 /** Why a wire is refused, or null when it is allowed. `port` is the input it would go to, `+` for a new one. */
 export function connectionProblem(
   graph: FlowGraph,
@@ -272,8 +276,7 @@ export function connectionProblem(
   if (from.role === "transform")
     return `${to.name} is written by ${to.writer?.name ?? "nothing"}. A transform names what it writes in its outputs`;
   if (to.role === "dataset") return "A dataset is read by a transform. Add one between the two";
-  if (from.value.mode === "append" || from.value.mode === "merge")
-    return `${from.name} is written with mode ${textOf(from.value.mode)}, so it cannot be read`;
+  if (!isReadable(from)) return `${from.name} is written with mode ${textOf(from.value.mode)}, so it cannot be read`;
   const wanted = port ?? portFor(graph, source, target);
   if (!wanted) return `A ${to.type} transform takes no ${from.kind}`;
   const slot = wanted === "+" ? to.more : (to.inputs.find((item) => item.port === wanted) ?? to.more);

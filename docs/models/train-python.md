@@ -71,7 +71,7 @@ transforms:
 | `params` | The keyword arguments of the function. A value can use `${params.NAME}` and `${run.date}`. |
 | `target`, `features`, `exclude`, `validation`, `tune`, `metric`, `seed` | The same as for a [`train` transform](train.md#add-a-train-transform). |
 
-In the Studio, open the add menu, choose **train_python** under **Transforms**, and choose the function in the form. The form lists every function of the project that has the type hints above. Write the function on the **Files** page and save it first.
+In the Studio, click the plus on the training dataset, choose **train_python** under **Models**, and choose the function in the form. The form lists every function of the project that has the type hints above. Write the function on the **Files** page and save it first.
 
 The function runs more than once in a build: once for the version that is kept, which learns from every row, and once for each holdout, fold, or trial that is measured. Let it depend on its arguments only.
 

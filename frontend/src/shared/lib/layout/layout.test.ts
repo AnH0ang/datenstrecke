@@ -112,6 +112,20 @@ test("adding a node moves none of the others", async () => {
   expect(after.f!.x).toBeGreaterThan(after.d!.x);
 });
 
+test("a node that starts out above the others stays there and moves none of them", async () => {
+  const before = (await layout(new ELK(), graph)).positions;
+  const more: LayoutGraph = {
+    ...graph,
+    nodes: [...graph.nodes, { id: "new", size }],
+    edges: [...graph.edges, { source: "a", target: "new" }],
+  };
+  const start = { x: before.c!.x, y: Math.min(...Object.values(before).map((at) => at.y)) - 200 };
+  const { positions } = await layout(new ELK(), more, { ...before, new: start });
+  for (const { id } of graph.nodes) expect(positions[id]).toEqual(before[id]);
+  expect(positions.new!.y + size.height).toBeLessThanOrEqual(before.c!.y);
+  expect(positions.new!.x).toBe(before.c!.x);
+});
+
 test("a new node is level with the handle that it reads from", async () => {
   const elk = new ELK();
   for (const direction of ["RIGHT", "DOWN"] as const) {

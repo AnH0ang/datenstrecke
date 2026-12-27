@@ -20,7 +20,7 @@ The page has four areas:
 
 - **The header.** It holds the branch switcher, the flow selector, the result of the check, the switch between **Graph** and **YAML**, and the **Save**, **Publish**, and **Build** buttons.
 - **The canvas.** It shows the datasets and the transforms of the project, and a line for each input and output of a transform. A frame groups the nodes of one flow.
-- **The toolbar.** It floats at the bottom of the canvas and holds the add menu, undo and redo, the layout buttons, and the search field.
+- **The toolbar.** It floats at the bottom of the canvas and holds the **Add** button, undo and redo, the layout buttons, and the search field.
 - **The inspector.** It opens on the right when you select a node, and shows the node as a form.
 
 The top left corner of the canvas shows the state of the last run and, when something has to be built again, how many steps are stale.
@@ -44,19 +44,33 @@ When you zoom out, a node shows only its name, and from further away only the co
 
 ## Add a dataset or a transform
 
-1. On the toolbar, open the add menu. It has two groups, **Data** and **Transforms**.
-1. Choose what to add, such as **query** under **Transforms**.
+To go on from a dataset, use the plus on its edge:
 
-    The Studio adds the node with a name of its own and opens it in the inspector. A new transform comes with the dataset that it writes. If a dataset is selected, the new transform reads it.
+1. Point to the edge of the dataset where its line starts, and then click the plus. A dataset that nothing reads yet always shows it.
+
+    A placeholder for the new transform appears behind the dataset, with a picker beside it.
+
+1. Choose a transform. The picker offers only the transforms that can read the dataset.
+
+    The Studio creates the transform together with the dataset that it writes, and opens it in the inspector.
 
 1. In the inspector, fill in the form. Required fields are marked with an asterisk.
 
-![The add menu with its two groups, Datasets and Transforms](../images/add-node.png)
+![The picker beside the placeholder of a new transform, with the tabs Suggested, Rows, Models, and Connections](../images/add-after.png)
 
-To go on from a dataset, drag a line from it into empty space.
-A menu opens with the transforms that can read the dataset. When you pick one, the Studio creates the transform together with its output dataset.
+To choose the place yourself, drag a line from the plus into empty space. The placeholder follows the pointer, and the picker opens where you let go.
+The Studio puts the new transform near that place and keeps it clear of the other nodes. When the canvas shows groups, or all flows at once, the Studio chooses the place.
+
+The picker starts with the transforms that usually come next. The other tabs hold the rest: **Rows**, **Models**, and **Connections**.
+You can also type what you want to do. For example, `join` finds `query` and `sql`.
+
+To add a dataset, or a transform that reads nothing yet, click **Add** on the toolbar. It opens the same picker with **dataset** as one more choice. If a dataset is selected, a new transform reads it.
+
+![The picker of the Add button, with dataset as the first suggestion](../images/add-node.png)
 
 To put a transform in front of an input, point to the line that leads into a transform, and then click the plus on it.
+
+A dataset that is written with the mode `append` or `merge` has no plus, because no transform can read it.
 
 To start from a file instead, drag a data file such as Parquet, CSV, or Excel onto the canvas. The Studio uploads the file and adds a dataset that reads it.
 
@@ -83,7 +97,7 @@ A transform and the datasets that it writes belong together: deleting one delete
 
 A line on the canvas is an entry in the `inputs` or the `outputs` of a transform.
 
-To connect a dataset to a transform, drag a line from the dataset to an input port of the transform.
+To connect a dataset to a transform, drag a line from the plus on the edge of the dataset to an input port of the transform.
 While you drag, the ports of another kind fade, so a dataset doesn't end up on a port that takes a model.
 You can also drop the line on the transform itself. The dataset then goes to the first free port of its kind.
 On a `query` or `sql` transform whose `data` port is taken, it becomes a new input with a port named after the dataset. To change the name of that port, use the inspector.
@@ -138,7 +152,7 @@ While the canvas has the focus, the following single keys work:
 
 | Key | Action |
 | --- | --- |
-| <kbd>A</kbd> | Add a transform that reads the selection |
+| <kbd>A</kbd> | Add a transform that reads the selection. In the picker, <kbd>←</kbd> and <kbd>→</kbd> switch between the tabs |
 | <kbd>P</kbd> | Preview the rows of the selection |
 | <kbd>B</kbd> | Build the selection |
 | <kbd>F</kbd> | Fit the graph to the window |
