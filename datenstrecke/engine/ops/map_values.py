@@ -20,6 +20,6 @@ class MapValues(BaseBuiltOp):
 
     def build(self, kit: Kit) -> Any:
         spec, column = self.map_values, kit.pl.col(self.map_values.column)
-        others = column if spec.otherwise is None else kit.pl.sql_expr(given_sql(spec.otherwise, kit.context))
+        others = column if spec.otherwise is None else kit.sql(given_sql(spec.otherwise, kit.context))
         new = column.cast(kit.pl.String).replace_strict(list(spec.to), list(spec.to.values()), default=others)
         return kit.lf.with_columns(new.alias(spec.into or spec.column))

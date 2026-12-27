@@ -8,6 +8,7 @@ from datenstrecke.engine.family import BaseSpec
 from datenstrecke.engine.ops.base import BaseOp
 from datenstrecke.engine.ops.fields import Condition, OutputPort
 from datenstrecke.engine.ops.kit import Kit
+from datenstrecke.engine.sql import self_run
 
 
 class Filtering(BaseSpec):
@@ -22,7 +23,7 @@ class Filter(BaseOp):
         return context.render(self.filter.where if isinstance(self.filter, Filtering) else self.filter)
 
     def apply(self, frame: pl.LazyFrame, frames: Frames, context: Context) -> pl.LazyFrame:
-        return frame.sql(f"SELECT * FROM self WHERE {self.where(context)}")
+        return self_run(frame, f"SELECT * FROM self WHERE {self.where(context)}")
 
     def export(self, context: Context) -> str:
         return f"filter(pl.sql_expr({self.where(context)!r}))"
@@ -33,4 +34,4 @@ class Filter(BaseOp):
     def others(self, kit: Kit) -> dict[str, Any]:
         # Also the rows for which nobody can tell, because a value is missing.
         others = f"({self.where(kit.context)}) IS NOT TRUE"
-        return {port: kit.lf.filter(kit.pl.sql_expr(others)) for port in self.outputs()}
+        return {port: kit.lf.filter(kit.sql(others)) for port in self.outputs()}

@@ -6,6 +6,7 @@ import polars as pl
 
 from datenstrecke.engine.checks import BaseCheck, CheckResult, Subject
 from datenstrecke.engine.expressions import Context
+from datenstrecke.engine.sql import self_run
 from datenstrecke.engine.store import Manifest
 from datenstrecke.engine.workspace import Workspace
 
@@ -87,7 +88,7 @@ def aggregate(frame: pl.LazyFrame, checks: dict[str, BaseCheck], context: Contex
     """What each check needs to know, by its key."""
     rules = [f'({rule}) AS "__{key}"' for key, check in checks.items() if (rule := check.rule(context))]
     if rules:
-        frame = frame.sql(f"SELECT *, {', '.join(rules)} FROM self")
+        frame = self_run(frame, f"SELECT *, {', '.join(rules)} FROM self")
     wanted = {key: check.aggregate(f"__{key}") for key, check in checks.items()}
     exprs = [
         pl.struct(expr.alias(name) for name, expr in values.items()).alias(key)

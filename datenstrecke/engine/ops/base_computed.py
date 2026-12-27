@@ -4,6 +4,7 @@ import polars as pl
 
 from datenstrecke.engine.expressions import Context, Frames, quoted
 from datenstrecke.engine.ops.base import BaseOp, expressions_show
+from datenstrecke.engine.sql import self_run
 
 
 class BaseComputedOp(BaseOp, ABC):
@@ -19,7 +20,7 @@ class BaseComputedOp(BaseOp, ABC):
         new = {f"__new_{index}": name for index, name in enumerate(columns)}
         computed = [f"({columns[name]}) AS {quoted(key)}" for key, name in new.items()]
         return (
-            frame.sql(f"SELECT *, {', '.join(computed)} FROM self")
+            self_run(frame, f"SELECT *, {', '.join(computed)} FROM self")
             .with_columns(pl.col(key).alias(name) for key, name in new.items())
             .drop(list(new))
         )

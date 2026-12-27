@@ -86,6 +86,10 @@ A build must give the same result each time that it runs with the same inputs. F
 
 Use `${run.date}` instead of the current date. To draw rows at random, use the [`sample`](ops.md#sample) op or a [`split`](transforms.md#split) transform. Both choose the same rows each time.
 
+## Files
+
+SQL works on datasets only. Polars SQL can also read and write files, with a function such as `read_csv`, with a path in the place of a table, or with `COPY`. The check rejects all three, in expressions and in the statement of a `sql` transform. To read a file, add a dataset with a [connection](../manage/connections.md).
+
 ## Related pages
 
 - See the [op reference](ops.md) for the ops that take expressions.
