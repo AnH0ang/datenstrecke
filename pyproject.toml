@@ -76,6 +76,10 @@ docs = ["zensical>=0.1.8"]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
 
+# Only what the wheel is built from, and not the Studio, the documentation and the deployment.
+[tool.hatch.build.targets.sdist]
+only-include = ["datenstrecke", "examples"]
+
 [tool.hatch.build.targets.wheel]
 packages = ["datenstrecke"]
 
