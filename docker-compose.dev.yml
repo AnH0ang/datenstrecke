@@ -72,9 +72,3 @@ services:
   temporal:
     environment:
       LOG_LEVEL: warn   # at info, every start logs some 30 lines for each of the 512 history shards
-
-  mlflow:
-    image: ${COMPOSE_PROJECT_NAME:-datenstrecke}-mlflow
-    build:
-      context: .
-      dockerfile: docker/mlflow/Dockerfile

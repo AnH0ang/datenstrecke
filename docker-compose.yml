@@ -157,7 +157,7 @@ services:
         condition: service_started
 
   mlflow:
-    image: ghcr.io/anh0ang/datenstrecke-mlflow:${DATENSTRECKE_VERSION:-latest}
+    image: ghcr.io/mlflow/mlflow:v3.19.0-full   # full, because the plain image has no driver for PostgreSQL
     restart: unless-stopped
     command:
       - mlflow

@@ -5,14 +5,10 @@ on:
 
 permissions: {}
 
-# One run after the other, so that two merges in a row don't write the same pull request or move latest at once.
+# One run after the other, so that two merges in a row don't write the same pull request at once.
 concurrency:
   group: ${{ github.workflow }}
   cancel-in-progress: false
-
-env:
-  IMAGES: server proxy mlflow # the folders in docker with an image of the production stack
-  REPOSITORY: ghcr.io/anh0ang/datenstrecke # an image adds its name, such as datenstrecke-server
 
 jobs:
   # Keeps a pull request open with the next version and its changelog. Merging it tags main and publishes the release.
@@ -20,71 +16,17 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
+      actions: write # starts the workflow of the images
       contents: write # pushes the branch of the pull request, tags and publishes the release
       issues: write # creates the labels that mark a release as pending or done
       pull-requests: write
-    outputs:
-      tag: ${{ steps.release.outputs.tag_name }} # empty unless this run made a release
     steps:
       - uses: googleapis/release-please-action@v5
         id: release
-
-  # These jobs are not a workflow for new tags, because GitHub starts none for a tag that a workflow pushed.
-  images:
-    needs: release-please
-    if: needs.release-please.outputs.tag
-    strategy:
-      matrix:
-        include:
-          - { arch: amd64, runner: ubuntu-latest }
-          - { arch: arm64, runner: ubuntu-24.04-arm }
-    runs-on: ${{ matrix.runner }}
-    timeout-minutes: 30
-    permissions:
-      contents: read
-      packages: write
-    env:
-      ARCH: ${{ matrix.arch }}
-      TAG: ${{ needs.release-please.outputs.tag }}
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ needs.release-please.outputs.tag }} # main can be ahead of it by now
-      - uses: docker/login-action@v4
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ github.token }}
-      - run: |
-          for image in $IMAGES; do
-            docker build --push \
-              --file "docker/$image/Dockerfile" \
-              --tag "$REPOSITORY-$image:$TAG-$ARCH" \
-              --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
-              --label "org.opencontainers.image.version=$TAG" \
-              .
-          done
-
-  # Joins the platforms under the tag of the release. latest moves only here, when every image exists, so that it never
-  # mixes two releases.
-  publish:
-    needs: [release-please, images]
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      packages: write
-    env:
-      TAG: ${{ needs.release-please.outputs.tag }}
-    steps:
-      - uses: docker/login-action@v4
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ github.token }}
-      - run: |
-          for tag in "$TAG" latest; do
-            for image in $IMAGES; do
-              name="$REPOSITORY-$image"
-              docker buildx imagetools create --tag "$name:$tag" "$name:$TAG-amd64" "$name:$TAG-arm64"
-            done
-          done
+      # GitHub starts no workflow for a tag that a workflow pushed, so this one starts it.
+      - if: steps.release.outputs.release_created
+        run: gh workflow run images.yaml --ref "$TAG"
+        env:
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.release.outputs.tag_name }}
