@@ -1,5 +1,5 @@
 import { cn } from "cn";
-import { CheckIcon, ChevronsUpDownIcon } from "lucide-react";
+import { CheckIcon, ChevronDownIcon } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
 
 import { Button } from "@/shared/ui/button";
@@ -59,7 +59,7 @@ export function Combobox({
           className={cn(
             // A field to choose from. It stays flat like the other fields.
             "w-full min-w-0 shrink justify-between font-medium shadow-none hover:translate-x-0 hover:translate-y-0",
-            mono && "font-mono text-[13px]",
+            mono && value && "font-mono text-[13px]",
             !value && "text-muted-foreground",
             className,
           )}
@@ -68,7 +68,7 @@ export function Combobox({
             {current?.icon}
             <span className="truncate">{(current?.label ?? value) || placeholder}</span>
           </span>
-          <ChevronsUpDownIcon className="opacity-50" />
+          <ChevronDownIcon className="opacity-50" />
         </Button>
       </PopoverTrigger>
       <PopoverContent id={listId} className="w-(--radix-popover-trigger-width) min-w-56 p-0" align="start">

@@ -43,7 +43,7 @@ type Props = {
   onFilter: (text: string) => void;
 };
 
-const Line = ({ className = "" }) => <Separator orientation="vertical" className={`mx-1 h-5! ${className}`} />;
+const Line = ({ className = "" }) => <Separator orientation="vertical" className={`mx-1.5 h-5! ${className}`} />;
 
 /** Floats at the bottom centre of the canvas. */
 export function Toolbar(props: Props) {
@@ -65,7 +65,8 @@ export function Toolbar(props: Props) {
           </ActionButton>
         </AddMenu>
       )}
-      <Line />
+      {/* The shadow of the button takes some of the space. */}
+      <Line className="ml-2.5" />
       <IconButton label="Undo" onClick={props.onUndo} disabled={!props.canUndo}>
         <Undo2Icon />
       </IconButton>

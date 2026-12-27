@@ -30,7 +30,7 @@ const tabsListVariants = cva(
     variants: {
       variant: {
         default: "border bg-secondary-background p-px",
-        line: "gap-1 bg-transparent",
+        line: "-ml-1.25 gap-1 bg-transparent",
       },
     },
     defaultVariants: {

@@ -132,7 +132,7 @@ If somebody saved a newer version of a file while you edited it, the dialog offe
 
 To find a page, a node, or an action, press <kbd>Cmd+K</kbd>. The command bar opens.
 
-![The command bar with actions for the selected node, for the flow, and for the view, each with its keyboard shortcut](../images/command-bar.png)
+![The command bar with the actions for the selected node, most of them with a keyboard shortcut](../images/command-bar.png)
 
 While the canvas has the focus, the following single keys work:
 

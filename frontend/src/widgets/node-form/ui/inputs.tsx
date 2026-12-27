@@ -386,6 +386,8 @@ export function Rows<T>({ entries, onChange, add, fresh, row, below, disabled }:
               <IconButton
                 label="Remove"
                 type="button"
+                // As tall as the fields beside it.
+                size="icon"
                 onClick={() => onChange(entries.filter((_, at) => at !== index))}
               >
                 <XIcon />

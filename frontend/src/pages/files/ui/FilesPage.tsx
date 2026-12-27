@@ -224,7 +224,7 @@ export function FilesPage() {
           groupResizeBehavior="preserve-pixel-size"
         >
           <div className="flex h-full flex-col">
-            <div className="flex h-10 shrink-0 items-center justify-between border-b pr-2 pl-4 text-xs text-muted-foreground">
+            <div className="flex h-12 shrink-0 items-center justify-between border-b bg-card pr-2 pl-4 text-xs text-muted-foreground">
               {list.data?.files.length ?? 0} files
               <IconButton
                 label="New file"
@@ -251,7 +251,7 @@ export function FilesPage() {
         <ResizableHandle />
         <ResizablePanel id="text" minSize={320}>
           <div className="flex h-full min-h-0 flex-col">
-            <div className="flex h-10 shrink-0 items-center gap-2 border-b bg-card px-4 text-sm">
+            <div className="flex h-12 shrink-0 items-center gap-2 border-b bg-card px-4 text-sm">
               <span className="truncate font-mono text-[13px]">{open}</span>
               {entry && <span className="text-xs text-muted-foreground">{bytes(entry.size)}</span>}
               {lock && (
@@ -260,9 +260,11 @@ export function FilesPage() {
                 </StatusBadge>
               )}
               {!lock && entry && open !== MANIFEST && (
-                <IconButton label="Delete the file" className="ml-auto" onClick={() => setDeleting(true)}>
-                  <Trash2Icon />
-                </IconButton>
+                <div className="ml-auto flex">
+                  <IconButton label="Delete the file" onClick={() => setDeleting(true)}>
+                    <Trash2Icon />
+                  </IconButton>
+                </div>
               )}
             </div>
             {list.data && !entry ? (

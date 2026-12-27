@@ -16,6 +16,7 @@ import {
 } from "@/shared/api";
 import { every, Form, identifier, required, useAppForm } from "@/shared/form";
 import { ActionButton, Ago, Combobox, EmptyState, Loaded, Page, PageHeader, StatusBadge } from "@/shared/kit";
+import { capital } from "@/shared/lib/text";
 import { Button } from "@/shared/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
@@ -89,7 +90,9 @@ export function NotebookListPage() {
                     return (
                       <div key={item.id} className="flex flex-wrap items-center gap-3 text-sm">
                         <span className="font-mono text-[13px]">{item.path.replace("notebooks/", "")}</span>
-                        <StatusBadge tone={item.status === "running" ? "success" : "info"}>{item.status}</StatusBadge>
+                        <StatusBadge tone={item.status === "running" ? "success" : "info"}>
+                          {capital(item.status)}
+                        </StatusBadge>
                         <span className="text-muted-foreground">
                           {item.owner}, <Ago at={item.created_at} />
                         </span>
@@ -115,7 +118,7 @@ export function NotebookListPage() {
               </Card>
             )}
             {files.length ? (
-              <div className="grid gap-3 md:grid-cols-2">
+              <div className="grid gap-4 md:grid-cols-2">
                 {files.map((file) => (
                   <Item key={file.path} variant="outline">
                     <ItemMedia variant="icon">

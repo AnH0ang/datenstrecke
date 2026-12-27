@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { MoreHorizontalIcon, PlugIcon, PlusIcon, Trash2Icon, UploadIcon } from "lucide-react";
+import { MoreHorizontalIcon, PencilIcon, PlugIcon, PlugZapIcon, PlusIcon, Trash2Icon, UploadIcon } from "lucide-react";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 
@@ -23,6 +23,7 @@ import {
   EmptyState,
   IconButton,
   Loaded,
+  Name,
   Page,
   PageHeader,
   StatusBadge,
@@ -179,7 +180,7 @@ export function ConnectionsSettings() {
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
                             <DropdownMenuItem disabled={Boolean(blocked)} onSelect={() => open(connection)}>
-                              Edit
+                              <PencilIcon /> Edit
                             </DropdownMenuItem>
                             {connection.bindings.map((binding) => (
                               <DropdownMenuItem
@@ -192,7 +193,7 @@ export function ConnectionsSettings() {
                                   })
                                 }
                               >
-                                Test in {binding.kind}
+                                <PlugZapIcon /> Test in {binding.kind}
                               </DropdownMenuItem>
                             ))}
                             <DropdownMenuItem
@@ -200,7 +201,7 @@ export function ConnectionsSettings() {
                               disabled={Boolean(blocked)}
                               onSelect={() => setDeleting(connection)}
                             >
-                              Delete
+                              <Trash2Icon /> Delete
                             </DropdownMenuItem>
                           </DropdownMenuContent>
                         </DropdownMenu>
@@ -257,7 +258,7 @@ function Uploads() {
       <CardHeader className="px-5">
         <CardTitle>Uploaded files</CardTitle>
         <CardDescription>
-          The built-in connection <span className="font-mono text-foreground">project</span>, the same on every branch.
+          The built-in connection <Name>project</Name>, the same on every branch.
         </CardDescription>
         <CardAction>
           <ActionButton

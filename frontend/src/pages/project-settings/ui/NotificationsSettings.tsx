@@ -7,7 +7,7 @@ import { useEnvironment } from "@/entities/environment";
 import { manifestSet } from "@/entities/flow";
 import { useManifest } from "@/features/file-save";
 import { channelDeleteMutation, channelListOptions, channelTestMutation, errorText } from "@/shared/api";
-import { ActionButton, Ago, Confirm, EmptyState, Loaded, Page, PageHeader, StatusBadge } from "@/shared/kit";
+import { ActionButton, Ago, Confirm, EmptyState, Loaded, Name, Page, PageHeader, StatusBadge } from "@/shared/kit";
 import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
 import { Checkbox } from "@/shared/ui/checkbox";
@@ -101,7 +101,7 @@ export function NotificationsSettings() {
                             <Ago at={channel.sent_at} className="text-muted-foreground" />
                           )}
                         </TableCell>
-                        <TableCell className="text-right whitespace-nowrap">
+                        <TableCell className="space-x-1 text-right">
                           <Button
                             size="sm"
                             variant="ghost"
@@ -150,7 +150,11 @@ export function NotificationsSettings() {
       </Loaded>
       <Section
         title="Send when something happens in prod"
-        note={`Stored in the manifest, as a commit on ${branch}. prod follows after you publish`}
+        note={
+          <>
+            Stored in the manifest, as a commit on <Name>{branch}</Name>. prod follows after you publish
+          </>
+        }
       >
         <div className="grid gap-6 sm:grid-cols-2">
           <div className="space-y-3">
@@ -177,7 +181,7 @@ export function NotificationsSettings() {
                 />
                 <span className="font-mono text-[13px]">{name}</span>
                 {channels.data && !channels.data.channels.some((channel) => channel.name === name) && (
-                  <StatusBadge tone="warning">no such channel yet</StatusBadge>
+                  <StatusBadge tone="warning">No such channel yet</StatusBadge>
                 )}
               </Label>
             ))}

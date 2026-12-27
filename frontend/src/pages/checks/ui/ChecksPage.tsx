@@ -7,7 +7,7 @@ import { Line, LineChart, XAxis, YAxis } from "recharts";
 import { useEnvironment } from "@/entities/environment";
 import { CheckBadge } from "@/entities/run";
 import { checkListOptions, type CheckResult } from "@/shared/api";
-import { Ago, Combobox, EmptyState, Hint, Loaded, Page, PageHeader } from "@/shared/kit";
+import { Ago, Combobox, EmptyState, Hint, Loaded, Name, Page, PageHeader } from "@/shared/kit";
 import { metric, moment, plural } from "@/shared/lib/format";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
 import { type ChartConfig, ChartContainer, ChartTooltip, ChartTooltipContent } from "@/shared/ui/chart";
@@ -33,8 +33,8 @@ export function ChecksPage() {
         title="Checks"
         description={
           <>
-            Every check in <span className="font-mono">{env}</span> with its current result. Failing checks come first.
-            A check belongs to a dataset and is edited there.
+            Every check in <Name>{env}</Name> with its current result. Failing checks come first. A check belongs to a
+            dataset and is edited there.
           </>
         }
       />
@@ -56,6 +56,7 @@ export function ChecksPage() {
             )
             .toSorted((a, b) => (RANK[a.status] ?? 3) - (RANK[b.status] ?? 3) || a.node.localeCompare(b.node));
           const failing = current.filter((check) => check.status === "failed").length;
+          const passed = current.filter((check) => check.status === "passed").length;
           const series = [...past].filter(
             ([, items]) =>
               items.filter((item) => item.value !== null).length > 1 &&
@@ -72,7 +73,7 @@ export function ChecksPage() {
                 >
                   <ToggleGroupItem value="all">All {current.length}</ToggleGroupItem>
                   <ToggleGroupItem value="failing">Failing {failing}</ToggleGroupItem>
-                  <ToggleGroupItem value="passed">Passed</ToggleGroupItem>
+                  <ToggleGroupItem value="passed">Passed {passed}</ToggleGroupItem>
                 </ToggleGroup>
                 <Combobox
                   className="w-52"

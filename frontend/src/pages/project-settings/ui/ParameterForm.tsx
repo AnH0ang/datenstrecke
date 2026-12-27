@@ -76,12 +76,12 @@ export function ParameterForm({
       ),
   });
   return (
-    <Form form={form} className="flex h-full flex-col">
+    <Form form={form} className="flex h-full min-h-0 flex-col">
       <SheetHeader>
         <SheetTitle>{known ? `Edit ${parameter.name}` : "Add a parameter"}</SheetTitle>
         <SheetDescription>One commit on {branch}. prod uses it after you publish.</SheetDescription>
       </SheetHeader>
-      <FieldGroup className="flex-1 overflow-auto px-4">
+      <FieldGroup className="min-h-0 flex-1 overflow-auto p-5">
         <form.AppField name="name" validators={{ onSubmit: every(required, identifier) }}>
           {(field) => (
             <field.TextField

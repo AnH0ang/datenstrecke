@@ -231,7 +231,7 @@ function QueryBuilder({ node, locked }: { node: FlowNode; locked: string | undef
                   onClick={() => go(index)}
                   className="flex w-full items-start gap-3 rounded-lg border bg-card p-3 text-left text-sm hover:bg-accent aria-current:shadow-sm aria-current:on-main"
                 >
-                  <Badge variant={broken ? "destructive" : "secondary"} className="mt-px tabular-nums">
+                  <Badge variant={broken ? "destructive" : "secondary"} className="mt-px min-w-7 tabular-nums">
                     {index + 1}
                   </Badge>
                   <span className="min-w-0 flex-1">
@@ -353,7 +353,7 @@ function QueryBuilder({ node, locked }: { node: FlowNode; locked: string | undef
           <ResizableHandle />
           <ResizablePanel id="data" minSize={120}>
             <Tabs defaultValue="data" className="h-full gap-0 bg-card">
-              <div className="flex h-11 shrink-0 items-center gap-3 border-b bg-card px-4">
+              <div className="flex h-12 shrink-0 items-center gap-3 border-b bg-card px-4">
                 <TabsList variant="line">
                   <TabsTrigger value="data">Data</TabsTrigger>
                   <TabsTrigger value="schema">Schema</TabsTrigger>

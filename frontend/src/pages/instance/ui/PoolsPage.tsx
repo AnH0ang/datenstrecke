@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { useInstanceAllowed } from "@/entities/session";
 import { errorText, type Pool, poolDeleteMutation, poolListOptions, poolSetMutation } from "@/shared/api";
 import { every, Form, key, required, useAppForm } from "@/shared/form";
-import { ActionButton, Ago, Confirm, Loaded, Page, PageHeader, StatusBadge } from "@/shared/kit";
+import { ActionButton, Ago, Code, Confirm, Loaded, Page, PageHeader, StatusBadge } from "@/shared/kit";
 import { plural } from "@/shared/lib/format";
 import { Button } from "@/shared/ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
@@ -49,7 +49,7 @@ export function PoolsPage() {
             {all.map((pool) => (
               <Card key={pool.id} className="gap-4 py-5">
                 <CardHeader className="px-5">
-                  <CardTitle className="flex items-center gap-3 font-mono text-[15px]">
+                  <CardTitle className="flex items-center gap-2 font-mono text-[15px]">
                     {pool.name}
                     <StatusBadge
                       tone={!pool.reachable ? "warning" : pool.workers.length ? "success" : "destructive"}
@@ -81,17 +81,16 @@ export function PoolsPage() {
                     {plural(pool.workers.length, "worker")} · {plural(pool.running, "step")} running
                   </p>
                   {pool.workers.map((worker) => (
-                    <div key={worker.identity} className="flex justify-between font-mono text-xs">
-                      {worker.identity}
-                      <span className="text-muted-foreground">
+                    <div key={worker.identity} className="flex items-baseline justify-between gap-4 text-xs">
+                      <span className="truncate font-mono">{worker.identity}</span>
+                      <span className="shrink-0 text-muted-foreground">
                         seen <Ago at={worker.seen_at} />
                       </span>
                     </div>
                   ))}
                   {pool.reachable && !pool.workers.length && (
                     <p className="text-muted-foreground">
-                      Start a worker with{" "}
-                      <code className="rounded bg-muted px-1 text-xs">manage.py worker --pool {pool.name}</code>
+                      Start a worker with <Code>manage.py worker --pool {pool.name}</Code>
                     </p>
                   )}
                 </CardContent>
@@ -102,7 +101,12 @@ export function PoolsPage() {
       </Loaded>
       <Dialog open={draft !== null} onOpenChange={(open) => !open && setDraft(null)}>
         <DialogContent>
-          <PoolForm draft={draft ?? FRESH} pending={save.isPending} onSubmit={(body) => save.mutate({ body })} />
+          <PoolForm
+            draft={draft ?? FRESH}
+            pending={save.isPending}
+            onClose={() => setDraft(null)}
+            onSubmit={(body) => save.mutate({ body })}
+          />
         </DialogContent>
       </Dialog>
       <Confirm
@@ -122,10 +126,12 @@ export function PoolsPage() {
 function PoolForm({
   draft: { known, ...pool },
   pending,
+  onClose,
   onSubmit,
 }: {
   draft: Draft;
   pending: boolean;
+  onClose: () => void;
   onSubmit: (pool: Omit<Draft, "known">) => void;
 }) {
   const form = useAppForm({ defaultValues: pool, onSubmit: ({ value }) => onSubmit(value) });
@@ -148,6 +154,9 @@ function PoolForm({
         </form.AppField>
       </FieldGroup>
       <DialogFooter>
+        <Button type="button" variant="outline" onClick={onClose}>
+          Cancel
+        </Button>
         <Button type="submit" disabled={pending}>
           Save
         </Button>

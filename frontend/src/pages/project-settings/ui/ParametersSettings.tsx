@@ -1,10 +1,10 @@
-import { PencilIcon, PlusIcon, SlidersHorizontalIcon, Trash2Icon } from "lucide-react";
+import { PlusIcon, SlidersHorizontalIcon } from "lucide-react";
 import { useState } from "react";
 
 import { useEnvironment } from "@/entities/environment";
 import { graphDerive, manifestSet, useFlowDocument, type Value } from "@/entities/flow";
 import { useManifest } from "@/features/file-save";
-import { ActionButton, Confirm, EmptyState, IconButton, Loaded, Page, PageHeader } from "@/shared/kit";
+import { ActionButton, Confirm, EmptyState, Loaded, Name, Page, PageHeader } from "@/shared/kit";
 import { Card } from "@/shared/ui/card";
 import { Sheet, SheetContent } from "@/shared/ui/sheet";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
@@ -46,7 +46,12 @@ export function ParametersSettings() {
     <Page>
       <PageHeader
         title="Parameters"
-        description={`Values that expressions use as \${params.name}. What uses a value is rebuilt when the value changes. Stored in the manifest on ${branch}.`}
+        description={
+          <>
+            Values that expressions use as <Name>{"${params.name}"}</Name>. What uses a value is rebuilt when the value
+            changes. Stored in the manifest on <Name>{branch}</Name>.
+          </>
+        }
         actions={add}
       />
       <Loaded query={manifest.query}>
@@ -76,14 +81,15 @@ export function ParametersSettings() {
                         <TableCell className="text-muted-foreground">{shown(param.type)}</TableCell>
                         <TableCell className="font-mono text-[13px]">{shown(param.default)}</TableCell>
                         <TableCell className="font-mono text-[13px]">
-                          {over("prod") || <span className="text-muted-foreground">default</span>}
+                          {over("prod") || <span className="font-sans text-sm text-muted-foreground">Default</span>}
                         </TableCell>
                         <TableCell className="font-mono text-[13px]">
-                          {over("dev") || <span className="text-muted-foreground">default</span>}
+                          {over("dev") || <span className="font-sans text-sm text-muted-foreground">Default</span>}
                         </TableCell>
-                        <TableCell className="text-right whitespace-nowrap">
-                          <IconButton
-                            label="Edit"
+                        <TableCell className="space-x-1 text-right">
+                          <ActionButton
+                            size="sm"
+                            variant="ghost"
                             blocked={locked}
                             onClick={() =>
                               setDraft({
@@ -97,11 +103,11 @@ export function ParametersSettings() {
                               })
                             }
                           >
-                            <PencilIcon />
-                          </IconButton>
-                          <IconButton label="Delete" blocked={locked} onClick={() => setDeleting(name)}>
-                            <Trash2Icon />
-                          </IconButton>
+                            Edit
+                          </ActionButton>
+                          <ActionButton size="sm" variant="ghost" blocked={locked} onClick={() => setDeleting(name)}>
+                            Delete
+                          </ActionButton>
                         </TableCell>
                       </TableRow>
                     );

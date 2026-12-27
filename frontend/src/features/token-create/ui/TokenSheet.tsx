@@ -61,7 +61,7 @@ export function TokenSheet({
             <SheetDescription>For the command line and for CI. It is sent as a bearer token.</SheetDescription>
           </SheetHeader>
           {secret ? (
-            <div className="flex-1 space-y-4 px-4">
+            <div className="flex-1 space-y-4 p-5">
               <Alert>
                 <AlertTitle>Copy it now</AlertTitle>
                 <AlertDescription>It is stored as a hash and cannot be shown again.</AlertDescription>
@@ -87,7 +87,7 @@ export function TokenSheet({
               </div>
             </div>
           ) : (
-            <FieldGroup className="min-h-0 flex-1 overflow-auto px-4">
+            <FieldGroup className="min-h-0 flex-1 overflow-auto p-5">
               {extra}
               <form.AppField name="name" validators={{ onSubmit: required }}>
                 {(field) => <field.TextField id="token-name" label="Name" maxLength={64} placeholder="CI on GitHub" />}
@@ -139,7 +139,7 @@ export function TokenSheet({
               </form.Field>
             </FieldGroup>
           )}
-          {error && <p className="px-4 text-sm text-destructive-ink">{error}</p>}
+          {error && <p className="px-5 pb-4 text-sm text-destructive-ink">{error}</p>}
           <SheetFooter className="flex-row justify-end">
             {secret ? (
               <Button type="button" onClick={() => onOpenChange(false)}>
@@ -204,7 +204,7 @@ export const TokenTable = ({
           </TableCell>
           <TableCell>
             {token.expired ? (
-              <StatusBadge tone="destructive">expired</StatusBadge>
+              <StatusBadge tone="destructive">Expired</StatusBadge>
             ) : (
               <span className="text-muted-foreground">{moment(token.expires_at)}</span>
             )}

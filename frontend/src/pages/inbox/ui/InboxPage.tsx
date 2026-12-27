@@ -5,7 +5,7 @@ import { useState } from "react";
 
 import { ApprovalCard } from "@/features/approval-decide";
 import { type InboxItem, inboxListOptions } from "@/shared/api";
-import { Ago, EmptyState, Loaded, Page, PageHeader } from "@/shared/kit";
+import { Ago, EmptyState, Loaded, Name, Page, PageHeader } from "@/shared/kit";
 import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemTitle } from "@/shared/ui/item";
 import { Button } from "@/shared/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/shared/ui/toggle-group";
@@ -50,7 +50,7 @@ export function InboxPage() {
                 <ToggleGroupItem value="approval">Approvals</ToggleGroupItem>
                 <ToggleGroupItem value="failed">Failures</ToggleGroupItem>
               </ToggleGroup>
-              <ItemGroup className="gap-3">
+              <ItemGroup className="gap-4">
                 {shown.map((item) =>
                   item.kind === "approval" ? (
                     <ApprovalCard
@@ -62,8 +62,8 @@ export function InboxPage() {
                       blocked={item.can_decide ? undefined : "Missing scope run:approve"}
                       description={
                         <>
-                          In <span className="font-mono">{item.project}</span>, environment{" "}
-                          <span className="font-mono">{item.environment}</span>, since <Ago at={item.created_at} />.{" "}
+                          In <Name>{item.project}</Name>, environment <Name>{item.environment}</Name>, since{" "}
+                          <Ago at={item.created_at} />.{" "}
                           <Link
                             to="/projects/$project/runs/$run"
                             params={{ project: item.project, run: item.run }}

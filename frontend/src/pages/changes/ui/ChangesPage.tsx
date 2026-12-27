@@ -8,6 +8,7 @@ import {
   GitCompareArrowsIcon,
   MinusCircleIcon,
   RotateCcwIcon,
+  Trash2Icon,
   TriangleAlertIcon,
 } from "lucide-react";
 import { type ReactNode, Suspense, useEffect, useState } from "react";
@@ -32,7 +33,7 @@ import {
   testRunMutation,
 } from "@/shared/api";
 import { useAppForm, useStore } from "@/shared/form";
-import { ActionButton, Ago, Confirm, EmptyState, Loaded, Page, PageHeader, StatusBadge } from "@/shared/kit";
+import { ActionButton, Ago, Confirm, EmptyState, Loaded, Name, Page, PageHeader, StatusBadge } from "@/shared/kit";
 import { plural, shortHash } from "@/shared/lib/format";
 import { Alert, AlertDescription, AlertTitle } from "@/shared/ui/alert";
 import { Badge } from "@/shared/ui/badge";
@@ -195,7 +196,7 @@ function Changes({ change }: { change: ChangeGetOutput }) {
       <PageHeader
         title={
           <>
-            Publish <span className="font-mono">{branch}</span>
+            Publish <Name>{branch}</Name>
           </>
         }
         badges={
@@ -206,8 +207,8 @@ function Changes({ change }: { change: ChangeGetOutput }) {
         }
         description="Merges this branch into main. The prod environment follows main."
         actions={
-          <Button variant="ghost" className="text-muted-foreground" onClick={() => setDeleting(true)}>
-            Delete branch
+          <Button variant="outline" onClick={() => setDeleting(true)}>
+            <Trash2Icon /> Delete branch
           </Button>
         }
       />
@@ -283,7 +284,7 @@ function Changes({ change }: { change: ChangeGetOutput }) {
                     ))}
                   </div>
                 )}
-                <div className="flex flex-wrap gap-1 border-y bg-muted px-4 py-2">
+                <div className="flex flex-wrap gap-1 border-y bg-muted px-5 py-2">
                   {change.files.map((item) => (
                     <Button
                       key={item.path}
@@ -297,7 +298,7 @@ function Changes({ change }: { change: ChangeGetOutput }) {
                   ))}
                 </div>
                 {shown && (
-                  <Suspense fallback={<Skeleton className="m-4 h-80" />}>
+                  <Suspense fallback={<Skeleton className="m-5 h-80" />}>
                     <DiffView
                       path={shown.path}
                       before={shown.before ?? ""}
@@ -397,7 +398,7 @@ function Changes({ change }: { change: ChangeGetOutput }) {
           <Card className="gap-4 py-5">
             <CardHeader className="px-5">
               <CardTitle>
-                Plan for <span className="font-mono">prod</span>
+                Plan for <Name>prod</Name>
               </CardTitle>
               <CardDescription>What the next build of prod does after the merge</CardDescription>
             </CardHeader>
@@ -506,7 +507,7 @@ function Conflicts({
   const [texts, setTexts] = useState(conflicts);
   const open = Object.values(texts).some((text) => /^(<{7}|={7}|>{7})/m.test(text));
   return (
-    <Card className="gap-4 overflow-hidden py-5 shadow-[5px_5px_0_0_var(--warning)]">
+    <Card className="gap-4 overflow-hidden py-5 shadow-[4px_4px_0_0_var(--warning)]">
       <CardHeader className="px-5">
         <CardTitle>Resolve {plural(Object.keys(conflicts).length, "file")}</CardTitle>
         <CardDescription>
