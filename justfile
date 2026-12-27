@@ -20,7 +20,7 @@ default:
 install: && sync
     mise install
     prek install
-    test -f .env || sh docker/env.sh
+    test -f .env || sh env.sh
 
 # Install dependencies from the lockfiles and generate the typed client
 [group('deps')]

@@ -9,7 +9,7 @@ After you change a value, run `docker compose up -d` to apply it.
 
 ## Required
 
-The stack doesn't start without these three values. The `docker/env.sh` script fills them with random ones.
+The stack doesn't start without these three values. The `env.sh` script fills them with random ones.
 
 | Variable | Description |
 | --- | --- |

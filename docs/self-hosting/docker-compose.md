@@ -30,7 +30,7 @@ Make sure that you have the following:
 1. Write a `.env` file with random secrets:
 
     ```bash
-    sh docker/env.sh
+    sh env.sh
     ```
 
     The script copies `.env.example` and replaces every `change-me` value with a random one.
