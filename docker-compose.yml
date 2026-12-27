@@ -35,7 +35,7 @@ x-after-migrate: &after-migrate
 
 services:
   proxy:
-    image: ghcr.io/anh0ang/datenstrecke-proxy:${DATENSTRECKE_VERSION:-latest}
+    image: caddy:2.11.9
     restart: unless-stopped
     ports:
       - "80:80"
@@ -45,9 +45,16 @@ services:
       DATENSTRECKE_TRUSTED_PROXIES: ${DATENSTRECKE_TRUSTED_PROXIES:-127.0.0.1/32}
     volumes:
       - caddy:/data
+      - ./docker/proxy/Caddyfile:/etc/caddy/Caddyfile:ro
     depends_on:
       api:
         condition: service_healthy
+      frontend:
+        condition: service_started
+
+  frontend:
+    image: ghcr.io/anh0ang/datenstrecke-frontend:${DATENSTRECKE_VERSION:-latest}
+    restart: unless-stopped
 
   api:
     <<: *server

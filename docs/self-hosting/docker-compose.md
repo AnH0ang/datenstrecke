@@ -85,7 +85,8 @@ The first start creates the databases, runs the migrations, writes the preset ro
 
 | Service | Role |
 | --- | --- |
-| `proxy` | Caddy. It ends TLS, serves the Studio, and routes requests. It's the only service that publishes ports. |
+| `proxy` | Caddy. It ends TLS and routes requests. It's the only service that publishes ports. |
+| `frontend` | The Studio. It serves the files of the web app to the proxy. |
 | `api` | The API server. |
 | `worker` | A worker of the `default` pool. It runs the steps of builds. |
 | `worker-interactive` | A worker of the `interactive` pool. It runs previews, checks, and notebook sessions. |
@@ -157,6 +158,12 @@ Also back up the `.env` file, in a different place than the volumes.
 
     ```bash
     docker compose up -d
+    ```
+
+1. Restart the proxy, because it reads its configuration from the repository only when it starts:
+
+    ```bash
+    docker compose restart proxy
     ```
 
 The `migrate` job applies database migrations before the API and the workers start. Workers get 40 seconds to hand over what they're doing before they stop, and a run goes on after its worker restarts.

@@ -13,7 +13,6 @@ x-sources: &sources
 
 services:
   proxy:
-    image: caddy:2.11.9
     ports: !override
       - "127.0.0.1:${DATENSTRECKE_PORT:-8080}:80"     # one plain HTTP port; portless moves it to a free one
     labels:
@@ -21,19 +20,13 @@ services:
     environment:
       DATENSTRECKE_HOST: ":80"                      # plain HTTP for any host name, such as the one from portless
       DATENSTRECKE_TRUSTED_PROXIES: private_ranges  # keep the scheme and client address that portless forwards
-    volumes:
-      - ./docker/proxy/Caddyfile:/etc/caddy/Caddyfile:ro
-      - ./docker/proxy/studio.dev.caddy:/etc/caddy/studio.caddy:ro
-    depends_on:
-      frontend:
-        condition: service_started
 
   frontend:
     image: ${COMPOSE_PROJECT_NAME:-datenstrecke}-frontend
-    restart: unless-stopped
     build:
       context: .
       dockerfile: docker/frontend/Dockerfile
+      target: dev
     develop:
       watch:
         - { action: sync, path: ./frontend/src, target: /studio/src, ignore: ["shared/api/generated"] }

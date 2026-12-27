@@ -40,6 +40,6 @@
 	}
 
 	handle {
-		import /etc/caddy/studio.caddy
+		reverse_proxy frontend:5173
 	}
 }
