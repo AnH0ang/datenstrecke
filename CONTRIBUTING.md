@@ -34,6 +34,8 @@ A connection type also needs its name and its group in the Studio: `frontend/src
 
 A file format is an entry in the list of `connections/formats.py`. An algorithm that the form offers and that `train_auto` compares is an entry in the list of `learning/algorithms.py`.
 
+A kind of language model for the assistant is a class in `datenstrecke/assistant/providers` that derives from `BaseProvider`. Name it in `TYPES` of `assistant/apis/language_models.py` and in the Studio's `LanguageModelForm.tsx`. A tool of the assistant is a class in `datenstrecke/assistant/tools`, which is what the model knows about it, and a function in `frontend/src/widgets/assistant/model/tools.ts`, which does it in the browser. A test compares the two.
+
 What the Studio asks about rows outside of a flow, such as a chart or a correlation, is a class in `explorations` that derives from `BaseExploration`. It also needs an endpoint in the Django app `datenstrecke/explorations`.
 
 The type of a field of an op decides its control in the Studio. The types in `ops/fields.py` and `ops/pick.py` tell a column from an expression, a condition or a port. An op also needs an entry in the menu: its title, its group and what a new one starts with, in `frontend/src/widgets/node-form/model/ops.ts`. A form of its own is only worth it for a builder, such as the one of `case`.
@@ -104,6 +106,7 @@ Where the project differs on purpose:
 3. To run the checks on it, click **Approve workflows to run**. GitHub asks for that because a workflow opened the pull request.
 4. Merge it. The workflow then tags `main` as `vX.Y.Z` and publishes the release on GitHub with its changelog.
 5. It also starts `.github/workflows/images.yaml` on the new tag. That builds the images `datenstrecke-server` and `datenstrecke-frontend` for amd64 and arm64, and pushes them to `ghcr.io/anh0ang` as `vX.Y.Z` and `latest`, which is what `docker-compose.yml` runs. If a build fails, re-run its failed jobs soon: until then, `latest` can mix two releases.
+6. And it starts `.github/workflows/pypi.yaml` on the new tag. That builds the Python package and publishes it to [PyPI](https://pypi.org/project/datenstrecke/) as `X.Y.Z`. PyPI never takes the same version twice, so a mistake in a published package needs a new release.
 
 | Title | Version before 1.0 | Version from 1.0 on |
 | --- | --- | --- |
@@ -119,6 +122,8 @@ Where the project differs on purpose:
 The workflow needs two settings of the repository. Under **Settings** > **Actions** > **General**, turn on **Allow GitHub Actions to create and approve pull requests**. Under **Settings** > **General** > **Pull Requests**, set the default message for squash merging to **Pull request title and commit details**. Otherwise GitHub takes the message of the commit when there is only one, and nothing checks that.
 
 GitHub creates the packages of the images as private. To let everybody pull them without signing in, change the visibility of each one to public in its settings, once. A public package can't become private again.
+
+PyPI needs no token. It trusts the workflow, once the owner of the project on PyPI has added it as a [trusted publisher](https://docs.pypi.org/trusted-publishers/) with the owner `AnH0ang`, the repository `datenstrecke`, the workflow `pypi.yaml` and the environment `pypi`. Before the first release there is no project yet, so add it as a [pending publisher](https://docs.pypi.org/trusted-publishers/creating-a-project-through-oidc/) for the name `datenstrecke`. If a release came first, add the publisher and re-run the failed job.
 
 ## Not built yet
 

@@ -1,3 +1,4 @@
+export { AssistantSettings } from "./ui/AssistantSettings";
 export { AuditSettings } from "./ui/AuditSettings";
 export { BranchesSettings } from "./ui/BranchesSettings";
 export { ConnectionsSettings } from "./ui/ConnectionsSettings";

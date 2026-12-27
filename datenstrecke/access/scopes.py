@@ -26,6 +26,7 @@ class Scope(models.TextChoices):
     CONNECTION_READ = "connection:read", "See connection names and non-secret settings"
     CONNECTION_USE = "connection:use", "Run builds that read or write through connections"
     CONNECTION_WRITE = "connection:write", "Create and change connections and their secrets"
+    ASSISTANT_USE = "assistant:use", "Chat with the assistant, which sends parts of the project to a language model"
     MEMBER_READ = "member:read", "See role bindings"
     MEMBER_WRITE = "member:write", "Change role bindings"
     TOKEN_WRITE = "token:write", "Create and revoke tokens and service accounts"
@@ -69,6 +70,7 @@ ANALYST = [
     Scope.RUN_CANCEL,
     Scope.DATASET_PREVIEW,
     Scope.CONNECTION_USE,
+    Scope.ASSISTANT_USE,
 ]
 
 PRESET_ROLES: dict[str, tuple[str, list[str]]] = {
@@ -91,6 +93,7 @@ PRESET_ROLES: dict[str, tuple[str, list[str]]] = {
             Scope.TRIGGER_WRITE,
             Scope.DATASET_PREVIEW,
             Scope.CONNECTION_USE,
+            Scope.ASSISTANT_USE,
         ],
     ),
     "admin": ("Every scope of a project", [scope for scope in Scope if scope not in INSTANCE_SCOPES]),

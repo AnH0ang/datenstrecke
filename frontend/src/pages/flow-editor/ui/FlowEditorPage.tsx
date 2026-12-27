@@ -15,12 +15,14 @@ import {
   type LucideIcon,
   MoreHorizontalIcon,
   PanelBottomIcon,
+  PanelRightCloseIcon,
   PencilIcon,
   PlayIcon,
   PlusIcon,
   PowerIcon,
   PowerOffIcon,
   SaveIcon,
+  SparklesIcon,
   SquarePenIcon,
   StepForwardIcon,
   StickyNoteIcon,
@@ -60,6 +62,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "
 import { Skeleton } from "@/shared/ui/skeleton";
 import { ToggleGroup, ToggleGroupItem } from "@/shared/ui/toggle-group";
 import { HeaderActions } from "@/widgets/app-shell";
+import { AssistantPane, AssistantReset, useAssistant } from "@/widgets/assistant";
 import { CodeEditor } from "@/widgets/code-editor";
 import { PreviewPane } from "@/widgets/data-table";
 import { FlowCanvas, type FlowCanvasHandle, type Side } from "@/widgets/flow-canvas";
@@ -136,7 +139,9 @@ function Editor() {
   const [collapsed, setCollapsed] = useStored<string[]>(`collapsed:${project}`, []);
   const [folds, setFolds] = useStored<Fold[]>(`folds:${project}`, []);
   const [vertical, setVertical] = useStored("flow-direction-down", false);
+  /** The pane on the right, and which of its two tabs is in front. */
   const [inspector, setInspector] = useStored("inspector", true);
+  const [side, setSide] = useStored<"inspector" | "assistant">("side-pane", "inspector");
   const [drawer, setDrawer] = useState<"preview" | "problems" | null>(null);
   const [saving, setSaving] = useState(false);
   const [branching, setBranching] = useState(false);
@@ -151,7 +156,12 @@ function Editor() {
   const [naming, setNaming] = useState<Naming | null>(null);
 
   const folded = useMemo(() => foldsRead(graph, folds, flow), [graph, folds, flow]);
-  const { cards, edges, notes, legend } = useMemo(
+  const {
+    cards: plain,
+    edges,
+    notes,
+    legend,
+  } = useMemo(
     () =>
       cardsBuild({
         graph,
@@ -188,6 +198,18 @@ function Editor() {
   const stale = check.data ? Object.values(check.data.steps).filter((step) => !step.settled).length : 0;
   const names = graph.nodes.map((item) => item.name);
   const writeTo = flow || node?.file || graph.flows[0]?.file || "flows/main.yaml";
+  const assistant = useAssistant({
+    open: inspector && side === "assistant",
+    flow,
+    file: writeTo,
+    selected,
+    problems: errors.map((item) => `${item.node ?? item.file}: ${item.message}`),
+  });
+  const asking = !assistant.denied && side === "assistant";
+  const cards = useMemo(
+    () => plain.map((card) => (assistant.touched.includes(card.id) ? { ...card, touched: true } : card)),
+    [plain, assistant.touched],
+  );
 
   // What was picked in the command bar or in a list of problems has to be on the canvas.
   useEffect(() => {
@@ -222,6 +244,7 @@ function Editor() {
       const file = `${textOf(target.value.function).split(":")[0]?.replaceAll(".", "/")}.py`;
       return void navigate({ to: "/projects/$project/files", params: { project }, search: { env, path: file } });
     }
+    setSide("inspector");
     return setInspector(true);
   };
   /** The dataset that a new transform reads first: the selected one, or what the selected transform writes. */
@@ -363,6 +386,11 @@ function Editor() {
     return next ? select([next]) : undefined;
   };
 
+  /** Shows the assistant, or the canvas alone when it is there already. */
+  const assist = () => {
+    setInspector(!(inspector && asking));
+    setSide("assistant");
+  };
   const none = selected.length ? undefined : "Select a dataset or a transform first";
   const buildTargets = (targets: string[], title?: string) => setBuild({ targets, ...(title ? { title } : {}) });
   /** A plus at the end of a target asks for everything that comes after it as well. */
@@ -583,6 +611,15 @@ function Editor() {
       run: () => set({ yaml: !search.yaml }),
     }),
     canvasCommand({
+      id: "view:assistant",
+      title: "Show or hide the assistant",
+      group: "View",
+      shortcut: "i",
+      keywords: ["ai", "chat", "language model"],
+      run: assist,
+      disabled: assistant.denied,
+    }),
+    canvasCommand({
       id: "view:clear",
       title: "Clear the selection",
       group: "View",
@@ -773,6 +810,7 @@ function Editor() {
           onBranch={() => setBranching(true)}
           onType={() => add("table")}
           onUpload={(file) => upload.mutate({ path, body: { file } })}
+          onDescribe={assistant.denied ? undefined : assist}
         />
       ) : (
         <FlowCanvas
@@ -990,11 +1028,44 @@ function Editor() {
       locked={locked ?? (node && graph.broken[node.file] ? `Fix the syntax error in ${node.file} first` : undefined)}
       tab={search.tab}
       onTab={(tab) => set({ tab })}
-      onClose={() => setInspector(false)}
+      onClose={assistant.denied ? () => setInspector(false) : undefined}
       onRename={() => node && setNaming({ kind: "rename", node: node.name })}
       onColumnRename={(column) => node && setReplacing({ kind: "rename", dataset: node.name, column })}
       menu={nodeMenu}
     />
+  );
+  const assistantView = (
+    <AssistantPane assistant={assistant} graph={graph} selected={selected} onPick={(name) => select([name])} />
+  );
+  const sideView = assistant.denied ? (
+    inspectorView
+  ) : (
+    <div className="flex h-full min-h-0 flex-col bg-card">
+      <div className="flex h-10 shrink-0 items-center gap-1 border-b px-2">
+        <ToggleGroup
+          type="single"
+          size="sm"
+          value={side}
+          onValueChange={(value) => value && setSide(value as "inspector" | "assistant")}
+          aria-label="What the pane shows"
+        >
+          <ToggleGroupItem value="inspector">Inspector</ToggleGroupItem>
+          <ToggleGroupItem value="assistant">
+            <SparklesIcon /> Assistant
+          </ToggleGroupItem>
+        </ToggleGroup>
+        {/* On a small screen the sheet around it has a button to close it, which takes this place. */}
+        <div className="ml-auto flex max-lg:mr-9">
+          {asking && <AssistantReset assistant={assistant} />}
+          {!narrow && (
+            <IconButton label="Close the pane" onClick={() => setInspector(false)}>
+              <PanelRightCloseIcon />
+            </IconButton>
+          )}
+        </div>
+      </div>
+      <div className="min-h-0 flex-1">{asking ? assistantView : inspectorView}</div>
+    </div>
   );
   const offline = ["pool_offline", "temporal_offline"].includes(errorCode(check.error));
 
@@ -1044,6 +1115,15 @@ function Editor() {
           <ToggleGroupItem value="graph">Graph</ToggleGroupItem>
           <ToggleGroupItem value="yaml">YAML</ToggleGroupItem>
         </ToggleGroup>
+        {!assistant.denied && (
+          <IconButton
+            label={inspector && asking ? "Hide the assistant" : "Assistant"}
+            variant={inspector && asking ? "default" : "outline"}
+            onClick={assist}
+          >
+            <SparklesIcon />
+          </IconButton>
+        )}
         {!isMain && (
           <ActionButton
             size="sm"
@@ -1160,19 +1240,21 @@ function Editor() {
               maxSize="50%"
               groupResizeBehavior="preserve-pixel-size"
             >
-              {inspectorView}
+              {sideView}
             </ResizablePanel>
           </>
         )}
       </ResizablePanelGroup>
       {narrow && (
-        <Sheet open={inspector && node !== undefined} onOpenChange={setInspector}>
+        <Sheet open={inspector && (asking || node !== undefined)} onOpenChange={setInspector}>
           <SheetContent className="w-full p-0 sm:max-w-105">
             <SheetHeader className="sr-only">
-              <SheetTitle>Inspector</SheetTitle>
-              <SheetDescription>The selected dataset or transform</SheetDescription>
+              <SheetTitle>{asking ? "Assistant" : "Inspector"}</SheetTitle>
+              <SheetDescription>
+                {asking ? "A chat about this flow" : "The selected dataset or transform"}
+              </SheetDescription>
             </SheetHeader>
-            {inspectorView}
+            {sideView}
           </SheetContent>
         </Sheet>
       )}
@@ -1348,12 +1430,14 @@ function EmptyFlow({
   onBranch,
   onType,
   onUpload,
+  onDescribe,
 }: {
   locked: string | undefined;
   onAdd: () => void;
   onType: () => void;
   onBranch: () => void;
   onUpload: (file: File) => void;
+  onDescribe: (() => void) | undefined;
 }) {
   const field = useRef<HTMLInputElement>(null);
   return (
@@ -1377,6 +1461,11 @@ function EmptyFlow({
             <Button size="sm" variant="outline" onClick={onType}>
               <KeyboardIcon /> Type a small table
             </Button>
+            {onDescribe && (
+              <Button size="sm" variant="outline" onClick={onDescribe}>
+                <SparklesIcon /> Describe what to build
+              </Button>
+            )}
             <input
               ref={field}
               type="file"

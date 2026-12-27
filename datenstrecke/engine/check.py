@@ -96,7 +96,8 @@ class Checker:
     def transform_check(self, name: str, transform: BaseTransform) -> None:
         """Ask the transform what it makes of empty tables. The last snapshot tells what only a build can know."""
         kinds = self.workspace.project.kinds
-        known = all(dataset in self.schemas for dataset in transform.inputs.values() if kinds[dataset] != "model")
+        # A dataset whose own definition is broken has no kind.
+        known = all(dataset in self.schemas for dataset in transform.inputs.values() if kinds.get(dataset) != "model")
         outputs = self.trial(name, transform) if known else {}
         for port, dataset in transform.outputs.items():
             found, manifest = outputs.get(port), self.workspace.snapshot(dataset)

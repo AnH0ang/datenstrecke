@@ -53,6 +53,8 @@ export type CanvasCard = {
   /** How many nodes before and after it are hidden. */
   folded?: { before: number; after: number } | undefined;
   dimmed?: boolean;
+  /** The assistant has just added or changed it. */
+  touched?: boolean | undefined;
   error?: string | undefined;
   /** A colour of the current colour mode, as a chart token. */
   tint?: string | undefined;

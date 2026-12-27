@@ -15,6 +15,7 @@
     "screenshots": "playwright test --config playwright.screenshots.config.ts"
   },
   "dependencies": {
+    "@ai-sdk/react": "^4.0.216",
     "@dnd-kit/core": "^6.3.1",
     "@dnd-kit/sortable": "^10.0.0",
     "@fontsource-variable/dm-sans": "^5.3.1",
@@ -24,6 +25,7 @@
     "@tanstack/react-router": "^1.172.1",
     "@tanstack/react-virtual": "^3.15.4",
     "@xyflow/react": "^13.1.0",
+    "ai": "^7.1.20",
     "apache-arrow": "^21.2.0",
     "class-variance-authority": "^0.7.1",
     "cmdk": "^1.1.1",
@@ -38,11 +40,14 @@
     "radix-ui": "^1.9.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "react-markdown": "^10.1.0",
     "react-resizable-panels": "^4.28.1",
     "recharts": "3.8.0",
+    "remark-gfm": "^4.0.1",
     "sonner": "^2.0.8",
     "tw-animate-css": "^1.5.0",
     "yaml": "^2.9.1",
+    "zod": "^4.6.7",
     "zustand": "^5.1.1"
   },
   "devDependencies": {

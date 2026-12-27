@@ -34,6 +34,7 @@ INSTALLED_APPS = [
     "datenstrecke.runs",
     "datenstrecke.registry",
     "datenstrecke.notebooks",
+    "datenstrecke.assistant",
 ]
 
 MIDDLEWARE = [
@@ -93,6 +94,7 @@ X_FRAME_OPTIONS = "SAMEORIGIN"
 
 DATA_UPLOAD_MAX_MEMORY_SIZE = 50 * 1024 * 1024
 
+from config.settings.assistant import *  # noqa: E402, F403
 from config.settings.logging import *  # noqa: E402, F403
 from config.settings.mlflow import *  # noqa: E402, F403
 from config.settings.oidc import *  # noqa: E402, F403

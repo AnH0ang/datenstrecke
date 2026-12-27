@@ -331,3 +331,10 @@ def test_a_relative_sqlite_file_is_in_the_project_folder(shop: Folder) -> None:
     shop.write("connections.yaml", "crm: {type: database, url: 'sqlite:///data/crm.db'}\n")
     shop.write("flows/main.yaml", "datasets:\n  people: {connection: crm, table: people}\n")
     assert shop.build() == {"people": "built"}
+
+
+def test_a_broken_dataset_does_not_stop_the_check(shop: Folder) -> None:
+    broken = "datasets:\n  odd: {values: {rows: 3}}\ntransforms:\n"
+    reads = "  few: {type: sync, inputs: {data: odd}, outputs: {data: some}}\n"
+    shop.write("flows/main.yaml", broken + reads)
+    assert {item.node for item in shop.check().diagnostics} == {"odd"}
