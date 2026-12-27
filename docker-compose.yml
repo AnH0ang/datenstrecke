@@ -1,9 +1,7 @@
-# The production stack. Only the proxy publishes a port. Development adds docker-compose.dev.yml.
+# The production stack, from the images that a release publishes. Only the proxy publishes a port.
+# Development adds docker-compose.dev.yml, which builds the images from the checkout instead.
 x-server: &server
-  image: ${COMPOSE_PROJECT_NAME:-datenstrecke}-server
-  build:
-    context: .
-    dockerfile: docker/server/Dockerfile
+  image: ghcr.io/anh0ang/datenstrecke-server:${DATENSTRECKE_VERSION:-latest}
   restart: unless-stopped
   environment: &environment
     DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?Set DJANGO_SECRET_KEY in .env}
@@ -37,10 +35,7 @@ x-after-migrate: &after-migrate
 
 services:
   proxy:
-    image: ${COMPOSE_PROJECT_NAME:-datenstrecke}-proxy
-    build:
-      context: .
-      dockerfile: docker/proxy/Dockerfile
+    image: ghcr.io/anh0ang/datenstrecke-proxy:${DATENSTRECKE_VERSION:-latest}
     restart: unless-stopped
     ports:
       - "80:80"
@@ -162,10 +157,7 @@ services:
         condition: service_started
 
   mlflow:
-    image: ${COMPOSE_PROJECT_NAME:-datenstrecke}-mlflow
-    build:
-      context: .
-      dockerfile: docker/mlflow/Dockerfile
+    image: ghcr.io/anh0ang/datenstrecke-mlflow:${DATENSTRECKE_VERSION:-latest}
     restart: unless-stopped
     command:
       - mlflow

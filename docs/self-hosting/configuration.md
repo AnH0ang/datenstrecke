@@ -27,6 +27,12 @@ DATENSTRECKE_ENCRYPTION_KEYS=new-key,old-key
 
     Stored secrets can be read only with both `DJANGO_SECRET_KEY` and a key from `DATENSTRECKE_ENCRYPTION_KEYS`. If you change `DJANGO_SECRET_KEY` or lose either value, enter the secrets of every connection, channel, and git remote again.
 
+## Version
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `DATENSTRECKE_VERSION` | `latest` | The [release](https://github.com/AnH0ang/datenstrecke/releases) to run, such as `v0.1.0`. `latest` is the newest one. |
+
 ## Host
 
 | Variable | Default | Description |

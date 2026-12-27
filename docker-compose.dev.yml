@@ -1,4 +1,11 @@
-# Development: live reload, the Vite server, and one plain HTTP port that portless gives a name.
+# Development: images built from the checkout, live reload, the Vite server, and one plain HTTP port that portless gives
+# a name.
+x-server: &server
+  image: ${COMPOSE_PROJECT_NAME:-datenstrecke}-server
+  build:
+    context: .
+    dockerfile: docker/server/Dockerfile
+
 x-sources: &sources
   - { action: sync+restart, path: ./datenstrecke, target: /app/datenstrecke, ignore: ["**/__pycache__", "**/tests"] }
   - { action: sync+restart, path: ./config, target: /app/config, ignore: ["**/__pycache__"] }
@@ -7,7 +14,6 @@ x-sources: &sources
 services:
   proxy:
     image: caddy:2.11.9
-    build: !reset null
     ports: !override
       - "127.0.0.1:${DATENSTRECKE_PORT:-8080}:80"     # one plain HTTP port; portless moves it to a free one
     labels:
@@ -36,6 +42,7 @@ services:
         - { action: rebuild, path: ./frontend/package.json }
 
   api:
+    <<: *server
     environment: &development
       DATENSTRECKE_HOST: ":80"
       DJANGO_DEBUG: "true"
@@ -47,18 +54,27 @@ services:
         - { action: rebuild, path: ./uv.lock }
 
   worker:
+    <<: *server
     environment: *development
     develop:
       watch: *sources
 
   worker-interactive:
+    <<: *server
     environment: *development
     develop:
       watch: *sources
 
   migrate:
+    <<: *server
     environment: *development
 
   temporal:
     environment:
       LOG_LEVEL: warn   # at info, every start logs some 30 lines for each of the 512 history shards
+
+  mlflow:
+    image: ${COMPOSE_PROJECT_NAME:-datenstrecke}-mlflow
+    build:
+      context: .
+      dockerfile: docker/mlflow/Dockerfile
