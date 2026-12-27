@@ -53,10 +53,10 @@ def test_uses_every_feature(built_bikeshare: Folder) -> None:
 
 
 def test_every_step_is_built_and_one_waits_for_a_person(built_bikeshare: Folder) -> None:
-    statuses = built_bikeshare.statuses  # type: ignore[attr-defined]
+    statuses = built_bikeshare.statuses
     others = {name: status for name, status in statuses.items() if status not in ("built", "inlined")}
     assert others == {"plan_workshop": "waiting", "export_repairs": "kept"}
-    assert built_bikeshare.approved["plan_workshop"] == "reused"  # type: ignore[attr-defined]
+    assert built_bikeshare.approved["plan_workshop"] == "reused"
     assert not built_bikeshare.plan(env="prod").work
 
 

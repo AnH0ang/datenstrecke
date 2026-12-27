@@ -1,4 +1,4 @@
-from typing import Any
+from typing import Any, override
 
 from django.conf import settings
 from django.core.management.base import BaseCommand
@@ -10,6 +10,7 @@ from datenstrecke.runs.services.pools import pools_setup
 class Command(BaseCommand):
     help = "Writes the preset roles and pools, and the first administrator if one is configured."
 
+    @override
     def handle(self, *args: Any, **options: Any) -> None:
         roles_setup()
         pools_setup()

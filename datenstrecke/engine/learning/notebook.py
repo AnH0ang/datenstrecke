@@ -50,7 +50,7 @@ def cell(body: str, *, reads: str = "", gives: str = "", hidden: bool = False) -
     return f"{head}\ndef _({reads}):\n{indent(body.strip(), '    ')}\n    {result}\n"
 
 
-def function(source: str | Callable) -> str:
+def function(source: str | Callable[..., Any]) -> str:
     return "@app.function\n" + (source if isinstance(source, str) else inspect.getsource(source))
 
 
@@ -92,7 +92,7 @@ pl.DataFrame(measured)"""
     functions = "\n\n".join(function(part) for part in functions_of(recipe, manifest.task, own=own))
     names = {"TARGET": recipe.target, "NUMERIC": numeric, "TEXT": text}
     setup = [
-        *(["from collections.abc import Callable"] if "Callable" in functions else []),
+        *(["from collections.abc import Callable[..., Any]"] if "Callable[..., Any]" in functions else []),
         "from typing import Any",
         "",
         "import marimo as mo",
@@ -127,7 +127,7 @@ def ways(recipe: Recipe) -> str:
     return f"holdout={recipe.validation.holdout}, folds={recipe.validation.folds}"
 
 
-def functions_of(recipe: Recipe, task: str, *, own: bool) -> list[str | Callable]:
+def functions_of(recipe: Recipe, task: str, *, own: bool) -> list[str | Callable[..., Any]]:
     """The functions of the notebook. The last ones are `divide` and `fit`."""
     rule, classes = recipe.validation, task == "classification"
     seeded = f"holdout=holdout, folds=folds, classes={classes}, seed={recipe.seed}"
@@ -144,7 +144,7 @@ def divide(rows: pl.DataFrame, holdout: float | None, folds: int | None) -> list
     found = {found}
     return [(rows[rest], rows[held]) for rest, held in found]
 '''
-    parts: list[str | Callable] = [way, divide]
+    parts: list[str | Callable[..., Any]] = [way, divide]
     if not own:
         parts.append(preparation_build)
     if recipe.balance in ("oversample", "smote"):

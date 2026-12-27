@@ -165,7 +165,14 @@ class Chart(BaseExploration):
         )
 
     def answer(
-        self, axis: Axis, places: list[Any], found: pl.DataFrame, series: list[str], frame: pl.LazyFrame, left_out: int
+        self,
+        axis: Axis,
+        places: list[Any],
+        found: pl.DataFrame,
+        series: list[str],
+        frame: pl.LazyFrame,
+        *,
+        left_out: int,
     ) -> ChartAnswer:
         return ChartAnswer(
             axis=axis.kind,

@@ -1,4 +1,4 @@
-from typing import Annotated
+from typing import Annotated, override
 
 from pydantic import Field
 
@@ -14,5 +14,6 @@ class WithColumns(BaseComputedOp):
     def computed(self, context: Context) -> dict[str, str]:
         return {name: context.render(sql) for name, sql in self.with_columns.items()}
 
+    @override
     def expressions(self) -> dict[str, str]:
         return self.with_columns

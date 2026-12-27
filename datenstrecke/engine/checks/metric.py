@@ -1,4 +1,4 @@
-from typing import Any
+from typing import Any, override
 
 from pydantic import Field, model_validator
 
@@ -22,6 +22,7 @@ class MetricBound(BaseSpec):
 class Metric(BaseCheck):
     metric: MetricBound = Field(description="A model metric meets a bound")
 
+    @override
     def reference(self) -> str | None:
         return "previous" if self.metric.min_delta is not None else None
 

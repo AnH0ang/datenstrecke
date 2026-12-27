@@ -1,4 +1,5 @@
 import json
+from typing import override
 
 from django.http import StreamingHttpResponse
 from drf_spectacular.types import OpenApiTypes
@@ -432,6 +433,7 @@ class GateMlflowApi(BaseApi):
     class OutputSerializer(serializers.Serializer):
         allowed = serializers.BooleanField()
 
+    @override
     def scopes_needed(self, request: Request) -> list[Scope]:
         return [Scope.MODEL_READ]
 

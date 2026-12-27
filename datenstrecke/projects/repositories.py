@@ -1,6 +1,5 @@
 """pygit2 on bare repositories. Nothing else in the server touches git."""
 
-import os
 import re
 import shutil
 import uuid
@@ -163,7 +162,7 @@ def signature(name: str, email: str) -> pygit2.Signature:
 
 
 def commit_write(
-    slug: str, branch: str, files: Mapping[str, str | None], message: str, author: str, email: str
+    slug: str, branch: str, files: Mapping[str, str | None], message: str, *, author: str, email: str
 ) -> str | None:
     """Commit texts to a branch. None deletes a file. Returns None when nothing changes."""
     repo = repository_open(slug)
@@ -291,7 +290,7 @@ def merge(
     conflicts = conflicts_read(repo, index)
     for path, text in (resolutions or {}).items():
         if path in conflicts:
-            del index.conflicts[path]  # type: ignore[unsupported-operation]
+            del index.conflicts[path]  # pyrefly: ignore[unsupported-operation]
             index.add(pygit2.IndexEntry(path, repo.create_blob(text.encode()), FileMode.BLOB))
             del conflicts[path]
     if conflicts:
@@ -337,7 +336,7 @@ def checkout(slug: str, commit: str) -> Path:
         file.write_bytes(blob.data)
     partial.mkdir(parents=True, exist_ok=True)
     try:
-        os.rename(partial, folder)
+        partial.rename(folder)
     except OSError:
         # Another worker was faster.
         shutil.rmtree(partial, ignore_errors=True)

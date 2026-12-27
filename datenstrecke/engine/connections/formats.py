@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass, field
 from pathlib import PurePosixPath
-from typing import Any, Literal
+from typing import Any, Literal, override
 
 import fsspec
 import polars as pl
@@ -45,13 +45,16 @@ class WholeFormat(Format):
     """A format that is read and written in one piece, through functions such as `read_json` and `write_json`."""
 
     @property
+    @override
     def writable(self) -> bool:
         return hasattr(pl.DataFrame, f"write_{self.name}")
 
+    @override
     def scan(self, path: str, options: Options, storage: Storage) -> pl.LazyFrame:
         content = fsspec.core.url_to_fs(path, **storage.fsspec)[0].cat_file(path)
         return getattr(pl, f"read_{self.name}")(content, **options).lazy()
 
+    @override
     def sink(self, frame: pl.LazyFrame, path: str, options: Options, storage: Storage) -> None:
         with fsspec.core.url_to_fs(path, **storage.fsspec)[0].open(path, "wb") as file:
             getattr(frame.collect(), f"write_{self.name}")(file, **options)

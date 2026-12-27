@@ -1,4 +1,4 @@
-from typing import ClassVar, Literal
+from typing import ClassVar, Literal, override
 
 from pydantic import Field
 
@@ -18,9 +18,11 @@ class Azure(BaseFileConnection):
     def base(self) -> str:
         return f"az://{self.container}"
 
+    @override
     def identity(self) -> str:
         return f"{self.account_name}|{self.base()}"
 
+    @override
     def storage(self) -> Storage:
         options = given(account_name=self.account_name, account_key=self.account_key)
         return Storage(options, options)

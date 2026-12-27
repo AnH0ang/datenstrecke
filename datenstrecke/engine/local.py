@@ -58,7 +58,7 @@ class LocalProject:
     def workspace(self, run_date: date | None = None, params: dict[str, Any] | None = None) -> Workspace:
         project = self.load()
         context = Context(
-            run_date=run_date or date.today(),
+            run_date=run_date or date.today(),  # noqa: DTZ011
             environment=self.environment,
             params=project.manifest.values(self.environment, params or {}) if project.manifest else {},
             connections=self.connections(),

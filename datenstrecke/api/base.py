@@ -1,5 +1,5 @@
 import re
-from typing import Any
+from typing import Any, override
 
 from rest_framework import serializers
 from rest_framework.views import APIView
@@ -40,11 +40,13 @@ class BaseApi(APIView):
     def scopes_needed(self, request: Request) -> list[Scope]:
         return [self.scope] if self.scope else []
 
+    @override
     def initial(self, request: Any, *args: Any, **kwargs: Any) -> None:
         super().initial(request, *args, **kwargs)
         if self.scope in ENVIRONMENT_SCOPES and "env" not in request.query_params:
             raise serializers.ValidationError({"env": "Name the environment"})
 
+    @override
     def finalize_response(self, request: Any, response: Any, *args: Any, **kwargs: Any) -> Any:
         found = super().finalize_response(request, response, *args, **kwargs)
         audited = self.audited if self.audited is not None else request.method == "POST"

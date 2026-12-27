@@ -1,6 +1,6 @@
 from abc import ABC
 from collections.abc import Mapping
-from typing import Any, ClassVar
+from typing import Any, ClassVar, override
 
 from datenstrecke.engine.ops import BaseOp
 from datenstrecke.engine.steps.function import StepFunction
@@ -18,6 +18,7 @@ class BaseSingleTransform(BaseOpsTransform, ABC):
     spare: ClassVar[tuple[str, ...]] = ()
     """Outputs for rows that the op leaves out. Naming one in the outputs is what writes them."""
 
+    @override
     def signature(self, functions: Mapping[str, StepFunction]) -> Signature:
         return Signature(self.takes, dict.fromkeys([DATA, *self.wanted()], "table"), self.more, self.spare)
 

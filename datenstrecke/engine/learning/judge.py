@@ -33,7 +33,7 @@ class Judge:
             functions[name] = function
             if measure_of(function, reference).loss:
                 losses.add(name)
-        return cls(metric.split(":")[-1], functions, frozenset(losses))
+        return cls(metric.rsplit(":", maxsplit=1)[-1], functions, frozenset(losses))
 
     @property
     def minimized(self) -> frozenset[str]:

@@ -1,4 +1,4 @@
-from typing import Any
+from typing import Any, override
 
 from pydantic import Field
 
@@ -19,6 +19,7 @@ class Turning(BaseSpec):
 class Transpose(BaseBuiltOp):
     transpose: Turning = Field(description="Swaps rows and columns")
 
+    @override
     def settled(self) -> bool:
         return bool(self.transpose.columns)
 

@@ -1,4 +1,5 @@
 from abc import ABC, abstractmethod
+from typing import override
 
 import polars as pl
 
@@ -13,6 +14,7 @@ class BaseComputedOp(BaseOp, ABC):
     def computed(self, context: Context) -> dict[str, str]:
         """The columns with their SQL."""
 
+    @override
     def apply(self, frame: pl.LazyFrame, frames: Frames, context: Context) -> pl.LazyFrame:
         # Computed beside the original columns first, so that expressions read the old values.
         columns = self.computed(context)
@@ -24,5 +26,6 @@ class BaseComputedOp(BaseOp, ABC):
             .drop(list(new))
         )
 
+    @override
     def export(self, context: Context) -> str:
         return f"with_columns({expressions_show(self.computed(context))})"

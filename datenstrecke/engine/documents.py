@@ -2,7 +2,7 @@
 
 import io
 from functools import lru_cache
-from typing import Any
+from typing import Any, override
 
 from ruamel.yaml import YAML
 from ruamel.yaml.comments import CommentedMap, CommentedSeq
@@ -24,6 +24,7 @@ class StrictParser(RoundTripParser):
 
     documents = 0
 
+    @override
     def get_event(self) -> Any:
         event = super().get_event()
         line = event.start_mark.line + 1
@@ -91,9 +92,9 @@ def plain(value: Any) -> Any:
         case bool():
             return value
         case str():
-            return str(value)  # type: ignore[unnecessary-type-conversion]
+            return str(value)  # pyrefly: ignore[unnecessary-type-conversion]
         case int():
-            return int(value)  # type: ignore[unnecessary-type-conversion]
+            return int(value)  # pyrefly: ignore[unnecessary-type-conversion]
         case float():
             return float(value)
         case _:

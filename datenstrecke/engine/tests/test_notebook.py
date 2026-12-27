@@ -31,10 +31,14 @@ BOTH = "type: train_auto, algorithms: [linear, svm]"
         f"{TREE}, target: ok, exclude: [y, level], tune: {{trials: 2}}",
         f"{TREE}, target: level, features: [x, g], balance: weights, weight: y, validation: {{folds: 3, by: [x]}}",
         f"{TREE}, target: ok, features: [x, g], balance: smote, monotonic: {{x: increasing}}, calibrate: sigmoid",
-        "type: train, estimator: lightgbm.LGBMRegressor, params: {n_estimators: 9, n_jobs: 1}, target: y, "
-        "features: [x, g], monotonic: {x: increasing}, validation: {folds: 2, order: x}",
-        "type: train, estimator: xgboost.XGBClassifier, params: {n_estimators: 9, n_jobs: 1}, target: level, "
-        "features: [g, x], balance: oversample",
+        (
+            "type: train, estimator: lightgbm.LGBMRegressor, params: {n_estimators: 9, n_jobs: 1}, target: y, "
+            "features: [x, g], monotonic: {x: increasing}, validation: {folds: 2, order: x}"
+        ),
+        (
+            "type: train, estimator: xgboost.XGBClassifier, params: {n_estimators: 9, n_jobs: 1}, target: level, "
+            "features: [g, x], balance: oversample"
+        ),
         f"{BOTH}, ensemble: blend, target: level, features: [x, g]",
         f"{BOTH}, ensemble: stack, target: ok, features: [g], balance: weights, calibrate: isotonic",
         "type: train_auto, task: regression, algorithms: [linear, lasso], ensemble: stack, target: y, features: [x, g]",

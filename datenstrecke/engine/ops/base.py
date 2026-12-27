@@ -1,5 +1,5 @@
 from abc import ABC, abstractmethod
-from typing import Any, ClassVar
+from typing import Any, ClassVar, override
 
 import polars as pl
 from pydantic import Field
@@ -84,8 +84,10 @@ class BaseBuiltOp(BaseOp, ABC):
     def build(self, kit: Kit) -> Any:
         """The next frame."""
 
+    @override
     def apply(self, frame: pl.LazyFrame, frames: Frames, context: Context) -> pl.LazyFrame:
         return self.build(Kit(frame, frames, context))
 
+    @override
     def export(self, context: Context) -> str:
         return repr(self.build(Kit.written(self.ports(), context))).removeprefix("lf.")

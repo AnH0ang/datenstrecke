@@ -1,5 +1,5 @@
 from datetime import datetime, time, timedelta
-from typing import Any
+from typing import Any, override
 
 import polars as pl
 from pydantic import Field
@@ -18,9 +18,11 @@ class Age(BaseSpec):
 class Freshness(BaseCheck):
     freshness: Age = Field(description="The newest value of a time column is recent enough")
 
+    @override
     def key(self, context: Context, salt: str = "") -> str:
         return super().key(context, f"{salt}|{context.run_date}")
 
+    @override
     def aggregate(self, computed: str) -> dict[str, pl.Expr]:
         return {"newest": pl.col(self.freshness.column).cast(pl.Datetime("us")).max()}
 

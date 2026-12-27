@@ -137,7 +137,7 @@ def step_run(
         result.status = "failed" if failed else "waiting" if waiting else "built" if built else "reused"
     except (DefinitionError, StepError) as error:
         result.error = str(error)
-    except Exception as error:
+    except Exception as error:  # noqa: BLE001
         logging.getLogger("datenstrecke").error(traceback.format_exc())
         first = str(error).split("\n")[0]
         result.error = f"{type(error).__name__}: {first}".strip(": ")
@@ -151,7 +151,7 @@ def plan_run(
     plan: Plan,
     *,
     publish: Callable[[str, str], None],
-    report: Callable[[StepResult], None] = lambda result: None,
+    report: Callable[[StepResult], None] = lambda _: None,
     approved: frozenset[str] = frozenset(),
 ) -> list[StepResult]:
     """The local executor: every step in dependency order, in this process. `publish` moves one pointer."""

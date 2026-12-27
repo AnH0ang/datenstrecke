@@ -1,4 +1,4 @@
-from typing import Any, ClassVar, Literal
+from typing import Any, ClassVar, Literal, override
 
 from datenstrecke.engine.ops.join_asof import AsofKeys
 from datenstrecke.engine.transforms.base_single import BaseSingleTransform
@@ -12,5 +12,6 @@ class JoinAsofTransform(AsofKeys, BaseSingleTransform):
 
     type: Literal["join_asof"] = "join_asof"
 
+    @override
     def ports(self) -> dict[str, Any]:
         return {"with": OTHER}

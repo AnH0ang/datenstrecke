@@ -1,3 +1,5 @@
+from typing import override
+
 from rest_framework import serializers
 from rest_framework.response import Response
 
@@ -85,6 +87,7 @@ class RunCreateApi(BaseApi):
         finished_at = serializers.DateTimeField(allow_null=True)
         duration = serializers.FloatField(allow_null=True)
 
+    @override
     def scopes_needed(self, request: Request) -> list[Scope]:
         # A build reads and writes with the credentials of the project's connections.
         return [Scope.FLOW_RUN, Scope.CONNECTION_USE]

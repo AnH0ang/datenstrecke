@@ -1,4 +1,4 @@
-from typing import Any
+from typing import Any, override
 
 import polars as pl
 from pydantic import Field, NonNegativeInt, model_validator
@@ -21,6 +21,7 @@ class Bounds(BaseSpec):
 class RowCount(BaseCheck):
     row_count: Bounds = Field(description="The row count is within bounds")
 
+    @override
     def aggregate(self, computed: str) -> dict[str, pl.Expr]:
         return {"rows": pl.len()}
 

@@ -10,7 +10,7 @@ from structlog.typing import EventDict, WrappedLogger
 from config.env import env
 
 
-def request_drop(logger: WrappedLogger, name: str, event: EventDict) -> EventDict:
+def request_drop(_logger: WrappedLogger, _name: str, event: EventDict) -> EventDict:
     """Django attaches the request, or its socket, and a second time to its records."""
     event.pop("request", None)
     event.pop("server_time", None)

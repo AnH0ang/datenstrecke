@@ -1,4 +1,4 @@
-from typing import Annotated
+from typing import Annotated, override
 
 from pydantic import Field
 
@@ -26,6 +26,7 @@ class Case(BaseComputedOp):
         branches = [f"WHEN {context.render(item.if_)} THEN {given_sql(item.then, context)}" for item in self.case.when]
         return {self.case.into: f"CASE {' '.join(branches)} ELSE {given_sql(self.case.otherwise, context)} END"}
 
+    @override
     def expressions(self) -> dict[str, str]:
         found = {f"when.{index}.if": item.if_ for index, item in enumerate(self.case.when)}
         values = {f"when.{index}.then": item.then for index, item in enumerate(self.case.when)}

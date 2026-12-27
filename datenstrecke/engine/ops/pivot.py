@@ -1,4 +1,4 @@
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any, Literal, override
 
 from pydantic import Field
 
@@ -27,6 +27,7 @@ class Pivoting(BaseSpec):
 class Pivot(BaseBuiltOp):
     pivot: Pivoting = Field(description="Turns the values of a column into columns")
 
+    @override
     def settled(self) -> bool:
         return bool(self.pivot.on_columns)
 

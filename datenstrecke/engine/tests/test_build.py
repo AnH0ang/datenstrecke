@@ -224,7 +224,7 @@ def test_the_split_never_changes() -> None:
     places = transform.places(pl.DataFrame({"id": ["1", "2", None]}).to_struct("k"))
     assert [round(place, 6) for place in places] == GOLDEN
     frame = pl.LazyFrame({"id": list(range(10_000))})
-    parts = transform.compile({"data": frame}, None)  # type: ignore[arg-type]
+    parts = transform.compile({"data": frame}, None)  # pyrefly: ignore[bad-argument-type]
     train, test = parts["train"].collect(), parts["test"].collect()
     assert train.height + test.height == 10_000
     assert abs(train.height - 8_000) < 150

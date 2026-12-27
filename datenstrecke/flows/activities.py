@@ -12,4 +12,4 @@ def task_execute(request: dict[str, Any]) -> dict[str, Any]:
     return services.task_execute(request=request, beat=beat)
 
 
-ACTIVITIES: list[Callable] = [task_execute]
+ACTIVITIES: list[Callable[..., Any]] = [task_execute]

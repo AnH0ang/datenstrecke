@@ -10,7 +10,7 @@ from datenstrecke.engine.steps.function import module_name
 def code_hash(files: Mapping[str, str], reference: str) -> str:
     """A hash over the syntax trees of a step's module and of every project module it imports."""
     modules = {module_name(path): text for path, text in files.items() if path.endswith(".py")}
-    pending, seen = [reference.split(":")[0]], {}
+    pending, seen = [reference.split(":", maxsplit=1)[0]], {}
     while pending:
         name = pending.pop()
         if name in seen or name not in modules:

@@ -1,6 +1,7 @@
 import shutil
 from datetime import date
 from pathlib import Path
+from typing import Any
 
 import polars as pl
 import pytest
@@ -26,6 +27,9 @@ class Folder:
 
     def __init__(self, root: Path) -> None:
         self.root = root
+        # What the fixtures that build an example once got back.
+        self.statuses: dict[str, str] = {}
+        self.approved: dict[str, str] = {}
 
     def write(self, path: str, text: str) -> None:
         (self.root / path).parent.mkdir(parents=True, exist_ok=True)
@@ -51,17 +55,17 @@ class Folder:
     def plan(self, targets: list[str] | None = None, day: date = DAY, env: str = "dev", force: bool = False) -> Plan:
         return plan_create(self.workspace(day, env), targets or [], force=force)
 
-    def actions(self, targets: list[str] | None = None, **options: object) -> dict[str, str]:
-        return {step.node: step.action for step in self.plan(targets, **options).steps}  # type: ignore[arg-type]
+    def actions(self, targets: list[str] | None = None, **options: Any) -> dict[str, str]:
+        return {step.node: step.action for step in self.plan(targets, **options).steps}
 
     def frame(self, dataset: str) -> pl.LazyFrame:
         """The rows of a dataset, as the newest definitions give them."""
         return self.workspace().under(self.plan([dataset]).fingerprints()).frame(dataset)
 
     def build(
-        self, targets: list[str] | None = None, *, approved: frozenset[str] = frozenset(), **options: object
+        self, targets: list[str] | None = None, *, approved: frozenset[str] = frozenset(), **options: Any
     ) -> dict[str, str]:
-        plan = self.plan(targets, **options)  # type: ignore[arg-type]
+        plan = self.plan(targets, **options)
         workspace = self.workspace(plan.run_date, plan.environment)
         results = plan_run(workspace, plan, publish=self.local(plan.environment).publish, approved=approved)
         return {result.node: result.status for result in results}
@@ -88,7 +92,7 @@ def built_example(tmp_path_factory: pytest.TempPathFactory) -> Folder:
     shutil.copytree(EXAMPLES / "churn", root, ignore=shutil.ignore_patterns("data", ".datenstrecke", ".venv"))
     churn_seed(root / "data" / "lake", customers=1_500)
     folder = Folder(root)
-    folder.statuses = folder.build()  # type: ignore[attr-defined]
+    folder.statuses = folder.build()
     return folder
 
 
@@ -99,8 +103,8 @@ def built_bikeshare(tmp_path_factory: pytest.TempPathFactory) -> Folder:
     shutil.copytree(EXAMPLES / "bikeshare", root, ignore=shutil.ignore_patterns("data", ".datenstrecke", ".venv"))
     bikeshare_seed(root / "data", root / "data", days=240, bikes=200, last=date(2026, 12, 25))
     folder = Folder(root)
-    folder.statuses = folder.build(env="prod")  # type: ignore[attr-defined]
-    folder.approved = folder.build(env="prod", approved=frozenset({"work_orders"}))  # type: ignore[attr-defined]
+    folder.statuses = folder.build(env="prod")
+    folder.approved = folder.build(env="prod", approved=frozenset({"work_orders"}))
     return folder
 
 

@@ -343,11 +343,11 @@ import polars as pl
 def summarize_activity(data: pl.LazyFrame) -> pl.LazyFrame:
     lf = data
     lf = lf.filter(pl.sql_expr("ts >= DATE '2026-01-01'"))
-    lf = lf.group_by(['customer_id']).agg(
-        pl.sql_expr('COUNT(*)').alias('n_events'),
-        pl.sql_expr("COUNT(*) FILTER (WHERE kind = 'purchase')").alias('n_purchases'),
-        pl.sql_expr('SUM(amount)').alias('spend'),
-        pl.sql_expr('MAX(ts)').alias('last_seen'),
+    lf = lf.group_by(["customer_id"]).agg(
+        pl.sql_expr("COUNT(*)").alias("n_events"),
+        pl.sql_expr("COUNT(*) FILTER (WHERE kind = 'purchase')").alias("n_purchases"),
+        pl.sql_expr("SUM(amount)").alias("spend"),
+        pl.sql_expr("MAX(ts)").alias("last_seen"),
     )
     return lf
 ```

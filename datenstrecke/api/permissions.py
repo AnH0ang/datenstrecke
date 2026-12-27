@@ -1,4 +1,4 @@
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, override
 
 from rest_framework.permissions import BasePermission
 
@@ -14,7 +14,10 @@ if TYPE_CHECKING:
 class HasScope(BasePermission):
     """The one place where a request is authorized."""
 
-    def has_permission(self, request: Request, view: "BaseApi") -> bool:  # type: ignore[override]
+    message: str
+
+    @override
+    def has_permission(self, request: Request, view: "BaseApi") -> bool:  # pyrefly: ignore[bad-override]
         if view.public:
             return True
         user, token = request.user, request.auth

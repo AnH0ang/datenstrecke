@@ -2,6 +2,7 @@ import json
 import re
 from collections.abc import Sequence
 from itertools import pairwise
+from typing import Any
 
 import polars as pl
 
@@ -57,7 +58,7 @@ def edges_read(text: str) -> list[dict[str, float]]:
         raise StepError(f"{text[:40]} is not a polygon as GeoJSON or WKT") from error
 
 
-def rings_json(shape: dict) -> list[list[list[float]]]:
+def rings_json(shape: dict[str, Any]) -> list[list[list[float]]]:
     shape = shape.get("geometry") or shape
     if shape["type"] not in ("Polygon", "MultiPolygon"):
         raise ValueError(shape["type"])

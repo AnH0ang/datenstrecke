@@ -7,7 +7,7 @@ os.environ["DJANGO_DEBUG"] = "on"
 from config.django.base import *  # noqa: F403
 
 DEBUG = False
-SECRET_KEY = "test"
+SECRET_KEY = "test"  # noqa: S105
 SALT_KEY = "test"
 PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
 DATENSTRECKE_PASSWORD_SIGN_IN = True

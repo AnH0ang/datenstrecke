@@ -29,6 +29,6 @@ def inputs_describe(frame: pl.DataFrame, features: list[str]) -> list[ModelInput
         else:
             # The nearest value that exists, because half a purchase does not.
             low, middle, high = column.min(), column.quantile(0.5, "nearest"), column.max()
-            typical = int(middle) if column.dtype.is_integer() else rounded(middle)  # type: ignore[arg-type]
-            found.append(ModelInput(name=name, type=kind, typical=typical, min=float(low), max=float(high)))  # type: ignore[arg-type]
+            typical = int(middle) if column.dtype.is_integer() else rounded(middle)  # pyrefly: ignore[bad-argument-type]
+            found.append(ModelInput(name=name, type=kind, typical=typical, min=float(low), max=float(high)))  # pyrefly: ignore[bad-argument-type]
     return found

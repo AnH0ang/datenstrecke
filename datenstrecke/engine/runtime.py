@@ -134,7 +134,7 @@ def main(path: str) -> None:
         answer = {"ok": True, "value": Runtime(payload).run()}
     except (DefinitionError, StepError, ValueError, pl.exceptions.PolarsError, ImportError) as error:
         answer = {"ok": False, "error": message_of(error), "retryable": False}
-    except Exception as error:
+    except Exception as error:  # noqa: BLE001
         traceback.print_exc()
         answer = {"ok": False, "error": message_of(error), "retryable": isinstance(error, OSError)}
     Path(payload.result).write_text(json.dumps(answer))

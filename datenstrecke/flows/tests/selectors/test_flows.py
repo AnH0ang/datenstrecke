@@ -26,7 +26,7 @@ def test_lineage_goes_both_ways(shop):
 def test_a_transform_reads_as_code(shop):
     code = code_get(project=shop, environment="work", node="sum_up", overrides={})
     assert "SUM(amount)" in code
-    unsaved = {"flows/main.yaml": FLOW.replace("SUM(amount)", "MAX(amount)")}
+    unsaved: dict[str, str] = {"flows/main.yaml": FLOW.replace("SUM(amount)", "MAX(amount)")}
     assert "MAX(amount)" in code_get(project=shop, environment="work", node="sum_up", overrides=unsaved)
     with pytest.raises(ApplicationError, match="has errors"):
         code_get(project=shop, environment="work", node="nope", overrides={})

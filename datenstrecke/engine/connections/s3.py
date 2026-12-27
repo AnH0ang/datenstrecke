@@ -1,4 +1,4 @@
-from typing import ClassVar, Literal
+from typing import ClassVar, Literal, override
 
 from pydantic import Field
 
@@ -20,9 +20,11 @@ class S3(BaseFileConnection):
     def base(self) -> str:
         return f"s3://{self.bucket}"
 
+    @override
     def identity(self) -> str:
         return f"{self.endpoint_url}|{self.base()}"
 
+    @override
     def storage(self) -> Storage:
         return Storage(
             # None, unlike an empty mapping, makes Polars look for the credentials of the machine.

@@ -1,4 +1,4 @@
-from typing import Literal
+from typing import Literal, override
 
 from pydantic import Field
 
@@ -22,5 +22,6 @@ class DateDiff(BaseComputedOp):
         span = self.date_diff
         return {span.into: f"DATEDIFF('{span.unit}', {context.render(span.from_)}, {context.render(span.to)})"}
 
+    @override
     def expressions(self) -> dict[str, str]:
         return {"from": self.date_diff.from_, "to": self.date_diff.to}

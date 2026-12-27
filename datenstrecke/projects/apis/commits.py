@@ -1,3 +1,5 @@
+from typing import override
+
 from rest_framework import serializers
 from rest_framework.response import Response
 
@@ -71,6 +73,7 @@ class CommitCreateApi(BaseApi):
             },
         )
 
+    @override
     def scopes_needed(self, request: Request) -> list[Scope]:
         files = request.data.get("files", []) if isinstance(request.data, dict) else []
         paths = [str(file.get("path", "")) for file in files if isinstance(file, dict)]

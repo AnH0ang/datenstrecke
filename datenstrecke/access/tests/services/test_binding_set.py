@@ -1,6 +1,6 @@
 import pytest
 
-from datenstrecke.access.models import Role, RoleBinding
+from datenstrecke.access.models import Role
 from datenstrecke.access.services import binding_set, role_set
 from datenstrecke.access.tests.factories import BindingFactory
 from datenstrecke.core.exceptions import ApplicationError
@@ -9,11 +9,9 @@ from datenstrecke.users.services import service_account_create
 from datenstrecke.users.tests.factories import UserFactory
 
 
-def test_a_caller_grants_only_what_the_caller_holds(shop):
+def test_a_caller_grants_only_what_the_caller_holds(shop, owner):
     lead = UserFactory()
-    role = role_set(
-        actor=RoleBinding.objects.first().user, name="lead", description="", scopes=["member:write", "flow:read"]
-    )
+    role = role_set(actor=owner, name="lead", description="", scopes=["member:write", "flow:read"])
     BindingFactory(user=lead, role=role, project=shop)
     viewer, admin = Role.objects.get(name="viewer"), Role.objects.get(name="admin")
     with pytest.raises(ApplicationError, match="so you cannot grant it"):

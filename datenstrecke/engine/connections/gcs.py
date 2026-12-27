@@ -1,5 +1,5 @@
 import json
-from typing import ClassVar, Literal
+from typing import ClassVar, Literal, override
 
 from pydantic import Field
 
@@ -18,6 +18,7 @@ class Gcs(BaseFileConnection):
     def base(self) -> str:
         return f"gs://{self.bucket}"
 
+    @override
     def storage(self) -> Storage:
         key = self.service_account_key
         return Storage({"google_service_account_key": key}, {"token": json.loads(key)}) if key else Storage()

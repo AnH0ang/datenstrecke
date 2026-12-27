@@ -1,5 +1,5 @@
 from collections.abc import Mapping
-from typing import Any, Literal
+from typing import Any, Literal, override
 
 import polars as pl
 from pydantic import Field
@@ -28,6 +28,7 @@ class TrainPython(BaseTrain):
         default="classification", description="What the function fits. It decides the metrics and how rows are held out"
     )
 
+    @override
     def code_hash(self, files: Mapping[str, str]) -> str:
         own, measuring = code_hash(files, self.function), super().code_hash(files)
         return digest(own + measuring) if measuring else own

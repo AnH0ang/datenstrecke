@@ -1,6 +1,6 @@
 """What every connection that holds files has in common. They differ in their address and credentials."""
 
-from abc import abstractmethod
+from abc import ABC, abstractmethod
 from pathlib import PurePosixPath
 from typing import Any
 
@@ -14,7 +14,7 @@ from datenstrecke.engine.errors import DefinitionError
 from datenstrecke.engine.hashing import digest
 
 
-class BaseFileConnection(BaseConnection):
+class BaseFileConnection(BaseConnection, ABC):
     @abstractmethod
     def base(self) -> str:
         """The URL or directory that paths are relative to."""

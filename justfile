@@ -118,10 +118,11 @@ format *path=".":
     uv run --no-sync ruff check --fix --unsafe-fixes --select I "$@"
     if [ "$1" = . ]; then pnpm --dir frontend format; fi
 
-# Lint Python without autofix, plus the Studio for the full project
+# Lint Python without autofix, plus the import contracts and the Studio for the full project
 [group('lint')]
 lint *args=".":
     uv run --no-sync ruff check "$@"
+    if [ "$1" = . ]; then uv run --no-sync lint-imports --no-logo; fi
     if [ "$1" = . ]; then pnpm --dir frontend lint; fi
 
 # Type-check Python with Pyrefly
@@ -129,7 +130,7 @@ lint *args=".":
 typecheck *args:
     uv run --no-sync pyrefly check "$@"
 
-# Check lint, types and formatting, and that no function or class is private, as CI does
+# Check lint, imports, types and formatting, and that no function or class is private, as CI does
 [group('lint')]
 verify: lint typecheck
     uv run --no-sync ruff format --check

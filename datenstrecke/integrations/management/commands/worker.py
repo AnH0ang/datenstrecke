@@ -1,6 +1,6 @@
 import asyncio
 import threading
-from typing import Any
+from typing import Any, override
 
 import structlog
 from django.core.management.base import BaseCommand, CommandParser
@@ -15,9 +15,11 @@ logger = structlog.get_logger(__name__)
 class Command(BaseCommand):
     help = "Runs the nodes, previews and notebooks of one pool."
 
+    @override
     def add_arguments(self, parser: CommandParser) -> None:
         parser.add_argument("--pool", default=DEFAULT)
 
+    @override
     def handle(self, *args: Any, **options: Any) -> None:
         pool = options["pool"]
         if pool == INTERACTIVE:

@@ -1,4 +1,4 @@
-from typing import Any, ClassVar, Literal
+from typing import Any, ClassVar, Literal, override
 
 from pydantic import Field, NonNegativeInt
 
@@ -13,5 +13,6 @@ class LimitTransform(BaseSingleTransform):
     type: Literal["limit"] = "limit"
     rows: NonNegativeInt = Field(description="Number of rows to keep from the top")
 
+    @override
     def settings(self) -> Any:
         return self.rows

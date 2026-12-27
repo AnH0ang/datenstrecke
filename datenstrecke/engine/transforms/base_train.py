@@ -2,7 +2,7 @@ import logging
 from abc import ABC, abstractmethod
 from collections.abc import Callable, Mapping
 from functools import partial
-from typing import Annotated, Any, ClassVar, Self
+from typing import Annotated, Any, ClassVar, Self, override
 
 import polars as pl
 from pydantic import Field, model_validator
@@ -83,6 +83,7 @@ class BaseTrain(BaseTransform, ABC):
         return self
 
     @property
+    @override
     def explicit(self) -> bool:
         return self.rebuild != "auto"
 
@@ -96,10 +97,12 @@ class BaseTrain(BaseTransform, ABC):
         """How rows are held out, wherever that is needed."""
         return self.validation or Validation(holdout=0.2)
 
+    @override
     def code_hash(self, files: Mapping[str, str]) -> str:
         hashes = [code_hash(files, reference) for reference in self.measuring]
         return digest("".join(hashes)) if hashes else ""
 
+    @override
     def problems(self) -> list[tuple[str, str]]:
         if self.validation and VALIDATION in self.inputs:
             return [("validation", "The input `validation` already measures the model. Remove one of the two")]
@@ -180,8 +183,10 @@ class BaseTrain(BaseTransform, ABC):
             raise StepError(f"No row has a value in {self.target}")
         for name in self.unused(rows, features):
             logging.getLogger("datenstrecke").warning(
-                f"The model learns nothing from {name}: each of its values is in fewer than {RARE:.0%} of the rows. "
-                "Turn it into categories or numbers in a query transform, or exclude it"
+                "The model learns nothing from %s: each of its values is in fewer than %s of the rows. "
+                "Turn it into categories or numbers in a query transform, or exclude it",
+                name,
+                f"{RARE:.0%}",
             )
         recipe, judge, fit = self.recipe(features, context), self.judge(context), partial(self.fit, context)
         parts, contest = [], Contest(fit, judge, [], self.seed)

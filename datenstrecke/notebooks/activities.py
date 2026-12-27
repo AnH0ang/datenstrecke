@@ -1,4 +1,5 @@
 from collections.abc import Callable
+from typing import Any
 
 from temporalio import activity
 
@@ -11,4 +12,4 @@ def notebook_serve(session_id: str) -> str:
     return services.notebook_serve(session_id=session_id, beat=beat)
 
 
-ACTIVITIES: list[Callable] = [notebook_serve]
+ACTIVITIES: list[Callable[..., Any]] = [notebook_serve]

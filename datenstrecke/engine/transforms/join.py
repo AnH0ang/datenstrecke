@@ -1,4 +1,4 @@
-from typing import Any, ClassVar, Literal
+from typing import Any, ClassVar, Literal, override
 
 from datenstrecke.engine.ops.join import JoinKeys
 from datenstrecke.engine.transforms.base_single import BaseSingleTransform
@@ -13,6 +13,7 @@ class JoinTransform(JoinKeys, BaseSingleTransform):
 
     type: Literal["join"] = "join"
 
+    @override
     def ports(self) -> dict[str, Any]:
         named = {"unmatched": "unmatched", "unmatched_with": "unmatched_other"}
         return {"with": OTHER, **{field: port for field, port in named.items() if port in self.outputs}}

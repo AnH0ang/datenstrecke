@@ -78,9 +78,10 @@ class Store:
 
     def read(self, path: str) -> bytes | None:
         try:
-            return self.files.cat_file(path)
+            content: bytes = self.files.cat_file(path)
         except FileNotFoundError:
             return None
+        return content
 
     def write(self, path: str, content: bytes) -> None:
         self.files.makedirs(path.rsplit("/", 1)[0], exist_ok=True)

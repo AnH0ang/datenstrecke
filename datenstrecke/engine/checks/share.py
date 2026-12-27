@@ -1,4 +1,4 @@
-from typing import Any
+from typing import Any, override
 
 import polars as pl
 from pydantic import Field, model_validator
@@ -26,11 +26,13 @@ class Expectation(BaseSpec):
 class Share(BaseCheck):
     share: Expectation = Field(description="An expression is true for a share of the rows of a segment")
 
+    @override
     def rule(self, context: Context) -> str:
         # A row outside the segment is null, and counts neither way.
         segment = context.render(self.share.where or "TRUE")
         return f"CASE WHEN ({segment}) THEN COALESCE(({context.render(self.share.expr)}), FALSE) END"
 
+    @override
     def aggregate(self, computed: str) -> dict[str, pl.Expr]:
         return {"rows": pl.col(computed).count(), "share": pl.col(computed).mean()}
 
@@ -45,6 +47,7 @@ class Share(BaseCheck):
             return Verdict("failed", f"{found}, expected at most {bounds.max:.1%}", share)
         return Verdict("passed", found, share)
 
+    @override
     def violations(self, frame: pl.LazyFrame, context: Context) -> pl.LazyFrame:
         """The rows of the segment that are not as expected, or with only an upper bound, the ones that are."""
         wanted = "FALSE" if self.share.min is not None else "TRUE"

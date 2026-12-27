@@ -1,4 +1,4 @@
-from typing import Annotated, Any
+from typing import Annotated, Any, override
 
 import polars as pl
 from pydantic import Field
@@ -19,6 +19,7 @@ class AcceptedValues(BaseCheck):
             for column, values in self.accepted_values.items()
         }
 
+    @override
     def aggregate(self, computed: str) -> dict[str, pl.Expr]:
         return {column: outside.sum() for column, outside in self.outside().items()}
 
@@ -28,5 +29,6 @@ class AcceptedValues(BaseCheck):
         ]
         return Verdict.of(not found, ", ".join(found), sum(values.values()))
 
+    @override
     def violations(self, frame: pl.LazyFrame, context: Context) -> pl.LazyFrame:
         return frame.filter(pl.any_horizontal(self.outside().values()))

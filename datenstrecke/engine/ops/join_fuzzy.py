@@ -1,4 +1,4 @@
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any, Literal, override
 
 from pydantic import Field
 
@@ -28,6 +28,7 @@ class FuzzyWith(FuzzyKeys):
 class JoinFuzzy(BaseBuiltOp):
     join_fuzzy: FuzzyWith = Field(description="Joins texts that are written alike, such as names with typing errors")
 
+    @override
     def ports(self) -> list[str]:
         return [self.join_fuzzy.with_]
 

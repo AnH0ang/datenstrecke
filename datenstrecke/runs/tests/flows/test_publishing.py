@@ -20,6 +20,7 @@ def test_publishing_checks_prod_and_syncs_triggers(shop, owner, inline):
     files = [FileWrite("datenstrecke.yaml", manifest + trigger, hashes["datenstrecke.yaml"])]
     commit_create(project=shop, branch="work", message="Schedule", files=files, actor=owner)
     _, run = branch_publish(project=shop, branch="work", build=True, actor=owner)
+    assert run is not None
     assert run.environment == "prod"
     assert list(inline.schedules) == ["trigger:shop:nightly"]
     trigger_pause(project=shop, name="nightly", paused=True)

@@ -1,4 +1,4 @@
-from typing import Any, Literal
+from typing import Any, Literal, override
 
 from pydantic import Field
 
@@ -23,6 +23,7 @@ class AreaWith(AreaKeys):
 class JoinArea(BaseBuiltOp):
     join_area: AreaWith = Field(description="Joins each place to the areas that it lies in")
 
+    @override
     def ports(self) -> list[str]:
         return [self.join_area.with_]
 

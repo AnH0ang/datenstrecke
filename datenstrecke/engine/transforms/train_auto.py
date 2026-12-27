@@ -2,7 +2,7 @@ import logging
 import time
 from dataclasses import asdict, dataclass
 from importlib.util import find_spec
-from typing import Any, Literal
+from typing import Any, Literal, override
 
 import polars as pl
 from pydantic import Field
@@ -83,6 +83,7 @@ class TrainAuto(BaseTrainEstimator):
         return self.task
 
     @property
+    @override
     def competitive(self) -> bool:
         return True
 
@@ -91,6 +92,7 @@ class TrainAuto(BaseTrainEstimator):
         chosen = self.ensemble or PRESETS[self.preset].ensemble
         return None if chosen == "none" else chosen
 
+    @override
     def problems(self) -> list[tuple[str, str]]:
         spaced = self.tune is not None and bool(self.tune.space)
         message = "Each algorithm has a space of its own here. Use a train transform to search in another one"
@@ -111,6 +113,7 @@ class TrainAuto(BaseTrainEstimator):
             return [known[name] for name in self.algorithms]
         return [known[name] for name in PRESETS[self.preset].algorithms if self.fits(known[name])]
 
+    @override
     def settings_check(self, context: Context, schema: pl.Schema, features: list[str]) -> None:
         super().settings_check(context, schema, features)
         label = schema[self.target]
@@ -157,5 +160,5 @@ class TrainAuto(BaseTrainEstimator):
             contest.enter(recipe, *search, plain=True)
         except DefinitionError:
             raise
-        except Exception as error:
+        except Exception as error:  # noqa: BLE001
             logging.getLogger("datenstrecke").warning("%s is left out: %s", recipe.name, error)

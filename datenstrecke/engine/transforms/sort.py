@@ -1,4 +1,4 @@
-from typing import Any, ClassVar, Literal
+from typing import Any, ClassVar, Literal, override
 
 from pydantic import Field
 
@@ -14,5 +14,6 @@ class SortTransform(BaseSingleTransform):
     type: Literal["sort"] = "sort"
     order: Order = Field(min_length=1, description="Terms such as `spend DESC NULLS LAST`")
 
+    @override
     def settings(self) -> Any:
         return self.order

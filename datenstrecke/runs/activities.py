@@ -1,5 +1,6 @@
 from collections.abc import Callable
 from datetime import datetime
+from typing import Any
 
 from temporalio import activity
 from temporalio.exceptions import CancelledError
@@ -51,7 +52,7 @@ def snapshots_collect() -> int:
     return sum(snapshots.snapshots_collect(project=project) for project in Project.objects.all())
 
 
-ACTIVITIES: list[Callable] = [
+ACTIVITIES: list[Callable[..., Any]] = [
     run_plan,
     node_execute,
     node_fail,

@@ -53,7 +53,7 @@ def test_the_first_and_the_last_rows(events: Folder) -> None:
 def test_random_rows_come_from_everywhere_and_stay_the_same(events: Folder) -> None:
     found = rows(events, kind="random")
     assert found.height == 50
-    assert found["id"].max() > 800
+    assert max(found["id"]) > 800
     assert found["customer"].to_list() == [index % 100 for index in found["id"]]
     assert found.equals(rows(events, kind="random"))
     assert rows(events, limit=5_000, kind="random").height == 1_000

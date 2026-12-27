@@ -1,4 +1,4 @@
-from typing import ClassVar, Literal
+from typing import ClassVar, Literal, override
 
 import polars as pl
 from pydantic import Field
@@ -18,6 +18,7 @@ class Sql(BaseLazyTransform):
     type: Literal["sql"] = "sql"
     query: str = Field(description="One Polars SQL statement")
 
+    @override
     def problems(self) -> list[tuple[str, str]]:
         return [] if self.inputs else [("inputs", "Name at least one input. Its port is the table name in the query")]
 
@@ -25,6 +26,7 @@ class Sql(BaseLazyTransform):
         tables = pl.SQLContext({port: inputs[port] for port in self.inputs})
         return {DATA: tables.execute(context.render(self.query), eager=False)}
 
+    @override
     def body(self, context: Context) -> list[str]:
         query = context.render(self.query).strip().replace('"""', '\\"\\"\\"')
         lines = [f"        {line}" for line in query.splitlines()]

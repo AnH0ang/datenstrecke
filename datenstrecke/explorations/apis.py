@@ -1,4 +1,5 @@
 import json
+from typing import override
 
 from django.http import HttpResponse
 from drf_spectacular.types import OpenApiTypes
@@ -117,6 +118,7 @@ class ChartCreateApi(BaseApi):
         bins = serializers.IntegerField(default=20, min_value=2, max_value=200, help_text="For numbers: about how many")
         limit = serializers.IntegerField(default=20, min_value=1, max_value=100, help_text="For text: how many values")
 
+        @override
         def validate(self, attrs: dict) -> dict:
             if bool(attrs["node"]) == bool(attrs["query"]):
                 raise serializers.ValidationError("Give either node or query")

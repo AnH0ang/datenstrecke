@@ -1,4 +1,4 @@
-from typing import Any, ClassVar, Literal
+from typing import Any, ClassVar, Literal, override
 
 from datenstrecke.engine.ops.join_fuzzy import FuzzyKeys
 from datenstrecke.engine.transforms.base_single import BaseSingleTransform
@@ -12,5 +12,6 @@ class JoinFuzzyTransform(FuzzyKeys, BaseSingleTransform):
 
     type: Literal["join_fuzzy"] = "join_fuzzy"
 
+    @override
     def ports(self) -> dict[str, Any]:
         return {"with": OTHER}

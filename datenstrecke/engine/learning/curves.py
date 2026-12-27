@@ -12,7 +12,7 @@ BINS = 25
 
 def curves_compute(positive: Any, scores: Any) -> Curves:
     """How well a probability tells the rows of one class from all others."""
-    import numpy
+    import numpy as np
     from sklearn import metrics
     from sklearn.calibration import calibration_curve
 
@@ -20,10 +20,10 @@ def curves_compute(positive: Any, scores: Any) -> Curves:
     precision, recall, _ = metrics.precision_recall_curve(positive, scores)
     observed, expected = calibration_curve(positive, scores, n_bins=10, strategy="quantile")
     # From the highest probability down: which share of the class is found in which share of the rows.
-    found = numpy.cumsum(positive[numpy.argsort(-scores, kind="stable")]) / positive.sum()
-    share = numpy.arange(1, len(found) + 1) / len(found)
-    edges = numpy.linspace(0, 1, BINS + 1)
-    inside, outside = (numpy.histogram(scores[rows], edges)[0] / rows.sum() for rows in (positive, ~positive))
+    found = np.cumsum(positive[np.argsort(-scores, kind="stable")]) / positive.sum()
+    share = np.arange(1, len(found) + 1) / len(found)
+    edges = np.linspace(0, 1, BINS + 1)
+    inside, outside = (np.histogram(scores[rows], edges)[0] / rows.sum() for rows in (positive, ~positive))
     return {
         "roc": curve(false_rate, true_rate),
         "precision_recall": curve(recall[::-1], precision[::-1]),
@@ -37,10 +37,10 @@ def curves_compute(positive: Any, scores: Any) -> Curves:
 
 def curves_regression(answers: Answers) -> Curves:
     """What a regression says beside the truth, and how its errors are spread."""
-    import numpy
+    import numpy as np
 
     residuals = answers.truth - answers.predicted
-    counts, edges = numpy.histogram(residuals, BINS)
+    counts, edges = np.histogram(residuals, BINS)
     return {
         "actual_predicted": curve(answers.truth, answers.predicted, points=300),
         "residuals": curve(answers.predicted, residuals, points=300),

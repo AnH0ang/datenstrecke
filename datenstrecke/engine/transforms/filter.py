@@ -1,4 +1,4 @@
-from typing import Any, ClassVar, Literal
+from typing import Any, ClassVar, Literal, override
 
 from pydantic import Field
 
@@ -15,5 +15,6 @@ class FilterTransform(BaseSingleTransform):
     type: Literal["filter"] = "filter"
     where: Condition = Field(description="Keeps the rows for which this is true")
 
+    @override
     def settings(self) -> Any:
         return {"where": self.where, "rest": "rest"} if self.wanted() else self.where

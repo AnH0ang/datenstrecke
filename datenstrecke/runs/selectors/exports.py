@@ -42,9 +42,10 @@ def snapshot_export(*, project: Project, environment: str, node: str, ending: st
     if ending == "csv":
         return csv_chunks(flat(store.scan(manifest)))
     if ending == "xlsx":
-        if (manifest.rows or 0) > SHEET_ROWS:
+        rows = manifest.rows or 0
+        if rows > SHEET_ROWS:
             raise ApplicationError(
-                f"{node} has {manifest.rows:,} rows, and Excel takes {SHEET_ROWS:,}. Download it as CSV or Parquet",
+                f"{node} has {rows:,} rows, and Excel takes {SHEET_ROWS:,}. Download it as CSV or Parquet",
                 code="too_many_rows",
             )
         return xlsx_chunks(flat(store.scan(manifest)), node)

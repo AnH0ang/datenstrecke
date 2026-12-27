@@ -97,12 +97,12 @@ class Model:
         """
         if threshold is None:
             return self.estimator.predict(matrix(frame, self.features))
-        import numpy
+        import numpy as np
 
         scores = self.scores(frame) if len(self.classes) == 2 else None
         if scores is None:
             raise StepError("A threshold needs a model with two classes that gives probabilities")
-        return numpy.array(self.classes)[(scores[:, 1] >= threshold).astype(int)]
+        return np.array(self.classes)[(scores[:, 1] >= threshold).astype(int)]
 
     @property
     def outcomes(self) -> list[str]:
@@ -113,14 +113,14 @@ class Model:
 
     def outputs(self, frame: pl.DataFrame) -> Any:
         """What explanations explain: the predicted value, the probability of the second of two classes, or of each."""
-        import numpy
+        import numpy as np
 
         if self.task == "regression":
-            return numpy.asarray(self.labels(frame), dtype=float).reshape(-1, 1)
+            return np.asarray(self.labels(frame), dtype=float).reshape(-1, 1)
         scores = self.scores(frame)
         if scores is None:
             # A model without probabilities is sure of what it says.
-            scores = (self.labels(frame)[:, None] == numpy.array(self.classes)[None, :]).astype(float)
+            scores = (self.labels(frame)[:, None] == np.array(self.classes)[None, :]).astype(float)
         return scores[:, 1:] if len(self.classes) == 2 else scores
 
     def added(self) -> dict[str, pl.DataType]:
@@ -151,7 +151,8 @@ class Model:
 
     def measure(self, frame: pl.DataFrame) -> dict[str, float]:
         """The usual metrics on rows with a label."""
-        from datenstrecke.engine.learning.answers import Answers
-        from datenstrecke.engine.learning.metrics import metrics_measure
+        # Both of these import the model.
+        from datenstrecke.engine.learning.answers import Answers  # noqa: PLC0415
+        from datenstrecke.engine.learning.metrics import metrics_measure  # noqa: PLC0415
 
         return metrics_measure(Answers.of(self, frame.filter(pl.col(self.target).is_not_null())))

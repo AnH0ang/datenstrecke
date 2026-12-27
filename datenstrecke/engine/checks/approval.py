@@ -1,4 +1,4 @@
-from typing import Any
+from typing import Any, override
 
 from pydantic import Field
 
@@ -9,6 +9,7 @@ from datenstrecke.engine.expressions import Context
 class Approval(BaseCheck):
     approval: str = Field(description="The environment in which a person approves the new snapshot")
 
+    @override
     def key(self, context: Context, salt: str = "") -> str:
         # A snapshot that needed no approval on a branch still needs one where it is asked for.
         return super().key(context, salt if context.environment == self.approval else context.environment)

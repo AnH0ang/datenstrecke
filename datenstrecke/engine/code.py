@@ -1,6 +1,7 @@
 """Polars calls as text: an op says once what it does, and its code is written down from that."""
 
 import operator
+from functools import partialmethod
 from typing import Any
 
 SIGNS = {
@@ -28,8 +29,16 @@ class Code:
         return Code(f"~{self}")
 
 
+def infix(left: Any, right: Any, sign: str) -> Code:
+    return Code(f"({left!r} {sign} {right!r})")
+
+
+def infix_reflected(right: Any, left: Any, sign: str) -> Code:
+    return infix(left, right, sign)
+
+
 for name, sign in SIGNS.items():
     plain = name.strip("_")
-    setattr(Code, f"__{plain}__", lambda left, right, sign=sign: Code(f"({left!r} {sign} {right!r})"))
+    setattr(Code, f"__{plain}__", partialmethod(infix, sign=sign))
     if hasattr(operator, f"i{plain}"):
-        setattr(Code, f"__r{plain}__", lambda right, left, sign=sign: Code(f"({left!r} {sign} {right!r})"))
+        setattr(Code, f"__r{plain}__", partialmethod(infix_reflected, sign=sign))

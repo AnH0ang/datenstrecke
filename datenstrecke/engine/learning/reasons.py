@@ -31,14 +31,14 @@ def reasons_give(model: Model, frame: pl.DataFrame, count: int, orders: int = OR
 def reasons_batch(
     model: Model, frame: pl.DataFrame, sample: pl.DataFrame, count: int, orders: int
 ) -> list[list[dict[str, Any]]]:
-    import numpy
+    import numpy as np
 
     names, rows = model.features, matrix(frame, model.features)
     _, shares = contributions(model.outputs, rows, matrix(sample, names), orders)
     # With several classes, the reasons are those for the class that is predicted.
-    chosen = numpy.argmax(model.outputs(rows), axis=1)
-    effects = shares[numpy.arange(rows.height), :, chosen]
-    ranked = numpy.argsort(-abs(effects), axis=1, kind="stable")[:, :count]
+    chosen = np.argmax(model.outputs(rows), axis=1)
+    effects = shares[np.arange(rows.height), :, chosen]
+    ranked = np.argsort(-abs(effects), axis=1, kind="stable")[:, :count]
     shown = frame.select(pl.col(names).cast(pl.String))
     return [
         [

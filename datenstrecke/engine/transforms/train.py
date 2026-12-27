@@ -1,4 +1,4 @@
-from typing import Any, Literal
+from typing import Any, Literal, override
 
 import polars as pl
 from pydantic import Field
@@ -30,6 +30,7 @@ class Train(BaseTrainEstimator):
     )
     params: dict[str, Any] = Field(default={}, description="Arguments for the estimator")
 
+    @override
     def definition(self) -> dict[str, Any]:
         # These estimators came to the form later, with a preparation of their own. The others keep their fingerprints.
         algorithm = BY_ESTIMATOR.get(self.estimator)
@@ -48,6 +49,7 @@ class Train(BaseTrainEstimator):
         )
         return (self.tune.space if self.tune else {}) or space_parse(usual)
 
+    @override
     def settings_check(self, context: Context, schema: pl.Schema, features: list[str]) -> None:
         super().settings_check(context, schema, features)
         estimator = estimator_class(self.estimator)()

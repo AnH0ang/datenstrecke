@@ -74,7 +74,9 @@ def shop(server: Path, owner: "User") -> "Project":
     )
     bindings = {"prod": {"type": "local", "root": "files"}, "dev": {"type": "local", "root": "files"}}
     connection_set(project=project, name="files", description="", bindings=bindings)
-    repositories.commit_write("shop", "main", {"flows/main.yaml": FLOW}, "Add a flow", "Olga", "owner@example.com")
+    repositories.commit_write(
+        "shop", "main", {"flows/main.yaml": FLOW}, "Add a flow", author="Olga", email="owner@example.com"
+    )
     branch_create(project=project, name="work")
     return project
 
@@ -121,7 +123,7 @@ def inline(monkeypatch: pytest.MonkeyPatch, server: Path) -> Callable[[str], str
     monkeypatch.setattr(runtime, "environment_ensure", lambda checkout, beat=None: Path(sys.executable))
     monkeypatch.setattr(temporal, "pool_workers", lambda pool: [{"identity": "test", "seen_at": ""}])
     monkeypatch.setattr(temporal, "schedule_set", lambda id, **values: schedules.update({id: values}))
-    monkeypatch.setattr(temporal, "schedule_delete", lambda id: schedules.pop(id))
+    monkeypatch.setattr(temporal, "schedule_delete", schedules.pop)
     monkeypatch.setattr(temporal, "schedule_list", lambda prefix: dict.fromkeys(schedules))
     monkeypatch.setattr(temporal, "workflow_start", lambda name, *args, **options: None)
     monkeypatch.setattr(temporal, "workflow_signal", lambda id, signal, *args: None)
@@ -143,7 +145,7 @@ def inline(monkeypatch: pytest.MonkeyPatch, server: Path) -> Callable[[str], str
             return "waiting"
         return runs.run_finish(run_id=run_id, cancelled=False)
 
-    walk.schedules = schedules  # type: ignore[attr-defined]
+    walk.schedules = schedules  # pyrefly: ignore[missing-attribute]
     return walk
 
 

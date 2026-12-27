@@ -1,6 +1,6 @@
 import hashlib
 from collections.abc import Mapping
-from typing import Annotated, ClassVar, Literal
+from typing import Annotated, ClassVar, Literal, override
 
 import polars as pl
 from pydantic import Field
@@ -26,9 +26,11 @@ class Split(BaseLazyTransform):
     )
     seed: int = Field(default=0, description="Changes the assignment")
 
+    @override
     def signature(self, functions: Mapping[str, StepFunction]) -> Signature:
         return Signature(self.takes, dict.fromkeys(self.into, "table"))
 
+    @override
     def problems(self) -> list[tuple[str, str]]:
         total = sum(self.into.values())
         found = [] if abs(total - 1) < 1e-9 else [("into", f"The fractions sum to {total:g}, not to 1")]

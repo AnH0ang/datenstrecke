@@ -15,7 +15,7 @@ pytestmark = pytest.mark.xdist_group("example")
 
 
 def test_every_step_was_built(built_example: Folder) -> None:
-    statuses = built_example.statuses  # type: ignore[attr-defined]
+    statuses = built_example.statuses
     assert {name for name, status in statuses.items() if status == "inlined"} == {"customers", "events"}
     assert {status for name, status in statuses.items()} == {"inlined", "built"}
 

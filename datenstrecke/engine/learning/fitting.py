@@ -1,5 +1,6 @@
 """Fits what a recipe says on a Polars frame. The result is made of scikit-learn classes only."""
 
+from collections.abc import Callable
 from functools import partial
 from typing import Any
 
@@ -20,7 +21,9 @@ COUNTED = ("xgboost", "catboost")
 
 
 def recipe_fit(recipe: Recipe, rows: pl.DataFrame, task: Task) -> Any:
-    fits = {member.name: partial(member_fit, member, recipe, task=task) for member in recipe.members}
+    fits: dict[str, Callable[[pl.DataFrame], Any]] = {
+        member.name: partial(member_fit, member, recipe, task=task) for member in recipe.members
+    }
     given: dict[str, Any] = {"inputs": partial(matrix, features=recipe.features), "target": recipe.target}
     match recipe.ensemble:
         case "blend":

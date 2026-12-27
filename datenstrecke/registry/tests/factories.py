@@ -38,10 +38,10 @@ class EvaluationFactory(SnapshotFactory):
     class Params:
         model = factory.SubFactory(ModelFactory)
 
-    project = factory.SelfAttribute("model.project")
+    project = factory.SelfAttribute("model.project")  # pyrefly: ignore[bad-override]
     node = "evaluation"
     kind = Snapshot.Kind.EVALUATION
-    manifest = factory.LazyAttribute(
+    manifest = factory.LazyAttribute(  # pyrefly: ignore[bad-override]
         lambda evaluation: {
             "parts": {"inputs": {evaluation.model.node: evaluation.model.fingerprint, "test": "t0"}},
             "metrics": {"profit": 4.5, "roc_auc": 0.8},

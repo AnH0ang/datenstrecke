@@ -1,4 +1,4 @@
-from typing import Any, Literal
+from typing import Any, Literal, override
 
 from pydantic import Field
 
@@ -29,12 +29,15 @@ class JoinWith(JoinKeys):
 class Join(BaseBuiltOp):
     join: JoinWith = Field(description="Adds the columns of another input")
 
+    @override
     def ports(self) -> list[str]:
         return [self.join.with_]
 
+    @override
     def outputs(self) -> list[str]:
         return [port for port in (self.join.unmatched, self.join.unmatched_with) if port]
 
+    @override
     def shapes(self, kit: Kit) -> dict[str, Any]:
         other = {port: kit.inputs[self.join.with_] for port in [self.join.unmatched_with] if port}
         return {**super().shapes(kit), **other}
@@ -51,6 +54,7 @@ class Join(BaseBuiltOp):
     def build(self, kit: Kit) -> Any:
         return kit.lf.join(kit.inputs[self.join.with_], **self.options())
 
+    @override
     def others(self, kit: Kit) -> dict[str, Any]:
         join, other = self.join, kit.inputs[self.join.with_]
         here, there = join.on or join.left_on, join.on or join.right_on

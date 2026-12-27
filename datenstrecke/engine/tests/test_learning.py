@@ -7,7 +7,7 @@ import numpy as np
 import polars as pl
 import pytest
 
-from datenstrecke.engine.learning.algorithms import ALGORITHMS, Algorithm
+from datenstrecke.engine.learning.algorithms import ALGORITHMS, Algorithm, Task
 from datenstrecke.engine.learning.answers import Answers
 from datenstrecke.engine.learning.balance import oversample
 from datenstrecke.engine.learning.estimators import estimator_class, estimator_defaults
@@ -49,8 +49,8 @@ def recipe_make(algorithm: Algorithm, target: str, **more: object) -> Recipe:
     return Recipe.model_validate({"target": target, "features": ["x", "noise", "plan"], "members": [member], **more})
 
 
-def model_make(recipe: Recipe, rows: pl.DataFrame, task: str = "classification") -> Model:
-    return Model(recipe_fit(recipe, rows, task), recipe.features, recipe.target)  # type: ignore[arg-type]
+def model_make(recipe: Recipe, rows: pl.DataFrame, task: Task = "classification") -> Model:
+    return Model(recipe_fit(recipe, rows, task), recipe.features, recipe.target)
 
 
 def installed(algorithm: Algorithm) -> Algorithm:
@@ -111,7 +111,7 @@ def test_an_ensemble_is_as_good_as_its_members(ensemble: str, target: str) -> No
     ],
 )
 def test_a_monotonic_feature_never_turns(path: str) -> None:
-    pytest.importorskip(path.split(".")[0])
+    pytest.importorskip(path.split(".", maxsplit=1)[0])
     rows = rows_make().with_columns(ok=(pl.col("x") > 0) ^ (pl.col("noise") > 1))
     member = Member(name="trees", estimator=path)
     recipe = Recipe(target="ok", features=["plan", "x", "noise"], members=[member], monotonic={"x": "increasing"})
@@ -132,6 +132,7 @@ def test_rare_classes_get_as_many_rows(smote: bool) -> None:
     assert made.max() <= 119
     # A repeated row is one of the table, and a made one lies between two of them.
     assert (len(np.unique(made, axis=0)) > 10) == smote
+    assert weighed is not None
     assert weighed[100:].min() >= 90
 
 
@@ -182,7 +183,7 @@ def test_time_is_never_turned_around() -> None:
     for rule, count in ((Validation(folds=4, order="day"), 4), (Validation(holdout=0.2, order="day"), 1)):
         parts = rule.divide(days, "y", "classification", 0)
         assert len(parts) == count
-        assert all(rest["day"].max() < held["day"].min() for rest, held in parts)
+        assert all(max(rest["day"]) < min(held["day"]) for rest, held in parts)
     assert parts[0][1].height == 18
 
 
@@ -192,7 +193,7 @@ def test_a_group_is_never_on_both_sides() -> None:
     )
     for rule in (Validation(folds=5, by=["who"]), Validation(holdout=0.2, by=["who", "where"])):
         for task in ("classification", "regression"):
-            for rest, held in rule.divide(rows, "y", task, 0):  # type: ignore[arg-type]
+            for rest, held in rule.divide(rows, "y", task, 0):
                 assert rest.join(held, on=rule.by, how="semi").is_empty()
                 assert held.height
 

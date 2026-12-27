@@ -1,6 +1,7 @@
 """Several algorithms compared in one transform, and the settings that every way of training shares."""
 
 import sys
+from typing import Any
 
 import polars as pl
 import pytest
@@ -83,8 +84,8 @@ def test_presets(lab: Folder) -> None:
     manifest = train(lab, auto("preset: interpretable, tune: {trials: 1}"))
     assert {*names(manifest)} == {"linear", "lasso", "decision_tree"}
     lab.write("flows/main.yaml", LAB + auto("preset: interpretable, monotonic: {x: increasing}"))
-    chosen = lab.project().transforms["fit"].chosen()  # type: ignore[attr-defined]
-    assert [item.name for item in chosen] == ["decision_tree"]
+    transform: Any = lab.project().transforms["fit"]
+    assert [item.name for item in transform.chosen()] == ["decision_tree"]
 
 
 def test_a_search_without_a_space_takes_the_usual_one(lab: Folder) -> None:
@@ -107,11 +108,11 @@ def test_columns_with_a_task_of_their_own_are_no_features(lab: Folder) -> None:
     fields = "target: ok, exclude: [level], weight: y, validation: {holdout: 0.3, order: x}"
     lab.write("flows/main.yaml", LAB + tree(fields))
     assert lab.check().diagnostics == []
-    transform = lab.project().transforms["fit"]
+    transform: Any = lab.project().transforms["fit"]
     schema = lab.frame("lab").collect_schema()
-    assert transform.features_of(schema) == ["g"]  # type: ignore[attr-defined]
+    assert transform.features_of(schema) == ["g"]
     named = transform.model_copy(update={"features": ["x", "g"], "exclude": []})
-    assert named.features_of(schema) == ["x", "g"]  # type: ignore[attr-defined]
+    assert named.features_of(schema) == ["x", "g"]
 
 
 def test_calibrated_probabilities(lab: Folder) -> None:
@@ -216,7 +217,7 @@ def test_a_split_by_time(lab: Folder) -> None:
     wiring = "inputs: {data: lab}, outputs: {old: old, new: new}"
     lab.write("flows/main.yaml", LAB + f"  cut: {{type: split, {wiring}, into: {{old: 0.8, new: 0.2}}, order: x}}\n")
     old, new = (lab.frame(name).collect()["x"] for name in ("old", "new"))
-    assert old.max() < new.min()  # type: ignore[operator]
+    assert max(old) < min(new)
     assert (len(old), len(new)) == (320, 80)
 
 
@@ -277,5 +278,5 @@ def test_an_algorithm_that_is_not_installed(lab: Folder, monkeypatch: pytest.Mon
     assert "Cannot import the estimator xgboost.XGBClassifier" in found.message
     lab.write("flows/main.yaml", LAB + auto("preset: best"))
     assert lab.check().diagnostics == []
-    chosen = lab.project().transforms["fit"].chosen()  # type: ignore[attr-defined]
-    assert "xgboost" not in [item.name for item in chosen]
+    transform: Any = lab.project().transforms["fit"]
+    assert "xgboost" not in [item.name for item in transform.chosen()]

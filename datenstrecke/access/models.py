@@ -1,4 +1,5 @@
 import uuid
+from typing import override
 
 from django.contrib.auth.models import Group
 from django.core.exceptions import ValidationError
@@ -59,6 +60,7 @@ class RoleBinding(BaseModel):
             ),
         ]
 
+    @override
     def clean(self) -> None:
         if (self.user is None) == (self.group is None):
             raise ValidationError("Bind a role to a user or to a group")
@@ -98,3 +100,6 @@ class AuditEntry(models.Model):
     target = models.CharField(max_length=300, blank=True)
     outcome = models.CharField(max_length=16, choices=Outcome)
     request_id = models.CharField(max_length=64, blank=True)
+
+    def __str__(self) -> str:
+        return f"{self.principal} {self.operation}"

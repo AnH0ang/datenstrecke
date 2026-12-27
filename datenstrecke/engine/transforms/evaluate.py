@@ -1,6 +1,6 @@
 import logging
 from collections.abc import Mapping
-from typing import ClassVar, Literal
+from typing import ClassVar, Literal, override
 
 import polars as pl
 from pydantic import Field
@@ -46,6 +46,7 @@ class Evaluate(BaseTransform):
         default=True, description="Importance, effects and dependence. They take thousands of predictions"
     )
 
+    @override
     def code_hash(self, files: Mapping[str, str]) -> str:
         hashes = [code_hash(files, reference) for reference in self.metrics]
         return digest("".join(hashes)) if hashes else ""

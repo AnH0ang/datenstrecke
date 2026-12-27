@@ -65,9 +65,9 @@ def suggestions(values: pl.Series, stats: ColumnStats) -> list[Suggestion]:
     return [*found, *column_suggestions(values, stats)][:MOST]
 
 
-def text_suggestions(known: pl.Series, stats: ColumnStats) -> Iterator[Suggestion]:
-    name, column, rows = stats.name, identifier(stats.name), len(known)
-    counts = {key: int(known.str.contains(pattern).sum()) for key, pattern in PATTERNS.items()}
+def type_suggestions(stats: ColumnStats, counts: dict[str, int], rows: int) -> Iterator[Suggestion]:
+    """Texts that are something else. `counts` says how many of the rows match each pattern."""
+    name, column = stats.name, identifier(stats.name)
     filled = rows - counts["empty"]
     whole, number = counts["whole"], counts["number"]
     if filled and not counts["code"] and number >= 0.9 * filled:
@@ -89,6 +89,12 @@ def text_suggestions(known: pl.Series, stats: ColumnStats) -> Iterator[Suggestio
     elif filled and counts["german_day"] == rows:
         op = replaced(name, f"TO_DATE({column}, '%d.%m.%Y')")
         yield Suggestion(title="Change to a date", reason="Every value is a date such as 31.12.2026", op=op)
+
+
+def text_suggestions(known: pl.Series, stats: ColumnStats) -> Iterator[Suggestion]:
+    name, column, rows = stats.name, identifier(stats.name), len(known)
+    counts = {key: int(known.str.contains(pattern).sum()) for key, pattern in PATTERNS.items()}
+    yield from type_suggestions(stats, counts, rows)
     if counts["spaced"]:
         reason = f"Outer spaces in {counted(counts['spaced'], 'value', 'values')}"
         yield Suggestion(title="Remove outer spaces", reason=reason, op=replaced(name, f"TRIM({column})"))

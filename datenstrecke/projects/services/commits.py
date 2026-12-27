@@ -54,7 +54,7 @@ def commit_create(*, project: Project, branch: str, message: str, files: list[Fi
         writes[path] = file_format(path=path, content=file.content)
     files_validate(before=before, writes=writes)
     commit = repositories.commit_write(
-        project.slug, branch, writes, message.strip() or "Edit files", actor.label, actor.email
+        project.slug, branch, writes, message.strip() or "Edit files", author=actor.label, email=actor.email
     )
     after = {file.path: file.hash for file in repositories.file_list(project.slug, branch)}
     return Committed(

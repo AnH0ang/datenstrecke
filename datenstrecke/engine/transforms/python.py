@@ -1,5 +1,5 @@
 from collections.abc import Callable, Mapping
-from typing import Annotated, Any, ClassVar, Literal, Self
+from typing import Annotated, Any, ClassVar, Literal, Self, override
 
 import polars as pl
 from polars.exceptions import PolarsError
@@ -47,18 +47,22 @@ class Python(BaseLazyTransform):
         """What messages call the function."""
         return self.function or "The function"
 
+    @override
     def definition(self) -> dict[str, Any]:
         # The code counts through its hash, so that a comment rebuilds nothing.
         return {name: value for name, value in super().definition().items() if name != "code"}
 
+    @override
     def scripts(self) -> list[str]:
         return [self.code] if self.code else []
 
+    @override
     def code_hash(self, files: Mapping[str, str]) -> str:
         if self.function:
             return code_hash(files, self.function)
         return code_hash({**files, f"{INLINE}.py": self.code or ""}, INLINE)
 
+    @override
     def problems(self) -> list[tuple[str, str]]:
         if self.code is None:
             return []
@@ -72,6 +76,7 @@ class Python(BaseLazyTransform):
             return [("code", f"Write a function with type hints for its inputs and its result: {hints}")]
         return []
 
+    @override
     def signature(self, functions: Mapping[str, StepFunction]) -> Signature:
         step = functions.get(self.function) if self.function else inline_describe(self.code or "")
         if step is None or step.trains or step.measures:
@@ -85,6 +90,7 @@ class Python(BaseLazyTransform):
             raise StepError(f"{self.shown} returns a model and cannot be read as a table")
         return {port: result.lazy() for port, result in results.items()}
 
+    @override
     def check(self, trial: Trial) -> dict[str, pl.LazyFrame | ModelSpec]:
         try:
             _, step = self.load(trial.context)
@@ -98,6 +104,7 @@ class Python(BaseLazyTransform):
             at = f"code.{line}" if line else "code" if self.code else "function"
             raise DefinitionError(message, field=at) from error
 
+    @override
     def run(self, execution: Execution) -> dict[str, Outcome]:
         return {
             port: self.model_log(result, port, execution) if isinstance(result, Model) else Outcome(result.lazy())
@@ -111,7 +118,7 @@ class Python(BaseLazyTransform):
         manifest = execution.tracker.model_log(name=self.outputs[port], model=model, frame=frame, tags=execution.tags)
         return Outcome(model=manifest, metrics=model.metrics, sample=sample_take(frame))
 
-    def load(self, context: Context) -> tuple[Callable, StepFunction]:
+    def load(self, context: Context) -> tuple[Callable[..., Any], StepFunction]:
         """The function and its description."""
         if self.function:
             function = step_load(context.root, self.function)

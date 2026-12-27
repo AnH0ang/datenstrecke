@@ -60,6 +60,7 @@ dev = [
   "django-stubs>=5.2",
   "djangorestframework-stubs>=3.16",
   "factory-boy>=3.3",
+  "import-linter>=2.18",
   "pyrefly>=1.5",
   "pytest>=9.2",
   "pytest-django>=4.14",
@@ -88,12 +89,51 @@ target-version = "py312"
 extend-exclude = ["**/migrations", "docs"]
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "UP", "B", "SIM", "RUF", "PT", "PIE", "C4", "RET"]
-ignore = ["RUF001", "RUF012"]
+select = [
+  "A", "ANN", "ARG", "ASYNC", "B", "BLE", "C4", "C90", "D", "DJ", "DTZ", "E", "ERA", "F", "FLY", "FURB", "G", "I",
+  "ICN", "INT", "ISC", "LOG", "N", "NPY", "PERF", "PGH", "PIE", "PL", "PT", "PTH", "PYI", "RET", "RSE", "RUF", "S",
+  "SIM", "SLF", "SLOT", "T10", "T20", "TID", "TRY002", "TRY2", "TRY401", "UP", "W", "YTT",
+]
+ignore = [
+  "A002", "A006",  # an argument has the name of the field that it fills, such as `id` or `type`
+  "ARG002",  # the methods of a family share their arguments, and a handler always gets the request
+  "ANN401",  # payloads, options and the values of a frame are Any
+  "D1",  # a name that says it all needs no docstring
+  "D203", "D213",  # the opposites of D211 and D212
+  "D400", "D401", "D415",  # a docstring says what a thing is, asks a question or shows a call
+  "PLR0911",  # a match statement returns from each case
+  "PLR0913",  # arguments are keyword-only, and PLR0917 counts the other ones
+  "PLR2004",  # a number is explained where it stands
+  "RUF001",
+  "RUF012",  # Django and Pydantic declare lists and dictionaries as class attributes
+  "S101",  # an assert tells the type checker what is certain
+  "S603",  # it reports every call of subprocess. S602 reports the ones that go through a shell
+]
+
+[tool.ruff.lint.flake8-self]
+extend-ignore-names = ["_default_manager", "_meta", "_request"]  # Django and its REST framework document them
+
+[tool.ruff.lint.flake8-tidy-imports]
+ban-relative-imports = "all"
+# Slow or optional, so whoever needs one imports it inside a function. PLC0415 reports all other imports there.
+banned-module-level-imports = [
+  "catboost", "cloudpickle", "deltalake", "lightgbm", "marimo", "mlflow", "numpy", "optuna", "sklearn", "sqlalchemy",
+  "xgboost",
+]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 11
 
 [tool.ruff.lint.per-file-ignores]
-"**/notebooks/*.py" = ["B018"]  # the last expression of a cell is its output
-"datenstrecke/mcp/tools/*.py" = ["B006", "B008"]  # the default of an argument is a part of the tool's schema
+"**/apps.py" = ["PLC0415"]  # `ready` may import the models, and the module may not
+"**/conftest.py" = ["ANN", "ARG", "PLC0415", "S", "TID253"]
+"**/notebooks/explore_*.py" = ["ANN", "B018", "PLC0415", "PLR1711", "TID253"]  # marimo writes the cells
+"**/tests/**" = ["ANN", "ARG", "DTZ001", "PLC0415", "S", "TID253"]
+"datenstrecke/__init__.py" = ["PLC0415"]  # loads its parts on first use
+"datenstrecke/engine/**" = ["S311", "S608"]  # samples are random, and the SQL runs on frames
+"datenstrecke/engine/cli.py" = ["PLC0415", "PLR0917"]  # an argument is an option of the command line
+"datenstrecke/mcp/tools/*.py" = ["B006", "B008", "PLR0917"]  # an argument is a part of the tool's schema
+"examples/*/steps/*.py" = ["TID253"]
 
 [tool.pytest.ini_options]
 testpaths = ["datenstrecke"]
@@ -102,5 +142,126 @@ filterwarnings = ["ignore::DeprecationWarning", "ignore::FutureWarning"]
 
 [tool.pyrefly]
 project-includes = ["config", "datenstrecke"]
-project-excludes = ["**/tests/**", "**/migrations/**"]
+project-excludes = ["**/migrations/**"]
 python-version = "3.14"
+preset = "strict"
+min-severity = "warn"
+enabled-ignores = ["pyrefly"]
+strict-callable-subtyping = false  # the stubs of Django describe an expression with `*args: Any`
+
+[tool.pyrefly.errors]
+implicit-abstract-class = "error"
+implicit-any-empty-container = false  # it reports the `default=[]` of each Pydantic field
+implicitly-defined-attribute = "error"
+incompatible-comparison = "error"
+invalid-abstract-method = "error"
+invalid-cast = "error"
+invalid-format-spec = "error"
+missing-super-call = "error"
+no-any-return-implicit = "error"
+non-exhaustive-match-open-type = "error"
+not-required-key-access = "error"
+string-as-iterable = "error"
+untyped-namedtuple = "error"
+
+[[tool.pyrefly.sub-config]]
+matches = "**/apis.py"
+errors = { implicit-any-type-argument = false }
+
+[[tool.pyrefly.sub-config]]
+matches = "**/apis/**"
+errors = { implicit-any-type-argument = false }
+
+[[tool.pyrefly.sub-config]]
+matches = "**/tests/**"
+preset = "default"
+
+[[tool.pyrefly.sub-config]]
+matches = "**/conftest.py"
+preset = "default"
+
+# Tests may import everything, so no contract looks at what they import.
+[tool.importlinter]
+root_packages = ["config", "datenstrecke"]
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+id = "packages"
+name = "The server is built on the engine, and the engine knows nothing of the server"
+type = "layers"
+containers = ["datenstrecke"]
+layers = [
+  "access : api : authentication : connections : explorations : flows : notebooks : projects : registry : runs : users",
+  "common : integrations",
+  "core | engine",
+  "mcp",
+]
+exhaustive = true
+exhaustive_ignores = ["conftest"]
+ignored_imports = [
+  "datenstrecke.*.tests.** -> datenstrecke.**",
+  "datenstrecke.integrations.management.** -> datenstrecke.**",  # commands start the services of the apps
+]
+
+[[tool.importlinter.contracts]]
+id = "server-libraries"
+name = "The engine and the MCP server work without the libraries of the server"
+type = "forbidden"
+source_modules = ["datenstrecke.engine", "datenstrecke.mcp"]
+forbidden_modules = [
+  "allauth", "django", "django_filters", "drf_spectacular", "drf_standardized_errors", "encrypted_fields", "environ",
+  "psycopg", "pygit2", "rest_framework", "structlog", "temporalio", "xlsxwriter",
+]
+ignored_imports = ["datenstrecke.*.tests.** -> **"]
+
+[[tool.importlinter.contracts]]
+id = "engine-cycles"
+name = "The modules of the engine do not import each other in a circle"
+type = "acyclic_siblings"
+ancestors = ["datenstrecke.engine"]
+# A model imports what measures it on first use.
+ignored_imports = [
+  "datenstrecke.engine.learning.model -> datenstrecke.engine.learning.answers",
+  "datenstrecke.engine.learning.model -> datenstrecke.engine.learning.metrics",
+]
+
+[[tool.importlinter.contracts]]
+id = "mcp"
+name = "Only the command line imports the MCP server"
+type = "protected"
+protected_modules = ["datenstrecke.mcp"]
+allowed_importers = ["datenstrecke.engine.cli"]
+
+[[tool.importlinter.contracts]]
+id = "settings"
+name = "The settings are read through Django"
+type = "protected"
+protected_modules = ["config"]
+allowed_importers = []
+ignored_imports = ["datenstrecke.conftest -> config.env"]
+
+[[tool.importlinter.contracts]]
+id = "http"
+name = "Nothing below the endpoints knows about HTTP"
+type = "forbidden"
+source_modules = [
+  "datenstrecke.*.activities", "datenstrecke.*.filters", "datenstrecke.*.models", "datenstrecke.*.selectors",
+  "datenstrecke.*.services", "datenstrecke.*.workflows", "datenstrecke.common", "datenstrecke.core",
+  "datenstrecke.integrations",
+]
+forbidden_modules = ["datenstrecke.*.apis", "datenstrecke.*.urls", "datenstrecke.api", "rest_framework"]
+ignored_imports = ["datenstrecke.*.tests.** -> **"]
+
+[[tool.importlinter.contracts]]
+id = "reads"
+name = "Selectors only read, so they call no service"
+type = "forbidden"
+source_modules = ["datenstrecke.*.filters", "datenstrecke.*.selectors"]
+forbidden_modules = ["datenstrecke.*.services"]
+
+[[tool.importlinter.contracts]]
+id = "models"
+name = "Models call neither services nor selectors"
+type = "forbidden"
+source_modules = ["datenstrecke.*.models"]
+forbidden_modules = ["datenstrecke.*.selectors", "datenstrecke.*.services"]

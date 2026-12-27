@@ -80,8 +80,8 @@ Where the project differs on purpose:
 | `just sync` | Installs the dependencies from the lockfiles and generates the typed client. Run it after a pull |
 | `just upgrade` | Updates both lockfiles and installs from them |
 | `just format` | Formats both halves and sorts the imports of Python |
-| `just lint` | Lints both halves without fixing anything |
-| `just verify` | Everything that CI checks: formatting, lint, types and structure of both halves |
+| `just lint` | Lints both halves and checks the [imports](#lint-rules) of Python, without fixing anything |
+| `just verify` | Everything that CI checks: formatting, lint, imports, types and structure of both halves |
 | `just test` | Engine and server tests against a throwaway Postgres, and the unit tests of the Studio. `just test-backend` and `just test-frontend` run one half and take arguments |
 | `just e2e` | Playwright against the running stack. It creates and deletes the project `e2e-studio` |
 | `just gen-api-client` | Regenerates the OpenAPI schema and the typed client after an endpoint changed |
@@ -91,6 +91,15 @@ Where the project differs on purpose:
 | `just screenshots` | Takes the screenshots of the documentation again, from the running stack. It creates the projects `churn` and `playground` |
 | `just down` | Stops the stack. The volumes stay |
 | `just reset` | Stops the stack and deletes its volumes, with every project in them. The next start downloads the dependencies again |
+
+## Lint rules
+
+All of them are in `pyproject.toml`, each exception with its reason.
+
+- **Imports:** the contracts of [import-linter](https://import-linter.readthedocs.io) hold the structure from above: the engine never imports the server or its libraries, its modules import each other in no circle, only the command line imports the MCP server, nothing below the endpoints knows about HTTP, selectors call no service, and models call neither. A new Django app belongs into the first layer of the contract `packages`, which fails until it is there.
+- **Slow and optional libraries**, such as scikit-learn or MLflow, are imported inside the function that needs them. Ruff has the list in `banned-module-level-imports`. All other imports stand at the top of the file.
+- **Types:** Pyrefly checks with its `strict` preset, and the tests with its default one. A method that replaces one of its base class says `@override`.
+- **To allow one line**, name the rule: `# noqa: BLE001` for Ruff, `# pyrefly: ignore[bad-override]` for Pyrefly. A `# type: ignore` has no effect, and a comment that allows nothing any more is an error.
 
 ## Release
 

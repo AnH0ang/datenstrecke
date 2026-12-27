@@ -74,7 +74,7 @@ def last_line(text: str) -> str:
     return text.strip().rsplit("\n", 1)[-1]
 
 
-def process_kill(process: subprocess.Popen) -> None:
+def process_kill(process: subprocess.Popen[bytes]) -> None:
     """The process and everything it started."""
     for sign in (signal.SIGTERM, signal.SIGKILL):
         try:

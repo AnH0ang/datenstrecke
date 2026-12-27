@@ -7,7 +7,7 @@ from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.projects.models import Project
 
 
-def upload_create(*, project: Project, file: UploadedFile) -> str:
+def upload_create(*, project: Project, file: UploadedFile[bytes]) -> str:
     """Store an uploaded data file for the built-in `project` connection."""
     name = Path(file.name or "").name
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._ -]{0,199}", name):

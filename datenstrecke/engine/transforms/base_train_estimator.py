@@ -1,5 +1,5 @@
 from abc import ABC
-from typing import Any
+from typing import Any, override
 
 import polars as pl
 from pydantic import Field
@@ -57,6 +57,7 @@ class BaseTrainEstimator(BaseTrain, ABC):
             if treatment(name, schema[name]) == "text":
                 raise DefinitionError(f"{name} is text, which neither rises nor falls", field=f"monotonic.{name}")
 
+    @override
     def reserved(self) -> list[str]:
         return [*super().reserved(), *([self.weight] if self.weight else [])]
 
@@ -69,5 +70,6 @@ class BaseTrainEstimator(BaseTrain, ABC):
     def estimator_fit(self, recipe: Recipe, context: Context, rows: pl.DataFrame) -> Any:
         return recipe_fit(recipe, rows, self.learns())
 
+    @override
     def unused(self, rows: pl.DataFrame, features: list[str]) -> list[str]:
         return features_lost(rows, features)

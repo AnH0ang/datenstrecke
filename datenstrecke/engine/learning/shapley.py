@@ -21,14 +21,14 @@ def contributions(
 
     `outputs` gives one row of numbers per row. `typical` are rows to compare with, and has the same columns.
     """
-    import numpy
+    import numpy as np
 
     # Rows from the lowest output to the highest stand for all of them better than as many random ones.
-    ranked = typical[numpy.argsort(outputs(typical)[:, 0], kind="stable")]
+    ranked = typical[np.argsort(outputs(typical)[:, 0], kind="stable")]
     others = ranked[[int((order + 0.5) / orders * ranked.height) for order in range(orders)]]
     starts = outputs(others)
     names, chance, order = rows.columns, random.Random(0), []
-    shares = numpy.zeros((rows.height, len(names), starts.shape[1]))
+    shares = np.zeros((rows.height, len(names), starts.shape[1]))
     for index, other in enumerate(others.iter_rows(named=True)):
         # Every second order is the one before it backwards, which cancels much of the chance.
         order = order[::-1] if index % 2 else chance.sample(names, len(names))
@@ -37,6 +37,6 @@ def contributions(
             for taken in range(1, len(names) + 1)
         ]
         found = outputs(pl.concat(steps)).reshape(len(names), rows.height, -1)
-        before = numpy.concatenate([numpy.broadcast_to(starts[index], found[:1].shape), found[:-1]])
+        before = np.concatenate([np.broadcast_to(starts[index], found[:1].shape), found[:-1]])
         shares[:, [names.index(name) for name in order]] += (found - before).swapaxes(0, 1)
     return starts.mean(axis=0), shares / orders

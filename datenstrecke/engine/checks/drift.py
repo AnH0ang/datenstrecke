@@ -1,4 +1,4 @@
-from typing import Any
+from typing import Any, override
 
 import polars as pl
 from pydantic import Field
@@ -16,6 +16,7 @@ class DriftBound(BaseSpec):
 class Drift(BaseCheck):
     drift: DriftBound = Field(description="A distribution stays close to a reference")
 
+    @override
     def reference(self) -> str:
         return self.drift.against
 

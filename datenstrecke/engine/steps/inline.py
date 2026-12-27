@@ -5,6 +5,7 @@ import traceback
 from collections.abc import Callable
 from pathlib import Path
 from types import ModuleType
+from typing import Any
 
 from datenstrecke.engine.steps.function import StepFunction, steps_read
 from datenstrecke.engine.steps.loading import project_enter
@@ -20,14 +21,14 @@ def inline_describe(code: str) -> StepFunction | None:
     return found[-1].model_copy(update={"function": found[-1].function.removeprefix(":")}) if found else None
 
 
-def inline_load(root: Path | None, code: str, name: str) -> Callable:
+def inline_load(root: Path | None, code: str, name: str) -> Callable[..., Any]:
     """Run the code as a module of its own, which can import the modules of the project."""
     project_enter(root)
     # The lines, for the traceback in the log of a run.
     linecache.cache[INLINE] = (len(code), None, code.splitlines(keepends=True), INLINE)
     # The module is on no import path, so that a class it defines is pickled with a model and not by its name.
     module = ModuleType("inline")
-    exec(compile(code, INLINE, "exec"), vars(module))
+    exec(compile(code, INLINE, "exec"), vars(module))  # noqa: S102
     return getattr(module, name)
 
 

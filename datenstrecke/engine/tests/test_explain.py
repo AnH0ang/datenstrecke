@@ -1,6 +1,9 @@
 """What an evaluation records besides its metrics, and the options of evaluate and predict."""
 
-import numpy
+from collections.abc import Iterator
+from typing import Any
+
+import numpy as np
 import polars as pl
 import pytest
 from sklearn.dummy import DummyClassifier
@@ -85,7 +88,7 @@ def said(truth: list[bool], predicted: list[bool]) -> Answers:
 def test_contributions_add_up_to_the_prediction(model: Model) -> None:
     rows = matrix(ROWS.head(30), FEATURES)
     base, shares = contributions(model.outputs, rows, matrix(ROWS, FEATURES))
-    numpy.testing.assert_allclose(base + shares.sum(axis=1), model.outputs(rows), atol=1e-9)
+    np.testing.assert_allclose(base + shares.sum(axis=1), model.outputs(rows), atol=1e-9)
     assert abs(shares[:, FEATURES.index("noise")]).max() < 0.05 * abs(shares).max()
 
 
@@ -93,7 +96,7 @@ def test_contributions_of_a_linear_model_are_its_terms() -> None:
     rows, everyone = matrix(ROWS.head(20), FEATURES), matrix(ROWS, FEATURES)
     _, shares = contributions(VALUE.outputs, rows, everyone, orders=200)
     expected = 3 * (rows["spend"] - everyone["spend"].mean()).to_numpy()
-    numpy.testing.assert_allclose(shares[:, 0, 0], expected, atol=6)
+    np.testing.assert_allclose(shares[:, 0, 0], expected, atol=6)
 
 
 def test_reasons_name_what_moved_a_row() -> None:
@@ -112,7 +115,7 @@ def test_the_loss_and_the_effect_find_the_features_that_matter() -> None:
     # Of an error, more is worse, and the feature that matters still comes first.
     assert importance_permuted(VALUE, ROWS, Judge("rmse"))[0].feature == "spend"
     # A function of the project says itself whether less of it is better.
-    own = Judge("missed", {"missed": lambda rows: (rows["leaves"] & ~rows["prediction"]).mean()}, frozenset({"missed"}))
+    own = Judge("missed", {"missed": lambda rows: (rows["leaves"] & ~rows["prediction"]).mean()}, frozenset({"missed"}))  # pyrefly: ignore[bad-assignment]
     assert [item.feature for item in importance_permuted(LEAVES, ROWS, own)[:2]] == ["spend", "plan"]
     effects = effects_compute(LEAVES, ROWS.head(50))
     assert effects[0].feature == "spend"
@@ -122,8 +125,8 @@ def test_the_loss_and_the_effect_find_the_features_that_matter() -> None:
 
 def test_dependence_follows_the_feature() -> None:
     spend, plan = dependence_compute(VALUE, ROWS, ["spend", "plan"])
-    rises = numpy.diff(spend.average[""]) / numpy.diff(spend.values)
-    numpy.testing.assert_allclose(rises, 3, atol=0.01)
+    rises = np.diff(spend.average[""]) / np.diff(spend.values)
+    np.testing.assert_allclose(rises, 3, atol=0.01)
     assert (plan.values, len(spend.lines[0])) == (["basic", "free", "pro"], len(spend.values))
     several = dependence_compute(LEVEL, ROWS, ["spend"])[0]
     assert (list(several.average), several.lines) == (["low", "mid", "top"], [])
@@ -258,7 +261,7 @@ def test_the_trees_of_an_ensemble_are_counted_from_one_member_to_the_next() -> N
             tree_read(model, 4)
 
 
-def ancestors(nodes: list, place: int):  # type: ignore[no-untyped-def]
+def ancestors(nodes: list[Any], place: int) -> Iterator[int]:
     while (parent := nodes[place].parent) is not None:
         yield parent
         place = parent
@@ -290,9 +293,9 @@ def test_a_counterfactual_changes_as_little_as_possible() -> None:
     assert Search(row=row, sample=rows, wanted=stays, fixed=frozenset({"spend"})).run(3) == []
 
 
-def examined(model: Model, rows: pl.DataFrame, metric: str, **values: object) -> dict[str, str]:
+def examined(model: Model, rows: pl.DataFrame, metric: str, **values: Any) -> dict[str, str]:
     answers = Answers.of(model, rows)
-    subject = Examined(answers, rows, metric, metrics_measure(answers), **values)  # type: ignore[arg-type]
+    subject = Examined(answers, rows, metric, metrics_measure(answers), **values)
     return {found.code: found.message for found in warnings_find(subject)}
 
 
@@ -396,7 +399,9 @@ def test_a_flow_with_every_option(people: Folder) -> None:
     assert model.model
     assert [stage.rows for stage in model.report.learning] == [32, 80, 160, 240, 320]
     assert [(item.name, item.typical) for item in model.model.inputs][2] == ("plan", "free")
-    assert store.sample_get(model).height == 400  # type: ignore[union-attr]
+    sample = store.sample_get(model)
+    assert sample is not None
+    assert sample.height == 400
     assert evaluation
     assert evaluation.report
     assert {"profit", "parity_plan"} <= evaluation.metrics.keys()

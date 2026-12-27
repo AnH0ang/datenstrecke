@@ -10,7 +10,7 @@ from functools import cache
 from importlib import import_module
 from inspect import isabstract
 from pkgutil import iter_modules
-from typing import Annotated, Any, ClassVar, Self
+from typing import Annotated, Any, ClassVar, Self, override
 
 from pydantic import BaseModel, ConfigDict, GetCoreSchemaHandler, TypeAdapter
 from pydantic_core import CoreSchema, core_schema
@@ -41,6 +41,7 @@ class BaseFamily(BaseSpec, ABC):
         """The tag of a raw YAML value or of a parsed member."""
 
     @classmethod
+    @override
     def __pydantic_init_subclass__(cls, **kwargs: Any) -> None:
         # A class that names ABC is only there to derive from, also when it leaves nothing open.
         derived = isabstract(cls) or ABC in cls.__bases__
@@ -48,6 +49,7 @@ class BaseFamily(BaseSpec, ABC):
             cls.registry[cls.tag()] = cls
 
     @classmethod
+    @override
     def __get_pydantic_core_schema__(cls, source: Any, handler: GetCoreSchemaHandler) -> CoreSchema:
         if "registry" not in vars(cls) or not cls.registry:
             return handler(source)

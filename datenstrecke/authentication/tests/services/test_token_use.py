@@ -14,10 +14,13 @@ def test_an_expired_token_is_nobody(shop, owner):
 
 def test_the_last_use_is_kept_to_the_minute(shop, owner, django_assert_num_queries):
     _, secret = token_create(owner=owner, project=shop, name="ci", scopes=["run:read"], days=5)
-    first = token_use(secret=secret).last_used_at
-    assert first is not None
+    token = token_use(secret=secret)
+    assert token is not None
+    assert token.last_used_at is not None
     with django_assert_num_queries(1):
-        assert token_use(secret=secret).last_used_at == first
+        again = token_use(secret=secret)
+    assert again is not None
+    assert again.last_used_at == token.last_used_at
 
 
 def test_a_token_ends_with_its_owner(shop, owner):

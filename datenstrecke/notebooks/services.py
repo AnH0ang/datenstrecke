@@ -140,7 +140,7 @@ def notebook_serve(*, session_id: str, beat: Callable[[], None]) -> str:
         port = probe.getsockname()[1]
     environment = {**process_environment(str(home), {}), PAYLOAD: str(home / "payload.json")}
     command = [
-        str(python), "-m", "marimo", "edit", session.path, "--headless", "--host", "0.0.0.0", "--port", str(port),
+        str(python), "-m", "marimo", "edit", session.path, "--headless", "--host", "0.0.0.0", "--port", str(port),  # noqa: S104
         "--base-url", f"/notebooks/{session.id}", "--no-token", "--timeout", "30", "--skip-update-check",
     ]  # fmt: skip
     with (home / "marimo.log").open("wb") as log:
@@ -198,12 +198,13 @@ def notebook_keep(*, session: NotebookSession, folder: Path, commit: str) -> Non
     old = {file.path: file.hash for file in repositories.file_list(project.slug, commit)}
     files = []
     for path, text in changed.items():
+        target, content = path, text
         if hashes.get(path) != old.get(path) and path in hashes:
             current, _ = repositories.file_read(project.slug, branch, path)
-            text, conflict = repositories.text_merge(project.slug, old.get(path), text, current, path)
+            content, conflict = repositories.text_merge(project.slug, old.get(path), text, current, path)
             if conflict:
-                path, text = path.replace(".py", f"_{str(session.id)[-6:]}.py"), changed[path]
-        files.append(FileWrite(path=path, content=text, base_hash=hashes.get(path)))
+                target, content = path.replace(".py", f"_{str(session.id)[-6:]}.py"), text
+        files.append(FileWrite(path=target, content=content, base_hash=hashes.get(target)))
     names = ", ".join(Path(file.path).stem for file in files)
     try:
         saved = commit_create(

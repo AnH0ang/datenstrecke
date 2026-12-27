@@ -19,7 +19,7 @@ STATIONS = (
 )  # fmt: skip
 
 
-def bikeshare_seed(
+def bikeshare_seed(  # noqa: PLR0915
     folder: Path, uploads: Path, *, days: int = 540, bikes: int = 300, last: date | None = None, seed: int = 11
 ) -> None:
     """Demand follows the weather, the weekday and the station. Bikes break by their age, their model and their use."""
@@ -27,7 +27,7 @@ def bikeshare_seed(
 
     random = np.random.default_rng(seed)
     # The data ends yesterday, so that a new project is up to date.
-    first = (last or date.today() - timedelta(days=1)) - timedelta(days=days - 1)
+    first = (last or date.today() - timedelta(days=1)) - timedelta(days=days - 1)  # noqa: DTZ011
     calendar = [first + timedelta(days=day) for day in range(days)]
     for path in (folder / "lake/trips", folder / "lake/archive", folder / "lake/weather", folder / "fleet", uploads):
         path.mkdir(parents=True, exist_ok=True)
@@ -129,7 +129,7 @@ def bikeshare_seed(
     (folder / "lake/tickets.ndjson").write_text("".join(f"{json.dumps(ticket)}\n" for ticket in tickets))
 
 
-def fleet_write(path: Path, stations: list[tuple], bikes: list[tuple]) -> None:
+def fleet_write(path: Path, stations: list[tuple[Any, ...]], bikes: list[tuple[Any, ...]]) -> None:
     connection = sqlite3.connect(path)
     columns = "station_id INTEGER, name TEXT, district TEXT, docks INTEGER, latitude REAL, longitude REAL"
     connection.execute(f"CREATE TABLE stations ({columns})")

@@ -1,5 +1,5 @@
 from collections.abc import Iterator, Mapping
-from typing import Any, ClassVar, Literal
+from typing import Any, ClassVar, Literal, override
 
 from pydantic import Field
 
@@ -23,6 +23,7 @@ class Query(BaseOpsTransform):
     def steps(self) -> dict[str, BaseOp]:
         return {f"ops.{index}.{op.tag()}": op for index, op in enumerate(self.ops)}
 
+    @override
     def definition(self) -> dict[str, Any]:
         """A disabled op counts as little as a deleted one. What is only shown, such as a comment, never counts."""
         # Unless it has an output, which is then empty.
@@ -36,6 +37,7 @@ class Query(BaseOpsTransform):
         ]
         return {**super().definition(), "ops": ops}
 
+    @override
     def signature(self, functions: Mapping[str, StepFunction]) -> Signature:
         others = (port for _, port in self.outputs_named())
         return Signature(self.takes, dict.fromkeys([DATA, *others], "table"), self.more)
@@ -44,6 +46,7 @@ class Query(BaseOpsTransform):
         """Field and output port, for every op that writes one of its own."""
         return ((place, port) for place, op in self.steps().items() for port in op.outputs())
 
+    @override
     def problems(self) -> list[tuple[str, str]]:
         taken, found = {DATA}, []
         for place, port in self.outputs_named():
@@ -52,6 +55,7 @@ class Query(BaseOpsTransform):
             taken.add(port)
         return found
 
+    @override
     def mentions(self) -> list[tuple[str, str]]:
         read = ((place, op) for place, op in self.steps().items() if op.enabled or op.outputs())
         return [(f"{place}.with", port) for place, op in read for port in op.ports()]

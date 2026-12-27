@@ -102,7 +102,7 @@ def run_cancel(*, run: Run) -> Run:
 
 
 def run_task(
-    *, run: Run, task: str, beat: Callable[[], None], output: Callable[[str], None] = lambda text: None, **values: Any
+    *, run: Run, task: str, beat: Callable[[], None], output: Callable[[str], None] = lambda _: None, **values: Any
 ) -> dict[str, Any]:
     """Run one task of the engine with the files, the parameters and the connections of a run."""
     payload, secrets = payload_get(

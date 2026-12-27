@@ -7,7 +7,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
 from functools import cache
 from importlib import import_module
-from typing import Any
+from typing import Any, override
 
 import structlog
 from django.apps import apps
@@ -186,8 +186,10 @@ def schedule_list(prefix: str) -> dict[str, datetime | None]:
 class DatabaseConnections(Interceptor):
     """Closes stale database connections around each activity, as Django does around each request."""
 
+    @override
     def intercept_activity(self, next: ActivityInboundInterceptor) -> ActivityInboundInterceptor:
         class Inbound(ActivityInboundInterceptor):
+            @override
             async def execute_activity(self, input: ExecuteActivityInput) -> Any:
                 function = input.fn
 

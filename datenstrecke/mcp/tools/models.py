@@ -35,8 +35,11 @@ def model_get(
 
 
 def model_training_get(api: Server, model: str, fingerprint: Fingerprint, branch: Branch = MAIN) -> dict[str, Any]:
-    """How a version came about: the candidates it was chosen from, the best ten trials of the search, and its metrics
-    on each part of the rows that was held out and for each class."""
+    """How a version came about.
+
+    It lists the candidates that the version was chosen from, the best ten trials of the search, and its metrics on
+    each part of the rows that was held out and for each class.
+    """
     found = api.get("models", model, "training", fingerprint=fingerprint, env=environment_of(branch))
     trials = sorted(found["trials"], key=lambda trial: trial["value"], reverse=not found["minimize"])
     candidate = ("name", "ensemble", "members", "metrics", "trials", "seconds")

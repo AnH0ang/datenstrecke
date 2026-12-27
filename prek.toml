@@ -3,6 +3,7 @@ repo = "local"
 hooks = [
   { id = "ruff-format", name = "ruff format", entry = "uv run ruff format", language = "system", types = ["python"] },
   { id = "ruff", name = "ruff check", entry = "uv run ruff check --fix", language = "system", types = ["python"] },
+  { id = "import-linter", name = "import-linter", entry = "uv run lint-imports --no-logo", language = "system", types = ["python"], pass_filenames = false },
   { id = "pyrefly", name = "pyrefly", entry = "uv run pyrefly check", language = "system", types = ["python"], pass_filenames = false },
   { id = "frontend", name = "oxfmt, oxlint, steiger", entry = "pnpm --dir frontend lint", language = "system", files = "^frontend/", pass_filenames = false },
 ]

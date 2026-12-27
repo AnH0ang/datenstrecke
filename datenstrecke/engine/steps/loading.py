@@ -5,6 +5,7 @@ import sys
 from collections.abc import Callable
 from pathlib import Path
 from types import ModuleType
+from typing import Any
 
 from datenstrecke.engine.errors import DefinitionError
 from datenstrecke.engine.steps.function import StepFunction, steps_read
@@ -46,7 +47,7 @@ def project_enter(root: Path | None) -> None:
         ENTERED[:] = [root]
 
 
-def step_load(root: Path | None, reference: str) -> Callable:
+def step_load(root: Path | None, reference: str) -> Callable[..., Any]:
     """Import a function from this project and from no other."""
     project_enter(root)
     module, name = reference.split(":")
@@ -61,14 +62,14 @@ def step_load(root: Path | None, reference: str) -> Callable:
     return getattr(loaded, name)
 
 
-def function_describe(function: Callable) -> StepFunction | None:
+def function_describe(function: Callable[..., Any]) -> StepFunction | None:
     """The description of a function that is loaded, from the file that defines it."""
     file = sys.modules[function.__module__].__file__ or ""
     steps = steps_read(Path(file).read_text(), function.__module__, file)
     return next((step for step in steps if step.function.endswith(f":{function.__name__}")), None)
 
 
-def step_of(function: Callable, reference: str) -> StepFunction:
+def step_of(function: Callable[..., Any], reference: str) -> StepFunction:
     """The description of a function that a python transform runs."""
     step = function_describe(function)
     if step is None:
@@ -83,7 +84,7 @@ def step_of(function: Callable, reference: str) -> StepFunction:
     return step
 
 
-def trainer_of(function: Callable, reference: str) -> StepFunction:
+def trainer_of(function: Callable[..., Any], reference: str) -> StepFunction:
     """The description of a function that a train_python transform runs."""
     step = function_describe(function)
     if step is None or not step.trains or not step.labels or [*step.inputs.values()] != ["eager"]:
@@ -92,7 +93,7 @@ def trainer_of(function: Callable, reference: str) -> StepFunction:
     return step
 
 
-def measure_of(function: Callable, reference: str) -> StepFunction:
+def measure_of(function: Callable[..., Any], reference: str) -> StepFunction:
     """The description of a function that measures a model."""
     step = function_describe(function)
     if step is None or not step.measures:

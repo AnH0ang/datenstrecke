@@ -46,9 +46,9 @@ def test_runs_of_an_environment_are_filtered(project, filters, expected):
 @pytest.mark.parametrize("filters", [{}, {"node": "totals"}])
 def test_a_filter_does_not_change_the_counts(project, filters):
     run = run_list(project=project, environment="work", filters=filters).get(trigger="nightly")
-    assert (run.node_count, run.node_done) == (2, 2)
+    assert (run.node_count, run.node_done) == (2, 2)  # pyrefly: ignore[missing-attribute]
 
 
 def test_a_run_without_steps_counts_none(project):
     run = run_list(project=project, environment="work").get(trigger="hourly")
-    assert (run.node_count, run.node_done) == (0, 0)
+    assert (run.node_count, run.node_done) == (0, 0)  # pyrefly: ignore[missing-attribute]

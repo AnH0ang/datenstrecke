@@ -1,4 +1,4 @@
-from typing import Annotated, ClassVar, Literal
+from typing import Annotated, ClassVar, Literal, override
 
 import polars as pl
 from polars.exceptions import PolarsError
@@ -55,9 +55,9 @@ class Predict(BaseLazyTransform):
         scored = frame.map_batches(
             score, schema=schema, predicate_pushdown=False, projection_pushdown=False, slice_pushdown=True
         )
-        return {DATA: self.override(scored, context)}
+        return {DATA: self.overrule(scored, context)}
 
-    def override(self, scored: pl.LazyFrame, context: Context) -> pl.LazyFrame:
+    def overrule(self, scored: pl.LazyFrame, context: Context) -> pl.LazyFrame:
         """The rules after the model, with a column that says which one was used."""
         if not self.overrides:
             return scored
@@ -72,6 +72,7 @@ class Predict(BaseLazyTransform):
             rule.replace_strict(places, names, default=None, return_dtype=pl.String).alias("override"),
         ).drop("__rule")
 
+    @override
     def check(self, trial: Trial) -> dict[str, pl.LazyFrame | ModelSpec]:
         model, frame = trial.models.get("model"), trial.frames[DATA]
         if model is None:
@@ -90,7 +91,7 @@ class Predict(BaseLazyTransform):
         scored = frame.with_columns(*added, *explained)
         for index, rule in enumerate(self.overrides):
             self.rule_check(rule, f"overrides.{index}", scored, model, trial.context)
-        return {DATA: self.override(scored, trial.context)}
+        return {DATA: self.overrule(scored, trial.context)}
 
     def rule_check(self, rule: Override, at: str, scored: pl.LazyFrame, model: ModelSpec, context: Context) -> None:
         try:

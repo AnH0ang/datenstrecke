@@ -1,4 +1,5 @@
 from abc import ABC, abstractmethod
+from typing import override
 
 import polars as pl
 from polars.exceptions import PolarsError
@@ -26,6 +27,7 @@ class BaseOpsTransform(BaseLazyTransform, ABC):
             frame = op.apply(frame, inputs, context) if op.enabled else frame
         return {DATA: frame, **others}
 
+    @override
     def check(self, trial: Trial) -> dict[str, pl.LazyFrame | ModelSpec]:
         frame, others = trial.frames[DATA], {}
         trial.stages.append(frame.collect_schema())
@@ -53,6 +55,7 @@ class BaseOpsTransform(BaseLazyTransform, ABC):
                 return place
         return ""
 
+    @override
     def body(self, context: Context) -> list[str]:
         kit, lines = Kit.written(self.inputs, context), [f"    lf = {DATA}"]
         for op in self.steps().values():

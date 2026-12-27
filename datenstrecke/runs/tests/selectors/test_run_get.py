@@ -14,9 +14,9 @@ pytestmark = pytest.mark.django_db
 
 def test_a_run_belongs_to_its_environment():
     run = RunFactory(environment="prod")
-    assert run_get(project=run.project, environment="prod", run=run.id) == run
+    assert run_get(project=run.project, environment="prod", run=str(run.id)) == run
     with pytest.raises(NotFoundError):
-        run_get(project=run.project, environment="work", run=run.id)
+        run_get(project=run.project, environment="work", run=str(run.id))
 
 
 @pytest.mark.parametrize("approvals", [1, 5])
@@ -25,7 +25,7 @@ def test_deciders_come_along(approvals, django_assert_num_queries):
     for _ in range(approvals):
         ApprovalFactory(run=run, status=Approval.Status.APPROVED, decided_by=UserFactory(first_name="Pat"))
     with django_assert_num_queries(5):
-        found = run_get(project=run.project, environment="work", run=run.id)
+        found = run_get(project=run.project, environment="work", run=str(run.id))
         assert {approval.decider for approval in found.approvals.all()} == {"Pat"}
 
 
@@ -36,4 +36,4 @@ def test_the_detail_knows_the_usual_durations():
     run = RunFactory(project=earlier.project)
     NodeExecutionFactory(run=run, node="sum_up")
     NodeExecutionFactory(run=run, node="export")
-    assert run_get_detail(project=run.project, environment="work", run=run.id).usual_durations == {"sum_up": 20.0}
+    assert run_get_detail(project=run.project, environment="work", run=str(run.id)).usual_durations == {"sum_up": 20.0}

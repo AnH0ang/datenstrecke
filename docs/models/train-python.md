@@ -20,16 +20,12 @@ from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import OneHotEncoder
 
 
-def fit_churn(
-    features: pl.DataFrame, labels: pl.Series, *, depth: int = 4
-) -> BaseEstimator:
+def fit_churn(features: pl.DataFrame, labels: pl.Series, *, depth: int = 4) -> BaseEstimator:
     """Boosted trees that give the rare class more weight."""
     text = features.select(pl.col(pl.String)).columns
     encoder = OneHotEncoder(handle_unknown="ignore", sparse_output=False)
     prepare = make_column_transformer((encoder, text), remainder="passthrough")
-    trees = HistGradientBoostingClassifier(
-        max_depth=depth, class_weight="balanced", random_state=0
-    )
+    trees = HistGradientBoostingClassifier(max_depth=depth, class_weight="balanced", random_state=0)
     return make_pipeline(prepare, trees).fit(features, labels)
 ```
 
@@ -120,9 +116,7 @@ class SilentCustomers(ClassifierMixin, BaseEstimator):
         return self.classes_[silent.astype(int)]
 
 
-def fit_silent(
-    features: pl.DataFrame, labels: pl.Series, *, days: int = 30
-) -> BaseEstimator:
+def fit_silent(features: pl.DataFrame, labels: pl.Series, *, days: int = 30) -> BaseEstimator:
     return SilentCustomers(days).fit(features, labels)
 ```
 

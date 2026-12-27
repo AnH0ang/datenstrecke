@@ -18,7 +18,7 @@ class Pagination(CursorPagination):
 def get_paginated_response(
     *,
     pagination_class: type[CursorPagination],
-    serializer_class: type[Serializer],
+    serializer_class: type[Serializer[Any]],
     queryset: QuerySet[Any],
     request: Request,
     view: APIView,

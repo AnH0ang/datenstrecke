@@ -28,5 +28,5 @@ def api_with(shop, owner) -> Callable[..., Api]:
 
 
 @pytest.fixture
-def api(api_with) -> Api:
+def api(api_with: Callable[..., Api]) -> Api:
     return api_with([Scope.PROJECT_READ, "flow:*", "code:*", "run:*", "dataset:*", "model:*", "connection:*"])

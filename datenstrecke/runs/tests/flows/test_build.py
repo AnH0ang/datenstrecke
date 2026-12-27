@@ -120,7 +120,7 @@ def test_the_datasets_of_a_step_are_recorded_together(shop, owner, inline):
     assert (run.status, run.nodes.get(node="cut").outputs) == ("succeeded", ["first", "second"])
     first, second = Pointer.objects.get(node="first"), Pointer.objects.get(node="second")
     assert first.fingerprint == second.fingerprint == run.nodes.get(node="cut").fingerprint
-    assert first.snapshot.rows + second.snapshot.rows == 3
+    assert first.snapshot.rows + second.snapshot.rows == 3  # pyrefly: ignore[unsupported-operation]
 
 
 def test_a_disabled_step_is_kept_and_so_is_what_needs_it(shop, owner, inline):

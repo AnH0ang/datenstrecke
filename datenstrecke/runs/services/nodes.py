@@ -35,7 +35,7 @@ def fingerprint_lock(*, project: Project, node: str, fingerprint: str, beat: Cal
     with database.cursor() as cursor:
         while True:
             cursor.execute("SELECT pg_try_advisory_lock(%s)", [key])
-            if cursor.fetchone()[0]:  # type: ignore[index]
+            if cursor.fetchone()[0]:
                 break
             if not waiting:
                 logger.info("step waits for the same snapshot in another run", project=project.slug, node=node)

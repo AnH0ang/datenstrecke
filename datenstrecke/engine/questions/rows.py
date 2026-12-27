@@ -60,13 +60,13 @@ class ShowRows(BaseQuestion):
 
     def off(self, answers: Answers) -> Any:
         """How far a prediction is from the truth: the error, or the probability that the true class did not get."""
-        import numpy
+        import numpy as np
 
         if answers.scores is None:
             return answers.wrong.astype(float)
         places = {label: place for place, label in enumerate(answers.model.classes)}
-        truth = numpy.array([places.get(value, 0) for value in answers.truth.tolist()])
-        return 1 - answers.scores[numpy.arange(len(truth)), truth]
+        truth = np.array([places.get(value, 0) for value in answers.truth.tolist()])
+        return 1 - answers.scores[np.arange(len(truth)), truth]
 
     def inputs(self, workspace: Workspace, manifest: Manifest) -> tuple[Model, pl.DataFrame]:
         """The very version and the very rows that were measured."""

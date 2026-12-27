@@ -1,4 +1,4 @@
-from typing import Any
+from typing import Any, override
 
 from django.conf import settings
 from django.contrib.auth import authenticate, login, logout
@@ -64,6 +64,7 @@ class ClientThrottle(SimpleRateThrottle):
 
     rate = "100/hour"
 
+    @override
     def get_cache_key(self, request: Any, view: Any) -> str:
         return f"client:{self.get_ident(request)}"
 
@@ -96,7 +97,7 @@ class SessionCreateApi(BaseApi):
 
         values = serializer.validated_data
         user = authenticate(request._request, username=values["email"].lower(), password=values["password"])
-        if user is None or user.kind != User.Kind.PERSON:  # type: ignore[attr-defined]
+        if user is None or user.kind != User.Kind.PERSON:  # pyrefly: ignore[missing-attribute]
             raise ApplicationError("The e-mail address or the password is wrong", code="wrong_credentials")
         login(request._request, user)
         data = self.OutputSerializer({"user": user}).data

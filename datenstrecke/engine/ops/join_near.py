@@ -1,4 +1,4 @@
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any, Literal, override
 
 from pydantic import Field
 
@@ -32,6 +32,7 @@ class NearWith(NearKeys):
 class JoinNear(BaseBuiltOp):
     join_near: NearWith = Field(description="Joins places that are close to each other")
 
+    @override
     def ports(self) -> list[str]:
         return [self.join_near.with_]
 

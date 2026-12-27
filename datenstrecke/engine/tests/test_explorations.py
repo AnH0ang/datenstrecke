@@ -230,7 +230,7 @@ def test_colors_beyond_the_palette_are_one(sales):
 @pytest.mark.parametrize("kind", ["bar", "scatter"])
 def test_columns_can_have_the_names_of_a_chart(kind):
     frame = pl.LazyFrame({"value": [1, 2], "series": [3.0, 4.0], "x": ["a", "b"]})
-    chart = BaseExploration.parse(
+    chart: Any = BaseExploration.parse(
         {"type": "chart", "kind": kind, "x": "value", "y": "series", "measure": "sum", "color": "x"}
     )
     answer = (chart.measured if kind == "bar" else chart.scatter)(frame, frame.collect_schema()).model_dump()
@@ -240,7 +240,7 @@ def test_columns_can_have_the_names_of_a_chart(kind):
 def test_a_day_is_the_one_of_the_time_zone():
     moments = pl.Series([datetime(2026, 3, 28, 23, 30), datetime(2026, 3, 30, 12)]).dt.replace_time_zone("UTC")
     frame = pl.LazyFrame({"at": moments.dt.convert_time_zone("Europe/Berlin")})
-    chart = BaseExploration.parse({"type": "chart", "kind": "line", "x": "at", "every": "day"})
+    chart: Any = BaseExploration.parse({"type": "chart", "kind": "line", "x": "at", "every": "day"})
     answer = chart.measured(frame, frame.collect_schema()).model_dump()
     # Half past eleven in UTC is the next day in Berlin, and the clock changes on that day.
     assert answer["places"] == ["2026-03-29T00:00:00+01:00", "2026-03-30T00:00:00+02:00"]
@@ -278,7 +278,7 @@ def test_bins_have_round_ends(width, step):
 
 def test_boxes_end_where_the_outliers_begin():
     frame = pl.LazyFrame({"kind": ["a"] * 5 + ["b"], "n": [1.0, 2, 3, 4, 100, 7]})
-    chart = BaseExploration.parse({"type": "chart", "kind": "box", "x": "kind", "y": "n"})
+    chart: Any = BaseExploration.parse({"type": "chart", "kind": "box", "x": "kind", "y": "n"})
     answer = chart.boxes(frame, frame.collect_schema()).model_dump()
     assert answer["places"] == ["a", "b"]
     first = answer["points"][0]
@@ -287,7 +287,7 @@ def test_boxes_end_where_the_outliers_begin():
 
 def test_a_scatter_chart_draws_some_of_many_rows():
     frame = pl.LazyFrame({"a": range(5_000), "b": [float("nan"), *range(4_999)]})
-    chart = BaseExploration.parse({"type": "chart", "kind": "scatter", "x": "a", "y": "b"})
+    chart: Any = BaseExploration.parse({"type": "chart", "kind": "scatter", "x": "a", "y": "b"})
     answer = chart.scatter(frame, frame.collect_schema())
     assert (answer.rows, answer.drawn, len(answer.points)) == (4_999, 1_667, 1_667)
 

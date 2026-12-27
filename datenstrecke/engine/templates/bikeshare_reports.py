@@ -4,6 +4,7 @@ import json
 from collections.abc import Sequence
 from datetime import datetime, timedelta
 from pathlib import Path
+from typing import Any
 
 import polars as pl
 
@@ -21,7 +22,7 @@ def station_place(at: int, district: str) -> tuple[float, float]:
 
 
 def reports_write(
-    folder: Path, stations: Sequence[tuple], last: datetime, *, count: int = 400, bikes: int = 300
+    folder: Path, stations: Sequence[tuple[Any, ...]], last: datetime, *, count: int = 400, bikes: int = 300
 ) -> None:
     """Names are written by hand, dates come in two formats, and a report is sometimes sent twice."""
     import numpy as np
@@ -41,7 +42,7 @@ def reports_write(
             "received": received.strftime("%d.%m.%Y %H:%M" if number % 3 else "%Y-%m-%dT%H:%M"),
             "channel": str(random.choice(["A", "W", "P"], p=[0.5, 0.3, 0.2])),
             "reporter": name,
-            "email": f"{name.split()[0].title()}.{number % 60}@example.com",
+            "email": f"{name.split(maxsplit=1)[0].title()}.{number % 60}@example.com",
             "phone": f"+49 170 {int(random.integers(1_000_000, 9_999_999))}",
             # Written as heard: a letter is missing, or everything is in capitals.
             "place": station[:cut] + station[cut + 1 :] if typed < 0.4 else station.upper() if typed < 0.5 else station,

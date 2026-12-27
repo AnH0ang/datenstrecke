@@ -70,7 +70,7 @@ def repository_fill(*, project: Project, template: str, actor: User) -> None:
         manifest["description"] = project.description
         files[MANIFEST] = document_format(document_dump(manifest))
     repositories.repository_create(slug)
-    repositories.commit_write(slug, MAIN, files, "Create the project", actor.label, actor.email)
+    repositories.commit_write(slug, MAIN, files, "Create the project", author=actor.label, email=actor.email)
     chosen.seed(project.data_folder, project.data_folder / "uploads")
     for name, bindings in chosen.connections(project.data_folder).items():
         connection_set(project=project, name=name, description="Demo data", bindings=bindings)

@@ -1,4 +1,4 @@
-from typing import Any
+from typing import Any, override
 
 import polars as pl
 from pydantic import Field
@@ -21,15 +21,19 @@ class Filter(BaseOp):
     def where(self, context: Context) -> str:
         return context.render(self.filter.where if isinstance(self.filter, Filtering) else self.filter)
 
+    @override
     def apply(self, frame: pl.LazyFrame, frames: Frames, context: Context) -> pl.LazyFrame:
         return frame.sql(f"SELECT * FROM self WHERE {self.where(context)}")
 
+    @override
     def export(self, context: Context) -> str:
         return f"filter(pl.sql_expr({self.where(context)!r}))"
 
+    @override
     def outputs(self) -> list[str]:
         return [self.filter.rest] if isinstance(self.filter, Filtering) else []
 
+    @override
     def others(self, kit: Kit) -> dict[str, Any]:
         # Also the rows for which nobody can tell, because a value is missing.
         others = f"({self.where(kit.context)}) IS NOT TRUE"

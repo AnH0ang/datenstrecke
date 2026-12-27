@@ -11,7 +11,7 @@ BOOSTERS = ("lightgbm", "xgboost", "catboost")
 
 
 def package_of(path: str) -> str:
-    return path.split(".")[0]
+    return path.split(".", maxsplit=1)[0]
 
 
 def task_of(estimator: Any) -> Task:
