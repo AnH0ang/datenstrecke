@@ -4,18 +4,18 @@ from typing import Any
 import polars as pl
 from pydantic import Field
 
-from datenstrecke.engine.checks.base import Check, Subject, Verdict
+from datenstrecke.engine.checks.base import BaseCheck, Subject, Verdict
 from datenstrecke.engine.durations import Duration, duration_parse
 from datenstrecke.engine.expressions import Context
-from datenstrecke.engine.family import Strict
+from datenstrecke.engine.family import BaseSpec
 
 
-class Age(Strict):
+class Age(BaseSpec):
     column: str
     max_age: Duration = Field(description="Such as 2d, counted back from the end of the run date")
 
 
-class Freshness(Check):
+class Freshness(BaseCheck):
     freshness: Age = Field(description="The newest value of a time column is recent enough")
 
     def key(self, context: Context, salt: str = "") -> str:
@@ -27,8 +27,7 @@ class Freshness(Check):
     def verdict(self, values: dict[str, Any], subject: Subject) -> Verdict:
         newest = values["newest"]
         if newest is None:
-            return Verdict(False, f"{self.freshness.column} has no value")
-        deadline = datetime.combine(subject.context.run_date, time.max)
-        age = max(deadline - newest, timedelta())
+            return Verdict("failed", f"{self.freshness.column} has no value")
+        age = max(datetime.combine(subject.context.run_date, time.max) - newest, timedelta())
         passed = age <= duration_parse(self.freshness.max_age) + timedelta(days=1)
-        return Verdict(passed, f"newest value is {newest:%Y-%m-%d %H:%M}", age.total_seconds() / 86400)
+        return Verdict.of(passed, f"newest value is {newest:%Y-%m-%d %H:%M}", age / timedelta(days=1))

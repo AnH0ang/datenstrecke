@@ -66,7 +66,7 @@ Pages follow the [Google developer documentation style guide](https://developers
 
 - Address the reader as "you", in the present tense and the active voice.
 - Write titles and headings in sentence case. A heading for a task starts with a verb, such as "Create a branch".
-- Put the condition before the instruction: "To build one data node, select it and click **Build**".
+- Put the condition before the instruction: "To build one dataset, select it and click **Build**".
 - Use numbered steps for a procedure, with one action per step.
 - Put names from the screen in bold, and code, file names and values in code font.
 - Give every image alt text that says what the picture shows.

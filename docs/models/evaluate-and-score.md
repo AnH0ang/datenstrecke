@@ -3,14 +3,14 @@ title: "Evaluate and score"
 description: "Measure a model on labeled rows with an evaluate transform, and score new rows with a predict transform."
 ---
 
-A trained model is a data node, and two transform types read it.
+A trained model is a dataset, and two transform types read it.
 An `evaluate` transform measures the model on rows with a known label. A `predict` transform scores rows and gives a dataset with the predictions.
 Both take the model on their input `model` and read its current version, so they follow when you train or promote a version.
 
 ## Evaluate a model
 
 ```yaml title="flows/model.yaml"
-data:
+datasets:
   evaluation:
     checks:
       - metric: {name: roc_auc, min: 0.75}
@@ -26,7 +26,7 @@ transforms:
 | --- | --- |
 | Input `model` | The model to measure. |
 | Input `data` | Rows with the true label, in the column that the model predicts. |
-| Output `evaluation` | The data node that holds the result. |
+| Output `evaluation` | The dataset that holds the result. |
 
 The evaluation holds one row per metric. It also records what the **Evaluation** tab of the model page shows:
 
@@ -37,7 +37,7 @@ The evaluation holds one row per metric. It also records what the **Evaluation**
 
 ![The Evaluation tab of a model page with the metrics of the evaluation, a ROC curve, and a calibration curve](../images/model-evaluation.png)
 
-Evaluate on rows that the model didn't learn from. In the churn example, the `split_customers` transform keeps 20% of the customers out of the training data for this purpose, in the data node `churn_test`.
+Evaluate on rows that the model didn't learn from. In the churn example, the `split_customers` transform keeps 20% of the customers out of the training data for this purpose, in the dataset `churn_test`.
 
 ## Gate a model with a metric
 
@@ -45,7 +45,7 @@ A `metric` check on the evaluation turns a number into a gate.
 If the model is worse than the bound, the `evaluate` transform fails, and the transforms that read the evaluation are skipped.
 
 ```yaml
-data:
+datasets:
   evaluation:
     checks:
       - metric: {name: roc_auc, min: 0.75}
@@ -59,7 +59,7 @@ A `metric` check also works on the model itself, where it judges the metrics tha
 ## Score rows
 
 ```yaml title="flows/model.yaml"
-data:
+datasets:
   churn_scores:
     connection: warehouse
     path: ml/churn_scores.parquet
@@ -90,7 +90,7 @@ A model is only as good as the match between the rows that it scores and the row
 A `drift` check on the scores compares the two:
 
 ```yaml
-data:
+datasets:
   churn_scores:
     connection: warehouse
     path: ml/churn_scores.parquet

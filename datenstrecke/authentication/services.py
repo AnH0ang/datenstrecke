@@ -2,7 +2,6 @@ import hashlib
 import secrets
 from datetime import timedelta
 
-from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 
@@ -14,14 +13,6 @@ from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.projects.models import Project
 from datenstrecke.users.models import User
 
-PREFIX = "dst_"
-MAX_DAYS = 365
-
-
-def sign_up_open() -> bool:
-    """A provider makes the accounts itself. Next to it, a form would let anybody take a colleague's address."""
-    return settings.DATENSTRECKE_PASSWORD_SIGN_IN and not settings.OIDC_SERVER_URL
-
 
 def token_digest(secret: str) -> str:
     return hashlib.sha256(secret.encode()).hexdigest()
@@ -30,16 +21,13 @@ def token_digest(secret: str) -> str:
 @transaction.atomic
 def token_create(*, owner: User, project: Project, name: str, scopes: list[str], days: int) -> tuple[Token, str]:
     """The token and its secret, which is shown once and stored as a hash."""
-    if not 1 <= days <= MAX_DAYS:
-        raise ApplicationError(f"A token lives between 1 and {MAX_DAYS} days", code="token_lifetime")
     scopes_check(scopes)
     everywhere = scopes_held(user=owner, project=project.slug, environment="")
     for scope in scopes:
-        held = scope in everywhere or scope_matches(scope, everywhere)
-        if not held:
+        if scope not in everywhere and not scope_matches(scope, everywhere):
             kind = "in any environment" if scope in ENVIRONMENT_SCOPES else "here"
             raise ApplicationError(f"{owner.label} does not hold {scope} {kind}", code="grant_ceiling")
-    secret = PREFIX + secrets.token_urlsafe(32)
+    secret = f"dst_{secrets.token_urlsafe(32)}"
     token = Token(
         user=owner,
         project=project,
@@ -57,3 +45,14 @@ def token_create(*, owner: User, project: Project, name: str, scopes: list[str],
 @transaction.atomic
 def token_revoke(*, token: Token) -> None:
     token.delete()
+
+
+def token_use(*, secret: str) -> Token | None:
+    """The token behind a secret, if it is still valid. Remembers when it was used last, to the minute."""
+    token = Token.objects.select_related("user", "project").filter(digest=token_digest(secret)).first()
+    if token is None or token.expired or not token.user.is_active:
+        return None
+    if token.last_used_at is None or token.last_used_at < timezone.now() - timedelta(minutes=1):
+        token.last_used_at = timezone.now()
+        token.save(update_fields=["last_used_at", "updated_at"])
+    return token

@@ -43,7 +43,7 @@ notify:
 | `description` | No | What the project is for. The list of projects shows it. |
 | `params` | No | The parameters of the project, by name. |
 | `environments` | No | Overrides for `prod` and for `dev`. |
-| `triggers` | No | Schedules that build data nodes in `prod`, by name. |
+| `triggers` | No | Schedules that build datasets in `prod`, by name. |
 | `notify` | No | When to send notifications, and to which channels. |
 
 ## params
@@ -83,10 +83,10 @@ Each entry defines one trigger. See [Run builds on a schedule](../operate/trigge
 | --- | --- | --- | --- |
 | `cron` | Yes | | Five fields: minute, hour, day of the month, month, and day of the week. |
 | `timezone` | No | `UTC` | An IANA time zone name, such as `Europe/Berlin`. |
-| `build` | Yes | | A list of at least one data node to build. The name of a transform also works and stands for its outputs. |
+| `build` | Yes | | A list of at least one dataset to build. The name of a transform also works and stands for its outputs. |
 | `params` | No | | Parameter values for the builds of this trigger. |
 
-The check reports a trigger that names a data node that doesn't exist.
+The check reports a trigger that names a dataset that doesn't exist.
 
 ## notify
 
@@ -99,27 +99,27 @@ See [Send notifications](../operate/notifications.md).
 
 ## Format version
 
-The `version` field says which format the files of the project have. This version of datenstrecke reads format version 2, in which a flow file has the sections `data` and `transforms`.
+The `version` field says which format the files of the project have. This version of datenstrecke reads format version 2, in which a flow file has the sections `datasets` and `transforms`.
 
 Files of format version 1, in which a flow file has one section `nodes`, aren't migrated. The check reports them with the following error:
 
 ```text
-error  datenstrecke.yaml:1: Format version 1 is not supported. Version 2 has `data` and `transforms` in the place of `nodes`
+error  datenstrecke.yaml:1: Format version 1 is not supported. Version 2 has `datasets` and `transforms` in the place of `nodes`
 ```
 
 To bring such a project to version 2, set `version: 2` and rewrite the flow files and the tests by hand:
 
 | In version 1 | In version 2 |
 | --- | --- |
-| The section `nodes` | The sections `data` and `transforms`. A node of the type `query`, `sql`, `python`, `split`, `train`, `predict`, or `evaluate` becomes a transform, and its result a data node with a name of its own. |
-| A node of the type `source` | A data node with a `connection` that no transform writes. |
-| A node of the type `sink` | A data node with a `connection`, named in the `outputs` of the transform that makes the rows. `mode` and `keys` move to the data node. To write a data node that exists to another place, use a `sync` transform. |
+| The section `nodes` | The sections `datasets` and `transforms`. A node of the type `query`, `sql`, `python`, `split`, `train`, `predict`, or `evaluate` becomes a transform, and its result a dataset with a name of its own. |
+| A node of the type `source` | A dataset with a `connection` that no transform writes. |
+| A node of the type `sink` | A dataset with a `connection`, named in the `outputs` of the transform that makes the rows. `mode` and `keys` move to the dataset. To write a dataset that exists to another place, use a `sync` transform. |
 | `input: orders` and `model: churn_model` | Entries of `inputs`, such as `inputs: {data: orders, model: churn_model}`. |
-| A reference with an output, such as `split.train` | The name of the data node that the `outputs` of the transform give to the port, such as `outputs: {train: churn_train}`. |
+| A reference with an output, such as `split.train` | The name of the dataset that the `outputs` of the transform give to the port, such as `outputs: {train: churn_train}`. |
 | `with` of a `join`, `join_asof`, or `concat` op names a node | `with` names an input port of the transform. |
 | `validation: {input: NODE}` of a `train` node | The input `validation` of the `train` transform. |
-| `checks` and `columns` of a node | `checks` and `columns` of the data node. |
-| `materialize: false` and `materialize: true` | `stored: false` and `stored: true` on the data node. |
+| `checks` and `columns` of a node | `checks` and `columns` of the dataset. |
+| `materialize: false` and `materialize: true` | `stored: false` and `stored: true` on the dataset. |
 | A flow test with `node`, `inputs` by node, `expect`, and `output` | A flow test with `transform`, `inputs` by port, and `expect` by port. |
 
 ## Related pages

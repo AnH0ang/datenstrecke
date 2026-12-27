@@ -1,12 +1,12 @@
 ---
 title: "Connections"
-description: "Connect a project to buckets and databases. A data node uses a connection by name, and each name leads somewhere else in prod and on branches."
+description: "Connect a project to buckets and databases. A dataset uses a connection by name, and each name leads somewhere else in prod and on branches."
 ---
 
 A connection is a name for a place where data lives: a bucket, a database, or a folder.
-A data node that lives outside the store of datenstrecke names its connection, and flow files refer to a connection by its name only. Where the name leads, and with which credentials, is stored on the server and can differ between `prod` and the branches.
+A dataset that lives outside the store of datenstrecke names its connection, and flow files refer to a connection by its name only. Where the name leads, and with which credentials, is stored on the server and can differ between `prod` and the branches.
 
-![The Connections settings page with the connections lake and warehouse, their bindings for prod and for branches, and the data nodes that use them](../images/connections.png)
+![The Connections settings page with the connections lake and warehouse, their bindings for prod and for branches, and the datasets that use them](../images/connections.png)
 
 ## Bindings
 
@@ -19,14 +19,14 @@ Each connection has up to two bindings:
 
 In the churn example, the `warehouse` connection writes to `warehouse/prod` in `prod` and to `warehouse/dev` on branches, so a build on a branch never overwrites the published scores.
 
-If a data node is read from a connection that has no binding for the environment of a build, the check fails and names the connection.
-If a transform writes a data node to such a connection, the check warns, and the build fails when it gets to that data node.
+If a dataset is read from a connection that has no binding for the environment of a build, the check fails and names the connection.
+If a transform writes a dataset to such a connection, the check warns, and the build fails when it gets to that dataset.
 
 ## Add a connection
 
 1. Go to **Settings** > **Connections**.
 1. Click **Add connection**.
-1. Enter a name. Flow files use this name in the `connection` field of data nodes.
+1. Enter a name. Flow files use this name in the `connection` field of datasets.
 1. On the **prod** tab, choose a type and fill in its fields.
 1. On the **Branches** tab, do the same for the branches. To leave an environment without a binding, click **Remove this binding**.
 1. Click **Save**.
@@ -51,10 +51,10 @@ For the fields of each type, see the [connection reference](../reference/connect
 
 ## Use a connection in a flow
 
-A data node with a `connection` is external. Besides the connection, it names a `path`, a `table`, or a `query`:
+A dataset with a `connection` is external. Besides the connection, it names a `path`, a `table`, or a `query`:
 
 ```yaml title="flows/model.yaml"
-data:
+datasets:
   customers:
     connection: lake
     path: crm/customers.parquet
@@ -70,12 +70,12 @@ transforms:
     outputs: {data: churn_scores}
 ```
 
-Whether a data node is read or written follows from the flow:
+Whether a dataset is read or written follows from the flow:
 
 - No transform names `customers` in its `outputs`, so it's read from the `lake` connection.
 - The `score_customers` transform writes `churn_scores`, so the scores are written to the `warehouse` connection. They are stored as a snapshot and checked first.
 
-See the [data node reference](../reference/data-nodes.md#external-data-nodes) for the fields.
+See the [dataset reference](../reference/datasets.md#external-datasets) for the fields.
 
 ## Secrets
 
@@ -91,10 +91,10 @@ Every project has a built-in connection named `project` for files that you uploa
 
 To upload a file, do one of the following:
 
-- Drag a data file onto the canvas. The Studio uploads it and adds a data node that reads it.
+- Drag a data file onto the canvas. The Studio uploads it and adds a dataset that reads it.
 - Go to **Settings** > **Connections** and click **Upload** under **Uploaded files**.
 
-A data node reads an uploaded file with `connection: project` and the file name as its `path`.
+A dataset reads an uploaded file with `connection: project` and the file name as its `path`.
 
 ## Connections on a laptop
 
@@ -123,10 +123,10 @@ The root of a `local` connection is relative to the project folder. The `project
 
 ## Delete a connection
 
-To delete a connection, click its **Actions** button, and then click **Delete**. The dialog names the data nodes on `main` that use the connection and that fail without it.
+To delete a connection, click its **Actions** button, and then click **Delete**. The dialog names the datasets on `main` that use the connection and that fail without it.
 
 ## Related pages
 
 - See the [connection reference](../reference/connections.md) for the fields of each type.
-- See the [data node reference](../reference/data-nodes.md#external-data-nodes) for how a data node is read from a connection and written to one.
+- See the [dataset reference](../reference/datasets.md#external-datasets) for how a dataset is read from a connection and written to one.
 - See [File formats](../reference/file-formats.md) for the formats that a file connection reads and writes.

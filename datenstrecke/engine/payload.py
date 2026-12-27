@@ -1,0 +1,63 @@
+"""What the server asks the runtime: names, places and settings, and never data or secrets."""
+
+from datetime import date
+from typing import Any, Literal
+
+from pydantic import BaseModel
+
+from datenstrecke.engine.plan import Plan
+from datenstrecke.engine.store import Store
+from datenstrecke.engine.tracking import Tracker
+
+PAYLOAD = "DATENSTRECKE_PAYLOAD"
+
+
+class PreviewRequest(BaseModel):
+    node: str
+    """A dataset, for its rows, or a transform, for what it would write."""
+    output: str = ""
+    """For a transform: the output port. Empty is the first one."""
+    ops: int | None = None
+    """For a query transform: how many ops to apply. None applies all."""
+    rows: int = 1_000
+    limit: int = 100_000
+    violations: int | None = None
+    """The index of a check whose failing rows are wanted."""
+
+
+class Payload(BaseModel):
+    task: Literal["node", "plan", "inspect", "preview", "browse", "test", "session"]
+    project: str
+    checkout: str
+    store: str
+    environment: str
+    run_date: date
+    params: dict[str, Any] = {}
+    connections: dict[str, dict[str, Any]] = {}
+    current: dict[str, str] = {}
+    overrides: dict[str, str] = {}
+    """Unsaved text of YAML files, by path."""
+    tracking_uri: str = ""
+    workspace: str = ""
+    commit: str = ""
+    targets: list[str] = []
+    force: bool = False
+    plan: Plan | None = None
+    node: str = ""
+    preview: PreviewRequest | None = None
+    connection: str = ""
+    prefix: str = ""
+    result: str
+    """Where the runtime writes its answer as JSON."""
+    frame: str = ""
+    """Where a preview writes its rows as an Arrow stream."""
+
+    def store_open(self) -> Store:
+        return Store(self.store, self.project)
+
+    def tracker(self) -> Tracker:
+        return Tracker(uri=self.tracking_uri, workspace=self.workspace or None)
+
+
+def secret_name(connection: str, field: str) -> str:
+    return f"DATENSTRECKE_SECRET_{connection}_{field}".upper()

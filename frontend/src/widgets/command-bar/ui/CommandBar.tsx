@@ -45,7 +45,7 @@ const grouped = (commands: Entry[]) => {
 
 /**
  * One command bar for every route. Pages register what they can do, and objects are found by name:
- * a data node opens its page, a transform is selected in the flow.
+ * a dataset opens its page, a transform is selected in the flow.
  */
 export function CommandBar() {
   const { commands, open, setOpen } = useCommandRegistry();
@@ -88,7 +88,7 @@ export function CommandBar() {
     setTimeout(action, 0);
   };
   const listed = Object.values(commands).filter((command) => command.id !== "command-bar");
-  const data = (nodes?.nodes ?? []).filter((node) => node.role === "data");
+  const data = (nodes?.nodes ?? []).filter((node) => node.role === "dataset");
   const transforms = (nodes?.nodes ?? []).filter((node) => node.role === "transform");
   return (
     <>
@@ -134,7 +134,7 @@ export function CommandBar() {
                   {data.map((node) => (
                     <CommandItem
                       key={node.node}
-                      value={`${node.node} data node ${node.kind} ${node.description}`}
+                      value={`${node.node} dataset ${node.kind} ${node.description}`}
                       onSelect={run(
                         () =>
                           void navigate({
@@ -147,7 +147,7 @@ export function CommandBar() {
                           }),
                       )}
                     >
-                      <NodeTile type={node.kind || "dataset"} className="size-6" />
+                      <NodeTile type={node.kind || "table"} className="size-6" />
                       <span className="font-mono text-[13px]">{node.node}</span>
                       <span className="ml-auto text-xs text-muted-foreground">{node.kind}</span>
                     </CommandItem>

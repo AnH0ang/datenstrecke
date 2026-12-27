@@ -1,9 +1,10 @@
+import httpx
 import pytest
 from django.db import connection as database
 
 from datenstrecke.connections.models import Binding
 from datenstrecke.connections.selectors import connection_resolve
-from datenstrecke.connections.services import channel_set, connection_set
+from datenstrecke.connections.services import channel_send, channel_set, connection_set
 from datenstrecke.core.exceptions import ApplicationError
 
 S3 = {"type": "s3", "bucket": "lake", "region": "eu-central-1", "access_key_id": "AK", "secret_access_key": "hush"}
@@ -69,3 +70,12 @@ def test_the_address_of_a_webhook_is_a_secret(shop):
     )
     assert channel.target == "hooks.example.com"
     assert channel_set(project=shop, name="ml-alerts", kind="slack", target="", url="").secrets == channel.secrets
+
+
+def test_an_error_of_a_webhook_does_not_show_its_address(shop, monkeypatch):
+    channel = channel_set(
+        project=shop, name="hook", kind="webhook", target="", url="https://hooks.example.com/T/secret"
+    )
+    monkeypatch.setattr(httpx, "post", lambda url, **_: httpx.Response(500, request=httpx.Request("POST", url)))
+    assert not channel_send(channel=channel, title="", text="", event={})
+    assert channel.send_error == "The channel answered 500 Internal Server Error"

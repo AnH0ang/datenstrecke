@@ -1,14 +1,14 @@
-from typing import Literal
+from typing import Any, Literal
 
 import polars as pl
 from pydantic import Field
 
 from datenstrecke.engine.expressions import Context, Frames
-from datenstrecke.engine.family import Strict
-from datenstrecke.engine.ops.base import Op
+from datenstrecke.engine.family import BaseSpec
+from datenstrecke.engine.ops.base import BaseOp, options_show
 
 
-class AsofWith(Strict):
+class AsofWith(BaseSpec):
     with_: str = Field(alias="with", description="The input to join, by its port")
     on: str = Field(description="The time or number column to match on")
     by: list[str] = []
@@ -16,13 +16,13 @@ class AsofWith(Strict):
     tolerance: str | int | float | None = None
 
 
-class JoinAsof(Op):
+class JoinAsof(BaseOp):
     join_asof: AsofWith = Field(description="Joins the nearest earlier or later row")
 
-    def references(self) -> list[str]:
+    def ports(self) -> list[str]:
         return [self.join_asof.with_]
 
-    def options(self) -> dict:
+    def options(self) -> dict[str, Any]:
         join = self.join_asof
         return {"on": join.on, "by": join.by or None, "strategy": join.strategy, "tolerance": join.tolerance}
 
@@ -32,5 +32,4 @@ class JoinAsof(Op):
 
     def export(self, context: Context) -> str:
         on = self.join_asof.on
-        options = ", ".join(f"{key}={value!r}" for key, value in self.options().items())
-        return f"sort({on!r}).join_asof({self.join_asof.with_}.sort({on!r}), {options})"
+        return f"sort({on!r}).join_asof({self.join_asof.with_}.sort({on!r}), {options_show(self.options())})"

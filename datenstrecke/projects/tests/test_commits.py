@@ -63,7 +63,7 @@ def test_a_stale_hash_is_refused_and_can_be_merged(shop, owner):
 
 
 def test_an_invalid_flow_is_refused_with_its_line(shop, owner):
-    message = r"flows/main.yaml:17: sum_up: No data node order. Did you mean orders\?"
+    message = r"flows/main.yaml:17: sum_up: No dataset order. Did you mean orders\?"
     with pytest.raises(ApplicationError, match=message):
         save(shop, owner, FLOW.replace("inputs: {data: orders}", "inputs: {data: order}"))
 
@@ -103,7 +103,7 @@ def test_the_change_lists_nodes_and_files(shop, owner):
     assert (change.ahead, change.behind) == (1, 0)
     assert [(node.node, node.role, node.type, node.status) for node in change.nodes] == [
         ("copy", "transform", "sync", "added"),
-        ("extra", "data", "dataset", "added"),
+        ("extra", "dataset", "table", "added"),
         ("sum_up", "transform", "query", "changed"),
     ]
     assert [file.path for file in change.files] == [PATH]

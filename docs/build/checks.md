@@ -1,30 +1,30 @@
 ---
 title: "Check your data"
-description: "Add checks to a data node so that bad data doesn't become the current snapshot. Learn the check types and what happens when one fails."
+description: "Add checks to a dataset so that bad data doesn't become the current snapshot. Learn the check types and what happens when one fails."
 ---
 
-A check is an assertion on a data node.
-When a transform writes a data node, the checks of the data node run on the new snapshot before the snapshot becomes current. If a check fails, the environment keeps the last good snapshot, and the transforms that read the data node don't see the bad data.
+A check is an assertion on a dataset.
+When a transform writes a dataset, the checks of the dataset run on the new snapshot before the snapshot becomes current. If a check fails, the environment keeps the last good snapshot, and the transforms that read the dataset don't see the bad data.
 
 ## Add a check in the Studio
 
-1. On the canvas, click the data node.
-1. In the inspector, go to the checks of the data node.
+1. On the canvas, click the dataset.
+1. In the inspector, go to the checks of the dataset.
 1. Click **Add check**, and then choose a check, such as **No nulls**.
 1. Fill in the fields of the check.
 1. Optional: To let a failing check warn instead of block, change **blocks** to **only warns**.
 1. [Save your edits](edit-flows.md#save-your-edits).
 
-![The checks of the features data node: a unique key, a no nulls check, a rule, and a row count, followed by their last results](../images/node-checks.png)
+![The checks of the features dataset: a unique key, a no nulls check, a rule, and a row count, followed by their last results](../images/node-checks.png)
 
 The **Last results** section shows how each check did on the current snapshot.
 
 ## Add a check in YAML
 
-Checks are a list under the `checks` field of a data node. Each check has one key, which names its type:
+Checks are a list under the `checks` field of a dataset. Each check has one key, which names its type:
 
 ```yaml title="flows/features.yaml"
-data:
+datasets:
   features:
     checks:
       - unique: [customer_id]
@@ -35,7 +35,7 @@ data:
         severity: warn
 ```
 
-The transform that writes `features` names it in its `outputs`. The entry under `data` adds the checks.
+The transform that writes `features` names it in its `outputs`. The entry under `datasets` adds the checks.
 
 ## Check types
 
@@ -60,19 +60,19 @@ Every check has a severity, which is `error` unless you set it to `warn`.
 
 | Severity | In the Studio | When the check fails |
 | --- | --- | --- |
-| `error` | **blocks** | The step that writes the data node fails. The pointer stays on the last good snapshot, and the transforms that read the data node are skipped. |
+| `error` | **blocks** | The step that writes the dataset fails. The pointer stays on the last good snapshot, and the transforms that read the dataset are skipped. |
 | `warn` | **only warns** | The result is recorded and shown. The new snapshot becomes current. |
 
 A transform with several outputs, such as a `split` transform, publishes them together. If a blocking check fails on one of them, none of them becomes current.
 
-An external data node that a transform writes is checked before it leaves the store. If a blocking check fails, nothing is written to the connection.
+An external dataset that a transform writes is checked before it leaves the store. If a blocking check fails, nothing is written to the connection.
 
 On the command line, a build prints each failing check under its step and exits with code 1 when a blocking check fails.
 
 A check needs a snapshot:
 
-- If a data node has `stored: false`, move its checks to a data node that is made from it.
-- A data node that is read from files keeps no snapshot. To check it, set `stored: true` on it.
+- If a dataset has `stored: false`, move its checks to a dataset that is made from it.
+- A dataset that is read from files keeps no snapshot. To check it, set `stored: true` on it.
 
 ## Change checks without rebuilding
 
@@ -82,9 +82,9 @@ The next build runs the new check on the snapshot that already exists. The plan 
 ## See the results
 
 The **Checks** page lists every check of the environment with its current result, and failing checks come first.
-To follow one check over time, look at its **History** column, and filter by data node or by time range.
+To follow one check over time, look at its **History** column, and filter by dataset or by time range.
 
-![The Checks page with the passed checks of the project, the data node of each one, and the time of its last run](../images/checks.png)
+![The Checks page with the passed checks of the project, the dataset of each one, and the time of its last run](../images/checks.png)
 
 To find the rows that break a check, open the page of the dataset, click the **Checks** tab, and then click **Show the rows** next to the failing check. This works for the checks that judge single rows: **No nulls**, **Unique key**, **Rule**, and **Accepted values**.
 
@@ -93,7 +93,7 @@ To find the rows that break a check, open the page of the dataset, click the **C
 Two checks compare a model with what came before, which makes them useful as gates for training:
 
 ```yaml title="flows/model.yaml"
-data:
+datasets:
   evaluation:
     checks:
       - metric: {name: roc_auc, min: 0.75}

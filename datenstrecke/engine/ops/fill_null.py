@@ -4,11 +4,11 @@ import polars as pl
 from pydantic import Field, model_validator
 
 from datenstrecke.engine.expressions import Context, Frames
-from datenstrecke.engine.family import Strict
-from datenstrecke.engine.ops.base import Columns, Op
+from datenstrecke.engine.family import BaseSpec
+from datenstrecke.engine.ops.base import BaseOp, Columns
 
 
-class Fill(Strict):
+class Fill(BaseSpec):
     columns: Columns
     value: bool | int | float | str | None = None
     strategy: Literal["forward", "backward", "min", "max", "mean", "zero", "one"] | None = None
@@ -20,7 +20,7 @@ class Fill(Strict):
         return self
 
 
-class FillNull(Op):
+class FillNull(BaseOp):
     fill_null: Fill = Field(description="Replaces nulls by a value or a strategy")
 
     def apply(self, frame: pl.LazyFrame, frames: Frames, context: Context) -> pl.LazyFrame:

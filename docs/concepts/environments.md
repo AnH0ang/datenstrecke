@@ -3,7 +3,7 @@ title: "Branches and environments"
 description: "Every branch has its own environment. Learn how prod follows main and how a branch shares the snapshots that it didn't change."
 ---
 
-An environment is a set of pointers: for each data node, it names the current snapshot.
+An environment is a set of pointers: for each dataset, it names the current snapshot.
 Every branch of a project has its own environment, so you can change and build a flow on a branch without touching the data that production reads.
 
 ## How branches map to environments

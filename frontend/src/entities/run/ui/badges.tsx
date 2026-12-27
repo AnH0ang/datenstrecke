@@ -60,7 +60,7 @@ function CheckIcon({ check }: { check: CheckResult }) {
   return <CircleXIcon className="mt-0.5 size-4 shrink-0 text-destructive-ink" aria-label="Failed" />;
 }
 
-/** The checks of data nodes, each with what it found. */
+/** The checks of datasets, each with what it found. */
 export const CheckList = ({
   checks,
   action,

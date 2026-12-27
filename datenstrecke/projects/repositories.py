@@ -16,9 +16,6 @@ from pygit2.enums import FileMode, SortMode
 from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.projects.models import MAIN
 
-BRANCH = re.compile(r"^(?!.*(\.\.|//|@\{|\.lock$|/$|\.$))[A-Za-z0-9][A-Za-z0-9._/-]{0,99}$")
-LARGEST = 5 * 1024 * 1024
-
 
 @dataclass(frozen=True)
 class File:
@@ -94,10 +91,10 @@ def repository_push(slug: str, url: str, token: str | None) -> None:
     remote.push(refs, callbacks=callbacks(token))
 
 
-def branch_check(name: str) -> str:
-    if not BRANCH.match(name) or name in ("prod", "HEAD"):
+def branch_check(name: str) -> None:
+    allowed = r"(?!.*(\.\.|//|@\{|\.lock$|/$|\.$))[A-Za-z0-9][A-Za-z0-9._/-]{0,99}"
+    if not re.fullmatch(allowed, name) or name in ("prod", "HEAD"):
         raise ApplicationError(f"{name} is not a valid branch name", code="branch_name")
-    return name
 
 
 def resolve(repo: pygit2.Repository, ref: str) -> pygit2.Commit:
@@ -140,12 +137,12 @@ def file_list(slug: str, ref: str) -> list[File]:
 
 
 def files_read(slug: str, ref: str) -> dict[str, str]:
-    """Every text file, as the engine wants a project."""
+    """Every text file up to 5 MiB, as the engine wants a project."""
     repo = repository_open(slug)
     return {
         path: blob.data.decode("utf-8", errors="replace")
         for path, blob in blobs(repo, resolve(repo, ref).tree)
-        if not blob.is_binary and blob.size <= LARGEST
+        if not blob.is_binary and blob.size <= 5 * 1024 * 1024
     }
 
 

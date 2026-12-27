@@ -66,7 +66,7 @@ import { textOf } from "@/shared/lib/text";
 
 type Point = { x: number; y: number };
 type Wire = { source: string; target: string; port: string };
-/** Where the add menu opened, and what the new transform reads: a data node, or the input of a wire. */
+/** Where the add menu opened, and what the new transform reads: a dataset, or the input of a wire. */
 type Pending = { at: Point; from?: string; edge?: Wire };
 type Naming =
   | { kind: "rename"; node: string }
@@ -74,9 +74,9 @@ type Naming =
   | { kind: "move"; nodes: string[] }
   | { kind: "flow" };
 
-/** The transforms that can read a data node of each kind. */
+/** The transforms that can read a dataset of each kind. */
 const READERS: Record<string, flows.TransformType[]> = {
-  dataset: ["query", "sql", "python", "split", "train", "predict", "evaluate", "sync"],
+  table: ["query", "sql", "python", "split", "train", "predict", "evaluate", "sync"],
   model: ["predict", "evaluate", "python"],
   evaluation: ["python"],
 };
@@ -188,12 +188,12 @@ function Editor() {
     }
     return setInspector(true);
   };
-  /** The data node that a new transform reads first: the selected one, or what the selected transform writes. */
-  const reading = node?.role === "data" ? node.name : (node?.outputs.find((slot) => slot.data)?.data ?? "");
+  /** The dataset that a new transform reads first: the selected one, or what the selected transform writes. */
+  const reading = node?.role === "dataset" ? node.name : (node?.outputs.find((slot) => slot.data)?.data ?? "");
   const add = (choice: Addition, given?: Pending) => {
     const created =
-      choice === "data"
-        ? flows.dataCreate(files, writeTo)
+      choice === "dataset"
+        ? flows.datasetCreate(files, writeTo)
         : given?.edge
           ? flows.transformInsert(files, choice, given.edge)
           : flows.transformCreate(files, writeTo, choice, given?.from ?? (selected.length === 1 ? reading : ""));
@@ -208,7 +208,7 @@ function Editor() {
   };
   const paste = async (text?: string) => {
     const pasted = flows.nodesPaste(files, writeTo, text ?? (await navigator.clipboard.readText()));
-    if (!pasted.names.length) return toast.error("The clipboard holds no data nodes or transforms");
+    if (!pasted.names.length) return toast.error("The clipboard holds no datasets or transforms");
     edit(() => pasted.files);
     setExtra(pasted.names.slice(1));
     return set({ node: pasted.names[0] });
@@ -230,9 +230,9 @@ function Editor() {
           .replace(/^[^a-z]+/, "") || "data",
         names,
       );
-      edit((before) => flows.dataAdd(before, writeTo, title, { connection: "project", path: name }));
+      edit((before) => flows.datasetAdd(before, writeTo, title, { connection: "project", path: name }));
       set({ node: title });
-      toast.success(`${name} is uploaded and added as a data node`);
+      toast.success(`${name} is uploaded and added as a dataset`);
     },
     onError: (error) => toast.error(errorText(error)),
   });
@@ -255,7 +255,7 @@ function Editor() {
     return next ? select([next]) : undefined;
   };
 
-  const none = selected.length ? undefined : "Select a data node or a transform first";
+  const none = selected.length ? undefined : "Select a dataset or a transform first";
   const buildTargets = (targets: string[], title?: string) => setBuild({ targets, ...(title ? { title } : {}) });
   const canvasCommand = (command: Omit<Command, "where">): Command => ({ ...command, where: "canvas" });
   useCommands([
@@ -291,7 +291,7 @@ function Editor() {
       disabled: allowed("run:read"),
     },
     { id: "flow:new", title: "New flow", group: "Flow", run: () => setNaming({ kind: "flow" }), disabled: locked },
-    { id: "add:data", title: "Add a data node", group: "Flow", run: () => add("data"), disabled: locked },
+    { id: "add:dataset", title: "Add a dataset", group: "Flow", run: () => add("dataset"), disabled: locked },
     ...flows.TRANSFORM_TYPES.map((type) => ({
       id: `add:${type}`,
       title: `Add a ${type} transform`,
@@ -427,7 +427,7 @@ function Editor() {
     };
   };
   const page = node?.kind === "model" ? "/projects/$project/models/$node" : "/projects/$project/datasets/$node";
-  const previewable = node && (node.role === "data" ? node.kind !== "model" : LAZY.includes(node.type));
+  const previewable = node && (node.role === "dataset" ? node.kind !== "model" : LAZY.includes(node.type));
 
   const entry = (
     Icon: LucideIcon,
@@ -452,7 +452,7 @@ function Editor() {
       {node?.role === "transform" &&
         ["query", "sql", "python"].includes(node.type) &&
         entry(SquarePenIcon, "Open the full editor", () => open(node.name), { keys: "↵" })}
-      {node?.role === "data" && (
+      {node?.role === "dataset" && (
         <DropdownMenuItem asChild>
           <Link to={page} params={{ project, node: node.name }} search={{ env }}>
             <ExternalLinkIcon /> {node.kind === "model" ? "Open the model" : "Open the data"}
@@ -499,7 +499,7 @@ function Editor() {
       {graph.nodes.length === 0 ? (
         <EmptyFlow
           locked={locked}
-          onAdd={() => add("data")}
+          onAdd={() => add("dataset")}
           onBranch={() => setBranching(true)}
           onUpload={(file) => upload.mutate({ path, body: { file } })}
         />
@@ -826,7 +826,7 @@ function Editor() {
           <SheetContent className="w-full p-0 sm:max-w-105">
             <SheetHeader className="sr-only">
               <SheetTitle>Inspector</SheetTitle>
-              <SheetDescription>The selected data node or transform</SheetDescription>
+              <SheetDescription>The selected dataset or transform</SheetDescription>
             </SheetHeader>
             {inspectorView}
           </SheetContent>
@@ -843,9 +843,9 @@ function Editor() {
         at={pending?.at ?? null}
         types={
           pending?.edge
-            ? READERS[graph.byName[pending.edge.source]?.kind || "dataset"]
+            ? READERS[graph.byName[pending.edge.source]?.kind || "table"]
             : pending?.from
-              ? READERS[graph.byName[pending.from]?.kind || "dataset"]
+              ? READERS[graph.byName[pending.from]?.kind || "table"]
               : undefined
         }
         title={
@@ -924,7 +924,7 @@ function Editor() {
         open={naming?.kind === "group"}
         onClose={() => setNaming(null)}
         title="Group the selection"
-        description="A group is a frame around data nodes and transforms. It changes nothing in the data."
+        description="A group is a frame around datasets and transforms. It changes nothing in the data."
         initial={textOf(node?.value.group)}
         taken={[]}
         action="Group"
@@ -1004,7 +1004,7 @@ function ProblemList({
   );
 }
 
-/** A new flow offers an upload and a first data node. */
+/** A new flow offers an upload and a first dataset. */
 function EmptyFlow({
   locked,
   onAdd,

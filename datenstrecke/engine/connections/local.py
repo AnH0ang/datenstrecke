@@ -2,10 +2,10 @@ from typing import Literal
 
 from pydantic import Field
 
-from datenstrecke.engine.connections.files import FileConnection
+from datenstrecke.engine.connections.files import BaseFileConnection
 
 
-class Local(FileConnection):
+class Local(BaseFileConnection):
     """A directory visible to the workers."""
 
     type: Literal["local"] = "local"

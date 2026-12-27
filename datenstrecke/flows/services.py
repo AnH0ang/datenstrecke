@@ -11,18 +11,16 @@ import structlog
 from django.shortcuts import get_object_or_404
 
 from datenstrecke.core.exceptions import ApplicationError
-from datenstrecke.engine.project import MANIFEST, flow_files
+from datenstrecke.engine.flow import MANIFEST, flow_files
 from datenstrecke.integrations import temporal
 from datenstrecke.integrations.runtime import InfrastructureError, runtime_run
 from datenstrecke.integrations.store import preview_path, store_open
 from datenstrecke.projects import repositories
 from datenstrecke.projects.models import Project
 from datenstrecke.projects.selectors import environment_commit
+from datenstrecke.runs.selectors import payload_get
 
 logger = structlog.get_logger(__name__)
-
-PATIENCE = 120
-"""Seconds. The first task of a project may install its environment, and says so when it takes longer."""
 
 
 def overrides_check(overrides: dict[str, str]) -> dict[str, str]:
@@ -47,9 +45,8 @@ def task_run(*, project: Project, environment: str, task: str, commit: str = "",
         "task": task,
         **values,
     }
-    answer = temporal.workflow_run(
-        "task", request, id=f"task:{uuid.uuid4()}", pool=temporal.INTERACTIVE, timeout=PATIENCE
-    )
+    # The first task of a project may install its environment, so the patience is long.
+    answer = temporal.workflow_run("task", request, id=f"task:{uuid.uuid4()}", pool=temporal.INTERACTIVE, timeout=120)
     if answer["error"]:
         raise ApplicationError(answer["error"], code=answer["code"])
     return answer["value"]
@@ -57,28 +54,29 @@ def task_run(*, project: Project, environment: str, task: str, commit: str = "",
 
 def task_execute(*, request: dict[str, Any], beat: Callable[[], None]) -> dict[str, Any]:
     """The worker's side of `task_run`."""
-    from datenstrecke.runs.services import payload_build
-
     values = dict(request)
     project = get_object_or_404(Project, slug=values.pop("project"))
-    commit, environment = values.pop("commit"), values.pop("environment")
-    payload, secrets = payload_build(project=project, environment=environment, commit=commit, **values)
-    checkout = repositories.checkout(project.slug, commit)
+    payload, secrets = payload_get(project=project, **values)
+    checkout = repositories.checkout(project.slug, request["commit"])
     try:
         value = runtime_run(checkout=checkout, payload=payload, secrets=secrets, beat=beat)
     except ApplicationError as error:
         return {"value": None, "error": error.message, "code": error.code}
     except InfrastructureError as error:
-        logger.error(
-            "task failed", project=project.slug, environment=environment, task=request["task"], error=str(error)
-        )
+        logger.error("task failed", project=project.slug, task=request["task"], error=str(error))
         return {"value": None, "error": str(error), "code": "infrastructure"}
     return {"value": value, "error": "", "code": ""}
 
 
-def preview_start(*, project: Project, environment: str, overrides: dict[str, str], request: dict[str, Any],
-                  params: dict[str, Any]) -> tuple[dict[str, Any], bytes]:  # fmt: skip
-    """Rows of a data node or of a transform as an Arrow stream, with what is known about them."""
+def preview_start(
+    *,
+    project: Project,
+    environment: str,
+    overrides: dict[str, str],
+    request: dict[str, Any],
+    params: dict[str, Any],
+) -> tuple[dict[str, Any], bytes]:
+    """Rows of a dataset or of a transform as an Arrow stream, with what is known about them."""
     store = store_open(project.slug)
     path = preview_path(store, uuid.uuid4().hex)
     try:
@@ -91,8 +89,6 @@ def preview_start(*, project: Project, environment: str, overrides: dict[str, st
             params=params,
             frame=path,
         )
-        with store.files.open(path, "rb") as file:
-            return answer, file.read()
+        return answer, store.files.cat_file(path)
     finally:
-        if store.files.exists(path):
-            store.files.rm(path)
+        store.delete(path)

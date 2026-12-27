@@ -62,7 +62,7 @@ function Detail({ data }: { data: NodeGetOutput }) {
   const total = state.snapshot?.rows ?? 0;
   const pinned = (state.checks ?? []).some((item) => item.type === "schema");
   const evaluation = state.kind === "evaluation";
-  // Without a snapshot there are no statistics: a file that is read in place, or a data node that is read through.
+  // Without a snapshot there are no statistics: a file that is read in place, or a dataset that is read through.
   const unstored = step ? step.action === "inline" : !state.transform;
   const report = data.report as Report | null;
   const origin: Record<string, ReactNode> = {
@@ -318,7 +318,7 @@ function Detail({ data }: { data: NodeGetOutput }) {
                   <CheckList checks={state.checks} />
                 ) : (
                   <p className="text-sm text-muted-foreground">
-                    No checks. Add one on the data node, so that bad data does not reach what reads it.
+                    No checks. Add one on the dataset, so that bad data does not reach what reads it.
                   </p>
                 )}
               </CardContent>
@@ -346,7 +346,7 @@ function Detail({ data }: { data: NodeGetOutput }) {
             <Card className="gap-4 py-5">
               <CardHeader className="px-5">
                 <CardTitle>Latest results</CardTitle>
-                <CardDescription>Checks are edited on the data node, and run on the full snapshot.</CardDescription>
+                <CardDescription>Checks are edited on the dataset, and run on the full snapshot.</CardDescription>
               </CardHeader>
               <CardContent className="px-5">
                 <CheckList
@@ -371,7 +371,7 @@ function Detail({ data }: { data: NodeGetOutput }) {
             </Card>
           ) : (
             <EmptyState icon={CheckIcon} title="No checks yet">
-              Open the data node in the flow to add one.
+              Open the dataset in the flow to add one.
             </EmptyState>
           )}
           <CheckHistory results={data.check_history} />
@@ -464,7 +464,7 @@ function CheckHistory({ results }: { results: CheckResult[] }) {
   );
 }
 
-/** The data nodes it comes from and the ones that come from it. The transforms between them are left out. */
+/** The datasets it comes from and the ones that come from it. The transforms between them are left out. */
 function Lineage({ data }: { data: NodeGetOutput }) {
   const { project, env, path, branch } = useEnvironment();
   const navigate = useNavigate();
@@ -472,8 +472,8 @@ function Lineage({ data }: { data: NodeGetOutput }) {
   const own = data.state.node;
   const wanted = new Set([own, ...data.upstream, ...data.downstream]);
   const byName = new Map((graph?.nodes ?? []).map((node) => [node.node, node]));
-  const nodes = (graph?.nodes ?? []).filter((node) => node.role === "data" && wanted.has(node.node));
-  // A data node comes from what the transform that writes it reads.
+  const nodes = (graph?.nodes ?? []).filter((node) => node.role === "dataset" && wanted.has(node.node));
+  // A dataset comes from what the transform that writes it reads.
   const edges: CanvasEdge[] = nodes.flatMap((node) =>
     node.needs
       .flatMap((transform) => byName.get(transform)?.needs ?? [])
@@ -483,13 +483,13 @@ function Lineage({ data }: { data: NodeGetOutput }) {
   const written = new Set(edges.map((edge) => edge.target));
   const cards: CanvasCard[] = nodes.map((node) => ({
     id: node.node,
-    role: "data",
+    role: "dataset",
     title: node.node,
-    type: node.kind || "dataset",
-    detail: `${node.kind || "dataset"} in ${flowName(node.flow)}`,
+    type: node.kind || "table",
+    detail: `${node.kind || "table"} in ${flowName(node.flow)}`,
     state:
       node.node === own
-        ? `This ${data.state.kind || "dataset"}`
+        ? `This ${data.state.kind || "table"}`
         : data.upstream.includes(node.node)
           ? "Upstream"
           : "Downstream",

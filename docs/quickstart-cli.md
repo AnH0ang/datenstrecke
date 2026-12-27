@@ -47,7 +47,7 @@ Install the following tools:
     The check validates the files, the inputs and outputs of every transform, the expressions, and the schema of every dataset. It reads no data.
 
     ```text
-    ok     11 data nodes and 8 transforms in 2 flows
+    ok     11 datasets and 8 transforms in 2 flows
     ```
 
 1. Ask what a build would do:
@@ -71,7 +71,7 @@ Install the following tools:
       build  score_customers    72872f64f6dc  never built
     ```
 
-    A step is a transform, which writes the data nodes in its outputs, or the read of a data node from its connection. The data nodes `customers` and `events` are `inline`, because the engine scans their files in place and stores no copy.
+    A step is a transform, which writes the datasets in its outputs, or the read of a dataset from its connection. The datasets `customers` and `events` are `inline`, because the engine scans their files in place and stores no copy.
 
 ## Build
 
@@ -112,7 +112,7 @@ Install the following tools:
       reuse  score_customers    72872f64f6dc  current
     ```
 
-1. Look at the first rows of a data node:
+1. Look at the first rows of a dataset:
 
     ```bash
     uv run datenstrecke preview features
@@ -138,7 +138,7 @@ Install the following tools:
     uv run datenstrecke plan
     ```
 
-    The plan runs `join_features` again because its definition changed, and the transforms after it because a data node that they read changed. It reuses `summarize_activity`. It keeps `train_churn`, because a model is retrained only on request:
+    The plan runs `join_features` again because its definition changed, and the transforms after it because a dataset that they read changed. It reuses `summarize_activity`. It keeps `train_churn`, because a model is retrained only on request:
 
     ```text
       inline customers          62d312967632  read in place

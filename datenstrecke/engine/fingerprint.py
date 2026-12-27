@@ -1,46 +1,38 @@
-import hashlib
+"""Everything that decides what a step writes, as one short hash."""
+
 import json
 from datetime import datetime
 from typing import Any
 
-from datenstrecke.engine.expressions import Context, variables_in
-from datenstrecke.engine.project import Project
-from datenstrecke.engine.steps import code_hash
+from datenstrecke.engine.expressions import variables_in
+from datenstrecke.engine.hashing import digest
 from datenstrecke.engine.store import Parts
-from datenstrecke.engine.transforms.python import Python
-
-# Raise it when the engine starts to compute different data from the same definition.
-FORMAT = 2
+from datenstrecke.engine.workspace import Workspace
 
 
-def digest(value: Any) -> str:
-    text = json.dumps(value, sort_keys=True, default=str)
-    return hashlib.blake2b(text.encode(), digest_size=6).hexdigest()
-
-
-def parts_of(project: Project, step: str, context: Context, inputs: dict[str, str], now: datetime) -> Parts:
-    """Everything that decides the outputs of a step, kept apart so that a change can be named."""
-    transform = project.transforms.get(step)
+def parts_of(workspace: Workspace, name: str, inputs: dict[str, str], now: datetime) -> Parts:
+    """The parts, kept so that a change can be named. `inputs` are the fingerprints of the datasets that are read."""
+    project, context = workspace.project, workspace.context
+    transform = project.transforms.get(name)
     if transform is None:
-        spec = project.data[step]
-        definition = spec.place()
-        return Parts(
-            definition=digest(definition),
-            variables={variable: str(context.value(variable)) for variable in sorted(variables_in(definition))},
-            source=digest(spec.state(context, now)),
-        )
-    # A place outside the store is written once per snapshot, so a new place needs a new snapshot.
-    places = {name: project.data[name].place() for name in transform.outputs.values() if project.data[name].external}
-    definition = {**transform.definition(), "places": places}
-    coded = isinstance(transform, Python)
-    return Parts(
-        definition=digest(definition),
-        variables={variable: str(context.value(variable)) for variable in sorted(variables_in(definition))},
-        inputs=inputs,
-        code=code_hash(project.files, transform.function) if coded else "",
-        lock=project.lock_hash if coded else "",
-    )
+        dataset = project.datasets[name]
+        definition = dataset.place
+        parts = Parts(source=short(dataset.state(context, now)))
+    else:
+        # A place outside the store is written once per snapshot, so a new place needs a new snapshot.
+        written = {output: project.datasets[output] for output in transform.outputs.values()}
+        places = {output: dataset.place for output, dataset in written.items() if dataset.external}
+        definition = {**transform.definition(), "places": places}
+        code = transform.code(project.files)
+        parts = Parts(inputs=inputs, code=code, lock=project.lock_hash if code else "")
+    variables = {variable: str(context.value(variable)) for variable in sorted(variables_in(definition))}
+    return parts.model_copy(update={"definition": short(definition), "variables": variables})
+
+
+def short(value: Any) -> str:
+    return digest(json.dumps(value, sort_keys=True, default=str), size=6)
 
 
 def fingerprint_of(parts: Parts) -> str:
-    return digest([FORMAT, parts.model_dump()])
+    # Raise the number when the engine starts to compute different data from the same definition.
+    return short([2, parts.model_dump()])

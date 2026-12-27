@@ -15,7 +15,7 @@ import { InputGroup, InputGroupAddon, InputGroupInput } from "@/shared/ui/input-
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
 import { ToggleGroup, ToggleGroupItem } from "@/shared/ui/toggle-group";
 
-/** The step that brings a data node up to date: the transform that writes it, or its own read. */
+/** The step that brings a dataset up to date: the transform that writes it, or its own read. */
 const stepOf = (node: NodeState) => node.transform || node.node;
 const measured = (node: NodeState) =>
   Object.entries(node.metrics)
@@ -35,7 +35,7 @@ export function DatasetListPage() {
         title="Datasets"
         description={
           <>
-            Every data node that holds rows or metrics in <span className="font-mono">{env}</span>. Search also finds
+            Every dataset that holds rows or metrics in <span className="font-mono">{env}</span>. Search also finds
             columns.
           </>
         }
@@ -44,12 +44,12 @@ export function DatasetListPage() {
       <Loaded query={nodes}>
         {({ nodes: all }) => {
           const datasets = all.filter(
-            (node) => node.role === "data" && (node.kind === "dataset" || node.kind === "evaluation"),
+            (node) => node.role === "dataset" && (node.kind === "table" || node.kind === "evaluation"),
           );
           if (!datasets.length)
             return (
               <EmptyState icon={Table2Icon} title="No datasets yet">
-                Every data node of a flow that holds rows or metrics shows up here.
+                Every dataset of a flow that holds rows or metrics shows up here.
               </EmptyState>
             );
           const typed = search.trim().toLowerCase();

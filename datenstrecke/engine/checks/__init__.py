@@ -1,28 +1,8 @@
-from datenstrecke.engine.checks import (
-    accepted_values,
-    approval,
-    drift,
-    expr,
-    freshness,
-    metric,
-    not_null,
-    row_count,
-    schema,
-    unique,
-)
-from datenstrecke.engine.checks.base import Check, CheckResult
+"""The checks of a dataset, one per file. The field that only this check has is its key in YAML."""
 
-__all__ = [
-    "Check",
-    "CheckResult",
-    "accepted_values",
-    "approval",
-    "drift",
-    "expr",
-    "freshness",
-    "metric",
-    "not_null",
-    "row_count",
-    "schema",
-    "unique",
-]
+from datenstrecke.engine.checks.base import BaseCheck, CheckResult, Subject
+from datenstrecke.engine.family import members_load
+
+__all__ = ["BaseCheck", "CheckResult", "Subject"]
+
+members_load(__name__, __path__)

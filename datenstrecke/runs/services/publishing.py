@@ -1,0 +1,37 @@
+"""From a branch to `prod`."""
+
+import structlog
+
+from datenstrecke.core.exceptions import ApplicationError
+from datenstrecke.flows.services import task_run
+from datenstrecke.projects import repositories
+from datenstrecke.projects.models import MAIN, PROD, Project
+from datenstrecke.projects.services import branch_merge, remote_push
+from datenstrecke.runs.models import Run
+from datenstrecke.runs.services.runs import run_create
+from datenstrecke.runs.services.triggers import trigger_sync
+from datenstrecke.users.models import User
+
+logger = structlog.get_logger(__name__)
+
+
+def branch_publish(*, project: Project, branch: str, build: bool, actor: User) -> tuple[str, Run | None]:
+    """Check a branch as `prod` would see it, merge it, and bring schedules and `prod` up to date."""
+    current = next((item for item in repositories.branch_list(project.slug) if item.name == branch), None)
+    if current is None or branch == MAIN:
+        raise ApplicationError(f"No branch {branch}", code="unknown_ref")
+    if current.behind:
+        raise ApplicationError("main has newer commits. Update the branch first", code="behind_main")
+    if not current.ahead:
+        raise ApplicationError("The branch changes nothing", code="nothing_to_do")
+    answer = task_run(project=project, environment=PROD, commit=current.commit.id, task="inspect")
+    wrong = [item for item in answer["diagnostics"] if item["severity"] == "error"]
+    if wrong:
+        rest = [{"code": item["code"], "detail": item["message"], "attr": item["node"]} for item in wrong[1:20]]
+        message = f"{wrong[0]['file']}:{wrong[0]['line']}: {wrong[0]['message']}"
+        raise ApplicationError(f"The check in prod failed. {message}", code="check_failed", extra=rest)
+    commit = branch_merge(project=project, branch=branch, actor=actor)
+    logger.info("branch published", project=project.slug, branch=branch, commit=commit)
+    trigger_sync(project=project)
+    remote_push(project=project)
+    return commit, run_create(project=project, environment=PROD, actor=actor) if build else None

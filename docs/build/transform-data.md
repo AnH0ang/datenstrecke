@@ -99,7 +99,7 @@ transforms:
       - drop: [email, signup_date, last_seen]
 ```
 
-Here the port has the name of the data node that it reads, but it doesn't have to. With `inputs: {data: customers, a: activity}`, the op reads `with: a`.
+Here the port has the name of the dataset that it reads, but it doesn't have to. With `inputs: {data: customers, a: activity}`, the op reads `with: a`.
 
 ## Write a sql transform
 
@@ -153,4 +153,4 @@ The arguments of the function are the input ports of the transform, so a `python
 
 - See the [op reference](../reference/ops.md) for the fields of every op.
 - See [Write a Python transform](python-steps.md) for transformations that need code.
-- See [Check your data](checks.md) to guard the data node that a transform writes.
+- See [Check your data](checks.md) to guard the dataset that a transform writes.

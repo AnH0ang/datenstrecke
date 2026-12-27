@@ -28,7 +28,7 @@ churn_rate_per_plan:
 | `inputs` | A fixture file for each input port of the transform. |
 | `expect` | A fixture file for each output port that you want to compare, with the rows that the port should give. At least one. |
 
-The keys of `inputs` and `expect` are ports, as in the transform itself. The test replaces the data nodes behind the ports with the fixtures.
+The keys of `inputs` and `expect` are ports, as in the transform itself. The test replaces the datasets behind the ports with the fixtures.
 For a transform with several outputs, name each port that you want to compare:
 
 ```yaml title="tests/model.yaml"

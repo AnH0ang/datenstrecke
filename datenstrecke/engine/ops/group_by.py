@@ -4,16 +4,16 @@ import polars as pl
 from pydantic import Field
 
 from datenstrecke.engine.expressions import Context, Frames
-from datenstrecke.engine.family import Strict
-from datenstrecke.engine.ops.base import Op
+from datenstrecke.engine.family import BaseSpec
+from datenstrecke.engine.ops.base import BaseOp, expressions_show
 
 
-class Grouping(Strict):
+class Grouping(BaseSpec):
     by: list[str] = Field(description="Columns that form a group")
     agg: Annotated[dict[str, str], Field(min_length=1, description="Name to aggregate expression")]
 
 
-class GroupBy(Op):
+class GroupBy(BaseOp):
     group_by: Grouping = Field(description="One row per group")
 
     def apply(self, frame: pl.LazyFrame, frames: Frames, context: Context) -> pl.LazyFrame:
@@ -23,7 +23,7 @@ class GroupBy(Op):
         return frame.sql(f"SELECT {', '.join(keys + aggregates)} FROM self{grouped}")
 
     def export(self, context: Context) -> str:
-        lines = [
-            f"        pl.sql_expr({context.render(sql)!r}).alias({name!r})," for name, sql in self.group_by.agg.items()
-        ]
-        return f"group_by({self.group_by.by!r}).agg(\n" + "\n".join(lines) + "\n    )"
+        return f"group_by({self.group_by.by!r}).agg({expressions_show(self.group_by.agg, context)})"
+
+    def expressions(self) -> dict[str, str]:
+        return {f"agg.{name}": sql for name, sql in self.group_by.agg.items()}

@@ -14,7 +14,7 @@ import { parseDocument } from "yaml";
 
 import { useEnvironment } from "@/entities/environment";
 import {
-  dataAdd,
+  datasetAdd,
   flowDescribe,
   type FlowGraph,
   flowName,
@@ -60,7 +60,7 @@ const TABS = ["form", "schema", "checks", "yaml", "code"];
 const STYLE = { lineWidth: 100, indentSeq: true, flowCollectionPadding: false } as const;
 
 /**
- * The selected node. A data node has its settings, its schema and its checks. A transform has its ports and
+ * The selected node. A dataset has its settings, its schema and its checks. A transform has its ports and
  * settings, and its code. With nothing selected, the flow itself.
  */
 export function Inspector(props: Props) {
@@ -148,7 +148,7 @@ function FlowInspector({ graph, flow, locked, check, onClose }: Props) {
             : check
               ? "The check found no problem."
               : "Checking…"}{" "}
-          Select a data node to see its schema and its checks, or a transform to see what it reads and writes.
+          Select a dataset to see its schema and its checks, or a transform to see what it reads and writes.
         </p>
       </div>
     </Shell>
@@ -212,10 +212,10 @@ function CodeTab({ name }: { name: string }) {
   );
 }
 
-/** The entry of the node in its file. A data node that only an output names gets its entry with the first line. */
+/** The entry of the node in its file. A dataset that only an output names gets its entry with the first line. */
 function YamlTab({ node, locked }: { node: FlowNode; locked: string | undefined }) {
   const { files, edit } = useFlowDocument();
-  const section = node.role === "data" ? "data" : "transforms";
+  const section = node.role === "dataset" ? "datasets" : "transforms";
   const document = parseDocument(files[node.file] ?? "", { version: "1.2" });
   const text = parseDocument("");
   text.contents = (node.declared ? document.getIn([section, node.name], true) : null) as never;
@@ -229,7 +229,7 @@ function YamlTab({ node, locked }: { node: FlowNode; locked: string | undefined 
         const value = parsed.toJS() as unknown;
         if (parsed.errors.length || typeof value !== "object" || value === null) return;
         edit((before) => {
-          if (!node.declared) return dataAdd(before, node.file, node.name, value as Value);
+          if (!node.declared) return datasetAdd(before, node.file, node.name, value as Value);
           const whole = parseDocument(before[node.file] ?? "", { version: "1.2" });
           whole.setIn([section, node.name], parsed.contents);
           return { ...before, [node.file]: whole.toString(STYLE) };
@@ -311,7 +311,7 @@ function NodeInspector({
   const errors = check?.diagnostics.filter((item) => item.node === node.name) ?? [];
   const checks = Array.isArray(node.value.checks) ? (node.value.checks as Value[]) : [];
   const own = Object.entries(check?.schemas[node.name] ?? {}).map(([name, type]) => ({ name, type }));
-  const data = node.role === "data";
+  const data = node.role === "dataset";
   const broken = errors.some((item) => item.severity === "error");
   const exportable = !data && (node.type === "query" || node.type === "sql");
   const offered = data ? ["form", "schema", "checks", "yaml"] : ["form", "yaml", ...(exportable ? ["code"] : [])];
@@ -319,7 +319,7 @@ function NodeInspector({
   const page = node.kind === "model" ? "/projects/$project/models/$node" : "/projects/$project/datasets/$node";
   return (
     <Shell
-      icon={<NodeTile type={data ? node.kind || "dataset" : node.type} />}
+      icon={<NodeTile type={data ? node.kind || "table" : node.type} />}
       title={
         <button
           type="button"

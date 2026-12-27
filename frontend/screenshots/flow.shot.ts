@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 
 import { BRANCH, expect, test, UNBUILT } from "./fixtures";
 
-/** The card of a data node or of a transform. */
+/** The card of a dataset or of a transform. */
 const card = (page: Page, name: string) => page.locator(`.react-flow__node[data-id="${name}"]`);
 const inspector = (page: Page) => page.getByRole("complementary", { name: "Inspector" });
 
@@ -19,7 +19,7 @@ test.describe("canvas", () => {
     await expect(page.getByRole("button", { name: "Check passed" })).toBeVisible();
   });
 
-  test("selected data node", async ({ page, shot }) => {
+  test("selected dataset", async ({ page, shot }) => {
     await card(page, "features").click();
     await shot("flow-canvas", inspector(page).getByRole("tab", { name: "Settings" }));
 
@@ -32,7 +32,7 @@ test.describe("canvas", () => {
 
   test("add menu", async ({ page, shot }) => {
     await page.getByRole("toolbar", { name: "Canvas" }).getByRole("button", { name: "Add", exact: true }).click();
-    // The menu has the groups Data and Transforms. sync is its last entry.
+    // The menu has the groups Datasets and Transforms. sync is its last entry.
     await shot("add-node", page.getByRole("menuitem", { name: /^sync/ }));
   });
 

@@ -11,14 +11,14 @@ type Props = {
   project: string;
   env: string;
   run: string;
-  /** The data node whose new snapshot waits. */
+  /** The dataset whose new snapshot waits. */
   node: string;
   blocked: string | undefined;
   description?: ReactNode;
   children?: ReactNode;
 };
 
-/** A snapshot of a data node that waits for a person. No worker is held while it waits. */
+/** A snapshot of a dataset that waits for a person. No worker is held while it waits. */
 export function ApprovalCard({ project, env, run, node, blocked, description, children }: Props) {
   const client = useQueryClient();
   const [comment, setComment] = useState("");

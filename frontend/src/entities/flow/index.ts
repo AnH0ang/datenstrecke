@@ -1,7 +1,7 @@
 export { useCheck, useOverrides } from "./model/check";
 export {
-  dataAdd,
-  dataCreate,
+  datasetAdd,
+  datasetCreate,
   deletionOf,
   edgeAdd,
   edgeDelete,

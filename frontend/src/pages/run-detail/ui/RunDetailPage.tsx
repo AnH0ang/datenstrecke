@@ -53,10 +53,10 @@ export function RunDetailPage() {
   );
 }
 
-/** A run is made of steps: a transform with the data nodes it writes, or a data node that is read. */
+/** A run is made of steps: a transform with the datasets it writes, or a dataset that is read. */
 const quiet = (step: Execution) => step.status === "inlined" || step.status === "kept" || step.status === "reused";
-/** A step that is read is shown as the data node it is. A transform is shown with its type. */
-const tileOf = (step: Execution) => (isRead(step) ? "dataset" : step.type);
+/** A step that is read is shown as the dataset it is. A transform is shown with its type. */
+const tileOf = (step: Execution) => (isRead(step) ? "table" : step.type);
 const did = (step: Execution) =>
   step.action === "build"
     ? isRead(step)
@@ -82,10 +82,10 @@ function Detail({ run }: { run: RunGetOutput }) {
   const [picked, setPicked] = useState<string | null>(null);
   const [again, setAgain] = useState<BuildRequest | null>(null);
   const step = run.nodes.find((item) => item.node === picked) ?? interesting;
-  // A data node that still exists has a page of its own.
+  // A dataset that still exists has a page of its own.
   const { data: listed } = useQuery({ ...nodeListOptions({ path, query }), enabled: !allowed("dataset:read") });
   const kinds = new Map(
-    (listed?.nodes ?? []).filter((item) => item.role === "data").map((item) => [item.node, item.kind]),
+    (listed?.nodes ?? []).filter((item) => item.role === "dataset").map((item) => [item.node, item.kind]),
   );
   const cancel = useMutation({
     ...runCancelMutation(),
@@ -99,7 +99,7 @@ function Detail({ run }: { run: RunGetOutput }) {
   const done = work.filter((item) => !["queued", "running", "waiting"].includes(item.status)).length;
   const waiting = run.approvals.filter((item) => item.status === "waiting");
   const failed = run.nodes.filter((item) => item.status === "failed");
-  // Checks belong to the data nodes that the step writes.
+  // Checks belong to the datasets that the step writes.
   const checked = (step?.outputs ?? [])
     .map((name) => ({ name, checks: run.checks.filter((check) => check.node === name) }))
     .filter((item) => item.checks.length > 0);
@@ -222,7 +222,7 @@ function Detail({ run }: { run: RunGetOutput }) {
                 </p>
                 <p className="text-sm">
                   <span className="text-muted-foreground">
-                    {isRead(step) ? "A data node that is read from its connection" : "Writes "}
+                    {isRead(step) ? "A dataset that is read from its connection" : "Writes "}
                   </span>
                   {!isRead(step) &&
                     step.outputs.map((name, index) => (
@@ -313,7 +313,7 @@ function Detail({ run }: { run: RunGetOutput }) {
   );
 }
 
-/** The name of a data node, with a link to its page while the data node exists. */
+/** The name of a dataset, with a link to its page while the dataset exists. */
 function DataName({
   project,
   env,
@@ -346,7 +346,7 @@ const BAR: Record<string, string> = {
   neutral: "bg-secondary-background",
 };
 
-/** When each step ran, with the data nodes it wrote. */
+/** When each step ran, with the datasets it wrote. */
 function StepTimeline({
   run,
   selected,
@@ -406,7 +406,7 @@ function StepTimeline({
   );
 }
 
-/** The steps and what each waited for. A transform is a round card, a data node that is read a square one. */
+/** The steps and what each waited for. A transform is a round card, a dataset that is read a square one. */
 function RunGraph({
   run,
   selected,
@@ -426,8 +426,8 @@ function RunGraph({
           return isRead(step)
             ? {
                 ...about,
-                role: "data",
-                type: "dataset",
+                role: "dataset",
+                type: "table",
                 detail: ["read from its connection", counted].filter(Boolean).join(" · "),
                 reason: step.error || step.reason,
               }

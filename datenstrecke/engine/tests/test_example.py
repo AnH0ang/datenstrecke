@@ -6,12 +6,9 @@ from datetime import date
 import polars as pl
 import pytest
 
-from datenstrecke.engine.check import project_check
 from datenstrecke.engine.checks.drift import psi
-from datenstrecke.engine.documents import document_format
-from datenstrecke.engine.export import transform_export
 from datenstrecke.engine.flowtest import flow_tests_run
-from datenstrecke.engine.steps import steps_describe
+from datenstrecke.engine.formatting import document_format
 from datenstrecke.engine.tests.conftest import Folder
 
 pytestmark = pytest.mark.xdist_group("example")
@@ -41,7 +38,7 @@ def test_the_scores_are_in_the_warehouse(built_example: Folder) -> None:
 
 
 def test_check_is_clean_and_knows_the_schemas(built_example: Folder) -> None:
-    checked = project_check(built_example.project(), built_example.context())
+    checked = built_example.check()
     assert checked.diagnostics == []
     assert checked.schemas["features"] == {
         "customer_id": "Int64", "plan": "String", "country": "String", "churned": "Boolean", "n_events": "Int64",
@@ -76,18 +73,17 @@ def test_a_failing_metric_check_blocks_the_version(example: Folder) -> None:
 
 
 def test_exported_code_is_a_valid_step(built_example: Folder) -> None:
-    project = built_example.project()
-    code = transform_export("join_features", project.transforms["join_features"], built_example.context())
+    workspace = built_example.workspace()
+    code = workspace.project.transforms["join_features"].export("join_features", workspace.context)
     space: dict = {}
     exec(code, space)
-    workspace = built_example.workspace(built_example.plan(["features"]))
-    frames = {"data": workspace.frame("customers"), "activity": workspace.frame("activity")}
+    frames = {"data": built_example.frame("customers"), "activity": built_example.frame("activity")}
     exported = space["join_features"](**frames).collect().sort("customer_id")
-    assert exported.equals(workspace.frame("features").collect().sort("customer_id"))
+    assert exported.equals(built_example.frame("features").collect().sort("customer_id"))
 
 
 def test_flow_tests_pass(built_example: Folder) -> None:
-    results = flow_tests_run(built_example.project(), built_example.context())
+    results = flow_tests_run(built_example.workspace())
     assert len(results) == 2
     assert all(result.passed for result in results), results
 
@@ -99,8 +95,8 @@ def test_the_files_are_formatted(built_example: Folder) -> None:
 
 
 def test_steps_are_described_without_an_import(built_example: Folder) -> None:
-    step = steps_describe(built_example.project().files)[0]
-    assert (step.function, step.inputs) == ("steps.features:bin_recency", {"features": "lazy"})
+    step = built_example.project().functions["steps.features:bin_recency"]
+    assert (step.file, step.inputs, step.outputs) == ("steps/features.py", {"features": "lazy"}, {"data": "lazy"})
     assert [(param.name, param.type, param.required) for param in step.params] == [("edges", "list[int]", True)]
 
 

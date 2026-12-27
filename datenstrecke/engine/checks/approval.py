@@ -1,21 +1,19 @@
 from typing import Any
 
-import polars as pl
 from pydantic import Field
 
-from datenstrecke.engine.checks.base import Check, Subject, Verdict
+from datenstrecke.engine.checks.base import BaseCheck, Subject, Verdict
+from datenstrecke.engine.expressions import Context
 
 
-class Approval(Check):
-    """A person decides. The executor asks for the decision, so there is nothing to compute."""
-
+class Approval(BaseCheck):
     approval: str = Field(description="The environment in which a person approves the new snapshot")
 
-    def aggregate(self, computed: str) -> dict[str, pl.Expr]:
-        return {}
+    def key(self, context: Context, salt: str = "") -> str:
+        # A snapshot that needed no approval on a branch still needs one where it is asked for.
+        return super().key(context, salt if context.environment == self.approval else context.environment)
 
     def verdict(self, values: dict[str, Any], subject: Subject) -> Verdict:
-        return Verdict(True, "" if self.required(subject.context.environment) else f"asked only in {self.approval}")
-
-    def required(self, environment: str) -> bool:
-        return environment == self.approval
+        if subject.context.environment != self.approval:
+            return Verdict("passed", f"asked only in {self.approval}")
+        return Verdict("passed", "approved") if subject.approved else Verdict("waiting", "waits for a person")

@@ -1,13 +1,13 @@
 ---
 title: "Run builds on a schedule"
-description: "Define a trigger that builds data nodes in prod on a cron schedule, pause it, and start it by hand."
+description: "Define a trigger that builds datasets in prod on a cron schedule, pause it, and start it by hand."
 ---
 
 A trigger starts a build of `prod` on a schedule.
-It names the data nodes to build, and datenstrecke brings everything that they need up to date as well.
+It names the datasets to build, and datenstrecke brings everything that they need up to date as well.
 Triggers are part of the manifest, so a schedule is reviewed and published like any other change.
 
-![The Triggers page with two triggers, weekly_scores and monthly_retrain, their schedules, the data nodes that they build, and their next runs](../images/triggers.png)
+![The Triggers page with two triggers, weekly_scores and monthly_retrain, their schedules, the datasets that they build, and their next runs](../images/triggers.png)
 
 ## Create a trigger in the Studio
 
@@ -19,7 +19,7 @@ Triggers are part of the manifest, so a schedule is reviewed and published like 
     The dialog shows the schedule in words, such as "At 05:00, only on Monday".
 
 1. Choose a time zone.
-1. Choose one or more data nodes to build.
+1. Choose one or more datasets to build.
 1. Click **Save to the branch**.
 1. [Publish the branch](publish.md).
 
@@ -47,7 +47,7 @@ triggers:
 | --- | --- |
 | `cron` | Five fields: minute, hour, day of the month, month, and day of the week. |
 | `timezone` | The time zone of the schedule, such as `Europe/Berlin`. The default is `UTC`. |
-| `build` | The data nodes to build. The name of a transform also works and stands for its outputs. |
+| `build` | The datasets to build. The name of a transform also works and stands for its outputs. |
 | `params` | Optional values for the [parameters](../build/parameters.md) of the project. |
 
 ## What a triggered build does

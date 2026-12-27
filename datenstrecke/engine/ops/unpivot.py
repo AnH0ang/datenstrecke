@@ -1,23 +1,20 @@
-import polars as pl
+from typing import Any
+
 from pydantic import Field
 
-from datenstrecke.engine.expressions import Context, Frames
-from datenstrecke.engine.family import Strict
-from datenstrecke.engine.ops.base import Columns, Op
+from datenstrecke.engine.family import BaseSpec
+from datenstrecke.engine.ops.base import BaseOp, Columns
 
 
-class Unpivoting(Strict):
+class Unpivoting(BaseSpec):
     on: Columns = Field(description="Columns that become rows")
     index: list[str] = []
     variable_name: str = "variable"
     value_name: str = "value"
 
 
-class Unpivot(Op):
+class Unpivot(BaseOp):
     unpivot: Unpivoting = Field(description="Turns columns into rows")
 
-    def apply(self, frame: pl.LazyFrame, frames: Frames, context: Context) -> pl.LazyFrame:
-        return frame.unpivot(**self.unpivot.model_dump())
-
-    def export(self, context: Context) -> str:
-        return "unpivot(" + ", ".join(f"{k}={v!r}" for k, v in self.unpivot.model_dump().items()) + ")"
+    def arguments(self) -> tuple[list[Any], dict[str, Any]]:
+        return [], self.unpivot.model_dump()

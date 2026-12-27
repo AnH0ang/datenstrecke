@@ -17,7 +17,7 @@ export type CardNode = Node<
     vertical: boolean;
     /** The card cannot take the wire that is being dragged. */
     refused: boolean;
-    /** The kind of the data node whose wire is being dragged. Null while none is. */
+    /** The kind of the dataset whose wire is being dragged. Null while none is. */
     carried: string | null;
   },
   "card"
@@ -40,11 +40,11 @@ const BLOCKS: Record<Tone, string> = {
 const HANDLE = "size-3! border-2! border-border! hover:bg-main!";
 /** The shape of a handle says what goes through it: rows are round, a model is a diamond, metrics a square. */
 const SHAPES: Record<string, string> = {
-  dataset: "rounded-full!",
+  table: "rounded-full!",
   model: "rounded-[2px]! rotate-45",
   evaluation: "rounded-[2px]!",
 };
-const shapeOf = (kind: string | null | undefined) => SHAPES[kind ?? "dataset"] ?? SHAPES.dataset;
+const shapeOf = (kind: string | null | undefined) => SHAPES[kind ?? "table"] ?? SHAPES.table;
 
 const State = ({ card, className }: { card: CanvasCard; className?: string }) => (
   <Tooltip>
@@ -75,7 +75,7 @@ const Mark = ({ card }: { card: CanvasCard }) =>
   );
 
 /**
- * A data node: a square card with the colour of its kind. It holds a result, so it is the one with a shadow.
+ * A dataset: a square card with the colour of its kind. It holds a result, so it is the one with a shadow.
  * A node of another flow and a collapsed group are drawn the same way, whatever they stand for.
  */
 function DataCard({ data, selected }: NodeProps<CardNode>) {
@@ -153,14 +153,14 @@ function DataCard({ data, selected }: NodeProps<CardNode>) {
         id={OUT}
         type="source"
         position={vertical ? Position.Bottom : Position.Right}
-        isConnectable={connectable && card.role === "data"}
+        isConnectable={connectable && card.role === "dataset"}
         className={cn(HANDLE, shapeOf(card.type), "bg-secondary-background!")}
       />
     </div>
   );
 }
 
-/** The handle of one port. A port that needs a data node and has none is hollow, so that it asks for one. */
+/** The handle of one port. A port that needs a dataset and has none is hollow, so that it asks for one. */
 function PortHandle({
   port,
   side,
@@ -195,13 +195,13 @@ function PortHandle({
       )}
       style={{
         [vertical ? "left" : "top"]: at,
-        background: port.wired ? nodeColor(port.kind ?? "dataset") : undefined,
+        background: port.wired ? nodeColor(port.kind ?? "table") : undefined,
       }}
     />
   );
 }
 
-/** A transform: a round, flat block. It does something to data nodes, and its ports say to which. */
+/** A transform: a round, flat block. It does something to datasets, and its ports say to which. */
 function TransformCard({ data, selected }: NodeProps<CardNode>) {
   const { card, connectable, vertical, refused, carried } = data;
   const detail = useViewportStore(level);

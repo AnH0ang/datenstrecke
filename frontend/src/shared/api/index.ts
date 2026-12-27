@@ -15,5 +15,25 @@ client.interceptors.request.use((request) => {
 export * from "./generated/@tanstack/react-query.gen";
 export * from "./generated/sdk.gen";
 export type * from "./generated/types.gen";
+/** Types that several pages share. Each operation has types of its own, so these take the ones of a list. */
+export type {
+  BranchListOutputBranches as Branch,
+  CheckListOutputCurrent as CheckResult,
+  CheckRunOutputDiagnostics as Diagnostic,
+  ConnectionListOutputConnections as Connection,
+  ConnectionListOutputConnectionsBindings as BindingView,
+  InboxListOutputItems as InboxItem,
+  MemberListOutputBindings as Binding,
+  ModelGetOutputVersions as Version,
+  NodeGetOutputColumns as Column,
+  NodeListOutputNodes as NodeState,
+  PlanCreateOutputSteps as PlanStep,
+  PoolListOutputPools as Pool,
+  ProjectListOutputProjects as ProjectRow,
+  RoleListOutputRoles as Role,
+  RoleListOutputScopes as Scope,
+  RunGetOutputNodes as Execution,
+  TokenListOutputTokens as Token,
+} from "./generated/types.gen";
 export { cursorPages } from "./pages";
 export { type ApiError, errorCode, errorDetails, errorText, isMissing, isSignedOut } from "./errors";

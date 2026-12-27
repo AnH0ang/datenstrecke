@@ -3,7 +3,6 @@
 import polars as pl
 import pytest
 
-from datenstrecke.engine.check import project_check
 from datenstrecke.engine.store import Manifest
 from datenstrecke.engine.tests.conftest import Folder
 
@@ -23,13 +22,13 @@ def lab(shop: Folder) -> Folder:
     return shop
 
 
-LAB = "data:\n  lab: {connection: files, path: lab.parquet}\ntransforms:\n"
+LAB = "datasets:\n  lab: {connection: files, path: lab.parquet}\ntransforms:\n"
 SCORE = "  score: {type: predict, inputs: {model: m, data: lab}, outputs: {data: p}}\n"
 
 
 def train(lab: Folder, body: str) -> Manifest:
     lab.write("flows/main.yaml", LAB + body)
-    assert project_check(lab.project(), lab.context()).diagnostics == []
+    assert lab.check().diagnostics == []
     assert set(lab.build(["m"]).values()) <= {"built", "inlined"}
     manifest = lab.local().store().manifest_get("m", lab.local().current()["m"])
     assert manifest
@@ -75,7 +74,7 @@ def test_regression_and_prediction(lab: Folder) -> None:
 """ + SCORE)  # fmt: skip
     assert manifest.metrics["r2"] > 0.95
     assert lab.build(["p"])["score"] == "built"
-    schema = lab.workspace(lab.plan(["p"])).frame("p").collect_schema()
+    schema = lab.frame("p").collect_schema()
     assert schema["prediction"] == pl.Float64
     assert "probability" not in schema
 
@@ -91,7 +90,7 @@ def test_several_classes(lab: Folder) -> None:
     estimator: sklearn.tree.DecisionTreeClassifier
 """ + SCORE)  # fmt: skip
     lab.build(["p"])
-    names = lab.workspace(lab.plan(["p"])).frame("p").collect_schema().names()
+    names = lab.frame("p").collect_schema().names()
     assert names[-4:] == ["prediction", "probability_high", "probability_low", "probability_mid"]
 
 
@@ -149,4 +148,4 @@ def test_static_check_of_a_train_transform(lab: Folder, change: str, message: st
     estimator = "" if "estimator" in change else ", estimator: sklearn.tree.DecisionTreeClassifier"
     wiring = "inputs: {data: lab}, outputs: {model: m}"
     lab.write("flows/main.yaml", LAB + f"  fit: {{type: train, {wiring}, {change}{estimator}}}\n")
-    assert message in project_check(lab.project(), lab.context()).diagnostics[0].message
+    assert message in lab.check().diagnostics[0].message

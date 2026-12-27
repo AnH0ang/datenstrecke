@@ -1,12 +1,13 @@
 import json
-from typing import Any, ClassVar, Literal
+from typing import ClassVar, Literal
 
 from pydantic import Field
 
-from datenstrecke.engine.connections.files import FileConnection
+from datenstrecke.engine.connections.files import BaseFileConnection
+from datenstrecke.engine.connections.formats import Storage
 
 
-class Gcs(FileConnection):
+class Gcs(BaseFileConnection):
     """Google Cloud Storage."""
 
     secrets: ClassVar[tuple[str, ...]] = ("service_account_key",)
@@ -17,10 +18,6 @@ class Gcs(FileConnection):
     def base(self) -> str:
         return f"gs://{self.bucket}"
 
-    def storage(self) -> dict[str, Any]:
-        if not self.service_account_key:
-            return {}
-        return {
-            "polars": {"google_service_account_key": self.service_account_key},
-            "fsspec": {"token": json.loads(self.service_account_key)},
-        }
+    def storage(self) -> Storage:
+        key = self.service_account_key
+        return Storage({"google_service_account_key": key}, {"token": json.loads(key)}) if key else Storage()

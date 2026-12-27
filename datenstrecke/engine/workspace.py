@@ -1,81 +1,80 @@
-"""What a transform reads: scans of snapshots, rows in a connection, or the plans of data nodes that keep none."""
+"""A project in one environment, and what its transforms read there."""
 
+from collections.abc import Mapping
 from dataclasses import dataclass, field, replace
 
 import polars as pl
 
 from datenstrecke.engine.errors import StepError
 from datenstrecke.engine.expressions import Context, Frames
-from datenstrecke.engine.learning import Model
+from datenstrecke.engine.learning.model import Model
 from datenstrecke.engine.project import Project
 from datenstrecke.engine.store import Manifest, Store
 from datenstrecke.engine.tracking import Tracker
-from datenstrecke.engine.transforms import LazyTransform
+from datenstrecke.engine.transforms import BaseLazyTransform
 
 
-@dataclass
+@dataclass(frozen=True)
 class Workspace:
     project: Project
     context: Context
     store: Store
     tracker: Tracker
-    fingerprints: dict[str, str]
-    """Data node to the fingerprint of the plan."""
     current: dict[str, str] = field(default_factory=dict)
+    """Dataset to the fingerprint of its current snapshot: the pointers of the environment."""
+    planned: Mapping[str, str] = field(default_factory=dict)
+    """Dataset to the fingerprint that the plan gives it."""
     limit: int | None = None
     """Rows that each input contributes to a preview. None reads everything."""
 
-    def manifest(self, data: str) -> Manifest | None:
-        return self.store.manifest_get(data, self.fingerprints[data]) if data in self.fingerprints else None
+    def under(self, planned: Mapping[str, str], limit: int | None = None) -> "Workspace":
+        """The same workspace, reading the snapshots of a plan."""
+        return replace(self, planned=planned, limit=limit)
 
-    def frame(self, data: str) -> pl.LazyFrame:
-        """The rows of a data node."""
-        manifest = self.manifest(data) if self.project.stored(data) else None
+    def snapshot(self, dataset: str) -> Manifest | None:
+        """The current snapshot, which may be older than the definitions."""
+        return self.store.manifest_get(dataset, self.current[dataset]) if dataset in self.current else None
+
+    def snapshot_planned(self, dataset: str) -> Manifest | None:
+        """The snapshot that fits the definitions, if it was built."""
+        return self.store.manifest_get(dataset, self.planned[dataset]) if dataset in self.planned else None
+
+    def frame(self, dataset: str) -> pl.LazyFrame:
+        """The rows of a dataset: a scan of its snapshot or of its connection, or the plan of what writes it."""
+        manifest = self.snapshot_planned(dataset) if self.project.stored(dataset) else None
         if manifest and manifest.output:
             return self.cut(self.store.scan(manifest))
-        if data not in self.project.origins:
-            return self.cut(self.project.data[data].scan(self.context))
-        name, port = self.project.origins[data]
-        if not isinstance(self.project.transforms[name], LazyTransform):
-            raise StepError(f"{data} has not been built yet")
-        frames = self.compile(name)
-        if port not in frames:
-            raise StepError(f"{name} gives no {port}")
-        return frames[port]
-
-    def compile(self, name: str, transform: LazyTransform | None = None) -> Frames:
-        """The plans of a transform's outputs, by port."""
-        found = transform or self.project.transforms[name]
-        assert isinstance(found, LazyTransform)
-        frames, models = self.inputs(name)
-        return found.compile(frames, replace(self.context, models=models))
-
-    def inputs(self, name: str) -> tuple[Frames, dict[str, Model]]:
-        """Datasets and models of a transform, by port."""
-        frames: Frames = {}
-        models: dict[str, Model] = {}
-        for port, data in self.project.transforms[name].inputs.items():
-            if self.gives_model(data):
-                models[port] = self.model(data)
-            else:
-                frames[port] = self.frame(data)
-        return frames, models
-
-    def gives_model(self, data: str) -> bool:
-        if self.project.kinds[data] == "model":
-            return True
-        # What a Python function returns is known for sure only once it ran.
-        manifest = self.manifest(data)
-        return bool(manifest and manifest.model)
-
-    def model(self, data: str) -> Model:
-        manifest = self.manifest(data)
-        if manifest is None and self.limit is not None and data in self.current:
-            # A preview with an unsaved change upstream still shows the current model.
-            manifest = self.store.manifest_get(data, self.current[data])
-        if manifest is None or manifest.model is None:
-            raise StepError(f"The model {data} has not been trained yet")
-        return self.tracker.model_load(manifest.model, manifest.metrics)
+        if dataset not in self.project.origins:
+            return self.cut(self.project.datasets[dataset].scan(self.context))
+        name, port = self.project.origins[dataset]
+        transform = self.project.transforms[name]
+        if not isinstance(transform, BaseLazyTransform):
+            raise StepError(f"{dataset} has not been built yet")
+        return self.compile(name, transform)[port]
 
     def cut(self, frame: pl.LazyFrame) -> pl.LazyFrame:
         return frame if self.limit is None else frame.head(self.limit)
+
+    def compile(self, name: str, transform: BaseLazyTransform) -> Frames:
+        """The plans of a transform's outputs, by port."""
+        return transform.compile(*self.inputs(name))
+
+    def inputs(self, name: str) -> tuple[Frames, Context]:
+        """The tables that a transform reads, by port, and a context that holds the models it reads."""
+        frames: Frames = {}
+        models: dict[str, Model] = {}
+        for port, dataset in self.project.transforms[name].inputs.items():
+            # What a Python function returns is known for sure only once it ran.
+            manifest = self.snapshot_planned(dataset)
+            if self.project.kinds[dataset] == "model" or (manifest and manifest.model):
+                models[port] = self.model(dataset)
+            else:
+                frames[port] = self.frame(dataset)
+        return frames, replace(self.context, models=models)
+
+    def model(self, dataset: str) -> Model:
+        # A preview with an unsaved change upstream still shows the current model.
+        manifest = self.snapshot_planned(dataset) or (self.snapshot(dataset) if self.limit is not None else None)
+        if manifest is None or manifest.model is None:
+            raise StepError(f"The model {dataset} has not been trained yet")
+        return self.tracker.model_load(manifest.model, manifest.metrics)

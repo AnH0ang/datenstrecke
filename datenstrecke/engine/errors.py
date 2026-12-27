@@ -1,4 +1,5 @@
 import difflib
+import re
 from collections.abc import Iterable
 
 
@@ -12,13 +13,23 @@ class DefinitionError(Exception):
         self.code = code
 
 
-def column_missing(name: str, columns: Iterable[str]) -> str:
-    known = list(columns)
-    close = difflib.get_close_matches(name, known, n=1)
-    return f"Column {name} not found. " + (
-        f"Did you mean {close[0]}?" if close else f"Valid columns: {', '.join(known)}"
-    )
-
-
 class StepError(Exception):
     """A step failed while it ran."""
+
+
+def suggest(name: str, names: Iterable[str], otherwise: str = "") -> str:
+    """How a message about an unknown name ends: with the closest known one, or else with `otherwise`."""
+    close = difflib.get_close_matches(name, list(names), n=1)
+    return f". Did you mean {close[0]}?" if close else otherwise
+
+
+def column_missing(name: str, columns: Iterable[str]) -> str:
+    known = list(columns)
+    return f"Column {name} not found" + suggest(name, known, f". Valid columns: {', '.join(known)}")
+
+
+def message_of(error: Exception) -> str:
+    """The first line of an error. Polars lists every column when one is missing, so the closest is named instead."""
+    text = str(error).split("\n")[0]
+    found = re.search(r'unable to find column "([^"]+)"; valid columns: \[(.*?)\]', text)
+    return column_missing(found[1], re.findall(r'"([^"]+)"', found[2])) if found else text
