@@ -5,6 +5,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel
 
+from datenstrecke.engine.explorations import BaseExploration
 from datenstrecke.engine.plan import Plan
 from datenstrecke.engine.store import Store
 from datenstrecke.engine.tracking import Tracker
@@ -26,7 +27,7 @@ class PreviewRequest(BaseModel):
 
 
 class Payload(BaseModel):
-    task: Literal["node", "plan", "inspect", "preview", "browse", "test", "session"]
+    task: Literal["node", "plan", "inspect", "preview", "explore", "browse", "test", "session"]
     project: str
     checkout: str
     store: str
@@ -45,12 +46,13 @@ class Payload(BaseModel):
     plan: Plan | None = None
     node: str = ""
     preview: PreviewRequest | None = None
+    exploration: BaseExploration | None = None
     connection: str = ""
     prefix: str = ""
     result: str
     """Where the runtime writes its answer as JSON."""
     frame: str = ""
-    """Where a preview writes its rows as an Arrow stream."""
+    """Where a preview or an exploration writes its rows as an Arrow stream."""
 
     def store_open(self) -> Store:
         return Store(self.store, self.project)

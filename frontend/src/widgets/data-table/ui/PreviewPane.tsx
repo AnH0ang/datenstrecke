@@ -4,8 +4,9 @@ import { type ReactNode, useMemo, useState } from "react";
 
 import { useEnvironment } from "@/entities/environment";
 import { useSettledOverrides } from "@/entities/flow";
-import { errorCode, errorText, previewCreate } from "@/shared/api";
-import { type Grid, gridRead } from "@/shared/lib/arrow";
+import { previewCreate } from "@/shared/api";
+import { Problem } from "@/shared/kit";
+import { type Grid, rowsRead } from "@/shared/lib/arrow";
 import { count } from "@/shared/lib/format";
 import { ToggleGroup, ToggleGroupItem } from "@/shared/ui/toggle-group";
 import { Spinner } from "@/shared/ui/spinner";
@@ -38,16 +39,7 @@ export function usePreview(request: PreviewRequest | null, trial?: Trial) {
     queryKey: ["preview", path.project, query.env, request, overrides, trial?.at],
     queryFn: async ({ signal }) => {
       const body = { ...request, node: request?.node ?? "", overrides };
-      const { data, response } = await previewCreate({
-        path,
-        query,
-        body,
-        signal,
-        parseAs: "blob",
-        throwOnError: true,
-      });
-      const about = JSON.parse(response.headers.get("X-Preview") ?? "{}") as About;
-      return { grid: await gridRead(data as Blob), about };
+      return rowsRead<About>(await previewCreate({ path, query, body, signal, parseAs: "blob", throwOnError: true }));
     },
     enabled: request !== null && !blocked,
     placeholderData: (previous, before) => {
@@ -82,7 +74,6 @@ export function PreviewPane({ request, trial, marked, header, actions, className
   const [output, setOutput] = useState<string | undefined>();
   const asked = useMemo(() => (output ? { ...request, output } : request), [request, output]);
   const { data, error, isFetching, blocked } = usePreview(asked, trial);
-  const offline = errorCode(error) === "pool_offline" || errorCode(error) === "temporal_offline";
   return (
     <div className={cn("flex min-h-0 flex-col bg-card", className)}>
       <div className="flex min-h-10 shrink-0 items-center gap-3 border-b px-4 py-1.5 text-xs text-muted-foreground">
@@ -107,14 +98,7 @@ export function PreviewPane({ request, trial, marked, header, actions, className
         {isFetching && <Spinner className="size-3.5" />}
         <div className="ml-auto flex items-center gap-2">{actions}</div>
       </div>
-      {(blocked || error) && (
-        <p
-          className={cn("shrink-0 border-b px-4 py-2 text-sm", offline ? "text-warning-ink" : "text-destructive-ink")}
-          role="alert"
-        >
-          {blocked ?? (offline ? `${errorText(error)}. Editing and building still work.` : errorText(error))}
-        </p>
-      )}
+      <Problem error={error} blocked={blocked} />
       {data ? (
         <DataTable
           grid={data.grid}
