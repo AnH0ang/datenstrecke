@@ -1,0 +1,43 @@
+import pytest
+from django.core.cache import cache
+from django.urls import reverse
+from rest_framework.test import APIClient
+
+from datenstrecke.access.models import AuditEntry
+from datenstrecke.projects.tests.factories import ProjectFactory
+from datenstrecke.users.services import service_account_create, user_create
+
+BODY = {"email": "Pat@example.com", "password": "correct-horse"}
+
+
+@pytest.fixture(autouse=True)
+def pat(roles):
+    cache.clear()  # The attempts of other tests.
+    return user_create(email="pat@example.com", password="correct-horse")
+
+
+def sign_in(client, **values):
+    return client.post(reverse("api:authentication:session-create"), {**BODY, **values}, format="json")
+
+
+def test_a_person_signs_in_and_out(pat):
+    client, session = APIClient(), reverse("api:authentication:session-get")
+    assert sign_in(client).json()["user"]["id"] == str(pat.id)
+    assert client.get(session).json()["user"]["email"] == "pat@example.com"
+    assert AuditEntry.objects.filter(operation="sign_in").count() == 1
+    client.post(reverse("api:authentication:session-delete"))
+    assert client.get(session).json()["user"] is None
+
+
+def test_wrong_passwords_and_closed_doors(settings):
+    assert sign_in(APIClient(), password="wrong").json()["errors"][0]["code"] == "wrong_credentials"
+    settings.DATENSTRECKE_PASSWORD_SIGN_IN = False
+    assert sign_in(APIClient()).json()["errors"][0]["code"] == "password_disabled"
+
+
+def test_a_service_account_has_no_session():
+    account = service_account_create(project=ProjectFactory(), name="ci")
+    account.set_password("correct-horse")
+    account.username = "ci@example.com"
+    account.save()
+    assert sign_in(APIClient(), email="ci@example.com").json()["errors"][0]["code"] == "wrong_credentials"

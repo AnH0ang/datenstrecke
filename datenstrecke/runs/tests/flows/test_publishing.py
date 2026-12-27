@@ -42,3 +42,11 @@ def test_a_trigger_with_nothing_to_do_records_no_run(shop, owner, inline):
     second = trigger_fire(slug="shop", name="nightly", scheduled_at=timezone.now())
     assert inline(second) == "nothing"
     assert Run.objects.count() == 1
+
+
+def test_a_trigger_is_paused_by_its_name(shop, owner, inline):
+    with pytest.raises(ApplicationError, match="No trigger nope on main"):
+        trigger_pause(project=shop, name="nope", paused=True)
+    test_publishing_checks_prod_and_syncs_triggers(shop, owner, inline)
+    assert not trigger_pause(project=shop, name="nightly", paused=False).paused
+    assert shop.trigger_states.count() == 1
