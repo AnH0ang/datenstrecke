@@ -13,7 +13,7 @@ Entries are never changed, and each one keeps the names of what it's about, so a
 The log holds an entry for the following events:
 
 - Every change: commits, publishes, settings, connections, members, and tokens
-- Every preview of rows and every export of a snapshot
+- Every preview of rows, every chart, every query, and every export of a snapshot
 - Every approval and rejection
 - Every pointer that moved, such as a new current snapshot or a promoted model
 - Every sign-in, in the log of the instance

@@ -16,7 +16,7 @@ def parts_of(workspace: Workspace, name: str, inputs: dict[str, str], now: datet
     transform = project.transforms.get(name)
     if transform is None:
         dataset = project.datasets[name]
-        definition = dataset.place
+        definition = dataset.values.model_dump(mode="json") if dataset.values else dataset.place
         parts = Parts(source=short(dataset.state(context, now)))
     else:
         # A place outside the store is written once per snapshot, so a new place needs a new snapshot.

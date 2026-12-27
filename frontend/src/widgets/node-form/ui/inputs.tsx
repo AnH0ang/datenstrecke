@@ -107,9 +107,17 @@ export function ColumnsSelect({
   onChange,
   columns,
   placeholder = "Add a column",
+  noun = "column",
   disabled,
   id,
-}: Common & { value: string[]; onChange: (value: string[]) => void; columns: ColumnInfo[]; placeholder?: string }) {
+}: Common & {
+  value: string[];
+  onChange: (value: string[]) => void;
+  columns: ColumnInfo[];
+  placeholder?: string;
+  /** What is chosen from, when it is something else than columns. */
+  noun?: string;
+}) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const known = new Set(columns.map((column) => column.name));
@@ -146,9 +154,9 @@ export function ColumnsSelect({
           </PopoverTrigger>
           <PopoverContent className="w-64 p-0" align="start">
             <Command>
-              <CommandInput placeholder="Find a column…" value={search} onValueChange={setSearch} />
+              <CommandInput placeholder={`Find a ${noun}…`} value={search} onValueChange={setSearch} />
               <CommandList>
-                <CommandEmpty>No column left</CommandEmpty>
+                <CommandEmpty>No {noun} left</CommandEmpty>
                 <CommandGroup>
                   {left.length > 1 && !search && (
                     <CommandItem onSelect={() => onChange([...value, ...left.map((column) => column.name)])}>
@@ -325,7 +333,12 @@ export function TextInput({
       value={draft ?? value}
       onChange={(event) => setDraft(event.target.value)}
       onBlur={commit}
-      onKeyDown={(event) => event.key === "Enter" && commit()}
+      onKeyDown={(event) => {
+        if (event.key !== "Enter") return;
+        // It ends the text, and does not send a form around it.
+        event.preventDefault();
+        commit();
+      }}
     />
   );
 }

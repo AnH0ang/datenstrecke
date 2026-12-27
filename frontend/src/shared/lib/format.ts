@@ -39,14 +39,35 @@ export const moment = (value: string) => {
   return format(time, isThisYear(time) ? "d MMM, HH:mm" : "d MMM yyyy, HH:mm");
 };
 
-export const metric = (value: number | null | undefined) =>
+/** A metric. One that stands next to another, such as a spread, takes as many digits as that one. */
+export const metric = (value: number | null | undefined, beside = value) =>
   value === null || value === undefined
     ? "–"
-    : Math.abs(value) >= 1000
+    : Math.abs(beside ?? value) >= 1000 || (Number.isInteger(value) && Math.abs(value) > 1)
       ? whole.format(Math.round(value))
       : value.toFixed(3);
 
+const short = new Intl.NumberFormat("en", { maximumSignificantDigits: 4 });
+
+/** A number out of the data, with as many digits as help to read it. */
+export const figure = (value: number) =>
+  Number.isInteger(value) || Math.abs(value) >= 10_000 ? whole.format(Math.round(value)) : short.format(value);
+
+/** A share of a whole, "12.5%". What is there but rounds to nothing still shows. */
+export function share(part: number, total: number): string {
+  if (!part || !total) return "0%";
+  const percent = (part / total) * 100;
+  return percent < 0.1 ? "< 0.1%" : `${percent.toFixed(1)}%`;
+}
+
 export const plural = (value: number, one: string, many = `${one}s`) =>
   `${whole.format(value)} ${value === 1 ? one : many}`;
+
+/** How far values lie apart: their standard deviation. Null for a single one. */
+export function spread(values: number[]): number | null {
+  if (values.length < 2) return null;
+  const mean = values.reduce((sum, value) => sum + value, 0) / values.length;
+  return Math.sqrt(values.reduce((sum, value) => sum + (value - mean) ** 2, 0) / (values.length - 1));
+}
 
 export const shortHash = (value: string) => value.slice(0, 7);

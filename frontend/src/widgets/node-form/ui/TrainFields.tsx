@@ -1,0 +1,469 @@
+/** The controls of the transforms that fit a model. */
+import { cn } from "cn";
+import { CheckIcon, PlusIcon } from "lucide-react";
+import type { ReactNode } from "react";
+
+import type { Value } from "@/entities/flow";
+import { Combobox } from "@/shared/kit";
+import { textOf } from "@/shared/lib/text";
+import { Badge } from "@/shared/ui/badge";
+import { Button } from "@/shared/ui/button";
+import { Label } from "@/shared/ui/label";
+import { RadioGroup, RadioGroupItem } from "@/shared/ui/radio-group";
+import { Toggle } from "@/shared/ui/toggle";
+
+import { isNumber, isTime } from "../model/context";
+import { type FieldProps, useMeasures, useSteps } from "../model/field";
+import { nodeSchema, optionsOf, useFlowSchema } from "../model/schema";
+import { Choice, ColumnSelect, ColumnsSelect, Rows, TextInput, toMapping, valueParse, valueShow } from "./inputs";
+
+const list = (value: unknown): string[] => (Array.isArray(value) ? value.map(String) : []);
+
+/** The options of a field of this transform. */
+function useOptions(type: string, field: string) {
+  const { data } = useFlowSchema();
+  return optionsOf(nodeSchema(type, data?.$defs ?? {})?.properties?.[field]);
+}
+
+/** What the transform learns, as far as its settings say it. */
+export function useTask(node: FieldProps["node"]): string | undefined {
+  const estimators = useOptions("train", "estimator");
+  if (node.type === "train") return estimators.find((item) => item.value === node.value.estimator)?.task;
+  return textOf(node.value.task, "classification");
+}
+
+function EstimatorField({ value, set, schema, disabled, invalid, id }: FieldProps) {
+  return (
+    <Combobox
+      free
+      mono={false}
+      id={id}
+      value={textOf(value)}
+      onChange={set}
+      options={optionsOf(schema)}
+      disabled={disabled}
+      invalid={invalid}
+    />
+  );
+}
+
+function PresetField({ node, value, set, schema, disabled, id }: FieldProps) {
+  const labels = useAlgorithms(node);
+  const chosen = textOf(value ?? schema.default);
+  return (
+    <RadioGroup value={chosen} onValueChange={set} disabled={disabled ?? false} className="gap-2" id={id}>
+      {optionsOf(schema).map((preset) => (
+        <Label
+          key={preset.value}
+          htmlFor={`${id}-${preset.value}`}
+          className={cn(
+            "flex cursor-pointer items-start gap-3 rounded-lg border p-3 font-normal",
+            preset.value === chosen ? "on-main" : "bg-secondary-background hover:bg-accent",
+            disabled && "cursor-default",
+          )}
+        >
+          <RadioGroupItem id={`${id}-${preset.value}`} value={preset.value} className="mt-0.5" />
+          <span className="min-w-0 space-y-1.5">
+            <span className="block text-sm font-bold">{preset.label}</span>
+            <span className="block text-xs leading-snug text-muted-foreground">{preset.hint}</span>
+            <span className="block text-xs leading-snug text-muted-foreground">
+              {preset.algorithms?.map((name) => labels[name] ?? name).join(", ")}
+            </span>
+          </span>
+        </Label>
+      ))}
+    </RadioGroup>
+  );
+}
+
+/** The algorithms for the task of the transform, by name. */
+function useAlgorithms(node: FieldProps["node"]): Record<string, string> {
+  const options = useOptions("train_auto", "algorithms");
+  const task = textOf(node.value.task, "classification");
+  return Object.fromEntries(options.filter((item) => item.task === task).map((item) => [item.value, item.label]));
+}
+
+/** Without a choice, the ones of the preset are on. The first click makes them a choice. */
+function AlgorithmsField({ node, value, set, disabled }: FieldProps) {
+  const labels = useAlgorithms(node);
+  const presets = useOptions("train_auto", "preset");
+  const usual = presets.find((item) => item.value === textOf(node.value.preset, "quick"))?.algorithms ?? [];
+  const own = list(value);
+  const on = own.length ? own : usual;
+  const toggle = (name: string) => {
+    const next = Object.keys(labels).filter((item) => (item === name ? !on.includes(name) : on.includes(item)));
+    const same = next.length === usual.length && next.every((item) => usual.includes(item));
+    if (next.length) set(same ? undefined : next);
+  };
+  return (
+    <div className="flex flex-wrap gap-1.5">
+      {Object.entries(labels).map(([name, label]) => (
+        <Toggle
+          key={name}
+          size="sm"
+          variant="outline"
+          pressed={on.includes(name)}
+          onPressedChange={() => toggle(name)}
+          disabled={disabled ?? false}
+          className={cn("h-7 gap-1 px-2 text-xs font-medium", on.includes(name) && "on-main hover:bg-main")}
+        >
+          {on.includes(name) && <CheckIcon className="size-3" />}
+          {label}
+        </Toggle>
+      ))}
+    </div>
+  );
+}
+
+function MetricField({ value, set, schema, disabled, invalid, id }: FieldProps) {
+  const measures = useMeasures();
+  const usual = (schema.options ?? []).filter((item) => typeof item === "string");
+  return (
+    <Combobox
+      free
+      id={id}
+      value={textOf(value)}
+      onChange={(next) => set(next || undefined)}
+      options={[
+        ...usual.map((name) => ({ value: name })),
+        ...measures.map((item) => ({ value: item.function, hint: item.description || "of the project" })),
+      ]}
+      placeholder="The usual one for the task"
+      disabled={disabled}
+      invalid={invalid}
+    />
+  );
+}
+
+/** The functions that an evaluate transform adds to the usual metrics. */
+function MetricsField({ value, set, disabled, id }: FieldProps) {
+  const measures = useMeasures();
+  return (
+    <ColumnsSelect
+      id={id}
+      value={list(value)}
+      onChange={(next) => set(next.length ? next : undefined)}
+      columns={measures.map((item) => ({ name: item.function, type: "" }))}
+      placeholder="Add a function"
+      noun="function"
+      disabled={disabled}
+    />
+  );
+}
+
+/** How a model is measured: on rows that are held out, in folds, or on the dataset of the input `validation`. */
+function ValidationField({ node, value, set, columns, disabled }: FieldProps) {
+  const wired = node.inputs.some((slot) => slot.port === "validation" && slot.data);
+  if (wired)
+    return (
+      <p className="text-sm text-muted-foreground">
+        On the dataset of the input validation. Remove that input to measure another way.
+      </p>
+    );
+  const inner = (value ?? { holdout: 0.2 }) as Value;
+  const kind = inner.folds === undefined ? "holdout" : "folds";
+  const way = Object.fromEntries(Object.entries(inner).filter(([key]) => key === "order" || key === "by"));
+  const divided = way.order !== undefined ? "order" : way.by !== undefined ? "by" : "random";
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center gap-2">
+        <Choice
+          value={kind}
+          options={[
+            { value: "holdout", label: "Hold out a share" },
+            { value: "folds", label: "Cross-validate in folds" },
+          ]}
+          onChange={(next) => set({ [next]: next === "folds" ? 5 : 0.2, ...way })}
+          disabled={disabled}
+        />
+        <TextInput
+          type="number"
+          value={valueShow(inner[kind])}
+          onCommit={(next) => set({ ...inner, [kind]: Number(next) })}
+          aria-label={kind === "folds" ? "Number of folds" : "Share of the rows"}
+          className="w-24 shrink-0"
+          disabled={disabled}
+        />
+      </div>
+      <Choice
+        value={divided}
+        options={[
+          { value: "random", label: "Divide the rows at random" },
+          { value: "order", label: "By time: learn from the past, measure later rows" },
+          { value: "by", label: "By key: rows of one key stay together" },
+        ]}
+        onChange={(next) =>
+          set({
+            [kind]: inner[kind],
+            ...(next === "order"
+              ? { order: columns.find((column) => isTime(column.type))?.name ?? "" }
+              : next === "by"
+                ? { by: [] }
+                : {}),
+          })
+        }
+        disabled={disabled}
+      />
+      {divided === "order" && (
+        <ColumnSelect
+          value={textOf(way.order)}
+          onChange={(order) => set({ [kind]: inner[kind], order })}
+          columns={columns.filter((column) => isTime(column.type) || isNumber(column.type))}
+          placeholder="The column with the time"
+          invalid={!way.order}
+          disabled={disabled}
+        />
+      )}
+      {divided === "by" && (
+        <ColumnsSelect
+          value={list(way.by)}
+          onChange={(by) => set({ [kind]: inner[kind], by })}
+          columns={columns}
+          placeholder="Add a key column"
+          disabled={disabled}
+        />
+      )}
+    </div>
+  );
+}
+
+const KINDS = ["int", "float", "choice"];
+const range = (values: Value) => {
+  const kind = KINDS.find((key) => key in values) ?? "float";
+  return list(values[kind]).join(kind === "choice" ? ", " : " to ");
+};
+
+/** A search with the values that the engine usually tries, or with ones of its own. */
+function TuneField({ node, value, set, disabled }: FieldProps) {
+  const { step } = useSteps(node);
+  const estimators = useOptions("train", "estimator");
+  const presets = useOptions("train_auto", "preset");
+  const inner = value as Value | undefined;
+  const auto = node.type === "train_auto";
+  const known = estimators.find((item) => item.value === node.value.estimator)?.space ?? {};
+  const fixed = Object.keys((node.value.params ?? {}) as Value);
+  const usual = Object.fromEntries(Object.entries(known).filter(([name]) => !fixed.includes(name)));
+  const open = Object.keys(usual).length > 0;
+  const number = step?.params.find((item) => item.type === "int" || item.type === "float");
+  const first = open ? usual : { [number?.name ?? ""]: { [number?.type ?? "int"]: [1, 10] } };
+  const space = (inner?.space ?? {}) as Record<string, Value>;
+  const own = Object.keys(space).length > 0;
+  if (!inner) {
+    const trials = presets.find((item) => item.value === textOf(node.value.preset, "quick"))?.trials;
+    return (
+      <div className="space-y-2">
+        {auto && (
+          <p className="text-sm text-muted-foreground">
+            {trials ? `The preset tries ${trials} sets of parameters for each algorithm.` : "The preset tries none."}
+          </p>
+        )}
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={disabled}
+          onClick={() => set({ trials: trials || 20, ...(open || auto ? {} : { space: first }) })}
+        >
+          <PlusIcon /> {auto && trials ? "Change the search" : "Search for good parameters"}
+        </Button>
+      </div>
+    );
+  }
+  return (
+    <div className="space-y-3 rounded-lg border p-3">
+      <div className="flex items-center gap-2 text-sm">
+        <TextInput
+          type="number"
+          value={valueShow(inner.trials ?? 20)}
+          onCommit={(next) => set({ ...inner, trials: Number(next) || 20 })}
+          className="w-18"
+          aria-label="Trials"
+          disabled={disabled}
+        />
+        {auto ? "each, for" : "trials, for"}
+        <TextInput
+          value={textOf(inner.timeout)}
+          onCommit={(next) => {
+            const { timeout: _, ...rest } = inner;
+            set(next ? { ...inner, timeout: next } : rest);
+          }}
+          placeholder="any time"
+          className="w-24"
+          aria-label="Stop after"
+          disabled={disabled}
+        />
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="ml-auto"
+          disabled={disabled}
+          onClick={() => set(undefined)}
+        >
+          Remove
+        </Button>
+      </div>
+      {!own && !auto && open && (
+        <>
+          <dl className="space-y-1 text-xs">
+            {Object.entries(usual).map(([name, values]) => (
+              <div key={name} className="flex justify-between gap-3">
+                <dt className="font-mono">{name}</dt>
+                <dd className="text-muted-foreground tabular-nums">{range(values)}</dd>
+              </div>
+            ))}
+          </dl>
+          {!disabled && (
+            <Button
+              type="button"
+              variant="link"
+              size="sm"
+              className="h-auto p-0 text-muted-foreground"
+              onClick={() => set({ ...inner, space: usual })}
+            >
+              Try other values
+            </Button>
+          )}
+        </>
+      )}
+      {auto && <p className="text-xs text-muted-foreground">Each algorithm tries its usual values.</p>}
+      {(own || (!open && !auto)) && (
+        <Rows
+          entries={Object.entries(space)}
+          onChange={(entries) => {
+            const { space: _, ...rest } = inner;
+            set(entries.length ? { ...inner, space: toMapping(entries) } : rest);
+          }}
+          add="Add a parameter"
+          fresh={() => ["", { float: [0.01, 0.3] }]}
+          disabled={disabled}
+          row={([param, values], update) => {
+            const kind = KINDS.find((key) => key in values) ?? "float";
+            return (
+              <>
+                <TextInput
+                  value={param}
+                  onCommit={(next) => update([next, values])}
+                  aria-label="Parameter"
+                  disabled={disabled}
+                />
+                <Choice
+                  className="w-28 shrink-0"
+                  value={kind}
+                  options={KINDS}
+                  onChange={(next) => update([param, { [next]: next === "choice" ? ["a", "b"] : [1, 10] }])}
+                  disabled={disabled}
+                />
+                <TextInput
+                  value={list(values[kind]).join(", ")}
+                  onCommit={(next) =>
+                    update([param, { ...values, [kind]: next.split(",").map((item) => valueParse(item.trim())) }])
+                  }
+                  aria-label="Range"
+                  disabled={disabled}
+                />
+              </>
+            );
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+function MonotonicField({ value, set, columns, disabled }: FieldProps) {
+  const entries = Object.entries((value ?? {}) as Record<string, string>);
+  const numbers = columns.filter((column) => isNumber(column.type));
+  return (
+    <Rows
+      entries={entries}
+      onChange={(next) => set(next.length ? toMapping(next) : undefined)}
+      add="Add a feature"
+      fresh={() => ["", "increasing"]}
+      disabled={disabled}
+      row={([feature, way], update) => (
+        <>
+          <ColumnSelect
+            value={feature}
+            onChange={(next) => update([next, way])}
+            columns={numbers}
+            placeholder="A feature"
+            disabled={disabled}
+          />
+          <Choice
+            className="w-32 shrink-0"
+            value={way}
+            options={["increasing", "decreasing"]}
+            onChange={(next) => update([feature, next])}
+            disabled={disabled}
+          />
+        </>
+      )}
+    />
+  );
+}
+
+function WeightField({ value, set, columns, disabled, invalid, id }: FieldProps) {
+  return (
+    <div className="flex items-center gap-2">
+      <ColumnSelect
+        id={id}
+        value={textOf(value)}
+        onChange={set}
+        columns={columns.filter((column) => isNumber(column.type))}
+        placeholder="Every row counts the same"
+        disabled={disabled}
+        invalid={invalid}
+      />
+      {textOf(value) && !disabled && (
+        <Button type="button" variant="ghost" size="sm" onClick={() => set(undefined)}>
+          Clear
+        </Button>
+      )}
+    </div>
+  );
+}
+
+export const TRAIN_FIELDS: Record<string, (props: FieldProps) => ReactNode> = {
+  estimator: (props) => <EstimatorField {...props} />,
+  preset: (props) => <PresetField {...props} />,
+  algorithms: (props) => <AlgorithmsField {...props} />,
+  metric: (props) => <MetricField {...props} />,
+  metrics: (props) => <MetricsField {...props} />,
+  validation: (props) => <ValidationField {...props} />,
+  tune: (props) => <TuneField {...props} />,
+  monotonic: (props) => <MonotonicField {...props} />,
+  weight: (props) => <WeightField {...props} />,
+};
+
+/** The order in which people decide about a model. What is not named comes behind it. */
+export const TRAIN_ORDER = [
+  "target",
+  "task",
+  "estimator",
+  "function",
+  "preset",
+  "algorithms",
+  "ensemble",
+  "features",
+  "exclude",
+  "params",
+  "tune",
+  "validation",
+  "metric",
+];
+/** What few models need. It is folded, and says how much of it is set. */
+export const TRAIN_MORE = ["balance", "weight", "monotonic", "calibrate", "interval", "seed"];
+/** The settings that only make sense for one task. */
+export const TRAIN_TASK: Record<string, string> = {
+  balance: "classification",
+  calibrate: "classification",
+  interval: "regression",
+};
+
+export const SetCount = ({ count }: { count: number }) =>
+  count > 0 ? (
+    <Badge variant="secondary" className="ml-2 tabular-nums">
+      {count} set
+    </Badge>
+  ) : null;

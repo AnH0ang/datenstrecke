@@ -1,4 +1,4 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 
 import { branch, PROJECT } from "./project";
 
@@ -77,7 +77,7 @@ test("the port of a dataset adds a transform, with a click or with a wire that i
 
   // A click offers a few choices. A text searches all of them, also by what they are for.
   await port("features").click();
-  await expect(picker.getByRole("option")).toHaveCount(3);
+  await expect(picker.getByRole("option")).toHaveCount(4);
   await page.keyboard.type("join");
   await expect(picker.getByRole("option")).toHaveText([/^query/, /^sql/]);
   await page.keyboard.press("Enter");
@@ -106,6 +106,51 @@ test("the port of a dataset adds a transform, with a click or with a wire that i
   await picker.getByRole("tab", { name: "Rows" }).click();
   await picker.getByRole("option", { name: /^split/ }).click();
   await expect(edge(page, "activity", "split_activity")).toHaveCount(1);
+});
+
+test("the form of a train_auto transform says what is compared and how it is measured", async ({ page, request }) => {
+  await branch(request, "compare");
+  await page.goto(`/projects/${PROJECT}?env=compare&flow=flows/model.yaml&node=churn_train`);
+  await page.getByRole("button", { name: "Add a transform after churn_train", exact: true }).click();
+  await page.keyboard.type("automl");
+  await page
+    .getByRole("dialog", { name: "Add a transform" })
+    .getByRole("option", { name: /^train_auto/ })
+    .click();
+  const form = page.getByRole("complementary", { name: "Inspector" });
+  const choose = async (field: Locator, option: string | RegExp) => {
+    await field.click();
+    await page.getByRole("option", { name: option }).click();
+  };
+
+  // The check knows the columns, and says that the target is missing.
+  await expect(page.getByRole("button", { name: /problem/ })).toBeVisible({ timeout: 60_000 });
+  await choose(form.getByLabel("Target"), /^churned/);
+  // The algorithms of the preset are on. Taking one away makes the others a choice.
+  await form.getByRole("radio", { name: /^Interpretable/ }).click();
+  await expect(form.getByRole("button", { name: "Lasso" })).toHaveAttribute("aria-pressed", "true");
+  await form.getByRole("button", { name: "Lasso" }).click();
+  await form.getByRole("button", { name: "Change the search" }).click();
+  await choose(form.getByRole("combobox").filter({ hasText: "Hold out a share" }), "Cross-validate in folds");
+  await choose(form.getByRole("combobox").filter({ hasText: "Divide the rows at random" }), /^By key/);
+  await form.getByRole("button", { name: "Add a key column" }).click();
+  await page.getByRole("option", { name: /^customer_id/ }).click();
+  await page.keyboard.press("Escape");
+  // An interval belongs to a regression, so a classifier is not asked for one.
+  await form.getByRole("button", { name: /^Weights, limits/ }).click();
+  await expect(form.getByText("Prediction interval")).toHaveCount(0);
+  await choose(form.getByLabel("Rare classes"), "Rows of rare classes count more");
+  await expect(page.getByRole("button", { name: "Check passed" })).toBeVisible({ timeout: 60_000 });
+
+  await form.getByRole("tab", { name: "YAML" }).click();
+  for (const line of [
+    "preset: interpretable",
+    "algorithms: [decision_tree, linear]",
+    "trials: 20",
+    "validation: {folds: 5, by: [customer_id]}",
+    "balance: weights",
+  ])
+    await expect(form.getByText(line)).toBeVisible();
 });
 
 test("the query builder adds steps from a column and shows their rows", async ({ page, request }) => {
@@ -229,4 +274,72 @@ def busy(features: pl.LazyFrame, activity: pl.LazyFrame) -> pl.LazyFrame:
   await page.reload();
   await card(page, "run_features").click();
   await expect(inspector.getByText("def busy")).toBeVisible();
+});
+
+test("a note, a disabled transform and a hidden part leave the rest of the flow as it is", async ({
+  page,
+  request,
+}) => {
+  await branch(request, "views");
+  await open(page, "views");
+
+  // A note belongs to the selected node, and is saved when the focus leaves it.
+  await card(page, "features").click();
+  await page.keyboard.press("n");
+  await page.getByLabel("Text of the note").fill("One row per customer");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: "Note: One row per customer" })).toBeVisible();
+
+  // What comes after a node is hidden and brought back by the number on its card.
+  await card(page, "features").click();
+  await page.keyboard.press("]");
+  await expect(card(page, "rate_by_plan")).toHaveCount(0);
+  await expect(card(page, "customers")).toBeVisible();
+  await page.getByRole("button", { name: /^Show the \d+ nodes after features$/ }).click();
+  await expect(card(page, "rate_by_plan")).toBeVisible();
+
+  // A dataset stands for the transform that writes it. The plan of a build leaves the transform out.
+  await card(page, "churn_by_plan").click();
+  await page.keyboard.press("d");
+  const step = card(page, "rate_by_plan").locator("[data-role=transform]");
+  await expect(step).toHaveAttribute("aria-label", /Disabled/);
+  await page.getByRole("button", { name: "Save" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await card(page, "rate_by_plan").click();
+  await page.keyboard.press("Shift+B");
+  const row = page.getByRole("dialog").getByRole("row", { name: /^rate_by_plan/ });
+  await expect(row).toContainText("Keep");
+  await expect(row).toContainText("disabled");
+});
+
+test("copied cells become a typed table, and a new name for its column goes along", async ({ page, request }) => {
+  await branch(request, "typed");
+  await open(page, "typed");
+  await page.evaluate(() => {
+    const data = new DataTransfer();
+    data.setData("text/plain", "plan\tprice\nbasic\t10\npro\t25.5");
+    document.body.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }));
+  });
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Name", { exact: true }).fill("prices");
+  await expect(dialog.getByRole("button", { name: "price, row 2: 25.5" })).toBeVisible();
+  await dialog.getByRole("button", { name: "Add the table" }).click();
+  await expect(card(page, "prices")).toBeVisible();
+
+  // The transform after it selects every column, so the new name reaches what it writes.
+  await card(page, "prices").click();
+  await page.keyboard.press("a");
+  await page.getByRole("option", { name: /^sql/ }).click();
+  await expect(edge(page, "prices", "query_prices")).toHaveCount(1);
+  await expect(page.getByRole("button", { name: "Check passed" })).toBeVisible();
+
+  await card(page, "prices").click();
+  await page.getByRole("tab", { name: "Schema" }).click();
+  await page.getByRole("button", { name: "price", exact: true }).click();
+  await dialog.getByLabel("New name").fill("monthly_price");
+  await dialog.getByRole("button", { name: /^Replace \d+ place/ }).click();
+  await expect(page.getByRole("button", { name: "Check passed" })).toBeVisible();
+  await card(page, "prices_queried").click();
+  await expect(page.getByRole("cell", { name: "monthly_price" })).toBeVisible();
 });

@@ -7,6 +7,7 @@ APPS = (
     "projects",
     "connections",
     "flows",
+    "explorations",
     "runs",
     "registry",
     "notebooks",

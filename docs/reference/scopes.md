@@ -22,8 +22,8 @@ Scope names are stable: new ones are added, and none is renamed.
 | `run:read` | See runs, plans, and logs. |
 | `run:cancel` | Cancel runs. |
 | `run:approve` | Approve or reject waiting snapshots. |
-| `dataset:read` | See schemas, statistics, check results, and lineage. |
-| `dataset:preview` | See rows. |
+| `dataset:read` | See schemas, statistics, correlations, check results, and lineage. |
+| `dataset:preview` | See rows, draw charts, and run queries. |
 | `dataset:export` | Download whole snapshots. |
 | `model:read` | See model versions and metrics. |
 | `model:promote` | Move a model pointer forward or back. |

@@ -35,6 +35,7 @@ nav = [
     ] },
     { "Train models" = [
       "models/train.md",
+      "models/train-auto.md",
       "models/train-python.md",
       "models/evaluate-and-score.md",
       "models/versions.md",
@@ -42,6 +43,7 @@ nav = [
     { "Run and publish" = [
       "operate/builds.md",
       "operate/datasets.md",
+      "operate/explore-data.md",
       "operate/publish.md",
       "operate/triggers.md",
       "operate/approvals.md",

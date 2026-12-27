@@ -1,14 +1,12 @@
 """A search for good parameters."""
 
 from collections.abc import Callable
-from typing import Annotated, Any, Self
+from typing import Any, Self
 
 from pydantic import Field, PositiveInt, model_validator
 
 from datenstrecke.engine.durations import Duration, duration_parse
-from datenstrecke.engine.errors import DefinitionError
-from datenstrecke.engine.family import BaseSpec
-from datenstrecke.engine.tracking import Trial
+from datenstrecke.engine.family import BaseSpec, unset
 
 
 class Space(BaseSpec):
@@ -36,26 +34,37 @@ class Space(BaseSpec):
 class Tune(BaseSpec):
     trials: PositiveInt = 20
     timeout: Duration | None = None
-    space: Annotated[dict[str, Space], Field(min_length=1)]
+    space: dict[str, Space] = Field(
+        default={}, exclude_if=unset, description="Empty means the usual values for the estimator"
+    )
 
-    def search(
-        self, measure: Callable[[dict[str, Any]], dict[str, float]], metric: str, seed: int
-    ) -> tuple[dict[str, Any], list[Trial]]:
-        """The best parameters and every trial. `measure` gives the metrics of a model with some parameters."""
-        import optuna
+    @property
+    def seconds(self) -> float | None:
+        return duration_parse(self.timeout).total_seconds() if self.timeout else None
 
-        def objective(trial: Any) -> float:
-            found = measure({name: space.suggest(trial, name) for name, space in self.space.items()})
-            if metric not in found:
-                raise DefinitionError(f"No metric {metric}. Available: {', '.join(found)}", field="metric")
-            return found[metric]
 
-        optuna.logging.set_verbosity(optuna.logging.WARNING)
-        study = optuna.create_study(
-            direction="minimize" if metric in ("log_loss", "rmse", "mae") else "maximize",
-            sampler=optuna.samplers.TPESampler(seed=seed),
-        )
-        timeout = duration_parse(self.timeout).total_seconds() if self.timeout else None
-        study.optimize(objective, n_trials=self.trials, timeout=timeout)
-        trials = [Trial(params=trial.params, value=trial.value) for trial in study.trials if trial.value is not None]
-        return study.best_params, trials
+def space_parse(space: dict[str, dict[str, Any]]) -> dict[str, Space]:
+    return {name: Space.model_validate(values) for name, values in space.items()}
+
+
+def search(
+    score: Callable[[dict[str, Any]], float],
+    space: dict[str, Space],
+    *,
+    minimize: bool,
+    trials: int,
+    seconds: float | None,
+    seed: int,
+) -> None:
+    """Call `score` with parameters from the space, each time with more promising ones."""
+    import optuna
+
+    optuna.logging.set_verbosity(optuna.logging.WARNING)
+    study = optuna.create_study(
+        direction="minimize" if minimize else "maximize", sampler=optuna.samplers.TPESampler(seed=seed)
+    )
+    study.optimize(
+        lambda trial: score({name: values.suggest(trial, name) for name, values in space.items()}),
+        n_trials=trials,
+        timeout=seconds,
+    )

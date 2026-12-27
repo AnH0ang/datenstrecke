@@ -53,6 +53,20 @@ export const boxAt = <T extends Box>(point: Point, boxes: T[]): T | undefined =>
     (box) => point.x >= box.x && point.x <= box.x + box.width && point.y >= box.y && point.y <= box.y + box.height,
   );
 
+/** How far away a box may be for a point to be next to it. */
+const NEAR = 200;
+
+/** The box next to a point, if there is one. */
+export function boxNear<T extends Box>(point: Point, boxes: T[]): T | undefined {
+  const distance = (box: Box) =>
+    Math.hypot(
+      Math.max(box.x - point.x, 0, point.x - box.x - box.width),
+      Math.max(box.y - point.y, 0, point.y - box.y - box.height),
+    );
+  const nearest = boxes.toSorted((a, b) => distance(a) - distance(b))[0];
+  return nearest && distance(nearest) <= NEAR ? nearest : undefined;
+}
+
 /** How far a view has to move for a box to be inside of it. The near side wins when the box is too large. */
 export function shiftInto(box: Box, view: Size, margin: number): Point {
   const along = (start: number, length: number, room: number) =>

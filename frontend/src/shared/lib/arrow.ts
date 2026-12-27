@@ -40,3 +40,8 @@ export async function gridRead(data: Blob | ArrayBuffer): Promise<Grid> {
     ),
   };
 }
+
+/** An answer of the API that is a stream of rows, with what its header says about them. */
+export async function rowsRead<T>({ data, response }: { data: unknown; response: Response }) {
+  return { grid: await gridRead(data as Blob), about: JSON.parse(response.headers.get("X-Preview") ?? "{}") as T };
+}

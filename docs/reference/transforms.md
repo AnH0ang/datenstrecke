@@ -1,6 +1,6 @@
 ---
 title: "Transforms"
-description: "Every field and every port of every transform type: query, sql, python, split, train, train_python, predict, evaluate, and sync."
+description: "Every field and every port of every transform type: query, sql, python, split, train, train_auto, train_python, predict, evaluate, and sync."
 ---
 
 A transform is an entry under `transforms` in a flow file. It reads datasets and writes datasets.
@@ -19,11 +19,12 @@ Every transform accepts the following fields.
 | `inputs` | mapping | | Maps each input port to the dataset that it reads. |
 | `outputs` | mapping | | Required. Maps each output port to the dataset that it writes. At least one entry. |
 | `rebuild` | `auto` or `explicit` | | `explicit` runs the transform only when it, or one of its outputs, is a build target. |
+| `enabled` | boolean | `true` | `false` leaves the transform out of every build, also when it's a target. What it wrote before stays, and what reads that uses it. |
 | `pool` | string | `default` | The worker pool that runs the transform. |
 | `timeout` | duration | | The longest run time, such as `30m`. |
 | `retries` | integer | `2` | Extra attempts after an infrastructure failure. |
 
-None of `description`, `group`, `rebuild`, `pool`, `timeout`, and `retries` is part of the fingerprint, so changing one doesn't run the transform again.
+None of `description`, `group`, `rebuild`, `enabled`, `pool`, `timeout`, and `retries` is part of the fingerprint, so changing one doesn't run the transform again.
 
 A duration is a whole number with a unit: `s`, `m`, `h`, `d`, or `w`. Examples: `90s`, `30m`, `2d`.
 
@@ -39,6 +40,7 @@ Nothing else in a transform names a dataset: ops, SQL statements, and function a
 | [`python`](#python) | The arguments of the function | The results of the function |
 | [`split`](#split) | `data` | One for each part in `into` |
 | [`train`](#train) | `data`, and optionally `validation` | `model` |
+| [`train_auto`](#train_auto) | `data`, and optionally `validation` | `model` |
 | [`train_python`](#train_python) | `data`, and optionally `validation` | `model` |
 | [`predict`](#predict) | `model` and `data` | `data` |
 | [`evaluate`](#evaluate) | `model` and `data` | `evaluation` |
@@ -161,9 +163,10 @@ split_customers:
 | --- | --- | --- | --- |
 | `into` | mapping | | Required. Maps each part name to its fraction. At least two parts, and the fractions sum to 1. |
 | `by` | list | | Key columns. Rows with the same key land in the same part on every build. |
+| `order` | string | | A column with the time. The first part gets the oldest rows. Rows of the same moment land in the same part. Not together with `by`. |
 | `seed` | integer | `0` | Changes the assignment. |
 
-Without `by`, rows are assigned by their position.
+Without `by` and `order`, rows are assigned by their position.
 
 ## train
 
@@ -196,15 +199,24 @@ train_churn:
 | `params` | mapping | | Arguments for the class. |
 | `validation` | mapping | `{holdout: 0.2}` | How the metrics are measured, when no dataset is on the input `validation`. |
 | `tune` | mapping | | A hyperparameter search. |
-| `metric` | string | `roc_auc` or `rmse` | The metric to optimize and to compare versions by. |
+| `metric` | string | `roc_auc` or `rmse` | The metric to optimize and to compare versions by. One of the [usual metrics](../models/train.md#metrics), or a function of the project as `MODULE:FUNCTION`. |
+| `balance` | `weights`, `oversample`, or `smote` | | Gives rare classes more weight or more rows. For a classifier. |
+| `weight` | string | | A column with the weight of each row. It's no feature. |
+| `monotonic` | mapping | | Maps a numeric feature to `increasing` or `decreasing`. For estimators that are made of trees. |
+| `calibrate` | `sigmoid` or `isotonic` | | Corrects the probabilities of a classifier. |
+| `interval` | number between 0 and 1 | | Adds the range that holds the true value in this share of the cases. For a regression. |
 | `seed` | integer | `0` | The random seed. |
 
-The `validation` field takes exactly one of the following:
+The `validation` field takes exactly one of `holdout` and `folds`, and at most one of `by` and `order`:
 
 | Field | Type | Description |
 | --- | --- | --- |
 | `holdout` | number between 0 and 1 | The share of rows to hold out. |
 | `folds` | integer from 2 to 20 | The number of folds for cross-validation. |
+| `by` | list | Key columns. Rows with the same key are either learned from or measured on. |
+| `order` | string | A column with the time. The model is measured on later rows than it learned from. |
+
+The columns in `by`, `order`, and `weight` are features only when you name them in `features`.
 
 Give the `validation` field or a dataset on the input `validation`, not both.
 
@@ -214,11 +226,39 @@ The `tune` field takes the following. The rows that give the metrics of the vers
 | --- | --- | --- | --- |
 | `trials` | integer | `20` | The number of combinations to try. |
 | `timeout` | duration | | Stops the search after this time. |
-| `space` | mapping | | Required. Maps each parameter to the values that it can take. |
+| `space` | mapping | The usual values for the estimator | Maps each parameter to the values that it can take. Required for an estimator that the form of the Studio doesn't offer. |
 
 Each entry of `space` takes exactly one of `int: [LOW, HIGH]`, `float: [LOW, HIGH]`, or `choice: [VALUES]`. Add `log: true` to sample a range on a logarithmic scale.
 
 A `train` transform runs only when it, or its model, is a build target, unless you set `rebuild: auto`.
+
+## train_auto
+
+Compares several algorithms and fits the best one. See [Compare algorithms](../models/train-auto.md).
+
+```yaml
+train_churn:
+  type: train_auto
+  inputs: {data: churn_train}
+  outputs: {model: churn_model}
+  target: churned
+  exclude: [customer_id]
+  preset: best
+  algorithms: [lightgbm, random_forest, linear]
+  tune: {trials: 40, timeout: 30m}
+```
+
+The ports are the ones of a [`train`](#train) transform. It takes the following fields, and all fields of a `train` transform except `estimator` and `params`:
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `task` | `classification` or `regression` | `classification` | What the model learns. It decides which algorithms are compared. |
+| `preset` | `quick`, `interpretable`, or `best` | `quick` | Decides about the algorithms, the search, and the ensemble. |
+| `algorithms` | list | The ones of the preset | Any of `linear`, `lasso`, `decision_tree`, `random_forest`, `extra_trees`, `lightgbm`, `xgboost`, `catboost`, `svm`, `knn`, `neural_net`, and `baseline`. |
+| `ensemble` | `none`, `blend`, or `stack` | The one of the preset | Whether the best three also compete together. |
+| `tune` | mapping | The one of the preset | `trials` for each algorithm, and a `timeout` for all of them together. It takes no `space`. |
+
+A `train_auto` transform runs only when it, or its model, is a build target, unless you set `rebuild: auto`.
 
 ## train_python
 
@@ -235,7 +275,7 @@ train_churn:
   params: {depth: 3}
 ```
 
-The ports are the ones of a [`train`](#train) transform. It takes the following fields, and `target`, `features`, `exclude`, `validation`, `tune`, `metric`, and `seed` as described there:
+The ports are the ones of a [`train`](#train) transform. It takes the following fields, and `target`, `features`, `exclude`, `validation`, `tune`, `metric`, `calibrate`, `interval`, and `seed` as described there. `tune` needs a `space`:
 
 | Field | Type | Default | Description |
 | --- | --- | --- | --- |
@@ -281,7 +321,9 @@ evaluate_churn:
 | Input `data` | Table | Required. Rows with the true label. |
 | Output `evaluation` | Evaluation | The metrics, as a table with the columns `metric` and `value`, and the curves of the model page. |
 
-An `evaluate` transform has no fields of its own.
+| Field | Type | Description |
+| --- | --- | --- |
+| `metrics` | list | Functions of the project that measure the model as well, each as `MODULE:FUNCTION`. |
 
 ## sync
 

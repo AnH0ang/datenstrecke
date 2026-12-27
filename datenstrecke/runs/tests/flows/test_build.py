@@ -121,3 +121,12 @@ def test_the_datasets_of_a_step_are_recorded_together(shop, owner, inline):
     first, second = Pointer.objects.get(node="first"), Pointer.objects.get(node="second")
     assert first.fingerprint == second.fingerprint == run.nodes.get(node="cut").fingerprint
     assert first.snapshot.rows + second.snapshot.rows == 3
+
+
+def test_a_disabled_step_is_kept_and_so_is_what_needs_it(shop, owner, inline):
+    edit(shop, owner, "  sum_up:\n", "  sum_up:\n    enabled: false\n")
+    run = build(shop, owner, inline, targets=["orders+"])
+    assert (run.status, run.targets) == ("succeeded", ["orders+"])
+    assert statuses(run) == {"orders": "inlined", "sum_up": "kept", "export": "kept"}
+    assert dict(run.nodes.values_list("node", "reason"))["export"].startswith("needs sum_up")
+    assert not Pointer.objects.exists()
