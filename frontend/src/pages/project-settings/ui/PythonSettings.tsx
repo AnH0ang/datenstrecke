@@ -1,16 +1,16 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { InfoIcon, PencilIcon } from "lucide-react";
+import { InfoIcon, PencilIcon, SearchIcon } from "lucide-react";
 import { useState } from "react";
 
 import { useEnvironment } from "@/entities/environment";
 import { errorCode, fileGetOptions } from "@/shared/api";
-import { ActionButton, Loaded, Page, PageHeader, StatusBadge } from "@/shared/kit";
+import { ActionButton, Code, Loaded, Name, Page, PageHeader, StatusBadge } from "@/shared/kit";
 import { count } from "@/shared/lib/format";
 import { Alert, AlertDescription, AlertTitle } from "@/shared/ui/alert";
 import { Badge } from "@/shared/ui/badge";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
-import { Input } from "@/shared/ui/input";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@/shared/ui/input-group";
 import { Table, TableBody, TableCell, TableRow } from "@/shared/ui/table";
 
 /** Names and versions in a uv lockfile. */
@@ -63,7 +63,9 @@ export function PythonSettings() {
           <Card className="gap-4 py-5">
             <CardHeader className="px-5">
               <CardTitle>Dependencies</CardTitle>
-              <CardDescription>What pyproject.toml asks for on {branch}</CardDescription>
+              <CardDescription>
+                What pyproject.toml asks for on <Name>{branch}</Name>
+              </CardDescription>
               <CardAction>
                 {lock.data ? (
                   <StatusBadge tone="success">Locked</StatusBadge>
@@ -83,7 +85,7 @@ export function PythonSettings() {
               <div className="grid grid-cols-3 gap-4 text-sm">
                 {["polars", "scikit-learn", "mlflow"].map((name) => (
                   <div key={name}>
-                    <div className="text-muted-foreground">{name}</div>
+                    <div className="font-mono text-xs text-muted-foreground">{name}</div>
                     <div className="font-mono text-[13px]">{pinned(name) ?? "–"}</div>
                   </div>
                 ))}
@@ -97,10 +99,9 @@ export function PythonSettings() {
         <AlertTitle>Change a dependency on a laptop</AlertTitle>
         <AlertDescription>
           <p>
-            Run <code className="rounded bg-muted px-1 text-xs">uv add package</code> in a checkout of the project, then{" "}
-            <code className="rounded bg-muted px-1 text-xs">datenstrecke push {branch}</code>. That commits
-            pyproject.toml and uv.lock together. An environment is installed from the lockfile and never resolved on a
-            worker.
+            Run <Code>uv add package</Code> in a checkout of the project, then <Code>datenstrecke push {branch}</Code>.
+            That commits pyproject.toml and uv.lock together. An environment is installed from the lockfile and never
+            resolved on a worker.
           </p>
         </AlertDescription>
       </Alert>
@@ -109,13 +110,17 @@ export function PythonSettings() {
           <CardHeader className="px-5">
             <CardTitle>{count(packages.length)} locked packages</CardTitle>
             <CardAction>
-              <Input
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                placeholder="Find a package"
-                className="h-8 w-52"
-                aria-label="Find a package"
-              />
+              <InputGroup className="h-8 w-52">
+                <InputGroupAddon>
+                  <SearchIcon />
+                </InputGroupAddon>
+                <InputGroupInput
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                  placeholder="Find a package"
+                  aria-label="Find a package"
+                />
+              </InputGroup>
             </CardAction>
           </CardHeader>
           <div className="max-h-96 overflow-auto border-t">

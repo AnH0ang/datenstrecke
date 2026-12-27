@@ -631,9 +631,7 @@ function Editor() {
   const yamlFile = flow || node?.file || graph.flows[0]?.file;
   const yamlView = yamlFile && (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="flex h-10 shrink-0 items-center border-b bg-card px-4 font-mono text-xs text-muted-foreground">
-        {yamlFile}
-      </div>
+      <div className="flex h-12 shrink-0 items-center border-b bg-card px-4 font-mono text-[13px]">{yamlFile}</div>
       <Suspense fallback={<Skeleton className="m-4 h-40" />}>
         <CodeEditor
           key={yamlFile}
@@ -778,7 +776,7 @@ function Editor() {
                 <ResizableHandle />
                 <ResizablePanel id="drawer" defaultSize={280} minSize={120} groupResizeBehavior="preserve-pixel-size">
                   <div className="flex h-full min-h-0 flex-col bg-card">
-                    <div className="flex h-10 shrink-0 items-center gap-2 border-b px-4">
+                    <div className="flex h-12 shrink-0 items-center gap-2 border-b px-4">
                       <ToggleGroup
                         type="single"
                         size="sm"
@@ -796,9 +794,11 @@ function Editor() {
                       {drawer === "preview" && node && (
                         <span className="font-mono text-xs text-muted-foreground">{node.name}</span>
                       )}
-                      <IconButton label="Close" className="ml-auto" onClick={() => setDrawer(null)}>
-                        <PanelBottomIcon />
-                      </IconButton>
+                      <div className="ml-auto flex">
+                        <IconButton label="Close" onClick={() => setDrawer(null)}>
+                          <PanelBottomIcon />
+                        </IconButton>
+                      </div>
                     </div>
                     {drawer === "problems" ? (
                       <ProblemList

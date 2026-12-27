@@ -18,7 +18,18 @@ import { RunBadge } from "@/entities/run";
 import { useAllowed } from "@/entities/session";
 import { useManifest } from "@/features/file-save";
 import { errorText, graphGetOptions, triggerListOptions, triggerPauseMutation, triggerRunMutation } from "@/shared/api";
-import { ActionButton, Ago, Confirm, EmptyState, Hint, Loaded, Page, PageHeader, StatusBadge } from "@/shared/kit";
+import {
+  ActionButton,
+  Ago,
+  Confirm,
+  EmptyState,
+  Hint,
+  Loaded,
+  Name,
+  Page,
+  PageHeader,
+  StatusBadge,
+} from "@/shared/kit";
 import { moment } from "@/shared/lib/format";
 import { Alert, AlertDescription, AlertTitle } from "@/shared/ui/alert";
 import { Button } from "@/shared/ui/button";
@@ -211,8 +222,8 @@ export function TriggersPage() {
               </Card>
               {!isMain && (
                 <p className="text-sm text-muted-foreground">
-                  Changes to a schedule are saved on {branch} and take effect when you publish it. Pausing takes effect
-                  at once.
+                  Changes to a schedule are saved on <Name>{branch}</Name> and take effect when you publish it. Pausing
+                  takes effect at once.
                 </p>
               )}
             </>

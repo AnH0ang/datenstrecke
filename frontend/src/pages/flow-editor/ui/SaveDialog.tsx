@@ -14,6 +14,7 @@ import {
   flowFileListQueryKey,
 } from "@/shared/api";
 import { Form, useAppForm } from "@/shared/form";
+import { Name } from "@/shared/kit";
 import { Alert, AlertDescription, AlertTitle } from "@/shared/ui/alert";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
@@ -94,7 +95,7 @@ export function SaveDialog({ open, onOpenChange }: { open: boolean; onOpenChange
         <Form form={form} className="grid gap-6">
           <DialogHeader>
             <DialogTitle>
-              Save to <span className="font-mono">{branch}</span>
+              Save to <Name>{branch}</Name>
             </DialogTitle>
             <DialogDescription>One commit with these files. prod does not change before you publish.</DialogDescription>
           </DialogHeader>
@@ -103,7 +104,7 @@ export function SaveDialog({ open, onOpenChange }: { open: boolean; onOpenChange
               <li key={file.path} className="flex items-center justify-between">
                 <span className="font-mono text-[13px]">{file.path}</span>
                 <Badge variant="outline" className="font-normal">
-                  {file.content === null ? "deleted" : file.base_hash === null ? "new" : "changed"}
+                  {file.content === null ? "Deleted" : file.base_hash === null ? "New" : "Changed"}
                 </Badge>
               </li>
             ))}

@@ -14,7 +14,7 @@ import {
   tokenListOptions,
   tokenRevokeMutation,
 } from "@/shared/api";
-import { Combobox, Confirm, EmptyState, Facts, Loaded, Page, PageHeader } from "@/shared/kit";
+import { Code, Combobox, Confirm, EmptyState, Facts, Loaded, Page, PageHeader } from "@/shared/kit";
 import { setTheme, type Theme, useTheme } from "@/shared/lib/theme";
 import { Button } from "@/shared/ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
@@ -106,7 +106,7 @@ export function AccountPage() {
               <TokenTable tokens={all} onRevoke={setRevoking} />
             ) : (
               <EmptyState icon={KeyRoundIcon} title="No tokens" className="border-0 pb-8">
-                Create one to use datenstrecke push and build --remote.
+                Create one to use <Code>datenstrecke push</Code> and <Code>build --remote</Code>.
               </EmptyState>
             )
           }

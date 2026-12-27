@@ -66,7 +66,7 @@ export function NotebookDetailPage() {
     <>
       <HeaderActions>
         <span className="font-mono text-[13px]">{data.path}</span>
-        <StatusBadge tone="success">running</StatusBadge>
+        <StatusBadge tone="success">Running</StatusBadge>
         {isMain && <StatusBadge tone="warning">Changes on main are not kept</StatusBadge>}
         <Button size="sm" variant="outline" onClick={() => stop.mutate({ path: { project, session }, query })}>
           <CircleStopIcon /> Stop session

@@ -160,7 +160,7 @@ function StepList({ node, locked }: { node: FlowNode; locked: string | undefined
   const ops = Array.isArray(node.value.ops) ? (node.value.ops as Value[]) : [];
   return (
     <div className="space-y-2">
-      <div className="text-sm font-bold">Steps</div>
+      <div className="mb-3 text-sm leading-snug font-bold">Steps</div>
       {ops.map((op, index) => (
         <Link
           key={index}
@@ -169,7 +169,7 @@ function StepList({ node, locked }: { node: FlowNode; locked: string | undefined
           search={{ env, step: index } as never}
           className="flex items-start gap-3 rounded-lg border bg-secondary-background p-3 text-sm hover:bg-accent"
         >
-          <Badge variant="secondary" className="mt-px tabular-nums">
+          <Badge variant="secondary" className="mt-px min-w-7 tabular-nums">
             {index + 1}
           </Badge>
           <span className="min-w-0">
@@ -399,7 +399,7 @@ function NodeInspector({
               )}
             </div>
           )}
-          <TabsList variant="line" className="-ml-2">
+          <TabsList variant="line">
             {source && <TabsTrigger value="code">Code</TabsTrigger>}
             <TabsTrigger value="form">{data ? "Settings" : "Form"}</TabsTrigger>
             {data && <TabsTrigger value="schema">Schema</TabsTrigger>}

@@ -71,14 +71,14 @@ function TriggerForm({ draft, targets, onClose }: Props & { draft: Draft }) {
         .nodes.filter((node) => node.role === "dataset")
         .map((node) => ({ name: node.name, kind: node.kind }));
   return (
-    <Form form={form} className="flex h-full flex-col">
+    <Form form={form} className="flex h-full min-h-0 flex-col">
       <SheetHeader>
         <SheetTitle>{fresh ? "New trigger" : `Edit ${draft.name}`}</SheetTitle>
         <SheetDescription>
           A trigger is part of the manifest. It starts builds in prod once the branch is published.
         </SheetDescription>
       </SheetHeader>
-      <FieldGroup className="flex-1 overflow-auto px-4">
+      <FieldGroup className="min-h-0 flex-1 overflow-auto p-5">
         <form.AppField name="name" validators={{ onSubmit: every(required, identifier) }}>
           {(field) => (
             <field.TextField
@@ -142,20 +142,22 @@ function TriggerForm({ draft, targets, onClose }: Props & { draft: Draft }) {
           {(field) => (
             <Field>
               <FieldLabel>Datasets to build</FieldLabel>
-              <div className="flex flex-wrap gap-1.5">
-                {field.state.value.map((name) => (
-                  <Badge key={name} variant="secondary" className="gap-1 font-mono font-normal">
-                    {name}
-                    <button
-                      type="button"
-                      aria-label={`Remove ${name}`}
-                      onClick={() => field.handleChange((chosen) => chosen.filter((item) => item !== name))}
-                    >
-                      <XIcon className="size-3" />
-                    </button>
-                  </Badge>
-                ))}
-              </div>
+              {field.state.value.length > 0 && (
+                <div className="flex flex-wrap gap-1.5">
+                  {field.state.value.map((name) => (
+                    <Badge key={name} variant="secondary" className="gap-1 font-mono font-normal">
+                      {name}
+                      <button
+                        type="button"
+                        aria-label={`Remove ${name}`}
+                        onClick={() => field.handleChange((chosen) => chosen.filter((item) => item !== name))}
+                      >
+                        <XIcon className="size-3" />
+                      </button>
+                    </Badge>
+                  ))}
+                </div>
+              )}
               <Combobox
                 value=""
                 onChange={(name) => field.handleChange((chosen) => [...new Set([...chosen, name])])}

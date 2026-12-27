@@ -22,6 +22,8 @@ export default function DiffView({ path, before, after, className }: Props) {
       readOnly: true,
       originalEditable: false,
       renderSideBySide: false,
+      // Two wide grey columns that repeat what the scrollbar shows.
+      renderOverviewRuler: false,
       hideUnchangedRegions: { enabled: true },
     });
     editor.setModel({ original, modified });

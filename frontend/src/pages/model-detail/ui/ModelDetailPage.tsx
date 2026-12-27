@@ -17,6 +17,7 @@ import {
   EmptyState,
   Facts,
   Loaded,
+  Name,
   Page,
   PageHeader,
   popAt,
@@ -104,13 +105,12 @@ function Detail({ node, versions }: { node: string; versions: Version[] }) {
           current ? (
             <StatusBadge tone="success">{`${env}: version ${current.version}`}</StatusBadge>
           ) : (
-            <StatusBadge tone="neutral">{`no version in ${env}`}</StatusBadge>
+            <StatusBadge tone="neutral">{`No version in ${env}`}</StatusBadge>
           )
         }
         description={
           <>
-            Predicts <span className="font-mono text-foreground">{shown.target}</span> from{" "}
-            {count(shown.features.length)} features.{" "}
+            Predicts <Name>{shown.target}</Name> from {count(shown.features.length)} features.{" "}
             {shown.task === "classification" ? "A classifier." : "A regressor."}
           </>
         }
@@ -178,7 +178,7 @@ function Detail({ node, versions }: { node: string; versions: Version[] }) {
                   <TableHead className="w-10" aria-label="Compare" />
                   <TableHead>Version</TableHead>
                   <TableHead>Used in</TableHead>
-                  <TableHead className="text-right font-mono text-xs">{main}</TableHead>
+                  <TableHead className="text-right font-mono text-[13px]">{main}</TableHead>
                   <TableHead>Trained</TableHead>
                   <TableHead className="w-28" />
                 </TableRow>
@@ -209,7 +209,7 @@ function Detail({ node, versions }: { node: string; versions: Version[] }) {
                               <span className="font-mono">{name}</span>
                             </StatusBadge>
                           ))}
-                          {broken(version) && <StatusBadge tone="destructive">check failed</StatusBadge>}
+                          {broken(version) && <StatusBadge tone="destructive">Check failed</StatusBadge>}
                         </span>
                       </TableCell>
                       <TableCell className="text-right tabular-nums">{metric(version.metrics[main])}</TableCell>
@@ -218,7 +218,7 @@ function Detail({ node, versions }: { node: string; versions: Version[] }) {
                       </TableCell>
                       <TableCell className="text-right" onClick={(event) => event.stopPropagation()}>
                         {version === current ? (
-                          <span className="text-xs text-muted-foreground">current</span>
+                          <StatusBadge tone="neutral">Current</StatusBadge>
                         ) : (
                           <ActionButton
                             size="sm"

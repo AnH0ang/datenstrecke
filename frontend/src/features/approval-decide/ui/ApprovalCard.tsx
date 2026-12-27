@@ -45,7 +45,7 @@ export function ApprovalCard({ project, env, run, node, blocked, description, ch
       decide.mutate({ path: { project, run, node }, query: { env }, body: { ...meta, ...value } }),
   });
   return (
-    <Card className="gap-4 py-5 shadow-[5px_5px_0_0_var(--warning)]">
+    <Card className="gap-4 py-5 shadow-[4px_4px_0_0_var(--warning)]">
       <CardHeader className="px-5">
         <CardTitle>
           <span className="font-mono">{node}</span> waits for an approval

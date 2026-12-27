@@ -61,8 +61,16 @@ export function RolesPage() {
                   <CardHeader className="px-5">
                     <CardTitle className="flex items-center gap-2 font-mono text-[15px]">
                       {role.name}
-                      {role.preset && <Badge variant="secondary">preset</Badge>}
-                      {role.instance && <Badge variant="outline">instance</Badge>}
+                      {role.preset && (
+                        <Badge variant="secondary" className="font-sans">
+                          Preset
+                        </Badge>
+                      )}
+                      {role.instance && (
+                        <Badge variant="outline" className="font-sans">
+                          Instance
+                        </Badge>
+                      )}
                     </CardTitle>
                     <CardDescription>{role.description}</CardDescription>
                     {!role.preset && !blocked && (
@@ -146,7 +154,7 @@ function RoleForm({
         <SheetTitle>{id ? "Edit role" : "New role"}</SheetTitle>
         <SheetDescription>You can give only scopes that you hold yourself.</SheetDescription>
       </SheetHeader>
-      <FieldGroup className="min-h-0 flex-1 overflow-auto px-4">
+      <FieldGroup className="min-h-0 flex-1 overflow-auto p-5">
         <form.AppField name="name" validators={{ onSubmit: required }}>
           {(field) => <field.TextField id="role-name" label="Name" className="font-mono" />}
         </form.AppField>

@@ -31,7 +31,7 @@ If a transform writes a dataset to such a connection, the check warns, and the b
 1. On the **Branches** tab, do the same for the branches. To leave an environment without a binding, click **Remove this binding**.
 1. Click **Save**.
 
-![The Add a connection dialog with the name raw_events and the fields of an Amazon S3 binding for prod: bucket, region, endpoint, access key, and secret key](../images/connection-add.png)
+![The Add a connection dialog with the name raw_events and the first fields of an Amazon S3 binding for prod: type, bucket, region, and endpoint](../images/connection-add.png)
 
 The connection is stored on the server and works at once, without a commit and without publishing.
 
