@@ -61,6 +61,11 @@ datasets:
     path: weather/hourly.arrow
     format: ipc
 
+  weather_long:
+    description: Still with the gaps of the sensors.
+    group: weather
+    stored: false
+
   weather:
     description: One row per district and measurement.
     group: weather
@@ -151,17 +156,23 @@ transforms:
     function: steps.quality:separate
     params: {longest: 1440}
 
+  stack_weather:
+    type: unpivot
+    description: The file has a column for each district. Afterwards each district has rows.
+    group: weather
+    inputs: {data: weather_wide}
+    outputs: {data: weather_long}
+    on: [centre, north, south]
+    index: [measured_at, rain_mm]
+    variable_name: district
+    value_name: temperature
+
   tidy_weather:
     type: query
     group: weather
-    inputs: {data: weather_wide}
+    inputs: {data: weather_long}
     outputs: {data: weather}
     ops:
-      - unpivot:
-          on: [centre, north, south]
-          index: [measured_at, rain_mm]
-          variable_name: district
-          value_name: temperature
       - sort: [district, measured_at]
       - fill_null: {columns: [temperature], strategy: forward}
 

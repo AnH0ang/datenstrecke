@@ -46,6 +46,9 @@ datasets:
     mode: merge
     keys: [station_id, day]
 
+  stations_ranked:
+    stored: false
+
   busiest_stations:
     connection: warehouse
     path: reports/busiest_stations.csv
@@ -195,7 +198,7 @@ transforms:
   rank_stations:
     type: query
     inputs: {data: station_days}
-    outputs: {data: busiest_stations}
+    outputs: {data: stations_ranked}
     ops:
       - group_by:
           by: [name, district, docks]
@@ -206,7 +209,12 @@ transforms:
         enabled: false
         comment: Turn this on to rank the large stations only.
       - sort: [trips_per_day DESC NULLS LAST, name]
-      - limit: 10
+
+  pick_busiest:
+    type: limit
+    inputs: {data: stations_ranked}
+    outputs: {data: busiest_stations}
+    rows: 10
 
 notes:
   weekdays:

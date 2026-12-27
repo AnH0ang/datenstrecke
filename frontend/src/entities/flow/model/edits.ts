@@ -339,11 +339,14 @@ const WORDS: Record<TransformType, { verb: string; outputs: Record<string, strin
   filter: { verb: "filter", outputs: { [DATA]: "filtered" } },
   sort: { verb: "sort", outputs: { [DATA]: "sorted" } },
   top: { verb: "rank", outputs: { [DATA]: "top" } },
+  limit: { verb: "limit", outputs: { [DATA]: "limited" } },
   sample: { verb: "sample", outputs: { [DATA]: "sample" } },
   unique: { verb: "deduplicate", outputs: { [DATA]: "distinct" } },
   group_by: { verb: "group", outputs: { [DATA]: "grouped" } },
   window: { verb: "window", outputs: { [DATA]: "windowed" } },
   pivot: { verb: "pivot", outputs: { [DATA]: "pivoted" } },
+  unpivot: { verb: "unpivot", outputs: { [DATA]: "unpivoted" } },
+  transpose: { verb: "transpose", outputs: { [DATA]: "transposed" } },
   join: { verb: "join", outputs: { [DATA]: "joined" } },
   join_asof: { verb: "align", outputs: { [DATA]: "aligned" } },
   join_fuzzy: { verb: "match", outputs: { [DATA]: "matched" } },
@@ -375,6 +378,7 @@ function transformTemplate(type: TransformType, name: string, input?: { port: st
       return { order: [] };
     case "top":
       return { rows: 3, order: [] };
+    case "limit":
     case "sample":
       return { rows: 1000 };
     case "group_by":
@@ -383,6 +387,10 @@ function transformTemplate(type: TransformType, name: string, input?: { port: st
       return { add: { row: { function: "row_number" } } };
     case "pivot":
       return { on: "", index: [], values: "", aggregate: "first" };
+    case "unpivot":
+      return { on: [], index: [] };
+    case "transpose":
+      return { names: "" };
     case "join":
       return { on: [], how: "left" };
     case "join_asof":

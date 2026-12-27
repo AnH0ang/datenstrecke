@@ -1,7 +1,7 @@
 import { cn } from "cn";
 import { type ReactNode, useId } from "react";
 
-import type { Value } from "@/entities/flow";
+import { SHARED, type Value } from "@/entities/flow";
 import type { Diagnostic } from "@/shared/api";
 import { Combobox } from "@/shared/kit";
 import { textOf } from "@/shared/lib/text";
@@ -122,10 +122,11 @@ type FieldProps = {
 
 const rank = (name: string) => (name === "with" ? 0 : name === "suffix" ? 2 : 1);
 
-/** The definition of one op: the only one that has its key and nothing else. */
+/** The definition of one op: the only one that has its key, and beside it nothing but what every op has. */
 function opSchema(key: string, definitions: Definitions): Schema | undefined {
   const found = Object.values(definitions).find(
-    ({ properties }) => properties && Object.keys(properties).length === 1 && key in properties,
+    ({ properties = {} }) =>
+      key in properties && Object.keys(properties).every((name) => name === key || SHARED.has(name)),
   );
   return found?.properties?.[key] && resolved(found.properties[key], definitions);
 }

@@ -114,7 +114,7 @@ def test_places_written_by_hand_are_found(built_bikeshare: Folder) -> None:
 
 def test_flow_tests_pass(built_bikeshare: Folder) -> None:
     results = flow_tests_run(built_bikeshare.workspace())
-    assert len(results) == 7
+    assert len(results) == 8
     assert all(result.passed for result in results), results
 
 

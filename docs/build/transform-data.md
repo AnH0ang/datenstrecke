@@ -9,7 +9,7 @@ All of them compile to a lazy Polars plan, so the engine reads only the columns 
 
 ## Choose between a node and a step
 
-The following ops are steps in the query builder and also nodes on the canvas: `filter`, `sort`, `top`, `sample`, `unique`, `group_by`, `window`, `pivot`, `join`, `join_asof`, `join_fuzzy`, `join_near`, `join_area`, and `concat`.
+The following ops are steps in the query builder and also nodes on the canvas: `filter`, `sort`, `top`, `limit`, `sample`, `unique`, `group_by`, `window`, `pivot`, `unpivot`, `transpose`, `join`, `join_asof`, `join_fuzzy`, `join_near`, `join_area`, and `concat`.
 Both have the same form and give the same rows. Choose by what you want to see:
 
 - **A node of its own** shows on the canvas what happens to the data, and its result is a dataset that you can open, check, and use in several places. It suits the large moves of a flow, such as joining two sources.
@@ -173,7 +173,7 @@ The query builder offers 44 ops, in groups. Each one is an entry in the `ops` li
 | **Filter rows** | [`filter`](../reference/ops.md#filter) ◆ | Keeps the rows that meet a condition. |
 | **Sort** | [`sort`](../reference/ops.md#sort) ◆ | Orders the rows. |
 | **Top rows of each group** | [`top`](../reference/ops.md#top) ◆ | Keeps the largest, newest, or first rows of each group. |
-| **Limit rows** | [`limit`](../reference/ops.md#limit) | Keeps the first rows. |
+| **Limit rows** | [`limit`](../reference/ops.md#limit) ◆ | Keeps the first rows. |
 | **Random sample** | [`sample`](../reference/ops.md#sample) ◆ | Keeps some rows, or as many of each group. |
 | **Remove duplicates** | [`unique`](../reference/ops.md#unique) ◆ | Keeps one row per key, and can count the copies. |
 | **Drop rows with nulls** | [`drop_nulls`](../reference/ops.md#drop_nulls) | Removes rows that miss a value. |
@@ -241,8 +241,8 @@ The query builder offers 44 ops, in groups. Each one is an entry in the `ops` li
 | --- | --- | --- |
 | **Group and aggregate** | [`group_by`](../reference/ops.md#group_by) ◆ | Gives one row per group. |
 | **Pivot** | [`pivot`](../reference/ops.md#pivot) ◆ | Turns the values of a column into columns. |
-| **Unpivot** | [`unpivot`](../reference/ops.md#unpivot) | Turns columns into rows. |
-| **Transpose** | [`transpose`](../reference/ops.md#transpose) | Swaps rows and columns. |
+| **Unpivot** | [`unpivot`](../reference/ops.md#unpivot) ◆ | Turns columns into rows. |
+| **Transpose** | [`transpose`](../reference/ops.md#transpose) ◆ | Swaps rows and columns. |
 | **Explode lists** | [`explode`](../reference/ops.md#explode) | Gives one row per list item. |
 
 For the fields of each op, see the [op reference](../reference/ops.md).

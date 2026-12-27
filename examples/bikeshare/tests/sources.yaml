@@ -4,9 +4,14 @@ broken_clocks_are_sorted_out:
   inputs: {trips: fixtures/trips.csv}
   expect: {valid: fixtures/trips_valid.csv, rejected: fixtures/trips_rejected.csv}
 
+each_district_gets_rows_of_its_own:
+  transform: stack_weather
+  inputs: {data: fixtures/weather_wide.csv}
+  expect: {data: fixtures/weather_long.csv}
+
 a_silent_sensor_keeps_its_last_value:
   transform: tidy_weather
-  inputs: {data: fixtures/weather_wide.csv}
+  inputs: {data: fixtures/weather_long.csv}
   expect: {data: fixtures/weather.csv}
 
 a_trip_gets_the_measurement_before_it:

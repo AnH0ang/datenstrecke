@@ -6,7 +6,7 @@ import { DATA, OTHER, SINGLES } from "./ports";
 /** What every transform has. Everything else is a setting of the op. */
 const COMMON = new Set("type description group inputs outputs rebuild enabled pool timeout retries".split(" "));
 /** The ops whose setting is one value. As transforms they have a name for it. */
-const ALONE: Record<string, string> = { filter: "where", sort: "order" };
+const ALONE: Record<string, string> = { filter: "where", sort: "order", limit: "rows" };
 
 const plain = (value: unknown): value is Value => typeof value === "object" && value !== null && !Array.isArray(value);
 const without = (value: Value, names: Iterable<string>): Value => {

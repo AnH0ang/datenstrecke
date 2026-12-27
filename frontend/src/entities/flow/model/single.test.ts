@@ -53,6 +53,13 @@ describe("a transform that is one op", () => {
     expect(singleSet(JOIN, "join_orders", singleOp(node(JOIN, "join_orders")))).toBe(JOIN);
   });
 
+  test("has a name for a setting that is only a number in a query", () => {
+    const files = flow("  cut: {type: limit, inputs: {data: orders}, outputs: {data: some}, rows: 10}\n");
+    expect(singleOp(node(files, "cut"))).toEqual({ limit: 10 });
+    expect(node(singleSet(files, "cut", { limit: 5 }), "cut").value.rows).toBe(5);
+    expect(singleField("limit", "rows")).toBe("limit");
+  });
+
   test("gets a dataset for the rows that it leaves out, and loses it again", () => {
     const on = singleSet(FILTER, "filter_orders", { filter: { where: "amount > 1", rest: "rest" } });
     expect(node(on, "filter_orders").value).toMatchObject({
@@ -100,5 +107,26 @@ describe("a transform that is one op", () => {
     expect(keyed.top_lost?.value.by).toEqual(["customer"]);
     expect(carry("orders", "amount", "paid").top_lost?.value.order).toEqual(["paid DESC"]);
     expect(columnEdits(graphDerive(files), "amount", "paid").map((item) => item.after)).toEqual(["paid", "paid DESC"]);
+  });
+
+  test("follows a renamed column as far as it stays a column", () => {
+    const files = flow(`  melt:
+    {type: unpivot, inputs: {data: orders}, outputs: {data: long}, on: [amount], index: [id], value_name: amount}
+  sort_long: {type: sort, inputs: {data: long}, outputs: {data: sorted}, order: [id, amount]}
+  turn: {type: transpose, inputs: {data: orders}, outputs: {data: turned}, names: id, columns: [amount]}
+`);
+    const carry = (from: string, to: string) => {
+      const found = columnCarry(graphDerive(files), "orders", from, to, { schemas: {}, ops: {} });
+      return { nodes: graphDerive(editsApply(files, found.edits)).byName, notes: found.notes.map((item) => item.node) };
+    };
+    const paid = carry("amount", "paid");
+    expect(paid.nodes.melt?.value).toMatchObject({ on: ["paid"], index: ["id"], value_name: "amount" });
+    expect(paid.nodes.sort_long?.value.order).toEqual(["id", "amount"]);
+    // The values of a column are no columns, also when they are called like one.
+    expect(paid.nodes.turn?.value.columns).toEqual(["amount"]);
+    expect(paid.notes).toEqual(["melt", "turn"]);
+    const keyed = carry("id", "key");
+    expect(keyed.nodes.sort_long?.value.order).toEqual(["key", "amount"]);
+    expect(keyed.nodes.turn?.value.names).toBe("key");
   });
 });

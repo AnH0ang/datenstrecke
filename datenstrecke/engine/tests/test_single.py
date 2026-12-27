@@ -21,6 +21,7 @@ CASES = {
     "filter": ("where: amount > 15", "filter: amount > 15"),
     "sort": ("order: [amount DESC]", "sort: [amount DESC]"),
     "top": ("rows: 1, by: [kind], order: [amount DESC]", "top: {rows: 1, by: [kind], order: [amount DESC]}"),
+    "limit": ("rows: 2", "limit: 2"),
     "sample": ("rows: 2, seed: 3", "sample: {rows: 2, seed: 3}"),
     "unique": ("by: [kind], count: copies", "unique: {by: [kind], count: copies}"),
     "group_by": ("by: [kind], agg: {total: SUM(amount)}", "group_by: {by: [kind], agg: {total: SUM(amount)}}"),
@@ -32,6 +33,11 @@ CASES = {
         "on: kind, on_columns: [a], index: [id], values: amount",
         "pivot: {on: kind, on_columns: [a], index: [id], values: amount}",
     ),
+    "unpivot": (
+        "on: [amount], index: [id], value_name: spent",
+        "unpivot: {on: [amount], index: [id], value_name: spent}",
+    ),
+    "transpose": ("names: kind, columns: [a], into: field", "transpose: {names: kind, columns: [a], into: field}"),
     "join": ("on: [kind], how: left", "join: {with: other, on: [kind], how: left}"),
     "join_fuzzy": (
         "on: kind, to: label, threshold: 0.1",
@@ -50,7 +56,7 @@ def test_every_single_op_is_named_like_the_op_and_has_its_settings() -> None:
     for name, kind in SINGLES.items():
         own = set(kind.model_fields) - set(BaseTransform.model_fields)
         spec = BaseOp.registry[name].model_fields[name].annotation
-        if name not in ("filter", "sort"):
+        if name not in ("filter", "sort", "limit"):
             ports = {"with_", "unmatched", "unmatched_with"}
             assert own == set(spec.model_fields) - ports, name
 
