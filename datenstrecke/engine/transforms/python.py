@@ -26,7 +26,7 @@ class Python(BaseLazyTransform):
 
     def signature(self, functions: Mapping[str, StepFunction]) -> Signature:
         step = functions.get(self.function)
-        if step is None:
+        if step is None or step.trains:
             return Signature({}, None, Port(None, required=False))
         inputs = {name: Port("model" if hint == "model" else "table") for name, hint in step.inputs.items()}
         return Signature(inputs, step.ports)
@@ -61,13 +61,7 @@ class Python(BaseLazyTransform):
         """The results of the function, by output port."""
         function = step_load(context.root, self.function)
         step = step_of(function, self.function)
-        params = {param.name: param.required for param in step.params}
-        for name in self.params:
-            if name not in params:
-                raise DefinitionError(f"{self.function} has no argument {name}", field=f"params.{name}")
-        for name, required in params.items():
-            if required and name not in self.params:
-                raise DefinitionError(f"{self.function} needs the parameter {name}", field=f"params.{name}")
+        step.params_check(self.params)
         if set(step.inputs) != set(self.inputs):
             raise DefinitionError(f"{self.function} takes the inputs {', '.join(step.inputs)}", field="inputs")
         arguments: dict[str, Any] = {}

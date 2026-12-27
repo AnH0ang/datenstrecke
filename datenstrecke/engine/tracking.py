@@ -12,6 +12,7 @@ from pydantic import BaseModel
 
 from datenstrecke.engine.dtypes import type_parse
 from datenstrecke.engine.learning.model import Model, ModelManifest
+from datenstrecke.engine.steps.loading import modules_entered
 
 
 class Trial(BaseModel):
@@ -58,8 +59,12 @@ class Tracker:
     ) -> ModelManifest:
         """A run with parameters, metrics, trials and data, and a new version of the registered model."""
         mlflow = self.connect()
+        import cloudpickle
         from mlflow import sklearn as flavor
 
+        # A class of the project goes into the version itself. What loads the model may have other code, or none.
+        for module in modules_entered():
+            cloudpickle.register_pickle_by_value(module)
         found = mlflow.get_experiment_by_name(name)
         location = f"{self.artifacts}/{name}" if self.artifacts else None
         experiment = found.experiment_id if found else mlflow.create_experiment(name, artifact_location=location)

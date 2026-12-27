@@ -129,6 +129,23 @@ def test_what_accumulates_is_not_read() -> None:
     assert "holds one build and cannot be read" in found[0][2]
 
 
+def test_a_function_that_trains_is_told_from_a_step_without_an_import() -> None:
+    code = """\
+import polars as pl
+from sklearn.base import BaseEstimator
+
+
+def fit(rows: pl.DataFrame, truth: pl.Series, *, depth: int = 4) -> BaseEstimator: ...
+
+
+def scale(values: pl.Series) -> pl.Series: ...
+"""
+    functions = flow(files={"steps/fit.py": code}).functions
+    assert set(functions) == {"steps.fit:fit"}
+    fit = functions["steps.fit:fit"]
+    assert (fit.trains, fit.labels, fit.inputs, fit.ports) == (True, "truth", {"rows": "eager"}, {"model": "model"})
+
+
 def test_a_python_function_says_its_ports_without_an_import() -> None:
     body = """\
 fit: {type: python, function: 'steps.fit:fit', inputs: {orders: orders}, outputs: {model: first}}

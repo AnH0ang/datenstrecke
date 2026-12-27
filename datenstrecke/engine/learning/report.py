@@ -68,7 +68,13 @@ def importance_compute(model: Model) -> list[tuple[str, float]]:
         weights = abs(final.coef_).reshape(-1, final.coef_.shape[-1]).mean(axis=0)
     if weights is None:
         return []
-    names = model.estimator[:-1].get_feature_names_out() if pipeline else model.features
+    names = model.features
+    if pipeline and len(model.estimator) > 1:
+        try:
+            names = model.estimator[:-1].get_feature_names_out()
+        except AttributeError:
+            # A step such as a FunctionTransformer does not say what it makes of the columns.
+            return []
     total = float(sum(weights)) or 1.0
     pairs = [(str(name), float(weight) / total) for name, weight in zip(names, weights, strict=True)]
     return sorted(pairs, key=lambda pair: -pair[1])[:20]

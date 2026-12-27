@@ -1,6 +1,6 @@
 ---
 title: "Transforms"
-description: "Every field and every port of every transform type: query, sql, python, split, train, predict, evaluate, and sync."
+description: "Every field and every port of every transform type: query, sql, python, split, train, train_python, predict, evaluate, and sync."
 ---
 
 A transform is an entry under `transforms` in a flow file. It reads datasets and writes datasets.
@@ -39,6 +39,7 @@ Nothing else in a transform names a dataset: ops, SQL statements, and function a
 | [`python`](#python) | The arguments of the function | The results of the function |
 | [`split`](#split) | `data` | One for each part in `into` |
 | [`train`](#train) | `data`, and optionally `validation` | `model` |
+| [`train_python`](#train_python) | `data`, and optionally `validation` | `model` |
 | [`predict`](#predict) | `model` and `data` | `data` |
 | [`evaluate`](#evaluate) | `model` and `data` | `evaluation` |
 | [`sync`](#sync) | `data` | `data` |
@@ -202,6 +203,31 @@ The `tune` field takes the following:
 Each entry of `space` takes exactly one of `int: [LOW, HIGH]`, `float: [LOW, HIGH]`, or `choice: [VALUES]`. Add `log: true` to sample a range on a logarithmic scale.
 
 A `train` transform runs only when it, or its model, is a build target, unless you set `rebuild: auto`.
+
+## train_python
+
+Fits a model with a Python function of the project. See [Train with your own code](../models/train-python.md).
+
+```yaml
+train_churn:
+  type: train_python
+  inputs: {data: churn_train}
+  outputs: {model: churn_model}
+  target: churned
+  exclude: [customer_id]
+  function: steps.models:fit_churn
+  params: {depth: 3}
+```
+
+The ports are the ones of a [`train`](#train) transform. It takes the following fields, and `target`, `features`, `exclude`, `validation`, `tune`, `metric`, and `seed` as described there:
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `function` | string | | Required. The module path and the function name, as `MODULE:FUNCTION`. The function takes the features as a `pl.DataFrame` and the labels as a `pl.Series`, and returns a fitted `BaseEstimator`. |
+| `task` | `classification` or `regression` | `classification` | What the function fits. It decides the metrics and how rows are held out. |
+| `params` | mapping | | The keyword arguments of the function. A value can use `${params.NAME}` and `${run.date}`. |
+
+A `train_python` transform runs only when it, or its model, is a build target, unless you set `rebuild: auto`.
 
 ## predict
 

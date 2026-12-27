@@ -145,6 +145,7 @@ To retrain a model whenever its inputs change, set `rebuild: auto` on the transf
 
 ## Related pages
 
+- See [Train with your own code](train-python.md) to fit the model in a Python function.
 - See [Evaluate and score](evaluate-and-score.md) to measure the model on held-out rows and to use it.
 - See [Manage model versions](versions.md) to compare, promote, and roll back versions.
 - See the [transform reference](../reference/transforms.md#train) for every field of the `train` transform.

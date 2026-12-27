@@ -151,7 +151,9 @@ pick_top_risks:
 
 ## Train a model in a function
 
-A function can return a `datenstrecke.Model` when the `train` transform doesn't fit your case.
+To fit a model with your own code and have it measured, use a [`train_python` transform](../models/train-python.md).
+
+A function of a `python` transform can return a `datenstrecke.Model` when that doesn't fit your case either, such as when it reads several tables or measures the model itself.
 Wrap a fitted scikit-learn compatible estimator with the features and the target that it expects. The first table in `inputs` must hold these columns:
 
 ```python title="steps/models.py"
@@ -176,7 +178,7 @@ fit_simple:
   function: steps.models:fit
 ```
 
-datenstrecke logs and versions such a model like the model of a `train` transform.
+datenstrecke logs and versions such a model like the model of a `train` transform. It doesn't measure it: the version has the metrics that the function passes to `Model` as `metrics`.
 
 ## Related pages
 

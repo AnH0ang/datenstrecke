@@ -3,7 +3,7 @@ title: "Manage model versions"
 description: "See the versions of a model, compare two of them, and promote or roll back the version that an environment uses."
 ---
 
-Every build of a `train` transform is a version of its model.
+Every build of a `train` or `train_python` transform is a version of its model.
 An environment uses one version at a time, the current one, and every transform of the environment that reads the model gets it.
 The **Models** page is where you see the versions and decide which one is current.
 
