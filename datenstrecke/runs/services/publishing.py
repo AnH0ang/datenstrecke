@@ -17,7 +17,7 @@ logger = structlog.get_logger(__name__)
 
 
 def branch_publish(*, project: Project, branch: str, build: bool, actor: User) -> tuple[str, Run | None]:
-    """Check a branch as `prod` would see it, merge it, and bring schedules and `prod` up to date."""
+    """Check a branch as `prod` would see it, test it, merge it, and bring schedules and `prod` up to date."""
     current = next((item for item in repositories.branch_list(project.slug) if item.name == branch), None)
     if current is None or branch == MAIN:
         raise ApplicationError(f"No branch {branch}", code="unknown_ref")
@@ -31,6 +31,14 @@ def branch_publish(*, project: Project, branch: str, build: bool, actor: User) -
         rest = [{"code": item["code"], "detail": item["message"], "attr": item["node"]} for item in wrong[1:20]]
         message = f"{wrong[0]['file']}:{wrong[0]['line']}: {wrong[0]['message']}"
         raise ApplicationError(f"The check in prod failed. {message}", code="check_failed", extra=rest)
+    # They run as on the page of the branch, so what is shown there is what counts here.
+    tests = task_run(project=project, environment=branch, commit=current.commit.id, task="test")["tests"]
+    broken = [item for item in tests if not item["passed"]]
+    if broken:
+        rest = [{"code": "test_failed", "detail": item["message"], "attr": item["name"]} for item in broken[1:20]]
+        name, reason = broken[0]["name"] or broken[0]["file"], broken[0]["message"].split("\n")[0]
+        message = f"{len(broken)} of {len(tests)} flow tests fail. {name}: {reason}"
+        raise ApplicationError(message, code="tests_failed", extra=rest)
     commit = branch_merge(project=project, branch=branch, actor=actor)
     logger.info("branch published", project=project.slug, branch=branch, commit=commit)
     trigger_sync(project=project)

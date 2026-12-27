@@ -26,10 +26,10 @@ The **Plan for prod** section lists the steps that the next build of `prod` runs
 
 ## What must pass before publishing
 
-The **Before publishing** section shows three conditions:
+The **Before publishing** section shows three conditions. The server tests them again when you publish, so they also hold for a call of the HTTP API:
 
 - **The check passes with the settings of `prod`.** The branch is checked with the connections and the parameters of `prod`, without reading data. A dataset that is read from a connection that has no binding in `prod` fails here. For a dataset that a transform writes to such a connection, the check warns, and the build of `prod` fails when it gets there.
-- **The flow tests pass.** See [Test a flow](../build/flow-tests.md).
+- **The flow tests pass.** They run with the parameters of the branch. A branch without tests passes. See [Test a flow](../build/flow-tests.md).
 - **The branch is up to date with `main`.** If `main` has newer commits, click **Update from main**. If both sides changed the same lines, the page shows the conflict. Keep what is right, remove the conflict markers, and click **Update with this**.
 
 ## Publish

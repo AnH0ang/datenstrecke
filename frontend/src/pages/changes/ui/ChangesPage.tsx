@@ -166,9 +166,11 @@ function Changes({ change }: { change: ChangeGetOutput }) {
       ? "Update the branch from main first"
       : errors.length
         ? "Fix the errors of the check first"
-        : !change.ahead
-          ? "Nothing to publish"
-          : undefined);
+        : broken.length
+          ? "Fix the flow tests first"
+          : !change.ahead
+            ? "Nothing to publish"
+            : undefined);
 
   if (!change.files.length && !change.behind) {
     return (
@@ -449,7 +451,7 @@ function Changes({ change }: { change: ChangeGetOutput }) {
         open={confirming}
         onOpenChange={setConfirming}
         title={`Publish ${branch} to prod?`}
-        description={`${counted(change.nodes)} ${change.nodes.length === 1 ? "changes" : "change"} in main. ${build ? `prod then builds ${plural(written(actions("build")).length, "dataset")}.` : "prod changes with its next build."}${broken.length ? ` ${plural(broken.length, "flow test")} still fail.` : ""}`}
+        description={`${counted(change.nodes)} ${change.nodes.length === 1 ? "changes" : "change"} in main. ${build ? `prod then builds ${plural(written(actions("build")).length, "dataset")}.` : "prod changes with its next build."}`}
         action="Publish"
         onConfirm={() => void form.handleSubmit().catch(failed)}
       />

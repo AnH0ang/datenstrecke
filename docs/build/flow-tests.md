@@ -61,7 +61,7 @@ datenstrecke test
 The command exits with code 1 when a test fails, and prints the difference between the result and the expected rows.
 
 In the Studio, go to **Files** and click **Run flow tests**.
-The Studio also runs the tests when you review a branch: the **Changes** page shows the result under **Before publishing**.
+The Studio also runs the tests when you review a branch: the **Changes** page shows the result under **Before publishing**. A branch with a failing test can't be published.
 
 ## Related pages
 

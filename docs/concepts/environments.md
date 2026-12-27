@@ -36,7 +36,7 @@ A flow file is the same on every branch until you change it. Three things can di
 ## From a branch to prod
 
 Work reaches `prod` in one way: you publish a branch.
-Publishing checks the branch with the connections and parameters of `prod`, merges it into `main`, and can build `prod` right away.
+Publishing checks the branch with the connections and parameters of `prod`, runs its flow tests, merges it into `main`, and can build `prod` right away.
 See [Review and publish a branch](../operate/publish.md).
 
 ## Environments on the command line

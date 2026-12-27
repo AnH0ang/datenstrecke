@@ -1336,8 +1336,8 @@ paths:
   /projects/{project}/merges:
     post:
       operationId: branch_publish
-      description: Merge a branch into `main`, after its check passes with the connections
-        of `prod`.
+      description: Merge a branch into `main`, after its flow tests and its check
+        with the connections of `prod` pass.
       parameters:
       - in: path
         name: project
