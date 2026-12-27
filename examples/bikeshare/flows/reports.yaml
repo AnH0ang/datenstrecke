@@ -187,12 +187,13 @@ transforms:
     aggregate: [len, mean]
 
   turn_figures:
-    type: query
+    type: transpose
     description: One column per district, for people who read the file.
     inputs: {data: reports_by_urgency}
     outputs: {data: report_figures}
-    ops:
-      - transpose: {names: district, columns: [centre, north, south], into: figure}
+    names: district
+    columns: [centre, north, south]
+    into: figure
 
   newest_reports:
     type: top

@@ -46,6 +46,7 @@ const ABOUT: Record<Addition, { family: Family; words: string[] }> = {
   filter: { family: "rows", words: ["where", "condition", "rule", "keep", "remove", "split"] },
   sort: { family: "rows", words: ["order", "rank"] },
   top: { family: "rows", words: ["first", "largest", "newest", "best", "limit", "rank"] },
+  limit: { family: "rows", words: ["first", "head", "maximum", "cut"] },
   sample: { family: "rows", words: ["random", "stratified", "subset"] },
   unique: { family: "rows", words: ["distinct", "duplicates", "deduplicate"] },
   split: { family: "rows", words: ["train", "test", "validation", "holdout", "sample", "partition"] },
@@ -57,7 +58,9 @@ const ABOUT: Record<Addition, { family: Family; words: string[] }> = {
   concat: { family: "combine", words: ["stack", "append", "union", "combine", "rows"] },
   group_by: { family: "reshape", words: ["aggregate", "sum", "count", "average", "total", "summarize"] },
   window: { family: "reshape", words: ["rank", "lag", "lead", "running", "moving", "cumulative"] },
-  pivot: { family: "reshape", words: ["crosstab", "wide", "columns", "transpose"] },
+  pivot: { family: "reshape", words: ["crosstab", "wide", "columns"] },
+  unpivot: { family: "reshape", words: ["melt", "long", "tidy", "columns", "rows"] },
+  transpose: { family: "reshape", words: ["swap", "flip", "rotate", "turn", "columns", "rows"] },
   train: { family: "models", words: ["learn", "classification", "regression", "machine learning"] },
   train_auto: {
     family: "models",

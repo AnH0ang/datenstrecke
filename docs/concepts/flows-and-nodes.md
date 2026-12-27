@@ -105,8 +105,8 @@ Every transform has a `type`, `inputs`, and `outputs`. The Studio offers the sam
 | `query` | Transforms a table with an ordered list of [ops](../reference/ops.md), such as `filter`, `join`, and `group_by`. | `data`, and the tables that joins name | `data` |
 | `sql` | Transforms data with one Polars SQL statement. | One for each table of the statement | `data` |
 | `python` | Runs a Python function, which you write in the transform or in a file of the project. | The arguments of the function | The results of the function |
-| `filter`, `sort`, `top`, `sample`, `unique` | Choose or order rows. | `data` | `data`, and for a filter optionally `rest` |
-| `group_by`, `window`, `pivot` | Aggregate and reshape a table. | `data` | `data` |
+| `filter`, `sort`, `top`, `limit`, `sample`, `unique` | Choose or order rows. | `data` | `data`, and for a filter optionally `rest` |
+| `group_by`, `window`, `pivot`, `unpivot`, `transpose` | Aggregate and reshape a table. | `data` | `data` |
 | `join`, `join_asof`, `join_fuzzy`, `join_near`, `join_area` | Join two tables by keys, by time, by similar texts, or by place. | `data` and `other` | `data`, and for a `join` optionally `unmatched` and `unmatched_other` |
 | `concat` | Appends the rows of other tables. | `data`, and any others | `data` |
 | `split` | Divides rows into named parts, such as `train` and `test`. | `data` | One for each part |

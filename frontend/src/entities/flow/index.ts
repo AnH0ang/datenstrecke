@@ -48,6 +48,7 @@ export {
   type NoteColor,
   ordered,
   portFor,
+  SHARED,
   reach,
   type Role,
   type Slot,

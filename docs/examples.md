@@ -8,7 +8,7 @@ datenstrecke comes with two example projects. Both create their own demo data, s
 | Example | Use it to | Size |
 | --- | --- | --- |
 | **Churn** (`churn`) | Learn how a project works. The [quickstart](quickstart.md) walks through it. | 2 flows, 8 transforms, 1 model |
-| **Bike share** (`bikeshare`) | See a larger project, or look up how to write something. | 5 flows, 57 transforms, 4 models |
+| **Bike share** (`bikeshare`) | See a larger project, or look up how to write something. | 5 flows, 59 transforms, 4 models |
 
 To create one in the Studio, click **New project** on the **Projects** page, select **Example**, and choose one under **Which example**. On a laptop, name it as the template:
 
@@ -76,10 +76,10 @@ The demo data ends on the day before you create the project. Some days later, th
 | --- | --- |
 | Bring an old export into shape: `rename`, `cast`, `with_columns` | `adapt_archive` in `sources` |
 | Combine two systems without counting twice: `concat`, `unique`, `drop_nulls` | `stack_trips` and `combine_trips` in `sources` |
-| Turn columns into rows and fill gaps: `unpivot`, `fill_null`, `sort` | `tidy_weather` in `sources` |
+| Turn columns into rows and fill gaps: `unpivot`, `fill_null`, `sort` | `stack_weather` and `tidy_weather` in `sources` |
 | Find the last measurement before an event: `join_asof` | `add_weather` in `sources` |
 | Keep the rows that another table knows, and add the days without any: `join` with `semi` and `left` | `fill_days` in `demand` |
-| Rank the first ten: `group_by`, `sort`, `limit` | `rank_stations` in `demand` |
+| Rank the first ten: `group_by`, `sort`, `limit` | `rank_stations` and `pick_busiest` in `demand` |
 | Group ops, comment on one, and leave one out | `adapt_archive` and `combine_trips` in `sources`, `rank_stations` in `demand` |
 | Turn a list into columns: `explode`, `pivot` | `count_faults` in `maintenance` |
 | Clean texts, read dates in two formats, and take a text apart: `clean_text`, `parse_dates`, `extract`, `unpack`, `split_column` | `clean_reports` in `reports` |

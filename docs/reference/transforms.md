@@ -37,7 +37,7 @@ Nothing else in a transform names a dataset: ops, SQL statements, and function a
 | --- | --- | --- |
 | [`query`](#query) | `data`, and any others that you name | `data`, and one for each output that an op names |
 | [`filter`](#single-ops) | `data` | `data`, and optionally `rest` |
-| [`sort`, `top`, `sample`, `unique`, `group_by`, `window`, `pivot`](#single-ops) | `data` | `data` |
+| [`sort`, `top`, `limit`, `sample`, `unique`, `group_by`, `window`, `pivot`, `unpivot`, `transpose`](#single-ops) | `data` | `data` |
 | [`join`](#single-ops) | `data` and `other` | `data`, and optionally `unmatched` and `unmatched_other` |
 | [`join_asof`, `join_fuzzy`, `join_near`, `join_area`](#single-ops) | `data` and `other` | `data` |
 | [`concat`](#single-ops) | `data`, and any others that you name | `data` |
@@ -85,7 +85,7 @@ join_features:
 
 ## Single ops
 
-`filter`, `sort`, `top`, `sample`, `unique`, `group_by`, `window`, `pivot`, `join`, `join_asof`, `join_fuzzy`, `join_near`, `join_area`, and `concat` are ops of the [query builder](../build/transform-data.md) and also transforms of their own.
+`filter`, `sort`, `top`, `limit`, `sample`, `unique`, `group_by`, `window`, `pivot`, `unpivot`, `transpose`, `join`, `join_asof`, `join_fuzzy`, `join_near`, `join_area`, and `concat` are ops of the [query builder](../build/transform-data.md) and also transforms of their own.
 A transform of these types has the settings of the [op](ops.md) with the same name, and gives the same rows:
 
 ```yaml
@@ -112,10 +112,11 @@ Only what names a port is different, because the transform has the port itself:
 | --- | --- |
 | [`filter`](ops.md#filter) | The condition stands in `where`. For the other rows, give the output `rest` a dataset. |
 | [`sort`](ops.md#sort) | The terms stand in `order`. |
+| [`limit`](ops.md#limit) | The number stands in `rows`. |
 | [`join`](ops.md#join) | There is no `with`: the second table is the input `other`. For rows without a match, give the outputs `unmatched` and `unmatched_other` a dataset. |
 | [`join_asof`](ops.md#join_asof), [`join_fuzzy`](ops.md#join_fuzzy), [`join_near`](ops.md#join_near), [`join_area`](ops.md#join_area) | There is no `with`: the second table is the input `other`. |
 | [`concat`](ops.md#concat) | There is no `with`: the rows of all inputs besides `data` are appended, in their order. |
-| [`top`](ops.md#top), [`sample`](ops.md#sample), [`unique`](ops.md#unique), [`group_by`](ops.md#group_by), [`window`](ops.md#window), [`pivot`](ops.md#pivot) | None. |
+| [`top`](ops.md#top), [`sample`](ops.md#sample), [`unique`](ops.md#unique), [`group_by`](ops.md#group_by), [`window`](ops.md#window), [`pivot`](ops.md#pivot), [`unpivot`](ops.md#unpivot), [`transpose`](ops.md#transpose) | None. |
 
 ## sql
 

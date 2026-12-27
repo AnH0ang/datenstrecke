@@ -151,6 +151,33 @@ test("the rows are looked at in another way without a change of the steps", asyn
   await expect(titles(page)).toHaveText(["Join", "Add columns", "Drop columns"]);
 });
 
+test("every step has a form", async ({ page, request }) => {
+  await branch(request, "step-forms");
+  await open(page, "step-forms");
+  const add = page.getByRole("button", { name: "Add a step" });
+  const options = page.getByRole("dialog").getByRole("option");
+  await add.click();
+  await expect(options.first()).toBeVisible();
+  const count = await options.count();
+  expect(count).toBeGreaterThan(40);
+  await page.keyboard.press("Escape");
+  for (let index = 0; index < count; index += 1) {
+    await add.click();
+    const name = (await options.nth(index).innerText()).split("\n")[0] ?? "";
+    await options.nth(index).click();
+    await expect(page.getByRole("heading", { level: 1, name, exact: true })).toBeVisible();
+    // Beside the comment and the switch, there is something to fill in. No step is left to the YAML.
+    const controls = page.locator("#form").locator("input, textarea, button");
+    const own = controls.and(page.locator(':not([aria-label="Comment"], [aria-label="Use this step"])'));
+    await expect(own.first(), `${name} has no form`).toBeVisible();
+    await expect(page.getByText(/^Edit the step .* as YAML/), `${name} has no form`).toHaveCount(0);
+    // Keys go to the menu as long as it is there.
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect(titles(page)).toHaveCount(3);
+  }
+});
+
 test("the help of an expression writes a function at the cursor", async ({ page, request }) => {
   await branch(request, "step-help");
   await open(page, "step-help");

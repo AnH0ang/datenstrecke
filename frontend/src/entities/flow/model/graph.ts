@@ -18,11 +18,14 @@ export type TransformType =
   | "filter"
   | "sort"
   | "top"
+  | "limit"
   | "sample"
   | "unique"
   | "group_by"
   | "window"
   | "pivot"
+  | "unpivot"
+  | "transpose"
   | "join"
   | "join_asof"
   | "join_fuzzy"
@@ -91,11 +94,14 @@ export const TRANSFORM_TYPES: TransformType[] = [
   "filter",
   "sort",
   "top",
+  "limit",
   "sample",
   "unique",
   "group_by",
   "window",
   "pivot",
+  "unpivot",
+  "transpose",
   "join",
   "join_asof",
   "join_fuzzy",
@@ -141,7 +147,7 @@ export function fileParse(text: string): Parsed {
 }
 
 /** The fields that every op may have beside its own. */
-const SHARED = new Set(["enabled", "comment", "color", "group"]);
+export const SHARED = new Set(["enabled", "comment", "color", "group"]);
 
 /** The key that says what an op does. */
 export const opKey = (op: Value) => Object.keys(op).find((key) => !SHARED.has(key)) ?? "";
