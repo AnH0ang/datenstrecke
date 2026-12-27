@@ -22,29 +22,38 @@ export type Positions = Record<string, Point>;
 export type Frame = { x: number; y: number; width: number; height: number };
 type Edge = LayoutGraph["edges"][number];
 /**
- * Where the cards are, and the way of each wire around them: from its handle over every bend to the other handle.
- * A way is as the layout computed it, before a card snapped to the grid. A wire without one has none to follow.
+ * Where the cards are, and the way of each wire that has a card between its two ends: from its handle over every
+ * bend to the other handle, as the layout computed it, before the cards snapped to the grid. A wire without a way
+ * has nothing to go around, so it can run directly from one handle to the other.
  */
 export type Layout = { positions: Positions; routes: Record<string, Point[]> };
 export const routeKey = (edge: Edge) => `${edge.source}|${edge.from ?? ""}>${edge.target}|${edge.to ?? ""}`;
 
-/** Every position is a multiple of this, so that what was laid out and what was moved by hand line up. */
-export const GRID = 20;
-const snap = (value: number) => Math.round(value / GRID) * GRID;
+/**
+ * Every position is a multiple of this, so that what was laid out and what was moved by hand line up. So is the
+ * distance of every handle from the corner of its card: only then are two handles that the layout made level still
+ * level after their cards snapped.
+ */
+export const GRID = 10;
+// Two cards half way between two lines snap to the same side, whatever the last digit of their positions is.
+const snap = (value: number) => Math.round(value / GRID + 1e-6) * GRID;
+
+/** How far a wire keeps away from the cards before and behind it where it turns. Its curve needs that much room. */
+export const TURN = 30;
 
 /** Room inside a group: for its title above, and around its members. */
 const ROOM = { top: 44, left: 16, bottom: 16, right: 16 };
 
-// Two cells of the canvas grid between layers and between neighbours. A flow alternates between datasets and
+// Room for a curve between two layers, and less between neighbours of a layer. A flow alternates between datasets and
 // transforms, so it has twice the layers of its steps: every node sits as far towards its inputs as it can,
 // which puts what a transform writes right behind it.
 const fresh = {
   "elk.algorithm": "layered",
   "elk.spacing.nodeNode": "40",
-  "elk.layered.spacing.nodeNodeBetweenLayers": "40",
-  // A wire that passes a card keeps a cell of the grid away from it. A card moves half a cell when it snaps.
+  "elk.layered.spacing.nodeNodeBetweenLayers": `${2 * TURN}`,
+  // A wire that passes a card keeps two cells of the grid away from it. A card moves half a cell when it snaps.
   "elk.spacing.edgeNode": "20",
-  "elk.layered.spacing.edgeNodeBetweenLayers": "20",
+  "elk.layered.spacing.edgeNodeBetweenLayers": `${TURN}`,
   "elk.layered.layering.strategy": "LONGEST_PATH_SOURCE",
   "elk.padding": "[top=0,left=0,bottom=0,right=0]",
 };
@@ -145,13 +154,6 @@ export async function layout(elk: ELK, graph: LayoutGraph, previous?: Positions)
     }),
   };
   const result = await elk.layout(root);
-  const routes: Layout["routes"] = {};
-  for (const edge of edgesOf(result)) {
-    const [section, ...more] = edge.sections ?? [];
-    const drawn = wired[edge.id];
-    if (!section || more.length || !drawn) continue;
-    routes[routeKey(drawn)] = [section.startPoint, ...(section.bendPoints ?? []), section.endPoint];
-  }
   const found: Positions = {};
   for (const child of result.children ?? []) {
     const at = { x: child.x ?? 0, y: child.y ?? 0 };
@@ -162,7 +164,46 @@ export async function layout(elk: ELK, graph: LayoutGraph, previous?: Positions)
     for (const inner of child.children ?? [])
       found[inner.id] = { x: snap(at.x + (inner.x ?? 0)), y: snap(at.y + (inner.y ?? 0)) };
   }
+  const routes: Layout["routes"] = {};
+  for (const edge of edgesOf(result)) {
+    const [section, ...more] = edge.sections ?? [];
+    const drawn = wired[edge.id];
+    if (!section || more.length || !drawn || !blocked(drawn, graph, found)) continue;
+    routes[routeKey(drawn)] = [section.startPoint, ...(section.bendPoints ?? []), section.endPoint];
+  }
   return { positions: found, routes };
+}
+
+const portAt = (ports: LayoutPort[], wanted: string | undefined) =>
+  (ports.find((port) => port.id === wanted) ?? ports[0])?.at ?? 0;
+
+/** Whether a card reaches into the box between the two handles of a wire, where a direct wire would run. */
+function blocked(edge: Edge, graph: LayoutGraph, positions: Positions): boolean {
+  const down = graph.direction === "DOWN";
+  const [main, cross] = down ? (["y", "x"] as const) : (["x", "y"] as const);
+  const [length, breadth] = down ? (["height", "width"] as const) : (["width", "height"] as const);
+  const [source, target] = [edge.source, edge.target].map((id) => graph.nodes.find((node) => node.id === id));
+  const [from, to] = [positions[edge.source], positions[edge.target]];
+  if (!source || !target || !from || !to) return false;
+  const ends = [
+    from[cross] + portAt(outputsOf(source, down), edge.from),
+    to[cross] + portAt(inputsOf(target, down), edge.to),
+  ];
+  // Cards of one layer can differ by a cell in their length. A wire is still level with its handle that close to it.
+  const [start, end] = [from[main] + source.size[length] + GRID, to[main] - GRID];
+  const [low, high] = [Math.min(...ends) - GRID, Math.max(...ends) + GRID];
+  return graph.nodes.some((node) => {
+    const at = positions[node.id];
+    return (
+      at &&
+      node !== source &&
+      node !== target &&
+      at[main] < end &&
+      at[main] + node.size[length] > start &&
+      at[cross] < high &&
+      at[cross] + node.size[breadth] > low
+    );
+  });
 }
 
 /** ELK hands a wire back at the group that holds its two ends. */
@@ -191,17 +232,24 @@ function seedAll(graph: LayoutGraph, seed: Positions): Positions {
   return placed;
 }
 
-/** Where a new node starts: after the last of its inputs, so that the interactive phases find its layer. */
+/**
+ * Where a new node starts: after the last of its inputs, so that the interactive phases find its layer, and with
+ * its handle level with the one it reads from, so that the wire between them is straight.
+ */
 function beside(id: string, graph: LayoutGraph, seed: Positions) {
-  const inputs = graph.edges.filter((edge) => edge.target === id).map((edge) => ({ edge, at: seed[edge.source] }));
-  const last = inputs.reduce<{ x: number; y: number; width: number; height: number } | null>((found, { edge, at }) => {
-    const size = graph.nodes.find((node) => node.id === edge.source)?.size ?? { width: 0, height: 0 };
-    if (!at) return found;
-    const further = graph.direction === "RIGHT" ? !found || at.x > found.x : !found || at.y > found.y;
-    return further ? { ...at, ...size } : found;
-  }, null);
+  const down = graph.direction === "DOWN";
+  const own = graph.nodes.find((node) => node.id === id);
+  let last: { at: Point; size: Size; shift: number } | null = null;
+  for (const edge of graph.edges) {
+    const [at, source] = [seed[edge.source], graph.nodes.find((node) => node.id === edge.source)];
+    if (edge.target !== id || !own || !at || !source) continue;
+    if (last && (down ? at.y <= last.at.y : at.x <= last.at.x)) continue;
+    const shift = portAt(outputsOf(source, down), edge.from) - portAt(inputsOf(own, down), edge.to);
+    last = { at, size: source.size, shift };
+  }
   if (!last) return { x: 0, y: Math.max(0, ...Object.values(seed).map((position) => position.y)) + 120 };
-  return graph.direction === "RIGHT"
-    ? { x: last.x + last.width + 40, y: last.y + 1 }
-    : { x: last.x + 1, y: last.y + last.height + 40 };
+  const { at, size, shift } = last;
+  return down
+    ? { x: at.x + shift + 1, y: at.y + size.height + 2 * TURN }
+    : { x: at.x + size.width + 2 * TURN, y: at.y + shift + 1 };
 }

@@ -6,7 +6,7 @@ import { Button } from "@/shared/ui/button";
 
 import type { Point } from "@/shared/lib/layout";
 
-import { wirePath, wireWay } from "../model/route";
+import { wirePath } from "../model/route";
 import type { CanvasEdge } from "../model/types";
 
 export type WireEdge = Edge<
@@ -14,7 +14,7 @@ export type WireEdge = Edge<
     edge: CanvasEdge;
     onInsert?: ((edge: CanvasEdge, at: { x: number; y: number }) => void) | undefined;
     dimmed: boolean;
-    /** The way that the layout found around the cards. Not for a wire whose card was moved by hand. */
+    /** The way that the layout found around the cards between the two ends, if there are any. */
     route?: Point[] | undefined;
     vertical: boolean;
   },
@@ -22,8 +22,8 @@ export type WireEdge = Edge<
 >;
 
 /**
- * A wire goes the way that the layout found around the cards. Without one, as when a card was dragged, it runs as
- * a smooth step. A wire into a transform has a plus that puts another transform before it.
+ * A wire is a straight line or a curve. One that runs backwards, as when a card was dragged to before its input,
+ * goes around as a smooth step. A wire into a transform has a plus that puts another transform before it.
  */
 export const Wire = memo(function Wire({
   sourceX,
@@ -35,10 +35,9 @@ export const Wire = memo(function Wire({
   data,
   selected,
 }: EdgeProps<WireEdge>) {
-  const way = wireWay({ x: sourceX, y: sourceY }, { x: targetX, y: targetY }, data?.route, data?.vertical ?? false);
-  const [path, x, y] = way
-    ? wirePath(way)
-    : getSmoothStepPath({ sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, borderRadius: 10 });
+  const [path, x, y] =
+    wirePath({ x: sourceX, y: sourceY }, { x: targetX, y: targetY }, data?.route, data?.vertical ?? false) ??
+    getSmoothStepPath({ sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, borderRadius: 10 });
   const active = data?.edge.active;
   return (
     <g className="group/wire">

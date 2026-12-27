@@ -51,7 +51,7 @@ When you zoom out, a node shows only its name, and from further away only the co
 
 1. In the inspector, fill in the form. Required fields are marked with an asterisk.
 
-![The add menu with its two groups, Data and Transforms](../images/add-node.png)
+![The add menu with its two groups, Datasets and Transforms](../images/add-node.png)
 
 To go on from a dataset, drag a line from it into empty space.
 A menu opens with the transforms that can read the dataset. When you pick one, the Studio creates the transform together with its output dataset.

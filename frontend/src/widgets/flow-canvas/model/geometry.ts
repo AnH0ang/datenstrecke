@@ -1,8 +1,8 @@
-import type { LayoutPort, Size } from "@/shared/lib/layout";
+import { GRID, type LayoutPort, type Size } from "@/shared/lib/layout";
 
 import type { CanvasCard, CanvasPort } from "./types";
 
-/** Every size is a multiple of the grid, so that the edges of a card sit on it. */
+/** Every size is an even multiple of the grid, so that the edges of a card and the middle of each sit on it. */
 export const DATA_SIZE: Size = { width: 200, height: 80 };
 export const STUB_SIZE: Size = { width: 180, height: 60 };
 export const TRANSFORM_WIDTH = 180;
@@ -33,7 +33,8 @@ export function sizeOf(card: CanvasCard): Size {
 
 /**
  * Where the handles of a card are, as the distance from the start of their side. A transform with rows has each
- * handle beside its row. Laid out downwards, the handles spread over the top and the bottom edge.
+ * handle beside its row. Laid out downwards, the handles spread over the top and the bottom edge. Each is on the
+ * grid, so that a wire between two cards on the grid can be straight.
  */
 export function handlesOf(card: CanvasCard, vertical: boolean): { inputs: LayoutPort[]; outputs: LayoutPort[] } {
   const { width, height } = sizeOf(card);
@@ -44,7 +45,7 @@ export function handlesOf(card: CanvasCard, vertical: boolean): { inputs: Layout
     ports.map((port, index) => ({
       id: port.port,
       at: vertical
-        ? (width * (index + 1)) / (ports.length + 1)
+        ? Math.round((width * (index + 1)) / (ports.length + 1) / GRID) * GRID
         : hasRows(card)
           ? HEAD + index * ROW + ROW / 2
           : height / 2,

@@ -1,7 +1,15 @@
-import { Handle, type Node, type NodeProps, Position, useViewportStore, type ViewportStore } from "@xyflow/react";
+import {
+  Handle,
+  type HandleProps,
+  type Node,
+  type NodeProps,
+  Position,
+  useViewportStore,
+  type ViewportStore,
+} from "@xyflow/react";
 import { cn } from "cn";
 import { ArrowUpRightIcon, CircleAlertIcon, LayersIcon, PlugIcon } from "lucide-react";
-import { memo, type ReactNode } from "react";
+import { type CSSProperties, memo, type ReactNode } from "react";
 
 import { nodeColor, NodeIcon } from "@/entities/flow";
 import { StatusDot, type Tone } from "@/shared/kit";
@@ -37,14 +45,36 @@ const BLOCKS: Record<Tone, string> = {
   neutral: "bg-card",
 };
 
-const HANDLE = "size-3! border-2! border-border! hover:bg-main!";
-/** The shape of a handle says what goes through it: rows are round, a model is a diamond, metrics a square. */
-const SHAPES: Record<string, string> = {
-  table: "rounded-full!",
-  model: "rounded-[2px]! rotate-45",
-  evaluation: "rounded-[2px]!",
+/** The width of a card's border. What is placed inside a card is measured from the inner side of it. */
+const BORDER = 2;
+
+type MarkProps = HandleProps & {
+  /** What goes through the handle. Its shape says so: rows are round, a model is a diamond, metrics a square. */
+  kind: string | null | undefined;
+  /** It asks for a wire that it does not have. */
+  open?: boolean;
+  faded?: boolean;
+  style?: CSSProperties;
 };
-const shapeOf = (kind: string | null | undefined) => SHAPES[kind ?? "table"] ?? SHAPES.table;
+
+/**
+ * A handle in the shape of what goes through it. A diamond is turned inside its handle: React Flow takes the end of
+ * a wire from the box of the handle, and the box of a turned one is larger, which would put the wire beside it.
+ */
+function MarkedHandle({ kind, open = false, faded = false, ...props }: MarkProps) {
+  const look = cn(
+    "size-3! border-2! border-border!",
+    kind === "model" || kind === "evaluation" ? "rounded-[2px]!" : "rounded-full!",
+    open ? "border-dashed! border-destructive! bg-card!" : "bg-secondary-background!",
+    faded && "opacity-20",
+  );
+  if (kind !== "model") return <Handle {...props} className={cn(look, "hover:bg-main!")} />;
+  return (
+    <Handle {...props} className="group/handle size-3! border-0! bg-transparent!">
+      <span className={cn(look, "pointer-events-none absolute inset-0 rotate-45 group-hover/handle:bg-main!")} />
+    </Handle>
+  );
+}
 
 const State = ({ card, className }: { card: CanvasCard; className?: string }) => (
   <Tooltip>
@@ -96,12 +126,12 @@ function DataCard({ data, selected }: NodeProps<CardNode>) {
       )}
     >
       {(card.written || card.look !== undefined) && (
-        <Handle
+        <MarkedHandle
           id={IN}
           type="target"
           position={vertical ? Position.Top : Position.Left}
           isConnectable={false}
-          className={cn(HANDLE, shapeOf(card.type), "bg-secondary-background!")}
+          kind={card.type}
         />
       )}
       {detail === "block" ? null : (
@@ -149,12 +179,12 @@ function DataCard({ data, selected }: NodeProps<CardNode>) {
           )}
         </>
       )}
-      <Handle
+      <MarkedHandle
         id={OUT}
         type="source"
         position={vertical ? Position.Bottom : Position.Right}
         isConnectable={connectable && card.role === "dataset"}
-        className={cn(HANDLE, shapeOf(card.type), "bg-secondary-background!")}
+        kind={card.type}
       />
     </div>
   );
@@ -180,21 +210,18 @@ function PortHandle({
     side === "in" ? (vertical ? Position.Top : Position.Left) : vertical ? Position.Bottom : Position.Right;
   const open = !port.wired && port.required;
   return (
-    <Handle
+    <MarkedHandle
       id={port.port}
       type={side === "in" ? "target" : "source"}
       position={position}
       isConnectable={connectable && side === "in"}
       isConnectableStart={false}
       title={`${port.port}${port.kind ? `: ${port.kind}` : ""}${open ? ", not wired" : ""}`}
-      className={cn(
-        HANDLE,
-        shapeOf(port.kind),
-        open ? "border-dashed! border-destructive! bg-card!" : "bg-secondary-background!",
-        faded && "opacity-20",
-      )}
+      kind={port.kind}
+      open={open}
+      faded={faded}
       style={{
-        [vertical ? "left" : "top"]: at,
+        [vertical ? "left" : "top"]: at - BORDER,
         background: port.wired ? nodeColor(port.kind ?? "table") : undefined,
       }}
     />
@@ -270,7 +297,7 @@ function TransformCard({ data, selected }: NodeProps<CardNode>) {
         </div>
       ) : (
         <>
-          <div className="flex shrink-0 items-center gap-1.5 px-2.5" style={{ height: rows ? HEAD : "100%" }}>
+          <div className="flex shrink-0 items-center gap-1.5 px-2.5" style={{ height: rows ? HEAD - BORDER : "100%" }}>
             <span
               className="on-bright flex size-5 shrink-0 items-center justify-center rounded-full border"
               style={{ background: card.tint ?? "var(--muted)" }}
