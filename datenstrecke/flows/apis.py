@@ -11,10 +11,9 @@ from datenstrecke.api.request import Request
 from datenstrecke.api.utils import inline_serializer
 from datenstrecke.engine.schemas import Subject, schema_of
 from datenstrecke.flows.selectors import code_get, graph_get
-from datenstrecke.flows.services import overrides_check, preview_start, task_run
+from datenstrecke.flows.services import check_run, plan_create, preview_start, task_run
 from datenstrecke.projects.models import MAIN
-from datenstrecke.projects.selectors import definition_get, environment_commit, project_get
-from datenstrecke.runs.selectors import durations_usual
+from datenstrecke.projects.selectors.projects import definition_get, project_get
 
 ARROW = "application/vnd.apache.arrow.stream"
 
@@ -117,9 +116,7 @@ class CheckRunApi(BaseApi):
         serializer = self.InputSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
-        overrides = overrides_check(serializer.validated_data["overrides"])
-        found = project_get(slug=project)
-        result = task_run(project=found, environment=self.env, task="inspect", overrides=overrides)
+        result = check_run(project=project_get(slug=project), environment=self.env, **serializer.validated_data)
         data = self.OutputSerializer(result).data
         return Response(data)
 
@@ -168,14 +165,12 @@ class PlanCreateApi(BaseApi):
         serializer = self.InputSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
-        values, found = serializer.validated_data, project_get(slug=project)
-        day = values.pop("run_date")
-        extra = {"run_date": day.isoformat()} if day else {}
-        commit = filters_serializer.validated_data["ref"] or environment_commit(project=found, environment=self.env)
-        plan = task_run(project=found, environment=self.env, commit=commit, task="plan", **values, **extra)
-        usual = durations_usual(project=found, nodes=[step["node"] for step in plan["steps"]])
-        for step in plan["steps"]:
-            step["usual_duration"] = usual.get(step["node"])
+        plan = plan_create(
+            project=project_get(slug=project),
+            environment=self.env,
+            **filters_serializer.validated_data,
+            **serializer.validated_data,
+        )
         data = self.OutputSerializer(plan).data
         return Response(data)
 
@@ -243,13 +238,8 @@ class CodeGetApi(BaseApi):
         serializer = self.InputSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
-        values = serializer.validated_data
-        code = code_get(
-            project=project_get(slug=project),
-            environment=filters_serializer.validated_data["env"],
-            node=values["node"],
-            overrides=overrides_check(values["overrides"]),
-        )
+        environment = filters_serializer.validated_data["env"]
+        code = code_get(project=project_get(slug=project), environment=environment, **serializer.validated_data)
         data = self.OutputSerializer({"code": code}).data
         return Response(data)
 

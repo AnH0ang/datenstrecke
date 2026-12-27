@@ -28,7 +28,7 @@ def pointer_move(*, project: Project, environment: str, snapshot: Snapshot, acto
         environment=environment,
         target=f"{snapshot.node}@{snapshot.fingerprint}",
     )
-    if snapshot.kind == "model":
+    if snapshot.kind == Snapshot.Kind.MODEL:
         version = snapshot.manifest["model"]["version"]
         transaction.on_commit(
             lambda: model_alias_set(project=project.slug, node=snapshot.node, environment=environment, version=version)

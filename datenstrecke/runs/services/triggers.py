@@ -9,7 +9,7 @@ from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.integrations import temporal
 from datenstrecke.projects.models import PROD, Project
 from datenstrecke.runs.models import Run, TriggerState
-from datenstrecke.runs.selectors import schedule_id, triggers_get
+from datenstrecke.runs.selectors.triggers import schedule_id, triggers_get
 from datenstrecke.runs.services.runs import run_create
 from datenstrecke.users.models import User
 
@@ -22,22 +22,26 @@ def trigger_sync(*, project: Project) -> None:
     paused = set(project.trigger_states.filter(paused=True).values_list("name", flat=True))
     for name, trigger in triggers.items():
         temporal.schedule_set(
-            schedule_id(project, name),
+            schedule_id(project=project, name=name),
             workflow="trigger",
             args=[project.slug, name],
             cron=trigger.cron,
             timezone=trigger.timezone,
             paused=name in paused,
         )
-    for known in temporal.schedule_list(schedule_id(project)):
-        if known.removeprefix(schedule_id(project)) not in triggers:
+    for known in temporal.schedule_list(schedule_id(project=project)):
+        if known.removeprefix(schedule_id(project=project)) not in triggers:
             temporal.schedule_delete(known)
 
 
 def trigger_pause(*, project: Project, name: str, paused: bool) -> TriggerState:
     if name not in triggers_get(project=project):
         raise ApplicationError(f"No trigger {name} on main", code="unknown_trigger")
-    state, _ = TriggerState.objects.update_or_create(project=project, name=name, defaults={"paused": paused})
+    known = TriggerState.objects.filter(project=project, name=name).first()
+    state = known or TriggerState(project=project, name=name)
+    state.paused = paused
+    state.full_clean()
+    state.save()
     trigger_sync(project=project)
     return state
 

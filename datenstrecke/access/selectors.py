@@ -1,17 +1,19 @@
 from fnmatch import fnmatchcase
+from typing import Any
 
 from django.contrib.auth.models import Group
 from django.db.models import Q, QuerySet
 
+from datenstrecke.access.filters import AuditEntryFilter
 from datenstrecke.access.models import AuditEntry, Role, RoleBinding
-from datenstrecke.access.scopes import ENVIRONMENT_SCOPES, Scope
+from datenstrecke.access.scopes import ENVIRONMENT_SCOPES, INSTANCE_SCOPES, Scope
 from datenstrecke.authentication.models import Token
-from datenstrecke.projects.models import Project
+from datenstrecke.projects.models import PROD, Project
 from datenstrecke.users.models import User
 from datenstrecke.users.selectors import service_account_list, user_list
 
 
-def bindings_of(*, user: User, project: str) -> QuerySet[RoleBinding]:
+def binding_list_for(*, user: User, project: str) -> QuerySet[RoleBinding]:
     """Bindings on the instance and on the project, given to the user or to one of their groups."""
     return RoleBinding.objects.filter(
         Q(project=None) | Q(project__slug=project), Q(user=user) | Q(group__in=user.groups.all())
@@ -20,32 +22,49 @@ def bindings_of(*, user: User, project: str) -> QuerySet[RoleBinding]:
 
 def scopes_held(*, user: User, project: str, environment: str) -> set[str]:
     """Scope patterns for one environment. An empty environment stands for any."""
-    bindings = bindings_of(user=user, project=project)
+    bindings = binding_list_for(user=user, project=project)
     if environment:
-        kind = RoleBinding.Environments.PROD if environment == "prod" else RoleBinding.Environments.DEV
+        kind = RoleBinding.Environments.PROD if environment == PROD else RoleBinding.Environments.DEV
         bindings = bindings.filter(environments__in=[RoleBinding.Environments.ALL, kind])
     return {scope for binding in bindings for scope in binding.role.scopes}
 
 
-def scope_matches(scope: str, patterns: set[str] | list[str]) -> bool:
+def scope_matches(*, scope: str, patterns: set[str] | list[str]) -> bool:
     return any(fnmatchcase(scope, pattern) for pattern in patterns)
 
 
 def scope_granted(*, user: User, scope: str, project: str, environment: str, token: Token | None = None) -> bool:
-    if token and (token.project.slug != project or not scope_matches(scope, token.scopes)):
+    if token and (token.project.slug != project or not scope_matches(scope=scope, patterns=token.scopes)):
         return False
     if not user.is_active:
         return False
     # A scope that does not depend on the environment counts wherever the role is bound.
     where = environment if scope in ENVIRONMENT_SCOPES else ""
-    return scope_matches(scope, scopes_held(user=user, project=project, environment=where))
+    return scope_matches(scope=scope, patterns=scopes_held(user=user, project=project, environment=where))
 
 
 def scopes_effective(*, user: User, project: str, environment: str) -> list[str]:
     """Every single scope that the user has, with patterns written out."""
     everywhere = scopes_held(user=user, project=project, environment="")
     here = scopes_held(user=user, project=project, environment=environment)
-    return [scope for scope in Scope if scope_matches(scope, here if scope in ENVIRONMENT_SCOPES else everywhere)]
+    return [
+        scope
+        for scope in Scope
+        if scope_matches(scope=scope, patterns=here if scope in ENVIRONMENT_SCOPES else everywhere)
+    ]
+
+
+def scope_list() -> list[dict[str, Any]]:
+    """Every scope, and where it counts."""
+    return [
+        {
+            "scope": scope.value,
+            "description": scope.label,
+            "per_environment": scope in ENVIRONMENT_SCOPES,
+            "instance_only": scope in INSTANCE_SCOPES,
+        }
+        for scope in Scope
+    ]
 
 
 def scopes_by_kind(*, user: User, project: str) -> dict[str, list[str]]:
@@ -53,7 +72,7 @@ def scopes_by_kind(*, user: User, project: str) -> dict[str, list[str]]:
     return {kind: scopes_effective(user=user, project=project, environment=kind) for kind in ("prod", "dev")}
 
 
-def projects_readable(*, user: User, token: Token | None = None) -> QuerySet[Project]:
+def project_list_readable(*, user: User, token: Token | None = None) -> QuerySet[Project]:
     projects = Project.objects.all()
     if token:
         projects = projects.filter(id=token.project_id)
@@ -90,10 +109,6 @@ def principal_list(*, project: Project | None) -> list[dict[str, str]]:
     ]
 
 
-def audit_list(*, project: str | None = None, search: str = "") -> QuerySet[AuditEntry]:
+def audit_list(*, project: str | None = None, filters: dict[str, Any] | None = None) -> QuerySet[AuditEntry]:
     entries = AuditEntry.objects.all() if project is None else AuditEntry.objects.filter(project=project)
-    if search:
-        entries = entries.filter(
-            Q(principal__icontains=search) | Q(operation__icontains=search) | Q(target__icontains=search)
-        )
-    return entries
+    return AuditEntryFilter(filters or {}, entries).qs

@@ -1,0 +1,109 @@
+import tomllib
+from dataclasses import dataclass
+from pathlib import PurePosixPath
+from typing import Any
+
+from datenstrecke.core.exceptions import ApplicationError
+from datenstrecke.engine.documents import DocumentError
+from datenstrecke.engine.flow import MANIFEST
+from datenstrecke.engine.formatting import document_format
+from datenstrecke.engine.loading import project_load
+from datenstrecke.projects import repositories
+from datenstrecke.projects.models import MAIN, Project
+from datenstrecke.users.models import User
+
+
+@dataclass(frozen=True)
+class FileWrite:
+    path: str
+    content: str | None
+    base_hash: str | None = None
+
+
+@dataclass(frozen=True)
+class Committed:
+    commit: str
+    changed: bool
+    files: list[dict[str, Any]]
+
+
+def path_check(path: str) -> str:
+    parts = PurePosixPath(path).parts
+    if not path or path.startswith("/") or ".." in parts or ".git" in parts or "\\" in path or len(path) > 300:
+        raise ApplicationError(f"{path!r} is not a valid path", code="invalid_path")
+    return path
+
+
+def commit_create(*, project: Project, branch: str, message: str, files: list[FileWrite], actor: User) -> Committed:
+    """The only write path for files. The Studio, `datenstrecke push` and notebooks all end here."""
+    if branch == MAIN:
+        raise ApplicationError("main changes only through a publish. Edit on a branch", code="protected_branch")
+    before = repositories.files_read(project.slug, branch)
+    hashes = {file.path: file.hash for file in repositories.file_list(project.slug, branch)}
+    writes: dict[str, str | None] = {}
+    for file in files:
+        path = path_check(file.path)
+        if hashes.get(path) != file.base_hash:
+            raise ApplicationError(
+                f"{path} has a newer version on {branch}. Merge it into your edit",
+                code="stale_file",
+                extra=[{"code": "stale_file", "detail": path, "attr": "files"}],
+            )
+        if file.content is None and path not in hashes:
+            continue
+        writes[path] = file_format(path=path, content=file.content)
+    files_validate(before=before, writes=writes)
+    commit = repositories.commit_write(
+        project.slug, branch, writes, message.strip() or "Edit files", actor.label, actor.email
+    )
+    after = {file.path: file.hash for file in repositories.file_list(project.slug, branch)}
+    return Committed(
+        commit=commit or repositories.commit_get(project.slug, branch).id,
+        changed=commit is not None,
+        files=[{"path": path, "hash": after.get(path), "content": text} for path, text in writes.items()],
+    )
+
+
+def commit_revert(*, project: Project, branch: str, commit: str, actor: User) -> str:
+    """Undo a commit of a branch with a new one."""
+    if branch == MAIN:
+        raise ApplicationError("main changes only through a publish", code="protected_branch")
+    return repositories.commit_revert(project.slug, branch, commit, actor.label, actor.email)
+
+
+def file_format(*, path: str, content: str | None) -> str | None:
+    """YAML is stored in one canonical style, so hand edits and canvas edits give the same diffs."""
+    if content is None or not (path == MANIFEST or path.startswith("flows/")):
+        return content
+    try:
+        return document_format(content)
+    except DocumentError as error:
+        raise ApplicationError(f"{path}:{error.line}: {error.message}", code="syntax") from error
+
+
+def files_validate(*, before: dict[str, str], writes: dict[str, str | None]) -> None:
+    """Refuse errors in the files that are saved. An error elsewhere does not block the save."""
+    merged = {path: text for path, text in {**before, **writes}.items() if text is not None}
+    if MANIFEST not in merged:
+        raise ApplicationError(f"A project needs {MANIFEST}", code="no_manifest")
+    wrong = [item for item in project_load(merged).errors if item.file in writes]
+    if wrong:
+        first = wrong[0]
+        shown = f"{first.file}:{first.line}: {f'{first.node}: ' if first.node else ''}{first.message}"
+        rest = [
+            {"code": item.code, "detail": f"{item.file}:{item.line}: {item.message}", "attr": item.node}
+            for item in wrong[1:20]
+        ]
+        raise ApplicationError(shown, code="invalid_definition", extra=rest)
+    if writes.get("pyproject.toml"):
+        try:
+            tomllib.loads(writes["pyproject.toml"])
+        except tomllib.TOMLDecodeError as error:
+            raise ApplicationError(f"pyproject.toml: {error}", code="syntax") from error
+
+
+def file_merge(*, project: Project, branch: str, path: str, base_hash: str | None, content: str) -> dict[str, Any]:
+    """An edit that was based on an older version, merged with the version that is on the branch now."""
+    current, current_hash = repositories.file_read(project.slug, branch, path)
+    merged, conflict = repositories.text_merge(project.slug, base_hash, content, current, path)
+    return {"content": merged, "conflict": conflict, "base_hash": current_hash}

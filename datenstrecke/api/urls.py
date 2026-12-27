@@ -14,5 +14,5 @@ APPS = (
 
 urlpatterns = [
     path("schema/openapi.yaml", SpectacularAPIView.as_view(), name="openapi"),
-    *(path("", include(f"datenstrecke.{app}.urls")) for app in APPS),
+    *(path("", include((f"datenstrecke.{app}.urls", app))) for app in APPS),
 ]

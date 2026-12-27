@@ -1,27 +1,27 @@
 import json
 
 from django.http import StreamingHttpResponse
-from django.shortcuts import get_object_or_404
 from drf_spectacular.types import OpenApiTypes
 from rest_framework import serializers
 from rest_framework.response import Response
 
 from datenstrecke.access.models import Role, RoleBinding
-from datenstrecke.access.scopes import ENVIRONMENT_SCOPES, INSTANCE_SCOPES, Scope
+from datenstrecke.access.scopes import Scope
 from datenstrecke.access.selectors import (
     audit_list,
     binding_list,
     principal_list,
     role_list,
+    scope_list,
     scopes_by_kind,
 )
-from datenstrecke.access.services import binding_delete, binding_set, principal_ensure, role_delete, role_set
+from datenstrecke.access.services import binding_delete, member_create, role_delete, role_set
 from datenstrecke.api.base import BaseApi
 from datenstrecke.api.pagination import Pagination, get_paginated_response
 from datenstrecke.api.request import Request
 from datenstrecke.api.utils import inline_serializer
-from datenstrecke.core.exceptions import ApplicationError
-from datenstrecke.projects.selectors import project_get
+from datenstrecke.common.utils import get_object
+from datenstrecke.projects.selectors.projects import project_get
 from datenstrecke.users.models import User
 
 
@@ -51,16 +51,7 @@ class RoleListApi(BaseApi):
         )
 
     def get(self, request: Request) -> Response:
-        scopes = [
-            {
-                "scope": scope.value,
-                "description": scope.label,
-                "per_environment": scope in ENVIRONMENT_SCOPES,
-                "instance_only": scope in INSTANCE_SCOPES,
-            }
-            for scope in Scope
-        ]
-        data = self.OutputSerializer({"roles": role_list(instance=True), "scopes": scopes}).data
+        data = self.OutputSerializer({"roles": role_list(instance=True), "scopes": scope_list()}).data
         return Response(data)
 
 
@@ -109,7 +100,7 @@ class RoleUpdateApi(BaseApi):
         serializer = self.InputSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
-        updated = role_set(actor=request.user, role=get_object_or_404(Role, id=role), **serializer.validated_data)
+        updated = role_set(actor=request.user, role=get_object(Role, id=role), **serializer.validated_data)
         data = self.OutputSerializer(updated).data
         return Response(data)
 
@@ -121,7 +112,7 @@ class RoleDeleteApi(BaseApi):
         deleted = serializers.BooleanField()
 
     def post(self, request: Request, role: str) -> Response:
-        role_delete(role=get_object_or_404(Role, id=role))
+        role_delete(role=get_object(Role, id=role))
         data = self.OutputSerializer({"deleted": True}).data
         return Response(data)
 
@@ -200,12 +191,9 @@ class MemberCreateApi(BaseApi):
         serializer = self.InputSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
-        values, found = serializer.validated_data, project_get(slug=project)
-        role = get_object_or_404(Role, id=values["role"])
-        if role.instance:
-            raise ApplicationError(f"{role.name} is a role of the instance", code="instance_role")
-        who = principal_ensure(kind=values["kind"], principal=values["principal"], project=found)
-        binding = binding_set(role=role, project=found, environments=values["environments"], actor=request.user, **who)
+        values = serializer.validated_data
+        role = get_object(Role, id=values.pop("role"))
+        binding = member_create(project=project_get(slug=project), role=role, actor=request.user, **values)
         data = self.OutputSerializer(binding).data
         return Response(data)
 
@@ -217,7 +205,7 @@ class MemberDeleteApi(BaseApi):
         deleted = serializers.BooleanField()
 
     def post(self, request: Request, project: str, binding: str) -> Response:
-        found = get_object_or_404(RoleBinding.objects.exclude(role__name="trigger"), id=binding, project__slug=project)
+        found = get_object(RoleBinding.objects.exclude(role__name="trigger"), id=binding, project__slug=project)
         binding_delete(binding=found)
         data = self.OutputSerializer({"deleted": True}).data
         return Response(data)
@@ -297,9 +285,8 @@ class InstanceMemberCreateApi(BaseApi):
         serializer.is_valid(raise_exception=True)
 
         values = serializer.validated_data
-        who = principal_ensure(kind=values["kind"], principal=values["principal"], project=None)
-        role = get_object_or_404(Role, id=values["role"])
-        binding = binding_set(role=role, project=None, environments=values["environments"], actor=request.user, **who)
+        role = get_object(Role, id=values.pop("role"))
+        binding = member_create(project=None, role=role, actor=request.user, **values)
         data = self.OutputSerializer(binding).data
         return Response(data)
 
@@ -311,7 +298,7 @@ class InstanceMemberDeleteApi(BaseApi):
         deleted = serializers.BooleanField()
 
     def post(self, request: Request, binding: str) -> Response:
-        binding_delete(binding=get_object_or_404(RoleBinding, id=binding, project=None))
+        binding_delete(binding=get_object(RoleBinding, id=binding, project=None))
         data = self.OutputSerializer({"deleted": True}).data
         return Response(data)
 
@@ -337,7 +324,7 @@ class PrincipalScopeListApi(BaseApi):
         dev = serializers.ListField(child=serializers.CharField())
 
     def get(self, request: Request, project: str, principal: str) -> Response:
-        scopes = scopes_by_kind(user=get_object_or_404(User, id=principal), project=project)
+        scopes = scopes_by_kind(user=get_object(User, id=principal), project=project)
         data = self.OutputSerializer(scopes).data
         return Response(data)
 
@@ -370,7 +357,7 @@ class AuditListApi(BaseApi):
         return get_paginated_response(
             pagination_class=self.pagination_class,
             serializer_class=self.OutputSerializer,
-            queryset=audit_list(project=project, **filters_serializer.validated_data),
+            queryset=audit_list(project=project, filters=filters_serializer.validated_data),
             request=request,
             view=self,
         )
@@ -404,7 +391,7 @@ class InstanceAuditListApi(BaseApi):
         return get_paginated_response(
             pagination_class=self.pagination_class,
             serializer_class=self.OutputSerializer,
-            queryset=audit_list(**filters_serializer.validated_data),
+            queryset=audit_list(filters=filters_serializer.validated_data),
             request=request,
             view=self,
         )
@@ -449,7 +436,8 @@ class GateMlflowApi(BaseApi):
         return [Scope.MODEL_READ]
 
     def get(self, request: Request) -> Response:
-        return Response({"allowed": True})
+        data = self.OutputSerializer({"allowed": True}).data
+        return Response(data)
 
 
 class GateTemporalApi(BaseApi):
@@ -459,4 +447,5 @@ class GateTemporalApi(BaseApi):
         allowed = serializers.BooleanField()
 
     def get(self, request: Request) -> Response:
-        return Response({"allowed": True})
+        data = self.OutputSerializer({"allowed": True}).data
+        return Response(data)

@@ -1,6 +1,5 @@
 from typing import Any
 
-from django.shortcuts import get_object_or_404
 from rest_framework import serializers
 from rest_framework.response import Response
 
@@ -8,6 +7,7 @@ from datenstrecke.access.scopes import Scope
 from datenstrecke.api.base import BaseApi
 from datenstrecke.api.request import Request
 from datenstrecke.api.utils import inline_serializer
+from datenstrecke.common.utils import get_object
 from datenstrecke.connections.models import Binding, Channel
 from datenstrecke.connections.selectors import channel_list, connection_get, connection_list, connection_users
 from datenstrecke.connections.services import (
@@ -16,13 +16,10 @@ from datenstrecke.connections.services import (
     channel_set,
     connection_delete,
     connection_set,
-    connection_tested,
+    connection_test,
 )
-from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.flows.services import task_run
-from datenstrecke.projects import repositories
-from datenstrecke.projects.models import MAIN, PROD, branch_of
-from datenstrecke.projects.selectors import project_get
+from datenstrecke.projects.selectors.projects import project_get
 
 
 class ConnectionListApi(BaseApi):
@@ -113,16 +110,6 @@ class ConnectionDeleteApi(BaseApi):
         return Response(data)
 
 
-def environment_for(project: str, kind: str) -> str:
-    """An environment that uses the bindings of a kind: `prod`, or any branch."""
-    if kind == PROD:
-        return PROD
-    branches = [branch.name for branch in repositories.branch_list(project) if branch.name != MAIN]
-    if not branches:
-        raise ApplicationError("Create a branch first. Dev bindings are used on branches", code="no_branch")
-    return branches[0]
-
-
 class ConnectionTestApi(BaseApi):
     """List the root of a connection, from a worker."""
 
@@ -140,18 +127,9 @@ class ConnectionTestApi(BaseApi):
         serializer = self.InputSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
-        kind, found = serializer.validated_data["kind"], project_get(slug=project)
-        connection = connection_get(project=found, name=name)
-        environment, error, entries = environment_for(project, kind), "", 0
-        try:
-            answer = task_run(project=found, environment=environment, task="browse", connection=name)
-            entries = len(answer["entries"])
-        except ApplicationError as failure:
-            if failure.code in ("pool_offline", "temporal_offline"):
-                raise
-            error = failure.message
-        connection_tested(connection=connection, kind=kind, error=error)
-        data = self.OutputSerializer({"ok": not error, "error": error, "entries": entries}).data
+        connection = connection_get(project=project_get(slug=project), name=name)
+        result = connection_test(connection=connection, **serializer.validated_data)
+        data = self.OutputSerializer(result).data
         return Response(data)
 
 
@@ -178,10 +156,12 @@ class ConnectionBrowseApi(BaseApi):
         filters_serializer = self.FilterSerializer(data=request.query_params)
         filters_serializer.is_valid(raise_exception=True)
 
-        found = project_get(slug=project)
-        repositories.commit_get(project, branch_of(self.env))
         listing = task_run(
-            project=found, environment=self.env, task="browse", connection=name, **filters_serializer.validated_data
+            project=project_get(slug=project),
+            environment=self.env,
+            task="browse",
+            connection=name,
+            **filters_serializer.validated_data,
         )
         data = self.OutputSerializer(listing).data
         return Response(data)
@@ -238,7 +218,7 @@ class ChannelDeleteApi(BaseApi):
         deleted = serializers.BooleanField()
 
     def post(self, request: Request, project: str, name: str) -> Response:
-        channel_delete(channel=get_object_or_404(Channel, project__slug=project, name=name))
+        channel_delete(channel=get_object(Channel, project__slug=project, name=name))
         data = self.OutputSerializer({"deleted": True}).data
         return Response(data)
 
@@ -254,7 +234,7 @@ class ChannelTestApi(BaseApi):
         send_error = serializers.CharField()
 
     def post(self, request: Request, project: str, name: str) -> Response:
-        channel = get_object_or_404(Channel, project__slug=project, name=name)
+        channel = get_object(Channel, project__slug=project, name=name)
         text = f"{request.user.label} sent a test message from datenstrecke"
         channel_send(channel=channel, title=f"{project}: test message", text=text, event={"event": "test"})
         data = self.OutputSerializer(channel).data

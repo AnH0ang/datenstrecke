@@ -82,6 +82,11 @@ class RoleBinding(BaseModel):
 class AuditEntry(models.Model):
     """Append-only. Names are copied, so an entry outlives what it is about."""
 
+    class Outcome(models.TextChoices):
+        ALLOWED = "allowed"
+        DENIED = "denied"
+        FAILED = "failed"
+
     created_at = models.DateTimeField(auto_now_add=True, db_index=True)
     principal = models.CharField(max_length=254)
     token = models.CharField(max_length=64, blank=True)
@@ -90,5 +95,5 @@ class AuditEntry(models.Model):
     project = models.CharField(max_length=64, blank=True, db_index=True)
     environment = models.CharField(max_length=128, blank=True)
     target = models.CharField(max_length=300, blank=True)
-    outcome = models.CharField(max_length=16)
+    outcome = models.CharField(max_length=16, choices=Outcome)
     request_id = models.CharField(max_length=64, blank=True)

@@ -35,6 +35,9 @@ class Run(BaseTimed, BaseModel):
 
     ACTIVE = (Status.QUEUED, Status.RUNNING)
 
+    usual_durations: dict[str, float]
+    """By step, in seconds. Only `run_get_detail` sets it."""
+
     project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="runs")
     environment = models.CharField(max_length=128)
     commit = models.CharField(max_length=40)
@@ -71,23 +74,32 @@ class NodeExecution(BaseTimed, BaseModel):
         FAILED = "failed"
         SKIPPED = "skipped"
 
+    IDLE = (Status.KEPT, Status.INLINED, Status.SKIPPED, Status.REUSED)
+    """Nothing was computed."""
+
+    class Action(models.TextChoices):
+        BUILD = "build"
+        REUSE = "reuse"
+        INLINE = "inline"
+        KEEP = "keep"
+
     run = models.ForeignKey(Run, on_delete=models.CASCADE, related_name="nodes")
     node = models.CharField(max_length=128)
     type = models.CharField(max_length=32)
-    outputs = models.JSONField(default=list)
+    outputs = models.JSONField(default=list, blank=True)
     """The datasets of the step."""
     position = models.PositiveIntegerField()
-    action = models.CharField(max_length=16)
+    action = models.CharField(max_length=16, choices=Action)
     reason = models.CharField(max_length=1000, blank=True)
     fingerprint = models.CharField(max_length=32)
-    needs = models.JSONField(default=list)
+    needs = models.JSONField(default=list, blank=True)
     status = models.CharField(max_length=16, choices=Status, default=Status.QUEUED)
     attempts = models.PositiveIntegerField(default=0)
-    rows = models.BigIntegerField(null=True)
-    peak_memory = models.BigIntegerField(null=True)
+    rows = models.BigIntegerField(null=True, blank=True)
+    peak_memory = models.BigIntegerField(null=True, blank=True)
     error = models.TextField(blank=True)
-    started_at = models.DateTimeField(null=True)
-    finished_at = models.DateTimeField(null=True)
+    started_at = models.DateTimeField(null=True, blank=True)
+    finished_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         ordering = ["position"]
@@ -97,16 +109,21 @@ class NodeExecution(BaseTimed, BaseModel):
 class Snapshot(BaseModel):
     """One immutable build of a dataset. The rows are in the store, this is what lists need."""
 
+    class Kind(models.TextChoices):
+        TABLE = "table"
+        MODEL = "model"
+        EVALUATION = "evaluation"
+
     project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="snapshots")
     node = models.CharField(max_length=128)
     fingerprint = models.CharField(max_length=32)
-    kind = models.CharField(max_length=16)
-    rows = models.BigIntegerField(null=True)
+    kind = models.CharField(max_length=16, choices=Kind)
+    rows = models.BigIntegerField(null=True, blank=True)
     size = models.BigIntegerField(default=0)
     commit = models.CharField(max_length=40, blank=True)
     environment = models.CharField(max_length=128)
     """Where it was built first."""
-    run = models.ForeignKey(Run, null=True, on_delete=models.SET_NULL, related_name="snapshots")
+    run = models.ForeignKey(Run, null=True, blank=True, on_delete=models.SET_NULL, related_name="snapshots")
     built_at = models.DateTimeField()
     manifest = models.JSONField()
 
@@ -128,22 +145,36 @@ class Snapshot(BaseModel):
 class CheckResult(BaseModel):
     """The result of one check on one snapshot of a dataset in one run."""
 
+    class Severity(models.TextChoices):
+        ERROR = "error"
+        WARN = "warn"
+
+    class Status(models.TextChoices):
+        PASSED = "passed"
+        FAILED = "failed"
+        WAITING = "waiting"
+
     project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="check_results")
     environment = models.CharField(max_length=128)
     node = models.CharField(max_length=128)
     fingerprint = models.CharField(max_length=32)
-    run = models.ForeignKey(Run, null=True, on_delete=models.SET_NULL, related_name="check_results")
+    run = models.ForeignKey(Run, null=True, blank=True, on_delete=models.SET_NULL, related_name="check_results")
     key = models.CharField(max_length=32)
     index = models.PositiveIntegerField()
     type = models.CharField(max_length=32)
     label = models.CharField(max_length=500)
-    severity = models.CharField(max_length=8)
-    status = models.CharField(max_length=8)
+    severity = models.CharField(max_length=8, choices=Severity)
+    status = models.CharField(max_length=8, choices=Status)
     detail = models.CharField(max_length=500, blank=True)
-    value = models.FloatField(null=True)
+    value = models.FloatField(null=True, blank=True)
 
     class Meta:
         indexes = [models.Index(fields=["project", "environment", "node", "-created_at"])]
+
+    @property
+    def blocks(self) -> bool:
+        """Whether the pointer stays where it is because of this result."""
+        return self.status == self.Status.FAILED and self.severity == self.Severity.ERROR
 
 
 class Pointer(BaseModel):
@@ -156,7 +187,7 @@ class Pointer(BaseModel):
     node = models.CharField(max_length=128)
     fingerprint = models.CharField(max_length=32)
     snapshot = models.ForeignKey(Snapshot, on_delete=models.RESTRICT, related_name="pointers")
-    moved_by = models.ForeignKey(User, null=True, on_delete=models.SET_NULL, related_name="+")
+    moved_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["project", "environment", "node"], name="pointer_key")]
@@ -176,8 +207,8 @@ class Approval(BaseModel):
     fingerprint = models.CharField(max_length=32)
     status = models.CharField(max_length=16, choices=Status, default=Status.WAITING)
     comment = models.TextField(blank=True)
-    decided_by = models.ForeignKey(User, null=True, on_delete=models.PROTECT, related_name="+")
-    decided_at = models.DateTimeField(null=True)
+    decided_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+    decided_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["run", "node"], name="approval_node")]

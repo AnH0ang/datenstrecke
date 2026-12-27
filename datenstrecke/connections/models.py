@@ -29,8 +29,8 @@ class Binding(BaseModel):
     connection = models.ForeignKey(Connection, on_delete=models.CASCADE, related_name="bindings")
     kind = models.CharField(max_length=8, choices=Kind)
     type = models.CharField(max_length=32)
-    config = models.JSONField(default=dict)
-    secrets = EncryptedJSONField(default=dict)
+    config = models.JSONField(default=dict, blank=True)
+    secrets = EncryptedJSONField(default=dict, blank=True)
     tested_at = models.DateTimeField(null=True, blank=True)
     test_error = models.CharField(max_length=500, blank=True)
 
@@ -56,7 +56,7 @@ class Channel(BaseModel):
     kind = models.CharField(max_length=16, choices=Kind)
     target = models.CharField(max_length=500, blank=True)
     """An address that is no secret: the e-mail address, or the host of a webhook."""
-    secrets = EncryptedJSONField(default=dict)
+    secrets = EncryptedJSONField(default=dict, blank=True)
     sent_at = models.DateTimeField(null=True, blank=True)
     send_error = models.CharField(max_length=500, blank=True)
 

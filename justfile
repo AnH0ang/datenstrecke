@@ -60,7 +60,7 @@ welcome:
     echo "  API        $url/api/v1/schema/openapi.yaml"
     echo "  MLflow     $url/mlflow/"
     echo "  Temporal   $url/temporal/"
-    echo "  Admin      $url/admin/"
+    echo "  Admin      $url/admin/ (for an account of just manage createsuperuser)"
     echo
     echo "  Sign in with DATENSTRECKE_ADMIN_EMAIL and DATENSTRECKE_ADMIN_PASSWORD from .env"
     echo
