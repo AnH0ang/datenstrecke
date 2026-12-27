@@ -523,6 +523,37 @@ export function nodesPaste(files: Files, file: string, text: string): { files: F
   return { files: result, names: pasted };
 }
 
+/**
+ * Adds nodes from a part of a flow file. A node that is there already gets the new definition, in the file that it is
+ * in, and what is the same in it keeps its comments. Says in an error what is wrong with the text.
+ */
+export function nodesSet(files: Files, file: string, text: string): { files: Files; names: string[] } {
+  const { value, error } = fileParse(text);
+  if (error) throw new Error(`This is no valid YAML. Line ${error.line}: ${error.message}`);
+  const graph = graphDerive(files);
+  const names: string[] = [];
+  let result = files;
+  for (const section of ["datasets", "transforms"] as const) {
+    for (const [name, definition] of Object.entries((value[section] ?? {}) as Record<string, Value | null>)) {
+      const known = graph.byName[name];
+      if (known && sectionOf(known) !== section)
+        throw new Error(`${name} is a ${known.role} already. Names are unique in the project`);
+      if (definition !== null && (typeof definition !== "object" || Array.isArray(definition)))
+        throw new Error(`${section}.${name} has to be a mapping`);
+      const home = known?.file ?? file;
+      if (graph.broken[home]) throw new Error(`${home} has a syntax error, which somebody has to fix first`);
+      result = known?.declared
+        ? change(result, home, (document) => valueSet(document, [section, name], definition ?? {}))
+        : entryAdd(result, home, section, name, definition ?? {});
+      names.push(name);
+    }
+  }
+  const other = Object.keys(value).filter((key) => key !== "datasets" && key !== "transforms");
+  if (other.length) throw new Error(`Only datasets and transforms can be set here, not ${other.join(", ")}`);
+  if (!names.length) throw new Error("There is no dataset and no transform in this");
+  return { files: result, names };
+}
+
 export const nodesGroup = (files: Files, names: string[], group: string | undefined) =>
   names.reduce((result, name) => nodeSet(result, name, ["group"], group), files);
 

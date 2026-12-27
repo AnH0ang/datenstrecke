@@ -31,6 +31,50 @@ function diff(before: Files, after: Files) {
   return { removed: only(old, now), added: only(now, old) };
 }
 
+describe("nodes from a part of a flow file", () => {
+  const recent = `
+datasets:
+  recent: {checks: [{unique: [customer_id]}]}
+transforms:
+  sum_recent:
+    type: group_by
+    inputs: {data: events}
+    outputs: {data: recent}
+    by: [customer_id]
+    agg: {spend: SUM(amount)}
+`;
+
+  test("new ones go into the file, and nothing else changes", () => {
+    const after = edits.nodesSet(files, "flows/features.yaml", recent);
+    expect(after.names).toEqual(["recent", "sum_recent"]);
+    expect(graphDerive(after.files).byName.recent?.writer?.name).toBe("sum_recent");
+    expect(diff(files, after.files).removed).toEqual([]);
+  });
+
+  test("a known one gets its new definition where it is", () => {
+    const after = edits.nodesSet(
+      files,
+      "flows/features.yaml",
+      "transforms:\n  split_customers: {type: split, inputs: {data: features_binned}, outputs: {train: churn_train}}",
+    );
+    expect(after.files["flows/features.yaml"]).toBe(files["flows/features.yaml"]);
+    expect(Object.keys(graphDerive(after.files).byName.split_customers?.value ?? {})).toEqual([
+      "type",
+      "inputs",
+      "outputs",
+    ]);
+  });
+
+  test("what is wrong with the text is said", () => {
+    const set = (text: string) => () => edits.nodesSet(files, "flows/features.yaml", text);
+    expect(set("transforms: {a: [}")).toThrow("no valid YAML. Line 1");
+    expect(set("transforms: {events: {type: sql}}")).toThrow("events is a dataset already");
+    expect(set("transforms: {a: sort}")).toThrow("transforms.a has to be a mapping");
+    expect(set("notes: {a: {text: x}}")).toThrow("not notes");
+    expect(set("{}")).toThrow("no dataset and no transform");
+  });
+});
+
 test("the graph follows from inputs and outputs", () => {
   const graph = graphDerive(files);
   const of = (role: string) => graph.nodes.filter((node) => node.role === role).map((node) => node.name);

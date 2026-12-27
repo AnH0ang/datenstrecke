@@ -35,6 +35,7 @@ import { Route as AppProjectsProjectNotebooksIndexRouteImport } from "./routes/_
 import { Route as AppProjectsProjectNotebooksSessionRouteImport } from "./routes/_app/projects/$project/notebooks.$session";
 import { Route as AppProjectsProjectRunsIndexRouteImport } from "./routes/_app/projects/$project/runs.index";
 import { Route as AppProjectsProjectRunsRunRouteImport } from "./routes/_app/projects/$project/runs.$run";
+import { Route as AppProjectsProjectSettingsAssistantRouteImport } from "./routes/_app/projects/$project/settings.assistant";
 import { Route as AppProjectsProjectSettingsAuditRouteImport } from "./routes/_app/projects/$project/settings.audit";
 import { Route as AppProjectsProjectSettingsBranchesRouteImport } from "./routes/_app/projects/$project/settings.branches";
 import { Route as AppProjectsProjectSettingsConnectionsRouteImport } from "./routes/_app/projects/$project/settings.connections";
@@ -185,6 +186,12 @@ const AppProjectsProjectRunsRunRoute =
     path: "/runs/$run",
     getParentRoute: () => AppProjectsProjectRoute,
   } as any);
+const AppProjectsProjectSettingsAssistantRoute =
+  AppProjectsProjectSettingsAssistantRouteImport.update({
+    id: "/settings/assistant",
+    path: "/settings/assistant",
+    getParentRoute: () => AppProjectsProjectRoute,
+  } as any);
 const AppProjectsProjectSettingsAuditRoute =
   AppProjectsProjectSettingsAuditRouteImport.update({
     id: "/settings/audit",
@@ -256,6 +263,7 @@ export interface FileRoutesByFullPath {
   "/projects/$project/models/$node": typeof AppProjectsProjectModelsNodeRoute;
   "/projects/$project/notebooks/$session": typeof AppProjectsProjectNotebooksSessionRoute;
   "/projects/$project/runs/$run": typeof AppProjectsProjectRunsRunRoute;
+  "/projects/$project/settings/assistant": typeof AppProjectsProjectSettingsAssistantRoute;
   "/projects/$project/settings/audit": typeof AppProjectsProjectSettingsAuditRoute;
   "/projects/$project/settings/branches": typeof AppProjectsProjectSettingsBranchesRoute;
   "/projects/$project/settings/connections": typeof AppProjectsProjectSettingsConnectionsRoute;
@@ -290,6 +298,7 @@ export interface FileRoutesByTo {
   "/projects/$project/models/$node": typeof AppProjectsProjectModelsNodeRoute;
   "/projects/$project/notebooks/$session": typeof AppProjectsProjectNotebooksSessionRoute;
   "/projects/$project/runs/$run": typeof AppProjectsProjectRunsRunRoute;
+  "/projects/$project/settings/assistant": typeof AppProjectsProjectSettingsAssistantRoute;
   "/projects/$project/settings/audit": typeof AppProjectsProjectSettingsAuditRoute;
   "/projects/$project/settings/branches": typeof AppProjectsProjectSettingsBranchesRoute;
   "/projects/$project/settings/connections": typeof AppProjectsProjectSettingsConnectionsRoute;
@@ -327,6 +336,7 @@ export interface FileRoutesById {
   "/_app/projects/$project/models/$node": typeof AppProjectsProjectModelsNodeRoute;
   "/_app/projects/$project/notebooks/$session": typeof AppProjectsProjectNotebooksSessionRoute;
   "/_app/projects/$project/runs/$run": typeof AppProjectsProjectRunsRunRoute;
+  "/_app/projects/$project/settings/assistant": typeof AppProjectsProjectSettingsAssistantRoute;
   "/_app/projects/$project/settings/audit": typeof AppProjectsProjectSettingsAuditRoute;
   "/_app/projects/$project/settings/branches": typeof AppProjectsProjectSettingsBranchesRoute;
   "/_app/projects/$project/settings/connections": typeof AppProjectsProjectSettingsConnectionsRoute;
@@ -364,6 +374,7 @@ export interface FileRouteTypes {
     | "/projects/$project/models/$node"
     | "/projects/$project/notebooks/$session"
     | "/projects/$project/runs/$run"
+    | "/projects/$project/settings/assistant"
     | "/projects/$project/settings/audit"
     | "/projects/$project/settings/branches"
     | "/projects/$project/settings/connections"
@@ -398,6 +409,7 @@ export interface FileRouteTypes {
     | "/projects/$project/models/$node"
     | "/projects/$project/notebooks/$session"
     | "/projects/$project/runs/$run"
+    | "/projects/$project/settings/assistant"
     | "/projects/$project/settings/audit"
     | "/projects/$project/settings/branches"
     | "/projects/$project/settings/connections"
@@ -434,6 +446,7 @@ export interface FileRouteTypes {
     | "/_app/projects/$project/models/$node"
     | "/_app/projects/$project/notebooks/$session"
     | "/_app/projects/$project/runs/$run"
+    | "/_app/projects/$project/settings/assistant"
     | "/_app/projects/$project/settings/audit"
     | "/_app/projects/$project/settings/branches"
     | "/_app/projects/$project/settings/connections"
@@ -638,6 +651,13 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof AppProjectsProjectRunsRunRouteImport;
       parentRoute: typeof AppProjectsProjectRoute;
     };
+    "/_app/projects/$project/settings/assistant": {
+      id: "/_app/projects/$project/settings/assistant";
+      path: "/settings/assistant";
+      fullPath: "/projects/$project/settings/assistant";
+      preLoaderRoute: typeof AppProjectsProjectSettingsAssistantRouteImport;
+      parentRoute: typeof AppProjectsProjectRoute;
+    };
     "/_app/projects/$project/settings/audit": {
       id: "/_app/projects/$project/settings/audit";
       path: "/settings/audit";
@@ -709,6 +729,7 @@ interface AppProjectsProjectRouteChildren {
   AppProjectsProjectModelsNodeRoute: typeof AppProjectsProjectModelsNodeRoute;
   AppProjectsProjectNotebooksSessionRoute: typeof AppProjectsProjectNotebooksSessionRoute;
   AppProjectsProjectRunsRunRoute: typeof AppProjectsProjectRunsRunRoute;
+  AppProjectsProjectSettingsAssistantRoute: typeof AppProjectsProjectSettingsAssistantRoute;
   AppProjectsProjectSettingsAuditRoute: typeof AppProjectsProjectSettingsAuditRoute;
   AppProjectsProjectSettingsBranchesRoute: typeof AppProjectsProjectSettingsBranchesRoute;
   AppProjectsProjectSettingsConnectionsRoute: typeof AppProjectsProjectSettingsConnectionsRoute;
@@ -736,6 +757,8 @@ const AppProjectsProjectRouteChildren: AppProjectsProjectRouteChildren = {
   AppProjectsProjectNotebooksSessionRoute:
     AppProjectsProjectNotebooksSessionRoute,
   AppProjectsProjectRunsRunRoute: AppProjectsProjectRunsRunRoute,
+  AppProjectsProjectSettingsAssistantRoute:
+    AppProjectsProjectSettingsAssistantRoute,
   AppProjectsProjectSettingsAuditRoute: AppProjectsProjectSettingsAuditRoute,
   AppProjectsProjectSettingsBranchesRoute:
     AppProjectsProjectSettingsBranchesRoute,

@@ -32,7 +32,8 @@ Scope names are stable: new ones are added, and none is renamed.
 | `trigger:write` | Pause and resume triggers. |
 | `connection:read` | See connection names and settings that aren't secret. |
 | `connection:use` | Run builds that read or write through connections. |
-| `connection:write` | Create and change connections and their secrets. |
+| `connection:write` | Create and change connections, the language models of the assistant, and their secrets. |
+| `assistant:use` | Chat with the assistant, which sends parts of the project to a language model. It gives access to nothing else. |
 | `member:read` | See role bindings. |
 | `member:write` | Change role bindings. |
 | `token:write` | Create and revoke tokens and service accounts. |
@@ -79,6 +80,7 @@ Every other scope counts wherever the role is bound. For example, a person with 
 | `run:cancel` | | Yes | Yes | Yes | Yes |
 | `dataset:preview` | | Yes | Yes | Yes | Yes |
 | `connection:use` | | Yes | Yes | Yes | Yes |
+| `assistant:use` | | Yes | Yes | Yes | Yes |
 | `code:write` | | | Yes | | Yes |
 | `notebook:run` | | | Yes | | Yes |
 | `dataset:export` | | | Yes | | Yes |
