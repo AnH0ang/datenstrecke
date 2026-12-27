@@ -26,7 +26,6 @@ def snapshot_history(*, project: Project, environment: str, node: str) -> QueryS
     return (
         Snapshot.objects.filter(project=project, node=node)
         .filter(Q(fingerprint__in=used.values("fingerprint")) | Q(fingerprint__in=current.values("fingerprint")))
-        .select_related("run")
         .order_by("-built_at")
     )
 

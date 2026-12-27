@@ -1,7 +1,7 @@
 from collections import defaultdict
 from datetime import timedelta
 
-from django.db.models import OuterRef, QuerySet, Subquery
+from django.db.models import QuerySet
 from django.utils import timezone
 
 from datenstrecke.projects.models import Project
@@ -13,10 +13,11 @@ def checks_latest(*, project: Project, environment: str, node: str = "") -> dict
     results = CheckResult.objects.filter(project=project, environment=environment)
     if node:
         results = results.filter(node=node)
-    newest = results.filter(node=OuterRef("node")).order_by("-created_at").values("run_id")[:1]
+    newest = dict(results.order_by("node", "-created_at").distinct("node").values_list("node", "run_id"))
     found: dict[str, list[CheckResult]] = defaultdict(list)
-    for result in results.filter(run_id=Subquery(newest)).order_by("node", "index"):
-        found[result.node].append(result)
+    for result in results.filter(run_id__in=set(newest.values())).order_by("node", "index"):
+        if result.run_id == newest.get(result.node):
+            found[result.node].append(result)
     return found
 
 

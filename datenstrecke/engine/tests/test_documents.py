@@ -12,6 +12,7 @@ def test_only_true_and_false_are_booleans() -> None:
     ("text", "message", "line"),
     [
         ("a: &x 1\nb: *x\n", "Anchors", 1),
+        ("a: *x\n", "Aliases", 1),
         ("a: 1\n---\nb: 2\n", "one document", 2),
         ("a: 1\na: 2\n", "duplicate", 2),
         ("a: [1\n", "expected", 2),

@@ -18,8 +18,9 @@ class ProjectHealth:
 def project_health(*, project: Project, environment: str = PROD) -> ProjectHealth:
     checks = checks_latest(project=project, environment=environment)
     failing = [check for group in checks.values() for check in group if check.blocks]
+    runs = Run.objects.filter(project=project, environment=environment).defer("plan")
     return ProjectHealth(
-        last_run=Run.objects.filter(project=project, environment=environment).order_by("-created_at").first(),
+        last_run=runs.order_by("-created_at").first(),
         failing_checks=len(failing),
         waiting=Approval.objects.filter(
             run__project=project, run__environment=environment, status=Approval.Status.WAITING

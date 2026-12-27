@@ -1,3 +1,4 @@
+from datenstrecke.engine.loading import project_load
 from datenstrecke.engine.tests.conftest import flow
 
 ORDERS = "orders: {connection: files, path: orders.parquet}\n"
@@ -44,6 +45,16 @@ def test_a_broken_transform_does_not_hide_the_others() -> None:
     assert set(project.transforms) == {"good"}
     assert set(project.datasets) == {"orders", "kept"}
     assert set(project.entries) == {"orders", "bad", "good"}
+
+
+def test_a_second_load_sees_the_files_as_the_first_one_did() -> None:
+    files = {
+        "datenstrecke.yaml": "version: 2\nproject: shop\n",
+        "flows/main.yaml": "datasets: {a: {nope: 1}, b: {}}\ntransforms: {c: {type: nope}}\n",
+    }
+    first, second = project_load(files), project_load(files)
+    assert first.errors
+    assert (first.diagnostics, first.datasets, first.entries) == (second.diagnostics, second.datasets, second.entries)
 
 
 def test_a_dataset_exists_once_an_output_names_it() -> None:
@@ -179,8 +190,6 @@ def test_the_graph_follows_inputs_and_outputs() -> None:
 
 
 def test_the_old_format_says_what_changed() -> None:
-    from datenstrecke.engine.loading import project_load
-
     project = project_load({"datenstrecke.yaml": "version: 1\nproject: shop\n", "flows/main.yaml": "nodes: {}\n"})
     assert [item.message for item in project.diagnostics] == [
         "Format version 1 is not supported. Version 2 has `datasets` and `transforms` in the place of `nodes`",
