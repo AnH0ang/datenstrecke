@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.3.0](https://github.com/AnH0ang/datenstrecke/compare/v0.2.0...v0.3.0) (2026-12-27)
+
+
+### Features
+
+* Add 26 transformation ops, and make 14 ops nodes on the canvas ([#49](https://github.com/AnH0ang/datenstrecke/issues/49)) ([1b63f8d](https://github.com/AnH0ang/datenstrecke/commit/1b63f8df85d2d5722323b663f973a8f7645535b0))
+* Add an assistant that changes flows with your own language model ([#61](https://github.com/AnH0ang/datenstrecke/issues/61)) ([553eccc](https://github.com/AnH0ang/datenstrecke/commit/553ecccf5802c393d771685331d6754705401616))
+* Add an MCP server for AI agents ([#46](https://github.com/AnH0ang/datenstrecke/issues/46)) ([36eb65a](https://github.com/AnH0ang/datenstrecke/commit/36eb65a3f1dfad73c1eac328a20baeaf505804b7))
+* Add connections for six databases and Iceberg catalogs ([#60](https://github.com/AnH0ang/datenstrecke/issues/60)) ([1ae807d](https://github.com/AnH0ang/datenstrecke/commit/1ae807da517b547705670e173f7c806e3d6c237b))
+* Add notes, typed tables, disabling and column renames to the canvas ([#50](https://github.com/AnH0ang/datenstrecke/issues/50)) ([8e78c6e](https://github.com/AnH0ang/datenstrecke/commit/8e78c6e97b97de5489beb7140e3d162b440a525f))
+* Add step switches, groups, suggestions, samples and column summaries to the query builder ([#53](https://github.com/AnH0ang/datenstrecke/issues/53)) ([2075598](https://github.com/AnH0ang/datenstrecke/commit/2075598f8c1fd4ea4442e0fa0e022e25d159ca43))
+* Compare algorithms with train_auto, and add what AutoML tools have ([#48](https://github.com/AnH0ang/datenstrecke/issues/48)) ([af33a29](https://github.com/AnH0ang/datenstrecke/commit/af33a2955f7146bbd6d606eee67918919b64e2ff))
+* Explain models, choose thresholds and find where they fail ([#52](https://github.com/AnH0ang/datenstrecke/issues/52)) ([a7d081b](https://github.com/AnH0ang/datenstrecke/commit/a7d081b02c95070edc81ede32357c7cf773b4372))
+* Explore data with charts, correlations, column profiles, filters and SQL ([#47](https://github.com/AnH0ang/datenstrecke/issues/47)) ([1cca1f6](https://github.com/AnH0ang/datenstrecke/commit/1cca1f6a33f3e0a8811595cedbe0ce1657945ed0))
+
+
+### Bug Fixes
+
+* Bring the forms of steps back, and make limit, unpivot and transpose nodes ([#55](https://github.com/AnH0ang/datenstrecke/issues/55)) ([2ab1130](https://github.com/AnH0ang/datenstrecke/commit/2ab113082bbc4e443783a14c3539fa9dad211b17))
+* **engine:** Let init of an installed package create a project that locks ([#63](https://github.com/AnH0ang/datenstrecke/issues/63)) ([3bc1792](https://github.com/AnH0ang/datenstrecke/commit/3bc1792b730ccf3790900ee39ff20a8156b414c4))
+* **engine:** Score drift with NaN values, and clear the pyrefly warnings ([#57](https://github.com/AnH0ang/datenstrecke/issues/57)) ([f82f771](https://github.com/AnH0ang/datenstrecke/commit/f82f77141ebaa0b139dc19f5977ec5469b758ec4))
+
 ## [0.2.0](https://github.com/AnH0ang/datenstrecke/compare/v0.1.0...v0.2.0) (2026-12-27)
 
 
