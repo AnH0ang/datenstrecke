@@ -3,16 +3,16 @@ from typing import Any
 import structlog
 from django.contrib.auth.models import Group
 from django.db import transaction
-from django.shortcuts import get_object_or_404
 
 from datenstrecke.access.models import AuditEntry, Role, RoleBinding
 from datenstrecke.access.scopes import ENVIRONMENT_SCOPES, PRESET_ROLES, Scope
 from datenstrecke.access.selectors import scope_matches, scopes_held
 from datenstrecke.authentication.selectors import sign_up_open
+from datenstrecke.common.utils import get_object
 from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.projects.models import Project
 from datenstrecke.users.models import User
-from datenstrecke.users.services import user_create
+from datenstrecke.users.services import group_ensure, user_create, user_password_set
 
 logger = structlog.get_logger(__name__)
 
@@ -21,7 +21,7 @@ def audit_record(
     *,
     actor: User,
     operation: str,
-    outcome: str = "allowed",
+    outcome: str = AuditEntry.Outcome.ALLOWED,
     token: Any = None,
     scope: str = "",
     project: str = "",
@@ -29,17 +29,21 @@ def audit_record(
     target: str = "",
     request_id: str = "",
 ) -> AuditEntry:
-    return AuditEntry.objects.create(
+    """What a request names can be anything, so it is cut to what fits. A long name must not fail the request."""
+    entry = AuditEntry(
         principal=actor.email or actor.username,
         token=token.name if token else "",
         operation=operation,
         scope=scope,
-        project=project,
+        project=project[:64],
         environment=environment[:128],
         target=target[:300],
         outcome=outcome,
         request_id=request_id[:64],
     )
+    entry.full_clean()
+    entry.save()
+    return entry
 
 
 @transaction.atomic
@@ -58,7 +62,8 @@ def grant_check(*, actor: User, scopes: list[str], project: Project | None, envi
     for kind in kinds:
         held = scopes_held(user=actor, project=slug, environment=kind)
         for scope in scopes:
-            if scope not in held and not scope_matches(scope, held if scope in ENVIRONMENT_SCOPES else everywhere):
+            patterns = held if scope in ENVIRONMENT_SCOPES else everywhere
+            if scope not in held and not scope_matches(scope=scope, patterns=patterns):
                 raise ApplicationError(f"You do not hold {scope}, so you cannot grant it", code="grant_ceiling")
 
 
@@ -67,16 +72,16 @@ def principal_ensure(*, kind: str, principal: str, project: Project | None) -> d
     """An existing principal, or a person or group that has not signed in yet, as an argument of `binding_set`."""
     if kind == "group":
         if principal.isdigit():
-            return {"group": get_object_or_404(Group, id=principal)}
-        return {"group": Group.objects.get_or_create(name=principal)[0]}
+            return {"group": get_object(Group, id=principal)}
+        return {"group": group_ensure(name=principal)}
     if "@" in principal:
         found = User.objects.filter(email=principal.lower(), kind=User.Kind.PERSON).first()
         if found is None and sign_up_open():
             # An account without a password would only keep this person from signing up.
             raise ApplicationError(f"{principal} has no account. Ask them to sign up first", code="unknown_person")
         return {"user": found or user_create(email=principal)}
-    owner = {"project": project} if kind == "service" else {}
-    return {"user": get_object_or_404(User, id=principal, kind=kind, **owner)}
+    owner = {"project": project} if kind == User.Kind.SERVICE else {}
+    return {"user": get_object(User, id=principal, kind=kind, **owner)}
 
 
 @transaction.atomic
@@ -89,6 +94,8 @@ def binding_set(
     user: User | None = None,
     group: Group | None = None,
 ) -> RoleBinding:
+    if project and role.instance:
+        raise ApplicationError(f"{role.name} is a role of the instance", code="instance_role")
     if actor:
         grant_check(actor=actor, scopes=role.scopes, project=project, environments=environments)
     if user and user.project_id and (project is None or user.project_id != project.id):
@@ -113,12 +120,21 @@ def binding_set(
 
 
 @transaction.atomic
+def member_create(
+    *, project: Project | None, kind: str, principal: str, role: Role, environments: str, actor: User
+) -> RoleBinding:
+    """Give a role to somebody. When the role is refused, no account or group is left behind."""
+    who = principal_ensure(kind=kind, principal=principal, project=project)
+    return binding_set(role=role, project=project, environments=environments, actor=actor, **who)
+
+
+@transaction.atomic
 def binding_delete(*, binding: RoleBinding) -> None:
-    if scope_matches(Scope.INSTANCE_ADMIN, binding.role.scopes) and binding.project is None:
+    if scope_matches(scope=Scope.INSTANCE_ADMIN, patterns=binding.role.scopes) and binding.project is None:
         others = [
             other
             for other in RoleBinding.objects.filter(project=None).exclude(id=binding.id).select_related("role")
-            if scope_matches(Scope.INSTANCE_ADMIN, other.role.scopes)
+            if scope_matches(scope=Scope.INSTANCE_ADMIN, patterns=other.role.scopes)
         ]
         if not others:
             raise ApplicationError("This is the last instance administrator", code="last_admin")
@@ -134,7 +150,7 @@ def binding_delete(*, binding: RoleBinding) -> None:
 
 
 def scopes_check(scopes: list[str]) -> None:
-    unknown = [scope for scope in scopes if not any(scope_matches(known, [scope]) for known in Scope)]
+    unknown = [scope for scope in scopes if not any(scope_matches(scope=known, patterns=[scope]) for known in Scope)]
     if unknown:
         raise ApplicationError(f"Unknown scope {unknown[0]}", code="unknown_scope")
 
@@ -142,7 +158,7 @@ def scopes_check(scopes: list[str]) -> None:
 @transaction.atomic
 def role_set(*, actor: User, name: str, description: str, scopes: list[str], role: Role | None = None) -> Role:
     scopes_check(scopes)
-    grant_check(actor=actor, scopes=scopes, project=None, environments="all")
+    grant_check(actor=actor, scopes=scopes, project=None, environments=RoleBinding.Environments.ALL)
     if role and role.preset:
         raise ApplicationError("Preset roles cannot be edited", code="preset_role")
     role = role or Role()
@@ -163,4 +179,15 @@ def role_delete(*, role: Role) -> None:
 
 def instance_admin_ensure(*, user: User) -> None:
     role = Role.objects.get(name="instance-admin")
-    binding_set(role=role, project=None, environments="all", actor=None, user=user)
+    binding_set(role=role, project=None, environments=RoleBinding.Environments.ALL, actor=None, user=user)
+
+
+@transaction.atomic
+def instance_admin_setup(*, email: str, password: str) -> User:
+    """The administrator that the operator configured. The configured password wins over any other."""
+    user = User.objects.filter(email=email.lower()).first() or user_create(email=email, password=password)
+    if not user.check_password(password):
+        # Somebody else may have signed up with the address. This ends their sessions as well.
+        user_password_set(user=user, password=password)
+    instance_admin_ensure(user=user)
+    return user

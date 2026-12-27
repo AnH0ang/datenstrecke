@@ -1,7 +1,7 @@
 from datenstrecke.connections.services import channel_send
 from datenstrecke.projects.models import PROD
-from datenstrecke.projects.selectors import definition_get
-from datenstrecke.runs.models import Run
+from datenstrecke.projects.selectors.projects import definition_get
+from datenstrecke.runs.models import NodeExecution, Run
 
 
 def run_notify(*, run: Run, event: str, node: str = "") -> None:
@@ -19,7 +19,7 @@ def run_notify(*, run: Run, event: str, node: str = "") -> None:
         "approval_waiting": f"{slug}: {node} waits for an approval",
     }
     starter = f"trigger {run.trigger}" if run.trigger else run.created_by.label
-    failed = [f"{item.node}: {item.error}" for item in run.nodes.filter(status="failed")]
+    failed = [f"{item.node}: {item.error}" for item in run.nodes.filter(status=NodeExecution.Status.FAILED)]
     lines = [f"Run {run.id}, started by {starter}", run.error, *failed]
     text = "\n".join(line for line in lines if line)
     body = {"event": event, "project": slug, "run": str(run.id), "node": node, "environment": PROD}

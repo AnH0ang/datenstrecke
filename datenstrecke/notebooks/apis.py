@@ -1,4 +1,3 @@
-from django.shortcuts import get_object_or_404
 from rest_framework import serializers
 from rest_framework.response import Response
 
@@ -6,11 +5,12 @@ from datenstrecke.access.scopes import Scope
 from datenstrecke.api.base import BaseApi
 from datenstrecke.api.request import Request
 from datenstrecke.api.utils import inline_serializer
+from datenstrecke.common.utils import get_object
 from datenstrecke.notebooks.models import NotebookSession
 from datenstrecke.notebooks.selectors import notebook_list, notebook_session_at, notebook_session_list
 from datenstrecke.notebooks.services import notebook_create, notebook_session_start, notebook_session_stop
 from datenstrecke.projects.models import branch_of
-from datenstrecke.projects.selectors import project_get
+from datenstrecke.projects.selectors.projects import project_get
 
 
 class NotebookListApi(BaseApi):
@@ -125,9 +125,7 @@ class NotebookSessionGetApi(BaseApi):
         url = serializers.CharField()
 
     def get(self, request: Request, project: str, session: str) -> Response:
-        found = get_object_or_404(
-            NotebookSession, id=session, project__slug=project, environment=self.env, owner=request.user
-        )
+        found = get_object(NotebookSession, id=session, project__slug=project, environment=self.env, owner=request.user)
         data = self.OutputSerializer(found).data
         return Response(data)
 
@@ -149,9 +147,7 @@ class NotebookSessionStopApi(BaseApi):
         url = serializers.CharField()
 
     def post(self, request: Request, project: str, session: str) -> Response:
-        found = get_object_or_404(
-            NotebookSession, id=session, project__slug=project, environment=self.env, owner=request.user
-        )
+        found = get_object(NotebookSession, id=session, project__slug=project, environment=self.env, owner=request.user)
         stopped = notebook_session_stop(session=found)
         data = self.OutputSerializer(stopped).data
         return Response(data)
@@ -168,4 +164,5 @@ class GateNotebookApi(BaseApi):
         if session is None:
             self.permission_denied(request, message="Only the owner of a running session can open it")
         assert session
-        return Response({"allowed": True}, headers={"X-Upstream": session.address})
+        data = self.OutputSerializer({"allowed": True}).data
+        return Response(data, headers={"X-Upstream": session.address})

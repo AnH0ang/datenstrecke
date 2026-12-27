@@ -1,5 +1,6 @@
 import smtplib
 from collections.abc import Mapping
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
@@ -11,11 +12,13 @@ from django.db import transaction
 from django.utils import timezone
 from pydantic import ValidationError
 
+from datenstrecke.common.services import model_update
 from datenstrecke.connections.models import Binding, Channel, Connection
-from datenstrecke.connections.selectors import BUILT_IN
+from datenstrecke.connections.selectors import BUILT_IN, environment_with
 from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.engine.connections import BaseConnection
 from datenstrecke.engine.payload import secret_name
+from datenstrecke.flows.services import task_run
 from datenstrecke.projects.models import Project
 
 logger = structlog.get_logger(__name__)
@@ -36,19 +39,19 @@ def connection_set(
         if values is None:
             connection.bindings.filter(kind=kind).delete()
         else:
-            binding_set(connection=connection, kind=kind, values=dict(values))
+            connection_binding_set(connection=connection, kind=kind, values=dict(values))
     names = {secret_name(other.name, "") for other in project.connections.exclude(id=connection.id)}
     if secret_name(name, "") in names:
         raise ApplicationError(f"{name} is too close to the name of another connection", code="reserved_name")
     return connection
 
 
-def binding_set(*, connection: Connection, kind: str, values: dict[str, Any]) -> Binding:
+def connection_binding_set(*, connection: Connection, kind: str, values: dict[str, Any]) -> Binding:
     type_name = values.pop("type", "")
     if type_name not in BaseConnection.registry:
         raise ApplicationError(f"Unknown connection type {type_name}", code="unknown_type")
     if type_name == "local":
-        values["root"] = local_root(connection.project, str(values.get("root", "")))
+        values["root"] = local_root_resolve(project=connection.project, given=str(values.get("root", "")))
     secret_fields = BaseConnection.registry[type_name].secrets
     binding = connection.bindings.filter(kind=kind).first() or Binding(connection=connection, kind=kind)
     kept = dict(binding.secrets) if binding.type == type_name else {}
@@ -62,11 +65,12 @@ def binding_set(*, connection: Connection, kind: str, values: dict[str, Any]) ->
         raise ApplicationError(f"{field}: {first['msg']}", code="invalid_connection") from error
     binding.type, binding.config, binding.secrets = type_name, values, secrets
     binding.tested_at, binding.test_error = None, ""
+    binding.full_clean()
     binding.save()
     return binding
 
 
-def local_root(project: Project, given: str) -> str:
+def local_root_resolve(*, project: Project, given: str) -> str:
     """A `local` connection stays inside the data folder of its project, or it could read every other one."""
     base = project.data_folder.resolve()
     root = (base / given.strip("/")).resolve() if not given.startswith(str(base)) else Path(given).resolve()
@@ -81,15 +85,34 @@ def connection_delete(*, connection: Connection) -> None:
     connection.delete()
 
 
-def connection_tested(*, connection: Connection, kind: str, error: str) -> None:
-    """Remember how the last test of a binding ended."""
+@dataclass(frozen=True)
+class ConnectionTest:
+    ok: bool
+    error: str
+    entries: int
+
+
+def connection_test(*, connection: Connection, kind: str) -> ConnectionTest:
+    """List the root of a connection from a worker, and remember how it ended."""
+    environment, error, entries = environment_with(project=connection.project, kind=kind), "", 0
+    try:
+        listing = task_run(
+            project=connection.project, environment=environment, task="browse", connection=connection.name
+        )
+        entries = len(listing["entries"])
+    except ApplicationError as failure:
+        if failure.code in ("pool_offline", "temporal_offline"):
+            # This says nothing about the connection.
+            raise
+        error = failure.message
     connection.bindings.filter(kind=kind).update(tested_at=timezone.now(), test_error=error[:500])
+    return ConnectionTest(ok=not error, error=error, entries=entries)
 
 
 @transaction.atomic
 def channel_set(*, project: Project, name: str, kind: str, target: str, url: str) -> Channel:
     channel = Channel.objects.filter(project=project, name=name).first() or Channel(project=project, name=name)
-    if kind == "email":
+    if kind == Channel.Kind.EMAIL:
         if "@" not in target:
             raise ApplicationError("Give an e-mail address", code="invalid_channel")
         channel.target, channel.secrets = target, {}
@@ -113,6 +136,7 @@ def channel_delete(*, channel: Channel) -> None:
 
 def channel_send(*, channel: Channel, title: str, text: str, event: dict[str, Any]) -> bool:
     """Send one message. A failure is recorded on the channel and never fails a run."""
+    failure = ""
     try:
         if channel.kind == Channel.Kind.EMAIL:
             send_mail(title, text, None, [channel.target])
@@ -123,10 +147,9 @@ def channel_send(*, channel: Channel, title: str, text: str, event: dict[str, An
             if response.is_error:
                 # `raise_for_status` would put the address into the message, and the address is a secret.
                 raise OSError(f"The channel answered {response.status_code} {response.reason_phrase}")
-        channel.send_error = ""
     except (OSError, httpx.HTTPError, httpx.InvalidURL, smtplib.SMTPException) as error:
         logger.warning("channel failed", channel=channel.name, error=str(error))
-        channel.send_error = str(error)[:500]
-    channel.sent_at = timezone.now()
-    channel.save(update_fields=["sent_at", "send_error", "updated_at"])
-    return not channel.send_error
+        failure = str(error)[:500]
+    values = {"sent_at": timezone.now(), "send_error": failure}
+    model_update(instance=channel, fields=["sent_at", "send_error"], data=values)
+    return not failure

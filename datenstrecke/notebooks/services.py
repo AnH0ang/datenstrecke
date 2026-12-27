@@ -15,6 +15,7 @@ from django.utils import timezone
 
 from datenstrecke.access.scopes import Scope
 from datenstrecke.access.selectors import scope_granted
+from datenstrecke.common.services import model_update
 from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.engine.payload import PAYLOAD
 from datenstrecke.integrations import temporal
@@ -22,9 +23,9 @@ from datenstrecke.integrations.runtime import environment_ensure, last_line, pro
 from datenstrecke.notebooks.models import NotebookSession
 from datenstrecke.projects import repositories
 from datenstrecke.projects.models import MAIN, Project, branch_of
-from datenstrecke.projects.selectors import environment_commit
-from datenstrecke.projects.services import FileWrite, commit_create, path_check
-from datenstrecke.runs.selectors import payload_get
+from datenstrecke.projects.selectors.projects import environment_commit
+from datenstrecke.projects.services.commits import FileWrite, commit_create, path_check
+from datenstrecke.runs.selectors.payloads import payload_get
 from datenstrecke.users.models import User
 
 logger = structlog.get_logger(__name__)
@@ -72,13 +73,20 @@ def notebook_session_start(*, project: Project, environment: str, path: str, act
     ).first()
     if running:
         return running
-    session = NotebookSession.objects.create(project=project, environment=environment, path=path, owner=actor)
-    transaction.on_commit(
-        lambda: temporal.workflow_start(
-            "notebook", str(session.id), id=f"notebook:{session.id}", pool=temporal.INTERACTIVE
-        )
-    )
+    session = NotebookSession(project=project, environment=environment, path=path, owner=actor)
+    session.full_clean()
+    session.save()
+    transaction.on_commit(lambda: notebook_session_launch(session=session))
     return session
+
+
+def notebook_session_launch(*, session: NotebookSession) -> None:
+    try:
+        temporal.workflow_start("notebook", str(session.id), id=f"notebook:{session.id}", pool=temporal.INTERACTIVE)
+    except ApplicationError as error:
+        # Without this the session counts as active for ever, and nobody can start another one.
+        notebook_session_end(session=session, status=NotebookSession.Status.FAILED, error=error.message)
+        raise
 
 
 def notebook_session_stop(*, session: NotebookSession) -> NotebookSession:
@@ -88,7 +96,7 @@ def notebook_session_stop(*, session: NotebookSession) -> NotebookSession:
     return session
 
 
-def answers(url: str) -> bool:
+def server_answers(url: str) -> bool:
     try:
         httpx.get(url, timeout=2)
     except httpx.TransportError:
@@ -96,9 +104,9 @@ def answers(url: str) -> bool:
     return True
 
 
-def session_end(session: NotebookSession, status: str, error: str = "") -> None:
-    session.status, session.error, session.ended_at, session.address = status, error[:500], timezone.now(), ""
-    session.save()
+def notebook_session_end(*, session: NotebookSession, status: str, error: str = "", commit: str = "") -> None:
+    data = {"status": status, "error": error[:500], "commit": commit, "ended_at": timezone.now(), "address": ""}
+    model_update(instance=session, fields=[*data], data=data)
     log = logger.bind(session=str(session.id), project=session.project.slug, status=status)
     if error:
         log.warning("notebook session ended", error=session.error)
@@ -117,7 +125,7 @@ def notebook_serve(*, session_id: str, beat: Callable[[], None]) -> str:
         python = environment_ensure(checkout, beat)
         shutil.copytree(checkout, folder, dirs_exist_ok=True)
     except ApplicationError as error:
-        session_end(session, "failed", error.message)
+        notebook_session_end(session=session, status=NotebookSession.Status.FAILED, error=error.message)
         return "failed"
     home = folder / ".home"
     home.mkdir(exist_ok=True)
@@ -142,17 +150,18 @@ def notebook_serve(*, session_id: str, beat: Callable[[], None]) -> str:
         try:
             local = f"http://127.0.0.1:{port}/notebooks/{session.id}/"
             deadline = time.monotonic() + 60
-            while not answers(local):
+            while not server_answers(local):
                 beat()
                 if process.poll() is not None or time.monotonic() > deadline:
                     last = last_line((home / "marimo.log").read_text(errors="replace"))
-                    session_end(session, "failed", last or "marimo did not start")
+                    reason = last or "marimo did not start"
+                    notebook_session_end(session=session, status=NotebookSession.Status.FAILED, error=reason)
                     return "failed"
                 time.sleep(0.5)
             # The address of this worker inside the compose network.
             host = os.environ.get("DATENSTRECKE_WORKER_HOST") or socket.gethostname()
-            session.status, session.address = "running", f"{host}:{port}"
-            session.save()
+            data = {"status": NotebookSession.Status.RUNNING, "address": f"{host}:{port}"}
+            model_update(instance=session, fields=["status", "address"], data=data)
             logger.info("notebook session started", session=session_id, project=project.slug, address=session.address)
             while process.poll() is None:
                 beat()
@@ -182,7 +191,8 @@ def notebook_keep(*, session: NotebookSession, folder: Path, commit: str) -> Non
         user=session.owner, scope=Scope.CODE_WRITE, project=project.slug, environment=session.environment
     )
     if not changed or not allowed:
-        session_end(session, "stopped", "The changes were not saved" if changed else "")
+        reason = "The changes were not saved" if changed else ""
+        notebook_session_end(session=session, status=NotebookSession.Status.STOPPED, error=reason)
         return
     hashes = {file.path: file.hash for file in repositories.file_list(project.slug, branch)}
     old = {file.path: file.hash for file in repositories.file_list(project.slug, commit)}
@@ -203,7 +213,7 @@ def notebook_keep(*, session: NotebookSession, folder: Path, commit: str) -> Non
             files=files,
             actor=session.owner,
         )
-        session.commit = saved.commit
-        session_end(session, "stopped")
+        notebook_session_end(session=session, status=NotebookSession.Status.STOPPED, commit=saved.commit)
     except ApplicationError as error:
-        session_end(session, "stopped", f"The changes were not saved: {error.message}")
+        reason = f"The changes were not saved: {error.message}"
+        notebook_session_end(session=session, status=NotebookSession.Status.STOPPED, error=reason)

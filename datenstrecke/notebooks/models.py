@@ -25,8 +25,8 @@ class NotebookSession(BaseModel):
     """Host and port of the worker that runs it."""
     error = models.CharField(max_length=500, blank=True)
     commit = models.CharField(max_length=40, blank=True)
-    seen_at = models.DateTimeField(null=True)
-    ended_at = models.DateTimeField(null=True)
+    seen_at = models.DateTimeField(null=True, blank=True)
+    ended_at = models.DateTimeField(null=True, blank=True)
 
     @property
     def url(self) -> str:

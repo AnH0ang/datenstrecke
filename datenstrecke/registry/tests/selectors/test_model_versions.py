@@ -1,0 +1,38 @@
+from datetime import timedelta
+
+import pytest
+from django.utils import timezone
+
+from datenstrecke.core.exceptions import NotFoundError
+from datenstrecke.projects.tests.factories import ProjectFactory
+from datenstrecke.registry.selectors import model_version_get, model_version_list
+from datenstrecke.registry.tests.factories import ModelFactory
+from datenstrecke.runs.models import Snapshot
+from datenstrecke.runs.tests.factories import CheckResultFactory, PointerFactory, RunFactory, SnapshotFactory
+
+pytestmark = pytest.mark.django_db
+
+
+def test_versions_come_with_what_is_known_about_them():
+    project, now = ProjectFactory(), timezone.now()
+    old = ModelFactory(project=project, built_at=now - timedelta(days=1))
+    new = ModelFactory(project=project, built_at=now)
+    for environment in ("work", "prod"):
+        PointerFactory(snapshot=old, environment=environment)
+    CheckResultFactory(run=RunFactory(project=project), node=old.node, fingerprint=old.fingerprint)
+    manifest = {"parts": {"inputs": {"model": old.fingerprint}}, "metrics": {}, "model": None}
+    SnapshotFactory(project=project, node="scores", kind=Snapshot.Kind.EVALUATION, manifest=manifest)
+
+    first, second = model_version_list(project=project, node="churn_model")
+    assert (first.snapshot, first.environments, first.checks, first.evaluations) == (new, [], [], [])
+    assert (second.snapshot, second.environments, len(second.checks)) == (old, ["prod", "work"], 1)
+    assert [evaluation.node for evaluation in second.evaluations] == ["scores"]
+    assert (second.importance, second.lock) == ([["age", 0.6]], "abc")
+    assert list(second.snapshot.metrics) == ["auc", "f1"]
+
+
+def test_only_models_have_versions():
+    table = SnapshotFactory()
+    assert model_version_list(project=table.project, node=table.node) == []
+    with pytest.raises(NotFoundError):
+        model_version_get(project=table.project, node=table.node, fingerprint=table.fingerprint)
