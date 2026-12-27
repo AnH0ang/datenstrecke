@@ -1,3 +1,4 @@
+import pytest
 from django.urls import reverse
 
 from datenstrecke.notebooks.models import NotebookSession
@@ -29,3 +30,25 @@ def test_the_gate_names_the_worker(owner, client_of):
     opened = client_of(owner).get(gate, headers={"X-Forwarded-Uri": session.url})
     assert (opened.json(), opened.headers["X-Upstream"]) == ({"allowed": True}, "worker:2718")
     assert client_of(UserFactory()).get(gate, headers={"X-Forwarded-Uri": session.url}).status_code == 403
+
+
+@pytest.mark.parametrize(
+    ("origin", "status"),
+    [
+        ("https://studio.example.com:8443", 200),
+        ("http://studio.example.com:8443", 403),
+        ("https://studio.example.com", 403),
+        ("https://other.example.com:8443", 403),
+        ("null", 403),
+    ],
+)
+def test_the_gate_opens_only_for_the_studio(owner, client_of, settings, origin, status):
+    settings.ALLOWED_HOSTS = ["studio.example.com"]
+    session = NotebookSessionFactory(owner=owner, address="worker:2718", status=NotebookSession.Status.RUNNING)
+    headers = {
+        "X-Forwarded-Uri": session.url,
+        "X-Forwarded-Proto": "https",
+        "Host": "studio.example.com:8443",
+        "Origin": origin,
+    }
+    assert client_of(owner).get(reverse("api:notebooks:gate-notebook"), headers=headers).status_code == status

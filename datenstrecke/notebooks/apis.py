@@ -164,5 +164,10 @@ class GateNotebookApi(BaseApi):
         if session is None:
             self.permission_denied(request, message="Only the owner of a running session can open it")
         assert session
+        # A WebSocket is open to every site, so its origin counts. marimo does not know its public address, so it
+        # cannot compare the two, and Caddy keeps the header from it.
+        origin = request.headers.get("Origin")
+        if origin and origin != f"{request.scheme}://{request.get_host()}":
+            self.permission_denied(request, message="Only the Studio can open a session")
         data = self.OutputSerializer({"allowed": True}).data
         return Response(data, headers={"X-Upstream": session.address})
