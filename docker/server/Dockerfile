@@ -1,34 +1,58 @@
+# syntax=docker/dockerfile:1
+
 # The API server and the Temporal workers. One image, two kinds of process.
-FROM python:3.14-slim
+# One stage is enough: nothing needs a compiler, and the workers use uv to install the environments of projects.
+FROM python:3.14-slim-trixie
 
-RUN apt-get update && apt-get install -y --no-install-recommends libgomp1 curl ca-certificates && rm -rf /var/lib/apt/lists/*
-RUN pip install --no-cache-dir uv==0.14.0
-
-ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 \
-    UV_PYTHON_PREFERENCE=only-system UV_COMPILE_BYTECODE=0 \
-    VIRTUAL_ENV=/opt/venv PATH=/opt/venv/bin:$PATH
-
-WORKDIR /app
-COPY pyproject.toml uv.lock README.md ./
-RUN UV_PROJECT_ENVIRONMENT=/opt/venv uv sync --frozen --no-dev --no-install-project \
-      --extra server --extra lakes --extra cloud --no-cache
-
-COPY manage.py ./
-COPY config ./config
-COPY examples ./examples
-COPY datenstrecke ./datenstrecke
-RUN UV_PROJECT_ENVIRONMENT=/opt/venv uv sync --frozen --no-dev --extra server --extra lakes --extra cloud --no-cache \
- && DJANGO_SECRET_KEY=build python manage.py collectstatic --noinput >/dev/null
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends \
+      ca-certificates \
+      curl \
+      libgomp1 \
+ && rm -rf /var/lib/apt/lists/*
 
 # Named volumes take the owner of the folder they are mounted on.
 RUN useradd --create-home --uid 1000 app \
- && mkdir -p /var/lib/datenstrecke/repos /var/lib/datenstrecke/store /var/lib/datenstrecke/data /var/cache/uv \
- && chown -R app:app /var/lib/datenstrecke /var/cache/uv
+ && install -d -o app -g app \
+      /var/cache/uv \
+      /var/lib/datenstrecke \
+      /var/lib/datenstrecke/data \
+      /var/lib/datenstrecke/repos \
+      /var/lib/datenstrecke/store
+
+COPY --from=ghcr.io/astral-sh/uv:0.14.0 /uv /usr/local/bin/
+
+ENV PATH=/opt/venv/bin:$PATH \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    UV_PYTHON_DOWNLOADS=never
+
+# For the build only. As ENV they would also apply to the environments of projects,
+# where copies instead of hard links to the cache fill the volume.
+ARG UV_COMPILE_BYTECODE=1 \
+    UV_LINK_MODE=copy \
+    UV_NO_DEV=1 \
+    UV_PROJECT_ENVIRONMENT=/opt/venv
+
+WORKDIR /app
+
+# The dependencies have a layer of their own, which only the lockfile and pyproject.toml change.
+RUN --mount=type=cache,target=/root/.cache/uv \
+    --mount=type=bind,source=pyproject.toml,target=pyproject.toml \
+    --mount=type=bind,source=uv.lock,target=uv.lock \
+    uv sync --locked --no-install-project --extra server --extra lakes --extra cloud
+
+COPY --parents README.md config datenstrecke examples manage.py pyproject.toml uv.lock ./
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv sync --locked --extra server --extra lakes --extra cloud
+RUN DJANGO_SECRET_KEY=build python manage.py collectstatic --noinput
+
 USER app
 
-ENV DATENSTRECKE_REPOS=/var/lib/datenstrecke/repos \
-    DATENSTRECKE_DATA=/var/lib/datenstrecke/data \
+# These come last, so that the cache of the build is not the cache of the workers.
+ENV DATENSTRECKE_DATA=/var/lib/datenstrecke/data \
     DATENSTRECKE_ENVIRONMENTS=/var/cache/uv/environments \
+    DATENSTRECKE_REPOS=/var/lib/datenstrecke/repos \
     UV_CACHE_DIR=/var/cache/uv/cache
 
 EXPOSE 8000
