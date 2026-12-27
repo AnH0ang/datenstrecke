@@ -59,6 +59,7 @@ dev = [
   "pyrefly>=1.5",
   "pytest>=9.2",
   "pytest-django>=4.14",
+  "pytest-sugar>=1.1",
   "pytest-xdist>=3.8",
   "ruff>=0.17",
   "testcontainers>=4.16",
