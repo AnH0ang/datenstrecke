@@ -91,7 +91,8 @@ export function MembersSettings() {
         <CardHeader className="px-5">
           <CardTitle>Service accounts</CardTitle>
           <CardDescription>For CI and other systems. Give one a role above, then a token here.</CardDescription>
-          <CardAction>
+          {/* Below the text where both do not fit beside each other. */}
+          <CardAction className="@max-md/card-header:col-start-1 @max-md/card-header:row-start-3 @max-md/card-header:mt-2 @max-md/card-header:justify-self-start">
             <Form form={account} className="flex gap-2">
               <account.Field name="name">
                 {(field) => (
@@ -123,7 +124,7 @@ export function MembersSettings() {
         <Loaded query={services} rows={2}>
           {({ accounts, tokens }) => (
             <>
-              <CardContent className="px-5">
+              <CardContent className={tokens.length ? "px-5" : "px-5 pb-3"}>
                 <ul className="divide-y text-sm">
                   {accounts.map((item) => (
                     <li key={item.id} className="flex items-center gap-3 py-2">
@@ -209,7 +210,7 @@ function EffectiveScopes({ binding, onClose }: { binding: Binding | null; onClos
           <SheetTitle>What {binding?.name} may do</SheetTitle>
           <SheetDescription>All roles together, also those from groups and from the instance.</SheetDescription>
         </SheetHeader>
-        <div className="space-y-6 overflow-auto px-4 pb-6">
+        <div className="min-h-0 flex-1 space-y-6 overflow-auto p-5">
           <Loaded query={scopes} rows={3}>
             {(data) =>
               (["prod", "dev"] as const).map((kind) => (

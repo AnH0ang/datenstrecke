@@ -58,10 +58,10 @@ export function ProjectListPage() {
       <PlusIcon /> New project
     </ActionButton>
   );
-  const Star = ({ slug }: { slug: string }) => (
+  const Star = ({ slug, className }: { slug: string; className?: string }) => (
     <IconButton
       label={stars.includes(slug) ? "Remove from favourites" : "Add to favourites"}
-      className="relative z-10"
+      className={cn("relative z-10", className)}
       onClick={(event) => {
         event.preventDefault();
         star(slug);
@@ -144,7 +144,7 @@ export function ProjectListPage() {
                           popAt(age.indexOf(project.slug)),
                         )}
                       >
-                        <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-center justify-between gap-2">
                           <CardTitle className="truncate font-mono text-base">
                             <Link
                               to="/projects/$project"
@@ -155,7 +155,8 @@ export function ProjectListPage() {
                               {project.slug}
                             </Link>
                           </CardTitle>
-                          <Star slug={project.slug} />
+                          {/* As tall as the title, with the star itself at the edge of the text below. */}
+                          <Star slug={project.slug} className="-my-1 -mr-2" />
                         </div>
                         <CardDescription className="line-clamp-2 min-h-10">
                           {project.description || "No description"}
@@ -164,7 +165,10 @@ export function ProjectListPage() {
                       <CardContent className="space-y-4 px-5 py-4">
                         <Health project={project} />
                         <p className="flex items-center gap-1.5 border-t border-border/20 pt-3 text-xs text-muted-foreground">
-                          <ClockIcon className="size-3.5" /> <LastRun project={project} />
+                          <ClockIcon className="size-3.5" />
+                          <span>
+                            <LastRun project={project} />
+                          </span>
                         </p>
                       </CardContent>
                     </Card>
@@ -193,7 +197,7 @@ export function ProjectListPage() {
                             >
                               {project.slug}
                             </Link>
-                            <div className="truncate text-muted-foreground">{project.description}</div>
+                            <div className="truncate text-xs text-muted-foreground">{project.description}</div>
                           </TableCell>
                           <TableCell>
                             <Health project={project} />

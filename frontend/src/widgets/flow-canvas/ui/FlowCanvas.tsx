@@ -404,8 +404,9 @@ function Canvas(props: Props) {
           {status}
         </Panel>
       )}
-      <Panel position="bottom-left" className={toolbar ? "hidden @2xl:block" : ""}>
-        <div className="flex gap-0.5 rounded-lg border bg-popover p-1 shadow-xs">
+      {/* Only where it fits beside the toolbar. */}
+      <Panel position="bottom-left" className={toolbar ? "hidden @min-[50rem]:block" : ""}>
+        <div className="flex gap-0.5 rounded-xl border bg-popover p-2 shadow-md">
           <IconButton label="Zoom out" onClick={() => zoom(-1)}>
             <ZoomOutIcon />
           </IconButton>

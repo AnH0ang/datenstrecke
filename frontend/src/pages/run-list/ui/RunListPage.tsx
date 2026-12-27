@@ -1,5 +1,6 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
+import { cn } from "cn";
 import {
   CalendarClockIcon,
   CircleStopIcon,
@@ -23,7 +24,7 @@ import {
   type RunListOutput,
   runListInfiniteOptions,
 } from "@/shared/api";
-import { Ago, Combobox, EmptyState, Loaded, Page, PageHeader } from "@/shared/kit";
+import { Ago, Combobox, EmptyState, Loaded, Name, Page, PageHeader } from "@/shared/kit";
 import { duration, moment, shortHash } from "@/shared/lib/format";
 import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
@@ -78,7 +79,7 @@ export function RunListPage() {
         title="Runs"
         description={
           <>
-            Every build in <span className="font-mono">{env}</span>, newest first.
+            Every build in <Name>{env}</Name>, newest first.
           </>
         }
         actions={<BuildButton label="Plan and build" />}
@@ -182,7 +183,14 @@ export function RunListPage() {
                         >
                           {run.id.slice(-6)}
                         </Link>
-                        <div className="truncate font-mono text-xs text-muted-foreground">{targetsOf(run)}</div>
+                        <div
+                          className={cn(
+                            "truncate text-xs text-muted-foreground",
+                            run.targets.length > 0 && "font-mono",
+                          )}
+                        >
+                          {targetsOf(run)}
+                        </div>
                       </TableCell>
                       <TableCell>
                         <RunBadge status={run.status} />

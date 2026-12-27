@@ -8,7 +8,7 @@ import { flowName, NodeIcon, NodeTile, useCheck } from "@/entities/flow";
 import { CheckBadge } from "@/entities/run";
 import { BuildButton } from "@/features/build-start";
 import { nodeListOptions, type NodeState } from "@/shared/api";
-import { Ago, EmptyState, Hint, Loaded, Page, PageHeader, StatusBadge } from "@/shared/kit";
+import { Ago, EmptyState, Hint, Loaded, Name, Page, PageHeader, StatusBadge } from "@/shared/kit";
 import { bytes, count, metric } from "@/shared/lib/format";
 import { Card } from "@/shared/ui/card";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/shared/ui/input-group";
@@ -35,8 +35,7 @@ export function DatasetListPage() {
         title="Datasets"
         description={
           <>
-            Every dataset that holds rows or metrics in <span className="font-mono">{env}</span>. Search also finds
-            columns.
+            Every dataset that holds rows or metrics in <Name>{env}</Name>. Search also finds columns.
           </>
         }
         actions={<BuildButton label="Build all" title="Everything that is stale" />}
@@ -117,22 +116,26 @@ export function DatasetListPage() {
                       const current = step(node);
                       return (
                         <TableRow key={node.node} className="relative h-14">
-                          <TableCell className="max-w-96">
+                          <TableCell className="max-w-88">
                             <span className="flex items-center gap-2">
                               <NodeTile type={node.kind} className="size-6" />
-                              <Link
-                                to="/projects/$project/datasets/$node"
-                                params={{ project, node: node.node }}
-                                search={{ env }}
-                                className="truncate font-mono text-[13px] font-bold after:absolute after:inset-0 hover:underline"
-                              >
-                                {node.node}
-                              </Link>
-                              <span className="text-xs text-muted-foreground">{flowName(node.flow)}</span>
+                              <span className="min-w-0">
+                                <span className="flex items-baseline gap-2">
+                                  <Link
+                                    to="/projects/$project/datasets/$node"
+                                    params={{ project, node: node.node }}
+                                    search={{ env }}
+                                    className="truncate font-mono text-[13px] font-bold after:absolute after:inset-0 hover:underline"
+                                  >
+                                    {node.node}
+                                  </Link>
+                                  <span className="text-xs text-muted-foreground">{flowName(node.flow)}</span>
+                                </span>
+                                <span className="block truncate text-xs text-muted-foreground">
+                                  {hits.length ? `Columns: ${hits.join(", ")}` : node.description || measured(node)}
+                                </span>
+                              </span>
                             </span>
-                            <div className="truncate text-xs text-muted-foreground">
-                              {hits.length ? `Columns: ${hits.join(", ")}` : node.description || measured(node)}
-                            </div>
                           </TableCell>
                           <TableCell className="max-w-56">
                             {node.transform ? (
@@ -158,7 +161,7 @@ export function DatasetListPage() {
                               <span className="text-muted-foreground">–</span>
                             )}
                             {node.transform && node.connection && (
-                              <div className="truncate text-xs text-muted-foreground">
+                              <div className="truncate pl-5 text-xs text-muted-foreground">
                                 written to <span className="font-mono">{node.connection}</span>
                               </div>
                             )}

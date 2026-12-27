@@ -29,7 +29,8 @@ import {
   type RunGetOutput,
 } from "@/shared/api";
 import { ActionButton, Ago, Facts, Loaded, Page, PageHeader } from "@/shared/kit";
-import { bytes, duration, moment, rows, shortHash } from "@/shared/lib/format";
+import { bytes, count, duration, moment, rows, shortHash } from "@/shared/lib/format";
+import { capital } from "@/shared/lib/text";
 import { Alert, AlertDescription, AlertTitle } from "@/shared/ui/alert";
 import { Button } from "@/shared/ui/button";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/shared/ui/card";
@@ -167,18 +168,21 @@ function Detail({ run }: { run: RunGetOutput }) {
           </AlertDescription>
         </Alert>
       )}
-      {waiting.map((item) => (
-        <ApprovalCard
-          key={item.node}
-          project={project}
-          env={env}
-          run={run.id}
-          node={item.node}
-          blocked={allowed("run:approve")}
-        >
-          <CheckList checks={run.checks.filter((check) => check.node === item.node && check.type !== "approval")} />
-        </ApprovalCard>
-      ))}
+      {waiting.map((item) => {
+        const checks = run.checks.filter((check) => check.node === item.node && check.type !== "approval");
+        return (
+          <ApprovalCard
+            key={item.node}
+            project={project}
+            env={env}
+            run={run.id}
+            node={item.node}
+            blocked={allowed("run:approve")}
+          >
+            {checks.length > 0 && <CheckList checks={checks} />}
+          </ApprovalCard>
+        );
+      })}
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="min-w-0 space-y-6">
           <Card className="py-5">
@@ -283,7 +287,7 @@ function Detail({ run }: { run: RunGetOutput }) {
               <CardContent className="px-5">
                 <Facts
                   items={{
-                    Rows: rows(step.rows),
+                    Rows: step.rows === null ? "–" : count(step.rows),
                     Duration: duration(step.duration),
                     Usually: duration(run.usual_durations[step.node]),
                     "Peak memory": bytes(step.peak_memory),
@@ -301,7 +305,7 @@ function Detail({ run }: { run: RunGetOutput }) {
               <Card key={item.node} className="gap-2 px-5 py-5 text-sm">
                 <CardTitle className="font-mono text-[15px]">{item.node}</CardTitle>
                 <p className="text-muted-foreground">
-                  {item.status} by {item.decided_by} <Ago at={item.decided_at} />
+                  {capital(item.status)} by {item.decided_by} <Ago at={item.decided_at} />
                   {item.comment && `: “${item.comment}”`}
                 </p>
               </Card>
@@ -382,7 +386,7 @@ function StepTimeline({
               <span
                 className={cn("text-xs", step.status === "failed" ? "text-destructive-ink" : "text-muted-foreground")}
               >
-                {step.status}
+                {capital(step.status)}
               </span>
               <span className="relative h-3 rounded-full bg-muted">
                 {from !== null && (

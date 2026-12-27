@@ -63,7 +63,7 @@ export function ConnectionForm({
         <SheetTitle>{known ? `Edit ${connection.name}` : "Add a connection"}</SheetTitle>
         <SheetDescription>Stored on the server and used at once. Flow files refer to it by name only.</SheetDescription>
       </SheetHeader>
-      <FieldGroup className="min-h-0 flex-1 gap-5 overflow-auto px-4">
+      <FieldGroup className="min-h-0 flex-1 overflow-auto p-5">
         <form.AppField name="name" validators={{ onSubmit: every(required, key) }}>
           {(field) => (
             <field.TextField

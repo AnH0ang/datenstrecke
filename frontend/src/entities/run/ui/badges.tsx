@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 
 import type { CheckResult } from "@/shared/api";
 import { StatusBadge, type Tone } from "@/shared/kit";
+import { capital } from "@/shared/lib/text";
 
 const RUN: Record<string, Tone> = {
   queued: "neutral",
@@ -30,8 +31,6 @@ const CHECKS: Record<string, { tone: Tone; label: string }> = {
   waiting: { tone: "warning", label: "Waiting" },
 };
 
-const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
-
 export const executionTone = (status: string): Tone => EXECUTION[status] ?? "neutral";
 export const checkTone = (status: string): Tone => CHECKS[status]?.tone ?? "neutral";
 
@@ -43,7 +42,7 @@ export const RunBadge = ({ status, waiting }: { status: string; waiting?: boolea
   );
 
 export const ExecutionBadge = ({ status }: { status: string }) => (
-  <StatusBadge tone={executionTone(status)}>{status}</StatusBadge>
+  <StatusBadge tone={executionTone(status)}>{capital(status)}</StatusBadge>
 );
 
 export const CheckBadge = ({ status }: { status: string }) => (

@@ -15,7 +15,7 @@ import {
   projectUpdateMutation,
 } from "@/shared/api";
 import { url, useAppForm, useStore, wholeNumber } from "@/shared/form";
-import { ActionButton, Ago, Confirm, Loaded, Page, PageHeader, StatusBadge } from "@/shared/kit";
+import { ActionButton, Ago, Confirm, Loaded, Name, Page, PageHeader, StatusBadge } from "@/shared/kit";
 import { FieldGroup } from "@/shared/ui/field";
 import { Input } from "@/shared/ui/input";
 
@@ -106,11 +106,14 @@ export function GeneralSettings() {
               title="Description"
               description={
                 <>
-                  The key of the project is <span className="font-mono text-foreground">{data.slug}</span>. It is part
-                  of every address and cannot change.
+                  The key of the project is <Name>{data.slug}</Name>. It is part of every address and cannot change.
                 </>
               }
-              note={`Stored in the manifest, as a commit on ${branch}`}
+              note={
+                <>
+                  Stored in the manifest, as a commit on <Name>{branch}</Name>
+                </>
+              }
               action="Save"
               blocked={locked}
               disabled={same.about || manifest.saving}

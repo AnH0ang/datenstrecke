@@ -3,11 +3,11 @@ import { Link } from "@tanstack/react-router";
 import { BrainCircuitIcon } from "lucide-react";
 
 import { useEnvironment } from "@/entities/environment";
-import { flowName, useCheck } from "@/entities/flow";
+import { flowName, NodeTile, useCheck } from "@/entities/flow";
 import { CheckBadge } from "@/entities/run";
 import { BuildButton } from "@/features/build-start";
 import { nodeListOptions } from "@/shared/api";
-import { Ago, EmptyState, Hint, Loaded, Page, PageHeader, StatusBadge } from "@/shared/kit";
+import { Ago, EmptyState, Hint, Loaded, Name, Page, PageHeader, StatusBadge } from "@/shared/kit";
 import { metric } from "@/shared/lib/format";
 import { Card } from "@/shared/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
@@ -22,8 +22,7 @@ export function ModelListPage() {
         title="Models"
         description={
           <>
-            The current version of every model in <span className="font-mono">{env}</span>. A model is trained only on
-            request.
+            The current version of every model in <Name>{env}</Name>. A model is trained only on request.
           </>
         }
       />
@@ -60,15 +59,20 @@ export function ModelListPage() {
                     return (
                       <TableRow key={node.node} className="relative h-14">
                         <TableCell>
-                          <Link
-                            to="/projects/$project/models/$node"
-                            params={{ project, node: node.node }}
-                            search={{ env }}
-                            className="font-mono text-[13px] font-bold after:absolute after:inset-0 hover:underline"
-                          >
-                            {node.node}
-                          </Link>
-                          <div className="text-xs text-muted-foreground">{node.description || origin}</div>
+                          <span className="flex items-center gap-2">
+                            <NodeTile type={node.kind} className="size-6" />
+                            <span className="min-w-0">
+                              <Link
+                                to="/projects/$project/models/$node"
+                                params={{ project, node: node.node }}
+                                search={{ env }}
+                                className="font-mono text-[13px] font-bold after:absolute after:inset-0 hover:underline"
+                              >
+                                {node.node}
+                              </Link>
+                              <span className="block text-xs text-muted-foreground">{node.description || origin}</span>
+                            </span>
+                          </span>
                         </TableCell>
                         <TableCell>
                           {node.version ? (
@@ -77,7 +81,7 @@ export function ModelListPage() {
                               {step && !step.settled && (
                                 <Hint text={`Its training data has moved on: ${step.reason}`}>
                                   <span className="relative">
-                                    <StatusBadge tone="warning">can be retrained</StatusBadge>
+                                    <StatusBadge tone="warning">Can be retrained</StatusBadge>
                                   </span>
                                 </Hint>
                               )}

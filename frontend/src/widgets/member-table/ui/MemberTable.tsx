@@ -74,7 +74,7 @@ export function MemberTable({
                 <TableRow key={binding.id} className="h-14">
                   <TableCell>
                     <span className="flex items-center gap-3">
-                      <span className="flex size-8 items-center justify-center rounded-full bg-muted">
+                      <span className="flex size-8 shrink-0 items-center justify-center rounded-md border bg-muted">
                         <Icon className="size-4 text-muted-foreground" />
                       </span>
                       <span>
@@ -105,7 +105,7 @@ export function MemberTable({
                               : "neutral"
                         }
                       >
-                        {binding.environments}
+                        {binding.environments === "all" ? "All" : binding.environments}
                       </StatusBadge>
                     </TableCell>
                   )}
@@ -133,12 +133,12 @@ export function MemberTable({
       </Card>
       <Sheet open={adding} onOpenChange={setAdding}>
         <SheetContent className="sm:max-w-120">
-          <Form form={form} className="flex h-full flex-col">
+          <Form form={form} className="flex h-full min-h-0 flex-col">
             <SheetHeader>
               <SheetTitle>{instance ? "Give access to the instance" : "Add a member"}</SheetTitle>
               <SheetDescription>You can give only scopes that you hold yourself.</SheetDescription>
             </SheetHeader>
-            <FieldGroup className="flex-1 overflow-auto px-4">
+            <FieldGroup className="min-h-0 flex-1 overflow-auto p-5">
               <form.Field name="kind" listeners={{ onChange: () => form.setFieldValue("principal", "") }}>
                 {({ state: { value: kind }, handleChange }) => (
                   <Field>

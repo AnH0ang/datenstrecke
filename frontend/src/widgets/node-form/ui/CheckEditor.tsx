@@ -121,7 +121,7 @@ export function CheckEditor({ checks, onChange, columns, kind, errors, variables
         );
       case "row_count":
         return (
-          <div className="flex items-center gap-2 text-sm">
+          <div className="flex items-center gap-2 text-sm whitespace-nowrap">
             at least{" "}
             <TextInput
               type="number"
@@ -140,7 +140,7 @@ export function CheckEditor({ checks, onChange, columns, kind, errors, variables
         );
       case "freshness":
         return (
-          <div className="flex items-center gap-2 text-sm">
+          <div className="flex items-center gap-2 text-sm whitespace-nowrap">
             <ColumnSelect
               value={textOf(inner.column)}
               onChange={(column) => set({ ...inner, column })}
@@ -218,7 +218,7 @@ export function CheckEditor({ checks, onChange, columns, kind, errors, variables
         );
       case "drift":
         return (
-          <div className="flex items-center gap-2 text-sm">
+          <div className="flex items-center gap-2 text-sm whitespace-nowrap">
             <Choice
               value={textOf(inner.against, "previous")}
               options={[

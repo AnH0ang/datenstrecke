@@ -26,7 +26,7 @@ import {
   notebookCreateMutation,
 } from "@/shared/api";
 import { ActionButton, Ago, EmptyState, Facts, Loaded, Page, PageHeader, StatusBadge } from "@/shared/kit";
-import { bytes, count, duration, metric, moment, rows } from "@/shared/lib/format";
+import { bytes, count, duration, metric, moment } from "@/shared/lib/format";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
@@ -74,9 +74,9 @@ function Detail({ data }: { data: NodeGetOutput }) {
               params={{ project }}
               search={{ env, node: state.transform }}
               title={`The ${state.type} transform ${state.transform}`}
-              className="inline-flex max-w-full items-center gap-1.5 font-mono text-[13px] text-info-ink hover:underline"
+              className="inline-flex max-w-full items-baseline gap-1.5 font-mono text-[13px] text-info-ink hover:underline"
             >
-              <NodeIcon type={state.type} className="size-3.5 shrink-0" />
+              <NodeIcon type={state.type} className="size-3.5 shrink-0 self-center" />
               <span className="truncate">{state.transform}</span>
             </Link>
           ),
@@ -194,7 +194,7 @@ function Detail({ data }: { data: NodeGetOutput }) {
               {report?.curves && <Curves report={report} />}
             </div>
           ) : columns.length ? (
-            <Card className="gap-4 overflow-hidden pt-5 pb-0">
+            <Card className="gap-4 self-start overflow-hidden pt-5 pb-0">
               <CardHeader className="px-5">
                 <CardTitle>Schema</CardTitle>
                 <CardDescription>
@@ -396,11 +396,13 @@ function Detail({ data }: { data: NodeGetOutput }) {
                       <TableCell className="font-mono text-[13px]">{snapshot.fingerprint}</TableCell>
                       <TableCell className="text-muted-foreground">{moment(snapshot.built_at)}</TableCell>
                       <TableCell className="font-mono text-[13px]">{snapshot.environment}</TableCell>
-                      <TableCell className="text-right tabular-nums">{rows(snapshot.rows)}</TableCell>
+                      <TableCell className="text-right tabular-nums">
+                        {snapshot.rows === null ? "–" : count(snapshot.rows)}
+                      </TableCell>
                       <TableCell className="text-right tabular-nums">{bytes(snapshot.size)}</TableCell>
                       <TableCell className="text-right">
                         {snapshot.fingerprint === state.snapshot?.fingerprint && (
-                          <StatusBadge tone="success">current</StatusBadge>
+                          <StatusBadge tone="success">Current</StatusBadge>
                         )}
                       </TableCell>
                     </TableRow>

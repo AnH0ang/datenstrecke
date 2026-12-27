@@ -21,7 +21,7 @@ type Props = {
 /** One setting: what it is, the control, and a footer that says where it is stored. */
 export function Section({ title, description, note, action, blocked, disabled, destructive, form, children }: Props) {
   const card = (
-    <Card className={`gap-5 overflow-hidden pt-5 pb-0 ${destructive ? "shadow-[5px_5px_0_0_var(--destructive)]" : ""}`}>
+    <Card className={`gap-4 overflow-hidden pt-5 pb-0 ${destructive ? "shadow-[4px_4px_0_0_var(--destructive)]" : ""}`}>
       <CardHeader className="px-5">
         <CardTitle>{title}</CardTitle>
         {description && <CardDescription>{description}</CardDescription>}

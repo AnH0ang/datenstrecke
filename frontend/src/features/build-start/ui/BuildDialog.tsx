@@ -9,9 +9,9 @@ import { changedFiles, fileParse, MANIFEST, NodeTile, useFlowDocument, type Valu
 import { isRead, stepEffect } from "@/entities/run";
 import { errorText, fileGetOptions, planCreate, type PlanStep, runCreateMutation, runListQueryKey } from "@/shared/api";
 import { useAppForm, useStore } from "@/shared/form";
-import { ActionButton, Loading } from "@/shared/kit";
+import { ActionButton, Code, Loading, Name } from "@/shared/kit";
 import { duration, plural } from "@/shared/lib/format";
-import { textOf } from "@/shared/lib/text";
+import { capital, textOf } from "@/shared/lib/text";
 import { Alert, AlertDescription } from "@/shared/ui/alert";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
@@ -125,7 +125,7 @@ function Plan({ request, onClose }: { request: BuildRequest; onClose: () => void
     <>
       <DialogHeader>
         <DialogTitle>
-          Plan for <span className="font-mono">{env}</span>
+          Plan for <Name>{env}</Name>
         </DialogTitle>
         <DialogDescription>
           {request.title ?? (request.targets.length ? request.targets.join(", ") : "Everything that is stale")}
@@ -147,7 +147,7 @@ function Plan({ request, onClose }: { request: BuildRequest; onClose: () => void
         ) : !plan.data ? (
           <Loading rows={5} />
         ) : (
-          <div className="overflow-hidden rounded-lg border">
+          <div className="overflow-hidden rounded-lg border bg-card">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -173,7 +173,7 @@ function Plan({ request, onClose }: { request: BuildRequest; onClose: () => void
                     </TableCell>
                     <TableCell>
                       <Badge variant={step.action === "build" ? "secondary" : "outline"} className="font-normal">
-                        {step.action}
+                        {capital(step.action)}
                       </Badge>
                     </TableCell>
                     <TableCell className="whitespace-normal">{step.reason}</TableCell>
@@ -243,7 +243,7 @@ function Plan({ request, onClose }: { request: BuildRequest; onClose: () => void
                     label="Date of the run"
                     description={
                       <>
-                        The value of <code>{"${run.date}"}</code>. Today when empty.
+                        The value of <Code>{"${run.date}"}</Code>. Today when empty.
                       </>
                     }
                     type="date"

@@ -65,8 +65,10 @@ export function SystemPage() {
           </div>
         )}
       </Loaded>
-      <h2 className="pt-2 text-lg font-bold">Audit log of the instance</h2>
-      <Loaded query={audit}>{({ results }) => <AuditTable entries={results} showProject />}</Loaded>
+      <section className="space-y-4">
+        <h2 className="text-lg font-bold">Audit log of the instance</h2>
+        <Loaded query={audit}>{({ results }) => <AuditTable entries={results} showProject />}</Loaded>
+      </section>
     </Page>
   );
 }
