@@ -43,6 +43,10 @@ export type FlowNode = {
   writer?: { name: string; port: string };
   /** Of a dataset: whether it lives in a connection. */
   external: boolean;
+  /** Of a dataset: whether its rows stand in the flow, because somebody typed them in. */
+  typed: boolean;
+  /** Of a transform: whether a build runs it. */
+  enabled: boolean;
   /** Of a transform: its input and output ports, wired or not. */
   inputs: Slot[];
   outputs: Slot[];
@@ -52,15 +56,20 @@ export type FlowNode = {
 
 /** One wire: from a dataset into a port of a transform, or from a port of a transform to a dataset. */
 export type FlowEdge = { source: string; target: string; port: string; side: "in" | "out" };
+/** A remark on the canvas. Its id holds the file, because every flow names its own notes. */
+export type FlowNote = { id: string; file: string; name: string; text: string; near: string; color: NoteColor };
 export type FlowGraph = {
   nodes: FlowNode[];
   byName: Record<string, FlowNode>;
   edges: FlowEdge[];
   flows: { file: string; description: string }[];
+  notes: FlowNote[];
   /** Files whose text is not valid YAML, with the first message. */
   broken: Record<string, { message: string; line: number }>;
 };
 
+export const NOTE_COLORS = ["yellow", "blue", "green", "pink"] as const;
+export type NoteColor = (typeof NOTE_COLORS)[number];
 export const MANIFEST = "datenstrecke.yaml";
 export const TRANSFORM_TYPES: TransformType[] = [
   "query",
@@ -149,7 +158,7 @@ function slots(wired: Record<string, string>, known: Record<string, Port> | null
  * project, which say what a python transform takes and gives.
  */
 export function graphDerive(files: Files, valid: Files = {}, functions: Functions = {}): FlowGraph {
-  const graph: FlowGraph = { nodes: [], byName: {}, edges: [], flows: [], broken: {} };
+  const graph: FlowGraph = { nodes: [], byName: {}, edges: [], flows: [], notes: [], broken: {} };
   const add = (node: FlowNode) => {
     graph.nodes.push(node);
     graph.byName[node.name] = node;
@@ -174,6 +183,8 @@ export function graphDerive(files: Files, valid: Files = {}, functions: Function
         value: inner,
         declared: true,
         external: false,
+        typed: false,
+        enabled: inner.enabled !== false,
         inputs: slots(names(inner.inputs), signature.inputs, signature.more),
         outputs: slots(
           names(inner.outputs),
@@ -188,6 +199,18 @@ export function graphDerive(files: Files, valid: Files = {}, functions: Function
     }
     for (const [name, raw] of Object.entries(isObject(value.datasets) ? value.datasets : {}))
       entries.push({ file, name, value: isObject(raw) ? raw : {} });
+    for (const [name, raw] of Object.entries(isObject(value.notes) ? value.notes : {})) {
+      const inner = isObject(raw) ? raw : {};
+      const color = NOTE_COLORS.find((item) => item === inner.color) ?? "yellow";
+      graph.notes.push({
+        id: `note:${file}#${name}`,
+        file,
+        name,
+        text: textOf(inner.text),
+        near: textOf(inner.near),
+        color,
+      });
+    }
   }
   const writers = new Map<string, { name: string; port: string; kind: Kind; file: string; type: string }>();
   for (const node of graph.nodes) {
@@ -214,6 +237,8 @@ export function graphDerive(files: Files, valid: Files = {}, functions: Function
       declared,
       ...(writer ? { writer: { name: writer.name, port: writer.port } } : {}),
       external: typeof value.connection === "string" && value.connection !== "",
+      typed: isObject(value.values),
+      enabled: true,
       inputs: [],
       outputs: [],
       more: null,
@@ -230,6 +255,19 @@ export function graphDerive(files: Files, valid: Files = {}, functions: Function
         graph.edges.push({ source: node.name, target: slot.data, port: slot.port, side: "out" });
   }
   return graph;
+}
+
+/** Every node behind the ones that it comes from. */
+export function ordered(graph: FlowGraph): FlowNode[] {
+  const [result, seen] = [new Set<FlowNode>(), new Set<string>()];
+  const visit = (node: FlowNode) => {
+    if (seen.has(node.name)) return;
+    seen.add(node.name);
+    for (const edge of graph.edges) if (edge.target === node.name) visit(graph.byName[edge.source]!);
+    result.add(node);
+  };
+  graph.nodes.forEach(visit);
+  return [...result];
 }
 
 export function reach(graph: FlowGraph, name: string, side: "upstream" | "downstream"): Set<string> {

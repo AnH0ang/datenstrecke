@@ -8,7 +8,7 @@ import {
   type ViewportStore,
 } from "@xyflow/react";
 import { cn } from "cn";
-import { ArrowUpRightIcon, CircleAlertIcon, LayersIcon, PlugIcon } from "lucide-react";
+import { ArrowUpRightIcon, CircleAlertIcon, LayersIcon, PlugIcon, PowerOffIcon } from "lucide-react";
 import { type CSSProperties, memo, type ReactNode } from "react";
 
 import { nodeColor, NodeIcon } from "@/entities/flow";
@@ -16,8 +16,9 @@ import { StatusDot, type Tone } from "@/shared/kit";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/ui/tooltip";
 
 import { BODY, handlesOf, hasRows, HEAD, IN, OUT, ROW } from "../model/geometry";
-import type { CanvasCard, CanvasPort } from "../model/types";
+import type { CanvasCard, CanvasPort, Side } from "../model/types";
 import { AddPort } from "./AddPort";
+import { Folded } from "./Folded";
 import { PortMark } from "./PortMark";
 
 export type CardNode = Node<
@@ -34,6 +35,7 @@ export type CardNode = Node<
     /** Of a dataset: nothing reads it yet. */
     last: boolean;
     onAdd: (id: string) => void;
+    onUnfold: (id: string, side: Side) => void;
   },
   "card"
 >;
@@ -102,9 +104,23 @@ const Mark = ({ card }: { card: CanvasCard }) =>
     <ArrowUpRightIcon className="size-3.5 shrink-0" />
   ) : card.error ? (
     <CircleAlertIcon className="size-4 shrink-0 text-destructive-ink" />
+  ) : card.disabled ? (
+    <PowerOffIcon className="size-3.5 shrink-0" />
   ) : (
     <StatusDot tone={card.tone} />
   );
+
+const Folds = ({ data }: { data: CardNode["data"] }) =>
+  (["before", "after"] as const).map((side) => (
+    <Folded
+      key={side}
+      id={data.card.id}
+      side={side}
+      count={data.card.folded?.[side] ?? 0}
+      vertical={data.vertical}
+      onUnfold={data.onUnfold}
+    />
+  ));
 
 /**
  * A dataset: a square card with the colour of its kind. It holds a result, so it is the one with a shadow.
@@ -123,10 +139,12 @@ function DataCard({ data, selected }: NodeProps<CardNode>) {
         (card.look === "stub" || card.hollow) && "border-dashed shadow-none",
         card.error && "shadow-[4px_4px_0_0_var(--destructive)]",
         selected && "shadow-[0_0_0_3px_var(--main),0_0_0_5px_var(--border)]",
+        card.disabled && "hatched",
         (card.dimmed || refused) && "opacity-30",
         detail === "block" && BLOCKS[card.tone],
       )}
     >
+      <Folds data={data} />
       {(card.written || card.look !== undefined) && (
         <MarkedHandle
           id={IN}
@@ -249,7 +267,7 @@ function TransformCard({ data, selected }: NodeProps<CardNode>) {
   const [inputs, outputs] = [card.inputs ?? [], card.outputs ?? []];
   const takes = (port: CanvasPort) => carried === null || port.kind === null || port.kind === carried;
   // A transform that is up to date says what it is. One that is not says what is the matter.
-  const quiet = card.tone === "neutral" || card.tone === "success";
+  const quiet = !card.disabled && (card.tone === "neutral" || card.tone === "success");
   const label = (port: CanvasPort, side: "in" | "out"): ReactNode => (
     <span
       key={`${side}:${port.port}`}
@@ -276,10 +294,12 @@ function TransformCard({ data, selected }: NodeProps<CardNode>) {
         card.tone === "info" && "border-info-ink",
         card.error && "shadow-[4px_4px_0_0_var(--destructive)]",
         selected && "shadow-[0_0_0_3px_var(--main),0_0_0_5px_var(--border)]",
+        card.disabled && "hatched border-dashed",
         (card.dimmed || refused) && "opacity-30",
         detail === "block" && BLOCKS[card.tone],
       )}
     >
+      <Folds data={data} />
       {/* A wire that is let go anywhere on the transform reaches it. Only a drag turns this on, so that the
           card can be moved and selected the rest of the time. */}
       <Handle

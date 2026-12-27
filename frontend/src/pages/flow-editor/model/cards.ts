@@ -5,7 +5,9 @@ import type { CheckRunOutput, Diagnostic, NodeState, RunGetOutput } from "@/shar
 import type { Tone } from "@/shared/kit";
 import { ago, plural, rows } from "@/shared/lib/format";
 import { textOf } from "@/shared/lib/text";
-import { type CanvasCard, type CanvasEdge, cardShape } from "@/widgets/flow-canvas";
+import { type CanvasCard, type CanvasEdge, type CanvasNote, cardShape } from "@/widgets/flow-canvas";
+
+import type { Folded } from "./folds";
 
 export const COLORS = {
   status: "Status",
@@ -29,6 +31,7 @@ type Input = {
   filter: string;
   selected: string[];
   collapsed: string[];
+  folded: Folded;
   changes: Record<string, string>;
 };
 
@@ -49,6 +52,8 @@ function transformStatus(node: FlowNode, { check, states, run }: Known): Status 
       reason: execution.error || execution.reason,
     };
   }
+  if (!node.enabled)
+    return { state: "Disabled", tone: "neutral", reason: "No build runs it. What it wrote before stays as it is" };
   const [step, state] = [check?.steps[node.name], states[node.name]];
   const took = state?.last_duration
     ? ` It took ${state.last_duration < 10 ? state.last_duration.toFixed(1) : Math.round(state.last_duration)} s`
@@ -60,12 +65,7 @@ function transformStatus(node: FlowNode, { check, states, run }: Known): Status 
       tone: "neutral",
       reason: "What it writes keeps no snapshot. What reads that runs it",
     };
-  if (step.action === "keep")
-    return {
-      state: "Runs on request",
-      tone: "neutral",
-      reason: "It runs only when it or what it writes is built by name",
-    };
+  if (step.action === "keep") return { state: "Held back", tone: "neutral", reason: capital(step.reason) };
   if (step.action === "build") {
     if (state?.last_status === "failed")
       return { state: "Failed", tone: "destructive", reason: `${state.last_error}. Now: ${step.reason}` };
@@ -86,6 +86,14 @@ function dataStatus(node: FlowNode, { check, states, run }: Known): Status {
   }
   const [step, state] = [check?.steps[name], states[node.name]];
   const built = state?.snapshot ? `Built ${ago(state.snapshot.built_at)}` : "";
+  if (node.typed && node.value.stored !== true)
+    return { state: "Typed in", tone: "neutral", reason: "Its rows stand in the flow, so there is nothing to build" };
+  if (step?.action === "keep")
+    return {
+      state: built || "Never built",
+      tone: "neutral",
+      reason: step.reason === "disabled" ? `${name} is disabled, so this stays as it is` : capital(step.reason),
+    };
   if (!node.writer && (step ? step.action === "inline" : !state?.snapshot))
     return {
       state: "Read in place",
@@ -121,6 +129,10 @@ function detailOf(node: FlowNode, state: NodeState | undefined): string {
     if (state?.version) return `${node.kind} · version ${state.version}`;
     const metric = Object.entries(state?.metrics ?? {})[0];
     if (node.kind !== "table" && metric) return `${node.kind} · ${metric[0]} ${metric[1].toFixed(3)}`;
+    if (node.typed) {
+      const { rows: typed } = node.value.values as { rows?: unknown };
+      return `${node.kind} · ${rows(Array.isArray(typed) ? typed.length : 0)}`;
+    }
     if (node.external) return `${textOf(value.connection)} · ${textOf(value.path ?? value.table, "query")}`;
     const count = state?.snapshot?.rows;
     return count === null || count === undefined ? node.kind : `${node.kind} · ${rows(count)}`;
@@ -201,9 +213,21 @@ function tintOf(node: FlowNode, input: Input, legend: Map<string, string>): stri
   }
 }
 
+type Built = { cards: CanvasCard[]; edges: CanvasEdge[]; notes: CanvasNote[]; legend: [string, string][] };
+
+/** The frame around a node: its group on the page of a flow, and its flow on the page of all of them. */
+const groupIn = (flow: string, node: FlowNode) =>
+  flow ? (node.value.group ? textOf(node.value.group) : undefined) : flowName(node.file);
+
+export const groupsOf = (graph: FlowGraph, flow: string): string[] => [
+  ...new Set(graph.nodes.flatMap((node) => (!flow || node.file === flow ? (groupIn(flow, node) ?? []) : []))),
+];
+export const membersOf = (graph: FlowGraph, flow: string, group: string): string[] =>
+  graph.nodes.flatMap((node) => ((!flow || node.file === flow) && groupIn(flow, node) === group ? [node.name] : []));
+
 /** Everything the canvas draws, derived from the files and from what the server knows about them. */
-export function cardsBuild(input: Input): { cards: CanvasCard[]; edges: CanvasEdge[]; legend: [string, string][] } {
-  const { graph, flow, check, states, filter, selected, collapsed } = input;
+export function cardsBuild(input: Input): Built {
+  const { graph, flow, check, states, filter, selected, collapsed, folded } = input;
   const inFlow = (node: FlowNode) => !flow || node.file === flow;
   const legend = new Map<string, string>();
   const errors = new Map<string, Diagnostic>();
@@ -225,18 +249,20 @@ export function cardsBuild(input: Input): { cards: CanvasCard[]; edges: CanvasEd
   const focus = selected.length === 1 ? selected[0] : undefined;
   const lit = new Set(focus ? [focus, ...reach(graph, focus, "upstream"), ...reach(graph, focus, "downstream")] : []);
   const faded = (node: FlowNode) => !found(node) || (lit.size > 1 && !lit.has(node.name));
-  const groupOf = (node: FlowNode) =>
-    flow ? (node.value.group ? textOf(node.value.group) : undefined) : flowName(node.file);
+  const groupOf = (node: FlowNode) => groupIn(flow, node);
   const boxOf = (node: FlowNode) => {
     const group = groupOf(node);
     return group && collapsed.includes(group) ? `box:${group}` : node.name;
   };
   const cards = new Map<string, CanvasCard>();
   for (const node of graph.nodes) {
-    if (!inFlow(node)) continue;
+    if (!inFlow(node) || folded.hidden.has(node.name)) continue;
     const group = groupOf(node);
     if (group && collapsed.includes(group)) {
-      const members = graph.nodes.filter((other) => inFlow(other) && groupOf(other) === group);
+      const members = graph.nodes.filter(
+        (other) => inFlow(other) && groupOf(other) === group && !folded.hidden.has(other.name),
+      );
+      const steps = members.filter((member) => member.role === "transform");
       const tones = members.map((member) => (errors.has(member.name) ? "destructive" : statusOf(member, input).tone));
       const tone =
         (["destructive", "info", "warning", "success"] as const).find((item) => tones.includes(item)) ?? "neutral";
@@ -251,6 +277,7 @@ export function cardsBuild(input: Input): { cards: CanvasCard[]; edges: CanvasEd
         tone,
         reason: members.map((member) => member.name).join(", "),
         look: "box",
+        disabled: steps.length > 0 && steps.every((member) => !member.enabled),
       });
       continue;
     }
@@ -264,6 +291,8 @@ export function cardsBuild(input: Input): { cards: CanvasCard[]; edges: CanvasEd
       checks: CHECK_TONE[states[node.name]?.check_status ?? "none"],
       place: node.external ? textOf(node.value.connection) : undefined,
       hollow: node.role === "dataset" && node.value.stored === false,
+      disabled: !node.enabled,
+      folded: folded.counts[node.name],
       group,
       dimmed: faded(node),
       error: error ? `${error.field ? `${error.field}: ` : ""}${error.message}` : undefined,
@@ -275,6 +304,7 @@ export function cardsBuild(input: Input): { cards: CanvasCard[]; edges: CanvasEd
   for (const edge of graph.edges) {
     const [source, target] = [graph.byName[edge.source], graph.byName[edge.target]];
     if (!source || !target || !(inFlow(source) || inFlow(target))) continue;
+    if (folded.hidden.has(source.name) || folded.hidden.has(target.name)) continue;
     // A node of another flow is a dashed stub that leads to its flow.
     for (const other of [source, target]) {
       if (inFlow(other) || cards.has(other.name)) continue;
@@ -288,6 +318,7 @@ export function cardsBuild(input: Input): { cards: CanvasCard[]; edges: CanvasEd
         tone: "neutral",
         reason: `Opens ${other.file}`,
         look: "stub",
+        folded: folded.counts[other.name],
         dimmed: faded(other),
       });
     }
@@ -305,5 +336,16 @@ export function cardsBuild(input: Input): { cards: CanvasCard[]; edges: CanvasEd
       active: execution?.status === "running",
     });
   }
-  return { cards: [...cards.values()], edges: [...edges.values()], legend: [...legend] };
+  const notes = graph.notes.flatMap((note): CanvasNote[] => {
+    if (flow && note.file !== flow) return [];
+    const about = graph.byName[note.near];
+    // A note leaves together with the node that it is about, or with its flow.
+    if (about && folded.hidden.has(about.name)) return [];
+    if (collapsed.includes((flow ? about && groupOf(about) : flowName(note.file)) ?? "")) return [];
+    const { id, text, color } = note;
+    const card = about && cards.get(about.name);
+    // One that is about nothing in particular stands outside of every frame.
+    return [{ id, text, color, about: card?.id, group: card?.group }];
+  });
+  return { cards: [...cards.values()], edges: [...edges.values()], notes, legend: [...legend] };
 }

@@ -24,6 +24,12 @@ def graph_diagnostics(project: Project) -> Iterator[Diagnostic]:
     except CycleError as error:
         cycle = error.args[1][::-1]
         yield project.diagnostic(cycle[0], f"These nodes read each other: {' → '.join(cycle)}", code="cycle")
+    for file, notes in project.notes.items():
+        for key, note in notes.items():
+            if note.near and note.near not in project.needs and note.near not in project.entries:
+                line, shown = place(project.documents[file], ("notes", key, "near"))
+                message = f"The note stands beside {note.near}, which does not exist{suggest(note.near, project.needs)}"
+                yield Diagnostic(severity="warning", message=message, file=file, field=shown, line=line)
     for key, trigger in (project.manifest.triggers if project.manifest else {}).items():
         for index, target in enumerate(trigger.build):
             if target not in project.needs:
@@ -87,9 +93,13 @@ def article(kind: Kind) -> str:
 def dataset_check(project: Project, name: str) -> Iterator[Diagnostic]:
     spec, kind = project.datasets[name], project.kinds[name]
     writer = project.origins[name][0] if name in project.origins else None
-    if writer is None and not spec.external:
-        message = f"Nothing writes {name}. Name it in the outputs of a transform, or give it a connection"
+    if writer is None and not spec.external and spec.values is None:
+        message = f"Nothing writes {name}. Name it in the outputs of a transform, or give it a connection or values"
         yield project.diagnostic(name, message, code="no_origin")
+    if writer and spec.values:
+        yield project.diagnostic(name, f"{writer} writes {name}, so it cannot have values of its own", "values")
+    for field_name, message in spec.values.problems() if spec.values else []:
+        yield project.diagnostic(name, message, f"values.{field_name}")
     if writer and spec.query is not None:
         message = f"A query reads from a database, but {writer} writes {name}. Give a table or a path"
         yield project.diagnostic(name, message, "query")

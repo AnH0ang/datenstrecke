@@ -19,6 +19,8 @@ type Props = {
   onLine?: (line: number) => void;
   /** What the keys for running do, ⌘↵ or Ctrl+Enter. */
   onRun?: () => void;
+  /** Names that are offered while typing, such as the datasets that a query can read. */
+  names?: { name: string; detail: string }[];
   /** Breaks long lines, for a narrow place. */
   wrap?: boolean;
   className?: string;
@@ -33,15 +35,17 @@ export default function CodeEditor({
   line,
   onLine,
   onRun,
+  names,
   wrap = false,
   className,
 }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const editor = useRef<monaco.editor.IStandaloneCodeEditor>(null);
-  const latest = useRef({ onChange, onLine, onRun, quiet: false });
+  const latest = useRef({ onChange, onLine, onRun, names, quiet: false });
   latest.current.onChange = onChange;
   latest.current.onLine = onLine;
   latest.current.onRun = onRun;
+  latest.current.names = names;
   const { dark } = useTheme();
 
   useEffect(() => {
@@ -65,7 +69,25 @@ export default function CodeEditor({
         keybindings: [monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter],
         run: () => latest.current.onRun?.(),
       });
+    const completion = monaco.languages.registerCompletionItemProvider(model.getLanguageId(), {
+      provideCompletionItems: (asked, position) => {
+        // The provider hears about every editor of the language.
+        if (asked !== model) return { suggestions: [] };
+        const word = model.getWordUntilPosition(position);
+        const { lineNumber } = position;
+        const range = new monaco.Range(lineNumber, word.startColumn, lineNumber, word.endColumn);
+        return {
+          suggestions: (latest.current.names ?? []).map(({ name, detail }) => ({
+            label: { label: name, description: detail },
+            insertText: name,
+            kind: monaco.languages.CompletionItemKind.Variable,
+            range,
+          })),
+        };
+      },
+    });
     return () => {
+      completion.dispose();
       created.dispose();
       model.dispose();
     };

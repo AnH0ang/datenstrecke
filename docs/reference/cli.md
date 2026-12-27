@@ -62,7 +62,7 @@ datenstrecke plan [TARGETS] [--force]
 
 | Argument or option | Description |
 | --- | --- |
-| `TARGETS` | Datasets. A transform also works and stands for its outputs, and so does a flow, which is named by its file name, such as `model` or `flows/model.yaml`. Without targets, the plan covers everything that isn't rebuilt only on request. |
+| `TARGETS` | Datasets. A transform also works and stands for its outputs, and so does a flow, which is named by its file name, such as `model` or `flows/model.yaml`. With a plus at its end, as in `customers+`, a target also stands for everything that comes from it, except what is rebuilt only on request. Without targets, the plan covers everything that isn't rebuilt only on request. |
 | `--force` | Plans to build the targets even if they're current. |
 
 The command prints one line per step: a transform with the datasets that it writes, or the read of a dataset from its connection. Each line shows the action, the transform or the dataset that is read, the fingerprint, and the reason:

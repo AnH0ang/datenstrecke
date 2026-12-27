@@ -95,10 +95,21 @@ class Runtime:
     def run_preview(self) -> dict[str, Any]:
         assert self.payload.preview
         frame, answer = preview_read(self.workspace, self.payload.preview)
-        buffer = io.BytesIO()
-        frame.write_ipc_stream(buffer, compat_level=pl.CompatLevel.oldest())
-        self.workspace.store.write(self.payload.frame, buffer.getvalue())
+        self.rows_write(frame)
         return answer.model_dump(mode="json")
+
+    def run_explore(self) -> dict[str, Any]:
+        exploration = self.payload.exploration
+        assert exploration
+        found = exploration.explore(self.workspace)
+        if found.rows is not None:
+            self.rows_write(found.rows)
+        return {**found.values(), "datasets": exploration.datasets(self.workspace)}
+
+    def rows_write(self, rows: pl.DataFrame) -> None:
+        buffer = io.BytesIO()
+        rows.write_ipc_stream(buffer, compat_level=pl.CompatLevel.oldest())
+        self.workspace.store.write(self.payload.frame, buffer.getvalue())
 
     def run_browse(self) -> dict[str, Any]:
         connection = self.connections()[self.payload.connection]

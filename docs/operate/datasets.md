@@ -25,6 +25,7 @@ The **State** column shows one of the following values:
 | **Stale** | Something changed. Point to the state to see the reason. |
 | **Never built** | The dataset has no snapshot in this environment. |
 | **Read in place** | A dataset that is read from files. The files are scanned where they are, so there's no snapshot. |
+| **Typed in** | A [typed table](../reference/datasets.md#typed-tables). Its rows stand in the flow file, so there's no snapshot. |
 
 To bring everything up to date, click **Build all**.
 
@@ -32,17 +33,42 @@ To bring everything up to date, click **Build all**.
 
 Click the name of a dataset to open its page.
 
-![The Overview tab of the features dataset: nine columns with type, share of nulls, distinct values, range, and a small histogram, next to the facts of the current snapshot](../images/dataset-overview.png)
+![The Overview tab of the features dataset: nine columns with type, share of nulls, distinct values, median, range, and a small histogram, next to the facts of the current snapshot](../images/dataset-overview.png)
 
 | Tab | Shows |
 | --- | --- |
-| **Overview** | The schema with statistics for each column: nulls, distinct values, range, and distribution. The statistics are exact and come from all rows. The tab also shows the facts of the current snapshot and the results of its checks. |
-| **Data** | The first 1,000 rows of the snapshot. Click a column header to sort the rows that are shown. |
+| **Overview** | The schema with statistics for each column. The tab also shows the facts of the current snapshot and the results of its checks. |
+| **Data** | The rows of the current snapshot, in pages of 1,000. See [Filter and sort the rows](explore-data.md#filter-and-sort-the-rows). |
+| **Charts** | A chart that you put together from the columns. See [Draw a chart](explore-data.md#draw-a-chart). |
+| **Correlations** | Which columns go together, and which ones say something about a target. See [Find what goes together](explore-data.md#find-what-goes-together). |
 | **Checks** | The checks of the dataset with their latest results. For checks that judge single rows, **Show the rows** lists the rows that break the check. |
 | **Snapshots** | The snapshots of the dataset in this environment, with fingerprint, time, rows, and size. |
 | **Lineage** | The datasets that this one is made from, and the ones that are made from it. |
 
-![The Data tab of the features dataset, which shows the first rows of the snapshot in a table](../images/dataset-data.png)
+An evaluation has metrics and no rows, so it doesn't have the tabs **Data**, **Charts**, and **Correlations**.
+
+## See the profile of a column
+
+On the **Overview** tab, click a column.
+
+![The profile of the spend column: a histogram with a box for the middle half of the values, the number of nulls, distinct values, zeros, and outliers, and the quantiles](../images/dataset-profile.png)
+
+The profile shows the following statistics:
+
+| Statistic | Meaning |
+| --- | --- |
+| **Nulls**, **Distinct**, **Zeros** | How many rows have no value, how many different values there are, and how many values are 0. |
+| **Outliers** | Values that lie far away from the others: more than 1.5 times the distance between the two quarters below the lower or above the upper one. A column whose middle half is a single value has no outliers. |
+| **5% are below** to **95% are below** | The quantiles. Half of the values lie between **25% are below** and **75% are below**. |
+| **Median**, **Mean**, **Standard deviation** | The middle value, the average, and how far the values spread around it. |
+| **Most frequent values** | For text and for true and false: the ten most frequent values. Click one to see its rows. |
+
+The statistics come from all rows and are exact up to 1,000,000 rows. In larger datasets, distinct values and quantiles are estimates.
+
+A build records the statistics. In two cases, you compute them with a click instead:
+
+- A dataset that keeps no snapshot, such as a file that is read in place, shows the button **Compute statistics**.
+- A snapshot from before datenstrecke recorded all of them shows the button **Compute them**.
 
 ## Do more with a dataset
 
@@ -51,9 +77,29 @@ The buttons at the top of the page start the following actions:
 | Button | Action |
 | --- | --- |
 | **Open in a notebook** | Creates a notebook that loads the dataset, and opens it. See [Explore data in a notebook](../build/notebooks.md). |
-| **Export** | Downloads the current snapshot as a Parquet file. |
+| **Query** | Opens a query that reads the dataset. See [Query all datasets with SQL](explore-data.md#query-all-datasets-with-sql). |
+| **Export** | Downloads all rows of the current snapshot as a Parquet, CSV, or Excel file. See [Download a dataset](#download-a-dataset). |
 | **Open in flow** | Shows the dataset on the canvas. |
 | **Build** | Plans a build of this dataset. |
+
+## Download a dataset
+
+Click **Export**, and then choose a format:
+
+| Format | Good to know |
+| --- | --- |
+| **Parquet** | The file as it is in the store. It keeps every type. |
+| **CSV** | Lists and structs are written as JSON, and bytes as Base64. |
+| **Excel** | One sheet with at most 1,048,575 rows. Text that looks like a formula stays text, and a text is cut after 32,767 characters. |
+
+A script can download the same files:
+
+```bash
+curl --header "Authorization: Bearer $DATENSTRECKE_TOKEN" --output features.csv \
+  "https://datenstrecke.example.com/api/v1/projects/churn/nodes/features/data?env=prod&file=csv"
+```
+
+The parameter `file` is `parquet`, `csv`, or `xlsx`.
 
 ## Who can see what
 
@@ -61,13 +107,14 @@ Looking at data needs more than looking at a flow, and the scopes reflect that:
 
 | To | You need |
 | --- | --- |
-| See schemas, statistics, check results, and lineage | `dataset:read` |
-| See rows | `dataset:preview` |
+| See schemas, statistics, correlations, check results, and lineage | `dataset:read` |
+| See rows, draw charts, and run queries | `dataset:preview` |
 | Download a snapshot | `dataset:export` |
 
-The preset `viewer` role sees everything except rows. Every preview and every export is recorded in the [audit log](../manage/audit-log.md).
+The preset `viewer` role sees everything except rows. Every look at rows, every chart, every query, and every export is recorded in the [audit log](../manage/audit-log.md).
 
 ## Related pages
 
+- See [Explore data](explore-data.md) to filter, draw, and query datasets.
 - See [Check your data](../build/checks.md) to add checks to a dataset.
 - See [Members and roles](../manage/members.md) to decide who can see rows.

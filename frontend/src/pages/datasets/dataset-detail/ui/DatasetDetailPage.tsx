@@ -1,18 +1,20 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { Link, useNavigate, useParams } from "@tanstack/react-router";
+import { Link, useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import {
   BookOpenIcon,
+  ChartColumnIcon,
   CheckIcon,
-  DownloadIcon,
-  PinIcon,
+  DatabaseZapIcon,
+  SigmaIcon,
   Table2Icon,
   TriangleAlertIcon,
   WorkflowIcon,
 } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 import { Line, LineChart, XAxis, YAxis } from "recharts";
 import { toast } from "sonner";
 
+import { columnKind, type Filter } from "@/entities/dataset";
 import { useEnvironment } from "@/entities/environment";
 import { flowName, nodeColor, NodeIcon, useCheck } from "@/entities/flow";
 import { CheckBadge, CheckList } from "@/entities/run";
@@ -24,20 +26,29 @@ import {
   nodeGetOptions,
   type NodeGetOutput,
   notebookCreateMutation,
+  profileGetOptions,
 } from "@/shared/api";
-import { ActionButton, Ago, EmptyState, Facts, Loaded, Page, PageHeader, StatusBadge } from "@/shared/kit";
+import { ActionButton, Ago, EmptyState, Facts, Loaded, Page, PageHeader, Problem, StatusBadge } from "@/shared/kit";
 import { bytes, count, duration, metric, moment } from "@/shared/lib/format";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
 import { type ChartConfig, ChartContainer, ChartTooltip, ChartTooltipContent } from "@/shared/ui/chart";
+import { Spinner } from "@/shared/ui/spinner";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/tabs";
-import { PreviewPane } from "@/widgets/data-table";
+import { ChartBuilder, specPair, specStart } from "@/widgets/chart-builder";
+import { FilterBar, PreviewPane, RowsPane } from "@/widgets/data-table";
 import { EvaluationReport, reportRead } from "@/widgets/evaluation-report";
 import { type CanvasCard, type CanvasEdge, FlowCanvas } from "@/widgets/flow-canvas";
 
-import { Histogram } from "./Histogram";
+import type { DatasetSearch, Tab } from "../model/search";
+import { ColumnSheet } from "./ColumnSheet";
+import { Correlations } from "./Correlations";
+import { ExportMenu } from "./ExportMenu";
+import { SchemaCard } from "./SchemaCard";
+
+const NO_FILTERS: Filter[] = [];
 
 export function DatasetDetailPage() {
   const { node = "" } = useParams({ strict: false }) as { node?: string };
@@ -45,25 +56,55 @@ export function DatasetDetailPage() {
   const found = useQuery(nodeGetOptions({ path: { project, node }, query }));
   return (
     <Page>
-      <Loaded query={found}>{(data) => <Detail data={data} />}</Loaded>
+      <Loaded query={found}>{(data) => <Detail key={data.state.node} data={data} />}</Loaded>
     </Page>
   );
 }
 
 function Detail({ data }: { data: NodeGetOutput }) {
-  const { project, env, branch, isMain, path, allowed } = useEnvironment();
+  const { project, env, branch, isMain, path, query, allowed } = useEnvironment();
   const navigate = useNavigate();
   const check = useCheck();
-  const { state, columns, place } = data;
+  const { state, place } = data;
   // What brings it up to date: the transform that writes it, or its own read from a connection.
   const step = check.data?.steps[state.transform || state.node];
   const [broken, setBroken] = useState<CheckResult | null>(null);
-  const [tab, setTab] = useState("overview");
-  const total = state.snapshot?.rows ?? 0;
+  const search = useSearch({ strict: false }) as DatasetSearch;
+  const { tab = "overview", filters = NO_FILTERS } = search;
+  const show = (change: DatasetSearch) =>
+    void navigate({ to: ".", search: (before) => ({ ...before, ...change }), replace: true });
+  const [profiled, setProfiled] = useState<string | null>(null);
+  const [asked, setAsked] = useState(false);
+  const version = state.snapshot?.fingerprint ?? "";
+  // Without a snapshot, or with one from before some statistics, they are computed on request.
+  const profile = useQuery({
+    ...profileGetOptions({ path: { ...path, node: state.node }, query }),
+    enabled: asked,
+    staleTime: Infinity,
+    retry: false,
+  });
+  const columns = (asked && profile.data?.columns) || data.columns;
+  const total = (asked && profile.data?.rows) || (state.snapshot?.rows ?? 0);
+  const aged = columns.some((column) => columnKind(column.type) === "number" && column.zeros === null);
+  // The check knows the columns of a dataset that is not built.
+  const types = useMemo(
+    () =>
+      columns.length
+        ? columns.map(({ name, type }) => ({ name, type }))
+        : Object.entries(check.data?.schemas[state.node] ?? {}).map(([name, type]) => ({ name, type })),
+    [columns, check.data, state.node],
+  );
+  const typeOf = (name: string) => types.find((column) => column.name === name) ?? { name, type: "" };
+  const target = search.target ?? (types.some((column) => column.name === data.target) ? data.target : "");
+  // A column with another value in every row, such as an id, tells nothing in a chart.
+  const unique = new Set(columns.filter((column) => column.distinct === total).map((column) => column.name));
+  const chart = search.chart ?? specStart(types.filter((column) => !unique.has(column.name))) ?? specStart(types);
   const pinned = (state.checks ?? []).some((item) => item.type === "schema");
   const evaluation = state.kind === "evaluation";
   // Without a snapshot there are no statistics: a file that is read in place, or a dataset that is read through.
   const unstored = step ? step.action === "inline" : !state.transform;
+  /** Its rows stand in the flow. */
+  const typed = !state.transform && !place;
   const origin: Record<string, ReactNode> = {
     ...(state.transform
       ? {
@@ -137,20 +178,14 @@ function Detail({ data }: { data: NodeGetOutput }) {
             >
               <BookOpenIcon /> Open in a notebook
             </ActionButton>
-            {allowed("dataset:export") || !state.snapshot ? (
-              <ActionButton variant="outline" blocked={allowed("dataset:export") ?? "Nothing is built yet"}>
-                <DownloadIcon /> Export
-              </ActionButton>
-            ) : (
+            {!evaluation && (
               <Button variant="outline" asChild>
-                <a
-                  href={`/api/v1/projects/${project}/nodes/${state.node}/data?${new URLSearchParams({ env }).toString()}`}
-                  download
-                >
-                  <DownloadIcon /> Export
-                </a>
+                <Link to="/projects/$project/query" params={{ project }} search={{ env, dataset: state.node }}>
+                  <DatabaseZapIcon /> Query
+                </Link>
               </Button>
             )}
+            {!evaluation && <ExportMenu node={state.node} rows={state.snapshot?.rows ?? null} />}
             <Button variant="outline" asChild>
               <Link to="/projects/$project" params={{ project }} search={{ env, flow: state.flow, node: state.node }}>
                 <WorkflowIcon /> Open in flow
@@ -160,10 +195,37 @@ function Detail({ data }: { data: NodeGetOutput }) {
           </>
         }
       />
-      <Tabs value={tab} onValueChange={setTab} className="gap-6">
+      <Problem error={asked ? profile.error : null} blocked={undefined} />
+      <ColumnSheet
+        columns={columns}
+        open={profiled}
+        onOpen={setProfiled}
+        described={data.described}
+        total={total}
+        onChart={(column) => {
+          setProfiled(null);
+          show({ tab: "charts", chart: specStart([column]) ?? { kind: "bar", x: column.name } });
+        }}
+        onFilter={(filter) => {
+          setProfiled(null);
+          setBroken(null);
+          show({ tab: "data", filters: [...filters.filter((item) => item.column !== filter.column), filter] });
+        }}
+        onRelations={(column) => {
+          setProfiled(null);
+          show({ tab: "correlations", target: column.name });
+        }}
+      />
+      <Tabs value={tab} onValueChange={(next) => show({ tab: next as Tab })} className="gap-6">
         <TabsList variant="line" className="max-w-full justify-start overflow-x-auto overflow-y-hidden">
           <TabsTrigger value="overview">Overview</TabsTrigger>
-          <TabsTrigger value="data">Data</TabsTrigger>
+          {!evaluation && (
+            <>
+              <TabsTrigger value="data">Data</TabsTrigger>
+              <TabsTrigger value="charts">Charts</TabsTrigger>
+              <TabsTrigger value="correlations">Correlations</TabsTrigger>
+            </>
+          )}
           <TabsTrigger value="checks">
             Checks{" "}
             {state.checks.length > 0 && <span className="text-xs text-muted-foreground">{state.checks.length}</span>}
@@ -201,72 +263,47 @@ function Detail({ data }: { data: NodeGetOutput }) {
               )}
             </div>
           ) : columns.length ? (
-            <Card className="gap-4 self-start overflow-hidden pt-5 pb-0">
-              <CardHeader className="px-5">
-                <CardTitle>Schema</CardTitle>
-                <CardDescription>
-                  {count(columns.length)} columns. The statistics are exact and come from all {count(total)} rows.
-                  {pinned && (
-                    <span className="ml-2 inline-flex items-center gap-1">
-                      <PinIcon className="size-3" /> pinned by a contract
-                    </span>
-                  )}
-                </CardDescription>
-              </CardHeader>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Column</TableHead>
-                    <TableHead>Type</TableHead>
-                    <TableHead className="text-right">Nulls</TableHead>
-                    <TableHead className="text-right">Distinct</TableHead>
-                    <TableHead>Range</TableHead>
-                    <TableHead>Distribution</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {columns.map((column) => (
-                    <TableRow key={column.name}>
-                      <TableCell>
-                        <div className="font-mono text-[13px]">{column.name}</div>
-                        {data.described[column.name] && (
-                          <div className="max-w-56 truncate text-xs text-muted-foreground">
-                            {data.described[column.name]}
-                          </div>
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant="outline" className="font-normal">
-                          {column.type.split("(")[0]}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="text-right tabular-nums">
-                        {column.nulls ? `${((column.nulls / Math.max(total, 1)) * 100).toFixed(1)}%` : "0%"}
-                      </TableCell>
-                      <TableCell className="text-right tabular-nums">
-                        {column.distinct === null ? "–" : count(column.distinct)}
-                      </TableCell>
-                      <TableCell className="max-w-44 truncate text-xs text-muted-foreground tabular-nums">
-                        {column.min !== null && column.min !== undefined
-                          ? `${shortValue(column.min)} … ${shortValue(column.max)}`
-                          : ""}
-                      </TableCell>
-                      <TableCell>
-                        <Histogram column={column} total={total} />
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </Card>
+            <SchemaCard
+              columns={columns}
+              described={data.described}
+              total={total}
+              pinned={pinned}
+              onOpen={setProfiled}
+              note={
+                aged && (
+                  <p className="text-sm text-muted-foreground">
+                    This snapshot is older than some of the statistics.{" "}
+                    <Button size="xs" variant="outline" disabled={profile.isFetching} onClick={() => setAsked(true)}>
+                      {profile.isFetching && <Spinner />} Compute them
+                    </Button>
+                  </p>
+                )
+              }
+            />
           ) : (
             <EmptyState
               icon={Table2Icon}
-              title={!unstored ? "Not built yet" : state.transform ? "Keeps no snapshot" : "Read in place"}
-              action={!unstored && <BuildButton targets={[state.node]} />}
+              title={
+                !unstored
+                  ? "Not built yet"
+                  : state.transform
+                    ? "Keeps no snapshot"
+                    : typed
+                      ? "Typed in"
+                      : "Read in place"
+              }
+              action={
+                unstored ? (
+                  <Button variant="outline" disabled={profile.isFetching} onClick={() => setAsked(true)}>
+                    {profile.isFetching ? <Spinner /> : <SigmaIcon />} Compute statistics
+                  </Button>
+                ) : (
+                  <BuildButton targets={[state.node]} />
+                )
+              }
             >
               {unstored
-                ? `${state.transform ? "What reads it reads through it" : "Files are never copied"}, so there is no snapshot with statistics. The Data tab shows the first rows.`
+                ? `${state.transform ? "What reads it reads through it" : typed ? "Its rows stand in the flow" : "Files are never copied"}, so there is no snapshot with statistics. They can be computed now, from all rows.`
                 : evaluation
                   ? "Build it once to see its metrics, its report and its history."
                   : "Build it once to see its columns, statistics and history."}
@@ -333,20 +370,59 @@ function Detail({ data }: { data: NodeGetOutput }) {
           </div>
         </TabsContent>
         <TabsContent value="data">
-          <Card className="h-128 gap-0 overflow-hidden py-0">
-            <PreviewPane
-              key={broken ? broken.label : "data"}
-              request={broken ? { node: state.node, violations: broken.index } : { node: state.node }}
-              className="h-full"
-              actions={
-                broken && (
+          <Card className="h-160 max-h-[80vh] gap-0 overflow-hidden py-0">
+            {broken ? (
+              <PreviewPane
+                key={broken.label}
+                request={{ node: state.node, violations: broken.index }}
+                className="h-full"
+                actions={
                   <Button size="xs" variant="outline" onClick={() => setBroken(null)}>
                     Show all rows
                   </Button>
-                )
-              }
-            />
+                }
+              />
+            ) : (
+              <RowsPane
+                node={state.node}
+                version={version}
+                columns={types}
+                filters={filters}
+                onFilters={(next) => show({ filters: next })}
+                className="h-full"
+              />
+            )}
           </Card>
+        </TabsContent>
+        <TabsContent value="charts">
+          <Card className="gap-0 overflow-hidden py-0">
+            {chart ? (
+              <>
+                <FilterBar filters={filters} onChange={(next) => show({ filters: next })} columns={types} />
+                <ChartBuilder
+                  source={{ node: state.node }}
+                  version={version}
+                  columns={types}
+                  filters={filters}
+                  spec={chart}
+                  onSpec={(next) => show({ chart: next })}
+                />
+              </>
+            ) : (
+              <EmptyState icon={ChartColumnIcon} title="No columns to draw yet" className="border-0">
+                Build the dataset once, or compute its statistics on the Overview tab.
+              </EmptyState>
+            )}
+          </Card>
+        </TabsContent>
+        <TabsContent value="correlations">
+          <Correlations
+            node={state.node}
+            columns={types}
+            target={target}
+            onTarget={(next) => show({ target: next })}
+            onPair={(a, b) => show({ tab: "charts", chart: specPair(typeOf(a), typeOf(b)) })}
+          />
         </TabsContent>
         <TabsContent value="checks" className="space-y-6">
           {state.checks.length ? (
@@ -366,7 +442,7 @@ function Detail({ data }: { data: NodeGetOutput }) {
                         variant="outline"
                         onClick={() => {
                           setBroken(item);
-                          setTab("data");
+                          show({ tab: "data" });
                         }}
                       >
                         <TriangleAlertIcon /> Show the rows
@@ -428,10 +504,6 @@ function Detail({ data }: { data: NodeGetOutput }) {
     </>
   );
 }
-
-const shortValue = (value: unknown) => (typeof value === "number" ? metricLike(value) : String(value).slice(0, 19));
-const metricLike = (value: number) =>
-  Number.isInteger(value) ? count(value) : Math.abs(value) >= 100 ? value.toFixed(1) : value.toPrecision(3);
 
 /** The measured value of each check over time. */
 function CheckHistory({ results }: { results: CheckResult[] }) {

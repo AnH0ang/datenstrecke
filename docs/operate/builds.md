@@ -16,6 +16,7 @@ The plan is always shown before a build starts.
     | --- | --- |
     | Everything that is stale | On the **Flow** page, click **Build**. |
     | One dataset and what it needs | Select the dataset on the canvas, click the **Actions** button in the inspector, and then click **Build**. |
+    | One dataset and everything after it | Select the dataset on the canvas and press <kbd>Shift+B</kbd>, or click **Build with everything after** in its menu. Transforms that run only on request, such as the training of a model, are left out unless you add them in the plan. |
     | One dataset | On the page of the dataset, click **Build**. |
     | A new version of a model | On the **Models** page, click **Retrain**. |
 
@@ -92,6 +93,12 @@ To build specific targets, name datasets. A flow, such as `model`, stands for ev
 
 ```bash
 datenstrecke build churn_scores model
+```
+
+To also build everything that comes from a target, put a plus behind it:
+
+```bash
+datenstrecke build customers+
 ```
 
 To see the plan without running it, use `plan` with the same arguments:

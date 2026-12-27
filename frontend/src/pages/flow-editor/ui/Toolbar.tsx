@@ -1,10 +1,18 @@
 import {
   ArrowDownIcon,
   ArrowRightIcon,
+  EyeIcon,
+  FileTextIcon,
+  FoldHorizontalIcon,
+  ImageDownIcon,
+  MoreHorizontalIcon,
   PaletteIcon,
   Redo2Icon,
+  ReplaceIcon,
   SearchIcon,
+  StickyNoteIcon,
   Undo2Icon,
+  UnfoldHorizontalIcon,
   WandSparklesIcon,
   XIcon,
 } from "lucide-react";
@@ -15,9 +23,12 @@ import { IconButton } from "@/shared/kit";
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+  DropdownMenuShortcut,
   DropdownMenuTrigger,
 } from "@/shared/ui/dropdown-menu";
 import { Input } from "@/shared/ui/input";
@@ -25,6 +36,7 @@ import { Separator } from "@/shared/ui/separator";
 
 import type { Addition } from "../model/additions";
 import { type Color, COLORS } from "../model/cards";
+import { EXPORTS, type Export } from "../model/export";
 import { AddButton } from "./AddPicker";
 
 type Props = {
@@ -37,7 +49,17 @@ type Props = {
   vertical: boolean;
   filter: string;
   searchRef: Ref<HTMLInputElement>;
+  /** Whether there are groups to collapse, whether some are, and how many nodes are hidden. */
+  groups: boolean;
+  collapsed: boolean;
+  hidden: number;
   onAdd: (choice: Addition) => void;
+  onNote: () => void;
+  onReplace: () => void;
+  onCollapse: () => void;
+  onExpand: () => void;
+  onUnhide: () => void;
+  onExport: (kind: Export) => void;
   onUndo: () => void;
   onRedo: () => void;
   onTidy: () => void;
@@ -59,7 +81,14 @@ export function Toolbar(props: Props) {
     >
       <AddButton source={props.source} locked={locked} onPick={props.onAdd} />
       {/* The shadow of the button takes some of the space. */}
-      <Line className="ml-2.5" />
+      <span className="w-1.5" />
+      {/* On a narrow canvas it is in the menus and in the command bar. */}
+      <span className="hidden @xl:contents">
+        <IconButton label="Add a note" blocked={locked} onClick={props.onNote}>
+          <StickyNoteIcon />
+        </IconButton>
+      </span>
+      <Line />
       <IconButton label="Undo" onClick={props.onUndo} disabled={!props.canUndo}>
         <Undo2Icon />
       </IconButton>
@@ -69,12 +98,6 @@ export function Toolbar(props: Props) {
       <Line />
       <IconButton label="Tidy up" onClick={props.onTidy}>
         <WandSparklesIcon />
-      </IconButton>
-      <IconButton
-        label={props.vertical ? "Lay out left to right" : "Lay out top to bottom"}
-        onClick={props.onDirection}
-      >
-        {props.vertical ? <ArrowRightIcon /> : <ArrowDownIcon />}
       </IconButton>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
@@ -95,8 +118,45 @@ export function Toolbar(props: Props) {
           </DropdownMenuRadioGroup>
         </DropdownMenuContent>
       </DropdownMenu>
-      <Line className="hidden @xl:block" />
-      <div className="relative hidden @xl:block">
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <span>
+            <IconButton label="More" variant={props.collapsed || props.hidden ? "secondary" : "ghost"}>
+              <MoreHorizontalIcon />
+            </IconButton>
+          </span>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent side="top" className="w-72">
+          <DropdownMenuItem disabled={Boolean(locked)} title={locked} onSelect={props.onReplace}>
+            <ReplaceIcon /> Find and replace a column
+            <DropdownMenuShortcut>R</DropdownMenuShortcut>
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem onSelect={props.onDirection}>
+            {props.vertical ? <ArrowRightIcon /> : <ArrowDownIcon />}
+            {props.vertical ? "Lay out left to right" : "Lay out top to bottom"}
+          </DropdownMenuItem>
+          <DropdownMenuItem disabled={!props.groups} onSelect={props.onCollapse}>
+            <FoldHorizontalIcon /> Collapse all groups
+          </DropdownMenuItem>
+          <DropdownMenuItem disabled={!props.collapsed} onSelect={props.onExpand}>
+            <UnfoldHorizontalIcon /> Expand all groups
+          </DropdownMenuItem>
+          <DropdownMenuItem disabled={!props.hidden} onSelect={props.onUnhide}>
+            <EyeIcon /> Show what is hidden
+            {props.hidden > 0 && <DropdownMenuShortcut>{props.hidden}</DropdownMenuShortcut>}
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuLabel className="text-xs text-muted-foreground">Export</DropdownMenuLabel>
+          {Object.entries(EXPORTS).map(([kind, label]) => (
+            <DropdownMenuItem key={kind} onSelect={() => props.onExport(kind as Export)}>
+              {kind === "html" ? <FileTextIcon /> : <ImageDownIcon />} {label}
+            </DropdownMenuItem>
+          ))}
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <Line className="hidden @3xl:block" />
+      <div className="relative hidden @3xl:block">
         <SearchIcon className="absolute top-2 left-2 size-4 text-muted-foreground" />
         <Input
           ref={props.searchRef}
@@ -107,9 +167,9 @@ export function Toolbar(props: Props) {
             props.onFilter("");
             event.currentTarget.blur();
           }}
-          placeholder="Name, column, type"
+          placeholder="Name or column"
           aria-label="Search on the canvas"
-          className="h-8 w-48 pl-8"
+          className="h-8 w-40 pl-8"
         />
         {props.filter && (
           <button

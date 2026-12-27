@@ -661,6 +661,41 @@ paths:
               schema:
                 $ref: '#/components/schemas/ChannelTestOutput'
           description: ''
+  /projects/{project}/charts:
+    post:
+      operationId: chart_create
+      description: The numbers behind a chart of a dataset, or of a query over the
+        datasets.
+      parameters:
+      - in: query
+        name: env
+        schema:
+          type: string
+        description: Environment name
+        required: true
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - explorations
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChartCreateInputRequest'
+        required: true
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChartCreateOutput'
+          description: ''
   /projects/{project}/check:
     post:
       operationId: check_run
@@ -1838,7 +1873,7 @@ paths:
   /projects/{project}/nodes/{node}/data:
     get:
       operationId: node_export
-      description: Download the current snapshot of a dataset as Parquet.
+      description: Download the current snapshot of a dataset as Parquet, CSV or Excel.
       parameters:
       - in: query
         name: env
@@ -1846,6 +1881,17 @@ paths:
           type: string
         description: Environment name
         required: true
+      - in: query
+        name: file
+        schema:
+          enum:
+          - parquet
+          - csv
+          - xlsx
+          type: string
+          default: parquet
+          minLength: 1
+        description: The type of the file
       - in: path
         name: node
         schema:
@@ -1865,6 +1911,130 @@ paths:
         '200':
           content:
             application/vnd.apache.parquet:
+              schema:
+                type: string
+                format: binary
+            text/csv; charset=utf-8:
+              schema:
+                type: string
+                format: binary
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: string
+                format: binary
+          description: ''
+  /projects/{project}/nodes/{node}/profile:
+    get:
+      operationId: profile_get
+      description: 'Statistics of a dataset, computed now: for one without a snapshot,
+        or with a snapshot from before them.'
+      parameters:
+      - in: query
+        name: env
+        schema:
+          type: string
+        description: Environment name
+        required: true
+      - in: path
+        name: node
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - explorations
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProfileGetOutput'
+          description: ''
+  /projects/{project}/nodes/{node}/relations:
+    get:
+      operationId: relation_list
+      description: How strongly the columns of a dataset go together, pair by pair
+        or for one target.
+      parameters:
+      - in: query
+        name: env
+        schema:
+          type: string
+        description: Environment name
+        required: true
+      - in: path
+        name: node
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      - in: query
+        name: target
+        schema:
+          type: string
+          default: ''
+        description: Compares one column with every other one
+      tags:
+      - explorations
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RelationListOutput'
+          description: ''
+  /projects/{project}/nodes/{node}/rows:
+    post:
+      operationId: row_list
+      description: |-
+        One page of the rows of a dataset, filtered and sorted over all of them, as an Arrow stream.
+
+        The header `X-Preview` holds the number of rows that fit the filters.
+      parameters:
+      - in: query
+        name: env
+        schema:
+          type: string
+        description: Environment name
+        required: true
+      - in: path
+        name: node
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - explorations
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RowListInputRequest'
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/vnd.apache.arrow.stream:
               schema:
                 type: string
                 format: binary
@@ -2138,6 +2308,44 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PrincipalScopeListOutput'
+          description: ''
+  /projects/{project}/query:
+    post:
+      operationId: query_run
+      description: |-
+        The first rows of a Polars SQL query over the datasets of a project, as an Arrow stream.
+
+        The header `X-Preview` holds the number of all its rows. A query reads datasets only, and changes nothing.
+      parameters:
+      - in: query
+        name: env
+        schema:
+          type: string
+        description: Environment name
+        required: true
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - explorations
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QueryRunInputRequest'
+        required: true
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/vnd.apache.arrow.stream:
+              schema:
+                type: string
+                format: binary
           description: ''
   /projects/{project}/runs:
     get:
@@ -3588,6 +3796,189 @@ components:
       - send_error
       - sent_at
       - target
+    ChartAxis:
+      enum:
+      - category
+      - number
+      - time
+      type: string
+    ChartCreateInputFiltersRequest:
+      type: object
+      properties:
+        column:
+          type: string
+          minLength: 1
+        op:
+          $ref: '#/components/schemas/FilterOp'
+        value:
+          type: string
+          default: ''
+          description: Read by the type of the column
+      required:
+      - column
+      - op
+    ChartCreateInputRequest:
+      type: object
+      properties:
+        node:
+          type: string
+          default: ''
+          description: A dataset
+        query:
+          type: string
+          default: ''
+          description: One SELECT, in the place of a dataset
+        filters:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChartCreateInputFiltersRequest'
+        kind:
+          $ref: '#/components/schemas/ChartKind'
+        x:
+          type: string
+          minLength: 1
+          description: The column on the axis
+        y:
+          type: string
+          default: ''
+          description: What is measured
+        measure:
+          allOf:
+          - $ref: '#/components/schemas/ChartMeasure'
+          default: count
+        color:
+          type: string
+          default: ''
+          description: A column with a color for each value
+        every:
+          allOf:
+          - $ref: '#/components/schemas/ChartEvery'
+          default: auto
+          description: 'For a time: how long each place on the axis is'
+        bins:
+          type: integer
+          maximum: 200
+          minimum: 2
+          default: 20
+          description: 'For numbers: about how many'
+        limit:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 20
+          description: 'For text: how many values'
+      required:
+      - kind
+      - x
+    ChartCreateOutput:
+      type: object
+      properties:
+        axis:
+          $ref: '#/components/schemas/ChartAxis'
+        places:
+          type: array
+          items: {}
+          description: Every place on the axis in order, also one without a point
+        step:
+          type: number
+          format: double
+          nullable: true
+          description: How wide a place is, for numbers in bins
+        every:
+          type: string
+          description: How long a place is, for a time
+        series:
+          type: array
+          items:
+            type: string
+        points:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChartCreateOutputPoints'
+        rows:
+          type: integer
+          description: Rows that the chart is made of
+        drawn:
+          type: integer
+          nullable: true
+          description: 'For a scatter chart: how many of them it shows'
+        left_out:
+          type: integer
+          description: Values of a text that did not fit on the axis
+      required:
+      - axis
+      - drawn
+      - every
+      - left_out
+      - places
+      - points
+      - rows
+      - series
+      - step
+    ChartCreateOutputPoints:
+      type: object
+      properties:
+        x:
+          nullable: true
+        y:
+          type: number
+          format: double
+          nullable: true
+          description: 'For a box plot: the median'
+        series:
+          type: string
+        low:
+          type: number
+          format: double
+          nullable: true
+        q25:
+          type: number
+          format: double
+          nullable: true
+        q75:
+          type: number
+          format: double
+          nullable: true
+        high:
+          type: number
+          format: double
+          nullable: true
+      required:
+      - high
+      - low
+      - q25
+      - q75
+      - series
+      - x
+      - y
+    ChartEvery:
+      enum:
+      - auto
+      - hour
+      - day
+      - week
+      - month
+      - quarter
+      - year
+      type: string
+    ChartKind:
+      enum:
+      - bar
+      - line
+      - histogram
+      - scatter
+      - box
+      type: string
+    ChartMeasure:
+      enum:
+      - count
+      - sum
+      - mean
+      - median
+      - min
+      - max
+      - distinct
+      type: string
     CheckListOutput:
       type: object
       properties:
@@ -4332,6 +4723,19 @@ components:
       - base_hash
       - conflict
       - content
+    FilterOp:
+      enum:
+      - eq
+      - ne
+      - lt
+      - le
+      - gt
+      - ge
+      - contains
+      - starts_with
+      - 'null'
+      - not_null
+      type: string
     FlowFileListOutput:
       type: object
       properties:
@@ -5547,6 +5951,10 @@ components:
           - $ref: '#/components/schemas/NodeGetOutputPlace'
           nullable: true
           description: Where an external dataset lives
+        target:
+          type: string
+          description: The label column of a model that is trained on it, directly
+            or further down
         report:
           nullable: true
       required:
@@ -5558,6 +5966,7 @@ components:
       - place
       - report
       - state
+      - target
       - upstream
     NodeGetOutputCheckHistory:
       type: object
@@ -5621,6 +6030,37 @@ components:
           type: number
           format: double
           nullable: true
+        std:
+          type: number
+          format: double
+          nullable: true
+        zeros:
+          type: integer
+          nullable: true
+        q05:
+          type: number
+          format: double
+          nullable: true
+        q25:
+          type: number
+          format: double
+          nullable: true
+        median:
+          type: number
+          format: double
+          nullable: true
+        q75:
+          type: number
+          format: double
+          nullable: true
+        q95:
+          type: number
+          format: double
+          nullable: true
+        outliers:
+          type: integer
+          nullable: true
+          description: Beyond 1.5 times the middle half
         histogram:
           type: array
           items:
@@ -5630,10 +6070,18 @@ components:
       - histogram
       - max
       - mean
+      - median
       - min
       - name
       - nulls
+      - outliers
+      - q05
+      - q25
+      - q75
+      - q95
+      - std
       - type
+      - zeros
     NodeGetOutputColumnsHistogram:
       type: object
       properties:
@@ -6528,6 +6976,99 @@ components:
       required:
       - dev
       - prod
+    ProfileGetOutput:
+      type: object
+      properties:
+        rows:
+          type: integer
+        columns:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProfileGetOutputColumns'
+      required:
+      - columns
+      - rows
+    ProfileGetOutputColumns:
+      type: object
+      properties:
+        name:
+          type: string
+        type:
+          type: string
+        nulls:
+          type: integer
+        distinct:
+          type: integer
+          nullable: true
+        min:
+          nullable: true
+        max:
+          nullable: true
+        mean:
+          type: number
+          format: double
+          nullable: true
+        std:
+          type: number
+          format: double
+          nullable: true
+        zeros:
+          type: integer
+          nullable: true
+        q05:
+          type: number
+          format: double
+          nullable: true
+        q25:
+          type: number
+          format: double
+          nullable: true
+        median:
+          type: number
+          format: double
+          nullable: true
+        q75:
+          type: number
+          format: double
+          nullable: true
+        q95:
+          type: number
+          format: double
+          nullable: true
+        outliers:
+          type: integer
+          nullable: true
+        histogram:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProfileGetOutputColumnsHistogram'
+      required:
+      - distinct
+      - histogram
+      - max
+      - mean
+      - median
+      - min
+      - name
+      - nulls
+      - outliers
+      - q05
+      - q25
+      - q75
+      - q95
+      - std
+      - type
+      - zeros
+    ProfileGetOutputColumnsHistogram:
+      type: object
+      properties:
+        label:
+          type: string
+        count:
+          type: integer
+      required:
+      - count
+      - label
     ProjectCreateInputRequest:
       type: object
       properties:
@@ -6815,6 +7356,72 @@ components:
       - remote_synced_at
       - remote_url
       - slug
+    QueryRunInputRequest:
+      type: object
+      properties:
+        query:
+          type: string
+          minLength: 1
+          description: One SELECT. A dataset is a table with its name
+        rows:
+          type: integer
+          maximum: 10000
+          minimum: 1
+          default: 1000
+      required:
+      - query
+    RelationListOutput:
+      type: object
+      properties:
+        columns:
+          type: array
+          items:
+            type: string
+        skipped:
+          type: array
+          items:
+            type: string
+          description: Nested columns, and text with too many values
+        relations:
+          type: array
+          items:
+            $ref: '#/components/schemas/RelationListOutputRelations'
+        rows:
+          type: integer
+          description: Rows that were compared, taken evenly from all of them
+        total:
+          type: integer
+      required:
+      - columns
+      - relations
+      - rows
+      - skipped
+      - total
+    RelationListOutputRelations:
+      type: object
+      properties:
+        a:
+          type: string
+        b:
+          type: string
+        measure:
+          $ref: '#/components/schemas/RelationMeasure'
+        value:
+          type: number
+          format: double
+          nullable: true
+          description: 0 is not at all, 1 or -1 completely. null if it cannot be told
+      required:
+      - a
+      - b
+      - measure
+      - value
+    RelationMeasure:
+      enum:
+      - pearson
+      - correlation_ratio
+      - cramers_v
+      type: string
     RoleCreateInputRequest:
       type: object
       properties:
@@ -6972,6 +7579,44 @@ components:
       - name
       - preset
       - scopes
+    RowListInputFiltersRequest:
+      type: object
+      properties:
+        column:
+          type: string
+          minLength: 1
+        op:
+          $ref: '#/components/schemas/FilterOp'
+        value:
+          type: string
+          default: ''
+          description: Read by the type of the column
+      required:
+      - column
+      - op
+    RowListInputRequest:
+      type: object
+      properties:
+        filters:
+          type: array
+          items:
+            $ref: '#/components/schemas/RowListInputFiltersRequest'
+        sort:
+          type: string
+          default: ''
+          description: A column
+        descending:
+          type: boolean
+          default: false
+        offset:
+          type: integer
+          minimum: 0
+          default: 0
+        rows:
+          type: integer
+          maximum: 10000
+          minimum: 1
+          default: 1000
     RunCancelOutput:
       type: object
       properties:
