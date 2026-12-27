@@ -1,0 +1,58 @@
+# datenstrecke
+
+> Build Polars pipelines and machine learning models from files, in the browser or on a laptop.
+
+## Documentation
+
+- [Welcome to datenstrecke](<https://anh0ang.github.io/datenstrecke/v0.1.0/index.md>)
+- [Quickstart on a laptop](<https://anh0ang.github.io/datenstrecke/v0.1.0/quickstart-cli/index.md>)
+- [Quickstart in the Studio](<https://anh0ang.github.io/datenstrecke/v0.1.0/quickstart/index.md>)
+- [Branches and environments](<https://anh0ang.github.io/datenstrecke/v0.1.0/concepts/environments/index.md>)
+- [Flows and nodes](<https://anh0ang.github.io/datenstrecke/v0.1.0/concepts/flows-and-nodes/index.md>)
+- [Projects](<https://anh0ang.github.io/datenstrecke/v0.1.0/concepts/projects/index.md>)
+- [Snapshots and builds](<https://anh0ang.github.io/datenstrecke/v0.1.0/concepts/snapshots/index.md>)
+- [Check your data](<https://anh0ang.github.io/datenstrecke/v0.1.0/build/checks/index.md>)
+- [Edit a flow](<https://anh0ang.github.io/datenstrecke/v0.1.0/build/edit-flows/index.md>)
+- [Test a flow](<https://anh0ang.github.io/datenstrecke/v0.1.0/build/flow-tests/index.md>)
+- [Explore data in a notebook](<https://anh0ang.github.io/datenstrecke/v0.1.0/build/notebooks/index.md>)
+- [Use parameters](<https://anh0ang.github.io/datenstrecke/v0.1.0/build/parameters/index.md>)
+- [Write a Python transform](<https://anh0ang.github.io/datenstrecke/v0.1.0/build/python-steps/index.md>)
+- [Transform data](<https://anh0ang.github.io/datenstrecke/v0.1.0/build/transform-data/index.md>)
+- [Evaluate and score](<https://anh0ang.github.io/datenstrecke/v0.1.0/models/evaluate-and-score/index.md>)
+- [Train with your own code](<https://anh0ang.github.io/datenstrecke/v0.1.0/models/train-python/index.md>)
+- [Train a model](<https://anh0ang.github.io/datenstrecke/v0.1.0/models/train/index.md>)
+- [Manage model versions](<https://anh0ang.github.io/datenstrecke/v0.1.0/models/versions/index.md>)
+- [Approve a snapshot](<https://anh0ang.github.io/datenstrecke/v0.1.0/operate/approvals/index.md>)
+- [Plan and run a build](<https://anh0ang.github.io/datenstrecke/v0.1.0/operate/builds/index.md>)
+- [Look at datasets](<https://anh0ang.github.io/datenstrecke/v0.1.0/operate/datasets/index.md>)
+- [Send notifications](<https://anh0ang.github.io/datenstrecke/v0.1.0/operate/notifications/index.md>)
+- [Review and publish a branch](<https://anh0ang.github.io/datenstrecke/v0.1.0/operate/publish/index.md>)
+- [Run builds on a schedule](<https://anh0ang.github.io/datenstrecke/v0.1.0/operate/triggers/index.md>)
+- [Audit log](<https://anh0ang.github.io/datenstrecke/v0.1.0/manage/audit-log/index.md>)
+- [Connections](<https://anh0ang.github.io/datenstrecke/v0.1.0/manage/connections/index.md>)
+- [Members and roles](<https://anh0ang.github.io/datenstrecke/v0.1.0/manage/members/index.md>)
+- [Tokens](<https://anh0ang.github.io/datenstrecke/v0.1.0/manage/tokens/index.md>)
+
+## Self-hosting
+
+- [Instance access](<https://anh0ang.github.io/datenstrecke/v0.1.0/self-hosting/access/index.md>)
+- [Architecture](<https://anh0ang.github.io/datenstrecke/v0.1.0/self-hosting/architecture/index.md>)
+- [Configuration](<https://anh0ang.github.io/datenstrecke/v0.1.0/self-hosting/configuration/index.md>)
+- [Deploy with Docker Compose](<https://anh0ang.github.io/datenstrecke/v0.1.0/self-hosting/docker-compose/index.md>)
+- [Pools](<https://anh0ang.github.io/datenstrecke/v0.1.0/self-hosting/pools/index.md>)
+- [Sign-in](<https://anh0ang.github.io/datenstrecke/v0.1.0/self-hosting/sign-in/index.md>)
+
+## Reference
+
+- [Checks](<https://anh0ang.github.io/datenstrecke/v0.1.0/reference/checks/index.md>)
+- [Command line](<https://anh0ang.github.io/datenstrecke/v0.1.0/reference/cli/index.md>)
+- [Connections](<https://anh0ang.github.io/datenstrecke/v0.1.0/reference/connections/index.md>)
+- [Datasets](<https://anh0ang.github.io/datenstrecke/v0.1.0/reference/datasets/index.md>)
+- [Expressions](<https://anh0ang.github.io/datenstrecke/v0.1.0/reference/expressions/index.md>)
+- [File formats](<https://anh0ang.github.io/datenstrecke/v0.1.0/reference/file-formats/index.md>)
+- [HTTP API](<https://anh0ang.github.io/datenstrecke/v0.1.0/reference/http-api/index.md>)
+- [Manifest](<https://anh0ang.github.io/datenstrecke/v0.1.0/reference/manifest/index.md>)
+- [Ops](<https://anh0ang.github.io/datenstrecke/v0.1.0/reference/ops/index.md>)
+- [Python API](<https://anh0ang.github.io/datenstrecke/v0.1.0/reference/python-api/index.md>)
+- [Scopes](<https://anh0ang.github.io/datenstrecke/v0.1.0/reference/scopes/index.md>)
+- [Transforms](<https://anh0ang.github.io/datenstrecke/v0.1.0/reference/transforms/index.md>)

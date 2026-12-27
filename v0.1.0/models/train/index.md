@@ -1,0 +1,142 @@
+A `train` transform learns from one dataset and writes the fitted model to another. It works with any estimator that follows the scikit-learn interface, such as the estimators of scikit-learn, LightGBM, and XGBoost. Each build of the transform becomes a new version of the model, with its metrics, its parameters, and a record of the data that it learned from.
+
+## Add a train transform
+
+The following transforms divide a dataset and train a gradient boosting classifier on the `train` part:
+
+flows/model.yaml
+
+```yaml
+transforms:
+  split_customers:
+    type: split
+    inputs: {data: features_binned}
+    outputs: {train: churn_train, test: churn_test}
+    into: {train: 0.8, test: 0.2}
+    by: [customer_id]
+    seed: 7
+
+  train_churn:
+    type: train
+    inputs: {data: churn_train}
+    outputs: {model: churn_model}
+    target: churned
+    exclude: [customer_id]
+    estimator: lightgbm.LGBMClassifier
+    params: {n_estimators: 200, learning_rate: 0.05}
+    validation: {holdout: 0.2}
+```
+
+The `train_churn` transform reads the dataset `churn_train` on its input `data` and writes the model `churn_model` on its output `model`.
+
+| Field | Description |
+| --- | --- |
+| `inputs` | `data` is the training dataset. `validation` is an optional dataset that measures the model. |
+| `outputs` | `model` is the dataset that holds the model. |
+| `target` | The label column. Rows without a label are left out. |
+| `estimator` | The import path of the estimator class, such as `sklearn.linear_model.LogisticRegression`. |
+| `features` | The feature columns. If you leave it out, every column except the target is a feature. |
+| `exclude` | Columns to leave out, such as an identifier. Use `features` or `exclude`, not both. |
+| `params` | The arguments for the estimator class. |
+| `validation` | How the metrics of the version are measured. |
+| `tune` | A search for good hyperparameters. |
+| `metric` | The metric to optimize and to compare versions by. |
+| `seed` | The random seed. The default is `0`. |
+
+In the Studio, open the add menu, choose **train** under **Transforms**, and fill in the same fields in the form.
+
+The estimator must be installed in the [Python environment](<https://anh0ang.github.io/datenstrecke/v0.1.0/concepts/projects/index.md#the-python-environment>) of the project. The `ml` extra of the `datenstrecke` package brings scikit-learn and LightGBM.
+
+## Split the data first
+
+A `split` transform divides rows into named parts. Each part is an output port, and the transform writes one dataset per part: `churn_train` and `churn_test` in the example. With `by`, rows that share a key land in the same part on every build, even when new rows arrive. This keeps a customer from moving between the training data and the test data. Without `by`, the transform assigns rows by their position.
+
+The fractions in `into` must sum to 1.
+
+## How features are prepared
+
+You don't have to encode features by hand. The `train` transform prepares each feature column by its type:
+
+| Column type | Preparation |
+| --- | --- |
+| Numbers and booleans | Missing values are replaced with the median. |
+| Strings, categoricals, and enums | One-hot encoded. Categories in fewer than 1% of the rows are grouped, and a category that the model has never seen is treated like a rare one. |
+
+The preparation is fitted with the estimator and stored inside the model, so scoring prepares the rows in the same way. A column of another type, such as a date, causes an error that names the column. Turn it into a number or a category in a `query` transform, or exclude it.
+
+## Choose how the model is validated
+
+The metrics of a version come from rows that the model didn't learn from. You decide which rows:
+
+| Setting | Meaning |
+| --- | --- |
+| `validation: {holdout: 0.2}` | Hold out a share of the training rows. This is the default. For a classifier, the share is stratified by the label. |
+| `validation: {folds: 5}` | Cross-validate with 2 to 20 folds and average the metrics. |
+| A dataset on the input `validation` | Measure on another dataset, such as a later period. |
+
+To measure on another dataset, name it in `inputs` and leave the `validation` field out:
+
+```yaml
+train_churn:
+  type: train
+  inputs: {data: churn_train, validation: churn_recent}
+  outputs: {model: churn_model}
+  target: churned
+  estimator: lightgbm.LGBMClassifier
+```
+
+After the metrics are measured, the version that is kept learns from every row of the input `data`.
+
+## Search for hyperparameters
+
+To let datenstrecke search for good parameters, add `tune` with a search space:
+
+```yaml
+train_churn:
+  type: train
+  inputs: {data: churn_train}
+  outputs: {model: churn_model}
+  target: churned
+  estimator: lightgbm.LGBMClassifier
+  params: {n_estimators: 200}
+  tune:
+    trials: 30
+    timeout: 20m
+    space:
+      learning_rate: {float: [0.01, 0.3], log: true}
+      num_leaves: {int: [15, 127]}
+      boosting_type: {choice: [gbdt, dart]}
+```
+
+Each trial measures one combination with the validation that you chose. The search optimizes the `metric` of the transform and stops after `trials` trials or after `timeout`, whichever comes first. The best combination is merged into `params` for the final fit.
+
+## Metrics
+
+The engine computes the usual metrics for the task of the estimator:
+
+| Task | Metrics | Default for `metric` |
+| --- | --- | --- |
+| Classification | `roc_auc`, `average_precision`, `f1`, `precision`, `recall`, `accuracy`, `log_loss` | `roc_auc` |
+| Regression | `rmse`, `mae`, `r2` | `rmse` |
+
+`average_precision` is available for a classifier with two classes.
+
+## When a model is retrained
+
+A `train` transform runs only on request. A build of everything that is stale keeps the current version, even when the training data changed, because a new version of a model is a decision.
+
+To train a new version, do one of the following:
+
+- In the Studio, go to **Models** and click **Retrain** in the row of the model.
+- In the plan dialog of a build, select the **Also run** checkbox of the `train` transform.
+- On the command line, name the model: `datenstrecke build churn_model`.
+- In a [trigger](<https://anh0ang.github.io/datenstrecke/v0.1.0/operate/triggers/index.md>), list the model under `build`.
+
+To retrain a model whenever its inputs change, set `rebuild: auto` on the transform.
+
+## Related pages
+
+- See [Train with your own code](<https://anh0ang.github.io/datenstrecke/v0.1.0/models/train-python/index.md>) to fit the model in a Python function.
+- See [Evaluate and score](<https://anh0ang.github.io/datenstrecke/v0.1.0/models/evaluate-and-score/index.md>) to measure the model on held-out rows and to use it.
+- See [Manage model versions](<https://anh0ang.github.io/datenstrecke/v0.1.0/models/versions/index.md>) to compare, promote, and roll back versions.
+- See the [transform reference](<https://anh0ang.github.io/datenstrecke/v0.1.0/reference/transforms/index.md#train>) for every field of the `train` transform.
