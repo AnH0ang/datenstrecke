@@ -44,7 +44,7 @@ The plan lists every step that the targets need and gives each one an action and
 | --- | --- |
 | `build` | The step runs and writes new snapshots. |
 | `reuse` | Snapshots with this fingerprint exist. The engine points to them and computes nothing. |
-| `keep` | The transform runs only on request and its datasets already have snapshots, so they stay as they are. |
+| `keep` | The step doesn't run, and its datasets stay as they are. Either the transform runs only on request and already has snapshots, or it's [disabled](../build/edit-flows.md#leave-a-transform-out-of-a-build), or it needs a disabled transform that was never built. |
 | `inline` | The step stores no snapshot. A dataset that is read from files is scanned in place, and a dataset with `stored: false` is computed as a part of the transforms that read it. |
 
 The reason says what changed, in words such as the following:
@@ -55,6 +55,7 @@ The reason says what changed, in words such as the following:
 - `source changed`
 - `code changed`
 - `upstream rebuilt: features`
+- `disabled`
 
 To see the plan on the command line, run `datenstrecke plan`.
 

@@ -77,7 +77,7 @@ test("the port of a dataset adds a transform, with a click or with a wire that i
 
   // A click offers a few choices. A text searches all of them, also by what they are for.
   await port("features").click();
-  await expect(picker.getByRole("option")).toHaveCount(3);
+  await expect(picker.getByRole("option")).toHaveCount(4);
   await page.keyboard.type("join");
   await expect(picker.getByRole("option")).toHaveText([/^query/, /^sql/]);
   await page.keyboard.press("Enter");
@@ -229,4 +229,72 @@ def busy(features: pl.LazyFrame, activity: pl.LazyFrame) -> pl.LazyFrame:
   await page.reload();
   await card(page, "run_features").click();
   await expect(inspector.getByText("def busy")).toBeVisible();
+});
+
+test("a note, a disabled transform and a hidden part leave the rest of the flow as it is", async ({
+  page,
+  request,
+}) => {
+  await branch(request, "views");
+  await open(page, "views");
+
+  // A note belongs to the selected node, and is saved when the focus leaves it.
+  await card(page, "features").click();
+  await page.keyboard.press("n");
+  await page.getByLabel("Text of the note").fill("One row per customer");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: "Note: One row per customer" })).toBeVisible();
+
+  // What comes after a node is hidden and brought back by the number on its card.
+  await card(page, "features").click();
+  await page.keyboard.press("]");
+  await expect(card(page, "rate_by_plan")).toHaveCount(0);
+  await expect(card(page, "customers")).toBeVisible();
+  await page.getByRole("button", { name: /^Show the \d+ nodes after features$/ }).click();
+  await expect(card(page, "rate_by_plan")).toBeVisible();
+
+  // A dataset stands for the transform that writes it. The plan of a build leaves the transform out.
+  await card(page, "churn_by_plan").click();
+  await page.keyboard.press("d");
+  const step = card(page, "rate_by_plan").locator("[data-role=transform]");
+  await expect(step).toHaveAttribute("aria-label", /Disabled/);
+  await page.getByRole("button", { name: "Save" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await card(page, "rate_by_plan").click();
+  await page.keyboard.press("Shift+B");
+  const row = page.getByRole("dialog").getByRole("row", { name: /^rate_by_plan/ });
+  await expect(row).toContainText("Keep");
+  await expect(row).toContainText("disabled");
+});
+
+test("copied cells become a typed table, and a new name for its column goes along", async ({ page, request }) => {
+  await branch(request, "typed");
+  await open(page, "typed");
+  await page.evaluate(() => {
+    const data = new DataTransfer();
+    data.setData("text/plain", "plan\tprice\nbasic\t10\npro\t25.5");
+    document.body.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }));
+  });
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Name", { exact: true }).fill("prices");
+  await expect(dialog.getByRole("button", { name: "price, row 2: 25.5" })).toBeVisible();
+  await dialog.getByRole("button", { name: "Add the table" }).click();
+  await expect(card(page, "prices")).toBeVisible();
+
+  // The transform after it selects every column, so the new name reaches what it writes.
+  await card(page, "prices").click();
+  await page.keyboard.press("a");
+  await page.getByRole("option", { name: /^sql/ }).click();
+  await expect(edge(page, "prices", "query_prices")).toHaveCount(1);
+  await expect(page.getByRole("button", { name: "Check passed" })).toBeVisible();
+
+  await card(page, "prices").click();
+  await page.getByRole("tab", { name: "Schema" }).click();
+  await page.getByRole("button", { name: "price", exact: true }).click();
+  await dialog.getByLabel("New name").fill("monthly_price");
+  await dialog.getByRole("button", { name: /^Replace \d+ place/ }).click();
+  await expect(page.getByRole("button", { name: "Check passed" })).toBeVisible();
+  await card(page, "prices_queried").click();
+  await expect(page.getByRole("cell", { name: "monthly_price" })).toBeVisible();
 });

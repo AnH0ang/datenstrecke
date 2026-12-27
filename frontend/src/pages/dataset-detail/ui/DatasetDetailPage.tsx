@@ -64,6 +64,8 @@ function Detail({ data }: { data: NodeGetOutput }) {
   const evaluation = state.kind === "evaluation";
   // Without a snapshot there are no statistics: a file that is read in place, or a dataset that is read through.
   const unstored = step ? step.action === "inline" : !state.transform;
+  /** Its rows stand in the flow. */
+  const typed = !state.transform && !place;
   const report = data.report as Report | null;
   const origin: Record<string, ReactNode> = {
     ...(state.transform
@@ -255,11 +257,19 @@ function Detail({ data }: { data: NodeGetOutput }) {
           ) : (
             <EmptyState
               icon={Table2Icon}
-              title={!unstored ? "Not built yet" : state.transform ? "Keeps no snapshot" : "Read in place"}
+              title={
+                !unstored
+                  ? "Not built yet"
+                  : state.transform
+                    ? "Keeps no snapshot"
+                    : typed
+                      ? "Typed in"
+                      : "Read in place"
+              }
               action={!unstored && <BuildButton targets={[state.node]} />}
             >
               {unstored
-                ? `${state.transform ? "What reads it reads through it" : "Files are never copied"}, so there is no snapshot with statistics. The Data tab shows the first rows.`
+                ? `${state.transform ? "What reads it reads through it" : typed ? "Its rows stand in the flow" : "Files are never copied"}, so there is no snapshot with statistics. The Data tab shows the first rows.`
                 : evaluation
                   ? "Build it once to see its metrics, its report and its history."
                   : "Build it once to see its columns, statistics and history."}

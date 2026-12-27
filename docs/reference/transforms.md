@@ -19,11 +19,12 @@ Every transform accepts the following fields.
 | `inputs` | mapping | | Maps each input port to the dataset that it reads. |
 | `outputs` | mapping | | Required. Maps each output port to the dataset that it writes. At least one entry. |
 | `rebuild` | `auto` or `explicit` | | `explicit` runs the transform only when it, or one of its outputs, is a build target. |
+| `enabled` | boolean | `true` | `false` leaves the transform out of every build, also when it's a target. What it wrote before stays, and what reads that uses it. |
 | `pool` | string | `default` | The worker pool that runs the transform. |
 | `timeout` | duration | | The longest run time, such as `30m`. |
 | `retries` | integer | `2` | Extra attempts after an infrastructure failure. |
 
-None of `description`, `group`, `rebuild`, `pool`, `timeout`, and `retries` is part of the fingerprint, so changing one doesn't run the transform again.
+None of `description`, `group`, `rebuild`, `enabled`, `pool`, `timeout`, and `retries` is part of the fingerprint, so changing one doesn't run the transform again.
 
 A duration is a whole number with a unit: `s`, `m`, `h`, `d`, or `w`. Examples: `90s`, `30m`, `2d`.
 

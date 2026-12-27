@@ -195,3 +195,13 @@ def test_the_old_format_says_what_changed() -> None:
         "Format version 1 is not supported. Version 2 has `datasets` and `transforms` in the place of `nodes`",
         "Format version 2 has `datasets` and `transforms` in the place of `nodes`",
     ]
+
+
+def test_a_note_beside_nothing_is_only_a_warning() -> None:
+    text = "transforms: {}\nnotes:\n  why: {text: Weeks start on Monday, near: ordres}\n"
+    project = flow(ORDERS, files={"flows/other.yaml": text})
+    assert not project.errors
+    assert project.notes["flows/other.yaml"]["why"].color == "yellow"
+    assert [(item.severity, item.line, item.message) for item in project.diagnostics] == [
+        ("warning", 3, "The note stands beside ordres, which does not exist. Did you mean orders?")
+    ]

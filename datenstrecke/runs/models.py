@@ -91,7 +91,7 @@ class NodeExecution(BaseTimed, BaseModel):
     position = models.PositiveIntegerField()
     action = models.CharField(max_length=16, choices=Action)
     reason = models.CharField(max_length=1000, blank=True)
-    fingerprint = models.CharField(max_length=32)
+    fingerprint = models.CharField(max_length=32, blank=True)
     needs = models.JSONField(default=list, blank=True)
     status = models.CharField(max_length=16, choices=Status, default=Status.QUEUED)
     attempts = models.PositiveIntegerField(default=0)
