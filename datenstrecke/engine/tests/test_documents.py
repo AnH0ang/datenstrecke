@@ -30,7 +30,7 @@ def test_merge_keys_are_refused() -> None:
 
 MESSY = """\
 description: One   # why
-data:
+datasets:
     # reads orders
     orders:
         connection: files

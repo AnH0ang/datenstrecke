@@ -1,9 +1,13 @@
-"""One extension mechanism: a family of spec classes that register themselves under their YAML tag."""
+"""One way to extend the engine: families of specs whose members register themselves under their YAML tag.
+
+A new op, check, transform or connection is one class. Its form in the Studio, its JSON Schema and its completion in
+the editor follow from its fields. A package adds members through the entry points `datenstrecke.ops` and so on.
+"""
 
 from abc import ABC, abstractmethod
-from importlib.metadata import entry_points
+from functools import cache
 from inspect import isabstract
-from typing import Annotated, Any, ClassVar
+from typing import Annotated, Any, ClassVar, Self
 
 from pydantic import BaseModel, ConfigDict, GetCoreSchemaHandler, TypeAdapter
 from pydantic_core import CoreSchema, core_schema
@@ -14,24 +18,23 @@ class Strict(BaseModel):
 
 
 class Family(Strict, ABC):
-    """Base of a spec family. Members register themselves."""
+    """The class that holds a registry is the family. Every concrete class below it is a member."""
 
-    registry: ClassVar[dict[str, type["Family"]]]
+    registry: ClassVar[dict[str, Any]]
 
     @classmethod
     @abstractmethod
     def tag(cls) -> str:
-        """The key that selects this member in YAML."""
+        """What selects this member in YAML."""
 
-    @staticmethod
+    @classmethod
     @abstractmethod
-    def tag_of(value: Any) -> str | None:
+    def tag_of(cls, value: Any) -> str | None:
         """The tag of a raw YAML value or of a parsed member."""
 
     @classmethod
     def __pydantic_init_subclass__(cls, **kwargs: Any) -> None:
-        # The class that holds the registry is the family, not one of its members.
-        if not isabstract(cls) and "registry" not in vars(cls):
+        if hasattr(cls, "registry") and "registry" not in vars(cls) and not isabstract(cls):
             cls.registry[cls.tag()] = cls
 
     @classmethod
@@ -41,13 +44,44 @@ class Family(Strict, ABC):
         members = {tag: handler.generate_schema(member) for tag, member in cls.registry.items()}
         return core_schema.tagged_union_schema(members, discriminator=cls.tag_of)
 
+    @classmethod
+    @cache
+    def adapter(cls) -> TypeAdapter[Any]:
+        """Validates one member of the family."""
+        # Pydantic keeps the schema that the bare class had before its members existed, but not of an annotated one.
+        return TypeAdapter(Annotated[cls, "member"])
 
-def plugins_load(group: str) -> None:
-    """Import every package that declares members of a family."""
-    for entry in entry_points(group=group):
-        entry.load()
+    @classmethod
+    def parse(cls, value: Any) -> Self:
+        return cls.adapter().validate_python(value)
 
 
-def member_adapter(family: type[Family]) -> TypeAdapter[Any]:
-    """Validates one member of a family. Pydantic caches the schema of a bare class before its members exist."""
-    return TypeAdapter(Annotated[family, "member"])
+class Typed(Family):
+    """Selected by the field `type`, as in `{type: query, …}`."""
+
+    type: str
+
+    @classmethod
+    def tag(cls) -> str:
+        return cls.model_fields["type"].default
+
+    @classmethod
+    def tag_of(cls, value: Any) -> str | None:
+        return value.get("type") if isinstance(value, dict) else getattr(value, "type", None)
+
+
+class Keyed(Family):
+    """Selected by the key that only this member has, as in `{limit: 5}`."""
+
+    shared: ClassVar[set[str]] = set()
+    """The fields that every member of the family has."""
+
+    @classmethod
+    def tag(cls) -> str:
+        return next(field.alias or name for name, field in cls.model_fields.items() if name not in cls.shared)
+
+    @classmethod
+    def tag_of(cls, value: Any) -> str | None:
+        if isinstance(value, dict):
+            return next((key for key in value if key not in cls.shared), None)
+        return value.tag() if isinstance(value, cls) else None

@@ -1,4 +1,5 @@
 import uuid
+from datetime import datetime
 
 from django.core.validators import RegexValidator
 from django.db import models
@@ -8,7 +9,20 @@ from datenstrecke.projects.models import Project
 from datenstrecke.users.models import User
 
 
-class Run(BaseModel):
+class Timed:
+    """What starts and finishes."""
+
+    started_at: datetime | None
+    finished_at: datetime | None
+
+    @property
+    def duration(self) -> float | None:
+        if not self.started_at or not self.finished_at:
+            return None
+        return (self.finished_at - self.started_at).total_seconds()
+
+
+class Run(Timed, BaseModel):
     """One execution of a build plan."""
 
     class Status(models.TextChoices):
@@ -24,7 +38,7 @@ class Run(BaseModel):
     environment = models.CharField(max_length=128)
     commit = models.CharField(max_length=40)
     targets = models.JSONField(default=list, blank=True)
-    """Data nodes, transforms or flows. Empty means every step that is not run only on request."""
+    """Datasets, transforms or flows. Empty means every step that is not run only on request."""
     params = models.JSONField(default=dict, blank=True)
     run_date = models.DateField()
     force = models.BooleanField(default=False)
@@ -39,19 +53,9 @@ class Run(BaseModel):
     class Meta:
         indexes = [models.Index(fields=["project", "environment", "-created_at"])]
 
-    @property
-    def active(self) -> bool:
-        return self.status in self.ACTIVE
 
-    @property
-    def duration(self) -> float | None:
-        if not self.started_at or not self.finished_at:
-            return None
-        return (self.finished_at - self.started_at).total_seconds()
-
-
-class NodeExecution(BaseModel):
-    """One step in one run: a transform with the data nodes it writes, or a data node that is read."""
+class NodeExecution(Timed, BaseModel):
+    """One step in one run: a transform with the datasets it writes, or a dataset that is read."""
 
     run_id: uuid.UUID
 
@@ -70,7 +74,7 @@ class NodeExecution(BaseModel):
     node = models.CharField(max_length=128)
     type = models.CharField(max_length=32)
     outputs = models.JSONField(default=list)
-    """The data nodes of the step."""
+    """The datasets of the step."""
     position = models.PositiveIntegerField()
     action = models.CharField(max_length=16)
     reason = models.CharField(max_length=1000, blank=True)
@@ -88,15 +92,9 @@ class NodeExecution(BaseModel):
         ordering = ["position"]
         constraints = [models.UniqueConstraint(fields=["run", "node"], name="execution_node")]
 
-    @property
-    def duration(self) -> float | None:
-        if not self.started_at or not self.finished_at:
-            return None
-        return (self.finished_at - self.started_at).total_seconds()
-
 
 class Snapshot(BaseModel):
-    """One immutable build of a data node. The rows are in the store, this is what lists need."""
+    """One immutable build of a dataset. The rows are in the store, this is what lists need."""
 
     project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="snapshots")
     node = models.CharField(max_length=128)
@@ -116,7 +114,7 @@ class Snapshot(BaseModel):
 
 
 class CheckResult(BaseModel):
-    """The result of one check on one snapshot of a data node in one run."""
+    """The result of one check on one snapshot of a dataset in one run."""
 
     project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="check_results")
     environment = models.CharField(max_length=128)
@@ -137,7 +135,7 @@ class CheckResult(BaseModel):
 
 
 class Pointer(BaseModel):
-    """The current snapshot of a data node in one environment."""
+    """The current snapshot of a dataset in one environment."""
 
     snapshot_id: uuid.UUID
 
@@ -153,7 +151,7 @@ class Pointer(BaseModel):
 
 
 class Approval(BaseModel):
-    """A snapshot of a data node that waits for a person."""
+    """A snapshot of a dataset that waits for a person."""
 
     class Status(models.TextChoices):
         WAITING = "waiting"
@@ -171,6 +169,14 @@ class Approval(BaseModel):
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["run", "node"], name="approval_node")]
+
+    @property
+    def approved(self) -> bool:
+        return self.status == self.Status.APPROVED
+
+    @property
+    def decider(self) -> str:
+        return self.decided_by.label if self.decided_by else "someone"
 
 
 class TriggerState(BaseModel):

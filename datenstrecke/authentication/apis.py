@@ -12,10 +12,10 @@ from rest_framework.throttling import SimpleRateThrottle
 
 from datenstrecke.access.scopes import Scope
 from datenstrecke.access.selectors import scopes_effective
-from datenstrecke.api.base import Api
+from datenstrecke.api.base import Api, Deleted
 from datenstrecke.authentication.models import Token
 from datenstrecke.authentication.selectors import token_list, token_list_services
-from datenstrecke.authentication.services import sign_up_open, token_create, token_revoke
+from datenstrecke.authentication.services import sign_up_open, token_create
 from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.projects.selectors import project_get
 from datenstrecke.users.models import User
@@ -60,6 +60,10 @@ class SessionGetApi(Api):
         )
 
 
+class SignedIn(serializers.Serializer):
+    user = SessionUserSerializer()
+
+
 class ClientThrottle(SimpleRateThrottle):
     """Attempts to sign in and up from one address. Each process of the API counts for itself."""
 
@@ -79,8 +83,7 @@ class SessionCreateApi(Api):
         email = serializers.EmailField()
         password = serializers.CharField()
 
-    class OutputSerializer(serializers.Serializer):
-        user = SessionUserSerializer()
+    OutputSerializer = SignedIn
 
     def post(self, request: Request) -> Response:
         if not settings.DATENSTRECKE_PASSWORD_SIGN_IN:
@@ -104,8 +107,7 @@ class AccountCreateApi(Api):
         email = serializers.EmailField(max_length=150)
         password = serializers.CharField(max_length=128)
 
-    class OutputSerializer(serializers.Serializer):
-        user = SessionUserSerializer()
+    OutputSerializer = SignedIn
 
     def post(self, request: Request) -> Response:
         if not sign_up_open():
@@ -146,6 +148,11 @@ class TokenInput(serializers.Serializer):
     days = serializers.IntegerField(min_value=1, max_value=365, default=90)
 
 
+class NewToken(serializers.Serializer):
+    token = TokenSerializer()
+    secret = serializers.CharField(help_text="Shown once")
+
+
 class TokenListApi(Api):
     """The personal tokens of the caller."""
 
@@ -160,9 +167,7 @@ class TokenCreateApi(Api):
     class InputSerializer(TokenInput):
         project = serializers.CharField()
 
-    class OutputSerializer(serializers.Serializer):
-        token = TokenSerializer()
-        secret = serializers.CharField(help_text="Shown once")
+    OutputSerializer = NewToken
 
     def post(self, request: Request) -> Response:
         if request.auth:
@@ -173,12 +178,15 @@ class TokenCreateApi(Api):
         return self.answer({"token": token, "secret": secret})
 
 
+class Revoked(serializers.Serializer):
+    revoked = serializers.BooleanField()
+
+
 class TokenRevokeApi(Api):
-    class OutputSerializer(serializers.Serializer):
-        revoked = serializers.BooleanField()
+    OutputSerializer = Revoked
 
     def post(self, request: Request, token: str) -> Response:
-        token_revoke(token=get_object_or_404(Token, id=token, user=self.user))
+        get_object_or_404(Token, id=token, user=self.user).delete()
         return self.answer({"revoked": True})
 
 
@@ -221,8 +229,7 @@ class ServiceAccountCreateApi(Api):
 class ServiceAccountDeleteApi(Api):
     scope = Scope.TOKEN_WRITE
 
-    class OutputSerializer(serializers.Serializer):
-        deleted = serializers.BooleanField()
+    OutputSerializer = Deleted
 
     def post(self, request: Request, project: str, account: str) -> Response:
         user = get_object_or_404(User, id=account, project__slug=project)
@@ -235,12 +242,9 @@ class ServiceAccountDeleteApi(Api):
 class ServiceTokenCreateApi(Api):
     scope = Scope.TOKEN_WRITE
 
-    class InputSerializer(TokenInput):
-        pass
+    InputSerializer = TokenInput
 
-    class OutputSerializer(serializers.Serializer):
-        token = TokenSerializer()
-        secret = serializers.CharField(help_text="Shown once")
+    OutputSerializer = NewToken
 
     def post(self, request: Request, project: str, account: str) -> Response:
         user = get_object_or_404(User, id=account, project__slug=project)
@@ -250,10 +254,8 @@ class ServiceTokenCreateApi(Api):
 
 class ServiceTokenRevokeApi(Api):
     scope = Scope.TOKEN_WRITE
-
-    class OutputSerializer(serializers.Serializer):
-        revoked = serializers.BooleanField()
+    OutputSerializer = Revoked
 
     def post(self, request: Request, project: str, token: str) -> Response:
-        token_revoke(token=get_object_or_404(Token, id=token, project__slug=project, user__kind="service"))
+        get_object_or_404(Token, id=token, project__slug=project, user__kind="service").delete()
         return self.answer({"revoked": True})

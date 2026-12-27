@@ -5,7 +5,7 @@ from datenstrecke.engine.transforms.base import DATA, LazyTransform
 
 
 class Sync(LazyTransform):
-    """Copies a dataset unchanged, to give it another place."""
+    """Copies a table unchanged, to give it another place."""
 
     type: Literal["sync"] = "sync"
 

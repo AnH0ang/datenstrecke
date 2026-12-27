@@ -1,6 +1,6 @@
 description: Train, evaluate and score the churn model.
 
-data:
+datasets:
   evaluation:
     checks:
       - metric: {name: roc_auc, min: 0.75}

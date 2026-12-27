@@ -25,8 +25,7 @@ class Session:
     def open(cls) -> "Session":
         if PAYLOAD in os.environ:
             payload = Payload.model_validate_json(Path(os.environ[PAYLOAD]).read_text())
-            tracker = Tracker(uri=payload.tracking_uri, workspace=payload.workspace or None)
-            return cls(Store(payload.store, payload.project), tracker, payload.current, payload.environment)
+            return cls(payload.store_open(), payload.tracker(), payload.current, payload.environment)
         local = LocalProject(root_find(Path.cwd()), os.environ.get("DATENSTRECKE_ENV", "dev"))
         return cls(local.store(), local.tracker(), local.current(), local.environment)
 

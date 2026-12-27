@@ -8,7 +8,7 @@ import signal
 import subprocess
 import tempfile
 import time
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Generator
 from contextlib import contextmanager, suppress
 from pathlib import Path
 from typing import Any
@@ -21,9 +21,6 @@ from datenstrecke.engine.runtime import PAYLOAD
 
 logger = structlog.get_logger(__name__)
 
-POLL = 0.1
-FLUSH = 2.0
-
 
 class InfrastructureError(Exception):
     """The process, the disk or the network failed. Temporal tries again."""
@@ -34,7 +31,8 @@ def nothing(*_: Any) -> None:
 
 
 @contextmanager
-def file_lock(path: Path, beat: Callable[[], None]) -> Iterator[None]:
+def file_lock(path: Path, beat: Callable[[], None]) -> Generator[None]:
+    """One process at a time. The others wait, and say that they are alive."""
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w") as file:
         while True:
@@ -45,17 +43,6 @@ def file_lock(path: Path, beat: Callable[[], None]) -> Iterator[None]:
                 beat()
                 time.sleep(0.5)
         yield
-
-
-def package_folder() -> Path:
-    """A folder that holds only the datenstrecke package, so that a project never imports the server's settings."""
-    folder = settings.ENVIRONMENTS_DIR / "package"
-    link = folder / "datenstrecke"
-    if not link.exists():
-        folder.mkdir(parents=True, exist_ok=True)
-        with suppress(FileExistsError):
-            link.symlink_to(settings.PACKAGE_DIR / "datenstrecke")
-    return folder
 
 
 def environment_ensure(checkout: Path, beat: Callable[[], None] = nothing) -> Path:
@@ -76,10 +63,15 @@ def environment_ensure(checkout: Path, beat: Callable[[], None] = nothing) -> Pa
             environment.pop("VIRTUAL_ENV", None)
             code, output = process_wait(command, checkout, environment, beat, nothing)
             if code:
-                last = output.strip().splitlines()[-1] if output.strip() else f"exit code {code}"
+                last = last_line(output) or f"exit code {code}"
                 raise ApplicationError(f"The Python environment cannot be installed: {last}", code="environment")
             ready.touch()
     return python
+
+
+def last_line(text: str) -> str:
+    """Where a program says what went wrong."""
+    return text.strip().rsplit("\n", 1)[-1]
 
 
 def process_kill(process: subprocess.Popen) -> None:
@@ -119,8 +111,8 @@ def process_wait(
 
         try:
             while process.poll() is None:
-                time.sleep(POLL)
-                if time.monotonic() - last > FLUSH:
+                time.sleep(0.1)
+                if time.monotonic() - last > 2:
                     beat()
                     flush()
                     last = time.monotonic()
@@ -134,12 +126,17 @@ def process_wait(
 
 def process_environment(home: str, secrets: dict[str, str]) -> dict[str, str]:
     """What project code sees. Nothing of the server's own environment is passed on."""
+    # A folder that holds only the datenstrecke package, so that a project never imports the server's settings.
+    package = settings.ENVIRONMENTS_DIR / "package"
+    package.mkdir(parents=True, exist_ok=True)
+    with suppress(FileExistsError):
+        (package / "datenstrecke").symlink_to(settings.PACKAGE_DIR / "datenstrecke")
     return {
         "PATH": os.environ.get("PATH", "/usr/bin:/bin"),
         "HOME": home,
         "TMPDIR": home,
         "LANG": "C.UTF-8",
-        "PYTHONPATH": str(package_folder()),
+        "PYTHONPATH": str(package),
         "PYTHONUNBUFFERED": "1",
         # Without this every task compiles scikit-learn again, which takes seconds.
         "PYTHONPYCACHEPREFIX": str(settings.ENVIRONMENTS_DIR / "bytecode"),
@@ -167,9 +164,8 @@ def runtime_run(
         command = [str(python), "-m", "datenstrecke.engine.runtime", str(file)]
         code, tail = process_wait(command, checkout, environment, beat, output)
         if not result.exists():
-            last = tail.strip().splitlines()[-1] if tail.strip() else ""
             reason = "ran out of memory or was killed" if code in (-9, 137) else f"ended with code {code}"
-            raise InfrastructureError(f"The process {reason}. {last}".strip())
+            raise InfrastructureError(f"The process {reason}. {last_line(tail)}".strip())
         answer = json.loads(result.read_text())
     if not answer["ok"]:
         if answer["retryable"]:

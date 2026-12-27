@@ -4,7 +4,8 @@ from datetime import datetime
 from temporalio import activity
 from temporalio.exceptions import CancelledError
 
-from datenstrecke.runs import services
+from datenstrecke.projects.models import Project
+from datenstrecke.runs import approvals, services, triggers, upkeep
 from datenstrecke.runs.services import Step
 
 
@@ -32,7 +33,7 @@ def node_fail(run_id: str, node: str, error: str) -> None:
 
 @activity.defn
 def approval_apply(run_id: str, node: str) -> str:
-    return services.approval_apply(run_id=run_id, node=node)
+    return approvals.approval_apply(run_id=run_id, node=node)
 
 
 @activity.defn
@@ -42,14 +43,12 @@ def run_finish(run_id: str, cancelled: bool) -> str:
 
 @activity.defn
 def trigger_fire(slug: str, name: str, scheduled_at: str) -> str | None:
-    return services.trigger_fire(slug=slug, name=name, scheduled_at=datetime.fromisoformat(scheduled_at))
+    return triggers.trigger_fire(slug=slug, name=name, scheduled_at=datetime.fromisoformat(scheduled_at))
 
 
 @activity.defn
 def snapshots_collect() -> int:
-    from datenstrecke.projects.models import Project
-
-    return sum(services.snapshots_collect(project=project) for project in Project.objects.all())
+    return sum(upkeep.snapshots_collect(project=project) for project in Project.objects.all())
 
 
 ACTIVITIES: list[Callable] = [

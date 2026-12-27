@@ -4,11 +4,10 @@ import shutil
 import socket
 import subprocess
 import time
-import urllib.error
-import urllib.request
 from collections.abc import Callable
 from pathlib import Path
 
+import httpx
 import structlog
 from django.conf import settings
 from django.db import transaction
@@ -19,19 +18,16 @@ from datenstrecke.access.selectors import scope_granted
 from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.engine.runtime import PAYLOAD
 from datenstrecke.integrations import temporal
-from datenstrecke.integrations.runtime import environment_ensure, process_environment, process_kill
+from datenstrecke.integrations.runtime import environment_ensure, last_line, process_environment, process_kill
 from datenstrecke.notebooks.models import NotebookSession
 from datenstrecke.projects import repositories
 from datenstrecke.projects.models import MAIN, Project, branch_of
 from datenstrecke.projects.selectors import environment_commit
 from datenstrecke.projects.services import FileWrite, commit_create, path_check
-from datenstrecke.runs.services import payload_build
+from datenstrecke.runs.payloads import payload_build
 from datenstrecke.users.models import User
 
 logger = structlog.get_logger(__name__)
-
-IDLE_MINUTES = 30
-START_SECONDS = 60
 
 EMPTY = """import marimo
 
@@ -63,8 +59,8 @@ def notebook_create(*, project: Project, branch: str, name: str, dataset: str, a
     path = path_check(f"notebooks/{name.removesuffix('.py')}.py")
     body = f'ds.dataset("{dataset}").collect()' if dataset else f'mo.md("# {name}")'
     text = EMPTY.format(arguments="ds" if dataset else "mo", body=body)
-    file = FileWrite(path=path, content=text, base_hash=None)
-    commit_create(project=project, branch=branch, message=f"Add the notebook {name}", files=[file], actor=actor)
+    files = [FileWrite(path=path, content=text)]
+    commit_create(project=project, branch=branch, message=f"Add the notebook {name}", files=files, actor=actor)
     return path
 
 
@@ -92,20 +88,12 @@ def notebook_session_stop(*, session: NotebookSession) -> NotebookSession:
     return session
 
 
-def port_free() -> int:
-    with socket.socket() as probe:
-        probe.bind(("", 0))
-        return probe.getsockname()[1]
-
-
 def answers(url: str) -> bool:
     try:
-        with urllib.request.urlopen(url, timeout=2):
-            return True
-    except urllib.error.HTTPError:
-        return True
-    except OSError:
+        httpx.get(url, timeout=2)
+    except httpx.TransportError:
         return False
+    return True
 
 
 def session_end(session: NotebookSession, status: str, error: str = "") -> None:
@@ -139,11 +127,13 @@ def notebook_serve(*, session_id: str, beat: Callable[[], None]) -> str:
     # A session reads snapshots, not connections. Their addresses are left out as well.
     payload["connections"] = {}
     (home / "payload.json").write_text(json.dumps(payload, default=str))
-    port = port_free()
+    with socket.socket() as probe:
+        probe.bind(("", 0))
+        port = probe.getsockname()[1]
     environment = {**process_environment(str(home), {}), PAYLOAD: str(home / "payload.json")}
     command = [
         str(python), "-m", "marimo", "edit", session.path, "--headless", "--host", "0.0.0.0", "--port", str(port),
-        "--base-url", f"/notebooks/{session.id}", "--no-token", "--timeout", str(IDLE_MINUTES), "--skip-update-check",
+        "--base-url", f"/notebooks/{session.id}", "--no-token", "--timeout", "30", "--skip-update-check",
     ]  # fmt: skip
     with (home / "marimo.log").open("wb") as log:
         process = subprocess.Popen(
@@ -151,15 +141,17 @@ def notebook_serve(*, session_id: str, beat: Callable[[], None]) -> str:
         )
         try:
             local = f"http://127.0.0.1:{port}/notebooks/{session.id}/"
-            deadline = time.monotonic() + START_SECONDS
+            deadline = time.monotonic() + 60
             while not answers(local):
                 beat()
                 if process.poll() is not None or time.monotonic() > deadline:
-                    lines = (home / "marimo.log").read_text(errors="replace").strip().splitlines()
-                    session_end(session, "failed", lines[-1] if lines else "marimo did not start")
+                    last = last_line((home / "marimo.log").read_text(errors="replace"))
+                    session_end(session, "failed", last or "marimo did not start")
                     return "failed"
                 time.sleep(0.5)
-            session.status, session.address = "running", f"{host_name()}:{port}"
+            # The address of this worker inside the compose network.
+            host = os.environ.get("DATENSTRECKE_WORKER_HOST") or socket.gethostname()
+            session.status, session.address = "running", f"{host}:{port}"
             session.save()
             logger.info("notebook session started", session=session_id, project=project.slug, address=session.address)
             while process.poll() is None:
@@ -171,11 +163,6 @@ def notebook_serve(*, session_id: str, beat: Callable[[], None]) -> str:
             notebook_keep(session=session, folder=folder, commit=commit)
             shutil.rmtree(folder, ignore_errors=True)
     return "stopped"
-
-
-def host_name() -> str:
-    """The address of this worker inside the compose network."""
-    return os.environ.get("DATENSTRECKE_WORKER_HOST") or socket.gethostname()
 
 
 def notebook_keep(*, session: NotebookSession, folder: Path, commit: str) -> None:

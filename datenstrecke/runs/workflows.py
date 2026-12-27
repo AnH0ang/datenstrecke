@@ -63,7 +63,7 @@ class BuildWorkflow:
     async def node_run(self, run_id: str, step: Step) -> bool:
         outcome = await self.node_execute(run_id, step)
         while outcome == "waiting":
-            # No worker is held while a person decides. A step waits for every data node that needs a decision.
+            # No worker is held while a person decides. A step waits for every dataset that needs a decision.
             await workflow.wait_condition(lambda: step.node in self.decided)
             self.decided.discard(step.node)
             outcome = await workflow.execute_activity(

@@ -4,49 +4,41 @@ from django.utils import timezone
 
 from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.engine.errors import DefinitionError
-from datenstrecke.engine.export import transform_export
 from datenstrecke.engine.expressions import Context
 from datenstrecke.engine.project import Project as Definition
 from datenstrecke.engine.project import project_load
-from datenstrecke.engine.steps import StepDescription, steps_describe
 from datenstrecke.projects.models import Project, branch_of
-from datenstrecke.projects.selectors import definition_get
+from datenstrecke.projects.selectors import definition_get, node_role
 
 
 def graph_get(*, project: Project, ref: str) -> dict[str, Any]:
-    """Data nodes and transforms as the files say, with the errors that show without looking at data."""
+    """Datasets and transforms as the files say, with the errors that show without looking at data."""
     definition = definition_get(project=project, ref=ref)
-    declared = [name for name, section in definition.sections.items() if section == "transforms"]
+    declared = [name for name, entry in definition.entries.items() if entry.section == "transforms"]
     nodes = []
-    for name in dict.fromkeys([*definition.data, *declared]):
-        data, transform = definition.data.get(name), definition.transforms.get(name)
-        described = data or transform
+    for name in dict.fromkeys([*definition.datasets, *declared]):
+        spec = definition.datasets.get(name) or definition.transforms.get(name)
+        role, kind = node_role(definition, name)
         nodes.append(
             {
                 "node": name,
-                "role": "data" if data else "transform",
+                "role": role,
                 "flow": definition.file_of(name),
-                "type": definition.type_of(definition.step_of(name)) if data else transform.type if transform else "",
-                "kind": definition.kinds[name] if data else "",
-                "description": described.description if described else "",
-                "group": described.group if described else None,
-                "needs": definition.reads.get(name, []),
-                "columns": data.columns if data else {},
+                "type": definition.type_of(definition.step_of(name)) if role == "dataset" else kind,
+                "kind": kind if role == "dataset" else "",
+                "description": spec.description if spec else "",
+                "group": spec.group if spec else None,
+                "needs": definition.needs.get(name, []),
+                "columns": getattr(spec, "columns", {}),
             }
         )
     return {"nodes": nodes, "diagnostics": [item.model_dump() for item in definition.diagnostics]}
 
 
-def step_list(*, project: Project, ref: str) -> list[StepDescription]:
-    return steps_describe(definition_get(project=project, ref=ref).files)
-
-
 def lineage_get(*, definition: Definition, node: str) -> dict[str, list[str]]:
-    """The data nodes that a node comes from, and the ones that come from it."""
-    if node not in definition.reads:
-        return {"upstream": [], "downstream": []}
-    upstream, downstream = definition.ancestors([node]) - {node}, definition.descendants(node)
-    ordered = [data for step in definition.order for data in definition.outputs(step)]
+    """The datasets that a dataset comes from, and the ones that come from it."""
+    upstream, downstream = definition.ancestors(node), definition.descendants(node)
+    ordered = [dataset for step in definition.order for dataset in definition.outputs(step)]
     return {
         "upstream": [name for name in ordered if name in upstream],
         "downstream": [name for name in ordered if name in downstream],
@@ -62,6 +54,6 @@ def code_get(*, project: Project, environment: str, node: str, overrides: dict[s
     params = definition.manifest.values(environment, {}) if definition.manifest else {}
     context = Context(run_date=timezone.localdate(), environment=environment, params=params)
     try:
-        return transform_export(node, definition.transforms[node], context)
+        return definition.transforms[node].export(node, context)
     except DefinitionError as error:
         raise ApplicationError(str(error), code="no_code") from error

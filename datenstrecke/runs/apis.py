@@ -12,7 +12,7 @@ from rest_framework.response import Response
 
 from datenstrecke.access.scopes import Scope
 from datenstrecke.access.selectors import scope_granted
-from datenstrecke.api.base import ROLES, Api
+from datenstrecke.api.base import ROLES, Api, Deleted
 from datenstrecke.api.pagination import Pagination
 from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.engine.store import Manifest
@@ -21,7 +21,9 @@ from datenstrecke.integrations.store import store_open
 from datenstrecke.projects.apis import LastRunSerializer
 from datenstrecke.projects.models import PROD, branch_of
 from datenstrecke.projects.selectors import definition_get, project_get
+from datenstrecke.runs.approvals import approval_decide
 from datenstrecke.runs.models import NodeExecution, Pool, Run, Snapshot
+from datenstrecke.runs.publishing import branch_publish
 from datenstrecke.runs.selectors import (
     NodeState,
     check_history,
@@ -37,16 +39,9 @@ from datenstrecke.runs.selectors import (
     snapshot_history,
     trigger_list,
 )
-from datenstrecke.runs.services import (
-    approval_decide,
-    branch_publish,
-    pool_delete,
-    pool_set,
-    run_cancel,
-    run_create,
-    trigger_find,
-    trigger_pause,
-)
+from datenstrecke.runs.services import run_cancel, run_create
+from datenstrecke.runs.triggers import trigger_pause, trigger_run
+from datenstrecke.runs.upkeep import pool_delete, pool_set
 
 
 class RunSerializer(serializers.Serializer):
@@ -82,9 +77,9 @@ class CheckResultSerializer(serializers.Serializer):
 
 
 class ExecutionSerializer(serializers.Serializer):
-    node = serializers.CharField(help_text="A transform, or a data node that is read from its connection")
+    node = serializers.CharField(help_text="A transform, or a dataset that is read from its connection")
     type = serializers.CharField()
-    outputs = serializers.ListField(child=serializers.CharField(), help_text="The data nodes of the step")
+    outputs = serializers.ListField(child=serializers.CharField(), help_text="The datasets of the step")
     action = serializers.ChoiceField(choices=["build", "reuse", "inline", "keep"])
     reason = serializers.CharField(allow_blank=True)
     fingerprint = serializers.CharField()
@@ -105,7 +100,7 @@ class RunListApi(Api):
     parameters = [
         OpenApiParameter("status", str, description="One or more, separated by commas"),
         OpenApiParameter("starter", str, enum=["person", "trigger"]),
-        OpenApiParameter("node", str, description="A transform or a data node"),
+        OpenApiParameter("node", str, description="A transform or a dataset"),
         OpenApiParameter("trigger", str),
     ]
 
@@ -130,8 +125,7 @@ class RunCreateApi(Api):
         params = serializers.DictField(default=dict)
         run_date = serializers.DateField(allow_null=True, default=None)
 
-    class OutputSerializer(RunSerializer):
-        pass
+    OutputSerializer = RunSerializer
 
     def scopes_needed(self, request: Request) -> list[Scope]:
         # A build reads and writes with the credentials of the project's connections.
@@ -191,8 +185,7 @@ class LogListApi(Api):
 class RunCancelApi(Api):
     scope = Scope.RUN_CANCEL
 
-    class OutputSerializer(RunSerializer):
-        pass
+    OutputSerializer = RunSerializer
 
     def post(self, request: Request, project: str, run: str) -> Response:
         return self.answer(run_cancel(run=run_get(project=project_get(slug=project), environment=self.env, run=run)))
@@ -275,12 +268,12 @@ class NodeStateSerializer(serializers.Serializer):
     node = serializers.CharField()
     role = serializers.ChoiceField(choices=ROLES)
     flow = serializers.CharField()
-    type = serializers.CharField(allow_blank=True, help_text="Of the transform, or of what writes the data node")
-    kind = serializers.CharField(allow_blank=True, help_text="Of a data node: dataset, model or evaluation")
+    type = serializers.CharField(allow_blank=True, help_text="Of the transform, or of what writes the dataset")
+    kind = serializers.CharField(allow_blank=True, help_text="Of a dataset: table, model or evaluation")
     description = serializers.CharField(allow_blank=True)
-    transform = serializers.CharField(allow_blank=True, help_text="Of a data node: the transform that writes it")
+    transform = serializers.CharField(allow_blank=True, help_text="Of a dataset: the transform that writes it")
     outputs = serializers.ListField(child=serializers.CharField(), help_text="Of a transform: what it writes")
-    connection = serializers.CharField(allow_blank=True, help_text="Of an external data node")
+    connection = serializers.CharField(allow_blank=True, help_text="Of an external dataset")
     snapshot = SnapshotSerializer(allow_null=True)
     check_status = serializers.ChoiceField(choices=["none", "passed", "warned", "failed", "waiting"])
     checks = CheckResultSerializer(many=True)
@@ -317,7 +310,7 @@ class NodeStateSerializer(serializers.Serializer):
 
 
 class NodeListApi(Api):
-    """What an environment holds for every data node and transform. Whether it is stale comes from the check."""
+    """What an environment holds for every dataset and transform. Whether it is stale comes from the check."""
 
     scope = Scope.DATASET_READ
 
@@ -329,7 +322,7 @@ class NodeListApi(Api):
 
 
 class NodeGetApi(Api):
-    """One data node: its current snapshot with statistics, its history, its checks and its lineage."""
+    """One dataset: its current snapshot with statistics, its history, its checks and its lineage."""
 
     scope = Scope.DATASET_READ
 
@@ -352,44 +345,42 @@ class NodeGetApi(Api):
             connection = serializers.CharField()
             target = serializers.CharField(help_text="The path, the table or `query`")
             mode = serializers.CharField(help_text="How a transform writes it")
-            written = serializers.BooleanField(help_text="False for a data node that is only read")
+            written = serializers.BooleanField(help_text="False for a dataset that is only read")
 
         state = NodeStateSerializer()
         columns = ColumnSerializer(many=True)
         described = serializers.DictField(child=serializers.CharField(), help_text="Descriptions of columns")
         history = SnapshotSerializer(many=True)
         check_history = CheckResultSerializer(many=True)
-        upstream = serializers.ListField(child=serializers.CharField(), help_text="Data nodes it comes from")
-        downstream = serializers.ListField(child=serializers.CharField(), help_text="Data nodes that come from it")
-        place = PlaceSerializer(allow_null=True, help_text="Where an external data node lives")
+        upstream = serializers.ListField(child=serializers.CharField(), help_text="Datasets it comes from")
+        downstream = serializers.ListField(child=serializers.CharField(), help_text="Datasets that come from it")
+        place = PlaceSerializer(allow_null=True, help_text="Where an external dataset lives")
         report = serializers.JSONField(allow_null=True)
 
     def get(self, request: Request, project: str, node: str) -> Response:
         found = project_get(slug=project)
         definition = definition_get(project=found, ref=branch_of(self.env))
         states = node_state_list(project=found, environment=self.env, definition=definition)
-        state = next((item for item in states if item.node == node and item.role == "data"), None)
+        state = next((item for item in states if item.node == node and item.role == "dataset"), None)
         if state is None:
             raise Http404
         manifest = Manifest.model_validate(state.snapshot.manifest) if state.snapshot else None
-        data = definition.data[node]
+        dataset = definition.datasets[node]
         place = {
-            "connection": data.connection,
-            "target": data.path or data.table or "query",
-            "mode": data.mode,
+            "connection": dataset.connection,
+            "target": dataset.path or dataset.table or "query",
+            "mode": dataset.mode,
             "written": node in definition.origins,
         }
         return self.answer(
             {
                 "state": state,
-                "columns": [column.model_dump() for column in manifest.output.columns]
-                if manifest and manifest.output
-                else [],
-                "described": data.columns,
+                "columns": manifest.output.columns if manifest and manifest.output else [],
+                "described": dataset.columns,
                 "history": snapshot_history(project=found, environment=self.env, node=node)[:50],
                 "check_history": check_history(project=found, environment=self.env, node=node),
                 **lineage_get(definition=definition, node=node),
-                "place": place if data.external else None,
+                "place": place if dataset.external else None,
                 "report": manifest.report.model_dump() if manifest and manifest.report else None,
             }
         )
@@ -478,15 +469,10 @@ class TriggerRunApi(Api):
 
     scope = Scope.FLOW_RUN
 
-    class OutputSerializer(RunSerializer):
-        pass
+    OutputSerializer = RunSerializer
 
     def post(self, request: Request, project: str, name: str) -> Response:
-        found = project_get(slug=project)
-        _, trigger = trigger_find(project=found, name=name)
-        params = {key: str(value) for key, value in trigger.params.items()}
-        run = run_create(project=found, environment=PROD, actor=self.user, targets=list(trigger.build), params=params)
-        return self.answer(run)
+        return self.answer(trigger_run(project=project_get(slug=project), name=name, actor=self.user))
 
 
 class PoolSerializer(serializers.Serializer):
@@ -530,8 +516,7 @@ class PoolSetApi(Api):
 class PoolDeleteApi(Api):
     scope = Scope.POOL_WRITE
 
-    class OutputSerializer(serializers.Serializer):
-        deleted = serializers.BooleanField()
+    OutputSerializer = Deleted
 
     def post(self, request: Request, pool: str) -> Response:
         pool_delete(pool=get_object_or_404(Pool, id=pool))

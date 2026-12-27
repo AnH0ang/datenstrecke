@@ -6,7 +6,8 @@ from rest_framework.response import Response
 
 from datenstrecke.access.scopes import Scope
 from datenstrecke.access.selectors import projects_readable, scope_granted
-from datenstrecke.api.base import ROLES, Api
+from datenstrecke.api.base import ROLES, Api, Deleted
+from datenstrecke.engine.project import MANIFEST, flow_files
 from datenstrecke.engine.templates import TEMPLATES
 from datenstrecke.projects import repositories
 from datenstrecke.projects.models import MAIN, Project, environment_of
@@ -17,7 +18,6 @@ from datenstrecke.projects.services import (
     branch_delete,
     branch_update,
     commit_create,
-    data_folder,
     file_merge,
     merge_request_set,
     path_is_code,
@@ -91,8 +91,7 @@ class ProjectCreateApi(Api):
         remote_url = serializers.CharField(max_length=500, allow_blank=True, default="")
         remote_token = serializers.CharField(max_length=1000, allow_blank=True, default="", write_only=True)
 
-    class OutputSerializer(ProjectSerializer):
-        pass
+    OutputSerializer = ProjectSerializer
 
     def post(self, request: Request) -> Response:
         return self.answer(project_create(actor=self.user, **self.read(request)))
@@ -101,8 +100,7 @@ class ProjectCreateApi(Api):
 class ProjectGetApi(Api):
     scope = Scope.PROJECT_READ
 
-    class OutputSerializer(ProjectSerializer):
-        pass
+    OutputSerializer = ProjectSerializer
 
     def get(self, request: Request, project: str) -> Response:
         return self.answer(project_get(slug=project))
@@ -111,8 +109,7 @@ class ProjectGetApi(Api):
 class HealthGetApi(Api):
     scope = Scope.RUN_READ
 
-    class OutputSerializer(HealthSerializer):
-        pass
+    OutputSerializer = HealthSerializer
 
     def get(self, request: Request, project: str) -> Response:
         return self.answer(project_health(project=project_get(slug=project), environment=self.env))
@@ -127,8 +124,7 @@ class ProjectUpdateApi(Api):
         keep_snapshots = serializers.IntegerField(min_value=1, max_value=1000, required=False)
         keep_days = serializers.IntegerField(min_value=0, max_value=3650, required=False)
 
-    class OutputSerializer(ProjectSerializer):
-        pass
+    OutputSerializer = ProjectSerializer
 
     def post(self, request: Request, project: str) -> Response:
         return self.answer(project_update(project=project_get(slug=project), values=dict(self.read(request))))
@@ -139,8 +135,7 @@ class ProjectSyncApi(Api):
 
     scope = Scope.PROJECT_UPDATE
 
-    class OutputSerializer(ProjectSerializer):
-        pass
+    OutputSerializer = ProjectSerializer
 
     def post(self, request: Request, project: str) -> Response:
         found = project_get(slug=project)
@@ -154,8 +149,7 @@ class ProjectDeleteApi(Api):
     class InputSerializer(serializers.Serializer):
         confirm = serializers.CharField(help_text="The key of the project")
 
-    class OutputSerializer(serializers.Serializer):
-        deleted = serializers.BooleanField()
+    OutputSerializer = Deleted
 
     def post(self, request: Request, project: str) -> Response:
         if self.read(request)["confirm"] != project:
@@ -234,8 +228,7 @@ class BranchDeleteApi(Api):
     class InputSerializer(serializers.Serializer):
         name = serializers.CharField()
 
-    class OutputSerializer(serializers.Serializer):
-        deleted = serializers.BooleanField()
+    OutputSerializer = Deleted
 
     def post(self, request: Request, project: str) -> Response:
         branch_delete(project=project_get(slug=project), **self.read(request))
@@ -300,9 +293,9 @@ class FlowFileListApi(Api):
         hashes = {file.path: file.hash for file in repositories.file_list(project, commit)}
         texts = repositories.files_read(project, commit)
         files = [
-            {"path": path, "hash": hashes[path], "content": text}
-            for path, text in sorted(texts.items())
-            if path == "datenstrecke.yaml" or (path.startswith("flows/") and path.endswith((".yaml", ".yml")))
+            {"path": path, "hash": hashes[path], "content": texts[path]}
+            for path in [MANIFEST, *flow_files(texts)]
+            if path in texts
         ]
         return self.answer({"commit": commit, "files": files})
 
@@ -431,7 +424,7 @@ class ChangeGetApi(Api):
             node = serializers.CharField()
             role = serializers.ChoiceField(choices=ROLES)
             flow = serializers.CharField()
-            type = serializers.CharField(allow_blank=True, help_text="Type of a transform, or kind of a data node")
+            type = serializers.CharField(allow_blank=True, help_text="Type of a transform, or kind of a dataset")
             status = serializers.ChoiceField(choices=["added", "changed", "removed"])
 
         class MergeRequestSerializer(serializers.Serializer):
@@ -486,7 +479,7 @@ class UploadListApi(Api):
         files = UploadSerializer(many=True)
 
     def get(self, request: Request, project: str) -> Response:
-        folder = data_folder(project_get(slug=project)) / "uploads"
+        folder = project_get(slug=project).data_folder / "uploads"
         files = sorted(folder.iterdir()) if folder.exists() else []
         return self.answer({"files": [{"name": file.name, "size": file.stat().st_size} for file in files]})
 
@@ -511,8 +504,7 @@ class UploadDeleteApi(Api):
     class InputSerializer(serializers.Serializer):
         name = serializers.CharField()
 
-    class OutputSerializer(serializers.Serializer):
-        deleted = serializers.BooleanField()
+    OutputSerializer = Deleted
 
     def post(self, request: Request, project: str) -> Response:
         upload_delete(project=project_get(slug=project), **self.read(request))

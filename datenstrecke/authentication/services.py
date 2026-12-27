@@ -14,9 +14,6 @@ from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.projects.models import Project
 from datenstrecke.users.models import User
 
-PREFIX = "dst_"
-MAX_DAYS = 365
-
 
 def sign_up_open() -> bool:
     """A provider makes the accounts itself. Next to it, a form would let anybody take a colleague's address."""
@@ -30,16 +27,13 @@ def token_digest(secret: str) -> str:
 @transaction.atomic
 def token_create(*, owner: User, project: Project, name: str, scopes: list[str], days: int) -> tuple[Token, str]:
     """The token and its secret, which is shown once and stored as a hash."""
-    if not 1 <= days <= MAX_DAYS:
-        raise ApplicationError(f"A token lives between 1 and {MAX_DAYS} days", code="token_lifetime")
     scopes_check(scopes)
     everywhere = scopes_held(user=owner, project=project.slug, environment="")
     for scope in scopes:
-        held = scope in everywhere or scope_matches(scope, everywhere)
-        if not held:
+        if scope not in everywhere and not scope_matches(scope, everywhere):
             kind = "in any environment" if scope in ENVIRONMENT_SCOPES else "here"
             raise ApplicationError(f"{owner.label} does not hold {scope} {kind}", code="grant_ceiling")
-    secret = PREFIX + secrets.token_urlsafe(32)
+    secret = f"dst_{secrets.token_urlsafe(32)}"
     token = Token(
         user=owner,
         project=project,
@@ -52,8 +46,3 @@ def token_create(*, owner: User, project: Project, name: str, scopes: list[str],
     token.full_clean()
     token.save()
     return token, secret
-
-
-@transaction.atomic
-def token_revoke(*, token: Token) -> None:
-    token.delete()

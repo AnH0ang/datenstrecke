@@ -12,14 +12,20 @@ from datenstrecke.access.scopes import ENVIRONMENT_SCOPES, Scope
 from datenstrecke.access.services import audit_record
 from datenstrecke.api.permissions import HasScope
 
-METHODS = ("get", "post")
 ENV = OpenApiParameter("env", str, required=True, description="Environment name")
-ROLES = ["data", "transform"]
+ROLES = ["dataset", "transform"]
 """The two classes of nodes in a flow."""
+
+
+class Deleted(serializers.Serializer):
+    deleted = serializers.BooleanField()
 
 
 class Api(APIView):
     """One operation. Its class name names it in the schema, the client and the audit log."""
+
+    # `InputSerializer` and `OutputSerializer` say what it takes and gives. Operations may share them.
+    operation: str
 
     scope: Scope | None = None
     """None means that signing in is enough. The operation then only touches what belongs to the caller."""
@@ -32,23 +38,23 @@ class Api(APIView):
 
     def __init_subclass__(cls) -> None:
         super().__init_subclass__()
-        operation = cls.__name__.removesuffix("Api")
-        input = getattr(cls, "InputSerializer", None)
-        output = getattr(cls, "OutputSerializer", None)
-        for serializer, suffix in ((input, "Input"), (output, "Output")):
+        title = cls.__name__.removesuffix("Api")
+        cls.operation = re.sub(r"(?<!^)(?=[A-Z])", "_", title).lower()
+        for suffix in ("Input", "Output"):
+            serializer = getattr(cls, f"{suffix}Serializer", None)
             if isinstance(serializer, type) and issubclass(serializer, serializers.BaseSerializer):
-                serializer.Meta = type("Meta", (), {"ref_name": operation + suffix})  # type: ignore[attr-defined]
-        answer = output
-        if isinstance(output, type) and issubclass(output, serializers.BaseSerializer):
-            answer = output(many=cls.pagination_class is not None)
+                # Each operation gets a component of its own in the schema, named after it.
+                meta = type("Meta", (), {"ref_name": title + suffix})
+                setattr(cls, f"{suffix}Serializer", type(title + suffix, (serializer,), {"Meta": meta}))
+        output = getattr(cls, "OutputSerializer", None)
         schema = extend_schema(
-            operation_id=operation_name(cls),
+            operation_id=cls.operation,
             parameters=[*([ENV] if cls.scope in ENVIRONMENT_SCOPES else []), *cls.parameters],
-            request=input,
-            responses=answer,
+            request=getattr(cls, "InputSerializer", None),
+            responses=output(many=True) if cls.pagination_class and output else output,
             tags=[cls.__module__.split(".")[1]],
         )
-        extend_schema_view(**{method: schema for method in METHODS if hasattr(cls, method)})(cls)
+        extend_schema_view(**{method: schema for method in ("get", "post") if hasattr(cls, method)})(cls)
 
     def scopes_needed(self, request: Request) -> list[Scope]:
         return [self.scope] if self.scope else []
@@ -89,29 +95,18 @@ class Api(APIView):
     def finalize_response(self, request: Any, response: Any, *args: Any, **kwargs: Any) -> Any:
         found = super().finalize_response(request, response, *args, **kwargs)
         audited = self.audited if self.audited is not None else request.method == "POST"
-        user = getattr(request, "user", None)
+        user, status = getattr(request, "user", None), found.status_code
         if audited and user is not None and user.is_authenticated:
             audit_record(
                 actor=user,
                 token=request.auth,
-                operation=operation_name(type(self)),
+                operation=self.operation,
                 scope=self.scope or "",
                 project=self.kwargs.get("project", ""),
                 environment=request.query_params.get("env", ""),
-                target=self.audit_target(),
-                outcome=outcome_of(found.status_code),
+                # What it was about: the rest of its address.
+                target="/".join(str(value) for key, value in self.kwargs.items() if key != "project"),
+                outcome="allowed" if status < 400 else "denied" if status in (401, 403) else "failed",
                 request_id=request.headers.get("X-Request-Id", ""),
             )
         return found
-
-    def audit_target(self) -> str:
-        """What the operation was about: the rest of its address."""
-        return "/".join(str(value) for key, value in self.kwargs.items() if key != "project")
-
-
-def operation_name(cls: type[Api]) -> str:
-    return re.sub(r"(?<!^)(?=[A-Z])", "_", cls.__name__.removesuffix("Api")).lower()
-
-
-def outcome_of(status: int) -> str:
-    return "allowed" if status < 400 else "denied" if status in (401, 403) else "failed"

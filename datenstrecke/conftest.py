@@ -63,10 +63,10 @@ def shop(server: Path, owner: "User") -> "Project":
 
     from datenstrecke.connections.services import connection_set
     from datenstrecke.projects import repositories
-    from datenstrecke.projects.services import branch_create, data_folder, project_create
+    from datenstrecke.projects.services import branch_create, project_create
 
     project = project_create(slug="shop", actor=owner)
-    folder = data_folder(project) / "files"
+    folder = project.data_folder / "files"
     folder.mkdir(parents=True)
     pl.DataFrame({"id": [1, 2, 3], "kind": ["a", "b", "a"], "amount": [1.0, 2.0, 3.0]}).write_parquet(
         folder / "orders.parquet"
@@ -79,7 +79,7 @@ def shop(server: Path, owner: "User") -> "Project":
 
 
 FLOW = """\
-data:
+datasets:
   orders:
     connection: files
     path: orders.parquet

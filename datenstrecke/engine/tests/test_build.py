@@ -6,12 +6,11 @@ from pathlib import Path
 import polars as pl
 import pytest
 
-from datenstrecke.engine.check import project_check
 from datenstrecke.engine.tests.conftest import Folder
 from datenstrecke.engine.transforms.split import Split
 
 FLOW = """\
-data:
+datasets:
   orders: {connection: files, path: orders.parquet}
   kinds: {connection: files, path: kinds.csv}
 
@@ -57,7 +56,7 @@ def test_a_second_plan_builds_nothing(built: Folder) -> None:
     assert set(built.actions().values()) == {"inline", "reuse"}
 
 
-def test_a_step_names_the_data_nodes_it_writes(built: Folder) -> None:
+def test_a_step_names_the_datasets_it_writes(built: Folder) -> None:
     plan = built.plan()
     assert {step.node: step.outputs for step in plan.steps} == {
         "orders": ["orders"], "kinds": ["kinds"], "label": ["named"], "sum_up": ["total"], "export": ["out"],
@@ -66,7 +65,7 @@ def test_a_step_names_the_data_nodes_it_writes(built: Folder) -> None:
     assert built.local().current() == {name: plan.fingerprints()[name] for name in ("named", "total", "out")}
 
 
-def test_an_external_data_node_is_written_to_its_connection(built: Folder) -> None:
+def test_an_external_dataset_is_written_to_its_connection(built: Folder) -> None:
     assert pl.read_csv(built.root / "data/out/total.csv").height == 3
 
 
@@ -154,11 +153,17 @@ def test_independent_branches_continue(shop: Folder) -> None:
     assert (statuses["sum_up"], statuses["export"], statuses["cut"]) == ("failed", "skipped", "built")
 
 
-def test_a_data_node_without_a_snapshot_is_read_through(shop: Folder) -> None:
+def test_a_dataset_without_a_snapshot_is_read_through(shop: Folder) -> None:
     shop.write("flows/main.yaml", FLOW.replace("    checks:\n      - unique: [id]", "    stored: false"))
     assert shop.build() == {**READ, "label": "inlined", "sum_up": "built", "export": "built"}
     assert "named" not in shop.local().current()
     assert shop.plan().step("sum_up").needs == []
+
+
+def test_a_transform_on_request_may_keep_no_snapshot(shop: Folder) -> None:
+    text = FLOW.replace("    checks:\n      - unique: [id]", "    stored: false")
+    shop.write("flows/main.yaml", text.replace("    type: query\n", "    type: query\n    rebuild: explicit\n"))
+    assert shop.build(["total"]) == {**READ, "label": "inlined", "sum_up": "built"}
 
 
 def test_the_outputs_of_a_step_move_together(shop: Folder) -> None:
@@ -182,7 +187,7 @@ def test_the_outputs_of_a_step_move_together(shop: Folder) -> None:
 
 def test_static_check_reads_no_rows(built: Folder) -> None:
     built.replace("flows/main.yaml", "SUM(amount)", "SUM(amuont)")
-    checked = project_check(built.project(), built.context())
+    checked = built.check()
     assert [(item.node, item.field, item.line, item.message) for item in checked.diagnostics] == [
         ("sum_up", "query", 25, "Column amuont not found. Did you mean amount?")
     ]
@@ -193,7 +198,7 @@ def test_static_check_reads_no_rows(built: Folder) -> None:
 
 def test_static_check_finds_a_type_error(shop: Folder) -> None:
     shop.write("flows/main.yaml", FLOW.replace("- unique: [id]", "- expr: kind > 3"))
-    found = project_check(shop.project(), shop.context()).diagnostics
+    found = shop.check().diagnostics
     assert [(item.node, item.field) for item in found] == [("named", "checks.0.expr")]
 
 
@@ -201,13 +206,13 @@ def test_missing_binding_warns_where_a_transform_writes(shop: Folder) -> None:
     shop.write(
         "flows/main.yaml", FLOW.replace("    connection: files\n    path: out", "    connection: dwh\n    path: out")
     )
-    found = project_check(shop.project(), shop.context()).diagnostics
+    found = shop.check().diagnostics
     assert [(item.node, item.severity, item.code) for item in found] == [("out", "warning", "no_binding")]
 
 
 def test_paths_stay_inside_the_connection(shop: Folder) -> None:
-    shop.write("flows/main.yaml", "data:\n  x: {connection: files, path: ../../etc/passwd}\n")
-    assert "must stay inside" in project_check(shop.project(), shop.context()).diagnostics[0].message
+    shop.write("flows/main.yaml", "datasets:\n  x: {connection: files, path: ../../etc/passwd}\n")
+    assert "must stay inside" in shop.check().diagnostics[0].message
 
 
 def test_the_split_never_changes() -> None:
@@ -233,7 +238,7 @@ def test_python_code_changes_rebuild(shop: Folder) -> None:
     shop.write("steps/b.py", "FACTOR = 2\n")
     shop.write(
         "flows/main.yaml",
-        "data:\n  orders: {connection: files, path: orders.parquet}\ntransforms:\n"
+        "datasets:\n  orders: {connection: files, path: orders.parquet}\ntransforms:\n"
         "  double: {type: python, function: 'steps.a:twice', inputs: {orders: orders}, outputs: {data: doubled}}\n",
     )
     assert shop.build()["double"] == "built"
@@ -244,7 +249,7 @@ def test_python_code_changes_rebuild(shop: Folder) -> None:
     assert shop.build()["double"] == "built"
 
 
-def test_a_python_function_may_write_several_data_nodes(shop: Folder) -> None:
+def test_a_python_function_may_write_several_datasets(shop: Folder) -> None:
     shop.write("steps/a.py", """\
 from typing import TypedDict
 
@@ -261,15 +266,14 @@ def halve(orders: pl.LazyFrame, *, at: float) -> Halves:
 """)  # fmt: skip
     shop.write(
         "flows/main.yaml",
-        "data:\n  orders: {connection: files, path: orders.parquet}\ntransforms:\n  halve:\n    type: python\n"
+        "datasets:\n  orders: {connection: files, path: orders.parquet}\ntransforms:\n  halve:\n    type: python\n"
         "    function: steps.a:halve\n    inputs: {orders: orders}\n    outputs: {cheap: low, dear: high}\n"
         "    params: {at: 25}\n",
     )
-    checked = project_check(shop.project(), shop.context())
+    checked = shop.check()
     assert (checked.diagnostics, set(checked.schemas)) == ([], {"orders", "low", "high"})
     assert shop.build()["halve"] == "built"
-    workspace = shop.workspace(shop.plan())
-    assert (workspace.frame("low").collect().height, workspace.frame("high").collect().height) == (2, 2)
+    assert (shop.frame("low").collect().height, shop.frame("high").collect().height) == (2, 2)
 
 
 def test_delta_merge(shop: Folder) -> None:
@@ -289,3 +293,14 @@ def test_date_is_part_of_the_plan(built: Folder, tmp_path: Path) -> None:
     built.replace("flows/main.yaml", "      - join:", '      - with_columns: {day: "${run.date}"}\n      - join:')
     built.build()
     assert built.plan(day=date(2026, 12, 27)).step("label").reason == "run.date changed to 2026-12-27"
+
+
+def test_a_snapshot_from_before_tables_had_this_name_is_read(built: Folder) -> None:
+    store, fingerprint = built.local().store(), built.local().current()["named"]
+    path = f"{store.folder('named', fingerprint)}/manifest.json"
+    store.write(path, (store.read(path) or b"").replace(b'"kind":"table"', b'"kind":"dataset"'))
+    assert b'"kind":"dataset"' in (store.read(path) or b"")
+    manifest = store.manifest_get("named", fingerprint)
+    assert manifest
+    assert manifest.kind == "table"
+    assert not built.plan().work

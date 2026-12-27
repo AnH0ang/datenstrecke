@@ -20,8 +20,8 @@ def both(orders: pl.DataFrame, old: Model) -> Parts: ...
 """
 
 
-def messages(data: str = "", transforms: str = "") -> list[tuple[str | None, str, str, int]]:
-    return [(item.node, item.field, item.message, item.line) for item in flow(data, transforms).diagnostics]
+def messages(datasets: str = "", transforms: str = "") -> list[tuple[str | None, str, str, int]]:
+    return [(item.node, item.field, item.message, item.line) for item in flow(datasets, transforms).diagnostics]
 
 
 def query(name: str, reads: str, writes: str, ops: str = "[]") -> str:
@@ -42,21 +42,21 @@ def test_unknown_fields_are_errors() -> None:
 def test_a_broken_transform_does_not_hide_the_others() -> None:
     project = flow(ORDERS, "bad: {type: nope}\n" + query("good", "orders", "kept"))
     assert set(project.transforms) == {"good"}
-    assert set(project.data) == {"orders", "kept"}
-    assert set(project.locations) == {"orders", "bad", "good"}
+    assert set(project.datasets) == {"orders", "kept"}
+    assert set(project.entries) == {"orders", "bad", "good"}
 
 
-def test_a_data_node_exists_once_an_output_names_it() -> None:
+def test_a_dataset_exists_once_an_output_names_it() -> None:
     project = flow(ORDERS, query("keep", "orders", "kept"))
     assert project.diagnostics == []
-    assert (project.origins["kept"], project.read, project.kinds["kept"]) == (("keep", "data"), ["orders"], "dataset")
+    assert (project.origins["kept"], project.kinds["kept"]) == (("keep", "data"), "table")
     assert project.stored("kept")
     assert not project.stored("orders")
 
 
 def test_unknown_input_suggests_a_name() -> None:
     found = messages(ORDERS, query("x", "order", "kept"))
-    assert found[0][1:3] == ("inputs.data", "No data node order. Did you mean orders?")
+    assert found[0][1:3] == ("inputs.data", "No dataset order. Did you mean orders?")
 
 
 def test_cycle_is_reported() -> None:
@@ -67,14 +67,14 @@ def test_ports_and_kinds_are_checked() -> None:
     split = "cut: {type: split, inputs: {data: orders}, outputs: {train: a}, into: {train: 0.8, test: 0.2}}\n"
     score = "score: {type: predict, inputs: {model: orders, rows: a}, outputs: {data: scored}}\n"
     assert {item[2] for item in messages(ORDERS, split + score)} == {
-        "The output test has no data node",
-        "orders is a dataset, but the input model takes a model",
+        "The output test has no dataset",
+        "orders is a table, but the input model takes a model",
         "A predict transform has no input rows. It takes: model, data",
         "The input data is missing",
     }
 
 
-def test_one_transform_writes_a_data_node() -> None:
+def test_one_transform_writes_a_dataset() -> None:
     found = messages(ORDERS, query("a", "orders", "big") + query("b", "orders", "big") + query("big2", "orders", "a"))
     assert [(item[0], item[1], item[2]) for item in found] == [
         ("b", "outputs.data", "big is already written by a"),
@@ -82,12 +82,12 @@ def test_one_transform_writes_a_data_node() -> None:
     ]
 
 
-def test_a_data_node_comes_from_somewhere() -> None:
+def test_a_dataset_comes_from_somewhere() -> None:
     assert messages("lonely: {description: Nobody writes me}")[0][2].startswith("Nothing writes lonely")
     assert messages("named: {path: a.csv}")[0][2] == "path needs a connection"
 
 
-def test_names_are_shared_by_data_nodes_and_transforms() -> None:
+def test_names_are_shared_by_datasets_and_transforms() -> None:
     assert (
         messages(ORDERS, query("orders", "orders", "kept"))[0][2]
         == "The name orders is already used in flows/main.yaml"
@@ -124,8 +124,8 @@ def test_a_join_reads_an_input_by_its_port() -> None:
 
 
 def test_what_accumulates_is_not_read() -> None:
-    data = ORDERS + "log: {connection: files, path: log.csv, mode: append}"
-    found = messages(data, query("write", "orders", "log") + query("read", "log", "again"))
+    datasets = ORDERS + "log: {connection: files, path: log.csv, mode: append}"
+    found = messages(datasets, query("write", "orders", "log") + query("read", "log", "again"))
     assert "holds one build and cannot be read" in found[0][2]
 
 
@@ -142,12 +142,12 @@ wrong: {type: python, function: 'steps.fit:fit', inputs: {orders: first}, output
 """
     project = flow(ORDERS, body, {"steps/fit.py": FIT})
     assert {name: project.kinds[name] for name in ("first", "second", "s")} == {
-        "first": "model", "second": "model", "s": "dataset",
+        "first": "model", "second": "model", "s": "table",
     }  # fmt: skip
     assert {item.message for item in project.diagnostics} == {
-        "first is a model, but the input orders takes a dataset",
+        "first is a model, but the input orders takes a table",
         "A python transform has no output data. It gives: model",
-        "The output model has no data node",
+        "The output model has no dataset",
     }
 
 
@@ -158,7 +158,7 @@ def test_the_graph_follows_inputs_and_outputs() -> None:
     assert project.edges == {"orders": [], "keep": ["orders"], "c": ["orders", "keep"]}
     assert project.order.index("keep") < project.order.index("c")
     assert project.descendants("orders") == {"keep", "b", "c", "joined"}
-    assert project.ancestors(["joined"]) == {"joined", "c", "b", "keep", "orders"}
+    assert project.ancestors("joined") == {"c", "b", "keep", "orders"}
 
 
 def test_the_old_format_says_what_changed() -> None:
@@ -166,6 +166,6 @@ def test_the_old_format_says_what_changed() -> None:
 
     project = project_load({"datenstrecke.yaml": "version: 1\nproject: shop\n", "flows/main.yaml": "nodes: {}\n"})
     assert [item.message for item in project.diagnostics] == [
-        "Format version 1 is not supported. Version 2 has `data` and `transforms` in the place of `nodes`",
-        "Format version 2 has `data` and `transforms` in the place of `nodes`",
+        "Format version 1 is not supported. Version 2 has `datasets` and `transforms` in the place of `nodes`",
+        "Format version 2 has `datasets` and `transforms` in the place of `nodes`",
     ]

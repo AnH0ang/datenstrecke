@@ -20,7 +20,7 @@ from datenstrecke.access.selectors import (
     scopes_effective,
 )
 from datenstrecke.access.services import binding_delete, binding_set, role_delete, role_set
-from datenstrecke.api.base import Api
+from datenstrecke.api.base import Api, Deleted
 from datenstrecke.api.pagination import Pagination
 from datenstrecke.authentication.services import sign_up_open
 from datenstrecke.core.exceptions import ApplicationError
@@ -79,11 +79,9 @@ class RoleInput(serializers.Serializer):
 class RoleCreateApi(Api):
     scope = Scope.ROLE_WRITE
 
-    class InputSerializer(RoleInput):
-        pass
+    InputSerializer = RoleInput
 
-    class OutputSerializer(RoleSerializer):
-        pass
+    OutputSerializer = RoleSerializer
 
     def post(self, request: Request) -> Response:
         return self.answer(role_set(actor=self.user, **self.read(request)))
@@ -92,11 +90,9 @@ class RoleCreateApi(Api):
 class RoleUpdateApi(Api):
     scope = Scope.ROLE_WRITE
 
-    class InputSerializer(RoleInput):
-        pass
+    InputSerializer = RoleInput
 
-    class OutputSerializer(RoleSerializer):
-        pass
+    OutputSerializer = RoleSerializer
 
     def post(self, request: Request, role: str) -> Response:
         return self.answer(role_set(actor=self.user, role=get_object_or_404(Role, id=role), **self.read(request)))
@@ -105,8 +101,7 @@ class RoleUpdateApi(Api):
 class RoleDeleteApi(Api):
     scope = Scope.ROLE_WRITE
 
-    class OutputSerializer(serializers.Serializer):
-        deleted = serializers.BooleanField()
+    OutputSerializer = Deleted
 
     def post(self, request: Request, role: str) -> Response:
         role_delete(role=get_object_or_404(Role, id=role))
@@ -187,8 +182,7 @@ def principal_find(kind: str, principal: str, project: Project | None) -> dict[s
 class MemberListApi(Api):
     scope = Scope.MEMBER_READ
 
-    class OutputSerializer(MemberOutput):
-        pass
+    OutputSerializer = MemberOutput
 
     def get(self, request: Request, project: str) -> Response:
         found = project_get(slug=project)
@@ -203,11 +197,9 @@ class MemberListApi(Api):
 class MemberCreateApi(Api):
     scope = Scope.MEMBER_WRITE
 
-    class InputSerializer(MemberInput):
-        pass
+    InputSerializer = MemberInput
 
-    class OutputSerializer(BindingSerializer):
-        pass
+    OutputSerializer = BindingSerializer
 
     def post(self, request: Request, project: str) -> Response:
         values, found = self.read(request), project_get(slug=project)
@@ -222,8 +214,7 @@ class MemberCreateApi(Api):
 class MemberDeleteApi(Api):
     scope = Scope.MEMBER_WRITE
 
-    class OutputSerializer(serializers.Serializer):
-        deleted = serializers.BooleanField()
+    OutputSerializer = Deleted
 
     def post(self, request: Request, project: str, binding: str) -> Response:
         found = get_object_or_404(RoleBinding.objects.exclude(role__name="trigger"), id=binding, project__slug=project)
@@ -234,8 +225,7 @@ class MemberDeleteApi(Api):
 class InstanceMemberListApi(Api):
     scope = Scope.INSTANCE_ADMIN
 
-    class OutputSerializer(MemberOutput):
-        pass
+    OutputSerializer = MemberOutput
 
     def get(self, request: Request) -> Response:
         values = {
@@ -249,11 +239,9 @@ class InstanceMemberListApi(Api):
 class InstanceMemberCreateApi(Api):
     scope = Scope.INSTANCE_ADMIN
 
-    class InputSerializer(MemberInput):
-        pass
+    InputSerializer = MemberInput
 
-    class OutputSerializer(BindingSerializer):
-        pass
+    OutputSerializer = BindingSerializer
 
     def post(self, request: Request) -> Response:
         values = self.read(request)
@@ -266,8 +254,7 @@ class InstanceMemberCreateApi(Api):
 class InstanceMemberDeleteApi(Api):
     scope = Scope.INSTANCE_ADMIN
 
-    class OutputSerializer(serializers.Serializer):
-        deleted = serializers.BooleanField()
+    OutputSerializer = Deleted
 
     def post(self, request: Request, binding: str) -> Response:
         binding_delete(binding=get_object_or_404(RoleBinding, id=binding, project=None))
@@ -282,8 +269,7 @@ class ScopeOutput(serializers.Serializer):
 class ScopeListApi(Api):
     """What the caller may do in a project. The Studio disables the rest and names the missing scope."""
 
-    class OutputSerializer(ScopeOutput):
-        pass
+    OutputSerializer = ScopeOutput
 
     def get(self, request: Request, project: str) -> Response:
         return self.answer(scopes_both(self.user, project))
@@ -292,8 +278,7 @@ class ScopeListApi(Api):
 class PrincipalScopeListApi(Api):
     scope = Scope.MEMBER_READ
 
-    class OutputSerializer(ScopeOutput):
-        pass
+    OutputSerializer = ScopeOutput
 
     def get(self, request: Request, project: str, principal: str) -> Response:
         return self.answer(scopes_both(get_object_or_404(User, id=principal), project))
@@ -327,8 +312,7 @@ class AuditListApi(Api):
     pagination_class = Pagination
     parameters = [SEARCH]
 
-    class OutputSerializer(AuditSerializer):
-        pass
+    OutputSerializer = AuditSerializer
 
     def get(self, request: Request, project: str) -> Response:
         return self.page(audit_list(project=project, search=request.query_params.get("search", "")))
@@ -339,8 +323,7 @@ class InstanceAuditListApi(Api):
     pagination_class = Pagination
     parameters = [SEARCH]
 
-    class OutputSerializer(AuditSerializer):
-        pass
+    OutputSerializer = AuditSerializer
 
     def get(self, request: Request) -> Response:
         return self.page(audit_list(search=request.query_params.get("search", "")))

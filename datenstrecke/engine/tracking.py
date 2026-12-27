@@ -3,38 +3,15 @@
 import logging
 import os
 import warnings
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 import polars as pl
 from pydantic import BaseModel
 
 from datenstrecke.engine.dtypes import type_parse
-
-if TYPE_CHECKING:
-    from datenstrecke.engine.learning import Model
-
-
-class ModelManifest(BaseModel):
-    """What a snapshot of a model records. The model itself lives in MLflow."""
-
-    uri: str
-    version: str
-    run_id: str
-    task: str
-    target: str
-    features: list[str]
-    classes: list[Any] = []
-    schema_: dict[str, str] = {}
-    params: dict[str, Any] = {}
-    added: dict[str, str] = {}
-    trained_on: str = ""
-    """Reference and fingerprint of the training data, as `node.output@fingerprint`."""
-    metric: str = ""
-    """The metric that versions are compared by."""
-    lock: str = ""
-    """Hash of the lockfile that the model was trained with."""
+from datenstrecke.engine.learning import Model, ModelManifest
 
 
 class Trial(BaseModel):
@@ -47,7 +24,6 @@ class Tracker:
     uri: str
     workspace: str | None = None
     artifacts: str | None = None
-    environment: dict[str, str] = field(default_factory=dict)
 
     @classmethod
     def local(cls, directory: Path) -> "Tracker":
@@ -70,33 +46,29 @@ class Tracker:
             mlflow.set_workspace(self.workspace)
         return mlflow
 
-    def experiment(self, mlflow: Any, name: str) -> str:
-        found = mlflow.get_experiment_by_name(name)
-        if found:
-            return found.experiment_id
-        location = f"{self.artifacts}/{name}" if self.artifacts else None
-        return mlflow.create_experiment(name, artifact_location=location)
-
     def model_log(
         self,
         *,
         name: str,
-        model: "Model",
+        model: Model,
         frame: pl.DataFrame,
-        trained_on: str,
         tags: dict[str, str],
+        metric: str = "",
         trials: list[Trial] | None = None,
     ) -> ModelManifest:
         """A run with parameters, metrics, trials and data, and a new version of the registered model."""
         mlflow = self.connect()
         from mlflow import sklearn as flavor
 
-        experiment = self.experiment(mlflow, name)
-        digest = trained_on.rsplit("@", 1)[-1]
+        found = mlflow.get_experiment_by_name(name)
+        location = f"{self.artifacts}/{name}" if self.artifacts else None
+        experiment = found.experiment_id if found else mlflow.create_experiment(name, artifact_location=location)
+        trained_on = tags.get("datenstrecke.input", "")
+        dataset, _, fingerprint = trained_on.partition("@")
         with mlflow.start_run(experiment_id=experiment, tags=tags) as run:
             mlflow.log_params(model.params)
             mlflow.log_metrics(model.metrics)
-            data = mlflow.data.from_polars(frame, source=trained_on, name=trained_on.split("@")[0], digest=digest)
+            data = mlflow.data.from_polars(frame, source=trained_on, name=dataset, digest=fingerprint)
             mlflow.log_input(data, context="training")
             for number, trial in enumerate(trials or []):
                 with mlflow.start_run(experiment_id=experiment, run_name=f"trial-{number}", nested=True):
@@ -122,11 +94,11 @@ class Tracker:
             params=model.params,
             added={column: str(dtype) for column, dtype in model.added().items()},
             trained_on=trained_on,
+            metric=metric,
+            lock=tags.get("datenstrecke.lock", ""),
         )
 
-    def model_load(self, manifest: ModelManifest, metrics: dict[str, float]) -> "Model":
-        from datenstrecke.engine.learning import Model
-
+    def model_load(self, manifest: ModelManifest, metrics: dict[str, float]) -> Model:
         self.connect()
         from mlflow import sklearn as flavor
 
@@ -141,23 +113,22 @@ class Tracker:
         )
 
     def evaluation_log(
-        self, manifest: ModelManifest, node: str, metrics: dict[str, float], frame: pl.DataFrame
+        self, manifest: ModelManifest, dataset: str, metrics: dict[str, float], frame: pl.DataFrame
     ) -> None:
         """Metrics on the model's run, with MLflow's own evaluation report. It takes pandas frames only."""
         mlflow = self.connect()
         with mlflow.start_run(run_id=manifest.run_id):
-            mlflow.log_metrics({f"{node}_{name}": value for name, value in metrics.items()})
-            columns = [*manifest.features, manifest.target, "prediction"]
+            mlflow.log_metrics({f"{dataset}_{name}": value for name, value in metrics.items()})
             mlflow.models.evaluate(
-                data=frame.select(columns).to_pandas(),
+                data=frame.select(*manifest.features, manifest.target, "prediction").to_pandas(),
                 targets=manifest.target,
                 predictions="prediction",
                 model_type="classifier" if manifest.task == "classification" else "regressor",
-                evaluator_config={"log_model_explainability": False, "metric_prefix": f"{node}_"},
+                evaluator_config={"log_model_explainability": False, "metric_prefix": f"{dataset}_"},
             )
 
 
-def signature_of(model: "Model") -> Any:
+def signature_of(model: Model) -> Any:
     """MLflow cannot infer types from Polars frames, so the signature comes from the Polars schema."""
     from mlflow.models.signature import ModelSignature
     from mlflow.types import ColSpec, DataType, Schema

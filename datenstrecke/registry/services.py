@@ -1,7 +1,7 @@
 from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.projects.models import Project
 from datenstrecke.runs.models import CheckResult, Pointer, Snapshot
-from datenstrecke.runs.services import pointer_move
+from datenstrecke.runs.pointers import pointer_move
 from datenstrecke.users.models import User
 
 

@@ -1,5 +1,4 @@
 import json
-from typing import Any
 
 from django.http import HttpResponse
 from drf_spectacular.types import OpenApiTypes
@@ -10,11 +9,11 @@ from rest_framework.response import Response
 
 from datenstrecke.access.scopes import Scope
 from datenstrecke.api.base import ROLES, Api
-from datenstrecke.engine.schemas import check_schema, connection_schema, flow_schema, manifest_schema
-from datenstrecke.flows.selectors import code_get, graph_get, step_list
+from datenstrecke.engine.schemas import Subject, schema_of
+from datenstrecke.flows.selectors import code_get, graph_get
 from datenstrecke.flows.services import overrides_check, preview_start, task_run
 from datenstrecke.projects.apis import REF, ref_of
-from datenstrecke.projects.selectors import environment_commit, project_get
+from datenstrecke.projects.selectors import definition_get, environment_commit, project_get
 from datenstrecke.runs.selectors import durations_usual
 
 ARROW = "application/vnd.apache.arrow.stream"
@@ -45,15 +44,13 @@ class GraphGetApi(Api):
             node = serializers.CharField()
             role = serializers.ChoiceField(choices=ROLES)
             flow = serializers.CharField()
-            type = serializers.CharField(
-                allow_blank=True, help_text="Of the transform, or of what writes the data node"
-            )
-            kind = serializers.CharField(allow_blank=True, help_text="Of a data node: dataset, model or evaluation")
+            type = serializers.CharField(allow_blank=True, help_text="Of the transform, or of what writes the dataset")
+            kind = serializers.CharField(allow_blank=True, help_text="Of a dataset: table, model or evaluation")
             description = serializers.CharField(allow_blank=True)
             group = serializers.CharField(allow_null=True)
             needs = serializers.ListField(
                 child=serializers.CharField(),
-                help_text="What a transform reads, or the transform that writes a data node",
+                help_text="What a transform reads, or the transform that writes a dataset",
             )
             columns = serializers.DictField(child=serializers.CharField())
 
@@ -70,8 +67,7 @@ class CheckRunApi(Api):
     scope = Scope.DATASET_READ
     audited = False
 
-    class InputSerializer(Overrides):
-        pass
+    InputSerializer = Overrides
 
     class OutputSerializer(serializers.Serializer):
         class StepStateSerializer(serializers.Serializer):
@@ -85,14 +81,14 @@ class CheckRunApi(Api):
         diagnostics = DiagnosticSerializer(many=True)
         schemas = serializers.DictField(
             child=serializers.DictField(child=serializers.CharField()),
-            help_text="Data node, then column to type",
+            help_text="Dataset, then column to type",
         )
         ops = serializers.DictField(
             child=serializers.ListField(child=serializers.DictField(child=serializers.CharField())),
             help_text="Schemas before the first op and after each op of a query transform",
         )
         steps = serializers.DictField(
-            child=StepStateSerializer(), help_text="By transform, or by data node for one that is read"
+            child=StepStateSerializer(), help_text="By transform, or by dataset for one that is read"
         )
 
     def post(self, request: Request, project: str) -> Response:
@@ -102,9 +98,9 @@ class CheckRunApi(Api):
 
 
 class PlanStepSerializer(serializers.Serializer):
-    node = serializers.CharField(help_text="A transform, or a data node that is read from its connection")
+    node = serializers.CharField(help_text="A transform, or a dataset that is read from its connection")
     type = serializers.CharField()
-    outputs = serializers.ListField(child=serializers.CharField(), help_text="The data nodes of the step")
+    outputs = serializers.ListField(child=serializers.CharField(), help_text="The datasets of the step")
     action = serializers.ChoiceField(choices=["build", "reuse", "inline", "keep"])
     reason = serializers.CharField()
     fingerprint = serializers.CharField()
@@ -147,7 +143,7 @@ class PlanCreateApi(Api):
 
 
 class PreviewCreateApi(Api):
-    """Rows of a data node, or of what a transform would write, as an Arrow stream.
+    """Rows of a dataset, or of what a transform would write, as an Arrow stream.
 
     The header `X-Preview` holds what is known about them.
     """
@@ -156,7 +152,7 @@ class PreviewCreateApi(Api):
     OutputSerializer = {(200, ARROW): OpenApiTypes.BINARY}
 
     class InputSerializer(Overrides):
-        node = serializers.CharField(help_text="A data node or a transform")
+        node = serializers.CharField(help_text="A dataset or a transform")
         output = serializers.CharField(allow_blank=True, default="", help_text="For a transform: the output port")
         ops = serializers.IntegerField(allow_null=True, default=None, min_value=0)
         rows = serializers.IntegerField(default=1000, min_value=1, max_value=10_000)
@@ -223,15 +219,13 @@ class StepListApi(Api):
             description = serializers.CharField(allow_blank=True)
             inputs = serializers.DictField(child=serializers.CharField(), help_text="Argument to what it takes")
             params = StepParamSerializer(many=True)
-            returns = serializers.CharField(allow_null=True)
-            ports = serializers.DictField(
-                child=serializers.CharField(), allow_null=True, help_text="Output port to the kind it gives"
-            )
+            ports = serializers.DictField(child=serializers.CharField(), help_text="Output port to the kind it gives")
 
         steps = StepFunctionSerializer(many=True)
 
     def get(self, request: Request, project: str) -> Response:
-        return self.answer({"steps": step_list(project=project_get(slug=project), ref=ref_of(request))})
+        definition = definition_get(project=project_get(slug=project), ref=ref_of(request))
+        return self.answer({"steps": definition.functions.values()})
 
 
 class TestRunApi(Api):
@@ -256,35 +250,27 @@ class TestRunApi(Api):
 
 
 class SchemaApi(Api):
-    """The JSON Schema of the file format. It is the same for everybody."""
+    """The JSON Schema of a part of the file format. It is the same for everybody."""
 
     public = True
+    subject: Subject
     OutputSerializer = OpenApiTypes.OBJECT
 
-    def schema_get(self) -> dict[str, Any]:
-        raise NotImplementedError
-
     def get(self, request: Request) -> Response:
-        response = Response(self.schema_get())
-        response["Cache-Control"] = "public, max-age=300"
-        return response
+        return Response(schema_of(self.subject), headers={"Cache-Control": "public, max-age=300"})
 
 
 class FlowSchemaGetApi(SchemaApi):
-    def schema_get(self) -> dict[str, Any]:
-        return flow_schema()
+    subject = "flow"
 
 
 class ManifestSchemaGetApi(SchemaApi):
-    def schema_get(self) -> dict[str, Any]:
-        return manifest_schema()
+    subject = "manifest"
 
 
 class ConnectionSchemaGetApi(SchemaApi):
-    def schema_get(self) -> dict[str, Any]:
-        return connection_schema()
+    subject = "connection"
 
 
 class CheckSchemaGetApi(SchemaApi):
-    def schema_get(self) -> dict[str, Any]:
-        return check_schema()
+    subject = "check"

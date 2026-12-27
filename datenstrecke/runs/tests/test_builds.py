@@ -13,20 +13,14 @@ from datenstrecke.engine.local import LocalProject
 from datenstrecke.engine.plan import plan_create
 from datenstrecke.projects import repositories
 from datenstrecke.projects.models import Project
-from datenstrecke.projects.services import FileWrite, commit_create, data_folder, project_delete
+from datenstrecke.projects.services import FileWrite, commit_create, project_delete
+from datenstrecke.runs.approvals import approval_apply, approval_decide
 from datenstrecke.runs.models import Approval, Pointer, Run, Snapshot
+from datenstrecke.runs.publishing import branch_publish
 from datenstrecke.runs.selectors import inbox_list, node_state_list, run_list, trigger_list
-from datenstrecke.runs.services import (
-    approval_apply,
-    approval_decide,
-    branch_publish,
-    node_execute,
-    run_create,
-    run_finish,
-    snapshots_collect,
-    trigger_fire,
-    trigger_pause,
-)
+from datenstrecke.runs.services import node_execute, run_create, run_finish
+from datenstrecke.runs.triggers import trigger_fire, trigger_pause
+from datenstrecke.runs.upkeep import snapshots_collect
 
 pytestmark = pytest.mark.django_db
 
@@ -59,9 +53,9 @@ def test_a_build_records_everything(shop, owner, inline, client_of):
         "sum_up": ["totals"],
         "export": ["out"],
     }
-    assert (data_folder(shop) / "files/out/totals.parquet").exists()
+    assert (shop.data_folder / "files/out/totals.parquet").exists()
     snapshot = Snapshot.objects.get(node="totals")
-    assert (snapshot.rows, snapshot.kind, snapshot.environment) == (2, "dataset", "work")
+    assert (snapshot.rows, snapshot.kind, snapshot.environment) == (2, "table", "work")
     assert set(Pointer.objects.values_list("node", flat=True)) == {"totals", "out"}
     assert (run.check_results.get().node, run.check_results.get().status) == ("totals", "passed")
     client = client_of(owner)
@@ -75,7 +69,7 @@ def test_a_build_records_everything(shop, owner, inline, client_of):
     assert client.get("/api/v1/projects/shop/nodes/sum_up?env=work").status_code == 404
     states = {item["node"]: item for item in client.get("/api/v1/projects/shop/nodes?env=work").json()["nodes"]}
     assert {name: state["role"] for name, state in states.items()} == {
-        "orders": "data", "totals": "data", "out": "data", "sum_up": "transform", "export": "transform",
+        "orders": "dataset", "totals": "dataset", "out": "dataset", "sum_up": "transform", "export": "transform",
     }  # fmt: skip
     assert (states["sum_up"]["outputs"], states["sum_up"]["last_status"]) == (["totals"], "built")
     assert (states["orders"]["type"], states["orders"]["connection"]) == ("input", "files")
@@ -106,14 +100,10 @@ def test_server_and_command_line_agree(shop, owner, inline, tmp_path):
     for path, text in repositories.files_read("shop", "work").items():
         (root / path).parent.mkdir(parents=True, exist_ok=True)
         (root / path).write_text(text)
-    (root / "connections.yaml").write_text(f"files: {{type: local, root: {data_folder(shop) / 'files'}}}\n")
+    (root / "connections.yaml").write_text(f"files: {{type: local, root: {shop.data_folder / 'files'}}}\n")
     local = LocalProject(root, "work")
-    project = local.load()
-    context, store = local.context(project), local.store()
-    plan = plan_create(project=project, context=context, store=store, current={}, targets=[])
-    from datenstrecke.engine.workspace import Workspace
-
-    workspace = Workspace(project, context, store, local.tracker(), plan.fingerprints())
+    workspace = local.workspace()
+    plan = plan_create(workspace, [])
     results = plan_run(workspace, plan, publish=local.publish)
     assert {result.node: result.status for result in results} == statuses(run)
     assert {step.node: step.fingerprint for step in plan.steps} == dict(run.nodes.values_list("node", "fingerprint"))
@@ -135,13 +125,13 @@ def test_a_failed_check_skips_what_follows(shop, owner, inline, client_of):
 
 
 def test_an_error_in_a_step_is_explained(shop, owner, inline):
-    (data_folder(shop) / "files/orders.parquet").write_bytes(b"not parquet")
+    (shop.data_folder / "files/orders.parquet").write_bytes(b"not parquet")
     run = build(shop, owner, inline)
     assert run.status == "failed"
     assert run.nodes.get(node="sum_up").error
 
 
-def test_the_data_nodes_of_a_step_are_recorded_together(shop, owner, inline):
+def test_the_datasets_of_a_step_are_recorded_together(shop, owner, inline):
     parts = """
   cut:
     type: split
@@ -249,7 +239,7 @@ def test_a_trigger_with_nothing_to_do_records_no_run(shop, owner, inline):
 
 
 def test_unknown_targets_and_parameters_are_refused(shop, owner):
-    with pytest.raises(ApplicationError, match="No data node, transform or flow nope"):
+    with pytest.raises(ApplicationError, match="No dataset, transform or flow nope"):
         run_create(project=shop, environment="work", actor=owner, targets=["nope"])
 
 

@@ -9,22 +9,24 @@ import logging
 import os
 import sys
 import traceback
+from contextlib import suppress
+from dataclasses import dataclass
 from datetime import date
+from functools import cached_property
 from pathlib import Path
 from typing import Any, Literal
 
 import polars as pl
 from pydantic import BaseModel
 
-from datenstrecke.engine.check import message_of, project_check
+from datenstrecke.engine.check import project_check
 from datenstrecke.engine.connections import Connection
-from datenstrecke.engine.errors import DefinitionError, StepError
+from datenstrecke.engine.errors import DefinitionError, StepError, message_of
 from datenstrecke.engine.executor import step_run
 from datenstrecke.engine.expressions import Context
-from datenstrecke.engine.family import member_adapter
 from datenstrecke.engine.flowtest import flow_tests_run
 from datenstrecke.engine.plan import Plan, plan_create
-from datenstrecke.engine.project import Project, files_read, project_load
+from datenstrecke.engine.project import files_read, project_load
 from datenstrecke.engine.store import Store
 from datenstrecke.engine.tracking import Tracker
 from datenstrecke.engine.transforms import LazyTransform
@@ -32,12 +34,11 @@ from datenstrecke.engine.transforms.query import Query
 from datenstrecke.engine.workspace import Workspace
 
 PAYLOAD = "DATENSTRECKE_PAYLOAD"
-CONNECTION = member_adapter(Connection)
 
 
 class PreviewRequest(BaseModel):
     node: str
-    """A data node, for its rows, or a transform, for what it would write."""
+    """A dataset, for its rows, or a transform, for what it would write."""
     output: str = ""
     """For a transform: the output port. Empty is the first one."""
     ops: int | None = None
@@ -46,6 +47,18 @@ class PreviewRequest(BaseModel):
     limit: int = 100_000
     violations: int | None = None
     """The index of a check whose failing rows are wanted."""
+
+
+class PreviewAnswer(BaseModel):
+    """What is known about the rows of a preview."""
+
+    rows: int = 0
+    limit: int
+    sampled: bool = False
+    """Whether they were computed from the first rows of the inputs."""
+    total: int | None = None
+    outputs: list[str] = []
+    output: str = ""
 
 
 class Payload(BaseModel):
@@ -75,197 +88,151 @@ class Payload(BaseModel):
     frame: str = ""
     """Where a preview writes its rows as an Arrow stream."""
 
+    def store_open(self) -> Store:
+        return Store(self.store, self.project)
+
+    def tracker(self) -> Tracker:
+        return Tracker(uri=self.tracking_uri, workspace=self.workspace or None)
+
 
 def secret_name(connection: str, field: str) -> str:
     return f"DATENSTRECKE_SECRET_{connection}_{field}".upper()
 
 
-def connections_read(given: dict[str, dict[str, Any]]) -> dict[str, Connection]:
-    """Bindings from the payload, with their secrets from the environment."""
-    found = {}
-    for name, values in given.items():
-        secrets = Connection.registry[values["type"]].secrets  # type: ignore[attr-defined]
-        filled = {field: os.environ[key] for field in secrets if (key := secret_name(name, field)) in os.environ}
-        found[name] = CONNECTION.validate_python({**values, **filled})
-    return found
-
-
+@dataclass(frozen=True)
 class Runtime:
-    def __init__(self, payload: Payload) -> None:
-        self.payload = payload
-        self.root = Path(payload.checkout)
-        self.store = Store(payload.store, payload.project)
-        self.tracker = Tracker(uri=payload.tracking_uri, workspace=payload.workspace or None)
+    """Answers the task of a payload. The task `plan` is the method `run_plan`, and so on."""
 
-    def project(self) -> Project:
-        return project_load({**files_read(self.root), **self.payload.overrides}, self.root)
+    payload: Payload
 
-    def context(self, project: Project) -> Context:
-        given = self.payload.params
-        values = project.manifest.values(self.payload.environment, given) if project.manifest else {}
-        return Context(
-            run_date=self.payload.run_date,
-            environment=self.payload.environment,
-            params=values,
-            connections=connections_read(self.payload.connections),
-            root=self.root,
+    @cached_property
+    def workspace(self) -> Workspace:
+        payload, root = self.payload, Path(self.payload.checkout)
+        project = project_load({**files_read(root), **payload.overrides}, root)
+        context = Context(
+            run_date=payload.run_date,
+            environment=payload.environment,
+            params=project.manifest.values(payload.environment, payload.params) if project.manifest else {},
+            connections=self.connections(),
+            root=root,
         )
+        return Workspace(project, context, payload.store_open(), payload.tracker(), payload.current)
 
-    def plan(self, project: Project, context: Context) -> Plan:
-        return plan_create(
-            project=project,
-            context=context,
-            store=self.store,
-            current=self.payload.current,
-            targets=self.payload.targets,
-            force=self.payload.force,
-        )
-
-    def workspace(self, project: Project, context: Context, plan: Plan, limit: int | None = None) -> Workspace:
-        return Workspace(
-            project=project,
-            context=context,
-            store=self.store,
-            tracker=self.tracker,
-            fingerprints=plan.fingerprints(),
-            current=dict(self.payload.current),
-            limit=limit,
-        )
+    def connections(self) -> dict[str, Connection]:
+        """Bindings from the payload, with their secrets from the environment."""
+        found = {}
+        for name, values in self.payload.connections.items():
+            keys = {field: secret_name(name, field) for field in Connection.registry[values["type"]].secrets}
+            secrets = {field: os.environ[key] for field, key in keys.items() if key in os.environ}
+            found[name] = Connection.parse({**values, **secrets})
+        return found
 
     def run(self) -> dict[str, Any]:
         return getattr(self, f"run_{self.payload.task}")()
 
     def run_node(self) -> dict[str, Any]:
-        project, plan = self.project(), self.payload.plan
+        plan, node = self.payload.plan, self.payload.node
         assert plan
-        workspace = self.workspace(project, self.context(project), plan)
-        node = self.payload.node
-        forced = plan.force and node in plan.targets
-        return step_run(workspace, plan.step(node), commit=self.payload.commit, forced=forced).model_dump(mode="json")
+        workspace = self.workspace.under(plan.fingerprints())
+        result = step_run(workspace, plan.step(node), commit=self.payload.commit, forced=plan.forced(node))
+        return result.model_dump(mode="json")
 
     def run_plan(self) -> dict[str, Any]:
-        project = self.project()
-        project_refuse(project)
-        return self.plan(project, self.context(project)).model_dump(mode="json")
+        errors = self.workspace.project.errors
+        if errors:
+            more = f" and {len(errors) - 1} more" if len(errors) > 1 else ""
+            raise DefinitionError(f"{errors[0].file}:{errors[0].line}: {errors[0].message}{more}")
+        return plan_create(self.workspace, self.payload.targets, force=self.payload.force).model_dump(mode="json")
 
     def run_inspect(self) -> dict[str, Any]:
         """Diagnostics and schemas, and the state of every step: what is current and why the rest is stale."""
-        project = self.project()
-        context = self.context(project)
-        checked = project_check(project, context, self.store, self.payload.current)
-        steps: dict[str, dict[str, Any]] = {}
-        if not project.broken:
-            try:
-                for target in [[], [name for name in project.order if project.explicit(name)]]:
-                    self.payload.targets = target
-                    if target or not steps:
-                        for step in self.plan(project, context).steps:
-                            if step.node not in steps or step.node in target:
-                                steps[step.node] = step.model_dump(mode="json", exclude={"parts"})
-            except (DefinitionError, StepError, OSError):
-                steps = {}
-        return {**checked.model_dump(mode="json"), "steps": steps}
+        project = self.workspace.project
+        steps: dict[str, Any] = {}
+        if not project.errors:
+            # A step that runs only on request is shown as if it had been asked for.
+            on_request = [name for name in project.order if project.explicit(name)]
+            with suppress(DefinitionError, StepError, OSError):
+                asked = plan_create(self.workspace, on_request).steps if on_request else []
+                normal = plan_create(self.workspace, []).steps
+                steps = {step.node: step for step in asked} | {step.node: step for step in normal}
+                steps |= {step.node: step for step in asked if step.node in on_request}
+        states = {name: step.model_dump(mode="json", exclude={"parts"}) for name, step in steps.items()}
+        return {**project_check(self.workspace).model_dump(mode="json"), "steps": states}
 
     def run_preview(self) -> dict[str, Any]:
-        request, project = self.payload.preview, self.project()
+        request, project = self.payload.preview, self.workspace.project
         assert request
-        name = request.node
-        if name not in project.data and name not in project.transforms:
-            own = [item for item in project.diagnostics if item.node == name]
-            raise DefinitionError(own[0].message if own else f"No data node or transform {name}")
-        context = self.context(project)
-        self.payload.targets = [name]
-        plan = self.plan(project, context)
+        if request.node not in project.needs:
+            own = [item.message for item in project.diagnostics if item.node == request.node]
+            raise DefinitionError(own[0] if own else f"No dataset or transform {request.node}")
+        plan = plan_create(self.workspace, [request.node])
+        workspace = self.workspace.under(plan.fingerprints(), request.limit)
         if request.violations is not None:
-            return self.violations(project, context, plan, request)
-        workspace = self.workspace(project, context, plan, request.limit)
-        manifest, ports, port = None, [], ""
-        transform = project.transforms.get(name)
-        if transform is not None:
-            if not isinstance(transform, LazyTransform):
-                raise StepError(f"A {transform.type} transform shows no rows. Open what it writes")
-            if isinstance(transform, Query) and request.ops is not None:
-                transform = transform.model_copy(update={"ops": transform.ops[: request.ops]})
-            frames = workspace.compile(name, transform)
-            ports = list(frames)
-            port = request.output if request.output in frames else ports[0]
-            frame = frames[port]
-        elif project.kinds[name] == "model":
-            raise StepError(f"{name} is a model and has no rows to show")
+            frame, answer = self.violations(workspace, request, request.violations)
+        elif request.node in project.transforms:
+            frame, answer = self.preview_transform(workspace, request)
         else:
-            manifest = workspace.manifest(name) if project.stored(name) else None
-            writer = project.transforms.get(project.step_of(name))
-            if manifest is None and writer is not None and not isinstance(writer, LazyTransform):
-                raise StepError(f"{name} has no preview before its first build")
-            frame = workspace.frame(name)
+            frame, answer = self.preview_dataset(workspace, request)
         found = frame.head(request.rows).collect()
-        self.write(found)
-        return {
-            "rows": found.height,
-            "limit": request.limit,
-            "sampled": manifest is None,
-            "total": manifest.output.rows if manifest and manifest.output else None,
-            "outputs": ports,
-            "output": port,
-        }
+        files = workspace.store.files
+        files.makedirs(self.payload.frame.rsplit("/", 1)[0], exist_ok=True)
+        with files.open(self.payload.frame, "wb") as file:
+            found.write_ipc_stream(file, compat_level=pl.CompatLevel.oldest())
+        return answer.model_copy(update={"rows": found.height}).model_dump(mode="json")
 
-    def violations(self, project: Project, context: Context, plan: Plan, request: PreviewRequest) -> dict[str, Any]:
+    def preview_transform(self, workspace: Workspace, request: PreviewRequest) -> tuple[pl.LazyFrame, PreviewAnswer]:
+        """What a transform would write to one of its outputs."""
+        transform = workspace.project.transforms[request.node]
+        if not isinstance(transform, LazyTransform):
+            raise StepError(f"A {transform.type} transform shows no rows. Open what it writes")
+        if isinstance(transform, Query):
+            transform = transform.model_copy(update={"ops": transform.ops[: request.ops]})
+        frames = workspace.compile(request.node, transform)
+        port = request.output if request.output in frames else next(iter(frames))
+        return frames[port], PreviewAnswer(limit=request.limit, sampled=True, outputs=list(frames), output=port)
+
+    def preview_dataset(self, workspace: Workspace, request: PreviewRequest) -> tuple[pl.LazyFrame, PreviewAnswer]:
+        """The rows of a snapshot, or what the dataset would hold as long as there is none."""
+        name, project = request.node, workspace.project
+        if project.kinds[name] == "model":
+            raise StepError(f"{name} is a model and has no rows to show")
+        manifest = workspace.snapshot_planned(name) if project.stored(name) else None
+        total = manifest.rows if manifest else None
+        return workspace.frame(name), PreviewAnswer(limit=request.limit, sampled=manifest is None, total=total)
+
+    def violations(
+        self, workspace: Workspace, request: PreviewRequest, index: int
+    ) -> tuple[pl.LazyFrame, PreviewAnswer]:
         """The rows of the newest snapshot that break a check, also when its pointer never moved."""
-        if request.node not in project.data:
-            raise DefinitionError(f"No data node {request.node}")
-        manifest = self.workspace(project, context, plan).manifest(request.node)
+        manifest = workspace.snapshot_planned(request.node)
         if manifest is None or manifest.output is None:
             raise StepError(f"{request.node} has no snapshot with this definition")
-        check = project.data[request.node].checks[request.violations or 0]
-        rows = check.violations(self.store.scan(manifest), context)
+        check = workspace.project.datasets[request.node].checks[index]
+        rows = check.violations(workspace.store.scan(manifest), workspace.context)
         if rows is None:
             raise StepError(f"A {check.tag()} check looks at the whole snapshot, not at single rows")
-        found = rows.head(request.rows).collect()
-        self.write(found)
-        return {
-            "rows": found.height,
-            "limit": request.rows,
-            "sampled": False,
-            "total": None,
-            "outputs": [],
-            "output": "",
-        }
-
-    def write(self, frame: pl.DataFrame) -> None:
-        self.store.files.makedirs(self.payload.frame.rsplit("/", 1)[0], exist_ok=True)
-        with self.store.files.open(self.payload.frame, "wb") as file:
-            frame.write_ipc_stream(file, compat_level=pl.CompatLevel.oldest())
+        return rows, PreviewAnswer(limit=request.rows)
 
     def run_browse(self) -> dict[str, Any]:
-        connection = connections_read(self.payload.connections)[self.payload.connection]
+        connection = self.connections()[self.payload.connection]
         return {"entries": [entry.model_dump(mode="json") for entry in connection.browse(self.payload.prefix)]}
 
     def run_test(self) -> dict[str, Any]:
-        project = self.project()
-        return {"tests": [result.model_dump(mode="json") for result in flow_tests_run(project, self.context(project))]}
+        return {"tests": [result.model_dump(mode="json") for result in flow_tests_run(self.workspace)]}
 
 
-def project_refuse(project: Project) -> None:
-    errors = [item for item in project.diagnostics if item.severity == "error"]
-    if errors:
-        more = f" and {len(errors) - 1} more" if len(errors) > 1 else ""
-        raise DefinitionError(f"{errors[0].file}:{errors[0].line}: {errors[0].message}{more}")
-
-
-def main(path: str) -> int:
+def main(path: str) -> None:
     logging.basicConfig(level=logging.INFO, format="%(message)s", stream=sys.stdout)
     payload = Payload.model_validate_json(Path(path).read_text())
-    runtime = Runtime(payload)
     try:
-        answer = {"ok": True, "value": runtime.run()}
+        answer = {"ok": True, "value": Runtime(payload).run()}
     except (DefinitionError, StepError, ValueError, pl.exceptions.PolarsError, ImportError) as error:
         answer = {"ok": False, "error": message_of(error), "retryable": False}
     except Exception as error:
         traceback.print_exc()
         answer = {"ok": False, "error": message_of(error), "retryable": isinstance(error, OSError)}
     Path(payload.result).write_text(json.dumps(answer))
-    return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1]))
+    main(sys.argv[1])

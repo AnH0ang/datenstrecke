@@ -6,13 +6,11 @@ from polars.testing import assert_frame_equal
 from pydantic import ValidationError
 
 from datenstrecke.engine.expressions import Context
-from datenstrecke.engine.family import member_adapter
 from datenstrecke.engine.ops import Op
 
 CONTEXT = Context(run_date=date(2026, 12, 26))
 LEFT = pl.LazyFrame({"k": ["a", "b", "a"], "v": [1, None, 3], "t": [1, 5, 9]})
 RIGHT = pl.LazyFrame({"k": ["a", "c"], "w": [10, 20], "t": [0, 6]})
-OP = member_adapter(Op)
 
 # Polars promises no row order for these.
 UNORDERED = {"group_by", "unpivot"}
@@ -48,24 +46,24 @@ CASES = [
 
 @pytest.mark.parametrize(("definition", "expected"), CASES, ids=[next(iter(case[0])) for case in CASES])
 def test_op(definition: dict, expected: dict) -> None:
-    op = OP.validate_python(definition)
+    op = Op.parse(definition)
     found = op.apply(LEFT, {"r": RIGHT}, CONTEXT).collect()
     assert_frame_equal(found, pl.DataFrame(expected), check_row_order=op.tag() not in UNORDERED, check_dtypes=False)
 
 
 @pytest.mark.parametrize(("definition", "expected"), CASES, ids=[next(iter(case[0])) for case in CASES])
 def test_exported_code_gives_the_same_rows(definition: dict, expected: dict) -> None:
-    op = OP.validate_python(definition)
+    op = Op.parse(definition)
     applied = op.apply(LEFT, {"r": RIGHT}, CONTEXT).collect()
     exported = eval(f"lf.{op.export(CONTEXT)}", {"lf": LEFT, "r": RIGHT, "pl": pl}).collect()
     assert_frame_equal(applied, exported, check_row_order=op.tag() not in UNORDERED)
 
 
 def test_cast_and_explode() -> None:
-    cast = OP.validate_python({"cast": {"v": "Float64"}}).apply(LEFT, {}, CONTEXT)
+    cast = Op.parse({"cast": {"v": "Float64"}}).apply(LEFT, {}, CONTEXT)
     assert cast.collect_schema()["v"] == pl.Float64
     lists = pl.LazyFrame({"x": [[1, 2], [3]]})
-    assert OP.validate_python({"explode": ["x"]}).apply(lists, {}, CONTEXT).collect().height == 3
+    assert Op.parse({"explode": ["x"]}).apply(lists, {}, CONTEXT).collect().height == 3
 
 
 @pytest.mark.parametrize(
@@ -80,7 +78,7 @@ def test_cast_and_explode() -> None:
 )
 def test_bad_definitions(definition: dict) -> None:
     with pytest.raises(ValidationError):
-        OP.validate_python(definition)
+        Op.parse(definition)
 
 
 def test_every_op_has_a_case() -> None:

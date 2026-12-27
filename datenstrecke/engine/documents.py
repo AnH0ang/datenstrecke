@@ -9,11 +9,6 @@ from ruamel.yaml.comments import CommentedMap, CommentedSeq
 from ruamel.yaml.error import MarkedYAMLError
 from ruamel.yaml.events import AliasEvent, DocumentStartEvent, NodeEvent, ScalarEvent
 
-WIDTH = 100
-BLOCK = re.compile(r"(^|[:\-]\s+)[|>][+-]?\d?\s*(#.*)?$")
-FIRST = ["type", "description", "group", "inputs", "outputs"]
-SECTIONS = ("data", "transforms")
-
 
 class DocumentError(Exception):
     def __init__(self, message: str, line: int) -> None:
@@ -25,7 +20,7 @@ class DocumentError(Exception):
 def yaml_new() -> YAML:
     yaml = YAML()
     yaml.version = None
-    yaml.width = WIDTH
+    yaml.width = 100
     yaml.preserve_quotes = True
     yaml.indent(mapping=2, sequence=4, offset=2)
     return yaml
@@ -43,10 +38,9 @@ def document_load(text: str) -> CommentedMap:
                 raise DocumentError("Anchors are not allowed. Write the value out", line)
             if isinstance(event, ScalarEvent) and event.value == "<<" and not event.style:
                 raise DocumentError("Merge keys are not allowed. Write the values out", line)
-            if isinstance(event, DocumentStartEvent):
-                documents += 1
-                if documents > 1:
-                    raise DocumentError("A file holds one document", line)
+            documents += isinstance(event, DocumentStartEvent)
+            if documents > 1:
+                raise DocumentError("A file holds one document", line)
         loaded = yaml_new().load(text)
     except MarkedYAMLError as error:
         mark = error.problem_mark or error.context_mark
@@ -58,21 +52,29 @@ def document_load(text: str) -> CommentedMap:
     return loaded
 
 
+def document_dump(document: CommentedMap) -> str:
+    stream = io.StringIO()
+    yaml_new().dump(document, stream)
+    return stream.getvalue()
+
+
 def plain(value: Any) -> Any:
-    """The document as ordinary Python values."""
-    if isinstance(value, dict):
-        return {str(key): plain(item) for key, item in value.items()}
-    if isinstance(value, list):
-        return [plain(item) for item in value]
-    if isinstance(value, str):
-        return str(value)
-    if isinstance(value, bool) or value is None:
-        return value
-    if isinstance(value, int):
-        return int(value)
-    if isinstance(value, float):
-        return float(value)
-    return value
+    """The document as ordinary Python values, without the marks that ruamel keeps on them."""
+    match value:
+        case dict():
+            return {str(key): plain(item) for key, item in value.items()}
+        case list():
+            return [plain(item) for item in value]
+        case bool():
+            return value
+        case str():
+            return str(value)
+        case int():
+            return int(value)
+        case float():
+            return float(value)
+        case _:
+            return value
 
 
 def place(document: Any, path: tuple[Any, ...]) -> tuple[int, str]:
@@ -90,43 +92,35 @@ def place(document: Any, path: tuple[Any, ...]) -> tuple[int, str]:
     return line, ".".join(shown)
 
 
+# ------------------------------------------------------------------ the canonical style
+
+
 def document_format(text: str) -> str:
-    """The canonical style: fixed indentation, common fields first, one blank line between data nodes and transforms."""
+    """Fixed indentation, common fields first, one blank line between datasets and between transforms."""
     document = document_load(text)
-    for section in SECTIONS:
+    for section in ("datasets", "transforms"):
         entries = document.get(section)
         for node in entries.values() if isinstance(entries, CommentedMap) else []:
             if isinstance(node, CommentedMap):
-                for index, key in enumerate(key for key in FIRST if key in node):
-                    if list(node)[index] != key:
-                        node.move_to_end(key, last=False) if index == 0 else reorder(node, key, index)
-    stream = io.StringIO()
-    yaml_new().dump(document, stream)
-    return spaced(stream.getvalue())
+                fields_order(node)
+    return blank_lines(comments_align(document_dump(document)))
 
 
-def reorder(node: CommentedMap, key: str, index: int) -> None:
-    value, comment = node[key], node.ca.items.get(key)
-    del node[key]
-    node.insert(index, key, value)
-    if comment is not None:
-        node.ca.items[key] = comment
-
-
-def comments_align(text: str) -> str:
-    """Comment lines take the indentation of the line they stand above."""
-    lines = text.splitlines()
-    indent = None
-    in_text = block_scalars(lines)
-    for index in range(len(lines) - 1, -1, -1):
-        stripped = lines[index].lstrip()
-        if not stripped or index in in_text:
+def fields_order(node: CommentedMap) -> None:
+    """Move the common fields to the top. Each one takes its comment along."""
+    first = [key for key in ("type", "description", "group", "inputs", "outputs") if key in node]
+    for index, key in enumerate(first):
+        if list(node)[index] == key:
             continue
-        if stripped.startswith("#"):
-            lines[index] = " " * (indent if indent is not None else 0) + stripped
-        else:
-            indent = len(lines[index]) - len(stripped)
-    return "\n".join(lines) + "\n"
+        value, comment = node[key], node.ca.items.get(key)
+        del node[key]
+        node.insert(index, key, value)
+        if comment is not None:
+            node.ca.items[key] = comment
+
+
+def indent_of(line: str) -> int:
+    return len(line) - len(line.lstrip())
 
 
 def block_scalars(lines: list[str]) -> set[int]:
@@ -134,30 +128,33 @@ def block_scalars(lines: list[str]) -> set[int]:
     found: set[int] = set()
     outer: int | None = None
     for index, line in enumerate(lines):
-        indent = len(line) - len(line.lstrip())
-        if outer is not None and (not line.strip() or indent > outer):
+        if outer is not None and (not line.strip() or indent_of(line) > outer):
             found.add(index)
-            continue
-        outer = indent if BLOCK.search(line) else None
+        else:
+            outer = indent_of(line) if re.search(r"(^|[:\-]\s+)[|>][+-]?\d?\s*(#.*)?$", line) else None
     return found
 
 
-def spaced(text: str) -> str:
+def comments_align(text: str) -> list[str]:
+    """Comment lines take the indentation of the line they stand above."""
+    lines, indent = text.splitlines(), 0
+    in_text = block_scalars(lines)
+    for index in reversed(range(len(lines))):
+        line = lines[index].lstrip()
+        if not line or index in in_text:
+            continue
+        if line.startswith("#"):
+            lines[index] = " " * indent + line
+        else:
+            indent = indent_of(lines[index])
+    return lines
+
+
+def blank_lines(source: list[str]) -> str:
     """One blank line before a section and between its entries, none at the end."""
-    text = comments_align(text)
     lines: list[str] = []
-    in_section, in_block = False, False
-    source = text.splitlines()
     in_text = block_scalars(source)
-
-    def blank_before() -> None:
-        """A blank line above what comes next, and above the comments that belong to it."""
-        at = len(lines)
-        while at and lines[at - 1].lstrip().startswith("#"):
-            at -= 1
-        if at and lines[at - 1].strip():
-            lines.insert(at, "")
-
+    in_section = in_entry = False
     for index, line in enumerate(source):
         if index in in_text:
             lines.append(line)
@@ -166,14 +163,19 @@ def spaced(text: str) -> str:
             if lines and lines[-1].strip():
                 lines.append("")
             continue
-        indent = len(line) - len(line.lstrip())
-        if indent == 0 and not line.startswith("#"):
-            in_section, in_block = line.startswith(tuple(f"{section}:" for section in SECTIONS)), False
-            if in_section:
-                blank_before()
-        if in_section and indent == 2 and not line.lstrip().startswith("#"):
-            if in_block:
-                blank_before()
-            in_block = True
+        apart = False
+        if not line.lstrip().startswith("#"):
+            if indent_of(line) == 0:
+                in_section = apart = line.startswith(("datasets:", "transforms:"))
+                in_entry = False
+            elif in_section and indent_of(line) == 2:
+                apart, in_entry = in_entry, True
+        if apart:
+            # Above the comments that belong to the line.
+            at = len(lines)
+            while at and lines[at - 1].lstrip().startswith("#"):
+                at -= 1
+            if at and lines[at - 1].strip():
+                lines.insert(at, "")
         lines.append(line.rstrip())
     return "\n".join(lines).strip("\n") + "\n"

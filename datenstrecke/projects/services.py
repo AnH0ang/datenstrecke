@@ -13,18 +13,21 @@ from django.core.files.uploadedfile import UploadedFile
 from django.db import transaction
 from django.utils import timezone
 
+from datenstrecke.access.models import Role
+from datenstrecke.access.services import binding_set
+from datenstrecke.connections.services import connection_set
 from datenstrecke.core.exceptions import ApplicationError
-from datenstrecke.engine.documents import DocumentError, document_format
+from datenstrecke.engine.documents import DocumentError, document_dump, document_format, document_load
 from datenstrecke.engine.project import MANIFEST, project_load
 from datenstrecke.engine.templates import template_files, template_seed
+from datenstrecke.integrations.store import store_open
 from datenstrecke.projects import repositories
 from datenstrecke.projects.models import MAIN, MergeRequest, Project
+from datenstrecke.runs.pointers import pointers_copy
 from datenstrecke.users.models import User
+from datenstrecke.users.services import service_account_create
 
 logger = structlog.get_logger(__name__)
-
-SAFE_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._ -]{0,199}$")
-YAML_AREAS = ("flows/", "tests/")
 
 
 @dataclass(frozen=True)
@@ -50,12 +53,7 @@ def path_check(path: str) -> str:
 
 def path_is_code(path: str) -> bool:
     """Whether changing a file means running arbitrary code. Flows, tests and the manifest do not."""
-    return path != MANIFEST and not path.startswith(YAML_AREAS)
-
-
-def data_folder(project: Project) -> Path:
-    """The folder of a project on the server's own volume: uploads and `local` connections."""
-    return settings.LOCAL_DATA_DIR / project.slug
+    return path != MANIFEST and not path.startswith(("flows/", "tests/"))
 
 
 @transaction.atomic
@@ -68,10 +66,6 @@ def project_create(
     remote_url: str = "",
     remote_token: str = "",
 ) -> Project:
-    from datenstrecke.access.models import Role
-    from datenstrecke.access.services import binding_set
-    from datenstrecke.users.services import service_account_create
-
     project = Project(
         slug=slug, description=description, remote_url=remote_url, remote_token=remote_token, created_by=actor
     )
@@ -82,7 +76,7 @@ def project_create(
     except Exception:
         # The database rolls back by itself, the disk does not.
         repositories.repository_delete(slug)
-        shutil.rmtree(data_folder(project), ignore_errors=True)
+        shutil.rmtree(project.data_folder, ignore_errors=True)
         raise
     project_describe(project=project)
     binding_set(role=Role.objects.get(name="admin"), project=project, environments="all", actor=None, user=actor)
@@ -94,8 +88,6 @@ def project_create(
 
 def repository_fill(*, project: Project, template: str, actor: User) -> None:
     """The first commit: a clone of a remote, or the files of a template with its demo data."""
-    from datenstrecke.connections.services import connection_set
-
     slug = project.slug
     if project.remote_url:
         remote_check(project.remote_url)
@@ -103,26 +95,16 @@ def repository_fill(*, project: Project, template: str, actor: User) -> None:
         return
     files = template_files(template, slug, source=str(settings.PACKAGE_DIR))
     if project.description:
-        files[MANIFEST] = manifest_describe(files[MANIFEST], project.description)
+        manifest = document_load(files[MANIFEST])
+        manifest["description"] = project.description
+        files[MANIFEST] = document_format(document_dump(manifest))
     repositories.repository_create(slug)
     repositories.commit_write(slug, MAIN, files, "Create the project", actor.label, actor.email)
-    template_seed(template, data_folder(project))
+    template_seed(template, project.data_folder)
     if template == "churn":
         for name, prod, dev in (("lake", "lake", "lake"), ("warehouse", "warehouse/prod", "warehouse/dev")):
             bindings = {"prod": {"type": "local", "root": prod}, "dev": {"type": "local", "root": dev}}
             connection_set(project=project, name=name, description="Demo data", bindings=bindings)
-
-
-def manifest_describe(text: str, description: str) -> str:
-    from io import StringIO
-
-    from datenstrecke.engine.documents import document_load, yaml_new
-
-    document = document_load(text)
-    document["description"] = description
-    stream = StringIO()
-    yaml_new().dump(document, stream)
-    return document_format(stream.getvalue())
 
 
 def remote_check(url: str) -> None:
@@ -152,17 +134,12 @@ def project_update(*, project: Project, values: dict[str, Any]) -> Project:
 
 @transaction.atomic
 def project_delete(*, project: Project) -> None:
-    from datenstrecke.integrations.store import store_open
-
-    slug, folder = project.slug, data_folder(project)
-    store = store_open(slug)
+    slug, folder, store = project.slug, project.data_folder, store_open(project.slug)
 
     def files_delete() -> None:
         repositories.repository_delete(slug)
         shutil.rmtree(folder, ignore_errors=True)
-        root = f"{store.base.rstrip('/')}/{slug}"
-        if store.files.exists(root):
-            store.files.rm(root, recursive=True)
+        store.delete(store.root)
         logger.info("project deleted", project=slug)
 
     # Runs and snapshots point at the accounts of the project, so they go first.
@@ -229,8 +206,7 @@ def files_validate(*, before: dict[str, str], writes: dict[str, str | None]) -> 
     merged = {path: text for path, text in {**before, **writes}.items() if text is not None}
     if MANIFEST not in merged:
         raise ApplicationError(f"A project needs {MANIFEST}", code="no_manifest")
-    definition = project_load(merged)
-    wrong = [item for item in definition.diagnostics if item.severity == "error" and item.file in writes]
+    wrong = [item for item in project_load(merged).errors if item.file in writes]
     if wrong:
         first = wrong[0]
         shown = f"{first.file}:{first.line}: {f'{first.node}: ' if first.node else ''}{first.message}"
@@ -256,8 +232,6 @@ def file_merge(*, project: Project, branch: str, path: str, base_hash: str | Non
 @transaction.atomic
 def branch_create(*, project: Project, name: str, start: str = MAIN) -> str:
     """A branch with its own environment. It starts with the pointers of the environment it comes from."""
-    from datenstrecke.runs.services import pointers_copy
-
     repositories.branch_check(name)
     commit = repositories.branch_create(project.slug, name, start)
     pointers_copy(project=project, source=start, target=name)
@@ -332,9 +306,9 @@ def merge_request_set(*, project: Project, branch: str, title: str, description:
 def upload_create(*, project: Project, file: UploadedFile) -> str:
     """Store an uploaded data file for the built-in `project` connection."""
     name = Path(file.name or "").name
-    if not SAFE_NAME.match(name):
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._ -]{0,199}", name):
         raise ApplicationError(f"{name!r} is not a valid file name", code="invalid_path")
-    folder = data_folder(project) / "uploads"
+    folder = project.data_folder / "uploads"
     folder.mkdir(parents=True, exist_ok=True)
     with (folder / name).open("wb") as target:
         for chunk in file.chunks():
@@ -343,7 +317,7 @@ def upload_create(*, project: Project, file: UploadedFile) -> str:
 
 
 def upload_delete(*, project: Project, name: str) -> None:
-    file = data_folder(project) / "uploads" / Path(name).name
+    file = project.data_folder / "uploads" / Path(name).name
     if not file.exists():
         raise ApplicationError(f"No file {name}", code="unknown_file")
     file.unlink()

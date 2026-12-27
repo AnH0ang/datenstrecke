@@ -5,7 +5,8 @@ from pathlib import Path
 import polars as pl
 import pytest
 
-from datenstrecke.engine.expressions import Context
+from datenstrecke.engine.check import Checked, project_check
+from datenstrecke.engine.executor import plan_run
 from datenstrecke.engine.local import LocalProject
 from datenstrecke.engine.plan import Plan, plan_create
 from datenstrecke.engine.project import Project, project_load
@@ -38,35 +39,26 @@ class Folder:
     def project(self) -> Project:
         return self.local().load()
 
-    def context(self, day: date = DAY, env: str = "dev") -> Context:
-        return self.local(env).context(self.project(), day)
+    def workspace(self, day: date = DAY, env: str = "dev") -> Workspace:
+        return self.local(env).workspace(day)
+
+    def check(self) -> Checked:
+        return project_check(self.workspace())
 
     def plan(self, targets: list[str] | None = None, day: date = DAY, env: str = "dev", force: bool = False) -> Plan:
-        local = self.local(env)
-        return plan_create(
-            project=self.project(),
-            context=self.context(day, env),
-            store=local.store(),
-            current=local.current(),
-            targets=targets or [],
-            force=force,
-        )
+        return plan_create(self.workspace(day, env), targets or [], force=force)
 
     def actions(self, targets: list[str] | None = None, **options: object) -> dict[str, str]:
         return {step.node: step.action for step in self.plan(targets, **options).steps}  # type: ignore[arg-type]
 
-    def workspace(self, plan: Plan, limit: int | None = None) -> Workspace:
-        local = self.local(plan.environment)
-        context = self.context(plan.run_date, plan.environment)
-        return Workspace(
-            self.project(), context, local.store(), local.tracker(), plan.fingerprints(), local.current(), limit
-        )
+    def frame(self, dataset: str) -> pl.LazyFrame:
+        """The rows of a dataset, as the newest definitions give them."""
+        return self.workspace().under(self.plan([dataset]).fingerprints()).frame(dataset)
 
     def build(self, targets: list[str] | None = None, **options: object) -> dict[str, str]:
-        from datenstrecke.engine.executor import plan_run
-
         plan = self.plan(targets, **options)  # type: ignore[arg-type]
-        results = plan_run(self.workspace(plan), plan, publish=self.local(plan.environment).publish)
+        workspace = self.workspace(plan.run_date, plan.environment)
+        results = plan_run(workspace, plan, publish=self.local(plan.environment).publish)
         return {result.node: result.status for result in results}
 
 
@@ -102,12 +94,12 @@ def example(built_example: Folder, tmp_path: Path) -> Folder:
     return Folder(tmp_path / "churn")
 
 
-def flow(data: str = "", transforms: str = "", files: dict[str, str] | None = None) -> Project:
-    """A project with one flow, given as the text of its data nodes and of its transforms."""
+def flow(datasets: str = "", transforms: str = "", files: dict[str, str] | None = None) -> Project:
+    """A project with one flow, given as the text of its datasets and of its transforms."""
 
     def section(name: str, text: str) -> str:
         lines = [f"  {line}" if line.strip() else line for line in text.strip("\n").splitlines()]
         return "\n".join([f"{name}:", *lines, ""]) if lines else ""
 
-    text = section("data", data) + section("transforms", transforms)
+    text = section("datasets", datasets) + section("transforms", transforms)
     return project_load({"datenstrecke.yaml": MANIFEST, "flows/main.yaml": text, **(files or {})})

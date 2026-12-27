@@ -1,135 +1,97 @@
-"""Runs the checks of a data node against a snapshot, all in one aggregation."""
+"""Runs the checks of a dataset against a snapshot, all in one aggregation."""
 
 from typing import Any
 
 import polars as pl
 
-from datenstrecke.engine.checks import CheckResult
-from datenstrecke.engine.checks.approval import Approval
-from datenstrecke.engine.checks.base import Check, Subject
+from datenstrecke.engine.checks import Check, CheckResult, Subject
 from datenstrecke.engine.expressions import Context
-from datenstrecke.engine.project import Project
-from datenstrecke.engine.store import Manifest, Store
+from datenstrecke.engine.store import Manifest
+from datenstrecke.engine.workspace import Workspace
 
 
-def reference_salt(project: Project, check: Check, store: Store, current: dict[str, str]) -> str:
-    """The snapshot a check compares with. `previous` is left out: it is judged once, when the snapshot is new."""
-    reference = check.reference()
-    if not reference or reference == "previous" or reference not in project.data:
-        return ""
-    return current.get(reference, "")
+def checks_keyed(workspace: Workspace, dataset: str) -> dict[str, Check]:
+    """The checks of a dataset by the key of their result, which changes with the snapshot they compare with."""
+    # `previous` has no fingerprint in the pointers: such a check is judged once, when the snapshot is new.
+    return {
+        check.key(workspace.context, workspace.current.get(check.reference() or "", "")): check
+        for check in workspace.project.datasets[dataset].checks
+    }
 
 
-def checks_keyed(
-    project: Project, name: str, context: Context, store: Store, current: dict[str, str]
-) -> list[tuple[str, Check]]:
-    keyed = []
-    for check in project.data[name].checks:
-        salt = reference_salt(project, check, store, current)
-        if isinstance(check, Approval) and not check.required(context.environment):
-            salt = context.environment
-        keyed.append((check.key(context, salt), check))
-    return keyed
+def checks_open(workspace: Workspace, manifest: Manifest) -> int:
+    """How many checks still stand between a snapshot and its pointer."""
+    known = workspace.store.checks_get(manifest.node, manifest.fingerprint)
+    return sum(
+        key not in known
+        or known[key].status == "waiting"
+        or (known[key].status == "failed" and check.severity == "error")
+        for key, check in checks_keyed(workspace, manifest.node).items()
+    )
 
 
-def checks_pending(
-    project: Project, manifest: Manifest, context: Context, store: Store, current: dict[str, str]
-) -> int:
-    """How many checks have no passing result for this snapshot yet."""
-    keyed = checks_keyed(project, manifest.node, context, store, current)
-    known = store.checks_get(manifest.node, manifest.fingerprint) if keyed else {}
-    open_ = [key for key, check in keyed if key not in known or known[key].status == "waiting"]
-    failed = [
-        key for key, check in keyed if check.severity == "error" and key in known and known[key].status == "failed"
-    ]
-    return len(open_) + len(failed)
-
-
-def reference_frames(
-    project: Project, name: str, checks: list[Check], store: Store, current: dict[str, str]
-) -> dict[str, pl.LazyFrame]:
-    """The data that drift checks compare with: the rows a model learned from, a dataset, or the snapshot before."""
-    found: dict[str, pl.LazyFrame] = {}
-    for reference in {check.reference() for check in checks} - {None}:
-        source = name if reference == "previous" else str(reference)
-        manifest = store.manifest_get(source, current[source]) if source in current else None
-        if manifest and manifest.model:
-            trained, _, fingerprint = manifest.model.trained_on.partition("@")
-            manifest = store.manifest_get(trained, fingerprint)
-        if manifest and manifest.output:
-            found[str(reference)] = store.scan(manifest)
-    return found
-
-
-def checks_run(
-    *,
-    project: Project,
-    manifest: Manifest,
-    context: Context,
-    store: Store,
-    current: dict[str, str],
-    approved: bool = False,
-) -> list[CheckResult]:
-    """Results for every check of the data node. Known results are kept, new checks run on the full snapshot."""
-    name = manifest.node
-    keyed = checks_keyed(project, name, context, store, current)
+def checks_run(workspace: Workspace, manifest: Manifest, *, approved: bool = False) -> list[CheckResult]:
+    """Results for every check of the dataset. Known results are kept, new checks run on the full snapshot."""
+    dataset, store = manifest.node, workspace.store
+    keyed = checks_keyed(workspace, dataset)
     if not keyed:
         return []
-    known = {
-        key: result
-        for key, result in store.checks_get(name, manifest.fingerprint).items()
-        if result.status != "waiting"
-    }
+    before = store.checks_get(dataset, manifest.fingerprint)
+    known = {key: result for key, result in before.items() if result.status != "waiting"}
+    fresh = {key: check for key, check in keyed.items() if key not in known}
     frame = store.scan(manifest) if manifest.output else pl.LazyFrame()
-    fresh = [(index, key, check) for index, (key, check) in enumerate(keyed) if key not in known]
-    values = aggregate(frame, [(index, check) for index, _, check in fresh], context)
-    before = store.manifest_get(name, current[name]) if name in current else None
+    values = aggregate(frame, fresh, workspace.context)
+    current = workspace.snapshot(dataset)
     subject = Subject(
         frame=frame,
-        schema=frame.collect_schema(),
-        context=context,
+        context=workspace.context,
         metrics=manifest.metrics,
-        current_metrics=before.metrics if before and before.fingerprint != manifest.fingerprint else {},
-        references=reference_frames(project, name, [check for _, _, check in fresh], store, current),
+        current_metrics=current.metrics if current and current.fingerprint != manifest.fingerprint else {},
+        references=reference_frames(workspace, dataset, fresh),
+        approved=approved,
     )
     results = []
-    for index, (key, check) in enumerate(keyed):
-        if key in known:
-            results.append(known[key].model_copy(update={"node": name, "index": index, "severity": check.severity}))
-            continue
-        shared = {
-            "node": name,
-            "key": key,
-            "index": index,
-            "type": check.tag(),
-            "label": check.label(),
-            "severity": check.severity,
-        }
-        if isinstance(check, Approval) and check.required(context.environment):
-            status, detail = ("passed", "approved") if approved else ("waiting", "waits for a person")
-            results.append(CheckResult(**shared, status=status, detail=detail))
-            continue
-        verdict = check.verdict(values.get(index, {}), subject)
-        status = "passed" if verdict.passed else "failed"
-        results.append(CheckResult(**shared, status=status, detail=verdict.detail, value=verdict.value))
-    store.checks_put(name, manifest.fingerprint, results)
+    for key, check in keyed.items():
+        verdict = known[key] if key in known else check.verdict(values.get(key, {}), subject)
+        results.append(
+            CheckResult(
+                node=dataset,
+                key=key,
+                index=workspace.project.datasets[dataset].checks.index(check),
+                type=check.tag(),
+                label=check.label(),
+                severity=check.severity,
+                status=verdict.status,
+                detail=verdict.detail,
+                value=verdict.value,
+            )
+        )
+    store.checks_put(dataset, manifest.fingerprint, results)
     return results
 
 
-def aggregate(frame: pl.LazyFrame, checks: list[tuple[int, Check]], context: Context) -> dict[int, dict[str, Any]]:
-    rules = {f"__rule_{index}": check.computed(context) for index, check in checks}
-    written = [f'({sql}) AS "{name}"' for name, sql in rules.items() if sql]
-    if written:
-        frame = frame.sql(f"SELECT *, {', '.join(written)} FROM self")
-    wanted = [
-        expression.alias(f"{index}|{name}")
-        for index, check in checks
-        for name, expression in check.aggregate(f"__rule_{index}").items()
-    ]
-    if not wanted:
-        return {}
-    found: dict[int, dict[str, Any]] = {}
-    for key, value in frame.select(wanted).collect(engine="streaming").row(0, named=True).items():
-        index, name = key.split("|", 1)
-        found.setdefault(int(index), {})[name] = value
+def reference_frames(workspace: Workspace, dataset: str, checks: dict[str, Check]) -> dict[str, pl.LazyFrame]:
+    """The data that drift checks compare with: the rows a model learned from, a table, or the snapshot before."""
+    found = {}
+    for reference in filter(None, {check.reference() for check in checks.values()}):
+        manifest = workspace.snapshot(dataset if reference == "previous" else reference)
+        if manifest and manifest.model:
+            trained, _, fingerprint = manifest.model.trained_on.partition("@")
+            manifest = workspace.store.manifest_get(trained, fingerprint)
+        if manifest and manifest.output:
+            found[reference] = workspace.store.scan(manifest)
     return found
+
+
+def aggregate(frame: pl.LazyFrame, checks: dict[str, Check], context: Context) -> dict[str, dict[str, Any]]:
+    """What each check needs to know, by its key."""
+    rules = [f'({rule}) AS "__{key}"' for key, check in checks.items() if (rule := check.rule(context))]
+    if rules:
+        frame = frame.sql(f"SELECT *, {', '.join(rules)} FROM self")
+    wanted = {key: check.aggregate(f"__{key}") for key, check in checks.items()}
+    exprs = [
+        pl.struct(expr.alias(name) for name, expr in values.items()).alias(key)
+        for key, values in wanted.items()
+        if values
+    ]
+    return frame.select(exprs).collect(engine="streaming").row(0, named=True) if exprs else {}

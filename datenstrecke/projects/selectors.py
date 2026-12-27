@@ -20,10 +20,10 @@ class FileChange:
 class NodeChange:
     node: str
     role: str
-    """`data` or `transform`."""
+    """`dataset` or `transform`."""
     flow: str
     type: str
-    """The type of a transform, or the kind of a data node."""
+    """The type of a transform, or the kind of a dataset."""
     status: str
 
 
@@ -56,30 +56,30 @@ def definition_get(*, project: Project, ref: str) -> Definition:
 
 
 def node_changes(before: Definition, after: Definition) -> list[NodeChange]:
-    """The data nodes and transforms that differ between two versions of a project."""
-
-    def names(definition: Definition) -> set[str]:
-        return {*definition.data, *definition.locations}
-
-    def shape(definition: Definition, name: str) -> tuple[object, ...]:
-        return definition.transforms.get(name), definition.data.get(name), definition.file_of(name)
-
+    """The datasets and transforms that differ between two versions of a project."""
     found = []
-    for name in sorted(names(before) | names(after)):
-        if name not in names(before):
-            status, side = "added", after
-        elif name not in names(after):
-            status, side = "removed", before
-        elif shape(before, name) != shape(after, name):
-            status, side = "changed", after
-        else:
-            continue
-        if side.sections.get(name) == "transforms":
-            role, kind = "transform", side.transforms[name].type if name in side.transforms else ""
-        else:
-            role, kind = "data", side.kinds.get(name, "dataset")
-        found.append(NodeChange(name, role, side.file_of(name), kind, status))
+    for name in sorted({*before.needs, *before.entries, *after.needs, *after.entries}):
+        old, new = node_shape(before, name), node_shape(after, name)
+        if old != new:
+            side, status = (after, "changed" if old else "added") if new else (before, "removed")
+            role, kind = node_role(side, name)
+            found.append(NodeChange(name, role, side.file_of(name), kind, status))
     return found
+
+
+def node_shape(definition: Definition, name: str) -> tuple[object, ...] | None:
+    """Everything that makes a node what it is. None when there is none, also not a broken one."""
+    if name not in definition.needs and name not in definition.entries:
+        return None
+    return definition.transforms.get(name), definition.datasets.get(name), definition.file_of(name)
+
+
+def node_role(definition: Definition, name: str) -> tuple[str, str]:
+    """The role of a node, and its type or kind. A broken transform has no type."""
+    entry = definition.entries.get(name)
+    if entry and entry.section == "transforms":
+        return "transform", definition.type_of(name) if name in definition.transforms else ""
+    return "dataset", definition.kinds.get(name, "table")
 
 
 def change_get(*, project: Project, branch: str) -> Change:

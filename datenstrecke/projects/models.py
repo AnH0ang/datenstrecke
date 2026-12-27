@@ -1,3 +1,4 @@
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 from django.conf import settings
@@ -46,6 +47,11 @@ class Project(BaseModel):
 
     def __str__(self) -> str:
         return self.slug
+
+    @property
+    def data_folder(self) -> Path:
+        """The folder of the project on the server's own volume: uploads and `local` connections."""
+        return settings.LOCAL_DATA_DIR / self.slug
 
 
 class MergeRequest(BaseModel):

@@ -1,22 +1,20 @@
 from typing import Any
 
 from django.shortcuts import get_object_or_404
+from django.utils import timezone
 from drf_spectacular.utils import OpenApiParameter
 from rest_framework import serializers
 from rest_framework.request import Request
 from rest_framework.response import Response
 
 from datenstrecke.access.scopes import Scope
-from datenstrecke.api.base import Api
+from datenstrecke.api.base import Api, Deleted
 from datenstrecke.connections.models import Binding, Channel, Connection
 from datenstrecke.connections.selectors import channel_list, connection_get, connection_list
 from datenstrecke.connections.services import (
-    channel_delete,
     channel_send,
     channel_set,
-    connection_delete,
     connection_set,
-    connection_tested,
 )
 from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.flows.services import task_run
@@ -57,9 +55,9 @@ class ConnectionListApi(Api):
     def get(self, request: Request, project: str) -> Response:
         found = project_get(slug=project)
         used: dict[str, list[str]] = {}
-        for name, data in definition_get(project=found, ref=MAIN).data.items():
-            if data.connection:
-                used.setdefault(data.connection, []).append(name)
+        for name, dataset in definition_get(project=found, ref=MAIN).datasets.items():
+            if dataset.connection:
+                used.setdefault(dataset.connection, []).append(name)
         return self.answer({"connections": connection_list(project=found)}, context={"used": used})
 
 
@@ -73,8 +71,7 @@ class ConnectionSetApi(Api):
         prod = serializers.DictField(allow_null=True, required=False)
         dev = serializers.DictField(allow_null=True, required=False)
 
-    class OutputSerializer(ConnectionSerializer):
-        pass
+    OutputSerializer = ConnectionSerializer
 
     def post(self, request: Request, project: str, name: str) -> Response:
         values = self.read(request)
@@ -88,11 +85,10 @@ class ConnectionSetApi(Api):
 class ConnectionDeleteApi(Api):
     scope = Scope.CONNECTION_WRITE
 
-    class OutputSerializer(serializers.Serializer):
-        deleted = serializers.BooleanField()
+    OutputSerializer = Deleted
 
     def post(self, request: Request, project: str, name: str) -> Response:
-        connection_delete(connection=connection_get(project=project_get(slug=project), name=name))
+        connection_get(project=project_get(slug=project), name=name).delete()
         return self.answer({"deleted": True})
 
 
@@ -130,7 +126,7 @@ class ConnectionTestApi(Api):
             if failure.code in ("pool_offline", "temporal_offline"):
                 raise
             error = failure.message
-        connection_tested(connection=connection, kind=kind, error=error)
+        connection.bindings.filter(kind=kind).update(tested_at=timezone.now(), test_error=error[:500])
         return self.answer({"ok": not error, "error": error, "entries": entries})
 
 
@@ -182,8 +178,7 @@ class ChannelSetApi(Api):
         target = serializers.CharField(max_length=500, allow_blank=True, default="", help_text="An e-mail address")
         url = serializers.CharField(max_length=2000, allow_blank=True, default="", write_only=True)
 
-    class OutputSerializer(ChannelSerializer):
-        pass
+    OutputSerializer = ChannelSerializer
 
     def post(self, request: Request, project: str, name: str) -> Response:
         return self.answer(channel_set(project=project_get(slug=project), name=name, **self.read(request)))
@@ -192,19 +187,17 @@ class ChannelSetApi(Api):
 class ChannelDeleteApi(Api):
     scope = Scope.CONNECTION_WRITE
 
-    class OutputSerializer(serializers.Serializer):
-        deleted = serializers.BooleanField()
+    OutputSerializer = Deleted
 
     def post(self, request: Request, project: str, name: str) -> Response:
-        channel_delete(channel=get_object_or_404(Channel, project__slug=project, name=name))
+        get_object_or_404(Channel, project__slug=project, name=name).delete()
         return self.answer({"deleted": True})
 
 
 class ChannelTestApi(Api):
     scope = Scope.CONNECTION_WRITE
 
-    class OutputSerializer(ChannelSerializer):
-        pass
+    OutputSerializer = ChannelSerializer
 
     def post(self, request: Request, project: str, name: str) -> Response:
         channel = get_object_or_404(Channel, project__slug=project, name=name)

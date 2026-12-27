@@ -62,19 +62,19 @@ def waited[T](call: Coroutine[Any, Any, T], timeout: float = 30) -> T:
         raise ApplicationError("The workflow service cannot be reached", code="temporal_offline") from error
 
 
-CLIENTS: dict[str, Client] = {}
+CLIENTS: list[Client] = []
+"""The one connection of this process."""
 
 
 async def connected() -> Client:
-    if "client" not in CLIENTS:
-        CLIENTS["client"] = await Client.connect(settings.TEMPORAL_ADDRESS)
-    return CLIENTS["client"]
+    if not CLIENTS:
+        CLIENTS.append(await Client.connect(settings.TEMPORAL_ADDRESS))
+    return CLIENTS[0]
 
 
 def workflow_start(name: str, *args: Any, id: str, pool: str = DEFAULT) -> None:
     async def start() -> None:
-        client = await connected()
-        await client.start_workflow(name, args=list(args), id=id, task_queue=pool)
+        await (await connected()).start_workflow(name, args=args, id=id, task_queue=pool)
 
     waited(start())
 
@@ -83,20 +83,19 @@ def workflow_run(name: str, *args: Any, id: str, pool: str, timeout: float) -> A
     """Start a workflow and wait for its result."""
 
     async def run() -> Any:
+        limit = timedelta(seconds=timeout)
         client = await connected()
-        return await client.execute_workflow(
-            name, args=list(args), id=id, task_queue=pool, execution_timeout=timedelta(seconds=timeout)
-        )
+        return await client.execute_workflow(name, args=args, id=id, task_queue=pool, execution_timeout=limit)
 
     try:
         return waited(run(), timeout + 10)
     except WorkflowFailureError as error:
-        cause = error.cause
-        while cause is not None and cause.__cause__ is not None:
+        cause: BaseException = error.cause
+        while cause.__cause__ is not None:
             cause = cause.__cause__
         if isinstance(cause, TemporalTimeout):
             raise ApplicationError("This took too long and was stopped", code="timeout") from error
-        raise ApplicationError(str(cause or error), code="task_failed") from error
+        raise ApplicationError(str(cause), code="task_failed") from error
 
 
 def workflow_cancel(id: str) -> None:
@@ -111,7 +110,7 @@ def workflow_cancel(id: str) -> None:
 
 def workflow_signal(id: str, signal: str, *args: Any) -> None:
     async def send() -> None:
-        await (await connected()).get_workflow_handle(id).signal(signal, args=list(args))
+        await (await connected()).get_workflow_handle(id).signal(signal, args=args)
 
     try:
         waited(send())

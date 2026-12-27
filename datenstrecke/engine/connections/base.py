@@ -1,25 +1,34 @@
 from abc import ABC, abstractmethod
-from typing import Any, ClassVar, Literal
+from typing import Any, ClassVar, Literal, Self
 
 import polars as pl
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
-from datenstrecke.engine.family import Family
+from datenstrecke.engine.connections.formats import FormatName
+from datenstrecke.engine.durations import Duration
+from datenstrecke.engine.expressions import Context
+from datenstrecke.engine.family import Strict, Typed
 
 
-class Target(BaseModel):
-    """A place inside a connection, with its variables already filled in."""
+class Place(Strict):
+    """Where a dataset lives outside the store, and how it is read or written there."""
 
-    path: str | None = None
-    table: str | None = None
-    query: str | None = None
-    format: str | None = None
-    options: dict[str, Any] = {}
-    mode: Literal["replace", "append", "merge"] = "replace"
-    keys: list[str] = []
+    connection: str | None = Field(default=None, description="The connection it lives in, which makes it external")
+    path: str | None = Field(default=None, description="A file, or to read a pattern such as events/*.parquet")
+    table: str | None = Field(default=None, description="A database table")
+    query: str | None = Field(default=None, description="To read: a query that runs in the database")
+    format: FormatName | None = Field(default=None, description="Inferred from the file extension when omitted")
+    options: dict[str, Any] = Field(default={}, description="Arguments for the Polars reader or writer")
+    refresh: Literal["always", "never"] | Duration = Field(
+        default="always", description="To read from a database: always, never or an interval such as 1h"
+    )
+    mode: Literal["replace", "append", "merge"] = Field(default="replace", description="How a transform writes it")
+    keys: list[str] = Field(default=[], description="Key columns for merge")
 
-    def label(self) -> str:
-        return self.path or self.table or "query"
+    def filled(self, context: Context) -> Self:
+        """The place with its variables filled in."""
+        path = context.text(self.path) if self.path else self.path
+        return self.model_copy(update={"path": path, "query": context.render(self.query) if self.query else self.query})
 
 
 class Entry(BaseModel):
@@ -29,35 +38,26 @@ class Entry(BaseModel):
     size: int | None = None
 
 
-class Connection(Family, ABC):
-    """A named external store or database. Secrets are fields that never leave the server."""
+class Connection(Typed, ABC):
+    """A named external store or database. A new type is one class, in `files` or `database` or in a plugin."""
 
-    registry: ClassVar[dict[str, type[Family]]] = {}
+    registry: ClassVar[dict[str, Any]] = {}
     secrets: ClassVar[tuple[str, ...]] = ()
-    kind: ClassVar[Literal["files", "database"]] = "files"
-    type: str
-
-    @classmethod
-    def tag(cls) -> str:
-        return cls.model_fields["type"].default
-
-    @staticmethod
-    def tag_of(value: Any) -> str | None:
-        return value.get("type") if isinstance(value, dict) else getattr(value, "type", None)
+    """Fields that never leave the server."""
 
     @abstractmethod
     def identity(self) -> str:
-        """Where it points, without secrets. Part of the fingerprint of sources and sinks."""
+        """Where it points, without secrets. Part of the fingerprint of what reads from it."""
 
     @abstractmethod
-    def scan(self, target: Target) -> pl.LazyFrame: ...
+    def scan(self, place: Place) -> pl.LazyFrame: ...
 
     @abstractmethod
-    def sink(self, frame: pl.LazyFrame, target: Target) -> None: ...
+    def sink(self, frame: pl.LazyFrame, place: Place) -> None: ...
 
     @abstractmethod
-    def state(self, target: Target) -> str:
-        """Changes when the data at the target changes."""
+    def state(self, place: Place) -> str:
+        """Changes when the data at the place changes."""
 
     @abstractmethod
     def browse(self, prefix: str = "") -> list[Entry]: ...

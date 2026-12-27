@@ -1,33 +1,27 @@
-"""Python steps: plain functions whose type hints define inputs, outputs and settings."""
+"""Python steps: plain functions whose type hints define inputs, outputs and settings.
+
+The hints are read from the source text. The API must know them, and it never imports the code of a project.
+"""
 
 import ast
-import hashlib
 import importlib
-import inspect
 import logging
 import sys
 import tempfile
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
-from typing import Any, Literal, get_type_hints, is_typeddict
+from typing import Any, Literal
 
-import polars as pl
 from pydantic import BaseModel
 
-from datenstrecke.engine.data import Kind
+from datenstrecke.engine.dataset import Kind
 from datenstrecke.engine.errors import DefinitionError
 from datenstrecke.engine.expressions import Context
-from datenstrecke.engine.learning import Model
+from datenstrecke.engine.hashing import digest
 
-type InputKind = Literal["lazy", "eager", "model"]
-
-KINDS: dict[Any, InputKind] = {pl.LazyFrame: "lazy", pl.DataFrame: "eager", Model: "model"}
-ANNOTATIONS: dict[str, InputKind] = {"LazyFrame": "lazy", "DataFrame": "eager", "Model": "model"}
-
-# The project that is on the import path. The path belongs to the whole process, so there is at most one.
-ENTERED: list[Path] = []
+type Hint = Literal["lazy", "eager", "model"]
 
 
 @dataclass(frozen=True)
@@ -52,191 +46,170 @@ class StepParam(BaseModel):
     default: Any = None
 
 
-class StepSignature(BaseModel):
-    inputs: dict[str, InputKind]
-    params: list[StepParam]
-    outputs: dict[str, InputKind] | None = None
-    returns: InputKind | None = None
-    context: str | None = None
-
-    @property
-    def lazy(self) -> bool:
-        """A step that only transforms a plan. Its schema is known without data."""
-        produced = list(self.outputs.values()) if self.outputs else [self.returns]
-        return all(kind == "lazy" for kind in [*self.inputs.values(), *produced])
-
-    def ports(self) -> dict[str, Kind] | None:
-        """Output ports with their kinds. One result without a name takes the port of its kind."""
-        if self.outputs:
-            return {name: "model" if kind == "model" else "dataset" for name, kind in self.outputs.items()}
-        if self.returns:
-            return {"model": "model"} if self.returns == "model" else {"data": "dataset"}
-        return None
-
-
-class StepDescription(StepSignature):
-    """A step as read from its source text. The API uses it, because it never imports project code."""
+class StepFunction(BaseModel):
+    """A step function as its source text describes it."""
 
     function: str
     file: str
     line: int
-    description: str = ""
+    description: str
+    inputs: dict[str, Hint]
+    outputs: dict[str, Hint]
+    """By port. One result without a name takes the port `data` or `model`."""
+    params: list[StepParam]
+    context: str | None
+    """The argument that takes the context of the run."""
+
+    @property
+    def lazy(self) -> bool:
+        """A step that only transforms a plan. Its schema is known without data."""
+        return {*self.inputs.values(), *self.outputs.values()} == {"lazy"}
+
+    @property
+    def ports(self) -> dict[str, Kind]:
+        return {name: "model" if hint == "model" else "table" for name, hint in self.outputs.items()}
 
 
-def modules_forget(root: Path) -> None:
-    """Drop imported project modules, so that the next import sees the files as they are."""
-    for name, module in list(sys.modules.items()):
-        origin = getattr(module, "__file__", None)
-        # A folder without __init__.py is a module too. It has no file, only a path.
-        places = [Path(place) for place in ([origin] if origin else getattr(module, "__path__", None) or [])]
-        if any(place.is_relative_to(root) and ".venv" not in place.parts for place in places):
-            del sys.modules[name]
+# ------------------------------------------------------------------ reading
 
 
-def root_enter(root: Path) -> None:
-    """Make imports resolve in this project and in no other. Most projects have a package called `steps`."""
-    if root in ENTERED:
-        return
-    while ENTERED:
-        previous = ENTERED.pop()
-        modules_forget(previous)
-        if str(previous) in sys.path:
-            sys.path.remove(str(previous))
-    sys.path.insert(0, str(root))
-    ENTERED.append(root)
+def module_name(path: str) -> str:
+    return path.removesuffix(".py").replace("/", ".").removesuffix(".__init__")
 
 
-def step_load(root: Path | None, reference: str) -> Callable:
-    module_name, function_name = reference.split(":")
-    if root:
-        root_enter(root)
-    try:
-        module = importlib.import_module(module_name)
-    except ModuleNotFoundError as error:
-        if error.name and module_name.startswith(error.name):
-            raise DefinitionError(f"No module {module_name} in the project", field="function") from error
-        raise
-    if not hasattr(module, function_name):
-        raise DefinitionError(f"{module_name} has no function {function_name}", field="function")
-    return getattr(module, function_name)
-
-
-def signature_read(function: Callable) -> StepSignature:
-    hints = get_type_hints(function)
-    returned = hints.pop("return", None)
-    inputs: dict[str, InputKind] = {}
-    params: list[StepParam] = []
-    context = None
-    for name, parameter in inspect.signature(function).parameters.items():
-        hint = hints.get(name)
-        if hint is RunContext:
-            context = name
-        elif hint in KINDS:
-            inputs[name] = KINDS[hint]
-        elif parameter.kind is inspect.Parameter.KEYWORD_ONLY:
-            required = parameter.default is inspect.Parameter.empty
-            default = None if required else parameter.default
-            params.append(StepParam(name=name, type=inspect.formatannotation(hint), required=required, default=default))
-        else:
-            raise DefinitionError(f"Argument {name} needs a type hint: pl.LazyFrame, pl.DataFrame or Model")
-    if is_typeddict(returned):
-        outputs = {name: KINDS[hint] for name, hint in get_type_hints(returned).items()}
-        return StepSignature(inputs=inputs, params=params, outputs=outputs, context=context)
-    if returned not in KINDS:
-        raise DefinitionError("The step needs a return type: pl.LazyFrame, pl.DataFrame, Model or a TypedDict")
-    return StepSignature(inputs=inputs, params=params, returns=KINDS[returned], context=context)
-
-
-def annotation_kind(annotation: ast.expr | None) -> InputKind | None:
-    return ANNOTATIONS.get(ast.unparse(annotation).rsplit(".", 1)[-1]) if annotation else None
-
-
-def steps_describe(files: Mapping[str, str]) -> list[StepDescription]:
-    """Every step function in the project's Python files, read from the syntax tree."""
-    found = []
+def steps_describe(files: Mapping[str, str]) -> dict[str, StepFunction]:
+    """Every step function in the Python files of a project, by its reference."""
+    found = {}
     for path, text in sorted(files.items()):
-        if not path.endswith(".py") or path.startswith("tests/"):
-            continue
-        try:
-            tree = ast.parse(text)
-        except SyntaxError:
-            continue
-        module = path.removesuffix(".py").replace("/", ".").removesuffix(".__init__")
-        named = results_named(tree)
-        for item in tree.body:
-            if isinstance(item, ast.FunctionDef):
-                described = step_describe(item, module, path, named)
-                if described:
-                    found.append(described)
+        if path.endswith(".py") and not path.startswith("tests/"):
+            found |= {step.function: step for step in steps_read(text, module_name(path), path)}
     return found
 
 
-def results_named(tree: ast.Module) -> dict[str, dict[str, InputKind]]:
-    """The TypedDict classes of a module whose fields are frames or models: a step may return one."""
-    found: dict[str, dict[str, InputKind]] = {}
+def steps_read(text: str, module: str, path: str) -> Iterator[StepFunction]:
+    """The functions of a module whose result is a frame, a model or a TypedDict of them."""
+    try:
+        tree = ast.parse(text)
+    except SyntaxError:
+        return
+    # A TypedDict whose fields are frames or models names several results.
+    results = {
+        item.name: hints_read(line for line in item.body if isinstance(line, ast.AnnAssign))
+        for item in tree.body
+        if isinstance(item, ast.ClassDef) and any(ast.unparse(base).endswith("TypedDict") for base in item.bases)
+    }
     for item in tree.body:
-        if isinstance(item, ast.ClassDef) and any(ast.unparse(base).endswith("TypedDict") for base in item.bases):
-            fields = {
-                line.target.id: kind
-                for line in item.body
-                if isinstance(line, ast.AnnAssign)
-                and isinstance(line.target, ast.Name)
-                and (kind := annotation_kind(line.annotation))
-            }
-            if fields:
-                found[item.name] = fields
-    return found
+        if not isinstance(item, ast.FunctionDef) or item.returns is None:
+            continue
+        returned = hint_of(item.returns)
+        outputs = {"model" if returned == "model" else "data": returned} if returned else None
+        outputs = outputs or results.get(ast.unparse(item.returns))
+        if not outputs:
+            continue
+        arguments = [*item.args.posonlyargs, *item.args.args]
+        contexts = [arg.arg for arg in arguments if type_name(arg.annotation) in ("Context", "RunContext")]
+        yield StepFunction(
+            function=f"{module}:{item.name}",
+            file=path,
+            line=item.lineno,
+            description=(ast.get_docstring(item) or "").split("\n")[0],
+            inputs=hints_read(arguments),
+            outputs=outputs,
+            params=[param_read(*pair) for pair in zip(item.args.kwonlyargs, item.args.kw_defaults, strict=True)],
+            context=next(iter(contexts), None),
+        )
 
 
-def step_describe(
-    item: ast.FunctionDef, module: str, path: str, named: Mapping[str, dict[str, InputKind]]
-) -> StepDescription | None:
-    positional = [*item.args.posonlyargs, *item.args.args]
-    inputs = {arg.arg: kind for arg in positional if (kind := annotation_kind(arg.annotation))}
-    outputs = named.get(ast.unparse(item.returns)) if item.returns else None
-    returns = None if outputs else annotation_kind(item.returns)
-    if item.returns is None or (returns is None and not outputs):
-        return None
-    params = []
-    for arg, default in zip(item.args.kwonlyargs, item.args.kw_defaults, strict=True):
-        annotation = ast.unparse(arg.annotation) if arg.annotation else "Any"
-        try:
-            value = ast.literal_eval(default) if default else None
-        except ValueError:
-            value = None
-        params.append(StepParam(name=arg.arg, type=annotation, required=default is None, default=value))
-    return StepDescription(
-        function=f"{module}:{item.name}",
-        file=path,
-        line=item.lineno,
-        description=(ast.get_docstring(item) or "").split("\n")[0],
-        inputs=inputs,
-        params=params,
-        outputs=outputs,
-        returns=returns,
-    )
+def type_name(annotation: ast.expr | None) -> str:
+    """The name of a type without its module: `LazyFrame` for `pl.LazyFrame`."""
+    return ast.unparse(annotation).strip("'\"").rsplit(".", 1)[-1] if annotation else ""
+
+
+def hint_of(annotation: ast.expr | None) -> Hint | None:
+    hints: dict[str, Hint] = {"LazyFrame": "lazy", "DataFrame": "eager", "Model": "model"}
+    return hints.get(type_name(annotation))
+
+
+def hints_read(items: Any) -> dict[str, Hint]:
+    """The arguments or the fields that are a frame or a model."""
+    named = ((item.arg if isinstance(item, ast.arg) else ast.unparse(item.target), item.annotation) for item in items)
+    return {name: hint for name, annotation in named if (hint := hint_of(annotation))}
+
+
+def param_read(argument: ast.arg, default: ast.expr | None) -> StepParam:
+    try:
+        value = ast.literal_eval(default) if default else None
+    except ValueError:
+        value = None
+    hint = ast.unparse(argument.annotation) if argument.annotation else "Any"
+    return StepParam(name=argument.arg, type=hint, required=default is None, default=value)
 
 
 def code_hash(files: Mapping[str, str], reference: str) -> str:
     """A hash over the syntax trees of a step's module and of every project module it imports."""
-    modules = {path.removesuffix(".py").replace("/", ".").removesuffix(".__init__"): path for path in files}
+    modules = {module_name(path): text for path, text in files.items() if path.endswith(".py")}
     pending, seen = [reference.split(":")[0]], {}
     while pending:
         name = pending.pop()
-        path = modules.get(name)
-        if name in seen or path is None or not path.endswith(".py"):
+        if name in seen or name not in modules:
             continue
         try:
-            tree = ast.parse(files[path])
+            tree = ast.parse(modules[name])
         except SyntaxError:
-            seen[name] = files[path]
+            seen[name] = modules[name]
             continue
         seen[name] = ast.dump(tree)
         for item in ast.walk(tree):
             if isinstance(item, ast.Import):
                 pending += [alias.name for alias in item.names]
             elif isinstance(item, ast.ImportFrom):
-                parent = ".".join(name.split(".")[: -item.level]) if item.level else ""
-                base = ".".join(part for part in (parent, item.module or "") if part)
+                parent = name.split(".")[: -item.level] if item.level else []
+                base = ".".join([*parent, *([item.module] if item.module else [])])
                 pending += [base, *(f"{base}.{alias.name}" for alias in item.names)]
-    return hashlib.blake2b(repr(sorted(seen.items())).encode(), digest_size=8).hexdigest()
+    return digest(repr(sorted(seen.items())))
+
+
+# ------------------------------------------------------------------ loading
+
+# The project that is on the import path. The path belongs to the whole process, so there is at most one.
+ENTERED: list[Path] = []
+
+
+def modules_forget(root: Path) -> None:
+    """Drop imported project modules, so that the next import sees the files as they are."""
+    for name, module in list(sys.modules.items()):
+        # A folder without __init__.py is a module too. It has no file, only a path.
+        file = getattr(module, "__file__", None)
+        places = [Path(place) for place in ([file] if file else getattr(module, "__path__", None) or [])]
+        if any(place.is_relative_to(root) and ".venv" not in place.parts for place in places):
+            del sys.modules[name]
+
+
+def step_load(root: Path | None, reference: str) -> Callable:
+    """Import a function from this project and from no other. Most projects have a package called `steps`."""
+    if root and root not in ENTERED:
+        for previous in ENTERED:
+            modules_forget(previous)
+            sys.path.remove(str(previous))
+        sys.path.insert(0, str(root))
+        ENTERED[:] = [root]
+    module, name = reference.split(":")
+    try:
+        loaded = importlib.import_module(module)
+    except ModuleNotFoundError as error:
+        if error.name and module.startswith(error.name):
+            raise DefinitionError(f"No module {module} in the project", field="function") from error
+        raise
+    if not hasattr(loaded, name):
+        raise DefinitionError(f"{module} has no function {name}", field="function")
+    return getattr(loaded, name)
+
+
+def step_of(function: Callable, reference: str) -> StepFunction:
+    """The description of a function that is loaded, from the file that defines it."""
+    file = sys.modules[function.__module__].__file__ or ""
+    for step in steps_read(Path(file).read_text(), function.__module__, file):
+        if step.function.endswith(f":{function.__name__}"):
+            return step
+    hints = "pl.LazyFrame, pl.DataFrame or Model"
+    raise DefinitionError(f"{reference} needs type hints for its inputs and its result: {hints}", field="function")
