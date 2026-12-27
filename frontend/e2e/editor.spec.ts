@@ -379,6 +379,8 @@ test("copied cells become a typed table, and a new name for its column goes alon
   await expect(dialog.getByRole("button", { name: "price, row 2: 25.5" })).toBeVisible();
   await dialog.getByRole("button", { name: "Add the table" }).click();
   await expect(card(page, "prices")).toBeVisible();
+  // Letters are no shortcuts as long as a dialog is there.
+  await expect(dialog).toHaveCount(0);
 
   // The transform after it selects every column, so the new name reaches what it writes.
   await card(page, "prices").click();
