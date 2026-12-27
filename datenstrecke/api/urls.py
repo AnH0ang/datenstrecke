@@ -11,6 +11,7 @@ APPS = (
     "runs",
     "registry",
     "notebooks",
+    "assistant",
 )
 
 urlpatterns = [

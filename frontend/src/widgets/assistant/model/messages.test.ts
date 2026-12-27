@@ -1,0 +1,46 @@
+import type { UIMessage } from "ai";
+import { expect, test } from "vitest";
+
+import { brokenDrop, exchangesOf, sightWrite, stepsOf, unsentOf } from "./messages";
+
+const sight = sightWrite({ branch: "work", flow: "flows/a.yaml", selected: ["orders"], problems: [] });
+const asked: UIMessage = {
+  id: "m1",
+  role: "user",
+  parts: [
+    { type: "text", text: sight },
+    { type: "text", text: "Add a filter" },
+  ],
+};
+const step = { type: "step-start" } as const;
+const tool = (id: string, done = true) =>
+  ({
+    type: "tool-flow_get",
+    toolCallId: id,
+    input: {},
+    ...(done ? { state: "output-available", output: "x" } : { state: "input-available" }),
+  }) as UIMessage["parts"][number];
+const answer = (...parts: UIMessage["parts"]): UIMessage => ({ id: "m2", role: "assistant", parts });
+
+test("the person sees their own words only", () => {
+  expect(sight).toContain("Selected: orders");
+  expect(exchangesOf([asked, answer(tool("1")), answer({ type: "text", text: "Done" })])).toEqual([
+    { id: "m1", question: "Add a filter", parts: [tool("1"), { type: "text", text: "Done" }] },
+  ]);
+});
+
+test("only the last step and the new question are sent", () => {
+  const messages = [asked, answer(step, tool("1"), step, tool("2")), { ...asked, id: "m3" }];
+  expect(unsentOf(messages)).toEqual([answer(step, tool("2")), { ...asked, id: "m3" }]);
+  expect(stepsOf(messages[1])).toBe(2);
+});
+
+test("an answer that broke off goes back to its last result", () => {
+  const text = { type: "text", text: "Now I" } as const;
+  expect(brokenDrop([asked, answer(step, text)])).toEqual([asked]);
+  expect(brokenDrop([asked, answer(step, tool("1"), step, text, tool("2", false))])).toEqual([
+    asked,
+    answer(step, tool("1")),
+  ]);
+  expect(brokenDrop([asked])).toEqual([asked]);
+});

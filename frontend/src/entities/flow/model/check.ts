@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, queryOptions, useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 
 import { useEnvironment } from "@/entities/environment/@x/flow";
@@ -30,18 +30,26 @@ export function useOverrides(): Record<string, string> {
 /** The unsaved text once nobody has typed for a moment. What runs on the server reads this one. */
 export const useSettledOverrides = () => useSettled(useOverrides(), PAUSE);
 
+type Address = { path: { project: string }; query: { env: string } };
+
+/** The check of some unsaved text. Whoever asks for the same one shares the answer. */
+export const checkOptions = ({ path, query }: Address, overrides: Record<string, string>) =>
+  queryOptions<CheckRunOutput>({
+    queryKey: ["check", path.project, query.env, overrides],
+    queryFn: async ({ signal }) =>
+      (await checkRun({ path, query, body: { overrides }, signal, throwOnError: true })).data,
+    staleTime: 30_000,
+    retry: false,
+  });
+
 /** Diagnostics, schemas and the state of every node, for the files as they are being edited. */
 export function useCheck(enabled = true) {
   const { path, query, allowed } = useEnvironment();
   const overrides = useSettledOverrides();
   return useQuery<CheckRunOutput>({
-    queryKey: ["check", path.project, query.env, overrides],
-    queryFn: async ({ signal }) =>
-      (await checkRun({ path, query, body: { overrides }, signal, throwOnError: true })).data,
+    ...checkOptions({ path, query }, overrides),
     placeholderData: (previous, before) =>
       before?.queryKey[1] === path.project && before.queryKey[2] === query.env ? keepPreviousData(previous) : undefined,
     enabled: enabled && !allowed("dataset:read"),
-    staleTime: 30_000,
-    retry: false,
   });
 }

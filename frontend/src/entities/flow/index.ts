@@ -1,4 +1,4 @@
-export { useCheck, useOverrides, useSettledOverrides } from "./model/check";
+export { checkOptions, useCheck, useOverrides, useSettledOverrides } from "./model/check";
 export {
   codeSet,
   codeSwitch,
@@ -18,6 +18,7 @@ export {
   nodesGroup,
   nodesMove,
   nodesPaste,
+  nodesSet,
   noteAdd,
   noteDelete,
   noteSet,

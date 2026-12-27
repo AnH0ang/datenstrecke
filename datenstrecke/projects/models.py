@@ -11,6 +11,7 @@ from datenstrecke.common.models import BaseModel
 if TYPE_CHECKING:
     from django.db.models.fields.related_descriptors import RelatedManager
 
+    from datenstrecke.assistant.models import Conversation, LanguageModel
     from datenstrecke.connections.models import Channel, Connection
     from datenstrecke.runs.models import CheckResult, Pointer, Run, Snapshot, TriggerState
 
@@ -25,6 +26,8 @@ class Project(BaseModel):
     channels: "RelatedManager[Channel]"
     check_results: "RelatedManager[CheckResult]"
     connections: "RelatedManager[Connection]"
+    conversations: "RelatedManager[Conversation]"
+    language_models: "RelatedManager[LanguageModel]"
     pointers: "RelatedManager[Pointer]"
     runs: "RelatedManager[Run]"
     snapshots: "RelatedManager[Snapshot]"

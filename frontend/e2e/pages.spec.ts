@@ -24,6 +24,7 @@ const PAGES = [
   [`${P}/settings/parameters`, "Parameters"],
   [`${P}/settings/python`, "Python environment"],
   [`${P}/settings/connections`, "Connections"],
+  [`${P}/settings/assistant`, "Assistant"],
   [`${P}/settings/notifications`, "Notifications"],
   [`${P}/settings/members`, "Members"],
   [`${P}/settings/branches`, "Branches"],

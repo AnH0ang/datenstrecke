@@ -141,8 +141,11 @@ function DataCard({ data, selected }: NodeProps<CardNode>) {
         card.error && "shadow-[4px_4px_0_0_var(--destructive)]",
         selected && "shadow-[0_0_0_3px_var(--main),0_0_0_5px_var(--border)]",
         card.disabled && "hatched",
+        card.touched && "outline-2 outline-offset-4 outline-main outline-dashed",
         (card.dimmed || refused) && "opacity-30",
         detail === "block" && BLOCKS[card.tone],
+        // Zoomed out, an outline would be too thin to see.
+        detail === "block" && card.touched && "bg-main",
       )}
     >
       <Folds data={data} />
@@ -300,8 +303,11 @@ function TransformCard({ id, data, selected }: NodeProps<CardNode>) {
         card.error && "shadow-[4px_4px_0_0_var(--destructive)]",
         selected && "shadow-[0_0_0_3px_var(--main),0_0_0_5px_var(--border)]",
         card.disabled && "hatched border-dashed",
+        card.touched && "outline-2 outline-offset-4 outline-main outline-dashed",
         (card.dimmed || refused) && "opacity-30",
         detail === "block" && BLOCKS[card.tone],
+        // Zoomed out, an outline would be too thin to see.
+        detail === "block" && card.touched && "bg-main",
       )}
     >
       <Folds data={data} />

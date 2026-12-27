@@ -26,6 +26,7 @@ nav = [
     ] },
     { "Build flows" = [
       "build/edit-flows.md",
+      "build/assistant.md",
       "build/transform-data.md",
       "build/python-steps.md",
       "build/checks.md",

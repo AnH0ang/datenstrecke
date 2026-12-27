@@ -7,8 +7,12 @@ function cookie(name: string): string {
   return found ? decodeURIComponent(found.slice(name.length + 1)) : "";
 }
 
+/** What a POST needs that does not go through the client, such as the stream of an answer. */
+export const csrfHeaders = () => ({ "X-CSRFToken": cookie("csrftoken") });
+
 client.interceptors.request.use((request) => {
-  if (request.method === "POST") request.headers.set("X-CSRFToken", cookie("csrftoken"));
+  if (request.method === "POST")
+    for (const [name, value] of Object.entries(csrfHeaders())) request.headers.set(name, value);
   return request;
 });
 
@@ -23,6 +27,7 @@ export type {
   ConnectionListOutputConnections as Connection,
   ConnectionListOutputConnectionsBindings as BindingView,
   InboxListOutputItems as InboxItem,
+  LanguageModelListOutputLanguageModels as LanguageModel,
   MemberListOutputBindings as Binding,
   ModelGetOutputVersions as Version,
   ModelTrainingGetOutput as Training,

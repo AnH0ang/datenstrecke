@@ -21,7 +21,7 @@ The page has four areas:
 - **The header.** It holds the branch switcher, the flow selector, the result of the check, the switch between **Graph** and **YAML**, and the **Save**, **Publish**, and **Build** buttons.
 - **The canvas.** It shows the datasets and the transforms of the project, and a line for each input and output of a transform. A frame groups the nodes of one flow.
 - **The toolbar.** It floats at the bottom of the canvas and holds the **Add** button, a button for a note, undo and redo, **Tidy up**, the colors, the **More** menu, and the search field.
-- **The inspector.** It opens on the right when you select a node, and shows the node as a form.
+- **The inspector.** It opens on the right when you select a node, and shows the node as a form. The same pane has a tab for the [assistant](assistant.md).
 
 The top left corner of the canvas shows the state of the last run and, when something has to be built again, how many steps are stale.
 

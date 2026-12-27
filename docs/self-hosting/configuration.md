@@ -15,7 +15,7 @@ The stack doesn't start without these three values. The `env.sh` script fills th
 | --- | --- |
 | `DJANGO_SECRET_KEY` | Signs sessions. The encryption of stored secrets is derived from it as well. |
 | `POSTGRES_PASSWORD` | The password of the PostgreSQL superuser, which the services use. |
-| `DATENSTRECKE_ENCRYPTION_KEYS` | Encrypts the secrets of connections, channels, and git remotes, together with `DJANGO_SECRET_KEY`. A comma-separated list: the first key encrypts, and all keys decrypt. |
+| `DATENSTRECKE_ENCRYPTION_KEYS` | Encrypts the secrets of connections, language models, channels, and git remotes, together with `DJANGO_SECRET_KEY`. A comma-separated list: the first key encrypts, and all keys decrypt. |
 
 To rotate the encryption key, put a new key first and keep the old ones after it:
 
@@ -25,7 +25,7 @@ DATENSTRECKE_ENCRYPTION_KEYS=new-key,old-key
 
 !!! warning
 
-    Stored secrets can be read only with both `DJANGO_SECRET_KEY` and a key from `DATENSTRECKE_ENCRYPTION_KEYS`. If you change `DJANGO_SECRET_KEY` or lose either value, enter the secrets of every connection, channel, and git remote again.
+    Stored secrets can be read only with both `DJANGO_SECRET_KEY` and a key from `DATENSTRECKE_ENCRYPTION_KEYS`. If you change `DJANGO_SECRET_KEY` or lose either value, enter the secrets of every connection, language model, channel, and git remote again.
 
 ## Version
 
@@ -60,6 +60,15 @@ DATENSTRECKE_ENCRYPTION_KEYS=new-key,old-key
 | `DATENSTRECKE_ADMIN_PASSWORD` | | The password of the first administrator. It's used only with password sign-in. |
 
 See [Sign-in](sign-in.md) for how these values work together.
+
+## Assistant
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `DATENSTRECKE_LANGUAGE_MODEL_HOSTS` | | The hosts that projects may connect a language model at, separated by commas, such as `api.openai.com,ollama`. An empty value allows every host that the API can reach, also in your network. |
+| `DATENSTRECKE_ASSISTANT_ANSWERS` | `6` | How many answers each of the two processes of the API writes at the same time. Each one holds 1 of 16 threads while the model writes. Whoever asks for one more is told to try again. |
+
+See [Build with the assistant](../build/assistant.md).
 
 ## Development
 

@@ -1016,6 +1016,92 @@ paths:
               schema:
                 $ref: '#/components/schemas/ConnectionTestOutput'
           description: ''
+  /projects/{project}/conversations/{conversation}/answers:
+    post:
+      operationId: answer_create
+      description: One step of an answer, as a stream for the AI SDK. The first message
+        creates the conversation.
+      parameters:
+      - in: path
+        name: conversation
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - assistant
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnswerCreateInputRequest'
+        required: true
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            text/event-stream:
+              schema:
+                type: string
+          description: ''
+  /projects/{project}/conversations/{conversation}/delete:
+    post:
+      operationId: conversation_delete
+      description: 'One operation: who may call it, and that the call is in the audit
+        log.'
+      parameters:
+      - in: path
+        name: conversation
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - assistant
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConversationDeleteOutput'
+          description: ''
+  /projects/{project}/conversations/latest:
+    get:
+      operationId: conversation_latest
+      description: What the caller and the assistant said last, to go on with it.
+      parameters:
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - assistant
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConversationLatestOutput'
+          description: ''
   /projects/{project}/delete:
     post:
       operationId: project_delete
@@ -1339,6 +1425,118 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CommitListOutput'
+          description: ''
+  /projects/{project}/language-models:
+    get:
+      operationId: language_model_list
+      description: The language models that the assistant of a project can use.
+      parameters:
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - assistant
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LanguageModelListOutput'
+          description: ''
+  /projects/{project}/language-models/{name}:
+    post:
+      operationId: language_model_set
+      description: Connect a language model. A secret that is left out keeps its value,
+        as long as the address is the same.
+      parameters:
+      - in: path
+        name: name
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - assistant
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LanguageModelSetInputRequest'
+        required: true
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LanguageModelSetOutput'
+          description: ''
+  /projects/{project}/language-models/{name}/delete:
+    post:
+      operationId: language_model_delete
+      description: 'One operation: who may call it, and that the call is in the audit
+        log.'
+      parameters:
+      - in: path
+        name: name
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - assistant
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LanguageModelDeleteOutput'
+          description: ''
+  /projects/{project}/language-models/{name}/test:
+    post:
+      operationId: language_model_test
+      description: Ask the model to use a tool, which is what the assistant needs
+        it for.
+      parameters:
+      - in: path
+        name: name
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - assistant
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LanguageModelTestOutput'
           description: ''
   /projects/{project}/members:
     get:
@@ -3533,6 +3731,33 @@ components:
       - inline
       - keep
       type: string
+    AnswerCreateInputRequest:
+      type: object
+      properties:
+        language_model:
+          type: string
+          minLength: 1
+        editing:
+          type: boolean
+          description: Whether the assistant gets the tools that change the flow
+        trigger:
+          allOf:
+          - $ref: '#/components/schemas/TriggerEnum'
+          default: submit-message
+        messageId:
+          type: string
+          minLength: 1
+          description: The message to answer again
+        messages:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+          description: Messages of the AI SDK
+      required:
+      - editing
+      - language_model
+      - messages
     ApprovalDecideInputRequest:
       type: object
       properties:
@@ -4653,6 +4878,30 @@ components:
       - entries
       - error
       - ok
+    ConversationDeleteOutput:
+      type: object
+      properties:
+        deleted:
+          type: boolean
+      required:
+      - deleted
+    ConversationLatestOutput:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          nullable: true
+          description: null before the first message
+        messages:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+          description: Messages of the AI SDK
+      required:
+      - id
+      - messages
     DiagnosticSeverity:
       enum:
       - error
@@ -5283,6 +5532,143 @@ components:
       - name
       - preset
       - scopes
+    LanguageModelDeleteOutput:
+      type: object
+      properties:
+        deleted:
+          type: boolean
+      required:
+      - deleted
+    LanguageModelListOutput:
+      type: object
+      properties:
+        language_models:
+          type: array
+          items:
+            $ref: '#/components/schemas/LanguageModelListOutputLanguageModels'
+      required:
+      - language_models
+    LanguageModelListOutputLanguageModels:
+      type: object
+      properties:
+        name:
+          type: string
+        type:
+          $ref: '#/components/schemas/TypeEnum'
+        config:
+          $ref: '#/components/schemas/LanguageModelListOutputLanguageModelsConfig'
+        secrets:
+          type: array
+          items:
+            type: string
+        sees_rows:
+          type: boolean
+        tested_at:
+          type: string
+          format: date-time
+          nullable: true
+        test_error:
+          type: string
+      required:
+      - config
+      - name
+      - secrets
+      - sees_rows
+      - test_error
+      - tested_at
+      - type
+    LanguageModelListOutputLanguageModelsConfig:
+      type: object
+      properties:
+        model:
+          type: string
+        base_url:
+          type: string
+          default: ''
+      required:
+      - model
+    LanguageModelSetInputRequest:
+      type: object
+      properties:
+        type:
+          $ref: '#/components/schemas/TypeEnum'
+        model:
+          type: string
+          minLength: 1
+          description: The name that the server knows it by
+          maxLength: 200
+        base_url:
+          type: string
+          default: ''
+          maxLength: 500
+        api_key:
+          type: string
+          writeOnly: true
+          default: ''
+          maxLength: 2000
+        headers:
+          type: object
+          additionalProperties:
+            type: string
+            minLength: 1
+          writeOnly: true
+          description: Sent with every request
+        sees_rows:
+          type: boolean
+          default: false
+          description: Whether rows and values may be sent to it
+      required:
+      - model
+      - type
+    LanguageModelSetOutput:
+      type: object
+      properties:
+        name:
+          type: string
+        type:
+          $ref: '#/components/schemas/TypeEnum'
+        config:
+          $ref: '#/components/schemas/LanguageModelSetOutputConfig'
+        secrets:
+          type: array
+          items:
+            type: string
+        sees_rows:
+          type: boolean
+        tested_at:
+          type: string
+          format: date-time
+          nullable: true
+        test_error:
+          type: string
+      required:
+      - config
+      - name
+      - secrets
+      - sees_rows
+      - test_error
+      - tested_at
+      - type
+    LanguageModelSetOutputConfig:
+      type: object
+      properties:
+        model:
+          type: string
+        base_url:
+          type: string
+          default: ''
+      required:
+      - model
+    LanguageModelTestOutput:
+      type: object
+      properties:
+        ok:
+          type: boolean
+        error:
+          type: string
+      required:
+      - error
+      - ok
     LogListOutput:
       type: object
       properties:
@@ -9099,6 +9485,11 @@ components:
           type: boolean
       required:
       - revoked
+    TriggerEnum:
+      enum:
+      - submit-message
+      - regenerate-message
+      type: string
     TriggerListOutput:
       type: object
       properties:
@@ -9249,6 +9640,11 @@ components:
       - status
       - targets
       - trigger
+    TypeEnum:
+      enum:
+      - openai
+      - anthropic
+      type: string
     UploadCreateInputRequest:
       type: object
       properties:

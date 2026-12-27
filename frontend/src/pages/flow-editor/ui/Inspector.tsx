@@ -56,7 +56,8 @@ type Props = {
   locked: string | undefined;
   tab: string | undefined;
   onTab: (tab: string | undefined) => void;
-  onClose: () => void;
+  /** Left out where the pane around it has the button. */
+  onClose?: (() => void) | undefined;
   onRename: () => void;
   /** Rename a column of the dataset, and everything after it that names the column. */
   onColumnRename: (column: string) => void;
@@ -93,7 +94,7 @@ const Shell = ({
   title: ReactNode;
   icon?: ReactNode;
   actions?: ReactNode;
-  onClose: () => void;
+  onClose: (() => void) | undefined;
   children: ReactNode;
 }) => (
   <aside className="flex h-full min-w-0 flex-col bg-card" aria-label="Inspector">
@@ -101,9 +102,11 @@ const Shell = ({
       {icon}
       <div className="flex min-w-0 flex-1 items-center gap-2">{title}</div>
       {actions}
-      <IconButton label="Close the inspector" onClick={onClose}>
-        <PanelRightCloseIcon />
-      </IconButton>
+      {onClose && (
+        <IconButton label="Close the inspector" onClick={onClose}>
+          <PanelRightCloseIcon />
+        </IconButton>
+      )}
     </div>
     {children}
   </aside>
