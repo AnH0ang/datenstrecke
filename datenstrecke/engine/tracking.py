@@ -36,6 +36,7 @@ class Tracker:
         os.environ.setdefault("MLFLOW_ENABLE_PROGRESS_BAR", "false")
         warnings.filterwarnings("ignore", module=r"mlflow\..*")
         import mlflow
+        from mlflow.exceptions import MlflowException
 
         # Its notes about pickle, pip and schemas repeat on every build and say nothing about the project.
         logging.getLogger("mlflow").setLevel(logging.ERROR)
@@ -43,7 +44,12 @@ class Tracker:
         mlflow.set_tracking_uri(self.uri)
         if self.workspace:
             if self.workspace not in {item.name for item in mlflow.list_workspaces()}:
-                mlflow.create_workspace(self.workspace)
+                try:
+                    mlflow.create_workspace(self.workspace)
+                except MlflowException as error:
+                    # Another model of the same new project was faster.
+                    if error.error_code != "RESOURCE_ALREADY_EXISTS":
+                        raise
             mlflow.set_workspace(self.workspace)
         return mlflow
 
