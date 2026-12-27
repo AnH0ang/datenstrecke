@@ -1,0 +1,40 @@
+name: Benchmark
+on:
+  push:
+    branches: [main]
+    paths: &paths [config/**, datenstrecke/**, pyproject.toml, uv.lock, justfile, .github/workflows/benchmark.yaml]
+  pull_request:
+    paths: *paths
+  # CodSpeed starts it to measure commits from before a repository was connected.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A run on main is what pull requests are compared with, so it is never cancelled.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # CodSpeed counts the instructions of every benchmark, which a busy runner does not change, and comments on the pull request.
+  codspeed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write # signs in to CodSpeed
+    steps:
+      - uses: actions/checkout@v7
+      - uses: jdx/mise-action@v5
+        with:
+          install_args: just uv
+      # The profiles of CodSpeed need this build of Python, not the one that mise and uv install.
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+      - run: uv sync --extra server --locked
+      - uses: CodSpeedHQ/action@v5
+        with:
+          mode: simulation
+          run: just test-codspeed

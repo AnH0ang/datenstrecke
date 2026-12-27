@@ -58,6 +58,8 @@ dev = [
   "factory-boy>=3.3",
   "pyrefly>=1.5",
   "pytest>=9.2",
+  "pytest-benchmark>=5.3",
+  "pytest-codspeed>=5.1",
   "pytest-django>=4.14",
   "pytest-sugar>=1.1",
   "pytest-xdist>=3.8",
@@ -91,7 +93,8 @@ ignore = ["RUF001", "RUF012"]
 
 [tool.pytest.ini_options]
 testpaths = ["datenstrecke"]
-addopts = "-n 4 --dist loadgroup --ds config.django.test"
+# A benchmark runs once here, as any other test. `just test-benchmark` and `just test-codspeed` time it.
+addopts = "-n 4 --dist loadgroup --ds config.django.test --benchmark-disable"
 filterwarnings = ["ignore::DeprecationWarning", "ignore::FutureWarning"]
 
 [tool.pyrefly]

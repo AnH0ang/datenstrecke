@@ -146,6 +146,20 @@ test: test-backend test-frontend
 test-backend *args:
     uv run --no-sync pytest "$@"
 
+# One thread, because Polars takes many times as long when other programs use the cores.
+benchmarks := "POLARS_MAX_THREADS=1 uv run --no-sync pytest datenstrecke/benchmarks -n 0"
+
+# Time the key places of the backend, and compare with an earlier run through the options of pytest-benchmark
+[group('test')]
+test-benchmark *args:
+    {{ benchmarks }} --benchmark-enable --benchmark-only --benchmark-columns min,median,stddev,rounds "$@"
+
+# CodSpeed measures one process, so it can't see the start of the engine, which is another one.
+# Check that the same benchmarks run through CodSpeed, as in CI. Outside of CI it uploads nothing
+[group('test')]
+test-codspeed *args:
+    {{ benchmarks }} --ignore datenstrecke/benchmarks/test_startup.py --codspeed "$@"
+
 # Run frontend tests
 [group('test')]
 test-frontend *args:

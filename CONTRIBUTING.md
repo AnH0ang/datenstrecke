@@ -69,6 +69,8 @@ Where the project differs on purpose:
 | `just lint` | Lints both halves without fixing anything |
 | `just verify` | Everything that CI checks: formatting, lint, types and structure of both halves |
 | `just test` | Engine and server tests against a throwaway Postgres, and the unit tests of the Studio. `just test-backend` and `just test-frontend` run one half and take arguments |
+| `just test-benchmark` | Times the key places of the backend with pytest-benchmark. See [Benchmarks](#benchmarks) |
+| `just test-codspeed` | Checks that a new benchmark also runs through CodSpeed, as in CI |
 | `just e2e` | Playwright against the running stack. It creates and deletes the project `e2e-studio` |
 | `just gen-api-client` | Regenerates the OpenAPI schema and the typed client after an endpoint changed |
 | `just db-makemigrations` | Writes the migrations after a model changed. `just db-migrate` applies them in the container |
@@ -77,6 +79,32 @@ Where the project differs on purpose:
 | `just screenshots` | Takes the screenshots of the documentation again, from the running stack. It creates the projects `churn` and `playground` |
 | `just down` | Stops the stack. The volumes stay |
 | `just reset` | Stops the stack and deletes its volumes, with every project in them |
+
+## Benchmarks
+
+`datenstrecke/benchmarks` times what people wait for:
+
+| Module | Measures |
+| --- | --- |
+| `test_definitions.py` | Parsing the files of a project, new and from the cache, and formatting a flow |
+| `test_workspace.py` | The static check, the plan and a preview |
+| `test_rows.py` | Statistics and checks on 100,000 rows, and the build of a flow |
+| `test_apis.py` | Whole requests against a project with 100 nodes and 20 runs |
+| `test_startup.py` | The imports of the engine, which every step and every preview waits for. CodSpeed can't see them, because they run in a process of their own |
+
+`project.py` generates that project, so that a change to `examples` never looks like a change in speed. `just test` runs every benchmark once without timing it, so that none of them breaks unnoticed.
+
+**In CI**, `.github/workflows/benchmark.yaml` runs them through [CodSpeed](https://codspeed.io/docs) on every pull request that touches the backend. It simulates a processor instead of taking the time, so a busy runner changes nothing. CodSpeed compares the result with `main`, comments on the pull request, and shows where the time went. It counts neither the time inside Postgres nor the time spent reading and writing files.
+
+**On your machine**, to compare a change with `main`:
+
+1. On `main`, run `just test-benchmark --benchmark-save=main`.
+2. On your branch, run `just test-benchmark --benchmark-compare --benchmark-group-by=name`. Compare the column `Min`, because other programs slow down the rest.
+3. Add `-k node-list` to run only what matches. Add `--benchmark-compare-fail=min:20%` to fail when something takes 20% longer.
+
+These are real times. They include Postgres and the disk, but on a busy machine the same code can take twice as long. Repeat a run before you believe it.
+
+A new benchmark is a test that takes the fixture `benchmark`. Run it with `just test-codspeed` as well, because the two plugins differ in details. Read no times from its table: version 5.1 shows fast functions many times too fast. CodSpeed knows a benchmark by its file and its name, so renaming one starts its history again.
 
 ## Release
 
