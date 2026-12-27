@@ -73,6 +73,28 @@ Where the project differs on purpose:
 | `just down` | Stops the stack. The volumes stay |
 | `just reset` | Stops the stack and deletes its volumes, with every project in them |
 
+## Release
+
+[release-please](https://github.com/googleapis/release-please) makes the releases from the commits on `main`:
+
+1. Merge pull requests as usual, with **Squash and merge** and a title that is a [conventional commit](https://www.conventionalcommits.org), such as `feat(server): Log what services do`. CI checks the title.
+2. `.github/workflows/release.yaml` keeps a pull request open with the title `chore(main): release X.Y.Z`. It holds the changelog and the new version in `pyproject.toml` and `uv.lock`.
+3. To run the checks on it, click **Approve workflows to run**. GitHub asks for that because a workflow opened the pull request.
+4. Merge it. The workflow then tags `main` as `vX.Y.Z` and publishes the release on GitHub with its changelog.
+
+| Title | Version before 1.0 | Version from 1.0 on |
+| --- | --- | --- |
+| `fix: …`, `perf: …` | 0.1.0 → 0.1.1 | 1.1.0 → 1.1.1 |
+| `feat: …` | 0.1.0 → 0.2.0 | 1.1.0 → 1.2.0 |
+| `feat!: …`, or any other type with `!` | 0.1.0 → 0.2.0 | 1.1.0 → 2.0.0 |
+| `docs`, `refactor`, `build`, `chore`, `ci`, `style`, `test` | No release of their own, and not in the changelog | The same |
+
+- **To choose the version**, such as 1.0.0, merge a commit with the line `Release-As: 1.0.0` at the end of its message.
+- **To correct an entry of the changelog** before its release, edit the description of its merged pull request, and write the right message between the lines `BEGIN_COMMIT_OVERRIDE` and `END_COMMIT_OVERRIDE`. The next run takes it from there.
+- Never change the version by hand. `.release-please-manifest.json` holds the last one, and `release-please-config.json` the rules.
+
+The workflow needs two settings of the repository. Under **Settings** > **Actions** > **General**, turn on **Allow GitHub Actions to create and approve pull requests**. Under **Settings** > **General** > **Pull Requests**, set the default message for squash merging to **Pull request title and commit details**. Otherwise GitHub takes the message of the commit when there is only one, and nothing checks that.
+
 ## Not built yet
 
 - Partitions and backfills
