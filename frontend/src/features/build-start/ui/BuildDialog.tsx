@@ -5,10 +5,12 @@ import { useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import { useEnvironment } from "@/entities/environment";
-import { changedFiles, fileParse, MANIFEST, useFlowDocument, type Value } from "@/entities/flow";
+import { changedFiles, fileParse, MANIFEST, NodeTile, useFlowDocument, type Value } from "@/entities/flow";
+import { isRead, stepEffect } from "@/entities/run";
 import { errorText, fileGetOptions, planCreate, type PlanStep, runCreateMutation, runListQueryKey } from "@/shared/api";
 import { ActionButton, Loading } from "@/shared/kit";
 import { duration, plural } from "@/shared/lib/format";
+import { textOf } from "@/shared/lib/text";
 import { Alert, AlertDescription } from "@/shared/ui/alert";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
@@ -20,21 +22,21 @@ import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
 import { Switch } from "@/shared/ui/switch";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
-import { textOf } from "@/shared/lib/text";
 
+/** `targets` are data nodes, transforms or flow files. Without any, everything that is stale is built. */
 export type BuildRequest = { targets: string[]; title?: string };
 
 const summary = (steps: PlanStep[]) => {
   const number = (action: string) => steps.filter((step) => step.action === action).length;
   const parts = [
-    `${plural(number("build"), "node")} ${number("build") === 1 ? "builds" : "build"}`,
+    `${plural(number("build"), "step")} ${number("build") === 1 ? "runs" : "run"}`,
     number("reuse") ? `${number("reuse")} reused` : "",
     number("keep") ? `${number("keep")} kept` : "",
   ];
   return parts.filter(Boolean).join(", ");
 };
 
-/** The plan is always shown before a build, and each line has a reason. */
+/** The plan is always shown before a build. Each line is a step with what it writes, and has a reason. */
 export function BuildDialog({ request, onClose }: { request: BuildRequest | null; onClose: () => void }) {
   return (
     <Dialog open={request !== null} onOpenChange={(open) => !open && onClose()}>
@@ -63,7 +65,7 @@ function Plan({ request, onClose }: { request: BuildRequest; onClose: () => void
   );
   const set = Object.fromEntries(Object.entries(given).filter(([, value]) => value !== ""));
 
-  // Kept nodes that are ticked become targets. Without targets, the plan first says what "everything" is.
+  // Kept steps that are ticked become targets. Without targets, the plan first says what "everything" is.
   const [everything, setEverything] = useState<string[]>([]);
   const targets = include.length
     ? [...(request.targets.length ? request.targets : everything), ...include]
@@ -138,7 +140,7 @@ function Plan({ request, onClose }: { request: BuildRequest; onClose: () => void
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Node</TableHead>
+                  <TableHead>Step</TableHead>
                   <TableHead className="w-20">Action</TableHead>
                   <TableHead>Reason</TableHead>
                   <TableHead className="w-24 text-right">Usually</TableHead>
@@ -147,7 +149,17 @@ function Plan({ request, onClose }: { request: BuildRequest; onClose: () => void
               <TableBody>
                 {shown.map((step) => (
                   <TableRow key={step.node} className={step.settled ? "text-muted-foreground" : ""}>
-                    <TableCell className="font-mono text-[13px]">{step.node}</TableCell>
+                    <TableCell>
+                      <span className="flex items-center gap-2">
+                        <NodeTile type={isRead(step) ? "dataset" : step.type} className="size-6" />
+                        <span className="min-w-0">
+                          <span className="block font-mono text-[13px]">{step.node}</span>
+                          <span className="block text-xs whitespace-normal text-muted-foreground">
+                            {stepEffect(step)}
+                          </span>
+                        </span>
+                      </span>
+                    </TableCell>
                     <TableCell>
                       <Badge variant={step.action === "build" ? "secondary" : "outline"} className="font-normal">
                         {step.action}
@@ -165,18 +177,23 @@ function Plan({ request, onClose }: { request: BuildRequest; onClose: () => void
         )}
         {kept.length > 0 && (
           <div className="mt-4 space-y-2">
-            {kept.map((node) => (
-              <Label key={node} className="font-normal">
-                <Checkbox
-                  checked={include.includes(node)}
-                  onCheckedChange={(on) =>
-                    setInclude(on ? [...include, node] : include.filter((item) => item !== node))
-                  }
-                />
-                Also rebuild <span className="font-mono text-[13px]">{node}</span>
-                <span className="text-muted-foreground">which is otherwise rebuilt only on request</span>
-              </Label>
-            ))}
+            {kept.map((node) => {
+              const outputs = steps.find((step) => step.node === node)?.outputs ?? [];
+              return (
+                <Label key={node} className="font-normal">
+                  <Checkbox
+                    checked={include.includes(node)}
+                    onCheckedChange={(on) =>
+                      setInclude(on ? [...include, node] : include.filter((item) => item !== node))
+                    }
+                  />
+                  Also run <span className="font-mono text-[13px]">{node}</span>
+                  <span className="text-muted-foreground">
+                    which {outputs.length ? `writes ${outputs.join(", ")} and ` : ""}otherwise runs only on request
+                  </span>
+                </Label>
+              );
+            })}
           </div>
         )}
         <Collapsible className="mt-4">
@@ -246,7 +263,7 @@ function Plan({ request, onClose }: { request: BuildRequest; onClose: () => void
           <PlayIcon />{" "}
           {plan.data && !work.length
             ? "Everything is current"
-            : `Build ${work.length ? plural(work.length, "node") : ""}`}
+            : `Build ${work.length ? plural(work.length, "step") : ""}`}
         </ActionButton>
       </DialogFooter>
     </>

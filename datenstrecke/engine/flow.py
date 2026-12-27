@@ -4,9 +4,9 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from pydantic import AfterValidator, Field, StringConstraints, model_validator
 
+from datenstrecke.engine.data import Data, Name
 from datenstrecke.engine.family import Strict
-from datenstrecke.engine.nodes import Node
-from datenstrecke.engine.nodes.base import Name
+from datenstrecke.engine.transforms import Transform
 
 CRON = r"^\s*(\S+\s+){4}\S+\s*$"
 PARSERS: dict[str, type] = {"string": str, "int": int, "float": float, "bool": bool}
@@ -20,11 +20,15 @@ def timezone_check(name: str) -> str:
     return name
 
 
+VERSION = 2
+
+
 class Flow(Strict):
-    """One flow file."""
+    """One flow file. A data node needs an entry only for what it does not get from a transform."""
 
     description: str = ""
-    nodes: dict[Name, Node] = {}
+    data: dict[Name, Data] = {}
+    transforms: dict[Name, Transform] = {}
 
 
 class Param(Strict):
@@ -58,7 +62,7 @@ class Overrides(Strict):
 class Trigger(Strict):
     cron: Annotated[str, StringConstraints(pattern=CRON)] = Field(description="Five fields, such as 0 5 * * 1")
     timezone: Annotated[str, AfterValidator(timezone_check)] = "UTC"
-    build: Annotated[list[Name], Field(min_length=1, description="The nodes to build")]
+    build: Annotated[list[Name], Field(min_length=1, description="The data nodes to build")]
     params: dict[Name, Any] = {}
 
 
@@ -70,7 +74,7 @@ class Notify(Strict):
 class Manifest(Strict):
     """`datenstrecke.yaml`"""
 
-    version: Literal[1]
+    version: Literal[2]
     project: Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9_-]*$")]
     description: str = ""
     params: dict[Name, Param] = {}

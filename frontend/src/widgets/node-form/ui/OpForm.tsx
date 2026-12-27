@@ -17,7 +17,7 @@ import {
   ColumnSelect,
   ColumnsSelect,
   ExpressionInput,
-  NodeSelect,
+  PortSelect,
   Rows,
   TextInput,
   toMapping,
@@ -34,7 +34,12 @@ type Props = {
   /** Diagnostics of the step, with `field` relative to it. */
   errors: Diagnostic[];
   variables: string[];
-  node: string;
+  /** The inputs of the transform: port to data node. A join reads one of them. */
+  ports: Record<string, string>;
+  /** Makes a dataset an input of the transform and returns its port. */
+  onWire: (data: string) => string;
+  /** What the transform writes, which it cannot read. */
+  written: string[];
   disabled?: boolean | undefined;
 };
 
@@ -42,12 +47,15 @@ const list = (value: unknown): string[] => (Array.isArray(value) ? value.map(Str
 const mapping = (value: unknown): [string, unknown][] => Object.entries((value as Value | null) ?? {});
 
 /** The form of one step. Every change is an edit of its YAML. */
-export function OpForm({ op, onChange, columns, errors, variables, node, disabled }: Props) {
+export function OpForm({ op, onChange, columns, errors, variables, ports, onWire, written, disabled }: Props) {
   const key = opKey(op);
   const id = useId();
   const value = op[key];
   const inner = (typeof value === "object" && value !== null && !Array.isArray(value) ? value : {}) as Value;
   const columnsOf = useColumnsOf();
+  /** The columns of the dataset behind a port. */
+  const behind = (port: unknown) => columnsOf(typeof port === "string" ? ports[port] : undefined);
+  const wiring = { ports, onWire, except: written };
   const set = (next: unknown) => onChange({ [key]: next });
   const patch = (changes: Value) => {
     const next = { ...inner, ...changes };
@@ -310,24 +318,23 @@ export function OpForm({ op, onChange, columns, errors, variables, node, disable
         inner={inner}
         patch={patch}
         columns={columns}
-        other={columnsOf(inner.with)}
+        other={behind(inner.with)}
         errors={errors}
-        node={node}
+        wiring={wiring}
         disabled={disabled}
       />
     ),
     join_asof: () => {
-      const other = columnsOf(inner.with);
+      const other = behind(inner.with);
       const both = columns.filter((column) => other.some((item) => item.name === column.name));
       return (
         <>
           <FieldRow id={id} label="Join with" errors={rest}>
-            <NodeSelect
+            <PortSelect
               id={id}
               value={textOf(inner.with)}
               onChange={(next) => patch({ with: next })}
-              kind="dataset"
-              except={node}
+              {...wiring}
               {...shared}
             />
           </FieldRow>
@@ -362,21 +369,15 @@ export function OpForm({ op, onChange, columns, errors, variables, node, disable
     },
     concat: () => (
       <>
-        <FieldRow label="Nodes to append" errors={rest}>
+        <FieldRow label="Datasets to append" errors={rest}>
           <Rows
             entries={list(inner.with).map((name) => [name, null] as [string, null])}
             onChange={(entries) => patch({ with: entries.map(([name]) => name) })}
-            add="Add a node"
+            add="Add a dataset"
             fresh={() => ["", null]}
             disabled={disabled}
             row={([name], update) => (
-              <NodeSelect
-                value={name}
-                onChange={(next) => update([next, null])}
-                kind="dataset"
-                except={node}
-                {...shared}
-              />
+              <PortSelect value={name} onChange={(next) => update([next, null])} {...wiring} {...shared} />
             )}
           />
         </FieldRow>
@@ -490,12 +491,12 @@ type JoinProps = {
   columns: ColumnInfo[];
   other: ColumnInfo[];
   errors: Diagnostic[];
-  node: string;
+  wiring: { ports: Record<string, string>; onWire: (data: string) => string; except: string[] };
   disabled?: boolean | undefined;
 };
 
 /** Suggests key columns whose names and types match on both sides. */
-function JoinForm({ inner, patch, columns, other, errors, node, disabled }: JoinProps) {
+function JoinForm({ inner, patch, columns, other, errors, wiring, disabled }: JoinProps) {
   const both = columns.filter((column) => other.some((item) => item.name === column.name));
   const matching = both.filter((column) =>
     other.some((item) => item.name === column.name && item.type === column.type),
@@ -508,12 +509,11 @@ function JoinForm({ inner, patch, columns, other, errors, node, disabled }: Join
   return (
     <>
       <FieldRow id={id} label="Join with" errors={errors.filter((item) => item.field.endsWith("with"))}>
-        <NodeSelect
+        <PortSelect
           id={id}
           value={textOf(inner.with)}
           onChange={(next) => patch({ with: next })}
-          kind="dataset"
-          except={node}
+          {...wiring}
           disabled={disabled}
         />
       </FieldRow>

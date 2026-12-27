@@ -36,9 +36,8 @@ class Session:
             raise StepError(f"{name} has no snapshot in {self.environment}. Build it first")
         return found
 
-    def dataset(self, reference: str) -> pl.LazyFrame:
-        name, _, output = reference.partition(".")
-        return self.store.scan(self.manifest(name), output)
+    def dataset(self, name: str) -> pl.LazyFrame:
+        return self.store.scan(self.manifest(name))
 
     def model(self, name: str) -> Model:
         manifest = self.manifest(name)

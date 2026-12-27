@@ -113,12 +113,16 @@ export function RunListPage() {
             <SelectItem value="trigger">Started by a trigger</SelectItem>
           </SelectContent>
         </Select>
+        {/* A run matches a transform that it ran, and a data node that one of its steps wrote or read. */}
         <Combobox
-          className="w-52"
+          className="w-64"
           value={search.node ?? ""}
           onChange={(node) => set({ node })}
-          options={(nodes?.nodes ?? []).map((node) => ({ value: node.node, hint: node.type }))}
-          placeholder="Any node"
+          options={(nodes?.nodes ?? []).map((node) => ({
+            value: node.node,
+            hint: node.role === "data" ? node.kind : `${node.type} transform`,
+          }))}
+          placeholder="Any transform or data node"
         />
         {filtered && (
           <Button variant="ghost" onClick={() => set({ status: undefined, starter: undefined, node: undefined })}>
@@ -146,7 +150,7 @@ export function RunListPage() {
                 action={!filtered && <BuildButton label="Plan and build" />}
               >
                 {!filtered &&
-                  "A build brings nodes up to date. Its plan shows what runs, and why, before anything starts."}
+                  "A build brings data nodes up to date. Its plan shows which steps run, and why, before anything starts."}
               </EmptyState>
             );
           }
@@ -184,7 +188,7 @@ export function RunListPage() {
                         <RunBadge status={run.status} />
                         {isActive(run.status) && run.node_count > 0 && (
                           <span className="ml-2 text-xs text-muted-foreground tabular-nums">
-                            {run.node_done} of {run.node_count}
+                            {run.node_done} of {run.node_count} steps
                           </span>
                         )}
                       </TableCell>

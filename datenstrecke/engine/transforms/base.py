@@ -1,41 +1,62 @@
 from abc import ABC, abstractmethod
+from collections.abc import Mapping
 from dataclasses import dataclass, field
-from typing import Annotated, Any, ClassVar, Literal
+from typing import Any, ClassVar, Literal
 
 import polars as pl
-from pydantic import BaseModel, Field, NonNegativeInt, StringConstraints
+from pydantic import BaseModel, Field, NonNegativeInt
 
-from datenstrecke.engine.checks import Check
+from datenstrecke.engine.data import Kind, Name
 from datenstrecke.engine.durations import Duration
 from datenstrecke.engine.expressions import Context, Frames
 from datenstrecke.engine.family import Family
 from datenstrecke.engine.learning import Model
+from datenstrecke.engine.steps import StepDescription
 from datenstrecke.engine.tracking import ModelManifest, Tracker
 
-Name = Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9_]*$")]
-Reference = Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)?$")]
-Kind = Literal["dataset", "model", "receipt"]
+DATA = "data"
+"""The port of the main dataset, on both sides."""
 
 # Fields that do not change the data. Editing one rebuilds nothing.
-COSMETIC = {"description", "columns", "group", "materialize", "rebuild", "checks", "pool", "timeout", "retries"}
+COSMETIC = {"description", "group", "rebuild", "pool", "timeout", "retries"}
 
 
-class Node(Family, ABC):
-    """One node type: its YAML shape and its behaviour."""
+@dataclass(frozen=True)
+class Port:
+    """An input of a transform. A kind of None takes what the code asks for."""
+
+    kind: Kind | None = "dataset"
+    required: bool = True
+
+
+@dataclass(frozen=True)
+class Signature:
+    """The ports of a transform, as far as its definition tells."""
+
+    inputs: dict[str, Port]
+    outputs: dict[str, Kind] | None
+    """None means that only the code knows."""
+    more: Port | None = None
+    """What an input with another name must be. None means that no other input may be named."""
+
+
+class Transform(Family, ABC):
+    """One transform type: its YAML shape and its behaviour. It reads data nodes and writes data nodes."""
 
     registry: ClassVar[dict[str, type[Family]]] = {}
-    kind: ClassVar[Kind] = "dataset"
+    takes: ClassVar[dict[str, Port]] = {DATA: Port()}
+    more: ClassVar[Port | None] = None
+    gives: ClassVar[dict[str, Kind]] = {DATA: "dataset"}
     always_stored: ClassVar[bool] = False
 
     type: str
     description: str = Field(default="", description="Markdown, shown on the canvas and in search")
-    columns: dict[str, str] = Field(default={}, description="Descriptions of output columns")
     group: str | None = Field(default=None, description="Draws a frame around the nodes that share it")
-    materialize: bool | None = Field(default=None, description="false inlines the node into its consumers")
+    inputs: dict[Name, Name] = Field(default={}, description="Port to the data node it reads")
+    outputs: dict[Name, Name] = Field(min_length=1, description="Port to the data node it writes")
     rebuild: Literal["auto", "explicit"] | None = Field(
-        default=None, description="explicit rebuilds the node only when it is a build target"
+        default=None, description="explicit runs the transform only when it or one of its outputs is a build target"
     )
-    checks: list[Check] = Field(default=[], description="Assertions on the output")
     pool: str = Field(default="default", description="Worker pool to run on")
     timeout: Duration | None = Field(default=None, description="Maximum run time, such as 30m")
     retries: NonNegativeInt = Field(default=2, description="Extra attempts after an infrastructure failure")
@@ -48,29 +69,20 @@ class Node(Family, ABC):
     def tag_of(value: Any) -> str | None:
         return value.get("type") if isinstance(value, dict) else getattr(value, "type", None)
 
-    @abstractmethod
-    def references(self) -> dict[str, str]:
-        """Local input name to upstream reference."""
+    def signature(self, steps: Mapping[str, StepDescription]) -> Signature:
+        """The ports. `steps` are the Python functions of the project, by reference."""
+        return Signature(dict(self.takes), dict(self.gives), self.more)
 
-    def expects(self, local: str) -> Kind | None:
-        """The kind of an input. None means that the node finds out when it runs."""
-        return "dataset"
-
-    def outputs(self) -> list[str] | None:
-        """Output names. None means that only the code knows."""
-        return [""]
-
-    @property
-    def stored(self) -> bool:
-        """Whether the node writes a snapshot."""
-        return self.always_stored or self.materialize is not False
+    def mentions(self) -> list[tuple[str, str]]:
+        """Field and input port, for every place in the settings that names one."""
+        return []
 
     @property
     def explicit(self) -> bool:
         return self.rebuild == "explicit"
 
     def definition(self) -> dict[str, Any]:
-        """The fields that decide the output."""
+        """The fields that decide the outputs."""
         return self.model_dump(mode="json", by_alias=True, exclude=COSMETIC, exclude_defaults=False)
 
     def problems(self) -> list[tuple[str, str]]:
@@ -78,17 +90,19 @@ class Node(Family, ABC):
         return []
 
 
-class LazyNode(Node, ABC):
+class LazyTransform(Transform, ABC):
     @abstractmethod
     def compile(self, inputs: Frames, context: Context) -> Frames:
-        """Lazy plans of the outputs, by output name."""
+        """Lazy plans of the outputs, by port."""
 
 
 @dataclass(frozen=True)
 class Execution:
-    """What a node that runs, rather than compiles, may use."""
+    """What a transform that runs, rather than compiles, may use."""
 
     node: str
+    outputs: dict[str, str]
+    """Port to data node."""
     fingerprint: str
     frames: Frames
     models: dict[str, Model]
@@ -107,14 +121,15 @@ class Report(BaseModel):
 
 @dataclass(frozen=True)
 class Outcome:
+    """What a transform that runs leaves in its one output."""
+
     frame: pl.DataFrame | None = None
     model: ModelManifest | None = None
     metrics: dict[str, float] = field(default_factory=dict)
     report: Report | None = None
-    receipt: dict[str, Any] | None = None
 
 
-class EagerNode(Node, ABC):
+class EagerTransform(Transform, ABC):
     always_stored: ClassVar[bool] = True
 
     @abstractmethod

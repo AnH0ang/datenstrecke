@@ -335,8 +335,8 @@ export function ConnectionsSettings() {
         title={`Delete the connection ${deleting?.name ?? ""}?`}
         description={
           deleting?.used_by.length
-            ? `These nodes on main use it and will fail: ${deleting.used_by.join(", ")}. Its secrets are deleted as well.`
-            : "No node on main uses it. Its secrets are deleted as well."
+            ? `These data nodes on main live in it, and their builds will fail: ${deleting.used_by.join(", ")}. Its secrets are deleted as well.`
+            : "No data node on main lives in it. Its secrets are deleted as well."
         }
         action="Delete"
         destructive
@@ -500,7 +500,7 @@ function Uploads() {
           </ul>
         ) : (
           <p className="text-sm text-muted-foreground">
-            Nothing uploaded. Dropping a file on the canvas puts it here and adds a source node.
+            Nothing uploaded. Dropping a file on the canvas puts it here and adds a data node that reads it.
           </p>
         )}
       </CardContent>

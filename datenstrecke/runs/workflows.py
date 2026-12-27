@@ -61,8 +61,21 @@ class BuildWorkflow:
         await asyncio.gather(*results.values())
 
     async def node_run(self, run_id: str, step: Step) -> bool:
-        try:
+        outcome = await self.node_execute(run_id, step)
+        while outcome == "waiting":
+            # No worker is held while a person decides. A step waits for every data node that needs a decision.
+            await workflow.wait_condition(lambda: step.node in self.decided)
+            self.decided.discard(step.node)
             outcome = await workflow.execute_activity(
+                activities.approval_apply, args=[run_id, step.node], start_to_close_timeout=SHORT
+            )
+            if outcome == "approved":
+                outcome = await self.node_execute(run_id, step)
+        return outcome == "good"
+
+    async def node_execute(self, run_id: str, step: Step) -> str:
+        try:
+            return await workflow.execute_activity(
                 activities.node_execute,
                 args=[run_id, step.node],
                 task_queue=step.pool,
@@ -78,14 +91,7 @@ class BuildWorkflow:
             await workflow.execute_activity(
                 activities.node_fail, args=[run_id, step.node, reason], start_to_close_timeout=SHORT
             )
-            return False
-        if outcome == "waiting":
-            # No worker is held while a person decides.
-            await workflow.wait_condition(lambda: step.node in self.decided)
-            outcome = await workflow.execute_activity(
-                activities.approval_apply, args=[run_id, step.node], start_to_close_timeout=SHORT
-            )
-        return outcome == "good"
+            return "failed"
 
 
 @workflow.defn(name="trigger")

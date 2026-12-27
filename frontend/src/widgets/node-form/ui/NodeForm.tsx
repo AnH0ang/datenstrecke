@@ -1,10 +1,25 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { FolderIcon, FolderOpenIcon, PlusIcon, Table2Icon } from "lucide-react";
+import { FolderIcon, FolderOpenIcon, PlusIcon, Table2Icon, XIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
 
 import { useEnvironment } from "@/entities/environment";
-import { fileParse, type FlowNode, MANIFEST, nodeSet, useFlowDocument, type Value } from "@/entities/flow";
+import {
+  DATA,
+  edgeAdd,
+  edgeDelete,
+  fileParse,
+  type FlowNode,
+  MANIFEST,
+  nameFree,
+  nodeRename,
+  nodeSet,
+  portRename,
+  type Slot,
+  useFlowDocument,
+  useFlowGraph,
+  type Value,
+} from "@/entities/flow";
 import {
   connectionBrowseOptions,
   connectionListOptions,
@@ -13,7 +28,7 @@ import {
   poolListOptions,
   stepListOptions,
 } from "@/shared/api";
-import { Combobox, EmptyState } from "@/shared/kit";
+import { Combobox, EmptyState, IconButton } from "@/shared/kit";
 import { bytes } from "@/shared/lib/format";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/shared/ui/accordion";
 import { Button } from "@/shared/ui/button";
@@ -31,7 +46,7 @@ import {
   Choice,
   ColumnSelect,
   ColumnsSelect,
-  NodeSelect,
+  DataSelect,
   Rows,
   TextInput,
   toMapping,
@@ -40,10 +55,13 @@ import {
 } from "./inputs";
 import { textOf } from "@/shared/lib/text";
 
-/** Fields that every node accepts. They come last and folded, because defaults are right for most nodes. */
-const COMMON = ["group", "materialize", "rebuild", "pool", "timeout", "retries"];
-const HIDDEN = new Set(["type", "description", "columns", "checks", "ops", ...COMMON]);
+/** Fields that every transform accepts. They come last and folded, because defaults are right for most. */
+const COMMON = ["group", "rebuild", "pool", "timeout", "retries"];
+const HIDDEN = new Set(["type", "description", "inputs", "outputs", "ops", ...COMMON]);
 const MULTILINE = new Set(["query"]);
+const NAME = /^[a-z][a-z0-9_]*$/;
+/** The transforms whose results can be read through, without a snapshot of their own. */
+const LAZY = new Set(["query", "sql", "python", "split", "predict", "sync"]);
 
 const LABELS: Record<string, string> = {
   by: "Key columns",
@@ -51,7 +69,6 @@ const LABELS: Record<string, string> = {
   keys: "Key columns",
   tune: "Hyperparameter search",
   rebuild: "Rebuild",
-  materialize: "Store a snapshot",
 };
 const labelOf = (name: string) => LABELS[name] ?? (name.charAt(0).toUpperCase() + name.slice(1)).replaceAll("_", " ");
 const list = (value: unknown): string[] => (Array.isArray(value) ? value.map(String) : []);
@@ -211,32 +228,118 @@ function FunctionField({ node, value, set, disabled, invalid, id }: FieldProps) 
   );
 }
 
-function InputsField({ node, value, set, disabled }: FieldProps) {
+const PortName = ({ slot }: { slot: Slot }) => (
+  <span
+    className="flex h-9 w-28 shrink-0 items-center truncate font-mono text-[13px]"
+    title={slot.kind ? `Takes a ${slot.kind}` : undefined}
+  >
+    {slot.port}
+    {slot.required && !slot.data && <span className="text-destructive-ink">*</span>}
+  </span>
+);
+
+/**
+ * The inputs and outputs of a transform: each port with the data node on it. These two lists are the only
+ * places where a transform names data nodes, so every wire on the canvas is one row here.
+ */
+function Wiring({ node, errors, disabled }: { node: FlowNode; errors: Diagnostic[]; disabled?: boolean | undefined }) {
+  const edit = useFlowDocument((state) => state.edit);
+  const graph = useFlowGraph();
+  const written = node.outputs.flatMap((slot) => (slot.data ? [slot.data] : []));
+  const own = (side: string) => errors.filter((item) => item.field === side || item.field.startsWith(`${side}.`));
+  const wire = (port: string, data: string) =>
+    edit((files) => edgeAdd(files, data, node.name, port), `${node.name}.inputs`);
+  const unwire = (port: string) => edit((files) => edgeDelete(files, node.name, port), `${node.name}.inputs`);
+  /** A new name for what a port writes. The data node keeps its settings and everything that reads it follows. */
+  const write = (slot: Slot, name: string) => {
+    if (!NAME.test(name) || graph.byName[name]) return;
+    edit(
+      (files) =>
+        slot.data && graph.byName[slot.data]
+          ? nodeRename(files, slot.data, name)
+          : nodeSet(files, node.name, ["outputs"], { ...(node.value.outputs as object), [slot.port]: name }),
+      `${node.name}.outputs`,
+    );
+  };
   return (
-    <Rows
-      entries={Object.entries((value ?? {}) as Record<string, string>)}
-      onChange={(entries) => set(toMapping(entries))}
-      add="Add an input"
-      fresh={() => [node.type === "sql" ? "t" : "input", ""]}
-      disabled={disabled}
-      row={([local, reference], update) => (
-        <>
-          <TextInput
-            value={local}
-            onCommit={(next) => update([next, reference])}
-            className="w-32 shrink-0"
-            aria-label="Name inside the node"
-            disabled={disabled}
-          />
-          <NodeSelect
-            value={reference}
-            onChange={(next) => update([local, next])}
-            except={node.name}
-            disabled={disabled}
-          />
-        </>
-      )}
-    />
+    <>
+      <FieldRow
+        label="Inputs"
+        hint={node.more ? "Each input has a port. Joins and SQL read an input by the name of its port" : undefined}
+        errors={own("inputs")}
+      >
+        <div className="space-y-2">
+          {node.inputs.map((slot) => (
+            <div key={slot.port} className="flex items-center gap-2">
+              {slot.fixed ? (
+                <PortName slot={slot} />
+              ) : (
+                <TextInput
+                  value={slot.port}
+                  onCommit={(next) =>
+                    NAME.test(next) &&
+                    edit((files) => portRename(files, node.name, slot.port, next), `${node.name}.inputs`)
+                  }
+                  className="w-28 shrink-0"
+                  aria-label="Port"
+                  disabled={disabled}
+                />
+              )}
+              <DataSelect
+                value={slot.data}
+                onChange={(data) => wire(slot.port, data)}
+                kind={slot.kind}
+                except={written}
+                placeholder={slot.required ? `Choose a ${slot.kind ?? "data node"}` : "None"}
+                invalid={slot.required && !slot.data}
+                disabled={disabled}
+              />
+              {!disabled && slot.data && !(slot.fixed && slot.required) && (
+                <IconButton label={`Remove the input ${slot.port}`} type="button" onClick={() => unwire(slot.port)}>
+                  <XIcon />
+                </IconButton>
+              )}
+            </div>
+          ))}
+          {node.more && !disabled && (
+            <DataSelect
+              value=""
+              onChange={(data) => data && wire("+", data)}
+              kind={node.more.kind}
+              except={written}
+              placeholder="Add an input…"
+            />
+          )}
+          {node.inputs.length === 0 && !node.more && <p className="text-sm text-muted-foreground">It reads nothing.</p>}
+        </div>
+      </FieldRow>
+      <FieldRow
+        label="Outputs"
+        hint="The data nodes it writes. A name that is new here is a new data node"
+        errors={own("outputs")}
+      >
+        <div className="space-y-2">
+          {node.outputs.map((slot) => (
+            <div key={slot.port} className="flex items-center gap-2">
+              <PortName slot={slot} />
+              <TextInput
+                value={slot.data}
+                onCommit={(next) => write(slot, next)}
+                placeholder="Name of the data node"
+                aria-label={`Data node of the output ${slot.port}`}
+                invalid={!slot.data}
+                disabled={disabled}
+              />
+            </div>
+          ))}
+          {node.outputs.length === 0 && (
+            <p className="text-sm text-muted-foreground">
+              {node.type === "python" ? "Choose a function to see what it gives." : "It writes nothing yet."}
+            </p>
+          )}
+        </div>
+      </FieldRow>
+    </>
   );
 }
 
@@ -284,12 +387,35 @@ function MappingField({ node, name, value, set, disabled }: FieldProps) {
   );
 }
 
-function PartsField({ value, set, disabled }: FieldProps) {
+/** The parts of a split. Each part is an output port, so a part that comes or goes takes its data node along. */
+function PartsField({ node, value, disabled }: FieldProps) {
+  const edit = useFlowDocument((state) => state.edit);
+  const graph = useFlowGraph();
   const entries = Object.entries((value ?? {}) as Record<string, number>);
+  const outputs = (node.value.outputs ?? {}) as Record<string, string>;
+  const stem = textOf((node.value.inputs as Value | undefined)?.[DATA]) || node.name;
+  const save = (next: [string, number][]) => {
+    const taken = [...graph.nodes.map((item) => item.name), ...Object.values(outputs)];
+    const wired: Record<string, string> = {};
+    next.forEach(([part], index) => {
+      // A part that only got another name keeps the data node at its place.
+      const before = entries[index]?.[0];
+      const kept =
+        outputs[part] ??
+        (next.length === entries.length && before && !next.some(([name]) => name === before)
+          ? outputs[before]
+          : undefined);
+      wired[part] = kept ?? nameFree(`${stem}_${part}`, [...taken, ...Object.values(wired)]);
+    });
+    edit(
+      (files) => nodeSet(nodeSet(files, node.name, ["into"], toMapping(next)), node.name, ["outputs"], wired),
+      `${node.name}.into`,
+    );
+  };
   return (
     <Rows
       entries={entries}
-      onChange={(next) => set(toMapping(next))}
+      onChange={save}
       add="Add a part"
       fresh={() => [`part_${entries.length + 1}`, 0]}
       disabled={disabled}
@@ -297,7 +423,7 @@ function PartsField({ value, set, disabled }: FieldProps) {
         <>
           <TextInput
             value={part}
-            onCommit={(next) => update([next, fraction])}
+            onCommit={(next) => NAME.test(next) && update([next, fraction])}
             aria-label="Part name"
             disabled={disabled}
           />
@@ -315,29 +441,26 @@ function PartsField({ value, set, disabled }: FieldProps) {
   );
 }
 
-function ValidationField({ value, set, disabled }: FieldProps) {
+/** How a model is measured: on rows that are held out, in folds, or on the dataset of the input `validation`. */
+function ValidationField({ node, value, set, disabled }: FieldProps) {
+  const wired = node.inputs.some((slot) => slot.port === "validation" && slot.data);
   const inner = (value ?? { holdout: 0.2 }) as Value;
-  const kind = Object.keys(inner)[0] ?? "holdout";
-  const start: Value = { holdout: 0.2, folds: 5, input: "" };
+  const kind = wired ? "input" : (Object.keys(inner)[0] ?? "holdout");
+  const start: Value = { holdout: 0.2, folds: 5 };
   return (
-    <div className="flex gap-2">
+    <div className="flex items-center gap-2">
       <Choice
         value={kind}
         options={[
           { value: "holdout", label: "Hold out a share" },
           { value: "folds", label: "Cross-validate" },
-          { value: "input", label: "Another dataset" },
+          ...(wired ? [{ value: "input", label: "The input validation" }] : []),
         ]}
-        onChange={(next) => set({ [next]: start[next] })}
-        disabled={disabled}
+        onChange={(next) => next !== "input" && set({ [next]: start[next] })}
+        disabled={disabled || wired}
       />
-      {kind === "input" ? (
-        <NodeSelect
-          value={textOf(inner.input)}
-          onChange={(next) => set({ input: next })}
-          kind="dataset"
-          disabled={disabled}
-        />
+      {wired ? (
+        <span className="text-sm text-muted-foreground">Remove that input to measure another way</span>
       ) : (
         <TextInput
           type="number"
@@ -435,32 +558,9 @@ const SPECIAL: Record<string, (props: FieldProps) => ReactNode> = {
   connection: (props) => <ConnectionField {...props} />,
   path: (props) => <PathField {...props} />,
   function: (props) => <FunctionField {...props} />,
-  inputs: (props) => <InputsField {...props} />,
   into: (props) => <PartsField {...props} />,
   validation: (props) => <ValidationField {...props} />,
   tune: (props) => <TuneField {...props} />,
-  input: ({ node, value, set, disabled, invalid, id }) => (
-    <NodeSelect
-      id={id}
-      value={textOf(value)}
-      onChange={set}
-      kind="dataset"
-      except={node.name}
-      disabled={disabled}
-      invalid={invalid}
-    />
-  ),
-  model: ({ node, value, set, disabled, invalid, id }) => (
-    <NodeSelect
-      id={id}
-      value={textOf(value)}
-      onChange={set}
-      kind="model"
-      except={node.name}
-      disabled={disabled}
-      invalid={invalid}
-    />
-  ),
   target: ({ value, set, columns, disabled, invalid, id }) => (
     <ColumnSelect
       id={id}
@@ -566,12 +666,67 @@ type Props = {
   node: FlowNode;
   errors: Diagnostic[];
   disabled?: boolean | undefined;
-  focus?: boolean;
   children?: ReactNode;
 };
 
-/** The form of a node, generated from the JSON Schema of its type. `children` stand after its own fields. */
-export function NodeForm({ node, errors, disabled, children }: Props) {
+/** The form of a data node or of a transform. `children` stand after the fields that a transform needs. */
+export function NodeForm(props: Props) {
+  return props.node.role === "data" ? <DataForm {...props} /> : <TransformForm {...props} />;
+}
+
+function Description({
+  node,
+  set,
+  disabled,
+}: {
+  node: FlowNode;
+  set: (value: unknown) => void;
+  disabled?: boolean | undefined;
+}) {
+  return (
+    <FieldRow id={`${node.name}-description`} label="Description">
+      <TextInput
+        id={`${node.name}-description`}
+        value={textOf(node.value.description)}
+        onCommit={(next) => set(next || undefined)}
+        placeholder={node.role === "data" ? "What these rows are" : "What this transform does"}
+        className="font-sans text-sm md:text-sm"
+        disabled={disabled}
+      />
+    </FieldRow>
+  );
+}
+
+function Group({
+  node,
+  set,
+  errors,
+  disabled,
+}: {
+  node: FlowNode;
+  set: (value: unknown) => void;
+  errors: Diagnostic[];
+  disabled?: boolean | undefined;
+}) {
+  return (
+    <FieldRow
+      id={`${node.name}-group`}
+      label="Group"
+      hint="Draws a frame around the nodes that share it"
+      errors={errors}
+    >
+      <TextInput
+        id={`${node.name}-group`}
+        value={textOf(node.value.group)}
+        onCommit={(next) => set(next || undefined)}
+        disabled={disabled}
+      />
+    </FieldRow>
+  );
+}
+
+/** The form of a transform, generated from the JSON Schema of its type. Its ports come first. */
+function TransformForm({ node, errors, disabled, children }: Props) {
   const { data: root, isPending } = useFlowSchema();
   const { data: pools } = useQuery(poolListOptions());
   const columnsOf = useColumnsOf();
@@ -581,29 +736,17 @@ export function NodeForm({ node, errors, disabled, children }: Props) {
   if (isPending) return <Skeleton className="h-64" />;
   if (!schema?.properties)
     return (
-      <EmptyState icon={Table2Icon} title="Unknown node type">
+      <EmptyState icon={Table2Icon} title="Unknown type">
         Set `type` in the YAML.
       </EmptyState>
     );
 
-  const columns = columnsOf(node.value.input);
-  const required = new Set([
-    ...(schema.required ?? []),
-    ...(node.type === "sink" || node.type === "source" ? ["path"] : []),
-  ]);
+  const columns = columnsOf(node.inputs.find((slot) => slot.port === DATA)?.data);
+  const required = new Set(schema.required ?? []);
   const set = (name: string) => (value: unknown) =>
     edit((files) => nodeSet(files, node.name, [name], value), `${node.name}.${name}`);
   const own = (name: string) => errors.filter((item) => item.field === name || item.field.startsWith(`${name}.`));
-  const database = node.value.table !== undefined || node.value.query !== undefined;
-
-  const names = Object.keys(schema.properties).filter((name) => !HIDDEN.has(name));
-  const shown = names.filter((name) => {
-    if (node.type !== "source" && node.type !== "sink") return true;
-    // A file and a table are two ways to say where. Only the one in use is on the form.
-    if (["table", "query", "refresh"].includes(name))
-      return database || (name === "query" && node.value.query !== undefined);
-    return !(["path", "format"].includes(name) && database);
-  });
+  const shown = Object.keys(schema.properties).filter((name) => !HIDDEN.has(name));
   const field = (name: string) => {
     const inner = resolved(schema.properties?.[name] ?? {}, definitions);
     const found = own(name);
@@ -634,36 +777,12 @@ export function NodeForm({ node, errors, disabled, children }: Props) {
   const first = shown.filter((name) => required.has(name));
   const rest = shown.filter((name) => !required.has(name));
   const pool = textOf(node.value.pool, "default");
+  const usual = node.type === "train" ? "explicit" : "auto";
   return (
     <FieldGroup className="gap-5">
-      <FieldRow id={`${node.name}-description`} label="Description">
-        <TextInput
-          id={`${node.name}-description`}
-          value={textOf(node.value.description)}
-          onCommit={(next) => set("description")(next || undefined)}
-          placeholder="What this node is for"
-          className="font-sans text-sm md:text-sm"
-          disabled={disabled}
-        />
-      </FieldRow>
+      <Description node={node} set={set("description")} disabled={disabled} />
+      <Wiring node={node} errors={errors} disabled={disabled} />
       {first.map(field)}
-      {(node.type === "source" || node.type === "sink") && !disabled && (
-        <Button
-          type="button"
-          variant="link"
-          size="sm"
-          className="h-auto justify-start p-0 text-muted-foreground"
-          onClick={() =>
-            edit((files) => {
-              const away = database ? ["table", "query"] : ["path", "format"];
-              const cleared = away.reduce((result, name) => nodeSet(result, node.name, [name], undefined), files);
-              return nodeSet(cleared, node.name, [database ? "path" : "table"], "");
-            })
-          }
-        >
-          {database ? "Use a file instead" : "Use a database table instead"}
-        </Button>
-      )}
       {children}
       {rest.map(field)}
       <Accordion type="single" collapsible>
@@ -671,20 +790,8 @@ export function NodeForm({ node, errors, disabled, children }: Props) {
           <AccordionTrigger className="py-2 text-muted-foreground">How it runs</AccordionTrigger>
           <AccordionContent>
             <FieldGroup className="gap-5 pt-2">
-              <FieldRow
-                id={`${node.name}-group`}
-                label="Group"
-                hint="Draws a frame around the nodes that share it"
-                errors={own("group")}
-              >
-                <TextInput
-                  id={`${node.name}-group`}
-                  value={textOf(node.value.group)}
-                  onCommit={(next) => set("group")(next || undefined)}
-                  disabled={disabled}
-                />
-              </FieldRow>
-              <FieldRow label="Pool" hint="The workers that run this node" errors={own("pool")}>
+              <Group node={node} set={set("group")} errors={own("group")} disabled={disabled} />
+              <FieldRow label="Pool" hint="The workers that run this transform" errors={own("pool")}>
                 <Combobox
                   free
                   value={pool}
@@ -695,32 +802,14 @@ export function NodeForm({ node, errors, disabled, children }: Props) {
                   disabled={disabled}
                 />
               </FieldRow>
-              <FieldRow
-                label="Store a snapshot"
-                hint="Off inlines the node into its consumers"
-                errors={own("materialize")}
-              >
-                <Switch
-                  checked={
-                    node.value.materialize !== false &&
-                    !(node.type === "source" && !database && node.value.materialize !== true)
-                  }
-                  onCheckedChange={(on) =>
-                    set("materialize")(node.type === "source" ? on || undefined : on ? undefined : false)
-                  }
-                  disabled={disabled ?? false}
-                />
-              </FieldRow>
               <FieldRow label="Rebuild" errors={own("rebuild")}>
                 <Choice
-                  value={textOf(node.value.rebuild ?? (node.type === "train" ? "explicit" : "auto"))}
+                  value={textOf(node.value.rebuild ?? usual)}
                   options={[
-                    { value: "auto", label: "Whenever it is stale" },
+                    { value: "auto", label: "Whenever what it writes is stale" },
                     { value: "explicit", label: "Only on request" },
                   ]}
-                  onChange={(next) =>
-                    set("rebuild")(next === (node.type === "train" ? "explicit" : "auto") ? undefined : next)
-                  }
+                  onChange={(next) => set("rebuild")(next === usual ? undefined : next)}
                   disabled={disabled}
                 />
               </FieldRow>
@@ -746,6 +835,120 @@ export function NodeForm({ node, errors, disabled, children }: Props) {
           </AccordionContent>
         </AccordionItem>
       </Accordion>
+    </FieldGroup>
+  );
+}
+
+/** The fields that say where an external data node lives. Removing the connection removes them all. */
+const PLACE = ["connection", "path", "table", "query", "format", "options", "refresh", "mode", "keys"];
+
+/**
+ * The form of a data node: what it is, and where it lives. In the store it needs nothing more.
+ * In a connection it is read from there when no transform writes it, and written there otherwise.
+ */
+function DataForm({ node, errors, disabled }: Props) {
+  const { data: root } = useFlowSchema();
+  const edit = useFlowDocument((state) => state.edit);
+  const columns = useColumnsOf()(node.name);
+  const definitions = root?.$defs ?? {};
+  const schema = definitions.Data?.properties ?? {};
+  const set = (name: string) => (value: unknown) =>
+    edit((files) => nodeSet(files, node.name, [name], value), `${node.name}.${name}`);
+  const own = (name: string) => errors.filter((item) => item.field === name || item.field.startsWith(`${name}.`));
+  const written = node.writer !== undefined;
+  const database = node.value.table !== undefined || node.value.query !== undefined;
+  const control = (name: string, label = labelOf(name), required = false) => {
+    const inner = resolved(schema[name] ?? {}, definitions);
+    const found = own(name);
+    const id = `${node.name}-${name}`;
+    return (
+      <FieldRow key={name} id={id} label={label} hint={inner.description} required={required} errors={found}>
+        <Control
+          node={node}
+          name={name}
+          schema={inner}
+          value={node.value[name]}
+          set={set(name)}
+          columns={columns}
+          disabled={disabled}
+          invalid={found.length > 0}
+          id={id}
+        />
+      </FieldRow>
+    );
+  };
+  /** A snapshot is kept unless the node says otherwise. A file that is only read is scanned where it is. */
+  const stored = node.value.stored ?? (written || database);
+  return (
+    <FieldGroup className="gap-5">
+      <Description node={node} set={set("description")} disabled={disabled} />
+      <FieldRow
+        label="Where it lives"
+        hint={
+          written
+            ? `${node.writer?.name} writes it. In a connection it is written there once its checks have passed`
+            : "No transform writes it, so it is read from a connection"
+        }
+        errors={own("")}
+      >
+        <Choice
+          value={node.external ? "connection" : "store"}
+          options={[
+            ...(written ? [{ value: "store", label: "In the store, as a snapshot" }] : []),
+            { value: "connection", label: "In a connection" },
+          ]}
+          onChange={(next) =>
+            edit((files) =>
+              next === "store"
+                ? PLACE.reduce((result, name) => nodeSet(result, node.name, [name], undefined), files)
+                : nodeSet(nodeSet(files, node.name, ["connection"], "project"), node.name, ["path"], ""),
+            )
+          }
+          disabled={disabled || !written}
+        />
+      </FieldRow>
+      {node.external && (
+        <>
+          {control("connection", "Connection", true)}
+          {database ? control("table", "Table", !node.value.query) : control("path", "Path", true)}
+          {database && !written && node.value.query !== undefined && control("query")}
+          {!disabled && (
+            <Button
+              type="button"
+              variant="link"
+              size="sm"
+              className="h-auto justify-start p-0 text-muted-foreground"
+              onClick={() =>
+                edit((files) => {
+                  const away = database ? ["table", "query", "refresh"] : ["path", "format"];
+                  const cleared = away.reduce((result, name) => nodeSet(result, node.name, [name], undefined), files);
+                  return nodeSet(cleared, node.name, [database ? "path" : "table"], "");
+                })
+              }
+            >
+              {database ? "Use a file instead" : "Use a database table instead"}
+            </Button>
+          )}
+          {!database && control("format")}
+          {written ? control("mode", "When it is written") : database && control("refresh", "Read again")}
+          {written && node.value.mode === "merge" && control("keys", "Key columns", true)}
+          {control("options")}
+        </>
+      )}
+      {(!written || (LAZY.has(node.type) && !node.external)) && (
+        <FieldRow
+          label="Keep a snapshot"
+          hint={written ? "Off keeps no rows: what reads it reads through it" : "Off reads it where it is, each time"}
+          errors={own("stored")}
+        >
+          <Switch
+            checked={Boolean(stored)}
+            onCheckedChange={(on) => set("stored")(on === (written || database) ? undefined : on)}
+            disabled={disabled ?? false}
+          />
+        </FieldRow>
+      )}
+      <Group node={node} set={set("group")} errors={own("group")} disabled={disabled} />
     </FieldGroup>
   );
 }

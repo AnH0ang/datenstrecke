@@ -67,7 +67,8 @@ nav = [
   { "Reference" = [
     { "Project files" = [
       "reference/manifest.md",
-      "reference/nodes.md",
+      "reference/data-nodes.md",
+      "reference/transforms.md",
       "reference/ops.md",
       "reference/checks.md",
       "reference/expressions.md",

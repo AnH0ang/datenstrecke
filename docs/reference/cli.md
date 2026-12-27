@@ -39,13 +39,18 @@ datenstrecke init NAME [--template TEMPLATE]
 
 ## check
 
-Validates the files, the references, the expressions, and the schema of every node, without reading data.
+Validates the files, the inputs and outputs of every transform, the expressions, and the schema of every dataset, without reading data.
 
 ```bash
 datenstrecke check
 ```
 
 The command prints one line per problem with its file and line, and exits with code 2 if there's an error.
+If there's none, it prints what it checked:
+
+```text
+ok     11 data nodes and 8 transforms in 2 flows
+```
 
 ## plan
 
@@ -57,51 +62,65 @@ datenstrecke plan [TARGETS] [--force]
 
 | Argument or option | Description |
 | --- | --- |
-| `TARGETS` | Nodes or flows. A flow is named by its file name, such as `model` or `flows/model.yaml`. Without targets, the plan covers everything that isn't rebuilt only on request. |
+| `TARGETS` | Data nodes. A transform also works and stands for its outputs, and so does a flow, which is named by its file name, such as `model` or `flows/model.yaml`. Without targets, the plan covers everything that isn't rebuilt only on request. |
 | `--force` | Plans to build the targets even if they're current. |
 
-Each line shows the action, the node, the fingerprint, and the reason. See [Snapshots and builds](../concepts/snapshots.md#the-plan).
+The command prints one line per step: a transform with the data nodes that it writes, or the read of a data node from its connection. Each line shows the action, the transform or the data node that is read, the fingerprint, and the reason:
+
+```text
+  inline customers          62d312967632  read in place
+  inline events             d95753f3e97e  read in place
+  build  summarize_activity c10c7cb896ee  never built
+  build  join_features      ef9965f03a3b  never built
+```
+
+See [Snapshots and builds](../concepts/snapshots.md#the-plan).
 
 ## build
 
-Brings nodes up to date, on this machine or on a server.
+Brings data nodes up to date, on this machine or on a server.
 
 ```bash
-datenstrecke build [TARGETS] [--force] [--approve NODE] [--remote]
+datenstrecke build [TARGETS] [--force] [--approve DATA_NODE] [--remote]
 ```
 
 | Argument or option | Description |
 | --- | --- |
-| `TARGETS` | Nodes or flows, as for `plan`. |
+| `TARGETS` | Data nodes, transforms, or flows, as for `plan`. |
 | `--force` | Builds the targets even if they're current. |
-| `--approve NODE` | Approves a node that waits for a person. You can repeat the option. |
+| `--approve DATA_NODE` | Approves a data node that waits for a person. You can repeat the option. |
 | `--remote` | Starts the build on the server instead, in the environment that `--env` names, and prints the ID of the run. |
 | `--url URL` | The address of the server. Defaults to `DATENSTRECKE_URL`. |
 | `--token TOKEN` | A token. Defaults to `DATENSTRECKE_TOKEN`. |
 
-A local build prints one line per node and each failing check under its node. It exits with code 1 if a node fails or waits for an approval.
+A local build prints one line per step and each failing check under its step. It exits with code 1 if a step fails or waits for an approval.
+
+```text
+  built  summarize_activity c10c7cb896ee  rows=4,829
+  built  join_features      ef9965f03a3b  rows=5,000
+```
 
 ## preview
 
-Prints the first rows of a node, without building it.
+Prints the first rows of a dataset, without building it.
 
 ```bash
-datenstrecke preview NODE [--rows ROWS]
+datenstrecke preview DATA_NODE [--rows ROWS]
 ```
 
 | Argument or option | Default | Description |
 | --- | --- | --- |
-| `NODE` | | The node, or `NODE.OUTPUT` for a node with several outputs. |
+| `DATA_NODE` | | The data node. |
 | `--rows ROWS` | `10` | The number of rows to print. |
 
-Inputs are cut at 100,000 rows, so a preview of a large flow is fast but can differ from the build.
+What the preview reads is cut at 100,000 rows, so a preview of a large flow is fast but can differ from the build.
 
 ## export
 
-Prints a `query` or `sql` node as Polars code.
+Prints a `query` or `sql` transform as Polars code. The arguments of the function are the input ports of the transform.
 
 ```bash
-datenstrecke export NODE
+datenstrecke export TRANSFORM
 ```
 
 ## test
@@ -116,7 +135,7 @@ The command exits with code 1 if a test fails.
 
 ## fmt
 
-Rewrites the manifest and the flow files in the canonical style: fixed indentation, common fields first, and one blank line between nodes. Comments stay.
+Rewrites the manifest and the flow files in the canonical style: fixed indentation, common fields first, and one blank line between data nodes and between transforms. Comments stay.
 
 ```bash
 datenstrecke fmt [--check]
@@ -131,6 +150,14 @@ Upgrades the files of a project to the current format version.
 ```bash
 datenstrecke migrate
 ```
+
+Format version 2 is the current one, so the command has nothing to do for a project that the check accepts:
+
+```text
+Format version 2 is current. Nothing to migrate
+```
+
+The command doesn't rewrite files of format version 1. See [Format version](manifest.md#format-version) for what to change by hand.
 
 ## push
 
@@ -162,7 +189,7 @@ The command sends the text files of the folder, except what's in `.git`, `.venv`
 | Code | Meaning |
 | --- | --- |
 | `0` | Success. |
-| `1` | A node, a check, or a test failed. Also: `fmt --check` found a file to change. |
+| `1` | A step, a check, or a test failed, or a data node waits for an approval. Also: `fmt --check` found a file to change. |
 | `2` | The project is invalid, or the command can't run as given. |
 
 ## Local state
@@ -172,7 +199,7 @@ A project folder keeps its state in `.datenstrecke`, which belongs in `.gitignor
 | Path | Holds |
 | --- | --- |
 | `.datenstrecke/store` | The snapshots. |
-| `.datenstrecke/pointers` | The current snapshot of each node, per environment. |
+| `.datenstrecke/pointers` | The current snapshot of each data node, per environment. |
 | `.datenstrecke/mlflow` | The models and their versions. |
 
 To start over, delete the folder. The next build computes everything again.

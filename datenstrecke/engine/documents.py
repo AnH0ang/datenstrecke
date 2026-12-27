@@ -11,7 +11,8 @@ from ruamel.yaml.events import AliasEvent, DocumentStartEvent, NodeEvent, Scalar
 
 WIDTH = 100
 BLOCK = re.compile(r"(^|[:\-]\s+)[|>][+-]?\d?\s*(#.*)?$")
-FIRST = ["type", "description", "group"]
+FIRST = ["type", "description", "group", "inputs", "outputs"]
+SECTIONS = ("data", "transforms")
 
 
 class DocumentError(Exception):
@@ -90,11 +91,11 @@ def place(document: Any, path: tuple[Any, ...]) -> tuple[int, str]:
 
 
 def document_format(text: str) -> str:
-    """The canonical style: fixed indentation, common fields first, one blank line between nodes."""
+    """The canonical style: fixed indentation, common fields first, one blank line between data nodes and transforms."""
     document = document_load(text)
-    nodes = document.get("nodes")
-    if isinstance(nodes, CommentedMap):
-        for node in nodes.values():
+    for section in SECTIONS:
+        entries = document.get(section)
+        for node in entries.values() if isinstance(entries, CommentedMap) else []:
             if isinstance(node, CommentedMap):
                 for index, key in enumerate(key for key in FIRST if key in node):
                     if list(node)[index] != key:
@@ -142,12 +143,21 @@ def block_scalars(lines: list[str]) -> set[int]:
 
 
 def spaced(text: str) -> str:
-    """One blank line between top-level blocks and between nodes, none at the end."""
+    """One blank line before a section and between its entries, none at the end."""
     text = comments_align(text)
     lines: list[str] = []
-    in_nodes, in_block = False, False
+    in_section, in_block = False, False
     source = text.splitlines()
     in_text = block_scalars(source)
+
+    def blank_before() -> None:
+        """A blank line above what comes next, and above the comments that belong to it."""
+        at = len(lines)
+        while at and lines[at - 1].lstrip().startswith("#"):
+            at -= 1
+        if at and lines[at - 1].strip():
+            lines.insert(at, "")
+
     for index, line in enumerate(source):
         if index in in_text:
             lines.append(line)
@@ -158,15 +168,12 @@ def spaced(text: str) -> str:
             continue
         indent = len(line) - len(line.lstrip())
         if indent == 0 and not line.startswith("#"):
-            in_nodes, in_block = line.startswith("nodes:"), False
-        starts_node = in_nodes and indent == 2 and not line.lstrip().startswith("#")
-        if starts_node:
+            in_section, in_block = line.startswith(tuple(f"{section}:" for section in SECTIONS)), False
+            if in_section:
+                blank_before()
+        if in_section and indent == 2 and not line.lstrip().startswith("#"):
             if in_block:
-                at = len(lines)
-                while at and lines[at - 1].lstrip().startswith("#"):
-                    at -= 1
-                if lines[at - 1].strip():
-                    lines.insert(at, "")
+                blank_before()
             in_block = True
         lines.append(line.rstrip())
     return "\n".join(lines).strip("\n") + "\n"

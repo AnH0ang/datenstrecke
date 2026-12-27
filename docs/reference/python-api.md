@@ -1,10 +1,10 @@
 ---
 title: "Python API"
-description: "What Python steps and notebooks import from the datenstrecke package: dataset, model, Model, and Context."
+description: "What Python functions and notebooks import from the datenstrecke package: dataset, model, Model, and Context."
 ---
 
 The `datenstrecke` package has a small surface for the code of a project.
-Notebooks and scripts use it to read snapshots and models. Python steps use it for type hints.
+Notebooks and scripts use it to read snapshots and models. The functions of `python` transforms use it for type hints.
 
 ```python
 import datenstrecke as ds
@@ -13,21 +13,22 @@ import datenstrecke as ds
 ## dataset
 
 ```python
-ds.dataset(reference: str) -> polars.LazyFrame
+ds.dataset(name: str) -> polars.LazyFrame
 ```
 
-Returns the current snapshot of a node as a lazy frame.
+Returns the current snapshot of a dataset as a lazy frame.
 
 | Parameter | Description |
 | --- | --- |
-| `reference` | The name of a node, or `NODE.OUTPUT` for a node with several outputs. |
+| `name` | The name of a data node that holds a dataset. |
 
 ```python
 features = ds.dataset("features")
-train = ds.dataset("split.train").collect()
+test = ds.dataset("churn_test").collect()
 ```
 
-The function raises an error if the node has no snapshot in the environment. Build the node first.
+The function raises an error if the data node has no snapshot in the environment. Build it first.
+A data node that is read from files keeps no snapshot unless you set `stored: true` on it.
 
 ## model
 
@@ -39,7 +40,7 @@ Returns the current version of a model.
 
 | Parameter | Description |
 | --- | --- |
-| `name` | The name of a `train` node, or of a `python` node that returns a model. |
+| `name` | The name of a data node that holds a model: the `model` output of a `train` transform, or of a `python` transform whose function returns a model. |
 
 ## Which environment is read
 
@@ -51,11 +52,11 @@ Returns the current version of a model.
 ## Model
 
 A fitted estimator with what is needed to use it.
-`ds.model` returns one, a Python step can receive one as an input, and a step can return one.
+`ds.model` returns one, a function of a `python` transform can receive one as an input, and it can return one.
 
 | Attribute | Type | Description |
 | --- | --- | --- |
-| `estimator` | Any | The fitted scikit-learn compatible estimator. For a model of a `train` node, a pipeline that includes the preparation of the features. |
+| `estimator` | Any | The fitted scikit-learn compatible estimator. For a model of a `train` transform, a pipeline that includes the preparation of the features. |
 | `features` | `list[str]` | The feature columns. |
 | `target` | `str` | The label column. |
 | `metrics` | `dict[str, float]` | The metrics of the version. |
@@ -72,7 +73,7 @@ model.predict(frame: polars.DataFrame) -> polars.DataFrame
 Returns the frame with a `prediction` column. For a classifier with two classes, it also adds `probability`. For more classes, it adds one `probability_CLASS` column per class.
 The frame must hold every feature column.
 
-### Create a model in a step
+### Create a model in a function
 
 ```python
 from datenstrecke import Model
@@ -80,17 +81,17 @@ from datenstrecke import Model
 Model(estimator=fitted, features=["n_events", "spend"], target="churned")
 ```
 
-See [Train a model in a step](../build/python-steps.md#train-a-model-in-a-step).
+See [Train a model in a function](../build/python-steps.md#train-a-model-in-a-function).
 
 ## Context
 
-The type hint for the context of a run. A Python step that has an argument of this type receives the context.
+The type hint for the context of a run. A function of a `python` transform that has an argument of this type receives the context.
 
 ```python
 from datenstrecke import Context
 
 
-def step(events: pl.LazyFrame, ctx: Context) -> pl.LazyFrame: ...
+def recent(events: pl.LazyFrame, ctx: Context) -> pl.LazyFrame: ...
 ```
 
 | Attribute | Type | Description |
@@ -98,10 +99,10 @@ def step(events: pl.LazyFrame, ctx: Context) -> pl.LazyFrame: ...
 | `run_date` | `datetime.date` | The logical date of the run. |
 | `environment` | `str` | The environment, such as `prod`. |
 | `params` | `dict` | The parameters of the project with their values for this run. |
-| `logger` | `logging.Logger` | A logger for the log of the node. |
+| `logger` | `logging.Logger` | A logger for the log of the transform. |
 | `scratch` | `pathlib.Path` | A temporary folder. |
 
 ## Related pages
 
-- See [Write a Python step](../build/python-steps.md) for the signature of a step.
+- See [Write a Python transform](../build/python-steps.md) for the signature of a function.
 - See [Explore data in a notebook](../build/notebooks.md) to use `dataset` and `model` interactively.

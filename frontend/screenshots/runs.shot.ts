@@ -5,9 +5,9 @@ test("runs", async ({ open, page, shot }) => {
   const runs = page.getByRole("table").getByRole("link");
   await shot("runs", runs.first());
 
-  // The first run built every node.
+  // The first run ran every step. The step train_churn writes the model.
   await runs.last().click();
-  await page.getByRole("button", { name: "churn_model" }).click();
+  await page.getByRole("button", { name: /^train_churn/ }).click();
   await shot("run-detail", page.getByRole("button", { name: "Log" }));
 });
 

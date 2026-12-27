@@ -1,2 +1,4 @@
-export type { CanvasCard, CanvasEdge, CardTone } from "./model/types";
+export { sizeOf } from "./model/geometry";
+export { cardEdges, cardShape, PLAIN_PORTS } from "./model/shape";
+export type { CanvasCard, CanvasEdge, CanvasPort, CardTone } from "./model/types";
 export { FlowCanvas, type FlowCanvasHandle } from "./ui/FlowCanvas";

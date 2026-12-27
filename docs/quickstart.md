@@ -68,26 +68,26 @@ The `main` branch is read-only, so every project opens on a branch where you can
 
 ## Build the flow
 
-The canvas shows two flows, `features` and `model`. A badge in the upper-left corner says how many nodes are stale, which means that they have no result that matches their definition.
+The canvas shows two flows, `features` and `model`. Each one holds data nodes, which are the results, and transforms, which make them. Nothing is built yet, so the data nodes that the transforms write are stale: they have no snapshot that matches their definition.
 
 1. Click **Build**.
 
-    The Studio shows the plan before anything runs. Each line names a node, what happens to it, and why.
+    The Studio shows the plan before anything runs. Each line names a step, what happens to it, and why. A step is a transform with the data nodes that it writes.
 
-    ![The plan dialog, which lists nine nodes with the action build and the reason never built](images/build-plan.png)
+    ![The plan dialog, which lists the steps of the build with the action build and the reason never built](images/build-plan.png)
 
-1. Click **Build 9 nodes**.
+1. Click the button that starts the build. Its label says how much there is to build.
 1. In the message that appears, click **Open run**.
 
-The run page shows each node as it builds. The first build takes about a minute, most of it for training the model.
+The run page shows each step as it runs. The first build takes about a minute, most of it for training the model.
 
-![The page of a succeeded run with a timeline of nine built nodes and the details of the churn_model node](images/run-detail.png)
+![The page of a succeeded run with a timeline of its steps and the details of the selected step](images/run-detail.png)
 
 ## Look at the results
 
 After the run succeeds, look at what it produced:
 
-- To see the rows, the schema, and the statistics of each output, click **Datasets** in the sidebar, and then click `features`.
+- To see the rows, the schema, and the statistics of each dataset, click **Datasets** in the sidebar, and then click `features`.
 - To see the metrics and the curves of the model, click **Models**, click `churn_model`, and then click the **Evaluation** tab.
 - To see which checks ran, click **Checks**.
 
@@ -96,7 +96,7 @@ After the run succeeds, look at what it produced:
 ## Build again
 
 Click **Flow** in the sidebar, and then click **Build** again.
-The button in the plan now reads **Everything is current**, because no definition and no source changed. This is the central promise of datenstrecke: a build does only the work that is missing.
+The button in the plan now reads **Everything is current**, because no definition and no input file changed. This is the central promise of datenstrecke: a build does only the work that is missing.
 
 ## What's next
 

@@ -58,7 +58,7 @@ def server(settings: Any, tmp_path: Path) -> Path:
 
 @pytest.fixture
 def shop(server: Path, owner: "User") -> "Project":
-    """A project with two sources, a query, a sink and a branch called `work`."""
+    """A project that reads a file, sums it up and writes the sums to a file, with a branch called `work`."""
     import polars as pl
 
     from datenstrecke.connections.services import connection_set
@@ -79,27 +79,33 @@ def shop(server: Path, owner: "User") -> "Project":
 
 
 FLOW = """\
-nodes:
+data:
   orders:
-    type: source
     connection: files
     path: orders.parquet
 
   totals:
-    type: query
-    input: orders
-    ops:
-      - group_by:
-          by: [kind]
-          agg: {amount: SUM(amount)}
     checks:
       - unique: [kind]
 
   out:
-    type: sink
-    input: totals
     connection: files
     path: out/totals.parquet
+
+transforms:
+  sum_up:
+    type: query
+    inputs: {data: orders}
+    outputs: {data: totals}
+    ops:
+      - group_by:
+          by: [kind]
+          agg: {amount: SUM(amount)}
+
+  export:
+    type: sync
+    inputs: {data: totals}
+    outputs: {data: out}
 """
 
 
@@ -125,7 +131,7 @@ def inline(monkeypatch: pytest.MonkeyPatch, server: Path) -> Callable[[str], str
     )
 
     def walk(run_id: str) -> str:
-        """What the workflow does, one node after the other."""
+        """What the workflow does, one step after the other."""
         outcomes: dict[str, str] = {}
         for step in services.run_plan(run_id=run_id, beat=lambda: None):
             if all(outcomes[need] == "good" for need in step.needs):

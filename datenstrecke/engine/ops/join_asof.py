@@ -5,11 +5,11 @@ from pydantic import Field
 
 from datenstrecke.engine.expressions import Context, Frames
 from datenstrecke.engine.family import Strict
-from datenstrecke.engine.ops.base import Op, identifier
+from datenstrecke.engine.ops.base import Op
 
 
 class AsofWith(Strict):
-    with_: str = Field(alias="with", description="The node to join")
+    with_: str = Field(alias="with", description="The input to join, by its port")
     on: str = Field(description="The time or number column to match on")
     by: list[str] = []
     strategy: Literal["backward", "forward", "nearest"] = "backward"
@@ -33,4 +33,4 @@ class JoinAsof(Op):
     def export(self, context: Context) -> str:
         on = self.join_asof.on
         options = ", ".join(f"{key}={value!r}" for key, value in self.options().items())
-        return f"sort({on!r}).join_asof({identifier(self.join_asof.with_)}.sort({on!r}), {options})"
+        return f"sort({on!r}).join_asof({self.join_asof.with_}.sort({on!r}), {options})"

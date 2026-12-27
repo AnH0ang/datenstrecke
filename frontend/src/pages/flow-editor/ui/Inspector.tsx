@@ -14,6 +14,7 @@ import { parseDocument } from "yaml";
 
 import { useEnvironment } from "@/entities/environment";
 import {
+  dataAdd,
   flowDescribe,
   type FlowGraph,
   flowName,
@@ -56,8 +57,12 @@ type Props = {
 };
 
 const TABS = ["form", "schema", "checks", "yaml", "code"];
+const STYLE = { lineWidth: 100, indentSeq: true, flowCollectionPadding: false } as const;
 
-/** The selected node as form, schema, checks, YAML and code. With nothing selected, the flow itself. */
+/**
+ * The selected node. A data node has its settings, its schema and its checks. A transform has its ports and
+ * settings, and its code. With nothing selected, the flow itself.
+ */
 export function Inspector(props: Props) {
   const { node, selected } = props;
   if (selected > 1) {
@@ -143,13 +148,14 @@ function FlowInspector({ graph, flow, locked, check, onClose }: Props) {
             : check
               ? "The check found no problem."
               : "Checking…"}{" "}
-          Select a node to see its form, its schema and its data.
+          Select a data node to see its schema and its checks, or a transform to see what it reads and writes.
         </p>
       </div>
     </Shell>
   );
 }
 
+/** The ops of a query transform. Each opens the query builder at its step. */
 function StepList({ node, locked }: { node: FlowNode; locked: string | undefined }) {
   const { project, env } = useEnvironment();
   const ops = Array.isArray(node.value.ops) ? (node.value.ops as Value[]) : [];
@@ -206,28 +212,27 @@ function CodeTab({ name }: { name: string }) {
   );
 }
 
+/** The entry of the node in its file. A data node that only an output names gets its entry with the first line. */
 function YamlTab({ node, locked }: { node: FlowNode; locked: string | undefined }) {
   const { files, edit } = useFlowDocument();
+  const section = node.role === "data" ? "data" : "transforms";
   const document = parseDocument(files[node.file] ?? "", { version: "1.2" });
-  const inner = document.getIn(["nodes", node.name], true);
   const text = parseDocument("");
-  text.contents = inner as never;
-  const shown = text.toString({ lineWidth: 100, indentSeq: true, flowCollectionPadding: false });
+  text.contents = (node.declared ? document.getIn([section, node.name], true) : null) as never;
   return (
     <CodeEditor
       path="node.txt.yaml"
-      value={shown}
+      value={node.declared ? text.toString(STYLE) : ""}
       readOnly={Boolean(locked)}
       onChange={(next) => {
         const parsed = parseDocument(next, { version: "1.2" });
-        if (parsed.errors.length || typeof parsed.toJS() !== "object") return;
+        const value = parsed.toJS() as unknown;
+        if (parsed.errors.length || typeof value !== "object" || value === null) return;
         edit((before) => {
+          if (!node.declared) return dataAdd(before, node.file, node.name, value as Value);
           const whole = parseDocument(before[node.file] ?? "", { version: "1.2" });
-          whole.setIn(["nodes", node.name], parsed.contents);
-          return {
-            ...before,
-            [node.file]: whole.toString({ lineWidth: 100, indentSeq: true, flowCollectionPadding: false }),
-          };
+          whole.setIn([section, node.name], parsed.contents);
+          return { ...before, [node.file]: whole.toString(STYLE) };
         }, `yaml.${node.name}`);
       }}
     />
@@ -244,23 +249,22 @@ function SchemaTab({
   locked: string | undefined;
 }) {
   const edit = useFlowDocument((state) => state.edit);
-  const outputs = Object.entries(check?.schemas[node.name] ?? {});
+  const columns = Object.entries(check?.schemas[node.name] ?? {});
   const described = (node.value.columns ?? {}) as Record<string, string>;
-  if (!outputs.length) {
+  if (!columns.length) {
     return (
       <EmptyState icon={GripVerticalIcon} title="Not known yet" className="border-0">
         {node.kind === "model"
           ? "A model has features instead of a schema. Open its page to see them."
-          : "The schema shows once the node is valid, or after its first build."}
+          : "The schema shows once what writes it is valid, or after its first build."}
       </EmptyState>
     );
   }
-  return outputs.map(([output, columns]) => (
-    <div key={output} className="px-4 py-3">
-      {output && <h3 className="mb-2 font-mono text-[13px] font-bold">{output}</h3>}
+  return (
+    <div className="px-4 py-3">
       <table className="w-full text-sm">
         <tbody>
-          {Object.entries(columns).map(([name, type]) => (
+          {columns.map(([name, type]) => (
             <tr key={name} className="border-b last:border-b-0">
               <td className="py-1.5 pr-3 font-mono text-[13px]">{name}</td>
               <td className="pr-3 text-xs whitespace-nowrap text-muted-foreground">{type}</td>
@@ -286,7 +290,7 @@ function SchemaTab({
         </tbody>
       </table>
     </div>
-  ));
+  );
 }
 
 function NodeInspector({
@@ -306,15 +310,16 @@ function NodeInspector({
   const variables = useVariables();
   const errors = check?.diagnostics.filter((item) => item.node === node.name) ?? [];
   const checks = Array.isArray(node.value.checks) ? (node.value.checks as Value[]) : [];
-  const own = Object.entries(check?.schemas[node.name]?.[node.outputs[0] ?? ""] ?? {}).map(([name, type]) => ({
-    name,
-    type,
-  }));
-  const current = TABS.includes(tab) ? tab : "form";
-  const exportable = node.type === "query" || node.type === "sql";
+  const own = Object.entries(check?.schemas[node.name] ?? {}).map(([name, type]) => ({ name, type }));
+  const data = node.role === "data";
+  const broken = errors.some((item) => item.severity === "error");
+  const exportable = !data && (node.type === "query" || node.type === "sql");
+  const offered = data ? ["form", "schema", "checks", "yaml"] : ["form", "yaml", ...(exportable ? ["code"] : [])];
+  const current = TABS.includes(tab) && offered.includes(tab) ? tab : "form";
+  const page = node.kind === "model" ? "/projects/$project/models/$node" : "/projects/$project/datasets/$node";
   return (
     <Shell
-      icon={<NodeTile type={node.type} />}
+      icon={<NodeTile type={data ? node.kind || "dataset" : node.type} />}
       title={
         <button
           type="button"
@@ -328,13 +333,9 @@ function NodeInspector({
       }
       actions={
         <>
-          {node.kind !== "receipt" && (
+          {data && (
             <IconButton label={node.kind === "model" ? "Open the model page" : "Open the dataset page"} asChild>
-              <Link
-                to={node.kind === "model" ? "/projects/$project/models/$node" : "/projects/$project/datasets/$node"}
-                params={{ project, node: node.name }}
-                search={{ env }}
-              >
+              <Link to={page} params={{ project, node: node.name }} search={{ env }}>
                 <ExternalLinkIcon />
               </Link>
             </IconButton>
@@ -348,25 +349,37 @@ function NodeInspector({
         <div className="shrink-0 space-y-2 border-b px-4 pt-3">
           {status && (
             <div className="flex items-center gap-2">
-              <StatusBadge
-                tone={errors.some((item) => item.severity === "error") ? "destructive" : status.tone}
-                className="max-w-full"
-              >
-                <span className="truncate">
-                  {errors.some((item) => item.severity === "error") ? "Has errors" : status.state}
-                </span>
-              </StatusBadge>
+              {/* A node that the check has not seen yet has no state to show. */}
+              {(broken || status.state) && (
+                <StatusBadge tone={broken ? "destructive" : status.tone} className="max-w-full">
+                  <span className="truncate">{broken ? "Has errors" : status.state}</span>
+                </StatusBadge>
+              )}
               <Badge variant="secondary" className="font-mono font-normal">
-                {node.type}
+                {data ? node.kind : node.type}
               </Badge>
+              {data && node.writer && (
+                <span className="truncate text-xs text-muted-foreground">
+                  from{" "}
+                  <Link
+                    to="."
+                    search={(before: object) => ({ ...before, node: node.writer?.name })}
+                    className="font-mono hover:underline"
+                  >
+                    {node.writer.name}
+                  </Link>
+                </span>
+              )}
             </div>
           )}
           <TabsList variant="line" className="-ml-2">
-            <TabsTrigger value="form">Form</TabsTrigger>
-            <TabsTrigger value="schema">Schema</TabsTrigger>
-            <TabsTrigger value="checks">
-              Checks {checks.length > 0 && <span className="text-xs text-muted-foreground">{checks.length}</span>}
-            </TabsTrigger>
+            <TabsTrigger value="form">{data ? "Settings" : "Form"}</TabsTrigger>
+            {data && <TabsTrigger value="schema">Schema</TabsTrigger>}
+            {data && (
+              <TabsTrigger value="checks">
+                Checks {checks.length > 0 && <span className="text-xs text-muted-foreground">{checks.length}</span>}
+              </TabsTrigger>
+            )}
             <TabsTrigger value="yaml">YAML</TabsTrigger>
             {exportable && <TabsTrigger value="code">Code</TabsTrigger>}
           </TabsList>
@@ -393,7 +406,7 @@ function NodeInspector({
         <TabsContent value="checks" className="min-h-0 space-y-6 overflow-auto p-4">
           <CheckEditor
             checks={checks}
-            type={node.type}
+            kind={node.kind}
             columns={own}
             errors={errors}
             variables={variables}

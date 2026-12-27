@@ -3,19 +3,23 @@ title: "Checks"
 description: "Every check type with its fields: not_null, unique, expr, accepted_values, row_count, freshness, schema, metric, drift, and approval."
 ---
 
-A check is an entry in the `checks` list of a node.
+A check is an entry in the `checks` list of a data node.
 It's a mapping with one key that names the check, and an optional `severity`.
 
 ```yaml
-checks:
-  - not_null: [customer_id]
-  - row_count: {min: 1000}
-    severity: warn
+data:
+  features:
+    checks:
+      - not_null: [customer_id]
+      - row_count: {min: 1000}
+        severity: warn
 ```
 
 | Field | Default | Description |
 | --- | --- | --- |
-| `severity` | `error` | `error` blocks: a failing check fails the node, and the new snapshot doesn't become current. `warn` records the result and lets the snapshot through. |
+| `severity` | `error` | `error` blocks: a failing check fails the step that writes the data node, and the new snapshot doesn't become current. `warn` records the result and lets the snapshot through. |
+
+Checks run on a snapshot, so a data node with checks must keep one. See [Snapshots](data-nodes.md#snapshots).
 
 See [Check your data](../build/checks.md) for how checks behave during a build.
 
@@ -88,11 +92,11 @@ Passes when the listed columns exist with the listed types. Columns that the con
 ```
 
 Write a type the way Polars prints it, such as `Int64`, `List(String)`, or `Datetime(time_unit='us', time_zone='UTC')`.
-In the Studio, **Pin the current schema** fills the contract from the columns that the node has now.
+In the Studio, **Pin the current schema** fills the contract from the columns that the data node has now.
 
 ## metric
 
-Passes when a metric of a model meets a bound. Use it on `train` and `evaluate` nodes.
+Passes when a metric of a model meets a bound. It belongs to a model or to an evaluation.
 
 ```yaml
 - metric: {name: roc_auc, min: 0.75}
@@ -103,9 +107,11 @@ Passes when a metric of a model meets a bound. Use it on `train` and `evaluate` 
 | `name` | Required. The metric, such as `roc_auc` or `rmse`. |
 | `min` | The smallest allowed value. |
 | `max` | The largest allowed value. |
-| `min_delta` | The smallest allowed change against the current version. With `0`, a new version must be at least as good. |
+| `min_delta` | The smallest allowed change against the current snapshot of the data node. With `0`, a new version must be at least as good. |
 
-Give at least one of `min`, `max`, or `min_delta`. If the node has no metric of that name, the check fails and lists the metrics that exist.
+Give at least one of `min`, `max`, or `min_delta`. If the data node has no metric of that name, the check fails and lists the metrics that exist.
+
+On a model, the check judges the metrics that were measured during training. On an evaluation, it judges the metrics of the `evaluate` transform.
 
 ## drift
 
@@ -117,7 +123,7 @@ Passes when the distribution of the columns stays close to a reference.
 
 | Field | Default | Description |
 | --- | --- | --- |
-| `against` | | Required. A `train` node, to compare with its training data, or `previous`, to compare with the snapshot before. |
+| `against` | | Required. The name of a data node, or `previous`. A model compares with its training data, a dataset with its current snapshot, and `previous` with the snapshot before. |
 | `max_psi` | `0.2` | The largest allowed population stability index. |
 | `columns` | Every shared column | The columns to compare. |
 

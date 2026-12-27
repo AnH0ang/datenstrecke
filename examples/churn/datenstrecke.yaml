@@ -1,4 +1,4 @@
-version: 1
+version: 2
 project: churn
 description: Weekly churn scores for the retention team.
 
@@ -17,7 +17,7 @@ triggers:
   weekly_scores:
     cron: "0 5 * * 1"
     timezone: Europe/Berlin
-    build: [scores_export]
+    build: [churn_scores]
   monthly_retrain:
     cron: "0 3 1 * *"
     timezone: Europe/Berlin

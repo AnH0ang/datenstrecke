@@ -14,7 +14,7 @@ class Scope(models.TextChoices):
     FLOW_RUN = "flow:run", "Start builds"
     RUN_READ = "run:read", "See runs, plans and logs"
     RUN_CANCEL = "run:cancel", "Cancel runs"
-    RUN_APPROVE = "run:approve", "Approve or reject waiting nodes"
+    RUN_APPROVE = "run:approve", "Approve or reject waiting snapshots"
     DATASET_READ = "dataset:read", "See schemas, statistics, check results and lineage"
     DATASET_PREVIEW = "dataset:preview", "See rows"
     DATASET_EXPORT = "dataset:export", "Download whole snapshots"

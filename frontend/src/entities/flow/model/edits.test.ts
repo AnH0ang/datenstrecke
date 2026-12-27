@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, test } from "vitest";
 
 import * as edits from "./edits";
-import { connectionProblem, type Files, graphDerive, reach } from "./graph";
+import { connectionProblem, type Files, graphDerive, portFor, reach } from "./graph";
 import { changedFiles, useFlowDocument } from "./store";
 
 const example = "../examples/churn/";
@@ -31,12 +31,75 @@ function diff(before: Files, after: Files) {
   return { removed: only(old, now), added: only(now, old) };
 }
 
-test("the graph follows from references", () => {
+test("the graph follows from inputs and outputs", () => {
   const graph = graphDerive(files);
-  expect(graph.nodes).toHaveLength(11);
-  expect(graph.edges).toContainEqual({ source: "activity", output: "", target: "features", local: "activity" });
-  expect(graph.edges).toContainEqual({ source: "split", output: "train", target: "churn_model", local: "input" });
-  expect([...reach(graph, "churn_model", "downstream")].toSorted()).toEqual(["evaluation", "scores", "scores_export"]);
+  const of = (role: string) => graph.nodes.filter((node) => node.role === role).map((node) => node.name);
+  expect(of("transform")).toHaveLength(8);
+  expect(of("data").toSorted()).toEqual([
+    "activity",
+    "churn_by_plan",
+    "churn_model",
+    "churn_scores",
+    "churn_test",
+    "churn_train",
+    "customers",
+    "evaluation",
+    "events",
+    "features",
+    "features_binned",
+  ]);
+  expect(graph.edges).toContainEqual({ source: "activity", target: "join_features", port: "activity", side: "in" });
+  expect(graph.edges).toContainEqual({ source: "split_customers", target: "churn_train", port: "train", side: "out" });
+  expect(graph.edges).toContainEqual({ source: "churn_model", target: "score_customers", port: "model", side: "in" });
+  expect([...reach(graph, "churn_model", "downstream")].toSorted()).toEqual([
+    "churn_scores",
+    "evaluate_churn",
+    "evaluation",
+    "score_customers",
+  ]);
+});
+
+test("a data node exists once an output names it, and knows what writes it", () => {
+  const { byName } = graphDerive(files);
+  expect(byName.churn_train).toMatchObject({ role: "data", kind: "dataset", declared: false, type: "split" });
+  expect(byName.churn_train?.writer).toEqual({ name: "split_customers", port: "train" });
+  expect(byName.churn_model).toMatchObject({ kind: "model", file: "flows/model.yaml" });
+  expect(byName.evaluation).toMatchObject({ kind: "evaluation", declared: true });
+  expect(byName.customers).toMatchObject({ type: "input", external: true });
+  expect(byName.customers?.writer).toBeUndefined();
+  expect(byName.churn_scores).toMatchObject({ external: true, type: "predict" });
+});
+
+test("a transform lists its ports, wired or not", () => {
+  const { byName } = graphDerive(files);
+  const ports = (name: string, side: "inputs" | "outputs") =>
+    byName[name]![side].map((slot) => [slot.port, slot.kind, slot.data]);
+  expect(ports("score_customers", "inputs")).toEqual([
+    ["model", "model", "churn_model"],
+    ["data", "dataset", "features_binned"],
+  ]);
+  expect(ports("train_churn", "inputs")).toEqual([
+    ["data", "dataset", "churn_train"],
+    ["validation", "dataset", ""],
+  ]);
+  expect(ports("join_features", "inputs").map(([port]) => port)).toEqual(["data", "activity"]);
+  expect(byName.join_features?.more).toEqual({ kind: "dataset", required: false });
+  expect(ports("split_customers", "outputs")).toEqual([
+    ["train", "dataset", "churn_train"],
+    ["test", "dataset", "churn_test"],
+  ]);
+});
+
+test("a python transform takes and gives what its function says", () => {
+  const functions = {
+    "steps.features:bin_recency": { inputs: { features: "lazy", old: "model" }, ports: { model: "model" } },
+  };
+  const node = graphDerive(files, {}, functions).byName.bin_recency!;
+  expect(node.inputs.map((slot) => [slot.port, slot.kind, slot.required, slot.data])).toEqual([
+    ["features", "dataset", true, "features"],
+    ["old", "model", true, ""],
+  ]);
+  expect(node.outputs.map((slot) => slot.port)).toEqual(["model", "data"]);
 });
 
 test("the example is already in the style that the editor writes", () => {
@@ -49,7 +112,7 @@ test("the example is already in the style that the editor writes", () => {
 
 describe("edits change only their own lines", () => {
   test("set a field", () => {
-    const after = edits.nodeSet(files, "features", ["ops", 1, "with_columns", "spend"], "COALESCE(spend, 1)");
+    const after = edits.nodeSet(files, "join_features", ["ops", 1, "with_columns", "spend"], "COALESCE(spend, 1)");
     expect(diff(files, after)).toEqual({
       removed: ["spend: COALESCE(spend, 0)"],
       added: ["spend: COALESCE(spend, 1)"],
@@ -62,23 +125,23 @@ describe("edits change only their own lines", () => {
   });
 
   test("a new step leaves the other steps as they are written", () => {
-    const { ops } = graphDerive(files).byName.features!.value as { ops: unknown[] };
-    const after = edits.nodeSet(files, "features", ["ops"], [...ops, { filter: "n_events > 5" }]);
+    const { ops } = graphDerive(files).byName.join_features!.value as { ops: unknown[] };
+    const after = edits.nodeSet(files, "join_features", ["ops"], [...ops, { filter: "n_events > 5" }]);
     expect(diff(files, after)).toEqual({ removed: [], added: ["- filter: n_events > 5"] });
   });
 
   test("steps change places with their style", () => {
-    const { ops } = graphDerive(files).byName.features!.value as { ops: unknown[] };
-    const after = edits.nodeSet(files, "features", ["ops"], [...ops].toReversed());
+    const { ops } = graphDerive(files).byName.join_features!.value as { ops: unknown[] };
+    const after = edits.nodeSet(files, "join_features", ["ops"], [...ops].toReversed());
     expect(diff(files, after)).toEqual({ removed: [], added: [] });
-    expect(graphDerive(after).byName.features!.value.ops).toEqual([...ops].toReversed());
+    expect(graphDerive(after).byName.join_features!.value.ops).toEqual([...ops].toReversed());
   });
 
   test("a changed step keeps its other fields", () => {
-    const { ops } = graphDerive(files).byName.features!.value as { ops: Record<string, object>[] };
+    const { ops } = graphDerive(files).byName.join_features!.value as { ops: Record<string, object>[] };
     const after = edits.nodeSet(
       files,
-      "features",
+      "join_features",
       ["ops"],
       [{ join: { ...ops[0]!.join, how: "inner" } }, ...ops.slice(1)],
     );
@@ -86,13 +149,13 @@ describe("edits change only their own lines", () => {
   });
 
   test("lines that no edit touches keep their spacing", () => {
-    const text = `nodes:\n  a: # first\n    type: query     # wide\n    input:   b\n    ops: [ ]\n\n\n  b:\n    type:  source\n    path: "x.csv"   # quoted\n`;
-    const after = edits.nodeSet({ "flows/f.yaml": text }, "a", ["input"], "c")["flows/f.yaml"];
-    expect(after).toBe(text.replace("input:   b", "input: c"));
+    const text = `transforms:\n  a: # first\n    type: sync     # wide\n    inputs:   {data: b}\n    outputs: { data: c }\n\n\ndata:\n  b:\n    connection:  files\n    path: "x.csv"   # quoted\n`;
+    const after = edits.nodeSet({ "flows/f.yaml": text }, "a", ["inputs", "data"], "d")["flows/f.yaml"];
+    expect(after).toBe(text.replace("inputs:   {data: b}", "inputs: {data: d}"));
   });
 
   test("a file with another indentation stays valid", () => {
-    const text = "nodes:\n    a:\n        type: query\n        ops:\n            - filter: x > 1   # why\n";
+    const text = "transforms:\n    a:\n        type: query\n        ops:\n            - filter: x > 1   # why\n";
     const after = edits.nodeSet({ "flows/f.yaml": text }, "a", ["ops"], [{ filter: "x > 1" }, { select: ["x"] }]);
     expect(graphDerive(after).byName.a!.value.ops).toEqual([{ filter: "x > 1" }, { select: ["x"] }]);
     expect(after["flows/f.yaml"]).toContain("# why");
@@ -100,94 +163,210 @@ describe("edits change only their own lines", () => {
 
   test("a long expression stays on its line", () => {
     const long = Array.from({ length: 30 }, (_, index) => `column_${index}`).join(" + ");
-    const after = edits.nodeSet(files, "features", ["ops", 1, "with_columns", "spend"], long);
+    const after = edits.nodeSet(files, "join_features", ["ops", 1, "with_columns", "spend"], long);
     expect(diff(files, after).added).toEqual([`spend: ${long}`]);
   });
 
-  test("add a node", () => {
-    const { files: after, name } = edits.nodeCreate(files, "flows/model.yaml", "query", "scores");
-    expect(name).toBe("query");
-    expect(diff(files, after)).toEqual({ removed: [], added: ["input: scores", "ops: []", "query:", "type: query"] });
-    expect(after["flows/model.yaml"]).toContain("mode: replace\n\n  query:\n");
+  test("a data node gets its entry with its first setting and loses it with its last", () => {
+    const described = edits.nodeSet(files, "churn_train", ["description"], "Four fifths");
+    expect(diff(files, described)).toEqual({ removed: [], added: ["churn_train:", "description: Four fifths"] });
+    expect(described["flows/model.yaml"]).toContain("path: ml/churn_scores.parquet\n\n  churn_train:\n    description");
+    expect(diff(files, edits.nodeSet(described, "churn_train", ["description"], undefined))).toEqual({
+      removed: [],
+      added: [],
+    });
+    // One that is read from a connection keeps its entry, which says where it lives.
+    expect(graphDerive(edits.nodeSet(files, "customers", ["description"], undefined)).byName.customers?.declared).toBe(
+      true,
+    );
   });
 
-  test("delete a node", () => {
-    const after = edits.nodesDelete(files, ["churn_by_plan"]);
+  test("a new transform comes with what it writes", () => {
+    const { files: after, name } = edits.transformCreate(files, "flows/model.yaml", "query", "churn_scores");
+    expect(name).toBe("prepare_churn_scores");
+    expect(diff(files, after)).toEqual({
+      removed: [],
+      added: [
+        "inputs: {data: churn_scores}",
+        "ops: []",
+        "outputs: {data: churn_scores_prepared}",
+        "prepare_churn_scores:",
+        "type: query",
+      ],
+    });
+    expect(after["flows/model.yaml"]).toContain("outputs: {data: churn_scores}\n\n  prepare_churn_scores:\n");
+    expect(graphDerive(after).byName.churn_scores_prepared).toMatchObject({ role: "data", kind: "dataset" });
+  });
+
+  test("a new transform takes a model on the port for models", () => {
+    const { files: after, name } = edits.transformCreate(files, "flows/model.yaml", "predict", "churn_model");
+    expect(graphDerive(after).byName[name]?.value).toMatchObject({
+      inputs: { model: "churn_model" },
+      outputs: { data: "churn_model_scored" },
+    });
+    const split = edits.transformCreate(files, "flows/model.yaml", "split", "features");
+    expect(graphDerive(split.files).byName[split.name]?.value.outputs).toEqual({
+      train: "features_train",
+      test: "features_test",
+    });
+  });
+
+  test("a data node that is read from a connection is added above the transforms", () => {
+    const text = "transforms:\n  a: {type: sync, inputs: {}, outputs: {data: c}}\n";
+    const { files: after, name } = edits.dataCreate({ "flows/f.yaml": text }, "flows/f.yaml");
+    expect(name).toBe("data");
+    expect(after["flows/f.yaml"]).toBe(`data:\n  data:\n    connection: project\n    path: ""\n${text}`);
+  });
+
+  test("a transform is deleted with what it writes, and a data node with its transform", () => {
+    const after = edits.nodesDelete(files, ["rate_by_plan"]);
     expect(diff(files, after).added).toEqual([]);
     expect(graphDerive(after).byName.churn_by_plan).toBeUndefined();
+    const graph = graphDerive(files);
+    expect(edits.deletionOf(graph, ["evaluation"]).toSorted()).toEqual(["evaluate_churn", "evaluation"]);
+    const gone = graphDerive(edits.nodesDelete(files, ["evaluation"]));
+    expect([gone.byName.evaluation, gone.byName.evaluate_churn]).toEqual([undefined, undefined]);
+    expect(edits.nodesDelete(files, ["evaluation"])["flows/model.yaml"]).not.toContain("roc_auc");
   });
 
-  test("rename a node in every file", () => {
-    const after = edits.nodeRename(files, "split", "parts");
+  test("a part of a split leaves with its fraction", () => {
+    const graph = graphDerive(files);
+    expect(edits.deletionOf(graph, ["churn_test"])).toEqual(["churn_test"]);
+    const split = graphDerive(edits.nodesDelete(files, ["churn_test"])).byName.split_customers;
+    expect(split?.value).toMatchObject({ outputs: { train: "churn_train" }, into: { train: 0.8 } });
+    expect(edits.deletionOf(graph, ["churn_test", "churn_train"]).toSorted()).toEqual([
+      "churn_test",
+      "churn_train",
+      "split_customers",
+    ]);
+  });
+
+  test("rename a data node in every file", () => {
+    const after = edits.nodeRename(files, "features_binned", "binned");
     expect(diff(files, after)).toEqual({
-      removed: ["input: split.test", "input: split.train", "split:"],
-      added: ["input: parts.test", "input: parts.train", "parts:"],
+      removed: [
+        "inputs: {data: features_binned}",
+        "inputs: {model: churn_model, data: features_binned}",
+        "outputs: {data: features_binned}",
+      ],
+      added: ["inputs: {data: binned}", "inputs: {model: churn_model, data: binned}", "outputs: {data: binned}"],
     });
+    // A join reads a port, not a data node, so it keeps its name.
     const joined = edits.nodeRename(files, "activity", "usage");
-    expect(joined["flows/features.yaml"]).toContain("join: {with: usage, on: [customer_id], how: left}");
-    expect(edits.nodeRename(files, "scores_export", "out")["datenstrecke.yaml"]).toContain("build: [out]");
+    expect(joined["flows/features.yaml"]).toContain("inputs: {data: customers, activity: usage}");
+    expect(joined["flows/features.yaml"]).toContain("join: {with: activity, on: [customer_id], how: left}");
+    expect(joined["flows/features.yaml"]).toContain("  usage:\n    description: Activity per customer");
+    expect(edits.nodeRename(files, "churn_scores", "out")["datenstrecke.yaml"]).toContain("build: [out]");
+    expect(graphDerive(edits.nodeRename(files, "train_churn", "fit")).byName.churn_model?.writer?.name).toBe("fit");
+  });
+
+  test("rename a port and the joins that read it", () => {
+    const after = edits.portRename(files, "join_features", "activity", "usage");
+    expect(diff(files, after)).toEqual({
+      removed: [
+        "- join: {with: activity, on: [customer_id], how: left}",
+        "inputs: {data: customers, activity: activity}",
+      ],
+      added: ["- join: {with: usage, on: [customer_id], how: left}", "inputs: {data: customers, usage: activity}"],
+    });
   });
 });
 
-describe("connections", () => {
-  test("use the field that fits", () => {
-    let after = edits.edgeAdd(files, "activity", "churn_by_plan");
-    expect(graphDerive(after).byName.churn_by_plan?.value.inputs).toEqual({ f: "features", activity: "activity" });
-    after = edits.edgeAdd(after, "features", "split");
-    expect(graphDerive(after).byName.split?.value.input).toBe("features");
-    after = edits.edgeDelete(after, "activity", "churn_by_plan", "activity");
-    expect(graphDerive(after).byName.churn_by_plan?.value.inputs).toEqual({ f: "features" });
+describe("wires", () => {
+  test("a data node goes to the port that fits", () => {
+    const graph = graphDerive(files);
+    expect(portFor(graph, "churn_model", "evaluate_churn")).toBe("model");
+    expect(portFor(graph, "churn_test", "train_churn")).toBe("validation");
+    expect(portFor(graph, "activity", "rate_by_plan")).toBe("+");
+    expect(portFor(graph, "churn_model", "join_features")).toBeNull();
+    let after = edits.edgeAdd(files, "activity", "rate_by_plan");
+    expect(graphDerive(after).byName.rate_by_plan?.value.inputs).toEqual({ f: "features", activity: "activity" });
+    after = edits.edgeAdd(after, "features", "split_customers", "data");
+    expect(graphDerive(after).byName.split_customers?.value.inputs).toEqual({ data: "features" });
+    after = edits.edgeDelete(after, "rate_by_plan", "activity");
+    expect(graphDerive(after).byName.rate_by_plan?.value.inputs).toEqual({ f: "features" });
   });
 
-  test("removing the edge of a join removes the join", () => {
-    const after = edits.edgeDelete(files, "activity", "features", "activity");
-    expect(graphDerive(after).byName.features?.value.ops).toHaveLength(2);
+  test("a port that a transform needs stays, empty", () => {
+    const node = graphDerive(edits.edgeDelete(files, "score_customers", "model")).byName.score_customers!;
+    expect(node.inputs.map((slot) => [slot.port, slot.data, slot.required])).toEqual([
+      ["model", "", true],
+      ["data", "features_binned", true],
+    ]);
   });
 
   test("cycles and wrong kinds are refused", () => {
     const graph = graphDerive(files);
-    expect(connectionProblem(graph, "scores", "activity")).toBe("This would close a cycle");
-    expect(connectionProblem(graph, "churn_model", "split")).toBe("A model cannot be read as a dataset");
-    expect(connectionProblem(graph, "features", "customers")).toMatch(/source reads/);
-    expect(connectionProblem(graph, "scores_export", "scores")).toMatch(/no output/);
-    expect(connectionProblem(graph, "customers", "activity")).toBeNull();
+    expect(connectionProblem(graph, "churn_scores", "summarize_activity")).toBe("This would close a cycle");
+    expect(connectionProblem(graph, "churn_model", "split_customers")).toBe("A split transform takes no model");
+    expect(connectionProblem(graph, "features", "score_customers", "model")).toBe(
+      "The input model takes a model, and features is a dataset",
+    );
+    expect(connectionProblem(graph, "features", "customers")).toMatch(/read by a transform/);
+    expect(connectionProblem(graph, "join_features", "churn_by_plan")).toMatch(/outputs/);
+    expect(connectionProblem(graph, "customers", "summarize_activity")).toBeNull();
+    expect(connectionProblem(graph, "churn_model", "evaluate_churn", "model")).toBeNull();
   });
 
-  test("a node can go between two others", () => {
-    const { files: after, name } = edits.nodeInsert(files, "query", {
-      source: "split",
-      output: "train",
-      target: "churn_model",
-      local: "input",
+  test("a transform can go before an input", () => {
+    const { files: after, name } = edits.transformInsert(files, "query", {
+      source: "churn_train",
+      target: "train_churn",
+      port: "data",
     });
     const graph = graphDerive(after);
-    expect(graph.byName[name]?.value.input).toBe("split.train");
-    expect(graph.byName.churn_model?.value.input).toBe(name);
+    expect(graph.byName[name]?.value).toMatchObject({
+      inputs: { data: "churn_train" },
+      outputs: { data: "churn_train_prepared" },
+    });
+    expect(graph.byName.train_churn?.value.inputs).toEqual({ data: "churn_train_prepared" });
   });
 });
 
-test("copied nodes get free names and keep their references to each other", () => {
-  const text = edits.nodesCopy(files, ["split", "churn_model"]);
+test("a pasted transform writes new data nodes and reads what was copied with it", () => {
+  const text = edits.nodesCopy(files, ["split_customers", "train_churn", "evaluation"]);
   const { files: after, names } = edits.nodesPaste(files, "flows/model.yaml", text);
-  expect(names).toEqual(["split_2", "churn_model_2"]);
+  expect(names.toSorted()).toEqual(["split_customers_2", "train_churn_2"]);
   const graph = graphDerive(after);
-  expect(graph.byName.churn_model_2?.value.input).toBe("split_2.train");
-  expect(graph.byName.split_2?.value.input).toBe("features_binned");
+  expect(graph.byName.split_customers_2?.value).toMatchObject({
+    inputs: { data: "features_binned" },
+    outputs: { train: "churn_train_2", test: "churn_test_2" },
+  });
+  expect(graph.byName.train_churn_2?.value).toMatchObject({
+    inputs: { data: "churn_train_2" },
+    outputs: { model: "churn_model_2" },
+  });
+  // A data node that nothing in the clipboard writes is not pasted, because it would have no transform.
+  expect(graph.byName.evaluation_2).toBeUndefined();
+  expect(
+    graphDerive(edits.nodesPaste(files, "flows/model.yaml", edits.nodesCopy(files, ["customers"])).files).byName
+      .customers_2,
+  ).toMatchObject({
+    external: true,
+  });
 });
 
-test("a node moves to a new file", () => {
-  const after = edits.nodesMove(files, ["scores_export"], "flows/out.yaml");
-  expect(graphDerive(after).byName.scores_export?.file).toBe("flows/out.yaml");
-  expect(graphDerive(after).nodes).toHaveLength(11);
+test("a transform moves to a new file with the entries of what it writes", () => {
+  const after = edits.nodesMove(files, ["score_customers"], "flows/out.yaml");
+  const graph = graphDerive(after);
+  expect([graph.byName.score_customers?.file, graph.byName.churn_scores?.file]).toEqual([
+    "flows/out.yaml",
+    "flows/out.yaml",
+  ]);
+  expect(graph.nodes).toHaveLength(19);
+  expect(after["flows/out.yaml"]).toMatch(/^data:\n {2}churn_scores:[\s\S]*\ntransforms:\n {2}score_customers:/);
 });
 
-test("a moved node takes its comments along", () => {
+test("a moved entry takes its comments along", () => {
   const commented = {
     ...files,
-    "flows/model.yaml": files["flows/model.yaml"]!.replace("mode: replace", "mode: replace # the whole table"),
+    "flows/model.yaml": files["flows/model.yaml"]!.replace(
+      "path: ml/churn_scores.parquet",
+      "path: ml/churn_scores.parquet # the whole table",
+    ),
   };
-  const after = edits.nodesMove(commented, ["scores_export"], "flows/exports.yaml");
-  expect(after["flows/exports.yaml"]).toContain("mode: replace # the whole table");
+  const after = edits.nodesMove(commented, ["churn_scores"], "flows/exports.yaml");
+  expect(after["flows/exports.yaml"]).toContain("path: ml/churn_scores.parquet # the whole table");
 });
 
 test("undo covers everything, and typing is one step", () => {
@@ -199,7 +378,7 @@ test("undo covers everything, and typing is one step", () => {
   );
   for (const text of ["a", "ab", "abc"])
     store.edit((now) => edits.nodeSet(now, "features", ["description"], text), "description");
-  store.edit((now) => edits.nodesDelete(now, ["churn_by_plan"]));
+  store.edit((now) => edits.nodesDelete(now, ["rate_by_plan"]));
   expect(useFlowDocument.getState().past).toHaveLength(2);
   store.undo();
   store.undo();

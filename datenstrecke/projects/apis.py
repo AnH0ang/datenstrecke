@@ -6,7 +6,7 @@ from rest_framework.response import Response
 
 from datenstrecke.access.scopes import Scope
 from datenstrecke.access.selectors import projects_readable, scope_granted
-from datenstrecke.api.base import Api
+from datenstrecke.api.base import ROLES, Api
 from datenstrecke.engine.templates import TEMPLATES
 from datenstrecke.projects import repositories
 from datenstrecke.projects.models import MAIN, Project, environment_of
@@ -429,8 +429,9 @@ class ChangeGetApi(Api):
 
         class NodeChangeSerializer(serializers.Serializer):
             node = serializers.CharField()
+            role = serializers.ChoiceField(choices=ROLES)
             flow = serializers.CharField()
-            type = serializers.CharField()
+            type = serializers.CharField(allow_blank=True, help_text="Type of a transform, or kind of a data node")
             status = serializers.ChoiceField(choices=["added", "changed", "removed"])
 
         class MergeRequestSerializer(serializers.Serializer):

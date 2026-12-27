@@ -9,8 +9,10 @@ import polars as pl
 from pydantic import BaseModel, Field
 
 from datenstrecke.engine.checks import CheckResult
-from datenstrecke.engine.nodes.base import Report
+from datenstrecke.engine.data import Kind
+from datenstrecke.engine.errors import StepError
 from datenstrecke.engine.tracking import ModelManifest
+from datenstrecke.engine.transforms.base import Report
 
 HISTOGRAM = 20
 TOP = 10
@@ -41,7 +43,7 @@ class Output(BaseModel):
 
 
 class Parts(BaseModel):
-    """What a fingerprint is made of, kept so that a stale node can say what changed."""
+    """What a fingerprint is made of, kept so that a stale step can say what changed. Inputs are data nodes."""
 
     definition: str = ""
     variables: dict[str, str] = {}
@@ -61,8 +63,14 @@ def metrics_order(metrics: dict[str, float], main: str = "") -> dict[str, float]
 
 
 class Manifest(BaseModel):
+    """One snapshot of a data node."""
+
     node: str
+    kind: Kind = "dataset"
+    transform: str = ""
+    """What wrote it. Empty for a data node that was read from its connection."""
     type: str
+    """The type of the transform, or `input`."""
     fingerprint: str
     parts: Parts
     created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
@@ -70,20 +78,18 @@ class Manifest(BaseModel):
     peak_memory: int | None = None
     commit: str = ""
     run_date: str = ""
-    outputs: dict[str, Output] = {}
+    output: Output | None = None
+    """The rows. A model has none."""
     model: ModelManifest | None = None
     metrics: dict[str, float] = {}
     report: Report | None = None
-    receipt: dict[str, Any] | None = None
 
     @property
     def rows(self) -> int | None:
-        if self.receipt:
-            return self.receipt.get("rows")
-        return sum(output.rows for output in self.outputs.values()) if self.outputs else None
+        return self.output.rows if self.output else None
 
-    def schema_of(self, output: str = "") -> dict[str, str]:
-        return {column.name: column.type for column in self.outputs[output].columns} if output in self.outputs else {}
+    def schema_of(self) -> dict[str, str]:
+        return {column.name: column.type for column in self.output.columns} if self.output else {}
 
 
 class Store:
@@ -129,14 +135,16 @@ class Store:
         path = f"{self.folder(node, fingerprint)}/checks.json"
         self.write_json(path, [result.model_dump(mode="json") for result in merged.values()])
 
-    def scan(self, manifest: Manifest, output: str = "") -> pl.LazyFrame:
-        path = f"{self.folder(manifest.node, manifest.fingerprint)}/{manifest.outputs[output].file}"
+    def scan(self, manifest: Manifest) -> pl.LazyFrame:
+        if manifest.output is None:
+            raise StepError(f"{manifest.node} is a {manifest.kind} and has no rows")
+        path = f"{self.folder(manifest.node, manifest.fingerprint)}/{manifest.output.file}"
         return pl.scan_parquet(self.location(path))
 
-    def write(self, node: str, fingerprint: str, output: str, frame: pl.LazyFrame, attempt: str) -> Output:
+    def write(self, node: str, fingerprint: str, frame: pl.LazyFrame, attempt: str) -> Output:
         folder = self.folder(node, fingerprint)
         self.files.makedirs(folder, exist_ok=True)
-        file = f"{output or 'data'}-{attempt}.parquet"
+        file = f"data-{attempt}.parquet"
         location = self.location(f"{folder}/{file}")
         frame.sink_parquet(location)
         written = pl.scan_parquet(location)

@@ -24,7 +24,7 @@ class Run(BaseModel):
     environment = models.CharField(max_length=128)
     commit = models.CharField(max_length=40)
     targets = models.JSONField(default=list, blank=True)
-    """Empty means every node that is not rebuilt only on request."""
+    """Data nodes, transforms or flows. Empty means every step that is not run only on request."""
     params = models.JSONField(default=dict, blank=True)
     run_date = models.DateField()
     force = models.BooleanField(default=False)
@@ -51,7 +51,7 @@ class Run(BaseModel):
 
 
 class NodeExecution(BaseModel):
-    """One node in one run."""
+    """One step in one run: a transform with the data nodes it writes, or a data node that is read."""
 
     run_id: uuid.UUID
 
@@ -69,6 +69,8 @@ class NodeExecution(BaseModel):
     run = models.ForeignKey(Run, on_delete=models.CASCADE, related_name="nodes")
     node = models.CharField(max_length=128)
     type = models.CharField(max_length=32)
+    outputs = models.JSONField(default=list)
+    """The data nodes of the step."""
     position = models.PositiveIntegerField()
     action = models.CharField(max_length=16)
     reason = models.CharField(max_length=1000, blank=True)
@@ -94,7 +96,7 @@ class NodeExecution(BaseModel):
 
 
 class Snapshot(BaseModel):
-    """One immutable build of an output. The rows are in the store, this is what lists need."""
+    """One immutable build of a data node. The rows are in the store, this is what lists need."""
 
     project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="snapshots")
     node = models.CharField(max_length=128)
@@ -114,7 +116,7 @@ class Snapshot(BaseModel):
 
 
 class CheckResult(BaseModel):
-    """The result of one check on one snapshot in one run."""
+    """The result of one check on one snapshot of a data node in one run."""
 
     project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="check_results")
     environment = models.CharField(max_length=128)
@@ -135,7 +137,7 @@ class CheckResult(BaseModel):
 
 
 class Pointer(BaseModel):
-    """The current snapshot of a node in one environment."""
+    """The current snapshot of a data node in one environment."""
 
     snapshot_id: uuid.UUID
 
@@ -151,7 +153,7 @@ class Pointer(BaseModel):
 
 
 class Approval(BaseModel):
-    """A snapshot that waits for a person."""
+    """A snapshot of a data node that waits for a person."""
 
     class Status(models.TextChoices):
         WAITING = "waiting"
@@ -183,7 +185,7 @@ class TriggerState(BaseModel):
 
 
 class Pool(BaseModel):
-    """A named group of workers that nodes can be routed to."""
+    """A named group of workers that transforms can be routed to."""
 
     name = models.CharField(
         max_length=64, unique=True, validators=[RegexValidator(r"^[a-z][a-z0-9_-]*$", "Use lower-case letters")]

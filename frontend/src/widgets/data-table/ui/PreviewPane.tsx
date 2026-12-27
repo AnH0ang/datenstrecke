@@ -13,7 +13,9 @@ import { Spinner } from "@/shared/ui/spinner";
 import { DataTable } from "./DataTable";
 
 export type PreviewRequest = {
+  /** A data node, for its rows, or a transform, for what it would write. */
   node: string;
+  /** Of a transform: the output port whose rows are asked for. */
   output?: string;
   ops?: number | null;
   violations?: number | null;
@@ -21,7 +23,7 @@ export type PreviewRequest = {
 };
 type About = { rows: number; limit: number; sampled: boolean; total: number | null; outputs: string[]; output: string };
 
-/** Rows of a node for the text as it is being edited. */
+/** Rows of a data node, or of what a transform would write, for the text as it is being edited. */
 export function usePreview(request: PreviewRequest | null) {
   const { path, query, allowed } = useEnvironment();
   const overrides = useOverrides();

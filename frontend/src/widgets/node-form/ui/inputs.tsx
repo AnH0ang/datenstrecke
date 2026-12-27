@@ -1,9 +1,9 @@
-/** Small controls that the node and op forms are made of. */
+/** Small controls that the forms of data nodes, transforms and ops are made of. */
 import { cn } from "cn";
 import { PlusIcon, XIcon } from "lucide-react";
 import { type KeyboardEvent, type ReactNode, useId, useMemo, useRef, useState } from "react";
 
-import { NodeIcon, useFlowGraph } from "@/entities/flow";
+import { DATA, type Kind, NodeIcon, useFlowGraph } from "@/entities/flow";
 import { Combobox, IconButton } from "@/shared/kit";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
@@ -15,38 +15,71 @@ import { Textarea } from "@/shared/ui/textarea";
 
 import { type ColumnInfo } from "../model/context";
 import { FUNCTIONS } from "../model/words";
+import { textOf } from "@/shared/lib/text";
 
 type Common = { disabled?: boolean | undefined; invalid?: boolean | undefined; id?: string | undefined };
 
-/** A reference to a node, or to one output of a node with several. */
-export function NodeSelect({
+/** A data node of the project, of the kind that the place asks for. */
+export function DataSelect({
   value,
   onChange,
   kind,
-  except,
+  except = [],
+  placeholder = "Choose a data node",
   ...common
 }: Common & {
   value: string;
   onChange: (value: string) => void;
-  kind?: "model" | "dataset";
-  except?: string | undefined;
+  kind?: Kind | null | undefined;
+  /** Data nodes that cannot be chosen, such as the ones that the transform itself writes. */
+  except?: string[] | undefined;
+  placeholder?: string;
 }) {
   const graph = useFlowGraph();
   const options = graph.nodes
-    .filter(
-      (node) =>
-        node.name !== except &&
-        node.kind !== "receipt" &&
-        (!kind || node.kind === kind || (kind === "model" && node.type === "python")),
-    )
-    .flatMap((node) =>
-      node.outputs.map((output) => ({
-        value: output ? `${node.name}.${output}` : node.name,
-        hint: node.type,
-        icon: <NodeIcon type={node.type} className="size-3.5 opacity-60" />,
-      })),
-    );
-  return <Combobox value={value} onChange={onChange} options={options} placeholder="Choose a node" {...common} />;
+    .filter((node) => node.role === "data" && !except.includes(node.name) && (!kind || node.kind === kind))
+    .map((node) => ({
+      value: node.name,
+      hint: node.writer ? `from ${node.writer.name}` : textOf(node.value.connection, node.kind),
+      icon: <NodeIcon type={node.kind} className="size-3.5 opacity-60" />,
+    }));
+  return <Combobox value={value} onChange={onChange} options={options} placeholder={placeholder} {...common} />;
+}
+
+/**
+ * An input of the transform, chosen by the dataset that it reads. An op names a port, never a data node,
+ * so a dataset that is not an input yet becomes one first.
+ */
+export function PortSelect({
+  value,
+  onChange,
+  ports,
+  onWire,
+  except,
+  ...common
+}: Common & {
+  value: string;
+  onChange: (port: string) => void;
+  /** The inputs of the transform: port to data node. */
+  ports: Record<string, string>;
+  /** Makes a data node an input and returns its port. */
+  onWire: (data: string) => string;
+  except?: string[] | undefined;
+}) {
+  return (
+    <DataSelect
+      value={ports[value] ?? value}
+      kind="dataset"
+      except={except}
+      placeholder="Choose a dataset"
+      onChange={(data) => {
+        // The rows that the steps start from come in through `data`. A join reads another port, also of the same dataset.
+        const known = Object.entries(ports).find(([port, wired]) => wired === data && port !== DATA);
+        onChange(known ? known[0] : onWire(data));
+      }}
+      {...common}
+    />
+  );
 }
 
 export function ColumnSelect({

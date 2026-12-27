@@ -57,10 +57,9 @@ class ConnectionListApi(Api):
     def get(self, request: Request, project: str) -> Response:
         found = project_get(slug=project)
         used: dict[str, list[str]] = {}
-        for name, node in definition_get(project=found, ref=MAIN).nodes.items():
-            connection = getattr(node, "connection", None)
-            if connection:
-                used.setdefault(connection, []).append(name)
+        for name, data in definition_get(project=found, ref=MAIN).data.items():
+            if data.connection:
+                used.setdefault(data.connection, []).append(name)
         return self.answer({"connections": connection_list(project=found)}, context={"used": used})
 
 

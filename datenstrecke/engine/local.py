@@ -92,6 +92,7 @@ class LocalProject:
     def current(self) -> dict[str, str]:
         return json.loads(self.pointer_file.read_text()) if self.pointer_file.exists() else {}
 
-    def publish(self, node: str, fingerprint: str) -> None:
+    def publish(self, data: str, fingerprint: str) -> None:
+        """Make a snapshot the current one of its data node."""
         self.pointer_file.parent.mkdir(parents=True, exist_ok=True)
-        self.pointer_file.write_text(json.dumps({**self.current(), node: fingerprint}, indent=2))
+        self.pointer_file.write_text(json.dumps({**self.current(), data: fingerprint}, indent=2))

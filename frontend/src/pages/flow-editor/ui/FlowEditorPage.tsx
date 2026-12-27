@@ -57,7 +57,7 @@ import { FlowCanvas, type FlowCanvasHandle } from "@/widgets/flow-canvas";
 import { cardsBuild, type Color, COLORS, statusOf } from "../model/cards";
 import { useBranchChanges, useLiveRun, useNodeStates, useOpenDocument } from "../model/data";
 import { useFlowSearch } from "../model/search";
-import { AddMenuAt } from "./AddMenu";
+import { type Addition, AddMenuAt } from "./AddMenu";
 import { Inspector } from "./Inspector";
 import { NameDialog } from "./NameDialog";
 import { SaveDialog } from "./SaveDialog";
@@ -65,18 +65,23 @@ import { Toolbar } from "./Toolbar";
 import { textOf } from "@/shared/lib/text";
 
 type Point = { x: number; y: number };
-type Pending = {
-  at: Point;
-  reference?: string;
-  edge?: { source: string; output: string; target: string; local: string };
-};
+type Wire = { source: string; target: string; port: string };
+/** Where the add menu opened, and what the new transform reads: a data node, or the input of a wire. */
+type Pending = { at: Point; from?: string; edge?: Wire };
 type Naming =
   | { kind: "rename"; node: string }
   | { kind: "group"; nodes: string[] }
   | { kind: "move"; nodes: string[] }
   | { kind: "flow" };
 
-const AFTER: flows.NodeType[] = ["query", "sql", "python", "split", "train", "predict", "evaluate", "sink"];
+/** The transforms that can read a data node of each kind. */
+const READERS: Record<string, flows.TransformType[]> = {
+  dataset: ["query", "sql", "python", "split", "train", "predict", "evaluate", "sync"],
+  model: ["predict", "evaluate", "python"],
+  evaluation: ["python"],
+};
+/** The transforms whose rows show without a build. */
+const LAZY = ["query", "sql", "python", "split", "predict", "sync"];
 const DATA_FILE = /\.(parquet|csv|tsv|ndjson|jsonl|json|xlsx|arrow|ipc|feather|avro)$/i;
 
 export function FlowEditorPage() {
@@ -126,7 +131,7 @@ function Editor() {
   const [pending, setPending] = useState<Pending | null>(null);
   const [menu, setMenu] = useState<Point | null>(null);
   const [deleting, setDeleting] = useState<string[] | null>(null);
-  const [cutting, setCutting] = useState<Pending["edge"] | null>(null);
+  const [cutting, setCutting] = useState<Wire | null>(null);
   const [naming, setNaming] = useState<Naming | null>(null);
 
   const { cards, edges, legend } = useMemo(
@@ -174,32 +179,26 @@ function Editor() {
   };
   const open = (name: string) => {
     const target = graph.byName[name];
-    if (target?.type === "query" || target?.type === "sql") {
+    if (target?.role === "transform" && (target.type === "query" || target.type === "sql")) {
       return void navigate({ to: "/projects/$project/edit/$node", params: { project, node: name }, search: { env } });
     }
-    if (target?.type === "python") {
+    if (target?.role === "transform" && target.type === "python") {
       const file = `${textOf(target.value.function).split(":")[0]?.replaceAll(".", "/")}.py`;
       return void navigate({ to: "/projects/$project/files", params: { project }, search: { env, path: file } });
     }
     return setInspector(true);
   };
-  const add = (type: flows.NodeType, given?: Pending) => {
-    if (given?.edge) {
-      const created = flows.nodeInsert(files, type, given.edge);
-      edit(() => created.files);
-      set({ node: created.name });
-    } else {
-      const reference =
-        given?.reference ??
-        (selected.length === 1 && node && type !== "source" && node.kind !== "receipt"
-          ? node.outputs[0]
-            ? `${node.name}.${node.outputs[0]}`
-            : node.name
-          : "");
-      const created = flows.nodeCreate(files, writeTo, type, reference);
-      edit(() => created.files);
-      set({ node: created.name });
-    }
+  /** The data node that a new transform reads first: the selected one, or what the selected transform writes. */
+  const reading = node?.role === "data" ? node.name : (node?.outputs.find((slot) => slot.data)?.data ?? "");
+  const add = (choice: Addition, given?: Pending) => {
+    const created =
+      choice === "data"
+        ? flows.dataCreate(files, writeTo)
+        : given?.edge
+          ? flows.transformInsert(files, choice, given.edge)
+          : flows.transformCreate(files, writeTo, choice, given?.from ?? (selected.length === 1 ? reading : ""));
+    edit(() => created.files);
+    set({ node: created.name });
     setExtra([]);
     setInspector(true);
   };
@@ -209,7 +208,7 @@ function Editor() {
   };
   const paste = async (text?: string) => {
     const pasted = flows.nodesPaste(files, writeTo, text ?? (await navigator.clipboard.readText()));
-    if (!pasted.names.length) return toast.error("The clipboard holds no nodes");
+    if (!pasted.names.length) return toast.error("The clipboard holds no data nodes or transforms");
     edit(() => pasted.files);
     setExtra(pasted.names.slice(1));
     return set({ node: pasted.names[0] });
@@ -231,9 +230,9 @@ function Editor() {
           .replace(/^[^a-z]+/, "") || "data",
         names,
       );
-      edit((before) => flows.nodeAdd(before, writeTo, title, { type: "source", connection: "project", path: name }));
+      edit((before) => flows.dataAdd(before, writeTo, title, { connection: "project", path: name }));
       set({ node: title });
-      toast.success(`${name} is uploaded and added as a source`);
+      toast.success(`${name} is uploaded and added as a data node`);
     },
     onError: (error) => toast.error(errorText(error)),
   });
@@ -256,7 +255,7 @@ function Editor() {
     return next ? select([next]) : undefined;
   };
 
-  const none = selected.length ? undefined : "Select a node first";
+  const none = selected.length ? undefined : "Select a data node or a transform first";
   const buildTargets = (targets: string[], title?: string) => setBuild({ targets, ...(title ? { title } : {}) });
   const canvasCommand = (command: Omit<Command, "where">): Command => ({ ...command, where: "canvas" });
   useCommands([
@@ -292,23 +291,20 @@ function Editor() {
       disabled: allowed("run:read"),
     },
     { id: "flow:new", title: "New flow", group: "Flow", run: () => setNaming({ kind: "flow" }), disabled: locked },
-    ...flows.NODE_TYPES.map((type) => ({
+    { id: "add:data", title: "Add a data node", group: "Flow", run: () => add("data"), disabled: locked },
+    ...flows.TRANSFORM_TYPES.map((type) => ({
       id: `add:${type}`,
-      title: `Add a ${type} node`,
+      title: `Add a ${type} transform`,
       group: "Flow",
       run: () => add(type),
       disabled: locked,
     })),
     canvasCommand({
       id: "flow:add",
-      title: "Add a node after the selection",
+      title: "Add a transform after the selection",
       group: "Flow",
       shortcut: "a",
-      run: () =>
-        setPending({
-          at: { x: window.innerWidth / 2 - 120, y: 160 },
-          ...(node ? { reference: node.outputs[0] ? `${node.name}.${node.outputs[0]}` : node.name } : {}),
-        }),
+      run: () => setPending({ at: { x: window.innerWidth / 2 - 120, y: 160 }, ...(reading ? { from: reading } : {}) }),
       disabled: locked,
     }),
     canvasCommand({
@@ -344,7 +340,7 @@ function Editor() {
       disabled: locked ?? none,
     },
     { id: "node:copy", title: "Copy as YAML", group: "Selection", run: copy, disabled: none },
-    { id: "node:paste", title: "Paste nodes", group: "Flow", run: () => void paste(), disabled: locked },
+    { id: "node:paste", title: "Paste", group: "Flow", run: () => void paste(), disabled: locked },
     {
       id: "node:rename",
       title: "Rename",
@@ -408,8 +404,8 @@ function Editor() {
       canvasCommand({
         id: `move:${key}`,
         title: {
-          left: "Select an input",
-          right: "Select a consumer",
+          left: "Select what it comes from",
+          right: "Select what comes from it",
           up: "Select the node above",
           down: "Select the node below",
         }[key],
@@ -420,14 +416,18 @@ function Editor() {
     ),
   ]);
 
-  const status = node ? statusOf(node.name, node, { check: check.data, states, run }) : undefined;
-  const readers = (gone: string[]) => [
-    ...new Set(
-      graph.edges
-        .filter((edge) => gone.includes(edge.source) && !gone.includes(edge.target))
-        .map((edge) => edge.target),
-    ),
-  ];
+  const status = node ? statusOf(node, { check: check.data, states, run }) : undefined;
+  /** What a deletion takes along, and the transforms that read it and stay. */
+  const removal = (gone: string[]) => {
+    const all = flows.deletionOf(graph, gone);
+    const readers = graph.edges.filter((edge) => all.includes(edge.source) && !all.includes(edge.target));
+    return {
+      along: all.filter((name) => !gone.includes(name)),
+      readers: [...new Set(readers.map((edge) => edge.target))],
+    };
+  };
+  const page = node?.kind === "model" ? "/projects/$project/models/$node" : "/projects/$project/datasets/$node";
+  const previewable = node && (node.role === "data" ? node.kind !== "model" : LAZY.includes(node.type));
 
   const entry = (
     Icon: LucideIcon,
@@ -449,16 +449,12 @@ function Editor() {
     <DropdownMenuContent align="start" className="w-56">
       {entry(Table2Icon, "Preview", () => setDrawer("preview"), { keys: "P", blocked: allowed("dataset:preview") })}
       {entry(PlayIcon, "Build", () => buildTargets(selected), { keys: "B", blocked: allowed("run:read") })}
-      {node &&
+      {node?.role === "transform" &&
         ["query", "sql", "python"].includes(node.type) &&
         entry(SquarePenIcon, "Open the full editor", () => open(node.name), { keys: "↵" })}
-      {node && node.kind !== "receipt" && (
+      {node?.role === "data" && (
         <DropdownMenuItem asChild>
-          <Link
-            to={node.kind === "model" ? "/projects/$project/models/$node" : "/projects/$project/datasets/$node"}
-            params={{ project, node: node.name }}
-            search={{ env }}
-          >
+          <Link to={page} params={{ project, node: node.name }} search={{ env }}>
             <ExternalLinkIcon /> {node.kind === "model" ? "Open the model" : "Open the data"}
           </Link>
         </DropdownMenuItem>
@@ -503,7 +499,7 @@ function Editor() {
       {graph.nodes.length === 0 ? (
         <EmptyFlow
           locked={locked}
-          onAdd={() => add("source")}
+          onAdd={() => add("data")}
           onBranch={() => setBranching(true)}
           onUpload={(file) => upload.mutate({ path, body: { file } })}
         />
@@ -531,11 +527,11 @@ function Editor() {
                 onGroupOpen: (group: string) =>
                   set({ flow: graph.flows.find((item) => flows.flowName(item.file) === group)?.file, node: undefined }),
               })}
-          onConnect={(reference, target) => edit((before) => flows.edgeAdd(before, reference, target))}
-          onConnectNew={(reference, at) => setPending({ at, reference })}
+          onConnect={(data, transform, port) => edit((before) => flows.edgeAdd(before, data, transform, port))}
+          onConnectNew={(from, at) => setPending({ at, from })}
           onInsert={(edge, at) => setPending({ at, edge })}
           onEdgesDelete={(edge) => setCutting(edge)}
-          connectionProblem={(source, target) => flows.connectionProblem(graph, source, target)}
+          connectionProblem={(source, target, port) => flows.connectionProblem(graph, source, target, port)}
           onRefused={(reason) => toast.error(reason)}
           notice={
             broken ? (
@@ -793,10 +789,16 @@ function Editor() {
                             : set({ flow: item.file.startsWith("flows/") ? item.file : undefined, yaml: true })
                         }
                       />
-                    ) : node && node.kind !== "receipt" ? (
+                    ) : node && previewable ? (
                       <PreviewPane key={node.name} request={{ node: node.name }} className="flex-1" />
                     ) : (
-                      <p className="p-6 text-center text-sm text-muted-foreground">Select a node to see its rows</p>
+                      <p className="p-6 text-center text-sm text-muted-foreground">
+                        {node?.kind === "model"
+                          ? "A model has no rows. Open its page to see its versions"
+                          : node
+                            ? `A ${node.type} transform shows no rows. Select what it writes`
+                            : "Select a dataset to see its rows"}
+                      </p>
                     )}
                   </div>
                 </ResizablePanel>
@@ -824,7 +826,7 @@ function Editor() {
           <SheetContent className="w-full p-0 sm:max-w-105">
             <SheetHeader className="sr-only">
               <SheetTitle>Inspector</SheetTitle>
-              <SheetDescription>The selected node</SheetDescription>
+              <SheetDescription>The selected data node or transform</SheetDescription>
             </SheetHeader>
             {inspectorView}
           </SheetContent>
@@ -839,15 +841,21 @@ function Editor() {
       </DropdownMenu>
       <AddMenuAt
         at={pending?.at ?? null}
-        types={pending?.reference || pending?.edge ? AFTER : flows.NODE_TYPES}
+        types={
+          pending?.edge
+            ? READERS[graph.byName[pending.edge.source]?.kind || "dataset"]
+            : pending?.from
+              ? READERS[graph.byName[pending.from]?.kind || "dataset"]
+              : undefined
+        }
         title={
           pending?.edge
-            ? "Insert between the two"
-            : pending?.reference
-              ? `Add after ${pending.reference}`
-              : "Add a node"
+            ? `Insert before ${pending.edge.target}`
+            : pending?.from
+              ? `Read ${pending.from} with`
+              : "Add to the flow"
         }
-        onPick={(type) => pending && add(type, pending)}
+        onPick={(choice) => pending && add(choice, pending)}
         onClose={() => setPending(null)}
       />
       <BuildDialog request={build} onClose={() => setBuild(null)} />
@@ -858,14 +866,22 @@ function Editor() {
         onOpenChange={() => setDeleting(null)}
         title={`Delete ${deleting?.length === 1 ? deleting[0] : plural(deleting?.length ?? 0, "node")}?`}
         description={
-          readers(deleting ?? []).length ? (
-            <>
-              These nodes read {deleting?.length === 1 ? "it" : "them"} and will have an error:{" "}
-              <span className="font-mono text-foreground">{readers(deleting ?? []).join(", ")}</span>
-            </>
-          ) : (
-            "No other node reads it. Undo brings it back."
-          )
+          <>
+            {removal(deleting ?? []).along.length > 0 && (
+              <>
+                A transform and what it writes go together, so this also deletes{" "}
+                <span className="font-mono text-foreground">{removal(deleting ?? []).along.join(", ")}</span>.{" "}
+              </>
+            )}
+            {removal(deleting ?? []).readers.length ? (
+              <>
+                These transforms read what is deleted and will have an error:{" "}
+                <span className="font-mono text-foreground">{removal(deleting ?? []).readers.join(", ")}</span>
+              </>
+            ) : (
+              "Nothing else reads it. Undo brings it back."
+            )}
+          </>
         }
         action="Delete"
         destructive
@@ -875,11 +891,9 @@ function Editor() {
         open={cutting !== null}
         onOpenChange={() => setCutting(null)}
         title={`Disconnect ${cutting?.source ?? ""} from ${cutting?.target ?? ""}?`}
-        description="The target loses this input. If it needs one, the form asks for it."
+        description={`${cutting?.target ?? "The transform"} loses its input ${cutting?.port ?? ""}. A port that it needs stays on the canvas, empty.`}
         action="Disconnect"
-        onConfirm={() =>
-          cutting && edit((before) => flows.edgeDelete(before, cutting.source, cutting.target, cutting.local))
-        }
+        onConfirm={() => cutting && edit((before) => flows.edgeDelete(before, cutting.target, cutting.port))}
       />
       <NameDialog
         open={naming?.kind === "rename"}
@@ -894,7 +908,7 @@ function Editor() {
           const touched = Object.keys(files).filter((file) => files[file] !== after[file]);
           return (
             <p className="text-sm text-muted-foreground">
-              Changes every reference in {touched.join(", ")}. The nodes that read it are rebuilt.
+              Changes every place that names it in {touched.join(", ")}. What reads it is rebuilt.
             </p>
           );
         }}
@@ -910,7 +924,7 @@ function Editor() {
         open={naming?.kind === "group"}
         onClose={() => setNaming(null)}
         title="Group the selection"
-        description="A group is a frame around nodes. It changes nothing in the data."
+        description="A group is a frame around data nodes and transforms. It changes nothing in the data."
         initial={textOf(node?.value.group)}
         taken={[]}
         action="Group"
@@ -922,7 +936,7 @@ function Editor() {
         title={naming?.kind === "move" ? "Move to a new flow" : "New flow"}
         description={
           naming?.kind === "move"
-            ? "References keep working, because names are unique in the project."
+            ? "Everything keeps working, because names are unique in the project."
             : "A flow is one YAML file and one page of the canvas."
         }
         taken={graph.flows.map((item) => flows.flowName(item.file))}
@@ -930,7 +944,7 @@ function Editor() {
         onSubmit={(name) => {
           const file = `flows/${name}.yaml`;
           if (naming?.kind === "move") edit((before) => flows.nodesMove(before, naming.nodes, file));
-          else edit((before) => ({ ...before, [file]: "nodes: {}\n" }));
+          else edit((before) => ({ ...before, [file]: flows.EMPTY_FLOW }));
           set({ flow: file, node: undefined });
         }}
       />
@@ -990,7 +1004,7 @@ function ProblemList({
   );
 }
 
-/** A new flow offers an upload and a first source. */
+/** A new flow offers an upload and a first data node. */
 function EmptyFlow({
   locked,
   onAdd,
@@ -1019,7 +1033,7 @@ function EmptyFlow({
               <UploadIcon /> Upload a file
             </Button>
             <Button size="sm" variant="outline" onClick={onAdd}>
-              <DatabaseIcon /> Add a source
+              <DatabaseIcon /> Read from a connection
             </Button>
             <input
               ref={field}
@@ -1033,7 +1047,7 @@ function EmptyFlow({
     >
       {locked
         ? "main holds what runs in production. Edit on a branch, which has its own data."
-        : "Drop a Parquet, CSV or Excel file here, or read from a connection. Every step after it shows its rows at once."}
+        : "Drop a Parquet, CSV or Excel file here, or read from a connection. Every transform after it shows its rows at once."}
     </EmptyState>
   );
 }

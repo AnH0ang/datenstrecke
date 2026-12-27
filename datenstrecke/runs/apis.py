@@ -12,7 +12,7 @@ from rest_framework.response import Response
 
 from datenstrecke.access.scopes import Scope
 from datenstrecke.access.selectors import scope_granted
-from datenstrecke.api.base import Api
+from datenstrecke.api.base import ROLES, Api
 from datenstrecke.api.pagination import Pagination
 from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.engine.store import Manifest
@@ -82,8 +82,9 @@ class CheckResultSerializer(serializers.Serializer):
 
 
 class ExecutionSerializer(serializers.Serializer):
-    node = serializers.CharField()
+    node = serializers.CharField(help_text="A transform, or a data node that is read from its connection")
     type = serializers.CharField()
+    outputs = serializers.ListField(child=serializers.CharField(), help_text="The data nodes of the step")
     action = serializers.ChoiceField(choices=["build", "reuse", "inline", "keep"])
     reason = serializers.CharField(allow_blank=True)
     fingerprint = serializers.CharField()
@@ -104,7 +105,7 @@ class RunListApi(Api):
     parameters = [
         OpenApiParameter("status", str, description="One or more, separated by commas"),
         OpenApiParameter("starter", str, enum=["person", "trigger"]),
-        OpenApiParameter("node", str),
+        OpenApiParameter("node", str, description="A transform or a data node"),
         OpenApiParameter("trigger", str),
     ]
 
@@ -123,7 +124,7 @@ class RunCreateApi(Api):
     class InputSerializer(serializers.Serializer):
         targets = serializers.ListField(child=serializers.CharField(), default=list)
         include = serializers.ListField(
-            child=serializers.CharField(), default=list, help_text="Nodes that are otherwise kept"
+            child=serializers.CharField(), default=list, help_text="What is otherwise run only on request"
         )
         force = serializers.BooleanField(default=False)
         params = serializers.DictField(default=dict)
@@ -169,7 +170,7 @@ class RunGetApi(Api):
 
 
 class LogListApi(Api):
-    """Log text of one node after a cursor."""
+    """Log text of one step after a cursor."""
 
     scope = Scope.RUN_READ
     parameters = [OpenApiParameter("node", str, required=True), OpenApiParameter("after", int)]
@@ -272,10 +273,14 @@ class SnapshotSerializer(serializers.Serializer):
 
 class NodeStateSerializer(serializers.Serializer):
     node = serializers.CharField()
+    role = serializers.ChoiceField(choices=ROLES)
     flow = serializers.CharField()
-    type = serializers.CharField(allow_blank=True)
-    kind = serializers.CharField()
+    type = serializers.CharField(allow_blank=True, help_text="Of the transform, or of what writes the data node")
+    kind = serializers.CharField(allow_blank=True, help_text="Of a data node: dataset, model or evaluation")
     description = serializers.CharField(allow_blank=True)
+    transform = serializers.CharField(allow_blank=True, help_text="Of a data node: the transform that writes it")
+    outputs = serializers.ListField(child=serializers.CharField(), help_text="Of a transform: what it writes")
+    connection = serializers.CharField(allow_blank=True, help_text="Of an external data node")
     snapshot = SnapshotSerializer(allow_null=True)
     check_status = serializers.ChoiceField(choices=["none", "passed", "warned", "failed", "waiting"])
     checks = CheckResultSerializer(many=True)
@@ -285,10 +290,11 @@ class NodeStateSerializer(serializers.Serializer):
     last_status = serializers.SerializerMethodField()
     last_error = serializers.SerializerMethodField()
     last_run = serializers.SerializerMethodField()
+    last_duration = serializers.SerializerMethodField()
 
     def get_columns(self, state: NodeState) -> list[str]:
-        outputs = state.snapshot.manifest["outputs"] if state.snapshot else {}
-        return list(dict.fromkeys(column["name"] for output in outputs.values() for column in output["columns"]))
+        output = state.snapshot.manifest.get("output") if state.snapshot else None
+        return [column["name"] for column in output["columns"]] if output else []
 
     def get_metrics(self, state: NodeState) -> dict[str, float]:
         return metrics_of(state.snapshot) if state.snapshot else {}
@@ -306,9 +312,12 @@ class NodeStateSerializer(serializers.Serializer):
     def get_last_run(self, state: NodeState) -> str:
         return str(state.last.run_id) if state.last else ""
 
+    def get_last_duration(self, state: NodeState) -> float | None:
+        return state.last.duration if state.last else None
+
 
 class NodeListApi(Api):
-    """What an environment holds for every node. Whether it is stale comes from the check."""
+    """What an environment holds for every data node and transform. Whether it is stale comes from the check."""
 
     scope = Scope.DATASET_READ
 
@@ -320,7 +329,7 @@ class NodeListApi(Api):
 
 
 class NodeGetApi(Api):
-    """One node: its current snapshot with statistics, its history, its checks and its lineage."""
+    """One data node: its current snapshot with statistics, its history, its checks and its lineage."""
 
     scope = Scope.DATASET_READ
 
@@ -339,71 +348,75 @@ class NodeGetApi(Api):
             mean = serializers.FloatField(allow_null=True)
             histogram = BinSerializer(many=True)
 
-        class OutputPartSerializer(serializers.Serializer):
-            name = serializers.CharField(allow_blank=True)
-            rows = serializers.IntegerField()
-            size = serializers.IntegerField()
+        class PlaceSerializer(serializers.Serializer):
+            connection = serializers.CharField()
+            target = serializers.CharField(help_text="The path, the table or `query`")
+            mode = serializers.CharField(help_text="How a transform writes it")
+            written = serializers.BooleanField(help_text="False for a data node that is only read")
 
         state = NodeStateSerializer()
-        outputs = OutputPartSerializer(many=True)
-        columns = serializers.DictField(child=ColumnSerializer(many=True), help_text="By output name")
+        columns = ColumnSerializer(many=True)
         described = serializers.DictField(child=serializers.CharField(), help_text="Descriptions of columns")
         history = SnapshotSerializer(many=True)
         check_history = CheckResultSerializer(many=True)
-        upstream = serializers.ListField(child=serializers.CharField())
-        downstream = serializers.ListField(child=serializers.CharField())
-        receipt = serializers.JSONField(allow_null=True)
+        upstream = serializers.ListField(child=serializers.CharField(), help_text="Data nodes it comes from")
+        downstream = serializers.ListField(child=serializers.CharField(), help_text="Data nodes that come from it")
+        place = PlaceSerializer(allow_null=True, help_text="Where an external data node lives")
         report = serializers.JSONField(allow_null=True)
 
     def get(self, request: Request, project: str, node: str) -> Response:
         found = project_get(slug=project)
         definition = definition_get(project=found, ref=branch_of(self.env))
         states = node_state_list(project=found, environment=self.env, definition=definition)
-        state = next((item for item in states if item.node == node), None)
+        state = next((item for item in states if item.node == node and item.role == "data"), None)
         if state is None:
             raise Http404
         manifest = Manifest.model_validate(state.snapshot.manifest) if state.snapshot else None
-        outputs = manifest.outputs if manifest else {}
+        data = definition.data[node]
+        place = {
+            "connection": data.connection,
+            "target": data.path or data.table or "query",
+            "mode": data.mode,
+            "written": node in definition.origins,
+        }
         return self.answer(
             {
                 "state": state,
-                "outputs": [{"name": name, "rows": item.rows, "size": item.size} for name, item in outputs.items()],
-                "columns": {name: [column.model_dump() for column in item.columns] for name, item in outputs.items()},
-                "described": definition.nodes[node].columns if node in definition.nodes else {},
+                "columns": [column.model_dump() for column in manifest.output.columns]
+                if manifest and manifest.output
+                else [],
+                "described": data.columns,
                 "history": snapshot_history(project=found, environment=self.env, node=node)[:50],
                 "check_history": check_history(project=found, environment=self.env, node=node),
                 **lineage_get(definition=definition, node=node),
-                "receipt": manifest.receipt if manifest else None,
+                "place": place if data.external else None,
                 "report": manifest.report.model_dump() if manifest and manifest.report else None,
             }
         )
 
 
 class NodeExportApi(Api):
-    """Download the current snapshot as Parquet."""
+    """Download the current snapshot of a dataset as Parquet."""
 
     scope = Scope.DATASET_EXPORT
     audited = True
-    parameters = [OpenApiParameter("output", str, description="Name of the output, for a node with several")]
     OutputSerializer = {(200, "application/vnd.apache.parquet"): OpenApiTypes.BINARY}
 
     def get(self, request: Request, project: str, node: str) -> StreamingHttpResponse:
         found = project_get(slug=project)
         snapshot = snapshot_current(project=found, environment=self.env, node=node)
-        output = request.query_params.get("output", "")
-        if snapshot is None or output not in snapshot.manifest["outputs"]:
-            raise ApplicationError(f"{node} has no snapshot in {self.env}", code="no_snapshot")
+        if snapshot is None or not snapshot.manifest.get("output"):
+            raise ApplicationError(f"{node} has no rows in {self.env}", code="no_snapshot")
         store = store_open(project)
-        path = f"{store.folder(node, snapshot.fingerprint)}/{snapshot.manifest['outputs'][output]['file']}"
+        path = f"{store.folder(node, snapshot.fingerprint)}/{snapshot.manifest['output']['file']}"
 
         def chunks() -> Any:
             with store.files.open(path, "rb") as file:
                 while chunk := file.read(1024 * 1024):
                     yield chunk
 
-        name = f"{node}.{output}" if output else node
         response = StreamingHttpResponse(chunks(), content_type="application/vnd.apache.parquet")
-        response["Content-Disposition"] = f'attachment; filename="{name}.parquet"'
+        response["Content-Disposition"] = f'attachment; filename="{node}.parquet"'
         return response
 
 

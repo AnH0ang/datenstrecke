@@ -14,7 +14,7 @@ import { type ReactNode, Suspense, useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { useEnvironment } from "@/entities/environment";
-import { graphDerive, NodeIcon, useCheck } from "@/entities/flow";
+import { type FlowGraph, type FlowNode, graphDerive, NodeIcon, useCheck } from "@/entities/flow";
 import { useAllowed } from "@/entities/session";
 import {
   branchDeleteMutation,
@@ -45,9 +45,18 @@ import { Skeleton } from "@/shared/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/tabs";
 import { Textarea } from "@/shared/ui/textarea";
 import { CodeEditor, DiffView } from "@/widgets/code-editor";
-import { type CanvasCard, FlowCanvas } from "@/widgets/flow-canvas";
+import { type CanvasCard, cardEdges, cardShape, FlowCanvas } from "@/widgets/flow-canvas";
 
 const TONE = { added: "success", changed: "warning", removed: "destructive" } as const;
+const TINT = { added: "var(--success)", changed: "var(--warning)", removed: "var(--destructive)" } as const;
+
+/** "2 data nodes and 1 transform" */
+function counted(nodes: ChangeGetOutput["nodes"]): string {
+  const data = nodes.filter((node) => node.role === "data").length;
+  const transforms = nodes.length - data;
+  const parts = [data ? plural(data, "data node") : "", transforms ? plural(transforms, "transform") : ""];
+  return parts.filter(Boolean).join(" and ") || "No data nodes or transforms";
+}
 
 export function ChangesPage() {
   const { path, branch, isMain } = useEnvironment();
@@ -138,6 +147,8 @@ function Changes({ change }: { change: ChangeGetOutput }) {
   const shown = change.files.find((item) => item.path === file) ?? change.files[0];
   const actions = (name: string) => plan.data?.steps.filter((step) => step.action === name) ?? [];
   const reused = actions("reuse").filter((step) => !step.settled);
+  /** What the steps write: a plan is made of steps, and what it leaves behind are data nodes. */
+  const written = (steps: typeof reused) => steps.flatMap((step) => step.outputs);
   const blocked =
     prod("flow:publish") ??
     (change.behind
@@ -227,7 +238,7 @@ function Changes({ change }: { change: ChangeGetOutput }) {
               <CardHeader className="px-5">
                 <CardTitle>What changes</CardTitle>
                 <CardDescription>
-                  {plural(change.nodes.length, "node")} in {plural(change.files.length, "file")}
+                  {counted(change.nodes)} in {plural(change.files.length, "file")}
                 </CardDescription>
                 <CardAction>
                   <TabsList>
@@ -241,7 +252,12 @@ function Changes({ change }: { change: ChangeGetOutput }) {
                 {change.nodes.length > 0 && (
                   <div className="flex flex-wrap gap-2 px-5 pb-4">
                     {change.nodes.map((node) => (
-                      <Badge key={node.node} variant="outline" className="gap-1.5 font-normal">
+                      <Badge
+                        key={node.node}
+                        variant="outline"
+                        className="gap-1.5 font-normal"
+                        title={node.role === "data" ? `Data node, ${node.type}` : `Transform, ${node.type}`}
+                      >
                         <NodeIcon type={node.type} className="size-3" />
                         <span className="font-mono">{node.node}</span>
                         <span
@@ -364,7 +380,7 @@ function Changes({ change }: { change: ChangeGetOutput }) {
                 {tests.isError
                   ? errorText(tests.error)
                   : broken[0]
-                    ? `${broken[0].name}: ${broken[0].message.split("\n")[0]}`
+                    ? `${broken[0].name}${broken[0].transform ? `, on ${broken[0].transform}` : ""}: ${broken[0].message.split("\n")[0]}`
                     : ""}
               </Gate>
               <Gate
@@ -389,19 +405,14 @@ function Changes({ change }: { change: ChangeGetOutput }) {
                 </p>
               ) : (
                 <>
-                  <PlanLine label="Builds" nodes={actions("build").map((step) => step.node)} />
+                  <PlanLine label="Builds" data={written(actions("build"))} />
                   <PlanLine
                     label="Takes from the branch"
-                    nodes={reused.map((step) => step.node)}
+                    data={written(reused)}
                     hint="Built already with the same fingerprint, so nothing is computed again"
                   />
-                  <PlanLine
-                    label="Stays as it is"
-                    nodes={actions("reuse")
-                      .filter((step) => step.settled)
-                      .map((step) => step.node)}
-                  />
-                  <PlanLine label="Keeps" nodes={actions("keep").map((step) => step.node)} />
+                  <PlanLine label="Stays as it is" data={written(actions("reuse").filter((step) => step.settled))} />
+                  <PlanLine label="Keeps" data={written(actions("keep"))} />
                 </>
               )}
               <Label className="pt-2 font-normal">
@@ -428,7 +439,7 @@ function Changes({ change }: { change: ChangeGetOutput }) {
         open={confirming}
         onOpenChange={setConfirming}
         title={`Publish ${branch} to prod?`}
-        description={`${plural(change.nodes.length, "node")} change in main. ${build ? `prod then builds ${plural(actions("build").length, "node")}.` : "prod changes with its next build."}${broken.length ? ` ${plural(broken.length, "flow test")} still fail.` : ""}`}
+        description={`${counted(change.nodes)} ${change.nodes.length === 1 ? "changes" : "change"} in main. ${build ? `prod then builds ${plural(written(actions("build")).length, "data node")}.` : "prod changes with its next build."}${broken.length ? ` ${plural(broken.length, "flow test")} still fail.` : ""}`}
         action="Publish"
         onConfirm={() => {
           void describe()
@@ -465,14 +476,15 @@ const Gate = ({ state, title, children }: { state: "good" | "bad" | "open"; titl
   </div>
 );
 
-const PlanLine = ({ label, nodes, hint }: { label: string; nodes: string[]; hint?: string }) =>
-  nodes.length > 0 && (
+/** One action of the plan, with the data nodes it is taken on. */
+const PlanLine = ({ label, data, hint }: { label: string; data: string[]; hint?: string }) =>
+  data.length > 0 && (
     <div>
       <div className="flex justify-between">
         <span className="text-muted-foreground">{label}</span>
-        <span className="tabular-nums">{plural(nodes.length, "node")}</span>
+        <span className="tabular-nums">{plural(data.length, "data node")}</span>
       </div>
-      <div className="font-mono text-xs wrap-break-word">{nodes.join(", ")}</div>
+      <div className="font-mono text-xs wrap-break-word">{data.join(", ")}</div>
       {hint && <div className="text-xs text-muted-foreground">{hint}</div>}
     </div>
   );
@@ -519,36 +531,43 @@ function Conflicts({
   );
 }
 
-/** Added, changed and removed nodes on one graph. The rest is dimmed. */
+/** Added, changed and removed data nodes and transforms on one graph. The rest is dimmed. */
 function DiffGraph({ change }: { change: ChangeGetOutput }) {
   const { path, branch } = useEnvironment();
   const { data } = useQuery(flowFileListOptions({ path, query: { ref: branch } }));
   if (!data) return <Skeleton className="m-5 h-80" />;
-  const after = graphDerive(Object.fromEntries(data.files.map((file) => [file.path, file.content])));
-  const before = graphDerive(Object.fromEntries(change.files.map((file) => [file.path, file.before ?? ""])));
+  const now = Object.fromEntries(data.files.map((file) => [file.path, file.content]));
+  // What main holds: the files of the branch, with the changed ones as they were.
+  const old = { ...now };
+  for (const file of change.files) {
+    if (file.before === null) delete old[file.path];
+    else old[file.path] = file.before;
+  }
+  const [after, before] = [graphDerive(now), graphDerive(old)];
   const status = Object.fromEntries(change.nodes.map((node) => [node.node, node.status]));
-  const removed = before.nodes.filter((node) => status[node.name] === "removed");
-  const cards: CanvasCard[] = [...after.nodes, ...removed].map((node) => {
+  const gone = (name: string) => status[name] === "removed" && !after.byName[name];
+  const shown: [FlowNode, FlowGraph][] = [
+    ...after.nodes.map((node): [FlowNode, FlowGraph] => [node, after]),
+    ...before.nodes.filter((node) => gone(node.name)).map((node): [FlowNode, FlowGraph] => [node, before]),
+  ];
+  const cards: CanvasCard[] = shown.map(([node, graph]) => {
     const state = status[node.name];
     return {
       id: node.name,
       title: node.name,
-      type: node.type,
-      detail: node.type,
+      ...cardShape(node, graph),
+      detail: node.role === "data" ? node.kind || "dataset" : node.type,
       state: state ?? "unchanged",
       tone: state ? TONE[state] : "neutral",
       reason: state ? `${state} on ${branch}` : "The same as on main",
-      outputs: node.outputs,
       dimmed: !state,
-      tint: state
-        ? { added: "var(--success)", changed: "var(--warning)", removed: "var(--destructive)" }[state]
-        : undefined,
+      tint: state ? TINT[state] : undefined,
     };
   });
   const known = new Set(cards.map((card) => card.id));
   const edges = [
-    ...after.edges,
-    ...before.edges.filter((edge) => status[edge.source] === "removed" || status[edge.target] === "removed"),
+    ...cardEdges(after),
+    ...cardEdges(before).filter((edge) => gone(edge.source) || gone(edge.target)),
   ].filter((edge) => known.has(edge.source) && known.has(edge.target));
   return (
     <div className="h-112 border-t">

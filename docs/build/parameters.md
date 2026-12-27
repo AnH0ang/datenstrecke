@@ -4,8 +4,8 @@ description: "Give a value a name, use it in expressions and paths, and set it d
 ---
 
 A parameter gives one value a name, such as the first day of a training window.
-You define it once in the manifest and use it in expressions, paths, and Python steps as `${params.NAME}`.
-A node is rebuilt only when the value of a parameter that it uses changes.
+You define it once in the manifest and use it in expressions, paths, and the arguments of Python functions as `${params.NAME}`.
+A transform runs again only when the value of a parameter that it uses changes.
 
 ## Define a parameter in the Studio
 
@@ -45,8 +45,8 @@ How a parameter is inserted depends on where you use it:
 | Where | Example | How the value is inserted |
 | --- | --- | --- |
 | An expression | `filter: ts >= ${params.train_start}` | As a typed SQL literal, such as `DATE '2026-01-01'`. A value can never change the meaning of the expression around it. |
-| A path of a `source` or `sink` node | `path: exports/${run.date}/scores.parquet` | As text. |
-| The `params` of a `python` or `train` node | `params: {start: "${params.train_start}"}` | With its type, when the value is exactly one variable. Otherwise as text. |
+| The `path` of an external data node | `path: exports/${run.date}/scores.parquet` | As text. |
+| The `params` of a `python` or `train` transform | `params: {start: "${params.train_start}"}` | With its type, when the value is exactly one variable. Otherwise as text. |
 
 Besides the parameters, one variable is always available: `${run.date}`, the logical date of the run.
 

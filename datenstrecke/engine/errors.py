@@ -21,4 +21,4 @@ def column_missing(name: str, columns: Iterable[str]) -> str:
 
 
 class StepError(Exception):
-    """A node failed while it ran."""
+    """A step failed while it ran."""

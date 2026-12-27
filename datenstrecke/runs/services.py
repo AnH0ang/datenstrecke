@@ -20,7 +20,7 @@ from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.engine.checks import CheckResult as EngineCheck
 from datenstrecke.engine.durations import duration_parse
 from datenstrecke.engine.errors import DefinitionError
-from datenstrecke.engine.executor import NodeResult
+from datenstrecke.engine.executor import StepResult
 from datenstrecke.engine.flow import Manifest as ProjectManifest
 from datenstrecke.engine.plan import Plan, targets_resolve
 from datenstrecke.engine.store import Manifest
@@ -52,7 +52,7 @@ SETTLED = {"reuse": "reused", "keep": "kept", "inline": "inlined"}
 
 @dataclass(frozen=True)
 class Step:
-    """What the workflow knows about a node: names and times, never data."""
+    """What the workflow knows about a step: names and times, never data."""
 
     node: str
     needs: list[str]
@@ -77,7 +77,7 @@ def run_create(
     run_date: date | None = None,
     trigger: str = "",
 ) -> Run:
-    """Ask for a build. `include` names nodes that are otherwise rebuilt only on request."""
+    """Ask for a build. `include` names what is otherwise run only on request."""
     commit = environment_commit(project=project, environment=environment)
     definition = definition_get(project=project, ref=commit)
     wrong = [item for item in definition.diagnostics if item.severity == "error"]
@@ -185,6 +185,7 @@ def run_plan(*, run_id: str, beat: Callable[[], None]) -> list[Step]:
                 run=run,
                 node=step.node,
                 type=step.type,
+                outputs=step.outputs,
                 position=position,
                 action=step.action,
                 reason=step.reason,
@@ -193,7 +194,7 @@ def run_plan(*, run_id: str, beat: Callable[[], None]) -> list[Step]:
                 status=SETTLED[step.action] if step.settled else NodeExecution.Status.QUEUED,
             )
     working = {step.node for step in plan.work}
-    log.info("run planned", nodes=len(plan.steps), work=len(working))
+    log.info("run planned", steps=len(plan.steps), work=len(working))
     return [
         Step(
             node=step.node,
@@ -208,7 +209,7 @@ def run_plan(*, run_id: str, beat: Callable[[], None]) -> list[Step]:
 
 @contextmanager
 def fingerprint_lock(project: Project, node: str, fingerprint: str, beat: Callable[[], None]) -> Iterator[None]:
-    """Two runs that need the same snapshot do not compute it twice. The second waits and reuses it."""
+    """Two runs that need the same snapshots do not compute them twice. The second waits and reuses them."""
     digest = hashlib.blake2b(f"{project.id}/{node}/{fingerprint}".encode(), digest_size=8).digest()
     key = int.from_bytes(digest, "big", signed=True)
     waiting = False
@@ -218,7 +219,7 @@ def fingerprint_lock(project: Project, node: str, fingerprint: str, beat: Callab
             if cursor.fetchone()[0]:  # type: ignore[index]
                 break
             if not waiting:
-                logger.info("node waits for the same snapshot in another run", project=project.slug, node=node)
+                logger.info("step waits for the same snapshot in another run", project=project.slug, node=node)
                 waiting = True
             beat()
             time.sleep(1)
@@ -229,12 +230,14 @@ def fingerprint_lock(project: Project, node: str, fingerprint: str, beat: Callab
 
 
 def node_execute(*, run_id: str, node: str, beat: Callable[[], None]) -> str:
-    """Run one node in a subprocess and record what it left. Returns `good`, `failed` or `waiting`.
+    """Run one step in a subprocess and record what it left. Returns `good`, `failed` or `waiting`.
 
     Raises only when the infrastructure failed, so Temporal retries only that.
     """
     execution = NodeExecution.objects.select_related("run__project").get(run_id=run_id, node=node)
     run, project = execution.run, execution.run.project
+    # After an approval the step runs once more: it finds its snapshots, writes what lives outside and publishes.
+    resumed = execution.status == NodeExecution.Status.WAITING
     execution.status = NodeExecution.Status.RUNNING
     execution.attempts += 1
     execution.started_at = execution.started_at or timezone.now()
@@ -249,47 +252,53 @@ def node_execute(*, run_id: str, node: str, beat: Callable[[], None]) -> str:
         number += 1
         log_write(store, str(run.id), node, number, text)
 
-    if execution.attempts > 1:
+    if resumed:
+        output("Approved\n")
+    elif execution.attempts > 1:
         output(f"Attempt {execution.attempts}\n")
     with fingerprint_lock(project, node, execution.fingerprint, beat):
         step = plan.step(node)
-        forced = plan.force and node in plan.targets
-        if step.action == "build" and not forced and store.manifest_get(node, step.fingerprint):
+        forced = plan.force and node in plan.targets and not resumed
+        there = all(store.manifest_get(data, step.fingerprint) for data in step.stored)
+        if step.action == "build" and not forced and there:
             step.action = "reuse"
         payload, secrets = run_payload(run, task="node", node=node, plan=plan.model_dump(mode="json"))
         checkout = repositories.checkout(project.slug, run.commit)
         try:
             answer = runtime_run(checkout=checkout, payload=payload, secrets=secrets, beat=beat, output=output)
-            result = NodeResult.model_validate(answer)
+            result = StepResult.model_validate(answer)
         except ApplicationError as error:
-            result = NodeResult(node=node, status="failed", error=error.message)
+            result = StepResult(node=node, status="failed", error=error.message)
         except InfrastructureError as error:
             output(f"{error}\n")
-            log.warning("node attempt failed", error=str(error))
+            log.warning("step attempt failed", error=str(error))
             raise
     if result.retryable:
         output(f"{result.error}\n")
-        log.warning("node attempt failed", error=result.error)
+        log.warning("step attempt failed", error=result.error)
         raise InfrastructureError(result.error)
     if result.error:
         output(f"{result.error}\n")
-    outcome = node_record(execution=execution, result=result)
+    if resumed and result.status == "reused" and execution.action == "build":
+        result.status = "built"
+    outcome = node_record(execution=execution, result=result, stored=step.stored)
     # An error of project code can quote data, so its text stays in the log of the run.
-    log.info("node finished", status=result.status, rows=result.rows, duration=round(result.duration, 2))
+    log.info("step finished", status=result.status, rows=result.rows, duration=round(result.duration, 2))
     return outcome
 
 
 @transaction.atomic
-def node_record(*, execution: NodeExecution, result: NodeResult) -> str:
+def node_record(*, execution: NodeExecution, result: StepResult, stored: list[str]) -> str:
+    """Record the snapshots and check results of a step, and move the pointers of its data nodes together."""
     run = execution.run
-    manifest = store_open(run.project.slug).manifest_get(execution.node, execution.fingerprint)
-    snapshot = snapshot_record(run=run, manifest=manifest) if manifest else None
-    CheckResult.objects.filter(run=run, node=execution.node).delete()
+    store = store_open(run.project.slug)
+    manifests = [store.manifest_get(data, execution.fingerprint) for data in stored]
+    snapshots = [snapshot_record(run=run, manifest=manifest) for manifest in manifests if manifest]
+    CheckResult.objects.filter(run=run, node__in=execution.outputs).delete()
     for check in result.checks:
         CheckResult.objects.create(
             project=run.project,
             environment=run.environment,
-            node=execution.node,
             fingerprint=execution.fingerprint,
             run=run,
             **{**check.model_dump(), "label": check.label[:500], "detail": check.detail[:500]},
@@ -301,50 +310,45 @@ def node_record(*, execution: NodeExecution, result: NodeResult) -> str:
     execution.finished_at = None if result.status == "waiting" else timezone.now()
     execution.save()
     if result.status == "waiting":
-        Approval.objects.update_or_create(
-            run=run, node=execution.node, defaults={"fingerprint": execution.fingerprint, "status": "waiting"}
-        )
-        transaction.on_commit(lambda: notify(run=run, event="approval_waiting", node=execution.node))
+        for data in dict.fromkeys(check.node for check in result.checks if check.status == "waiting"):
+            Approval.objects.update_or_create(
+                run=run, node=data, defaults={"fingerprint": execution.fingerprint, "status": "waiting"}
+            )
+            transaction.on_commit(lambda data=data: notify(run=run, event="approval_waiting", node=data))
         return "waiting"
-    if result.status in ("built", "reused") and snapshot:
-        pointer_move(project=run.project, environment=run.environment, snapshot=snapshot, actor=run.created_by)
+    if result.status in ("built", "reused") and len(snapshots) == len(stored):
+        approver = run.approvals.filter(node__in=execution.outputs, status="approved").select_related("decided_by")
+        actor = next((approval.decided_by for approval in approver if approval.decided_by), run.created_by)
+        for snapshot in snapshots:
+            pointer_move(project=run.project, environment=run.environment, snapshot=snapshot, actor=actor)
         return "good"
     return "failed"
 
 
 def snapshot_record(*, run: Run, manifest: Manifest) -> Snapshot:
-    kind = "model" if manifest.model else "receipt" if manifest.receipt else "dataset"
+    values = {
+        "kind": manifest.kind,
+        "rows": manifest.rows,
+        "size": manifest.output.size if manifest.output else 0,
+        "built_at": manifest.created_at,
+        "manifest": manifest.model_dump(mode="json"),
+    }
     snapshot, _ = Snapshot.objects.update_or_create(
         project=run.project,
         node=manifest.node,
         fingerprint=manifest.fingerprint,
-        defaults={
-            "kind": kind,
-            "rows": manifest.rows,
-            "size": sum(output.size for output in manifest.outputs.values()),
-            "built_at": manifest.created_at,
-            "manifest": manifest.model_dump(mode="json"),
-        },
-        create_defaults={
-            "kind": kind,
-            "rows": manifest.rows,
-            "size": sum(output.size for output in manifest.outputs.values()),
-            "built_at": manifest.created_at,
-            "manifest": manifest.model_dump(mode="json"),
-            "commit": run.commit,
-            "environment": run.environment,
-            "run": run,
-        },
+        defaults=values,
+        create_defaults={**values, "commit": run.commit, "environment": run.environment, "run": run},
     )
     return snapshot
 
 
 def node_fail(*, run_id: str, node: str, error: str) -> None:
-    """The infrastructure failed more often than the node may be retried."""
+    """The infrastructure failed more often than the step may be retried."""
     NodeExecution.objects.filter(run_id=run_id, node=node).update(
         status="failed", error=error, finished_at=timezone.now()
     )
-    logger.error("node failed after its last attempt", run=run_id, node=node, error=error)
+    logger.error("step failed after its last attempt", run=run_id, node=node, error=error)
 
 
 def run_finish(*, run_id: str, cancelled: bool) -> str:
@@ -380,7 +384,7 @@ def run_finish(*, run_id: str, cancelled: bool) -> str:
 
 
 def broken_skip(run: Run) -> None:
-    """A node that was current is skipped as well when something it reads has failed now."""
+    """A step that was current is skipped as well when something it reads has failed now."""
     broken: set[str] = set()
     for execution in run.nodes.order_by("position"):
         if execution.status == "reused" and broken & set(execution.needs):
@@ -401,6 +405,7 @@ def run_cancel(*, run: Run) -> Run:
 
 
 def approval_decide(*, run: Run, node: str, approve: bool, comment: str, actor: User) -> Approval:
+    """Record what a person decided about the new snapshot of a data node, and tell the run."""
     with transaction.atomic():
         approval = Approval.objects.select_for_update().filter(run=run, node=node, status="waiting").first()
         if approval is None:
@@ -409,8 +414,9 @@ def approval_decide(*, run: Run, node: str, approve: bool, comment: str, actor: 
         approval.comment, approval.decided_by, approval.decided_at = comment, actor, timezone.now()
         approval.save()
     # The workflow reads the decision from the database, so it is told only after the commit.
+    step = run.nodes.filter(outputs__contains=[node]).values_list("node", flat=True).first() or node
     try:
-        temporal.workflow_signal(str(run.id), "decide", node)
+        temporal.workflow_signal(str(run.id), "decide", step)
     except ApplicationError:
         approval.status = Approval.Status.EXPIRED
         approval.save()
@@ -420,32 +426,40 @@ def approval_decide(*, run: Run, node: str, approve: bool, comment: str, actor: 
 
 @transaction.atomic
 def approval_apply(*, run_id: str, node: str) -> str:
-    """Publish an approved snapshot, or fail the node of a rejected one."""
+    """Take the decisions about the data nodes of a step. Returns `approved`, `failed` or `waiting`.
+
+    An approved step runs once more, which publishes its snapshots. A rejected one fails.
+    """
     execution = NodeExecution.objects.select_related("run__project", "run__created_by").get(run_id=run_id, node=node)
     run = execution.run
-    approval = run.approvals.select_related("decided_by").get(node=node)
-    approved = approval.status == Approval.Status.APPROVED
-    who = approval.decided_by.label if approval.decided_by else "someone"
-    detail = f"{'approved' if approved else 'rejected'} by {who}"
+    approvals = list(run.approvals.select_related("decided_by").filter(node__in=execution.outputs))
+    if any(approval.status == Approval.Status.WAITING for approval in approvals):
+        return "waiting"
     store = store_open(run.project.slug)
-    results = []
-    for check in run.check_results.filter(node=node, type="approval", status="waiting"):
-        check.status, check.detail = ("passed" if approved else "failed"), detail
-        check.save()
-        fields = ("key", "index", "type", "label", "severity", "status", "detail")
-        results.append(EngineCheck(**{name: getattr(check, name) for name in fields}))
-    if approved:
-        store.checks_put(node, execution.fingerprint, results)
-    execution.status = ("built" if execution.action == "build" else "reused") if approved else "failed"
-    execution.error = "" if approved else f"{detail}{f': {approval.comment}' if approval.comment else ''}"
+    rejected = [approval for approval in approvals if approval.status != Approval.Status.APPROVED]
+    for approval in approvals:
+        approved = approval.status == Approval.Status.APPROVED
+        who = approval.decided_by.label if approval.decided_by else "someone"
+        detail = f"{'approved' if approved else 'rejected'} by {who}"
+        results = []
+        for check in run.check_results.filter(node=approval.node, type="approval", status="waiting"):
+            check.status, check.detail = ("passed" if approved else "failed"), detail
+            check.save()
+            fields = ("node", "key", "index", "type", "label", "severity", "status", "detail")
+            results.append(EngineCheck(**{name: getattr(check, name) for name in fields}))
+        if approved:
+            # The decision stays with the snapshot, so nobody is asked twice.
+            store.checks_put(approval.node, execution.fingerprint, results)
+    logger.info("approval applied", run=run_id, project=run.project.slug, node=node, approved=not rejected)
+    if not rejected:
+        return "approved"
+    first = rejected[0]
+    who = first.decided_by.label if first.decided_by else "someone"
+    execution.status = "failed"
+    execution.error = f"{first.node} rejected by {who}{f': {first.comment}' if first.comment else ''}"
     execution.finished_at = timezone.now()
     execution.save()
-    if approved:
-        snapshot = Snapshot.objects.get(project=run.project, node=node, fingerprint=execution.fingerprint)
-        actor = approval.decided_by or run.created_by
-        pointer_move(project=run.project, environment=run.environment, snapshot=snapshot, actor=actor)
-    logger.info("approval applied", run=run_id, project=run.project.slug, node=node, approved=approved)
-    return "good" if approved else "failed"
+    return "failed"
 
 
 # ------------------------------------------------------------------ pointers
@@ -457,7 +471,7 @@ def pointers_get(*, project: Project, environment: str) -> dict[str, str]:
 
 @transaction.atomic
 def pointer_move(*, project: Project, environment: str, snapshot: Snapshot, actor: User | None) -> Pointer:
-    """Make a snapshot the current one of its node."""
+    """Make a snapshot the current one of its data node."""
     before = Pointer.objects.filter(project=project, environment=environment, node=snapshot.node).first()
     if before and before.fingerprint == snapshot.fingerprint and before.snapshot_id == snapshot.id:
         return before
@@ -608,7 +622,7 @@ def notify(*, run: Run, event: str, node: str = "") -> None:
 
 
 def pools_setup() -> None:
-    known = {"default": "Node executions", "interactive": "Previews, checks and notebooks"}
+    known = {"default": "Builds", "interactive": "Previews, checks and notebooks"}
     for name, description in known.items():
         Pool.objects.get_or_create(name=name, defaults={"description": description})
 
@@ -634,9 +648,9 @@ def retention_schedule() -> None:
 
 
 def trained_on(reference: str) -> tuple[str, str]:
-    """Node and fingerprint of `node.output@fingerprint`."""
-    place, _, fingerprint = reference.partition("@")
-    return place.split(".")[0], fingerprint
+    """Data node and fingerprint of `data@fingerprint`."""
+    data, _, fingerprint = reference.partition("@")
+    return data, fingerprint
 
 
 def snapshots_collect(*, project: Project, now: datetime | None = None) -> int:
@@ -644,7 +658,8 @@ def snapshots_collect(*, project: Project, now: datetime | None = None) -> int:
     border = (now or timezone.now()) - timedelta(days=project.keep_days)
     kept = set(project.pointers.values_list("snapshot_id", flat=True))
     active = Run.objects.filter(project=project, status__in=Run.ACTIVE)
-    in_use = set(NodeExecution.objects.filter(run__in=active).values_list("node", "fingerprint"))
+    working = NodeExecution.objects.filter(run__in=active).values_list("outputs", "fingerprint")
+    in_use = {(data, fingerprint) for outputs, fingerprint in working for data in outputs}
     # A model reads its training data again for drift checks.
     models = project.snapshots.filter(id__in=kept, kind="model").values_list("manifest", flat=True)
     trained = {trained_on(manifest["model"]["trained_on"]) for manifest in models}

@@ -1,6 +1,6 @@
 ---
 title: "Projects"
-description: "A project is a git repository of flows, Python steps, and notebooks. Learn which files it holds and what each one is for."
+description: "A project is a git repository of flows, Python functions, and notebooks. Learn which files it holds and what each one is for."
 ---
 
 A project is the unit of work and of access in datenstrecke.
@@ -17,10 +17,10 @@ churn/
 ├── datenstrecke.yaml        # The manifest: parameters, triggers, notifications
 ├── connections.yaml         # Connections for local runs
 ├── flows/
-│   ├── features.yaml        # One flow: a set of nodes
+│   ├── features.yaml        # One flow: data nodes and transforms
 │   └── model.yaml
 ├── steps/
-│   └── features.py          # Python functions that nodes call
+│   └── features.py          # Python functions that transforms run
 ├── notebooks/
 │   └── explore_features.py  # marimo notebooks
 ├── tests/
@@ -33,14 +33,14 @@ churn/
 | Path | Holds |
 | --- | --- |
 | `datenstrecke.yaml` | The manifest. It names the project and defines parameters, triggers, and the notification rule. See the [manifest reference](../reference/manifest.md). |
-| `flows/*.yaml` | The flows. Each file holds a description and a set of nodes. See [Flows and nodes](flows-and-nodes.md). |
-| `steps/*.py` | Python functions that `python` nodes call. See [Write a Python step](../build/python-steps.md). |
+| `flows/*.yaml` | The flows. Each file holds a description, data nodes, and transforms. See [Flows and nodes](flows-and-nodes.md). |
+| `steps/*.py` | Python functions that `python` transforms run. See [Write a Python transform](../build/python-steps.md). |
 | `notebooks/*.py` | marimo notebooks for exploring the data of the project. See [Explore data in a notebook](../build/notebooks.md). |
-| `tests/*.yaml` | Flow tests, which run one node on a few rows of fixture data. See [Test a flow](../build/flow-tests.md). |
+| `tests/*.yaml` | Flow tests, which run one transform on a few rows of fixture data. See [Test a flow](../build/flow-tests.md). |
 | `connections.yaml` | The connections that the command line uses on your machine. The server has its own and doesn't read this file. See [Connections](../manage/connections.md). |
-| `pyproject.toml`, `uv.lock` | The Python environment of the project. Every node runs in it, on every worker and on a laptop. |
+| `pyproject.toml`, `uv.lock` | The Python environment of the project. Every transform runs in it, on every worker and on a laptop. |
 
-Node names are unique across all flows of a project, so a node in one flow can read a node in another flow by its name.
+Names are unique across all flows of a project, so a transform in one flow can read a data node of another flow by its name.
 
 ## Create a project
 
@@ -57,7 +57,7 @@ On the command line, `datenstrecke init` creates the same files in a folder. See
 ## Edit files in the Studio
 
 Most edits happen on the canvas, but the **Files** page shows every file of the project and edits it as text.
-Flow files get completion and validation from the schema of the node types.
+Flow files get completion and validation from the schema of the file format.
 
 ![The Files page with the file tree of the project on the left and flows/features.yaml open in the editor](../images/files.png)
 
@@ -66,7 +66,7 @@ Every save is a commit on the branch that you work on. The `main` branch is read
 ## The Python environment
 
 A project declares its dependencies in `pyproject.toml` and locks them in `uv.lock`.
-Workers install the environment from the lockfile and never resolve versions themselves, so a node runs with the same packages everywhere.
+Workers install the environment from the lockfile and never resolve versions themselves, so a transform runs with the same packages everywhere.
 
 To change a dependency, edit it in a checkout of the project and push both files:
 

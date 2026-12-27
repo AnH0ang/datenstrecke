@@ -16,8 +16,13 @@ type Action = Literal["build", "reuse", "inline", "keep"]
 
 
 class Step(BaseModel):
+    """One unit of work: a transform with the data nodes it writes, or a data node that is read from its connection."""
+
     node: str
     type: str
+    outputs: list[str]
+    stored: list[str] = []
+    """The outputs that keep a snapshot."""
     action: Action
     reason: str
     fingerprint: str
@@ -27,7 +32,7 @@ class Step(BaseModel):
     retries: int = 2
     parts: Parts = Parts()
     settled: bool = False
-    """Nothing is left to do: the pointer is there and every check has passed."""
+    """Nothing is left to do: the pointers are there and every check has passed."""
 
 
 class Plan(BaseModel):
@@ -35,6 +40,7 @@ class Plan(BaseModel):
     run_date: date
     params: dict[str, Any]
     targets: list[str]
+    """The steps that were asked for."""
     force: bool = False
     steps: list[Step]
 
@@ -43,13 +49,14 @@ class Plan(BaseModel):
         return [step for step in self.steps if not step.settled]
 
     def fingerprints(self) -> dict[str, str]:
-        return {step.node: step.fingerprint for step in self.steps}
+        """Data node to the fingerprint that this plan gives it."""
+        return {output: step.fingerprint for step in self.steps for output in step.outputs}
 
     def step(self, node: str) -> Step:
         return next(step for step in self.steps if step.node == node)
 
 
-def reason_build(name: str, parts: Parts, before: Parts | None, steps: dict[str, Step]) -> str:
+def reason_build(project: Project, parts: Parts, before: Parts | None, steps: dict[str, Step]) -> str:
     if before is None:
         return "never built"
     own = []
@@ -65,29 +72,31 @@ def reason_build(name: str, parts: Parts, before: Parts | None, steps: dict[str,
     if parts.lock != before.lock:
         own.append("dependencies changed")
     changed = [need for need, value in parts.inputs.items() if before.inputs.get(need) != value]
-    # An inlined input has no snapshot of its own, so the reason is what changed in it.
-    rebuilt = [need for need in changed if steps[need].action != "inline"]
-    inlined = [need for need in changed if steps[need].action == "inline"]
+    # A data node without a snapshot has none to rebuild, so the reason is that it changed.
+    rebuilt = [need for need in changed if steps[project.step_of(need)].action != "inline"]
+    read = [need for need in changed if steps[project.step_of(need)].action == "inline"]
     if rebuilt:
         own.append(f"upstream rebuilt: {', '.join(rebuilt)}")
-    if inlined:
-        own.append(f"upstream changed: {', '.join(inlined)}")
+    if read:
+        own.append(f"upstream changed: {', '.join(read)}")
     return "; ".join(own) or "snapshot missing"
 
 
 def targets_resolve(project: Project, targets: list[str]) -> list[str]:
-    """Node names, and flow files as `flows/model.yaml` or `model`. Empty means everything."""
+    """The steps behind data nodes, transforms and flow files, as `flows/model.yaml` or `model`. Empty is everything."""
     if not targets:
-        return [name for name in project.order if not project.nodes[name].explicit]
+        return [name for name in project.order if not project.explicit(name)]
     found: list[str] = []
     for target in targets:
         file = target if target.endswith(".yaml") else f"flows/{target}.yaml"
-        if target in project.nodes:
+        if target in project.data:
+            found.append(project.step_of(target))
+        elif target in project.transforms:
             found.append(target)
         elif file in project.documents:
-            found += [name for name in project.order if project.locations[name] == file]
+            found += [name for name in project.order if project.file_of(name) == file]
         else:
-            raise DefinitionError(f"No node or flow {target}", code="unknown_node")
+            raise DefinitionError(f"No data node, transform or flow {target}", code="unknown_node")
     return list(dict.fromkeys(found))
 
 
@@ -105,24 +114,29 @@ def plan_create(
     wanted = targets_resolve(project, targets)
     asked = set(wanted)
 
+    def kept(name: str) -> list[str]:
+        """The data nodes of a step that keep a snapshot."""
+        return [output for output in project.outputs(name) if project.stored(output)]
+
     needed: set[str] = set()
-    kept: set[str] = set()
+    held: set[str] = set()
     pending = list(wanted)
     while pending:
         name = pending.pop()
         if name in needed:
             continue
         needed.add(name)
-        explicit = project.nodes[name].explicit and name not in asked
-        if explicit and name in current and store.manifest_get(name, current[name]):
-            kept.add(name)
+        outputs = kept(name)
+        there = all(output in current and store.manifest_get(output, current[output]) for output in outputs)
+        if project.explicit(name) and name not in asked and outputs and there:
+            held.add(name)
         else:
             pending += project.edges[name]
 
     steps: dict[str, Step] = {}
 
     def needs(name: str) -> list[str]:
-        """The nearest inputs that are steps of their own."""
+        """The nearest steps upstream that are steps of their own."""
         found: list[str] = []
         for upstream in project.edges[name]:
             found += needs(upstream) if steps[upstream].action == "inline" else [upstream]
@@ -131,42 +145,48 @@ def plan_create(
     for name in project.order:
         if name not in needed:
             continue
-        node = project.nodes[name]
+        transform, outputs = project.transforms.get(name), kept(name)
         values: dict[str, Any] = {
             "node": name,
-            "type": node.type,
-            "pool": node.pool,
-            "timeout": node.timeout,
-            "retries": node.retries,
+            "type": project.type_of(name),
+            "outputs": project.outputs(name),
+            "stored": outputs,
+            "pool": transform.pool if transform else "default",
+            "timeout": transform.timeout if transform else None,
+            "retries": transform.retries if transform else 2,
         }
-        if name in kept:
+        if name in held:
             steps[name] = Step(
                 **values,
                 action="keep",
                 reason="rebuilt only on request",
-                fingerprint=current[name],
+                fingerprint=current[outputs[0]],
                 needs=[],
                 settled=True,
             )
             continue
-        inputs = {upstream: steps[upstream].fingerprint for upstream in project.edges[name]}
+        read = transform.inputs.values() if transform else []
+        inputs = {data: steps[project.step_of(data)].fingerprint for data in dict.fromkeys(read)}
         parts = parts_of(project, name, context, inputs, now)
         fingerprint = fingerprint_of(parts)
         values |= {"fingerprint": fingerprint, "parts": parts, "needs": needs(name)}
-        if not node.stored:
-            steps[name] = Step(**values, action="inline", reason="not materialized", settled=True)
+        if not outputs:
+            reason = "read in place" if transform is None else "keeps no snapshot"
+            steps[name] = Step(**values, action="inline", reason=reason, settled=True)
             continue
-        manifest = store.manifest_get(name, fingerprint)
-        if manifest and not (force and name in asked):
-            here = current.get(name) == fingerprint
-            waiting = checks_pending(project, manifest, context, store, current)
+        manifests = [store.manifest_get(output, fingerprint) for output in outputs]
+        if all(manifests) and not (force and name in asked):
+            here = all(current.get(output) == fingerprint for output in outputs)
+            waiting = sum(
+                checks_pending(project, manifest, context, store, current) for manifest in manifests if manifest
+            )
             reason = "current" if here else "already built with this definition"
             if waiting:
                 reason = f"{'1 check' if waiting == 1 else f'{waiting} checks'} to run"
             steps[name] = Step(**values, action="reuse", reason=reason, settled=here and not waiting)
             continue
-        before = store.manifest_get(name, current[name]) if name in current else None
-        reason = "forced" if manifest else reason_build(name, parts, before.parts if before else None, steps)
+        before = store.manifest_get(outputs[0], current[outputs[0]]) if outputs[0] in current else None
+        reason = "forced" if all(manifests) else reason_build(project, parts, before.parts if before else None, steps)
         steps[name] = Step(**values, action="build", reason=reason)
     return Plan(
         environment=context.environment,

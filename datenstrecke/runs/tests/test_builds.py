@@ -15,11 +15,12 @@ from datenstrecke.projects import repositories
 from datenstrecke.projects.models import Project
 from datenstrecke.projects.services import FileWrite, commit_create, data_folder, project_delete
 from datenstrecke.runs.models import Approval, Pointer, Run, Snapshot
-from datenstrecke.runs.selectors import inbox_list, node_state_list, trigger_list
+from datenstrecke.runs.selectors import inbox_list, node_state_list, run_list, trigger_list
 from datenstrecke.runs.services import (
     approval_apply,
     approval_decide,
     branch_publish,
+    node_execute,
     run_create,
     run_finish,
     snapshots_collect,
@@ -52,15 +53,33 @@ def edit(project, actor, old, new, path="flows/main.yaml"):
 def test_a_build_records_everything(shop, owner, inline, client_of):
     run = build(shop, owner, inline)
     assert run.status == "succeeded"
-    assert statuses(run) == {"orders": "inlined", "totals": "built", "out": "built"}
+    assert statuses(run) == {"orders": "inlined", "sum_up": "built", "export": "built"}
+    assert dict(run.nodes.values_list("node", "outputs")) == {
+        "orders": ["orders"],
+        "sum_up": ["totals"],
+        "export": ["out"],
+    }
     assert (data_folder(shop) / "files/out/totals.parquet").exists()
     snapshot = Snapshot.objects.get(node="totals")
     assert (snapshot.rows, snapshot.kind, snapshot.environment) == (2, "dataset", "work")
-    assert run.check_results.get().status == "passed"
-    detail = client_of(owner).get("/api/v1/projects/shop/nodes/totals?env=work").json()
+    assert set(Pointer.objects.values_list("node", flat=True)) == {"totals", "out"}
+    assert (run.check_results.get().node, run.check_results.get().status) == ("totals", "passed")
+    client = client_of(owner)
+    detail = client.get("/api/v1/projects/shop/nodes/totals?env=work").json()
     assert detail["state"]["check_status"] == "passed"
-    assert [column["name"] for column in detail["columns"][""]] == ["kind", "amount"]
-    assert detail["downstream"] == ["out"]
+    assert (detail["state"]["transform"], detail["state"]["type"]) == ("sum_up", "query")
+    assert [column["name"] for column in detail["columns"]] == ["kind", "amount"]
+    assert (detail["upstream"], detail["downstream"], detail["place"]) == (["orders"], ["out"], None)
+    place = client.get("/api/v1/projects/shop/nodes/out?env=work").json()["place"]
+    assert place == {"connection": "files", "target": "out/totals.parquet", "mode": "replace", "written": True}
+    assert client.get("/api/v1/projects/shop/nodes/sum_up?env=work").status_code == 404
+    states = {item["node"]: item for item in client.get("/api/v1/projects/shop/nodes?env=work").json()["nodes"]}
+    assert {name: state["role"] for name, state in states.items()} == {
+        "orders": "data", "totals": "data", "out": "data", "sum_up": "transform", "export": "transform",
+    }  # fmt: skip
+    assert (states["sum_up"]["outputs"], states["sum_up"]["last_status"]) == (["totals"], "built")
+    assert (states["orders"]["type"], states["orders"]["connection"]) == ("input", "files")
+    assert [item.id for item in run_list(project=shop, environment="work", node="totals")] == [run.id]
     export = client_of(owner).get("/api/v1/projects/shop/nodes/totals/data?env=work")
     assert pl.read_parquet(b"".join(export.streaming_content)).height == 2
 
@@ -69,13 +88,13 @@ def test_a_second_build_does_nothing(shop, owner, inline):
     build(shop, owner, inline)
     run = build(shop, owner, inline)
     assert run.status == "succeeded"
-    assert statuses(run) == {"orders": "inlined", "totals": "reused", "out": "reused"}
+    assert statuses(run) == {"orders": "inlined", "sum_up": "reused", "export": "reused"}
 
 
 def test_prod_reuses_what_the_branch_built(shop, owner, inline):
     build(shop, owner, inline)
     run = build(shop, owner, inline, environment="prod")
-    assert statuses(run)["totals"] == "reused"
+    assert statuses(run)["sum_up"] == "reused"
     assert Snapshot.objects.filter(node="totals").count() == 1
     assert Pointer.objects.filter(node="totals").count() == 2
 
@@ -97,7 +116,7 @@ def test_server_and_command_line_agree(shop, owner, inline, tmp_path):
     workspace = Workspace(project, context, store, local.tracker(), plan.fingerprints())
     results = plan_run(workspace, plan, publish=local.publish)
     assert {result.node: result.status for result in results} == statuses(run)
-    assert plan.fingerprints() == dict(run.nodes.values_list("node", "fingerprint"))
+    assert {step.node: step.fingerprint for step in plan.steps} == dict(run.nodes.values_list("node", "fingerprint"))
 
 
 def test_a_failed_check_skips_what_follows(shop, owner, inline, client_of):
@@ -106,7 +125,7 @@ def test_a_failed_check_skips_what_follows(shop, owner, inline, client_of):
     edit(shop, owner, "- unique: [kind]", "- expr: amount > 100")
     run = build(shop, owner, inline)
     assert run.status == "failed"
-    assert statuses(run) == {"orders": "inlined", "totals": "failed", "out": "skipped"}
+    assert statuses(run) == {"orders": "inlined", "sum_up": "failed", "export": "skipped"}
     assert Pointer.objects.get(node="totals", environment="work").fingerprint == before
     state = next(item for item in node_state_list(project=shop, environment="work") if item.node == "totals")
     assert state.check_status == "failed"
@@ -115,37 +134,59 @@ def test_a_failed_check_skips_what_follows(shop, owner, inline, client_of):
     assert pl.read_ipc_stream(response.content).height == 2
 
 
-def test_an_error_in_a_node_is_explained(shop, owner, inline):
+def test_an_error_in_a_step_is_explained(shop, owner, inline):
     (data_folder(shop) / "files/orders.parquet").write_bytes(b"not parquet")
     run = build(shop, owner, inline)
     assert run.status == "failed"
-    assert run.nodes.get(node="totals").error
+    assert run.nodes.get(node="sum_up").error
+
+
+def test_the_data_nodes_of_a_step_are_recorded_together(shop, owner, inline):
+    parts = """
+  cut:
+    type: split
+    inputs: {data: orders}
+    outputs: {a: first, b: second}
+    into: {a: 0.5, b: 0.5}
+    by: [id]
+"""
+    edit(shop, owner, "\n  export:", parts + "\n  export:")
+    run = build(shop, owner, inline)
+    assert (run.status, run.nodes.get(node="cut").outputs) == ("succeeded", ["first", "second"])
+    first, second = Pointer.objects.get(node="first"), Pointer.objects.get(node="second")
+    assert first.fingerprint == second.fingerprint == run.nodes.get(node="cut").fingerprint
+    assert first.snapshot.rows + second.snapshot.rows == 3
 
 
 def test_an_approval_holds_the_pointer(shop, owner, inline):
     edit(shop, owner, "- unique: [kind]", "- unique: [kind]\n      - approval: work")
     run = run_create(project=shop, environment="work", actor=owner)
     assert inline(str(run.id)) == "waiting"
-    assert run.nodes.get(node="totals").status == "waiting"
+    assert run.nodes.get(node="sum_up").status == "waiting"
     assert not Pointer.objects.filter(node="totals").exists()
-    assert inbox_list(user=owner)[0].kind == "approval"
+    assert (inbox_list(user=owner)[0].kind, inbox_list(user=owner)[0].node) == ("approval", "totals")
     approval_decide(run=run, node="totals", approve=True, comment="fine", actor=owner)
-    assert approval_apply(run_id=str(run.id), node="totals") == "good"
+    # The workflow takes the decision and runs the step once more, which publishes the snapshot it finds.
+    assert approval_apply(run_id=str(run.id), node="sum_up") == "approved"
+    assert node_execute(run_id=str(run.id), node="sum_up", beat=lambda: None) == "good"
+    assert run.nodes.get(node="sum_up").status == "built"
     assert Pointer.objects.get(node="totals").moved_by == owner
-    run_finish(run_id=str(run.id), cancelled=False)
+    assert node_execute(run_id=str(run.id), node="export", beat=lambda: None) == "good"
+    assert run_finish(run_id=str(run.id), cancelled=False) == "succeeded"
     # The decision stays with the snapshot, so nobody is asked twice.
     again = build(shop, owner, inline)
     assert again.status == "succeeded"
     assert Approval.objects.count() == 1
 
 
-def test_a_rejection_fails_the_node(shop, owner, inline):
+def test_a_rejection_fails_the_step(shop, owner, inline):
     edit(shop, owner, "- unique: [kind]", "- approval: work")
     run = run_create(project=shop, environment="work", actor=owner)
     inline(str(run.id))
     approval_decide(run=run, node="totals", approve=False, comment="too few rows", actor=owner)
-    assert approval_apply(run_id=str(run.id), node="totals") == "failed"
-    assert "too few rows" in run.nodes.get(node="totals").error
+    assert approval_apply(run_id=str(run.id), node="sum_up") == "failed"
+    assert run.nodes.get(node="sum_up").error == "totals rejected by Olga: too few rows"
+    assert not Pointer.objects.filter(node="totals").exists()
     with pytest.raises(ApplicationError, match="does not wait"):
         approval_decide(run=run, node="totals", approve=True, comment="", actor=owner)
 
@@ -155,9 +196,10 @@ def test_unsaved_edits_can_be_checked_and_previewed(shop, owner, inline, client_
     overrides = {"flows/main.yaml": FLOW.replace("SUM(amount)", "SUM(amuont)")}
     checked = client.post("/api/v1/projects/shop/check?env=work", {"overrides": overrides}, format="json").json()
     assert checked["diagnostics"][0]["message"] == "Column amuont not found. Did you mean amount?"
-    assert checked["diagnostics"][0]["line"] == 13
+    assert (checked["diagnostics"][0]["node"], checked["diagnostics"][0]["line"]) == ("sum_up", 22)
     overrides = {"flows/main.yaml": FLOW.replace("SUM(amount)", "MAX(amount)")}
-    body = {"node": "totals", "ops": 1, "overrides": overrides}
+    assert checked["schemas"]["orders"] == {"id": "Int64", "kind": "String", "amount": "Float64"}
+    body = {"node": "sum_up", "ops": 1, "overrides": overrides}
     response = client.post("/api/v1/projects/shop/preview?env=work", body, format="json")
     assert sorted(pl.read_ipc_stream(response.content)["amount"]) == [2.0, 3.0]
     refused = {"node": "totals", "overrides": {"steps/x.py": "import os"}}
@@ -168,8 +210,11 @@ def test_the_state_of_the_graph_has_reasons(shop, owner, inline, client_of):
     build(shop, owner, inline)
     edit(shop, owner, "SUM(amount)", "MAX(amount)")
     checked = client_of(owner).post("/api/v1/projects/shop/check?env=work", {}, format="json").json()
-    assert checked["steps"]["totals"]["reason"] == "definition changed"
-    assert checked["steps"]["out"]["reason"] == "upstream rebuilt: totals"
+    assert (checked["steps"]["sum_up"]["reason"], checked["steps"]["sum_up"]["outputs"]) == (
+        "definition changed",
+        ["totals"],
+    )
+    assert checked["steps"]["export"]["reason"] == "upstream rebuilt: totals"
 
 
 def test_publishing_checks_prod_and_syncs_triggers(shop, owner, inline):
@@ -204,7 +249,7 @@ def test_a_trigger_with_nothing_to_do_records_no_run(shop, owner, inline):
 
 
 def test_unknown_targets_and_parameters_are_refused(shop, owner):
-    with pytest.raises(ApplicationError, match="No node or flow nope"):
+    with pytest.raises(ApplicationError, match="No data node, transform or flow nope"):
         run_create(project=shop, environment="work", actor=owner, targets=["nope"])
 
 
@@ -233,10 +278,12 @@ def test_retention_keeps_what_is_used(shop, owner, inline):
 
 def test_flow_tests_run_on_the_server(shop, owner, inline, client_of):
     files = [
-        FileWrite("tests/main.yaml", "sums:\n  node: totals\n  inputs: {orders: in.csv}\n  expect: out.csv\n"),
+        FileWrite(
+            "tests/main.yaml", "sums:\n  transform: sum_up\n  inputs: {data: in.csv}\n  expect: {data: out.csv}\n"
+        ),
         FileWrite("tests/in.csv", "id,kind,amount\n1,a,1.0\n2,a,2.0\n"),
         FileWrite("tests/out.csv", "kind,amount\na,4.0\n"),
     ]
     commit_create(project=shop, branch="work", message="Test", files=files, actor=owner)
     found = client_of(owner).post("/api/v1/projects/shop/tests?env=work").json()["tests"]
-    assert [(item["name"], item["passed"]) for item in found] == [("sums", False)]
+    assert [(item["name"], item["transform"], item["passed"]) for item in found] == [("sums", "sum_up", False)]

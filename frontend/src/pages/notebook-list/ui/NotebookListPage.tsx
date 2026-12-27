@@ -66,7 +66,7 @@ export function NotebookListPage() {
     <Page>
       <PageHeader
         title="Notebooks"
-        description="marimo notebooks are Python files. Explore the project's data in them, and use their functions as steps."
+        description="marimo notebooks are Python files. Explore the project's datasets in them, and use their functions in python transforms."
         actions={add}
       />
       <Loaded query={notebooks}>
@@ -192,7 +192,7 @@ export function NotebookListPage() {
                   options={[
                     { value: "", label: "Empty" },
                     ...(nodes?.nodes ?? [])
-                      .filter((node) => node.kind === "dataset" && node.snapshot)
+                      .filter((node) => node.role === "data" && node.kind === "dataset" && node.snapshot)
                       .map((node) => ({ value: node.node })),
                   ]}
                   placeholder="Empty"

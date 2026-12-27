@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useEnvironment } from "@/entities/environment";
 import { errorText, logList } from "@/shared/api";
 
-/** The log of one node. It asks for the text after a cursor every two seconds while the node runs. */
+/** The log of one step. It asks for the text after a cursor every two seconds while the step runs. */
 export function LogView({ run, node, live }: { run: string; node: string; live: boolean }) {
   const { project, query } = useEnvironment();
   const [text, setText] = useState("");
@@ -44,7 +44,7 @@ export function LogView({ run, node, live }: { run: string; node: string; live: 
     >
       {error
         ? errorText(error)
-        : text || (isPending || live ? "Waiting for output…" : "This node wrote nothing to its log.")}
+        : text || (isPending || live ? "Waiting for output…" : "This step wrote nothing to its log.")}
     </pre>
   );
 }

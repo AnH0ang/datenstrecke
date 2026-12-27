@@ -78,7 +78,7 @@ def task_execute(*, request: dict[str, Any], beat: Callable[[], None]) -> dict[s
 
 def preview_start(*, project: Project, environment: str, overrides: dict[str, str], request: dict[str, Any],
                   params: dict[str, Any]) -> tuple[dict[str, Any], bytes]:  # fmt: skip
-    """Rows of a node as an Arrow stream, with what is known about them."""
+    """Rows of a data node or of a transform as an Arrow stream, with what is known about them."""
     store = store_open(project.slug)
     path = preview_path(store, uuid.uuid4().hex)
     try:

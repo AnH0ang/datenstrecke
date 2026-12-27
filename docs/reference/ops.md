@@ -1,10 +1,10 @@
 ---
 title: "Ops"
-description: "Every op of a query node with its fields: filter, with_columns, join, group_by, and 14 more."
+description: "Every op of a query transform with its fields: filter, with_columns, join, group_by, and 14 more."
 ---
 
-An op is one step of a `query` node.
-In YAML, an op is a mapping with one key, which names the op. The ops of a node run in order, and each one works on the result of the one before.
+An op is one operation of a `query` transform.
+In YAML, an op is a mapping with one key, which names the op. The ops of a transform run in order: the first one works on the input `data`, and each one after it on the result of the one before.
 
 ```yaml
 ops:
@@ -135,11 +135,24 @@ Turns list columns into rows: one row per list item.
 - explode: [tags]
 ```
 
-## Combine nodes
+## Combine inputs
+
+The ops of this section read a second dataset. Their `with` field names an input port of the transform, not a data node, so the transform lists the dataset in its `inputs`:
+
+```yaml
+join_features:
+  type: query
+  inputs: {data: customers, activity: activity}
+  outputs: {data: features}
+  ops:
+    - join: {with: activity, on: [customer_id], how: left}
+```
+
+The check reports a `with` that names no input of the transform.
 
 ### join
 
-Adds the columns of another node.
+Adds the columns of another input.
 
 ```yaml
 - join: {with: activity, on: [customer_id], how: left}
@@ -147,17 +160,17 @@ Adds the columns of another node.
 
 | Field | Default | Description |
 | --- | --- | --- |
-| `with` | | Required. The node to join. |
+| `with` | | Required. The input port of the dataset to join. |
 | `on` | | Key columns that have the same name on both sides. |
 | `left_on`, `right_on` | | Key columns with different names, instead of `on`. |
 | `how` | `inner` | One of `inner`, `left`, `right`, `full`, `semi`, `anti`, or `cross`. |
-| `suffix` | `_right` | Added to a column of the other node whose name is already taken. |
+| `suffix` | `_right` | Added to a column of the other input whose name is already taken. |
 
-The result keeps the order of the rows of the input.
+The result keeps the order of the rows of the input `data`.
 
 ### join_asof
 
-Joins each row to the nearest earlier or later row of another node, by a time or a number.
+Joins each row to the nearest earlier or later row of another input, by a time or a number.
 
 ```yaml
 - join_asof: {with: prices, on: ts, by: [product_id], strategy: backward, tolerance: 2d}
@@ -165,7 +178,7 @@ Joins each row to the nearest earlier or later row of another node, by a time or
 
 | Field | Default | Description |
 | --- | --- | --- |
-| `with` | | Required. The node to join. |
+| `with` | | Required. The input port of the dataset to join. |
 | `on` | | Required. The time or number column to match on. |
 | `by` | | Columns that must be equal on both sides. |
 | `strategy` | `backward` | `backward` takes the nearest earlier row, `forward` the nearest later one, and `nearest` whichever is closer. |
@@ -173,7 +186,7 @@ Joins each row to the nearest earlier or later row of another node, by a time or
 
 ### concat
 
-Appends the rows of other nodes.
+Appends the rows of other inputs.
 
 ```yaml
 - concat: {with: [orders_2025, orders_2026], how: diagonal}
@@ -181,7 +194,7 @@ Appends the rows of other nodes.
 
 | Field | Default | Description |
 | --- | --- | --- |
-| `with` | | Required. The nodes to append. |
+| `with` | | Required. The input ports of the datasets to append. |
 | `how` | `vertical` | `vertical` needs the same columns on all sides. `diagonal` keeps all columns and fills the missing ones with null. The `_relaxed` variants, `vertical_relaxed` and `diagonal_relaxed`, also find a common type for columns that differ. |
 
 ## Reshape
@@ -220,7 +233,7 @@ Turns the values of a column into columns.
 | Field | Default | Description |
 | --- | --- | --- |
 | `on` | | Required. The column whose values become columns. |
-| `on_columns` | | Required. The values to turn into columns. They're listed, because the columns of a node must be known before the data is read. |
+| `on_columns` | | Required. The values to turn into columns. They're listed, because the columns of a dataset must be known before the data is read. |
 | `index` | | Required. The columns that identify a row of the result. |
 | `values` | | Required. The column that fills the new columns. |
 | `aggregate` | `first` | What to do with several values: `first`, `last`, `min`, `max`, `sum`, `mean`, `median`, or `len`. |
