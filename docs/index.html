@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>datenstrecke: data pipelines and models, on a canvas and in git</title>
+    <meta
+      name="description"
+      content="Build Polars pipelines and machine learning models on a canvas, and keep them as files in git. Runs on a laptop or on your own server."
+    />
+    <link rel="canonical" href="https://anh0ang.github.io/datenstrecke/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Build pipelines and models on a canvas. Keep them in git." />
+    <meta
+      property="og:description"
+      content="datenstrecke turns files and tables into features, models and scores. It runs on a laptop or on your own server."
+    />
+    <meta property="og:url" content="https://anh0ang.github.io/datenstrecke/" />
+    <meta property="og:image" content="https://anh0ang.github.io/datenstrecke/images/home-flow.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#f2eee4" />
+    <link rel="icon" href="assets/logo.svg" type="image/svg+xml" />
+    <link rel="preload" href="home/dm-sans.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="home/home.css" />
+    <script src="home/home.js" defer></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to the content</a>
+
+    <header class="bar">
+      <div class="wrap bar-row">
+        <a class="brand" href="./" aria-label="datenstrecke, start page">
+          <img src="assets/logo.svg" alt="" width="32" height="32" />
+          datenstrecke
+        </a>
+        <nav aria-label="Main">
+          <a href="overview/">Docs</a>
+          <a href="examples/">Examples</a>
+          <a href="self-hosting/docker-compose/">Self-hosting</a>
+          <a href="https://github.com/AnH0ang/datenstrecke">GitHub</a>
+        </nav>
+        <a class="button small" href="quickstart/">Get started</a>
+      </div>
+    </header>
+
+    <main id="main">
+      <section class="hero">
+        <div class="wrap">
+          <h1>Build pipelines and models on&nbsp;a&nbsp;canvas. Keep them in&nbsp;git.</h1>
+          <p class="lead">
+            datenstrecke turns files and tables into features, models and scores. Draw the flow in the browser, or write
+            it in YAML and Python. Either way you edit the same files, on a laptop or on your own server.
+          </p>
+          <p class="actions">
+            <a class="button" href="quickstart/">Get started</a>
+            <a class="button plain" href="quickstart-cli/">Try it without a server</a>
+          </p>
+          <picture class="shot hero-shot">
+            <source media="(max-width: 640px)" srcset="images/home-flow-narrow.png" width="960" height="1488" />
+            <img
+              src="images/home-flow.png"
+              width="2880"
+              height="1320"
+              alt="The Studio with the flow of the churn example. Customers are split into a training and a test table, a model learns from the first, is evaluated on the second, and scores every customer."
+              fetchpriority="high"
+            />
+          </picture>
+        </div>
+      </section>
+
+      <section class="wrap" id="files">
+        <div class="heading">
+          <h2>The Studio writes files, and so can you</h2>
+          <p>
+            A project is a git repository with YAML flows, Python functions and notebooks. What you click together ends up
+            in those files. A flow that you wrote by hand opens on the canvas.
+          </p>
+        </div>
+        <div class="split">
+          <div class="code" data-tabs>
+            <div class="code-tabs" role="tablist" aria-label="The step join_features as code">
+              <button role="tab" id="tab-yaml" aria-controls="panel-yaml" aria-selected="true">features.yaml</button>
+              <button role="tab" id="tab-polars" aria-controls="panel-polars" aria-selected="false" tabindex="-1">
+                As Polars code
+              </button>
+            </div>
+            <div role="tabpanel" id="panel-yaml" aria-labelledby="tab-yaml" tabindex="0">
+              <pre><code><b>join_features</b>:
+  <b>type</b>: query
+  <b>inputs</b>: {data: customers, activity: activity}
+  <b>outputs</b>: {data: features}
+  <b>ops</b>:
+    - <b>join</b>: {with: activity, on: [customer_id], how: left}
+<mark>    - <b>with_columns</b>:
+        tenure_days: DATEDIFF('day', signup_date,
+          ${run.date})
+        days_since_seen: DATEDIFF('day',
+          CAST(last_seen AS DATE), ${run.date})
+        n_events: COALESCE(n_events, 0)
+        n_purchases: COALESCE(n_purchases, 0)
+        spend: COALESCE(spend, 0)
+</mark>    - <b>drop</b>: [email, signup_date, last_seen]</code></pre>
+            </div>
+            <div role="tabpanel" id="panel-polars" aria-labelledby="tab-polars" tabindex="0" hidden>
+              <pre><code><b>import</b> polars <b>as</b> pl
+
+
+<b>def</b> join_features(data: pl.LazyFrame, activity: pl.LazyFrame) -&gt; pl.LazyFrame:
+    lf = data
+    lf = lf.join(activity, on=['customer_id'], how='left', suffix='_right', maintain_order='left')
+<mark>    lf = lf.with_columns(
+        pl.sql_expr("DATEDIFF('day', signup_date, DATE '2026-12-27')").alias('tenure_days'),
+        pl.sql_expr("DATEDIFF('day', CAST(last_seen AS DATE), DATE '2026-12-27')").alias('days_since_seen'),
+        pl.sql_expr('COALESCE(n_events, 0)').alias('n_events'),
+        pl.sql_expr('COALESCE(n_purchases, 0)').alias('n_purchases'),
+        pl.sql_expr('COALESCE(spend, 0)').alias('spend'),
+    )
+</mark>    lf = lf.drop(['email', 'signup_date', 'last_seen'])
+    <b>return</b> lf</code></pre>
+            </div>
+          </div>
+          <figure class="shot">
+            <img
+              src="images/home-query.png"
+              width="2000"
+              height="1440"
+              loading="lazy"
+              alt="The same step in the query builder: the ops Join, Add columns and Drop columns on the left, the new columns as expressions, and the rows after the selected op below."
+            />
+          </figure>
+        </div>
+        <ul class="facts">
+          <li>
+            <h3>Steps, SQL or Python</h3>
+            <p>
+              A transform is a list of steps, one SQL query, or a function that takes and returns a Polars LazyFrame. One
+              flow can mix all three.
+            </p>
+          </li>
+          <li>
+            <h3>Rows after each step</h3>
+            <p>The query builder shows a sample of the data before and after the step you are on, and updates as you type.</p>
+          </li>
+          <li>
+            <h3>Checked before it runs</h3>
+            <p>
+              datenstrecke works out the columns of every table without reading any data, so a typo shows up right away and
+              not halfway through a build.
+            </p>
+          </li>
+        </ul>
+      </section>
+
+      <section class="paper" id="builds">
+        <div class="wrap">
+          <div class="heading">
+            <h2>Change one step, and only what follows is built again</h2>
+            <p>
+              Every result is kept with a fingerprint of all that it was made from. A build compares fingerprints and skips
+              the rest. Pick a step of the churn example to see what an edit there would build.
+            </p>
+          </div>
+          <div class="demo" id="demo">
+            <div class="flow" role="group" aria-label="Steps of the churn example">
+              <svg viewBox="0 0 400 560" aria-hidden="true">
+                <marker id="port" viewBox="0 0 12 12" refX="6" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse">
+                  <circle cx="6" cy="6" r="4" />
+                </marker>
+                <path d="M92 46V84" />
+                <path d="M92 128C92 156 164 140 164 168" />
+                <path d="M308 46V120C308 160 236 134 236 168" />
+                <path d="M164 212C164 240 92 224 92 252" />
+                <path d="M236 212C236 240 308 224 308 252" />
+                <path d="M272 296C272 324 128 308 128 336" />
+                <path d="M344 296V504" />
+                <path d="M128 380C128 408 200 392 200 420" />
+                <path d="M56 380V504" />
+                <path class="model" d="M164 464C164 492 128 476 128 504" />
+                <path class="model" d="M236 464C236 492 272 476 272 504" />
+              </svg>
+              <span class="source" style="--x: 92; --y: 28">events</span>
+              <span class="source" style="--x: 308; --y: 28">customers</span>
+              <button data-step="summarize_activity" data-action="reuse" style="--x: 92; --y: 106">summarize_activity</button>
+              <button data-step="join_features" data-action="build" style="--x: 200; --y: 190" aria-pressed="true">join_features</button>
+              <button data-step="rate_by_plan" data-action="build" style="--x: 92; --y: 274">rate_by_plan</button>
+              <button data-step="bin_recency" data-action="build" style="--x: 308; --y: 274">bin_recency</button>
+              <button data-step="split_customers" data-action="build" style="--x: 92; --y: 358">split_customers</button>
+              <button data-step="train_churn" data-action="keep" style="--x: 200; --y: 442">train_churn</button>
+              <button data-step="evaluate_churn" data-action="build" style="--x: 92; --y: 526">evaluate_churn</button>
+              <button data-step="score_customers" data-action="build" style="--x: 308; --y: 526">score_customers</button>
+            </div>
+            <div class="plan">
+              <div class="diff">
+                <p id="diff-file">flows/features.yaml</p>
+                <pre><code id="diff"><ins>- filter: country = 'DE'</ins>
+- join: {with: activity, on: [customer_id], how: left}</code></pre>
+              </div>
+              <p class="summary" id="summary" aria-live="polite">
+                6 steps build, 1 is reused and 1 is kept.
+              </p>
+              <label class="also" id="also" hidden>
+                <input type="checkbox" id="retrain" />
+                Also run <code>train_churn</code>
+              </label>
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Step</th>
+                    <th scope="col">Action</th>
+                    <th scope="col">Reason</th>
+                  </tr>
+                </thead>
+                <tbody id="plan">
+                  <tr data-action="reuse"><th scope="row">summarize_activity</th><td><span>reuse</span></td><td>current</td></tr>
+                  <tr data-action="build"><th scope="row">join_features</th><td><span>build</span></td><td>definition changed</td></tr>
+                  <tr data-action="build"><th scope="row">bin_recency</th><td><span>build</span></td><td>upstream rebuilt: features</td></tr>
+                  <tr data-action="build"><th scope="row">rate_by_plan</th><td><span>build</span></td><td>upstream rebuilt: features</td></tr>
+                  <tr data-action="build"><th scope="row">split_customers</th><td><span>build</span></td><td>upstream rebuilt: features_binned</td></tr>
+                  <tr data-action="keep"><th scope="row">train_churn</th><td><span>keep</span></td><td>rebuilt only on request</td></tr>
+                  <tr data-action="build"><th scope="row">evaluate_churn</th><td><span>build</span></td><td>upstream rebuilt: churn_test</td></tr>
+                  <tr data-action="build"><th scope="row">score_customers</th><td><span>build</span></td><td>upstream rebuilt: features_binned</td></tr>
+                </tbody>
+              </table>
+              <p class="note">These plans come from <code>datenstrecke plan</code>, run once for each edit.</p>
+            </div>
+          </div>
+          <p class="after">
+            Branches work the same way. A new branch sees production data at once, and stores only what you change on it.
+            <a href="concepts/snapshots/">How snapshots work</a>
+          </p>
+        </div>
+      </section>
+
+      <section class="wrap" id="models">
+        <div class="split wide-right">
+          <div class="beside">
+            <h2>Train the model in the same flow</h2>
+            <p>
+              Use any estimator with the scikit-learn interface, such as LightGBM or XGBoost, or fit the model in a Python
+              function of your own.
+            </p>
+            <dl>
+              <dt>Know where a version came from</dt>
+              <dd>Each one records its training data, commit, lockfile and parameters. MLflow keeps the runs.</dd>
+              <dt>Measure it on rows it has not seen</dt>
+              <dd>Metrics come from held-out rows, and stay honest when you search for hyperparameters.</dd>
+              <dt>Decide when it changes</dt>
+              <dd>
+                A model is retrained when you ask for it or a schedule names it. Promote a version, or go back to an older
+                one, without training again.
+              </dd>
+            </dl>
+            <p><a href="models/train/">Train a model</a></p>
+          </div>
+          <figure class="shot">
+            <img
+              src="images/home-model.png"
+              width="1568"
+              height="2000"
+              loading="lazy"
+              alt="The page of the model churn_model: its metric on validation and on evaluation, the number of versions, a ROC curve and a calibration curve."
+            />
+          </figure>
+        </div>
+      </section>
+
+      <section class="wrap" id="publish">
+        <div class="heading">
+          <h2>See what a change does to production before you publish it</h2>
+          <p>
+            Every branch has an environment of its own. Before you merge it, the Studio shows the diff, checks it against the
+            settings of production, runs your flow tests, and lists what the next production build will do.
+          </p>
+        </div>
+        <picture class="shot">
+          <source media="(max-width: 640px)" srcset="images/home-changes-narrow.png" width="960" height="1700" />
+          <img
+            src="images/home-changes.png"
+            width="2400"
+            height="1720"
+            loading="lazy"
+            alt="The page for publishing the branch first-steps: one changed line in flows/features.yaml, the passed checks, and the plan for prod, which builds one dataset, takes one from the branch and leaves six as they are."
+          />
+        </picture>
+      </section>
+
+      <section class="wrap" id="operate">
+        <div class="heading">
+          <h2>Bad data stops here, and good data arrives on time</h2>
+        </div>
+        <div class="panels">
+          <figure class="short">
+            <div class="panel">
+              <img
+                src="images/home-checks.png"
+                width="840"
+                height="1208"
+                loading="lazy"
+                alt="Checks of the dataset features: a unique key, no nulls, a rule and a row count, all set to block."
+              />
+            </div>
+            <figcaption>
+              <h3>Checks hold back bad data</h3>
+              <p>When a check fails, the last good snapshot stays current, and nothing reads the bad one.</p>
+            </figcaption>
+          </figure>
+          <figure class="long">
+            <div class="panel">
+              <img
+                src="images/home-triggers.png"
+                width="1672"
+                height="346"
+                loading="lazy"
+                alt="Two triggers: weekly_scores builds the scores on Mondays at 05:00, monthly_retrain builds the model on the first day of the month."
+              />
+              <img
+                class="second"
+                src="images/home-approval.png"
+                width="1184"
+                height="436"
+                loading="lazy"
+                alt="The dataset churn_scores waits for an approval, with a field for a comment and the buttons Approve and Reject."
+              />
+            </div>
+            <figcaption>
+              <h3>Schedules run alone, until a person should decide</h3>
+              <p>
+                A trigger builds what is stale and skips the rest. Scores that go to customers can wait until somebody
+                approves them.
+              </p>
+            </figcaption>
+          </figure>
+          <figure class="long">
+            <div class="panel">
+              <img
+                src="images/home-steps.png"
+                width="1184"
+                height="896"
+                loading="lazy"
+                alt="The timeline of a run with eight steps, from summarize_activity to score_customers, each with its duration."
+              />
+            </div>
+            <figcaption>
+              <h3>Runs survive a restart</h3>
+              <p>
+                Temporal carries the builds, with retries for what fails. If a worker goes down, the run goes on once it is
+                back.
+              </p>
+            </figcaption>
+          </figure>
+          <div class="short also-there">
+            <h3>Also in the box</h3>
+            <ul>
+              <li><a href="build/notebooks/">Notebooks</a> in marimo, on the same data</li>
+              <li><a href="manage/members/">Roles</a> for production and for branches</li>
+              <li><a href="manage/audit-log/">Audit log</a> of every change and preview</li>
+              <li><a href="self-hosting/sign-in/">Single sign-on</a> with OpenID Connect</li>
+              <li><a href="operate/notifications/">Notifications</a> when a run or a check fails</li>
+              <li><a href="build/flow-tests/">Flow tests</a> with small fixtures</li>
+              <li><a href="reference/http-api/">HTTP API</a> and service accounts</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section class="ink" id="start">
+        <div class="wrap">
+          <div class="heading">
+            <h2>Start on a laptop or on a server</h2>
+            <p>Both begin with the churn example from this page, and its 5,000 made-up customers.</p>
+          </div>
+          <div class="starts">
+            <div>
+              <h3>On a laptop</h3>
+              <p>The engine needs no server. You need uv and git.</p>
+              <div class="terminal">
+                <button type="button" data-copy>Copy</button>
+                <pre><code>git clone https://github.com/AnH0ang/datenstrecke.git
+cd datenstrecke
+uv run datenstrecke init ../churn --template churn
+cd ../churn
+uv run datenstrecke build</code></pre>
+              </div>
+              <p><a href="quickstart-cli/">Quickstart on a laptop</a></p>
+            </div>
+            <div>
+              <h3>On a server</h3>
+              <p>One command starts all that it needs. You need Docker.</p>
+              <div class="terminal">
+                <button type="button" data-copy>Copy</button>
+                <pre><code>git clone https://github.com/AnH0ang/datenstrecke.git
+cd datenstrecke
+sh docker/env.sh
+<i># set your host name and e-mail in .env</i>
+docker compose up -d</code></pre>
+              </div>
+              <p><a href="self-hosting/docker-compose/">Deploy with Docker Compose</a></p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="wrap questions" id="questions">
+        <h2>Questions</h2>
+        <div>
+          <details>
+            <summary>Which data can it read and write?</summary>
+            <p>
+              Files such as Parquet, CSV, JSON, Excel and Arrow, and tables in Delta or Iceberg, from Amazon S3, Google Cloud
+              Storage, Azure or a local folder. It also connects to SQL databases such as PostgreSQL.
+              <a href="reference/file-formats/">All file formats</a>
+            </p>
+          </details>
+          <details>
+            <summary>Do I need to know Polars?</summary>
+            <p>
+              No. The query builder and SQL cover most transformations, and both run as Polars plans. If you do know it, a
+              Python step gets a LazyFrame and returns one.
+            </p>
+          </details>
+          <details>
+            <summary>What happens to my work if I stop using it?</summary>
+            <p>
+              You keep a git repository. The snapshots are Parquet files, the steps are Python functions, and
+              <code>datenstrecke export</code> prints a query as plain Polars code.
+            </p>
+          </details>
+          <details>
+            <summary>What does it not do yet?</summary>
+            <p>
+              Partitions and backfills, online serving, column lineage and a Helm chart are not built yet. Version 1.0 is
+              still ahead, so file formats can change between releases.
+            </p>
+          </details>
+          <details>
+            <summary>What does the name mean?</summary>
+            <p>
+              Daten is German for data, and a Strecke is a stretch of road or railway line. Data gets on at one end and
+              arrives at the other as something useful.
+            </p>
+          </details>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div class="wrap footer-row">
+        <a class="brand" href="./" aria-label="datenstrecke, start page">
+          <img src="assets/logo.svg" alt="" width="28" height="28" />
+          datenstrecke
+        </a>
+        <nav aria-label="Footer">
+          <a href="overview/">Docs</a>
+          <a href="quickstart/">Quickstart</a>
+          <a href="self-hosting/docker-compose/">Self-hosting</a>
+          <a href="reference/cli/">Command line</a>
+          <a href="https://github.com/AnH0ang/datenstrecke">GitHub</a>
+        </nav>
+        <p>Built on Polars, scikit-learn, marimo, MLflow and Temporal.</p>
+      </div>
+    </footer>
+  </body>
+</html>

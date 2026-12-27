@@ -3,7 +3,8 @@
   <h1>datenstrecke</h1>
   <p>Build Polars pipelines and machine learning models from files, in the browser or on a laptop.</p>
   <p>
-    <a href="https://anh0ang.github.io/datenstrecke/">Documentation</a> ·
+    <a href="https://anh0ang.github.io/datenstrecke/">Website</a> ·
+    <a href="https://anh0ang.github.io/datenstrecke/overview/">Documentation</a> ·
     <a href="https://anh0ang.github.io/datenstrecke/quickstart/">Quickstart</a> ·
     <a href="https://anh0ang.github.io/datenstrecke/self-hosting/docker-compose/">Self-hosting</a>
   </p>

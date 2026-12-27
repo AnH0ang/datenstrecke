@@ -10,10 +10,11 @@ extra_css = ["assets/extra.css"]
 exclude_docs = "/README.md"
 
 # The order of the tabs, the sections and the pages. The title of a page is in the page.
+# The start page of the site is docs/index.html, a plain file that isn't listed here.
 nav = [
   { "Documentation" = [
     { "Get started" = [
-      "index.md",
+      "overview.md",
       "quickstart.md",
       "quickstart-cli.md",
       "examples.md",
@@ -148,6 +149,6 @@ assets_include = ["fonts.googleapis.com/*", "fonts.gstatic.com/*", "unpkg.com/gl
 full_output = "llms-full.txt"
 
 [project.plugins.llmstxt.sections]
-Documentation = ["index.md", "quickstart*.md", "concepts/*.md", "build/*.md", "models/*.md", "operate/*.md", "manage/*.md"]
+Documentation = ["overview.md", "quickstart*.md", "concepts/*.md", "build/*.md", "models/*.md", "operate/*.md", "manage/*.md"]
 Self-hosting = ["self-hosting/*.md"]
 Reference = ["reference/*.md"]
