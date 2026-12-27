@@ -1,7 +1,9 @@
+from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
 
 from datenstrecke.engine.flow import MANIFEST, flow_files
+from datenstrecke.engine.loading import project_load
 from datenstrecke.projects import repositories
 from datenstrecke.projects.models import Project
 
@@ -22,8 +24,23 @@ class TextFile:
 
 
 def path_is_code(path: str) -> bool:
-    """Whether changing a file means running arbitrary code. Flows, tests and the manifest do not."""
+    """Whether a file is code as a whole. A flow is not, although a python transform in it can hold some."""
     return path != MANIFEST and not path.startswith(("flows/", "tests/"))
+
+
+def code_is_new(*, project: Project, refs: list[str], files: Mapping[str, str | None]) -> bool:
+    """Whether files that are put on top of the first ref bring code that none of the refs has.
+
+    Code is a file of code, or the code of a python transform in a flow. Parsing runs none of it.
+    """
+    if not files:
+        return False
+    versions = [repositories.files_read(project.slug, ref) for ref in refs]
+    after = {path: text for path, text in {**versions[0], **files}.items() if text is not None}
+    if any(path_is_code(path) and after.get(path) not in [version.get(path) for version in versions] for path in files):
+        return True
+    known = {script for version in versions for script in project_load(version).scripts}
+    return not project_load(after).scripts <= known
 
 
 def file_list(*, project: Project, ref: str) -> Listing:

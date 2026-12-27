@@ -31,7 +31,7 @@ A personal token never has more scopes than you. If your role changes, the token
 | Task | Scopes |
 | --- | --- |
 | `datenstrecke push` with YAML files | `flow:read`, `flow:write` |
-| `datenstrecke push` with Python files or dependencies | `flow:read`, `flow:write`, `code:write` |
+| `datenstrecke push` with Python files, code in flows, or dependencies | `flow:read`, `flow:write`, `code:write` |
 | `datenstrecke build --remote` | `flow:run`, `connection:use` |
 
 ## Create a token for CI

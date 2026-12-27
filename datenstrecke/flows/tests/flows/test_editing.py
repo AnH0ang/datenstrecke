@@ -2,9 +2,12 @@ import polars as pl
 import pytest
 from django.urls import reverse
 
+from datenstrecke.access.tests.factories import BindingFactory
 from datenstrecke.conftest import FLOW
 from datenstrecke.projects.services.commits import FileWrite, commit_create
+from datenstrecke.projects.tests.utils import CODE, PATH, save
 from datenstrecke.runs.tests.utils import build, edit
+from datenstrecke.users.tests.factories import UserFactory
 
 pytestmark = pytest.mark.django_db
 
@@ -31,6 +34,25 @@ def test_unsaved_edits_can_be_checked_and_previewed(shop, owner, inline, client_
         ).status_code
         == 400
     )
+
+
+def test_unsaved_code_runs_only_for_who_may_write_code(shop, owner, inline, client_of):
+    developer, analyst = UserFactory(), UserFactory()
+    BindingFactory(user=developer, role_name="developer", project=shop, environments="dev")
+    BindingFactory(user=analyst, role_name="analyst", project=shop, environments="dev")
+    preview = reverse("api:flows:preview-create", args=["shop"], query={"env": "work"})
+    check = reverse("api:flows:check-run", args=["shop"], query={"env": "work"})
+    body = {"node": "double", "overrides": {PATH: FLOW + CODE}}
+    for address in (preview, check):
+        refused = client_of(analyst).post(address, body, format="json")
+        assert (refused.status_code, refused.json()["errors"][0]["detail"]) == (403, "Missing scope code:write")
+    response = client_of(developer).post(preview, body, format="json")
+    assert sorted(pl.read_ipc_stream(response.content)["amount"]) == [2.0, 4.0, 6.0]
+    assert client_of(developer).post(check, body, format="json").json()["diagnostics"] == []
+    # Once it is saved, anybody who sees rows may run it.
+    save(shop, owner, FLOW + CODE)
+    body["overrides"][PATH] = (FLOW + CODE).replace("SUM(amount)", "MAX(amount)")
+    assert client_of(analyst).post(preview, body, format="json").status_code == 200
 
 
 def test_the_state_of_the_graph_has_reasons(shop, owner, inline, client_of):

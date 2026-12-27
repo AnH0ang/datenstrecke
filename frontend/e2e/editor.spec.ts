@@ -94,8 +94,8 @@ test("the graph and the text stay in step", async ({ page, request }) => {
   await open(page, "text");
   await page.getByRole("radio", { name: "YAML" }).click();
   await page.locator(".monaco-editor").first().click();
-  // To the end of the file, with keys that every platform has.
-  await page.keyboard.press("ControlOrMeta+a");
+  // To the end of the file. The device of the tests is a Windows one, so the editor waits for Ctrl on a Mac too.
+  await page.keyboard.press("Control+a");
   await page.keyboard.press("ArrowRight");
   await page.keyboard.insertText("\n  twice");
   // Half a line is no valid YAML. The graph stays as it was.
@@ -132,4 +132,58 @@ test("the command bar finds datasets, transforms and pages by their words", asyn
   await page.keyboard.type("trigg");
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/triggers\?env=prod/);
+});
+
+test("a click on a python transform opens its code, which runs before it is saved", async ({ page, request }) => {
+  await branch(request, "python");
+  await open(page, "python");
+
+  // Add one after a dataset. It opens with a function that reads the dataset.
+  await card(page, "features").click();
+  await page.getByRole("toolbar", { name: "Canvas" }).getByRole("button", { name: "Add", exact: true }).click();
+  await page.getByRole("menuitem", { name: /^python/ }).click();
+  const inspector = page.getByRole("complementary", { name: "Inspector" });
+  await expect(inspector.getByRole("tab", { name: "Code" })).toHaveAttribute("aria-selected", "true");
+  await expect(inspector.getByText("def run_features(features: pl.LazyFrame)")).toBeVisible();
+  await expect(edge(page, "features", "run_features")).toHaveCount(1);
+  await expect(page.getByRole("button", { name: "Check passed" })).toBeVisible();
+
+  // Another dataset on the transform is another argument of the function.
+  await page.getByRole("button", { name: "Fit the graph" }).click();
+  await page.waitForTimeout(400);
+  await card(page, "activity").locator(".react-flow__handle.source").dragTo(card(page, "run_features"));
+  await expect(edge(page, "activity", "run_features")).toHaveCount(1);
+  await card(page, "run_features").click();
+  await expect(inspector.getByText("activity: pl.LazyFrame")).toBeVisible();
+
+  // The full editor. The error of a line stands below the code, and the code runs only when it is asked to.
+  await inspector.getByRole("link", { name: "Full editor" }).click();
+  // Until then the editor of the inspector is still there, and would take the keys.
+  await expect(page.getByRole("button", { name: /^Run/ })).toBeVisible();
+  const code = (result: string) => `import polars as pl
+
+
+def busy(features: pl.LazyFrame, activity: pl.LazyFrame) -> pl.LazyFrame:
+    return ${result}`;
+  const write = async (text: string) => {
+    await page.locator(".monaco-editor").click();
+    await page.keyboard.press("Control+a");
+    await page.keyboard.press("Delete");
+    await page.keyboard.insertText(text);
+  };
+  await write(code("features.filtre(pl.col('n_events') > 30)"));
+  await expect(page.getByText("Line 5: AttributeError: 'LazyFrame' object has no attribute 'filtre'")).toBeVisible();
+  await write(code("features.filter(pl.col('n_events') > 30).select('customer_id', busy=pl.lit(True))"));
+  await expect(page.getByText(/^Line \d+:/)).toHaveCount(0);
+  await page.getByRole("button", { name: /^Run/ }).click();
+  await expect(page.getByText(/^Sample · first \d+ rows, 2 columns/)).toBeVisible();
+
+  // It is saved with the flow.
+  await page.getByRole("link", { name: "Done" }).click();
+  await page.getByRole("button", { name: "Save" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.reload();
+  await card(page, "run_features").click();
+  await expect(inspector.getByText("def busy")).toBeVisible();
 });

@@ -102,7 +102,7 @@ Every transform has a `type`, `inputs`, and `outputs`. The Studio shows the same
 | --- | --- | --- | --- |
 | `query` | Transforms a table with an ordered list of [ops](../reference/ops.md), such as `filter`, `join`, and `group_by`. | `data`, and the tables that joins name | `data` |
 | `sql` | Transforms data with one Polars SQL statement. | One for each table of the statement | `data` |
-| `python` | Runs a Python function of the project. | The arguments of the function | The results of the function |
+| `python` | Runs a Python function, which you write in the transform or in a file of the project. | The arguments of the function | The results of the function |
 | `split` | Divides rows into named parts, such as `train` and `test`. | `data` | One for each part |
 | `train` | Fits a scikit-learn compatible model. | `data`, and optionally `validation` | `model` |
 | `train_python` | Fits a model with a Python function of the project. | `data`, and optionally `validation` | `model` |

@@ -179,7 +179,8 @@ function Editor() {
   };
   const open = (name: string) => {
     const target = graph.byName[name];
-    if (target?.role === "transform" && (target.type === "query" || target.type === "sql")) {
+    const own = target?.type === "python" && target.value.code !== undefined;
+    if (target?.role === "transform" && (target.type === "query" || target.type === "sql" || own)) {
       return void navigate({ to: "/projects/$project/edit/$node", params: { project, node: name }, search: { env } });
     }
     if (target?.role === "transform" && (target.type === "python" || target.type === "train_python")) {
@@ -197,7 +198,9 @@ function Editor() {
         : given?.edge
           ? flows.transformInsert(files, choice, given.edge)
           : flows.transformCreate(files, writeTo, choice, given?.from ?? (selected.length === 1 ? reading : ""));
-    edit(() => created.files);
+    // Who may not write code can still run a function of the project.
+    const functionOnly = choice === "python" && allowed("code:write");
+    edit(() => (functionOnly ? flows.codeSwitch(created.files, created.name, false) : created.files));
     set({ node: created.name });
     setExtra([]);
     setInspector(true);
@@ -647,8 +650,8 @@ function Editor() {
       state={node ? states[node.name] : undefined}
       check={check.data}
       locked={locked ?? (node && graph.broken[node.file] ? `Fix the syntax error in ${node.file} first` : undefined)}
-      tab={search.tab ?? "form"}
-      onTab={(tab) => set({ tab: tab === "form" ? undefined : tab })}
+      tab={search.tab}
+      onTab={(tab) => set({ tab })}
       onClose={() => setInspector(false)}
       onRename={() => node && setNaming({ kind: "rename", node: node.name })}
       menu={nodeMenu}

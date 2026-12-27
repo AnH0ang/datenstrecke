@@ -9,7 +9,7 @@ class Scope(models.TextChoices):
     PROJECT_DELETE = "project:delete", "Delete the project"
     FLOW_READ = "flow:read", "Read files, the graph and diffs"
     FLOW_WRITE = "flow:write", "Commit YAML files to unprotected branches"
-    CODE_WRITE = "code:write", "Commit Python files, notebooks and dependencies"
+    CODE_WRITE = "code:write", "Commit Python files, code in flows, notebooks and dependencies"
     FLOW_PUBLISH = "flow:publish", "Merge into main"
     FLOW_RUN = "flow:run", "Start builds"
     RUN_READ = "run:read", "See runs, plans and logs"

@@ -17,6 +17,10 @@ type Props = {
   /** Scrolls to a line and points it out. */
   line?: number | undefined;
   onLine?: (line: number) => void;
+  /** What the keys for running do, ⌘↵ or Ctrl+Enter. */
+  onRun?: () => void;
+  /** Breaks long lines, for a narrow place. */
+  wrap?: boolean;
   className?: string;
 };
 
@@ -28,19 +32,23 @@ export default function CodeEditor({
   markers,
   line,
   onLine,
+  onRun,
+  wrap = false,
   className,
 }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const editor = useRef<monaco.editor.IStandaloneCodeEditor>(null);
-  const latest = useRef({ onChange, onLine, quiet: false });
+  const latest = useRef({ onChange, onLine, onRun, quiet: false });
   latest.current.onChange = onChange;
   latest.current.onLine = onLine;
+  latest.current.onRun = onRun;
   const { dark } = useTheme();
 
   useEffect(() => {
     if (!host.current) return;
     const uri = monaco.Uri.parse(`file:///${crypto.randomUUID()}/${path}`);
     const model = monaco.editor.createModel(value, languageOf(path), uri);
+    if (model.getLanguageId() === "python") model.updateOptions({ tabSize: 4, indentSize: 4 });
     const created = monaco.editor.create(host.current, { ...OPTIONS, model, readOnly });
     editor.current = created;
     created.onDidChangeModelContent(() => {
@@ -49,6 +57,14 @@ export default function CodeEditor({
     created.onDidChangeCursorPosition((event) => {
       if (event.source !== "api") latest.current.onLine?.(event.position.lineNumber);
     });
+    // The editor has a use of its own for these keys, so the shortcut of the page never sees them.
+    if (latest.current.onRun)
+      created.addAction({
+        id: "studio.run",
+        label: "Run",
+        keybindings: [monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter],
+        run: () => latest.current.onRun?.(),
+      });
     return () => {
       created.dispose();
       model.dispose();
@@ -68,6 +84,7 @@ export default function CodeEditor({
   }, [value]);
 
   useEffect(() => editor.current?.updateOptions({ readOnly }), [readOnly]);
+  useEffect(() => editor.current?.updateOptions({ wordWrap: wrap ? "on" : "off" }), [wrap, path]);
   useEffect(() => monaco.editor.setTheme(dark ? "studio-dark" : "studio-light"), [dark]);
 
   useEffect(() => {

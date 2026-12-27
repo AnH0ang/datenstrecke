@@ -2,6 +2,18 @@ from datenstrecke.projects import repositories
 from datenstrecke.projects.services.commits import FileWrite, commit_create
 
 PATH = "flows/main.yaml"
+CODE = """
+  double:
+    type: python
+    inputs: {orders: orders}
+    outputs: {data: doubled}
+    code: |
+      import polars as pl
+
+      def double(orders: pl.DataFrame) -> pl.DataFrame:
+          return orders.with_columns(pl.col("amount") * 2)
+"""
+"""A transform that holds its code. It goes behind the last one of `FLOW`."""
 
 
 def hash_of(branch="work", path=PATH):
