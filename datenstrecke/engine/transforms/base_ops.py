@@ -8,7 +8,6 @@ from datenstrecke.engine.expressions import Context, Frames
 from datenstrecke.engine.learning.model import ModelSpec
 from datenstrecke.engine.ops import BaseOp
 from datenstrecke.engine.ops.kit import Kit
-from datenstrecke.engine.sql import self_run
 from datenstrecke.engine.transforms.base import BaseLazyTransform, Trial
 from datenstrecke.engine.transforms.ports import DATA
 
@@ -49,7 +48,7 @@ class BaseOpsTransform(BaseLazyTransform, ABC):
         """The place of the one expression that fails, so that the error lands on its line."""
         for place, sql in op.expressions().items():
             try:
-                self_run(frame, f"SELECT {context.render(sql)} AS x FROM self").collect()
+                frame.sql(f"SELECT {context.render(sql)} AS x FROM self").collect()
             except (PolarsError, DefinitionError):
                 return place
         return ""

@@ -7,7 +7,6 @@ from pydantic import BaseModel
 
 from datenstrecke.engine.errors import DefinitionError, column_missing
 from datenstrecke.engine.expressions import Context, Frames
-from datenstrecke.engine.sql import expression_check, self_run
 
 
 class Sample(BaseModel):
@@ -21,7 +20,7 @@ class Sample(BaseModel):
             case "key":
                 return {self.by}
             case "filter":
-                return set(pl.sql_expr(expression_check(context.render(self.by))).meta.root_names())
+                return set(pl.sql_expr(context.render(self.by)).meta.root_names())
             case _:
                 return set()
 
@@ -52,4 +51,4 @@ class Sample(BaseModel):
                 place = pl.col(self.by).cast(pl.String).hash()
                 return frame.filter(place <= frame.select(place.bottom_k(limit).max()).collect().item())
             case "filter":
-                return self_run(frame, f"SELECT * FROM self WHERE {context.render(self.by)}").head(limit)
+                return frame.sql(f"SELECT * FROM self WHERE {context.render(self.by)}").head(limit)

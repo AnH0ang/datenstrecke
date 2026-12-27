@@ -163,18 +163,18 @@ I would keep the model per project, under **Settings**, for whoever has `connect
 - **Python code:** a preview of code that the model wrote runs on a worker. It takes `code:write`, and it asks each time.
 - **The address of a model** is reached from the API, so somebody with `connection:write` could point it at an internal service. Local models need exactly that. The documentation should say it, and an installation can limit it with a list of allowed hosts.
 
-**To fix first:** the `sql` transform takes any Polars statement, and Polars can read and write files on the worker. The query page refuses that (`engine/explorations/statement.py`), the transform does not. Today a person has to write such a statement. With the assistant, a model writes it, and the check after each edit would run it.
+**Open:** the `sql` transform takes any Polars statement, and Polars can read and write files on the worker. The query page refuses that (`engine/explorations/statement.py`), the transform does not. Today a person has to write such a statement. With the assistant, a model writes it, and the check after each edit would run it.
 
 ## Phases
 
 1. **Try the risky part.** Django streams an answer of Pydantic AI to `useChat`, with one tool in the browser, against a local and a hosted model.
-2. **First version.** The guard for `sql`, the app `assistant`, the settings page, the pane, the tools above, undo, and documentation. Tests use the test model of Pydantic AI, so CI needs no key.
+2. **First version.** The app `assistant`, the settings page, the pane, the tools above, undo, and documentation. Tests use the test model of Pydantic AI, so CI needs no key.
 3. **Second version.** Builds, commits, logs, queries, plans, the list of chats, and the entry points in problems, runs and the node editor.
 4. **A small benchmark.** Twenty requests on the two example projects, scored by whether the check passes and the columns are right. It gives the list of models that work, as Dataiku has one.
 
 ## What came out differently
 
-- **The gap in SQL was wider.** Checks, filters and computed columns could read files as well, through a `SELECT` inside of the expression. All SQL of users now runs through `engine/sql.py`.
+- **SQL keeps its access to files.** A guard was built and taken out again, because it is not needed here. Checks, filters and computed columns can read files as well, through a `SELECT` inside of the expression.
 - **The check crashed** when a transform read a dataset whose own definition was broken. A model makes that mistake often.
 - **Python code asks before it is in the flow**, not before a preview. Every check runs the code of a flow, also the one that the canvas asks for by itself.
 - **One conversation per person and project.** A new chat deletes the old one, because there is no list of chats yet.

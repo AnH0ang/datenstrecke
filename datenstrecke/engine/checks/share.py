@@ -6,7 +6,6 @@ from pydantic import Field, model_validator
 from datenstrecke.engine.checks.base import BaseCheck, Subject, Verdict
 from datenstrecke.engine.expressions import Context
 from datenstrecke.engine.family import BaseSpec
-from datenstrecke.engine.sql import self_run
 
 
 class Expectation(BaseSpec):
@@ -49,4 +48,4 @@ class Share(BaseCheck):
     def violations(self, frame: pl.LazyFrame, context: Context) -> pl.LazyFrame:
         """The rows of the segment that are not as expected, or with only an upper bound, the ones that are."""
         wanted = "FALSE" if self.share.min is not None else "TRUE"
-        return self_run(frame, f"SELECT * FROM self WHERE ({self.rule(context)}) = {wanted}")
+        return frame.sql(f"SELECT * FROM self WHERE ({self.rule(context)}) = {wanted}")

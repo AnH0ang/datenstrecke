@@ -11,7 +11,6 @@ from datenstrecke.engine.family import BaseSpec, unset
 from datenstrecke.engine.learning.model import ModelManifest, ModelSpec
 from datenstrecke.engine.learning.reasons import REASONS, reasons_give
 from datenstrecke.engine.learning.thresholds import Threshold, threshold_resolve
-from datenstrecke.engine.sql import self_run
 from datenstrecke.engine.transforms.base import BaseLazyTransform, Trial
 from datenstrecke.engine.transforms.ports import DATA, Port
 
@@ -63,7 +62,7 @@ class Predict(BaseLazyTransform):
         if not self.overrides:
             return scored
         cases = " ".join(f"WHEN ({context.render(rule.when)}) THEN {at}" for at, rule in enumerate(self.overrides))
-        ruled = self_run(scored, f"SELECT *, CASE {cases} END AS __rule FROM self")
+        ruled = scored.sql(f"SELECT *, CASE {cases} END AS __rule FROM self")
         kind = scored.collect_schema()["prediction"]
         places, rule = list(range(len(self.overrides))), pl.col("__rule")
         said = pl.Series([item.prediction for item in self.overrides], strict=False).cast(kind)
@@ -95,7 +94,7 @@ class Predict(BaseLazyTransform):
 
     def rule_check(self, rule: Override, at: str, scored: pl.LazyFrame, model: ModelSpec, context: Context) -> None:
         try:
-            self_run(scored, f"SELECT * FROM self WHERE {context.render(rule.when)}").collect()
+            scored.sql(f"SELECT * FROM self WHERE {context.render(rule.when)}").collect()
         except (PolarsError, DefinitionError) as error:
             raise DefinitionError(message_of(error), field=f"{at}.when") from error
         classes = model.classes if isinstance(model, ModelManifest) else []

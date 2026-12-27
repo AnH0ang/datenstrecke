@@ -1,9 +1,9 @@
 from typing import ClassVar, Literal
 
+import polars as pl
 from pydantic import Field
 
 from datenstrecke.engine.expressions import Context, Frames
-from datenstrecke.engine.sql import sql_run
 from datenstrecke.engine.transforms.base import BaseLazyTransform
 from datenstrecke.engine.transforms.ports import DATA, Port
 
@@ -22,7 +22,8 @@ class Sql(BaseLazyTransform):
         return [] if self.inputs else [("inputs", "Name at least one input. Its port is the table name in the query")]
 
     def compile(self, inputs: Frames, context: Context) -> Frames:
-        return {DATA: sql_run(context.render(self.query), {port: inputs[port] for port in self.inputs})}
+        tables = pl.SQLContext({port: inputs[port] for port in self.inputs})
+        return {DATA: tables.execute(context.render(self.query), eager=False)}
 
     def body(self, context: Context) -> list[str]:
         query = context.render(self.query).strip().replace('"""', '\\"\\"\\"')

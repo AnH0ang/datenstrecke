@@ -5,7 +5,6 @@ from pydantic import Field
 
 from datenstrecke.engine.checks.base import BaseCheck, Subject, Verdict, counted
 from datenstrecke.engine.expressions import Context
-from datenstrecke.engine.sql import self_run
 
 
 class Expression(BaseCheck):
@@ -23,4 +22,4 @@ class Expression(BaseCheck):
         return Verdict.of(not broken, detail, broken)
 
     def violations(self, frame: pl.LazyFrame, context: Context) -> pl.LazyFrame:
-        return self_run(frame, f"SELECT * FROM self WHERE NOT COALESCE(({self.rule(context)}), FALSE)")
+        return frame.sql(f"SELECT * FROM self WHERE NOT COALESCE(({self.rule(context)}), FALSE)")

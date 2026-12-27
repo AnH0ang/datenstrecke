@@ -6,7 +6,6 @@ from pydantic import Field
 from datenstrecke.engine.expressions import Context, Frames
 from datenstrecke.engine.family import BaseSpec
 from datenstrecke.engine.ops.base import BaseOp, expressions_show
-from datenstrecke.engine.sql import self_run
 
 
 class Grouping(BaseSpec):
@@ -21,7 +20,7 @@ class GroupBy(BaseOp):
         keys = [f'"{column}"' for column in self.group_by.by]
         aggregates = [f'{context.render(sql)} AS "{name}"' for name, sql in self.group_by.agg.items()]
         grouped = f" GROUP BY {', '.join(keys)}" if keys else ""
-        return self_run(frame, f"SELECT {', '.join(keys + aggregates)} FROM self{grouped}")
+        return frame.sql(f"SELECT {', '.join(keys + aggregates)} FROM self{grouped}")
 
     def export(self, context: Context) -> str:
         aggregates = {name: context.render(sql) for name, sql in self.group_by.agg.items()}

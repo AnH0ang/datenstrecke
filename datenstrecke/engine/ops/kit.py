@@ -8,7 +8,6 @@ from datenstrecke.engine import functions
 from datenstrecke.engine.code import Code
 from datenstrecke.engine.expressions import Context
 from datenstrecke.engine.ops.pick import Chosen, Pick
-from datenstrecke.engine.sql import expression_check
 
 
 @dataclass(frozen=True)
@@ -27,10 +26,6 @@ class Kit:
     @classmethod
     def written(cls, ports: Iterable[str], context: Context) -> "Kit":
         return cls(Code("lf"), {port: Code(port) for port in ports}, context, Code("pl"), Code("ds"))
-
-    def sql(self, expression: str) -> Any:
-        """A Polars SQL expression, which comes from the user."""
-        return self.pl.sql_expr(expression_check(expression))
 
     def names(self, chosen: Chosen) -> Any:
         """Columns for a method of a frame."""
