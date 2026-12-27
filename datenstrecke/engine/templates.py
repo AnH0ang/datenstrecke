@@ -14,7 +14,7 @@ TEMPLATES = {"empty": "An empty project", "churn": "Customer churn: features, a 
 LEFT_OUT = {"data", ".venv", ".datenstrecke", "__pycache__"}
 
 MANIFEST = """\
-version: 1
+version: 2
 project: {name}
 description: ""
 """

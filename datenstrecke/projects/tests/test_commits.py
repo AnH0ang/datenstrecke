@@ -30,12 +30,12 @@ def save(project, actor, text, branch="work", path=PATH, base="now"):
 
 
 def test_a_save_is_formatted_and_committed(shop, owner):
-    done = save(shop, owner, FLOW.replace("    type: source\n    connection", "    connection").replace(
-        "path: orders.parquet\n", "path: orders.parquet   # raw\n    type: source\n"))  # fmt: skip
+    done = save(shop, owner, FLOW.replace("    type: query\n", "").replace(
+        "    outputs: {data: totals}\n", "    outputs: {data: totals}   # sums\n    type: query\n"))  # fmt: skip
     assert done.changed
     text = done.files[0]["content"]
-    assert text.index("type: source") < text.index("connection: files")
-    assert "# raw" in text
+    assert text.index("type: query") < text.index("inputs: {data: orders}")
+    assert "# sums" in text
     assert repositories.commit_list("shop", "work")[0].author == "Olga"
 
 
@@ -63,8 +63,9 @@ def test_a_stale_hash_is_refused_and_can_be_merged(shop, owner):
 
 
 def test_an_invalid_flow_is_refused_with_its_line(shop, owner):
-    with pytest.raises(ApplicationError, match=r"flows/main.yaml:9: totals: No node order. Did you mean orders\?"):
-        save(shop, owner, FLOW.replace("input: orders", "input: order"))
+    message = r"flows/main.yaml:17: sum_up: No data node order. Did you mean orders\?"
+    with pytest.raises(ApplicationError, match=message):
+        save(shop, owner, FLOW.replace("inputs: {data: orders}", "inputs: {data: order}"))
 
 
 @pytest.mark.parametrize("path", ["../x.yaml", "/etc/passwd", ".git/config", "a/../../b"])
@@ -91,16 +92,20 @@ def test_code_needs_its_own_scope(shop, client_of):
     body = {"branch": "work", "files": [{"path": "steps/a.py", "content": "x = 1\n"}]}
     response = client_of(user).post("/api/v1/projects/shop/commits", body, format="json")
     assert response.json()["errors"][0]["detail"] == "Missing scope code:write"
-    body["files"] = [{"path": "flows/new.yaml", "content": "nodes: {}\n"}]
+    body["files"] = [{"path": "flows/new.yaml", "content": "transforms: {}\n"}]
     assert client_of(user).post("/api/v1/projects/shop/commits", body, format="json").status_code == 200
 
 
 def test_the_change_lists_nodes_and_files(shop, owner):
-    save(shop, owner, FLOW.replace("SUM(amount)", "MAX(amount)").replace(
-        "  out:", "  extra:\n    type: query\n    input: totals\n    ops: []\n\n  out:"))  # fmt: skip
+    extra = "  copy:\n    type: sync\n    inputs: {data: totals}\n    outputs: {data: extra}\n\n  export:"
+    save(shop, owner, FLOW.replace("SUM(amount)", "MAX(amount)").replace("  export:", extra))
     change = change_get(project=shop, branch="work")
     assert (change.ahead, change.behind) == (1, 0)
-    assert [(node.node, node.status) for node in change.nodes] == [("extra", "added"), ("totals", "changed")]
+    assert [(node.node, node.role, node.type, node.status) for node in change.nodes] == [
+        ("copy", "transform", "sync", "added"),
+        ("extra", "data", "dataset", "added"),
+        ("sum_up", "transform", "query", "changed"),
+    ]
     assert [file.path for file in change.files] == [PATH]
 
 

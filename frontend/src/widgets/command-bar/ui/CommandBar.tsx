@@ -43,7 +43,10 @@ const grouped = (commands: Entry[]) => {
   return Array.from(groups).toSorted(([a], [b]) => place(a) - place(b));
 };
 
-/** One command bar for every route. Pages register what they can do, and objects are found by name. */
+/**
+ * One command bar for every route. Pages register what they can do, and objects are found by name:
+ * a data node opens its page, a transform is selected in the flow.
+ */
 export function CommandBar() {
   const { commands, open, setOpen } = useCommandRegistry();
   const [help, setHelp] = useState(false);
@@ -85,6 +88,8 @@ export function CommandBar() {
     setTimeout(action, 0);
   };
   const listed = Object.values(commands).filter((command) => command.id !== "command-bar");
+  const data = (nodes?.nodes ?? []).filter((node) => node.role === "data");
+  const transforms = (nodes?.nodes ?? []).filter((node) => node.role === "transform");
   return (
     <>
       <Dialog open={open} onOpenChange={setOpen}>
@@ -124,12 +129,37 @@ export function CommandBar() {
                   ))}
                 </CommandGroup>
               ))}
-              {project && nodes && (
-                <CommandGroup heading="Nodes">
-                  {nodes.nodes.map((node) => (
+              {project && data.length > 0 && (
+                <CommandGroup heading="Data">
+                  {data.map((node) => (
                     <CommandItem
                       key={node.node}
-                      value={`node ${node.node} ${node.description}`}
+                      value={`${node.node} data node ${node.kind} ${node.description}`}
+                      onSelect={run(
+                        () =>
+                          void navigate({
+                            to:
+                              node.kind === "model"
+                                ? "/projects/$project/models/$node"
+                                : "/projects/$project/datasets/$node",
+                            params: { project, node: node.node },
+                            search: { env },
+                          }),
+                      )}
+                    >
+                      <NodeTile type={node.kind || "dataset"} className="size-6" />
+                      <span className="font-mono text-[13px]">{node.node}</span>
+                      <span className="ml-auto text-xs text-muted-foreground">{node.kind}</span>
+                    </CommandItem>
+                  ))}
+                </CommandGroup>
+              )}
+              {project && transforms.length > 0 && (
+                <CommandGroup heading="Transforms">
+                  {transforms.map((node) => (
+                    <CommandItem
+                      key={node.node}
+                      value={`${node.node} transform ${node.type} ${node.description}`}
                       onSelect={run(
                         () =>
                           void navigate({

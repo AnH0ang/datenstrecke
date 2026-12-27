@@ -4,14 +4,14 @@ description: "Build Polars pipelines and machine learning models from files, in 
 ---
 
 datenstrecke builds data pipelines and machine learning models from files that you keep in git.
-You describe a pipeline as a flow of nodes in YAML, add Python where YAML isn't enough, and let the engine work out what to run.
+You describe a pipeline as a flow of data nodes and transforms in YAML, add Python where YAML isn't enough, and let the engine work out what to run.
 
-![The Studio with the flow of the churn example: eleven nodes from two sources to an export, and the inspector of the features node](images/flow-canvas.png)
+![The Studio with the flow of the churn example: data nodes and transforms on the canvas, and the inspector of the selected node](images/flow-canvas.png)
 
 Three ideas carry the rest of this documentation:
 
-- **A project is a git repository.** It holds flows in YAML, Python steps, and marimo notebooks. The Studio, the command line, and a text editor all work on the same files.
-- **A flow is a graph of nodes.** A node reads data, transforms it, trains a model, or writes a result. The graph follows from the references between the nodes, so you never draw an edge by hand.
+- **A project is a git repository.** It holds flows in YAML, Python functions, and marimo notebooks. The Studio, the command line, and a text editor all work on the same files.
+- **A flow is a graph of data nodes and transforms.** A data node holds a result: a dataset, a model, or an evaluation. A transform reads data nodes and writes data nodes. The graph follows from the inputs and outputs that each transform names.
 - **Every result is a snapshot.** The engine identifies a snapshot by a fingerprint of everything it was made from. A build runs only what changed, and a branch shares every snapshot that it didn't touch.
 
 ## Get started
@@ -38,7 +38,7 @@ Three ideas carry the rest of this documentation:
 
 -   :lucide-workflow:{ .lg .middle } **[Flows and nodes](concepts/flows-and-nodes.md)**
 
-    Learn the nine node types and how references connect them.
+    Learn what data nodes and transforms are and how ports connect them.
 
 -   :lucide-fingerprint:{ .lg .middle } **[Snapshots and builds](concepts/snapshots.md)**
 
@@ -60,7 +60,7 @@ Three ideas carry the rest of this documentation:
 
 -   :lucide-circle-check-big:{ .lg .middle } **[Check your data](build/checks.md)**
 
-    Stop bad data before it reaches the nodes that read it.
+    Stop bad data before it reaches the transforms that read it.
 
 -   :lucide-brain-circuit:{ .lg .middle } **[Train models](models/train.md)**
 
@@ -74,8 +74,8 @@ Three ideas carry the rest of this documentation:
 
     Run datenstrecke on your own server with Docker Compose.
 
--   :lucide-book-open:{ .lg .middle } **[Reference](reference/nodes.md)**
+-   :lucide-book-open:{ .lg .middle } **[Reference](reference/transforms.md)**
 
-    Look up every field of every node, op, check, and command.
+    Look up every field of every data node, transform, op, check, and command.
 
 </div>

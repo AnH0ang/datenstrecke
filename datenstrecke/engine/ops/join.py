@@ -5,11 +5,11 @@ from pydantic import Field
 
 from datenstrecke.engine.expressions import Context, Frames
 from datenstrecke.engine.family import Strict
-from datenstrecke.engine.ops.base import Op, identifier
+from datenstrecke.engine.ops.base import Op
 
 
 class JoinWith(Strict):
-    with_: str = Field(alias="with", description="The node to join")
+    with_: str = Field(alias="with", description="The input to join, by its port")
     on: list[str] = Field(default=[], description="Key columns with the same name on both sides")
     left_on: list[str] = []
     right_on: list[str] = []
@@ -23,7 +23,7 @@ class JoinWith(Strict):
 
 
 class Join(Op):
-    join: JoinWith = Field(description="Adds the columns of another node")
+    join: JoinWith = Field(description="Adds the columns of another input")
 
     def references(self) -> list[str]:
         return [self.join.with_]
@@ -38,4 +38,4 @@ class Join(Op):
 
     def export(self, context: Context) -> str:
         options = ", ".join(f"{key}={value!r}" for key, value in self.options().items())
-        return f"join({identifier(self.join.with_)}, {options})"
+        return f"join({self.join.with_}, {options})"

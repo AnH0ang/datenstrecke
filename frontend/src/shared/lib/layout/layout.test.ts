@@ -1,7 +1,7 @@
 import ELK from "elkjs/lib/elk.bundled.js";
 import { expect, test } from "vitest";
 
-import { frameAround, GRID, layout, type LayoutGraph } from "./layout";
+import { frameAround, GRID, layout, type LayoutGraph, routeKey } from "./layout";
 
 const size = { width: 240, height: 80 };
 const graph: LayoutGraph = {
@@ -16,56 +16,103 @@ const graph: LayoutGraph = {
 };
 
 test("a node sits to the right of its inputs", async () => {
-  const positions = await layout(new ELK(), graph);
+  const { positions } = await layout(new ELK(), graph);
   for (const edge of graph.edges) {
     expect(positions[edge.target]!.x).toBeGreaterThanOrEqual(positions[edge.source]!.x + size.width);
   }
 });
 
 test("every position is on the grid", async () => {
-  const positions = await layout(new ELK(), graph);
+  const { positions } = await layout(new ELK(), graph);
   for (const { x, y } of Object.values(positions)) expect([x % GRID, y % GRID]).toEqual([0, 0]);
 });
 
 test("a chain is a straight line, in both directions", async () => {
   const chain = { ...graph, edges: [0, 1, 2, 3].map((at) => ({ source: "abcde"[at]!, target: "abcde"[at + 1]! })) };
-  const right = await layout(new ELK(), chain);
+  const { positions: right } = await layout(new ELK(), chain);
   expect(new Set(Object.values(right).map((at) => at.y)).size).toBe(1);
-  const down = await layout(new ELK(), { ...chain, direction: "DOWN" });
+  const { positions: down } = await layout(new ELK(), { ...chain, direction: "DOWN" });
   expect(new Set(Object.values(down).map((at) => at.x)).size).toBe(1);
 });
 
-test("a wire from a named output is straight where its handle is", async () => {
+test("a wire is straight where its handles are", async () => {
   // The two outputs of a leave at a third and at two thirds of its height. Each of b and c is level with its own.
   const split: LayoutGraph = {
     direction: "RIGHT",
     nodes: [
-      { id: "a", size: { width: 240, height: 120 }, outputs: ["train", "test"] },
+      {
+        id: "a",
+        size: { width: 240, height: 120 },
+        outputs: [
+          { id: "train", at: 40 },
+          { id: "test", at: 80 },
+        ],
+      },
       { id: "b", size },
       { id: "c", size },
     ],
     edges: [
-      { source: "a", target: "b", output: "train" },
-      { source: "a", target: "c", output: "test" },
+      { source: "a", target: "b", from: "train" },
+      { source: "a", target: "c", from: "test" },
     ],
   };
-  const positions = await layout(new ELK(), split);
+  const { positions } = await layout(new ELK(), split);
   expect(positions.b!.y).toBeLessThan(positions.c!.y);
   expect(positions.b!.y + size.height / 2).toBeLessThan(positions.a!.y + 60);
   expect(positions.c!.y + size.height / 2).toBeGreaterThan(positions.a!.y + 60);
 });
 
+test("two inputs arrive at the handles of their ports", async () => {
+  // c lists its two inputs below its title. The upper one comes from the upper card.
+  const join: LayoutGraph = {
+    direction: "RIGHT",
+    nodes: [
+      { id: "a", size },
+      { id: "b", size },
+      {
+        id: "c",
+        size: { width: 200, height: 100 },
+        inputs: [
+          { id: "data", at: 50 },
+          { id: "other", at: 70 },
+        ],
+      },
+    ],
+    edges: [
+      { source: "b", target: "c", to: "other" },
+      { source: "a", target: "c", to: "data" },
+    ],
+  };
+  const { positions } = await layout(new ELK(), join);
+  expect(positions.a!.y).toBeLessThan(positions.b!.y);
+});
+
 test("adding a node moves none of the others", async () => {
   const elk = new ELK();
-  const before = await layout(elk, graph);
+  const { positions: before } = await layout(elk, graph);
   const more = {
     ...graph,
     nodes: [...graph.nodes, { id: "f", size }],
     edges: [...graph.edges, { source: "d", target: "f" }],
   };
-  const after = await layout(elk, more, before);
+  const { positions: after } = await layout(elk, more, before);
   for (const { id } of graph.nodes) expect(after[id]).toEqual(before[id]);
   expect(after.f!.x).toBeGreaterThan(after.d!.x);
+});
+
+test("a new node that reads another new node sits behind it", async () => {
+  // A new transform f comes with the data node g that it writes.
+  const elk = new ELK();
+  const { positions: before } = await layout(elk, graph);
+  const more = {
+    ...graph,
+    nodes: [...graph.nodes, { id: "g", size }, { id: "f", size }],
+    edges: [...graph.edges, { source: "f", target: "g" }, { source: "d", target: "f" }],
+  };
+  const { positions: after } = await layout(elk, more, before);
+  for (const { id } of graph.nodes) expect(after[id]).toEqual(before[id]);
+  expect(after.f!.x).toBeGreaterThan(after.d!.x);
+  expect(after.g!.x).toBeGreaterThan(after.f!.x);
 });
 
 test("a group is a frame around its members only", async () => {
@@ -73,7 +120,7 @@ test("a group is a frame around its members only", async () => {
     ...graph,
     nodes: graph.nodes.map((node) => ({ ...node, group: "de".includes(node.id) ? "end" : undefined })),
   };
-  const positions = await layout(new ELK(), grouped);
+  const { positions } = await layout(new ELK(), grouped);
   const frame = frameAround([positions.d!, positions.e!].map((at) => ({ ...at, ...size })));
   const inside = Object.entries(positions).filter(
     ([, at]) =>
@@ -85,4 +132,36 @@ test("a group is a frame around its members only", async () => {
   expect(inside.map(([id]) => id).toSorted()).toEqual(["d", "e"]);
   // Nothing else touches the frame either.
   for (const id of ["a", "b", "c"]) expect(positions[id]!.x + size.width).toBeLessThan(frame.x);
+});
+
+test("a wire that passes a card goes around it", async () => {
+  // a feeds b and, past b and c, also d. The long wire must not run behind b and c.
+  const long: LayoutGraph = {
+    direction: "RIGHT",
+    nodes: ["a", "b", "c", "d"].map((id) => ({ id, size })),
+    edges: [
+      { source: "a", target: "b" },
+      { source: "b", target: "c" },
+      { source: "c", target: "d" },
+      { source: "a", target: "d" },
+    ],
+  };
+  const { positions, routes } = await layout(new ELK(), long);
+  const way = routes[routeKey({ source: "a", target: "d" })]!;
+  expect(way.length).toBeGreaterThan(2);
+  // Every stretch of the way stays out of the two cards in between, with room for a card that snaps to the grid.
+  const stretches = way.slice(1).map((to, at) => [way[at]!, to] as const);
+  for (const id of ["b", "c"]) {
+    const box = { ...positions[id]!, ...size };
+    for (const [from, to] of stretches) {
+      const apart =
+        Math.max(from.x, to.x) < box.x ||
+        Math.min(from.x, to.x) > box.x + box.width ||
+        Math.max(from.y, to.y) < box.y ||
+        Math.min(from.y, to.y) > box.y + box.height;
+      expect(apart).toBe(true);
+    }
+  }
+  // A wire between neighbours is a straight line.
+  expect(routes[routeKey({ source: "a", target: "b" })]).toHaveLength(2);
 });

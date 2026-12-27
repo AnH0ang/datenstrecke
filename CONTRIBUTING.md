@@ -14,7 +14,7 @@
 | `examples/churn` | The golden project. Tests build it, and it is a template in the Studio |
 | `docs` | The user documentation, built with Zensical. `docs/README.md` says how to preview it and how its screenshots are taken |
 
-Adding a node type, an op, a check or a connection means adding one file in the matching folder of the engine. Its form in the Studio, its JSON Schema and its completion in the editor follow from the class.
+Adding a transform type, an op, a check or a connection means adding one file in the matching folder of the engine: `datenstrecke/engine/transforms`, `ops`, `checks` or `connections`. Its form in the Studio, its JSON Schema and its completion in the editor follow from the class. A transform type also needs its ports, its icon and its starting values in the Studio: `frontend/src/entities/flow/model/ports.ts`, `ui/NodeIcon.tsx` and `transformTemplate` in `model/edits.ts`.
 
 ## Develop
 

@@ -1,24 +1,48 @@
 import { parseDocument } from "yaml";
+
 import { textOf } from "@/shared/lib/text";
 
-export type NodeType = "source" | "query" | "sql" | "python" | "split" | "train" | "predict" | "evaluate" | "sink";
-export type Kind = "dataset" | "model" | "receipt";
+import { type Functions, type Kind, type Port, signatureOf } from "./ports";
+
+export type TransformType = "query" | "sql" | "python" | "split" | "train" | "predict" | "evaluate" | "sync";
+export type Role = "data" | "transform";
 export type Files = Record<string, string>;
 export type Value = Record<string, unknown>;
 
-export type FlowNode = {
-  name: string;
-  file: string;
-  type: NodeType;
-  kind: Kind;
-  value: Value;
-  /** Output names. A node with one unnamed output has [""]. */
-  outputs: string[];
+/** A port of a transform as the canvas shows it: wired to a data node, or still open. */
+export type Slot = Port & {
+  port: string;
+  /** The data node it is wired to. Empty for a port that waits for one. */
+  data: string;
+  /** Whether the type of the transform names the port. A port that it does not name can be renamed. */
+  fixed: boolean;
 };
 
-/** One mention of a node inside another one, with the place where it is written. */
-export type Mention = { local: string; reference: string; path: (string | number)[] };
-export type FlowEdge = { source: string; output: string; target: string; local: string };
+export type FlowNode = {
+  name: string;
+  role: Role;
+  file: string;
+  /** Of a transform: its type. Of a data node: the type of what writes it, or `input`. */
+  type: string;
+  /** Of a data node: what it holds. A transform has none. */
+  kind: Kind | "";
+  /** The entry in the file. A data node that only an output names has an empty one. */
+  value: Value;
+  /** Whether the file has an entry for it. */
+  declared: boolean;
+  /** Of a data node: the transform that writes it and the port it comes from. */
+  writer?: { name: string; port: string };
+  /** Of a data node: whether it lives in a connection. */
+  external: boolean;
+  /** Of a transform: its input and output ports, wired or not. */
+  inputs: Slot[];
+  outputs: Slot[];
+  /** Of a transform: whether more inputs may be named, and what they take. */
+  more: Port | null;
+};
+
+/** One wire: from a data node into a port of a transform, or from a port of a transform to a data node. */
+export type FlowEdge = { source: string; target: string; port: string; side: "in" | "out" };
 export type FlowGraph = {
   nodes: FlowNode[];
   byName: Record<string, FlowNode>;
@@ -29,8 +53,7 @@ export type FlowGraph = {
 };
 
 export const MANIFEST = "datenstrecke.yaml";
-export const NODE_TYPES: NodeType[] = [
-  "source",
+export const TRANSFORM_TYPES: TransformType[] = [
   "query",
   "sql",
   "python",
@@ -38,12 +61,19 @@ export const NODE_TYPES: NodeType[] = [
   "train",
   "predict",
   "evaluate",
-  "sink",
+  "sync",
 ];
+/** What a new flow file holds. */
+export const EMPTY_FLOW = "transforms: {}\n";
 
 const isObject = (value: unknown): value is Value =>
   typeof value === "object" && value !== null && !Array.isArray(value);
-const isText = (value: unknown): value is string => typeof value === "string" && value !== "";
+const names = (value: unknown): Record<string, string> =>
+  isObject(value)
+    ? Object.fromEntries(
+        Object.entries(value).filter((entry): entry is [string, string] => typeof entry[1] === "string"),
+      )
+    : {};
 
 type Parsed = { value: Value; error?: { message: string; line: number } };
 const parsed = new Map<string, Parsed>();
@@ -61,78 +91,133 @@ export function fileParse(text: string): Parsed {
   return result;
 }
 
-/** Every reference of a node. Edges are never written down, they follow from these. */
-export function mentionsOf(value: Value): Mention[] {
-  const found: Mention[] = [];
-  const add = (local: string, reference: unknown, path: (string | number)[]) => {
-    if (isText(reference)) found.push({ local, reference, path });
-  };
-  add("model", value.model, ["model"]);
-  add("input", value.input, ["input"]);
-  if (isObject(value.inputs))
-    for (const [local, reference] of Object.entries(value.inputs)) add(local, reference, ["inputs", local]);
-  if (isObject(value.validation)) add("validation", value.validation.input, ["validation", "input"]);
-  if (Array.isArray(value.ops)) {
-    value.ops.forEach((op: unknown, index) => {
-      if (!isObject(op)) return;
-      for (const key of ["join", "join_asof", "concat"]) {
-        const inner = op[key];
-        if (!isObject(inner)) continue;
-        if (Array.isArray(inner.with))
-          inner.with.forEach((item, at) => add(String(item), item, ["ops", index, key, "with", at]));
-        else add(String(inner.with), inner.with, ["ops", index, key, "with"]);
-      }
+/** The ports that the settings of a transform name, with the place where each is written. */
+export function mentionsOf(value: Value): { port: string; path: (string | number)[] }[] {
+  if (!Array.isArray(value.ops)) return [];
+  return value.ops.flatMap((op: unknown, index) => {
+    if (!isObject(op)) return [];
+    return ["join", "join_asof", "concat"].flatMap((key) => {
+      const inner = op[key];
+      if (!isObject(inner)) return [];
+      if (Array.isArray(inner.with))
+        return inner.with.map((item, at) => ({ port: String(item), path: ["ops", index, key, "with", at] }));
+      return typeof inner.with === "string" ? [{ port: inner.with, path: ["ops", index, key, "with"] }] : [];
     });
-  }
-  return found;
+  });
 }
 
-/** Places that name a node without reading its data. A rename follows them as well. */
-export function namingsOf(value: Value): Mention[] {
+/** The data nodes that the checks of a data node compare with. A rename follows them. */
+export function namingsOf(value: Value): { data: string; path: (string | number)[] }[] {
   if (!Array.isArray(value.checks)) return [];
   return value.checks.flatMap((check: unknown, index) => {
     const against = isObject(check) && isObject(check.drift) ? check.drift.against : undefined;
-    return isText(against) && against !== "previous"
-      ? [{ local: "drift", reference: against, path: ["checks", index, "drift", "against"] }]
+    return typeof against === "string" && against !== "previous"
+      ? [{ data: against, path: ["checks", index, "drift", "against"] }]
       : [];
   });
 }
 
-export const kindOf = (type: string): Kind => (type === "train" ? "model" : type === "sink" ? "receipt" : "dataset");
-
 export const isFlow = (path: string) => path.startsWith("flows/") && /\.ya?ml$/.test(path);
 export const flowName = (path: string) => path.replace(/^flows\//, "").replace(/\.ya?ml$/, "");
 
-/** Nodes and edges of every flow file. A file that cannot be read stands in with its text from `valid`. */
-export function graphDerive(files: Files, valid: Files = {}): FlowGraph {
+function slots(wired: Record<string, string>, known: Record<string, Port> | null, more: Port | null): Slot[] {
+  const named = Object.entries(known ?? {}).map(([port, spec]) => ({
+    ...spec,
+    port,
+    data: wired[port] ?? "",
+    fixed: true,
+  }));
+  const extra = Object.entries(wired)
+    .filter(([port]) => !known || !(port in known))
+    .map(([port, data]) => ({ kind: more?.kind ?? null, required: false, port, data, fixed: false }));
+  return [...named, ...extra];
+}
+
+/**
+ * Data nodes, transforms and wires of every flow file. A data node exists as soon as an output names it.
+ * A file that cannot be read stands in with its text from `valid`. `functions` are the Python functions of the
+ * project, which say what a python transform takes and gives.
+ */
+export function graphDerive(files: Files, valid: Files = {}, functions: Functions = {}): FlowGraph {
   const graph: FlowGraph = { nodes: [], byName: {}, edges: [], flows: [], broken: {} };
+  const add = (node: FlowNode) => {
+    graph.nodes.push(node);
+    graph.byName[node.name] = node;
+  };
+  const entries: { file: string; name: string; value: Value }[] = [];
   for (const file of Object.keys(files).filter(isFlow).toSorted()) {
-    const parsed = fileParse(files[file] ?? "");
-    if (parsed.error) graph.broken[file] = parsed.error;
-    const { value } = parsed.error && valid[file] ? fileParse(valid[file]) : parsed;
+    const found = fileParse(files[file] ?? "");
+    if (found.error) graph.broken[file] = found.error;
+    const { value } = found.error && valid[file] ? fileParse(valid[file]) : found;
     graph.flows.push({ file, description: typeof value.description === "string" ? value.description : "" });
-    if (!isObject(value.nodes)) continue;
-    for (const [name, raw] of Object.entries(value.nodes)) {
+    for (const [name, raw] of Object.entries(isObject(value.transforms) ? value.transforms : {})) {
       if (graph.byName[name]) continue;
       const inner = isObject(raw) ? raw : {};
-      const type = textOf(inner.type) as NodeType;
-      const node: FlowNode = {
+      const type = textOf(inner.type);
+      const signature = signatureOf(type, inner, functions);
+      add({
         name,
+        role: "transform",
         file,
         type,
-        kind: kindOf(type),
+        kind: "",
         value: inner,
-        outputs: type === "split" && isObject(inner.into) ? Object.keys(inner.into) : [""],
-      };
-      graph.nodes.push(node);
-      graph.byName[name] = node;
+        declared: true,
+        external: false,
+        inputs: slots(names(inner.inputs), signature.inputs, signature.more),
+        outputs: slots(
+          names(inner.outputs),
+          signature.outputs &&
+            Object.fromEntries(
+              Object.entries(signature.outputs).map(([port, kind]) => [port, { kind, required: true }]),
+            ),
+          null,
+        ),
+        more: signature.more,
+      });
+    }
+    for (const [name, raw] of Object.entries(isObject(value.data) ? value.data : {}))
+      entries.push({ file, name, value: isObject(raw) ? raw : {} });
+  }
+  const writers = new Map<string, { name: string; port: string; kind: Kind; file: string; type: string }>();
+  for (const node of graph.nodes) {
+    for (const slot of node.outputs) {
+      if (slot.data && !writers.has(slot.data) && !graph.byName[slot.data])
+        writers.set(slot.data, {
+          name: node.name,
+          port: slot.port,
+          kind: slot.kind ?? "dataset",
+          file: node.file,
+          type: node.type,
+        });
     }
   }
+  const data = (name: string, file: string, value: Value, declared: boolean) => {
+    const writer = writers.get(name);
+    add({
+      name,
+      role: "data",
+      file,
+      type: writer?.type ?? "input",
+      kind: writer?.kind ?? "dataset",
+      value,
+      declared,
+      ...(writer ? { writer: { name: writer.name, port: writer.port } } : {}),
+      external: typeof value.connection === "string" && value.connection !== "",
+      inputs: [],
+      outputs: [],
+      more: null,
+    });
+  };
+  for (const { file, name, value } of entries) if (!graph.byName[name]) data(name, file, value, true);
+  for (const [name, writer] of writers) if (!graph.byName[name]) data(name, writer.file, {}, false);
   for (const node of graph.nodes) {
-    for (const { local, reference } of mentionsOf(node.value)) {
-      const [source = "", output = ""] = reference.split(".");
-      if (graph.byName[source]) graph.edges.push({ source, output, target: node.name, local });
-    }
+    for (const slot of node.inputs)
+      if (graph.byName[slot.data]?.role === "data")
+        graph.edges.push({ source: slot.data, target: node.name, port: slot.port, side: "in" });
+    for (const slot of node.outputs)
+      if (graph.byName[slot.data]?.writer?.name === node.name && graph.byName[slot.data]?.writer?.port === slot.port)
+        graph.edges.push({ source: node.name, target: slot.data, port: slot.port, side: "out" });
   }
   return graph;
 }
@@ -153,16 +238,38 @@ export function reach(graph: FlowGraph, name: string, side: "upstream" | "downst
   return found;
 }
 
-/** Why a connection is refused, or null when it is allowed. */
-export function connectionProblem(graph: FlowGraph, source: string, target: string): string | null {
-  const from = graph.byName[source];
-  const to = graph.byName[target];
+/** The port of a transform that a data node goes to when it is dropped on the transform, not on a port. */
+export function portFor(graph: FlowGraph, data: string, transform: string): string | null {
+  const [from, to] = [graph.byName[data], graph.byName[transform]];
+  if (!from || !to || from.role !== "data" || to.role !== "transform") return null;
+  const fits = (slot: Slot) => !slot.kind || slot.kind === from.kind;
+  const free = to.inputs.find((slot) => slot.fixed && !slot.data && fits(slot));
+  if (free) return free.port;
+  if (to.more && (!to.more.kind || to.more.kind === from.kind)) return "+";
+  return to.inputs.find((slot) => slot.fixed && fits(slot))?.port ?? null;
+}
+
+/** Why a wire is refused, or null when it is allowed. `port` is the input it would go to, `+` for a new one. */
+export function connectionProblem(
+  graph: FlowGraph,
+  source: string,
+  target: string,
+  port?: string | null,
+): string | null {
+  const [from, to] = [graph.byName[source], graph.byName[target]];
   if (!from || !to) return "Unknown node";
   if (source === target) return "A node cannot read itself";
-  if (from.kind === "receipt") return "A sink has no output to read";
-  if (to.type === "source") return "A source reads from a connection, not from a node";
-  if (from.kind === "model" && !["predict", "evaluate", "python"].includes(to.type))
-    return "A model cannot be read as a dataset";
+  if (from.role === "transform")
+    return `${to.name} is written by ${to.writer?.name ?? "nothing"}. A transform names what it writes in its outputs`;
+  if (to.role === "data") return "A data node is read by a transform. Add one between the two";
+  if (from.value.mode === "append" || from.value.mode === "merge")
+    return `${from.name} is written with mode ${textOf(from.value.mode)}, so it cannot be read`;
+  const wanted = port ?? portFor(graph, source, target);
+  if (!wanted) return `A ${to.type} transform takes no ${from.kind}`;
+  const slot = wanted === "+" ? to.more : (to.inputs.find((item) => item.port === wanted) ?? to.more);
+  if (!slot) return `A ${to.type} transform has no input ${wanted}`;
+  if (slot.kind && slot.kind !== from.kind)
+    return `${wanted === "+" ? "This input" : `The input ${wanted}`} takes a ${slot.kind}, and ${from.name} is a ${from.kind}`;
   if (reach(graph, target, "downstream").has(source)) return "This would close a cycle";
   return null;
 }

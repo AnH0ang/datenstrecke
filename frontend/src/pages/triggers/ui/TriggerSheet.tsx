@@ -13,6 +13,8 @@ import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetT
 import { ToggleGroup, ToggleGroupItem } from "@/shared/ui/toggle-group";
 
 export type Draft = { name: string; cron: string; timezone: string; build: string[]; params: Record<string, string> };
+/** A data node that a trigger can build. */
+export type Target = { name: string; kind: string };
 
 export function inWords(cron: string): string | null {
   try {
@@ -24,7 +26,16 @@ export function inWords(cron: string): string | null {
 
 const COMMON = { hourly: "0 * * * *", daily: "0 5 * * *", weekly: "0 5 * * 1", monthly: "0 3 1 * *" };
 
-export function TriggerSheet({ draft, nodes, onClose }: { draft: Draft | null; nodes: string[]; onClose: () => void }) {
+export function TriggerSheet({
+  draft,
+  targets,
+  onClose,
+}: {
+  draft: Draft | null;
+  /** The data nodes of the branch. Empty while they are not known. */
+  targets: Target[];
+  onClose: () => void;
+}) {
   const manifest = useManifest();
   const files = useFlowDocument((state) => state.files);
   const [value, setValue] = useState<Draft>({ name: "", cron: "", timezone: "UTC", build: [], params: {} });
@@ -35,7 +46,12 @@ export function TriggerSheet({ draft, nodes, onClose }: { draft: Draft | null; n
   const words = inWords(value.cron);
   const triggers = (manifest.value.triggers ?? {}) as Record<string, unknown>;
   const taken = fresh && value.name in triggers;
-  const known = nodes.length ? nodes : graphDerive(files).nodes.map((node) => node.name);
+  // A trigger names data nodes. The transforms that write them run as far as they are stale.
+  const known: Target[] = targets.length
+    ? targets
+    : graphDerive(files)
+        .nodes.filter((node) => node.role === "data")
+        .map((node) => ({ name: node.name, kind: node.kind }));
   return (
     <Sheet open={draft !== null} onOpenChange={(open) => !open && onClose()}>
       <SheetContent className="sm:max-w-120">
@@ -112,7 +128,7 @@ export function TriggerSheet({ draft, nodes, onClose }: { draft: Draft | null; n
               />
             </Field>
             <Field>
-              <FieldLabel>Nodes to build</FieldLabel>
+              <FieldLabel>Data nodes to build</FieldLabel>
               <div className="flex flex-wrap gap-1.5">
                 {value.build.map((name) => (
                   <Badge key={name} variant="secondary" className="gap-1 font-mono font-normal">
@@ -130,11 +146,14 @@ export function TriggerSheet({ draft, nodes, onClose }: { draft: Draft | null; n
               <Combobox
                 value=""
                 onChange={(name) => setValue({ ...value, build: [...new Set([...value.build, name])] })}
-                options={known.filter((name) => !value.build.includes(name)).map((name) => ({ value: name }))}
-                placeholder="Add a node"
+                options={known
+                  .filter((target) => !value.build.includes(target.name))
+                  .map((target) => ({ value: target.name, hint: target.kind }))}
+                placeholder="Add a data node"
               />
               <FieldDescription>
-                Everything they need is brought up to date as well. A model is retrained only when it is named here.
+                Every data node they come from is brought up to date as well. A model is retrained only when it is named
+                here.
               </FieldDescription>
             </Field>
           </FieldGroup>

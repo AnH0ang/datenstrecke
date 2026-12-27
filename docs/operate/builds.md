@@ -3,8 +3,8 @@ title: "Plan and run a build"
 description: "Start a build from the Studio or the command line, read its plan, follow the run, and act on a failure."
 ---
 
-A build brings nodes up to date.
-You name the targets, or none to build everything that is stale, and datenstrecke plans the work: which nodes run, which ones reuse a snapshot, and why.
+A build brings data nodes up to date.
+You name the data nodes that you want, or none to build everything that is stale, and datenstrecke plans the work as a list of steps: which transforms run, which ones reuse their snapshots, and why.
 The plan is always shown before a build starts.
 
 ## Start a build in the Studio
@@ -15,17 +15,17 @@ The plan is always shown before a build starts.
     | To build | Do this |
     | --- | --- |
     | Everything that is stale | On the **Flow** page, click **Build**. |
-    | One node and what it needs | Select the node on the canvas, click the **Actions** button in the inspector, and then click **Build**. |
+    | One data node and what it needs | Select the data node on the canvas, click the **Actions** button in the inspector, and then click **Build**. |
     | One dataset | On the page of the dataset, click **Build**. |
     | A new version of a model | On the **Models** page, click **Retrain**. |
 
-1. Read the plan. Each row shows a node, the action, the reason, and how long the node usually takes.
+1. Read the plan. Each row shows a step, the action, the reason, and how long the step usually takes. A step is a transform with the data nodes that it writes, or the read of a data node from its connection.
 
-    ![The plan for the first-steps environment: nine nodes with the action build and the reason never built](../images/build-plan.png)
+    ![The plan for the first-steps environment: its steps with the action build and the reason never built](../images/build-plan.png)
 
-1. Optional: To also rebuild a node that is rebuilt only on request, such as a model, select its **Also rebuild** checkbox.
+1. Optional: To also run a transform that runs only on request, such as the training of a model, select its **Also run** checkbox.
 1. Optional: To set parameters, the date of the run, or to force the build, click **Parameters, date and force**.
-1. Click **Build**. The button shows how many nodes run.
+1. Click **Build**. The button shows how much there is to build.
 
 If the button reads **Everything is current**, there's nothing to do.
 
@@ -41,54 +41,57 @@ To follow the build, click **Open run** in the message that appears, or go to **
 
 ## Follow a run
 
-The page of a run shows its nodes on a timeline, and as a graph on the **Graph** tab.
-Click a node to see its log, its number of rows, its duration, its peak memory, and its fingerprint.
+The page of a run shows its steps on a timeline, and as a graph on the **Graph** tab.
+Click a step to see its log, its number of rows, its duration, its peak memory, and its fingerprint.
+On the graph, a transform shows that it runs, and a data node shows whether it's current.
 
-![A succeeded run: a timeline with a bar for each of nine nodes, the log of the churn_model node, and the facts of the run on the right](../images/run-detail.png)
+![A succeeded run: a timeline with a bar for each step, the log of the selected step, and the facts of the run on the right](../images/run-detail.png)
 
 A run has one of the following states:
 
 | State | Meaning |
 | --- | --- |
 | `queued` | The run waits to be planned. |
-| `running` | Nodes are running, or a node waits for an approval. |
-| `succeeded` | Every node finished and every blocking check passed. |
-| `failed` | A node failed, or a blocking check failed. |
+| `running` | Steps are running, or a data node waits for an approval. |
+| `succeeded` | Every step finished and every blocking check passed. |
+| `failed` | A step failed, or a blocking check failed. |
 | `cancelled` | Somebody cancelled the run. |
 
-Each node of a run ends in one of these states: `built`, `reused`, `kept`, `inlined`, `failed`, or `skipped`. A node is skipped when a node that it reads failed.
+Each step of a run ends in one of these states: `built`, `reused`, `kept`, `inlined`, `failed`, or `skipped`. A step is skipped when a step that it needs failed.
+
+The data nodes of one step become current together. If a blocking check fails on one of them, the step fails, and none of them becomes current.
 
 To stop a run, click **Cancel run**. Snapshots that are already written stay, so a later build reuses them.
 
 ## Fix a failed run
 
-1. On the page of the run, click the failed node and read its log and its error.
+1. On the page of the run, click the failed step and read its log and its error.
 1. Fix the cause: the flow, the code, or the data.
 1. Click **Build again**.
 
-Nodes that finished are reused, so the new run goes on where the failed one stopped.
+Steps that finished are reused, so the new run goes on where the failed one stopped.
 
-A failure of the infrastructure, such as a worker that stops, isn't a failure of the node. The node is tried again, up to its `retries`, and a run survives a restart of the workers.
+A failure of the infrastructure, such as a worker that stops, isn't a failure of the step. The step is tried again, up to the `retries` of its transform, and a run survives a restart of the workers.
 
 ## See all runs
 
 The **Runs** page lists every build of the environment, newest first.
-Filter the list by state, by who started the run, and by node. The **Timeline** view shows when the runs happened and how long they took.
+Filter the list by state, by who started the run, and by data node or transform. The **Timeline** view shows when the runs happened and how long they took.
 
 ![The Runs page for the first-steps environment with two succeeded runs, who started each one, its commit, and its duration](../images/runs.png)
 
 ## Build on the command line
 
-In a project folder, the `build` command plans and runs in one step:
+In a project folder, the `build` command plans and runs at once:
 
 ```bash
 datenstrecke build
 ```
 
-To build specific targets, name nodes or flows:
+To build specific targets, name data nodes. A flow, such as `model`, stands for everything in its file, and a transform for its outputs:
 
 ```bash
-datenstrecke build scores_export model
+datenstrecke build churn_scores model
 ```
 
 To see the plan without running it, use `plan` with the same arguments:

@@ -9,12 +9,12 @@ import {
   TriangleAlertIcon,
   WorkflowIcon,
 } from "lucide-react";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { Line, LineChart, XAxis, YAxis } from "recharts";
 import { toast } from "sonner";
 
 import { useEnvironment } from "@/entities/environment";
-import { nodeColor, NodeIcon, useCheck } from "@/entities/flow";
+import { flowName, nodeColor, NodeIcon, useCheck } from "@/entities/flow";
 import { CheckBadge, CheckList } from "@/entities/run";
 import { BuildButton } from "@/features/build-start";
 import {
@@ -31,11 +31,11 @@ import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
 import { type ChartConfig, ChartContainer, ChartTooltip, ChartTooltipContent } from "@/shared/ui/chart";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/tabs";
 import { PreviewPane } from "@/widgets/data-table";
-import { type CanvasCard, FlowCanvas } from "@/widgets/flow-canvas";
+import { Curves, type Report } from "@/widgets/evaluation-report";
+import { type CanvasCard, type CanvasEdge, FlowCanvas } from "@/widgets/flow-canvas";
 
 import { Histogram } from "./Histogram";
 
@@ -54,15 +54,52 @@ function Detail({ data }: { data: NodeGetOutput }) {
   const { project, env, branch, isMain, path, allowed } = useEnvironment();
   const navigate = useNavigate();
   const check = useCheck();
-  const { state } = data;
-  const step = check.data?.steps[state.node];
-  const [output, setOutput] = useState(data.outputs[0]?.name ?? "");
+  const { state, columns, place } = data;
+  // What brings it up to date: the transform that writes it, or its own read from a connection.
+  const step = check.data?.steps[state.transform || state.node];
   const [broken, setBroken] = useState<CheckResult | null>(null);
   const [tab, setTab] = useState("overview");
-  const columns = data.columns[output] ?? [];
-  const total = data.outputs.find((item) => item.name === output)?.rows ?? 0;
+  const total = state.snapshot?.rows ?? 0;
   const pinned = (state.checks ?? []).some((item) => item.type === "schema");
-  const reference = output ? `${state.node}.${output}` : state.node;
+  const evaluation = state.kind === "evaluation";
+  // Without a snapshot there are no statistics: a file that is read in place, or a data node that is read through.
+  const unstored = step ? step.action === "inline" : !state.transform;
+  const report = data.report as Report | null;
+  const origin: Record<string, ReactNode> = {
+    ...(state.transform
+      ? {
+          "Written by": (
+            <Link
+              to="/projects/$project"
+              params={{ project }}
+              search={{ env, node: state.transform }}
+              title={`The ${state.type} transform ${state.transform}`}
+              className="inline-flex max-w-full items-center gap-1.5 font-mono text-[13px] text-info-ink hover:underline"
+            >
+              <NodeIcon type={state.type} className="size-3.5 shrink-0" />
+              <span className="truncate">{state.transform}</span>
+            </Link>
+          ),
+        }
+      : {}),
+    ...(place
+      ? {
+          [place.written ? "Written to" : "Read from"]: (
+            <span className="font-mono text-[13px]">{place.connection}</span>
+          ),
+          Target:
+            place.target === "query" ? (
+              "a query"
+            ) : (
+              <span className="font-mono text-[13px]" title={place.target}>
+                {place.target}
+              </span>
+            ),
+          ...(place.written ? { Mode: place.mode } : {}),
+        }
+      : {}),
+    Flow: flowName(state.flow),
+  };
   const explore = useMutation({
     ...notebookCreateMutation(),
     onSuccess: ({ path: created }) => {
@@ -78,8 +115,8 @@ function Detail({ data }: { data: NodeGetOutput }) {
         title={<span className="font-mono">{state.node}</span>}
         badges={
           <>
-            <Badge className="on-bright gap-1.5" style={{ background: nodeColor(state.type) }}>
-              <NodeIcon type={state.type} className="size-3" /> {state.type}
+            <Badge className="on-bright gap-1.5" style={{ background: nodeColor(state.kind) }}>
+              <NodeIcon type={state.kind} className="size-3" /> {state.kind}
             </Badge>
             {step && step.action !== "inline" && (
               <StatusBadge tone={step.settled ? "success" : "warning"}>
@@ -91,29 +128,12 @@ function Detail({ data }: { data: NodeGetOutput }) {
         description={state.description}
         actions={
           <>
-            {data.outputs.length > 1 && (
-              <Select value={output} onValueChange={setOutput}>
-                <SelectTrigger className="font-mono" aria-label="Output">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {data.outputs.map((item) => (
-                    <SelectItem key={item.name} value={item.name} className="font-mono">
-                      {item.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            )}
             <ActionButton
               variant="outline"
               blocked={isMain ? "Notebooks are added on a branch" : allowed("code:write")}
               disabled={!state.snapshot || explore.isPending}
               onClick={() =>
-                explore.mutate({
-                  path,
-                  body: { branch, name: `explore_${reference.replace(".", "_")}`, dataset: reference },
-                })
+                explore.mutate({ path, body: { branch, name: `explore_${state.node}`, dataset: state.node } })
               }
             >
               <BookOpenIcon /> Open in a notebook
@@ -125,7 +145,7 @@ function Detail({ data }: { data: NodeGetOutput }) {
             ) : (
               <Button variant="outline" asChild>
                 <a
-                  href={`/api/v1/projects/${project}/nodes/${state.node}/data?${new URLSearchParams({ env, output }).toString()}`}
+                  href={`/api/v1/projects/${project}/nodes/${state.node}/data?${new URLSearchParams({ env }).toString()}`}
                   download
                 >
                   <DownloadIcon /> Export
@@ -153,7 +173,27 @@ function Detail({ data }: { data: NodeGetOutput }) {
           <TabsTrigger value="lineage">Lineage</TabsTrigger>
         </TabsList>
         <TabsContent value="overview" className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
-          {columns.length ? (
+          {evaluation && state.snapshot ? (
+            <div className="min-w-0 space-y-4">
+              <Card className="gap-4 py-5">
+                <CardHeader className="px-5">
+                  <CardTitle>Metrics</CardTitle>
+                  <CardDescription>
+                    Measured <Ago at={state.snapshot.built_at} />
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="flex flex-wrap gap-x-8 gap-y-3 px-5">
+                  {Object.entries(state.metrics).map(([name, value]) => (
+                    <div key={name}>
+                      <div className="font-mono text-xs text-muted-foreground">{name}</div>
+                      <div className="text-lg font-bold tabular-nums">{metric(value)}</div>
+                    </div>
+                  ))}
+                </CardContent>
+              </Card>
+              {report?.curves && <Curves report={report} />}
+            </div>
+          ) : columns.length ? (
             <Card className="gap-4 overflow-hidden pt-5 pb-0">
               <CardHeader className="px-5">
                 <CardTitle>Schema</CardTitle>
@@ -215,12 +255,14 @@ function Detail({ data }: { data: NodeGetOutput }) {
           ) : (
             <EmptyState
               icon={Table2Icon}
-              title={state.type === "source" ? "Read in place" : "Not built yet"}
-              action={state.type !== "source" && <BuildButton targets={[state.node]} />}
+              title={!unstored ? "Not built yet" : state.transform ? "Keeps no snapshot" : "Read in place"}
+              action={!unstored && <BuildButton targets={[state.node]} />}
             >
-              {state.type === "source"
-                ? "Files are never copied, so there is no snapshot with statistics. The Data tab shows the first rows."
-                : "Build it once to see its columns, statistics and history."}
+              {unstored
+                ? `${state.transform ? "What reads it reads through it" : "Files are never copied"}, so there is no snapshot with statistics. The Data tab shows the first rows.`
+                : evaluation
+                  ? "Build it once to see its metrics, its report and its history."
+                  : "Build it once to see its columns, statistics and history."}
             </EmptyState>
           )}
           <div className="space-y-6">
@@ -232,7 +274,7 @@ function Detail({ data }: { data: NodeGetOutput }) {
                 <CardContent className="px-5">
                   <Facts
                     items={{
-                      Rows: count(state.snapshot.rows ?? 0),
+                      ...(evaluation ? {} : { Rows: count(state.snapshot.rows ?? 0) }),
                       Size: bytes(state.snapshot.size),
                       Built: <Ago at={state.snapshot.built_at} />,
                       Took: duration(state.snapshot.duration),
@@ -259,6 +301,14 @@ function Detail({ data }: { data: NodeGetOutput }) {
             )}
             <Card className="gap-4 py-5">
               <CardHeader className="px-5">
+                <CardTitle>Where it comes from</CardTitle>
+              </CardHeader>
+              <CardContent className="px-5">
+                <Facts items={origin} />
+              </CardContent>
+            </Card>
+            <Card className="gap-4 py-5">
+              <CardHeader className="px-5">
                 <CardTitle className="flex items-center justify-between">
                   Checks {state.checks.length > 0 && <CheckBadge status={state.check_status} />}
                 </CardTitle>
@@ -268,7 +318,7 @@ function Detail({ data }: { data: NodeGetOutput }) {
                   <CheckList checks={state.checks} />
                 ) : (
                   <p className="text-sm text-muted-foreground">
-                    No checks. Add one on the node, so that bad data does not reach its readers.
+                    No checks. Add one on the data node, so that bad data does not reach what reads it.
                   </p>
                 )}
               </CardContent>
@@ -279,7 +329,7 @@ function Detail({ data }: { data: NodeGetOutput }) {
           <Card className="h-128 gap-0 overflow-hidden py-0">
             <PreviewPane
               key={broken ? broken.label : "data"}
-              request={broken ? { node: state.node, violations: broken.index } : { node: state.node, output }}
+              request={broken ? { node: state.node, violations: broken.index } : { node: state.node }}
               className="h-full"
               actions={
                 broken && (
@@ -296,7 +346,7 @@ function Detail({ data }: { data: NodeGetOutput }) {
             <Card className="gap-4 py-5">
               <CardHeader className="px-5">
                 <CardTitle>Latest results</CardTitle>
-                <CardDescription>Checks are edited on the node, and run on the full snapshot.</CardDescription>
+                <CardDescription>Checks are edited on the data node, and run on the full snapshot.</CardDescription>
               </CardHeader>
               <CardContent className="px-5">
                 <CheckList
@@ -321,7 +371,7 @@ function Detail({ data }: { data: NodeGetOutput }) {
             </Card>
           ) : (
             <EmptyState icon={CheckIcon} title="No checks yet">
-              Open the node in the flow to add one.
+              Open the data node in the flow to add one.
             </EmptyState>
           )}
           <CheckHistory results={data.check_history} />
@@ -414,39 +464,50 @@ function CheckHistory({ results }: { results: CheckResult[] }) {
   );
 }
 
+/** The data nodes it comes from and the ones that come from it. The transforms between them are left out. */
 function Lineage({ data }: { data: NodeGetOutput }) {
   const { project, env, path, branch } = useEnvironment();
   const navigate = useNavigate();
   const { data: graph } = useQuery(graphGetOptions({ path, query: { ref: branch } }));
-  const wanted = new Set([data.state.node, ...data.upstream, ...data.downstream]);
-  const nodes = (graph?.nodes ?? []).filter((node) => wanted.has(node.node));
+  const own = data.state.node;
+  const wanted = new Set([own, ...data.upstream, ...data.downstream]);
+  const byName = new Map((graph?.nodes ?? []).map((node) => [node.node, node]));
+  const nodes = (graph?.nodes ?? []).filter((node) => node.role === "data" && wanted.has(node.node));
+  // A data node comes from what the transform that writes it reads.
+  const edges: CanvasEdge[] = nodes.flatMap((node) =>
+    node.needs
+      .flatMap((transform) => byName.get(transform)?.needs ?? [])
+      .filter((read, index, all) => wanted.has(read) && all.indexOf(read) === index)
+      .map((read) => ({ source: read, target: node.node, port: "", side: "out", kind: byName.get(read)?.kind })),
+  );
+  const written = new Set(edges.map((edge) => edge.target));
   const cards: CanvasCard[] = nodes.map((node) => ({
     id: node.node,
+    role: "data",
     title: node.node,
-    type: node.type,
-    detail: `${node.type} · ${node.flow.replace(/^flows\//, "").replace(/\.ya?ml$/, "")}`,
+    type: node.kind || "dataset",
+    detail: `${node.kind || "dataset"} in ${flowName(node.flow)}`,
     state:
-      node.node === data.state.node ? "This dataset" : data.upstream.includes(node.node) ? "Upstream" : "Downstream",
-    tone: node.node === data.state.node ? "info" : "neutral",
+      node.node === own
+        ? `This ${data.state.kind || "dataset"}`
+        : data.upstream.includes(node.node)
+          ? "Upstream"
+          : "Downstream",
+    tone: node.node === own ? "info" : "neutral",
     reason: node.description,
-    outputs: [""],
+    written: written.has(node.node),
   }));
-  const edges = nodes.flatMap((node) =>
-    node.needs
-      .filter((need) => wanted.has(need))
-      .map((need) => ({ source: need, output: "", target: node.node, local: need })),
-  );
   return (
     <Card className="h-112 overflow-hidden py-0">
       <FlowCanvas
-        graphId={`lineage:${data.state.node}`}
+        graphId={`lineage:${own}`}
         cards={cards}
         edges={edges}
-        selected={[data.state.node]}
+        selected={[own]}
         minimap={false}
         onSelect={(ids) => {
-          const next = nodes.find((node) => ids.includes(node.node) && node.node !== data.state.node);
-          if (next && next.kind !== "receipt")
+          const next = nodes.find((node) => ids.includes(node.node) && node.node !== own);
+          if (next)
             void navigate({
               to: next.kind === "model" ? "/projects/$project/models/$node" : "/projects/$project/datasets/$node",
               params: { project, node: next.node },

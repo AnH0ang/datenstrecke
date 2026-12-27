@@ -31,6 +31,8 @@ class Verdict:
 
 
 class CheckResult(BaseModel):
+    node: str = ""
+    """The data node that was checked."""
     key: str
     index: int
     type: str
@@ -70,7 +72,7 @@ class Check(Family, ABC):
         return hashlib.blake2b(f"{definition}|{salt}".encode(), digest_size=8).hexdigest()
 
     def reference(self) -> str | None:
-        """What the check compares with: a node, or `previous` for the snapshot before."""
+        """What the check compares with: a data node, or `previous` for the snapshot before."""
         return None
 
     def computed(self, context: Context) -> str | None:

@@ -24,11 +24,11 @@ def __getattr__(name: str) -> Any:
     raise AttributeError(f"module 'datenstrecke' has no attribute {name!r}")
 
 
-def dataset(reference: str) -> "pl.LazyFrame":
-    """The current snapshot of a node, as a LazyFrame."""
+def dataset(name: str) -> "pl.LazyFrame":
+    """The current snapshot of a dataset, as a LazyFrame."""
     from datenstrecke.engine.session import Session
 
-    return Session.open().dataset(reference)
+    return Session.open().dataset(name)
 
 
 def model(name: str) -> "Model":

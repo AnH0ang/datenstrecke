@@ -65,7 +65,7 @@ A channel of the kind **Webhook** receives an HTTP POST request with a JSON body
 ```json
 {
   "title": "churn: a run failed in prod",
-  "text": "Run 01a2b2a0-4649-72b8-acea-517a6fcb6940, started by trigger weekly_scores\nscores: The model needs the columns recency_bucket",
+  "text": "Run 01a2b2a0-4649-72b8-acea-517a6fcb6940, started by trigger weekly_scores\nscore_customers: The model needs the columns recency_bucket",
   "event": "run_failed",
   "project": "churn",
   "run": "01a2b2a0-4649-72b8-acea-517a6fcb6940",
@@ -73,6 +73,8 @@ A channel of the kind **Webhook** receives an HTTP POST request with a JSON body
   "environment": "prod"
 }
 ```
+
+The `text` lists each failed step with its error. The `node` field names the data node that waits, for the event `approval_waiting`, and is empty otherwise.
 
 Because the body names the event and the project, a webhook can also start something, such as a retraining when a drift check fails.
 

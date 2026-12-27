@@ -33,7 +33,7 @@ export function PoolsPage() {
     <Page>
       <PageHeader
         title="Pools"
-        description="A pool is a named group of workers. A node chooses one, for example for more memory."
+        description="A pool is a named group of workers. A transform chooses one, for example for more memory."
         actions={
           <ActionButton blocked={blocked} onClick={() => setDraft({ name: "", description: "", known: false })}>
             <PlusIcon /> New pool
@@ -75,7 +75,7 @@ export function PoolsPage() {
                 </CardHeader>
                 <CardContent className="space-y-2 px-5 text-sm">
                   <p className="text-muted-foreground">
-                    {plural(pool.workers.length, "worker")} · {plural(pool.running, "node")} running
+                    {plural(pool.workers.length, "worker")} · {plural(pool.running, "step")} running
                   </p>
                   {pool.workers.map((worker) => (
                     <div key={worker.identity} className="flex justify-between font-mono text-xs">
@@ -146,7 +146,7 @@ export function PoolsPage() {
         open={deleting !== null}
         onOpenChange={() => setDeleting(null)}
         title={`Delete the pool ${deleting?.name ?? ""}?`}
-        description="Nodes that name it wait until a pool with this name is back."
+        description="Transforms that name it wait until a pool with this name is back."
         action="Delete"
         destructive
         onConfirm={() => deleting && remove.mutate({ path: { pool: deleting.id } })}

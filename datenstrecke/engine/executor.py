@@ -1,4 +1,4 @@
-"""Runs a finished plan: write the snapshot, audit it, then publish it by moving the pointer."""
+"""Runs a finished plan: write the snapshots, check them, write what lives outside the store, move the pointers."""
 
 import logging
 import resource
@@ -10,15 +10,18 @@ from collections.abc import Callable
 from dataclasses import replace
 from typing import Literal
 
+import polars as pl
 from pydantic import BaseModel
 
 from datenstrecke.engine.checks import CheckResult
 from datenstrecke.engine.errors import DefinitionError, StepError
 from datenstrecke.engine.learning import Model
-from datenstrecke.engine.nodes import EagerNode, Execution, LazyNode
-from datenstrecke.engine.nodes.python import Python
 from datenstrecke.engine.plan import Plan, Step
 from datenstrecke.engine.store import Manifest
+from datenstrecke.engine.tracking import ModelManifest
+from datenstrecke.engine.transforms import DATA, EagerTransform, Execution, LazyTransform
+from datenstrecke.engine.transforms.base import Report
+from datenstrecke.engine.transforms.python import Python
 from datenstrecke.engine.verify import checks_run
 from datenstrecke.engine.workspace import Workspace
 
@@ -27,7 +30,7 @@ logger = logging.getLogger("datenstrecke")
 type Status = Literal["built", "reused", "kept", "inlined", "waiting", "failed", "skipped"]
 
 
-class NodeResult(BaseModel):
+class StepResult(BaseModel):
     node: str
     status: Status
     fingerprint: str = ""
@@ -37,6 +40,7 @@ class NodeResult(BaseModel):
     peak_memory: int | None = None
     error: str = ""
     checks: list[CheckResult] = []
+    """The results of every data node of the step. Each names its data node."""
     retryable: bool = False
     """The infrastructure failed, not the definition."""
 
@@ -47,13 +51,18 @@ def peak_memory() -> int:
     return used if sys.platform == "darwin" else used * 1024
 
 
+def trained_on(workspace: Workspace, step: Step) -> str:
+    """The dataset a model learns from, as `data@fingerprint`: the input `data`, or else the first dataset."""
+    transform = workspace.project.transforms[step.node]
+    datasets = [data for data in transform.inputs.values() if workspace.project.kinds[data] == "dataset"]
+    data = transform.inputs.get(DATA) or next(iter(datasets), "")
+    return f"{data}@{workspace.fingerprints.get(data, '')}" if data else ""
+
+
 def tags_of(workspace: Workspace, step: Step, commit: str) -> dict[str, str]:
-    node = workspace.project.nodes[step.node]
-    reference = node.references().get("self", "")
-    upstream = reference.split(".")[0]
-    trained_on = f"{reference}@{workspace.fingerprints.get(upstream, '')}" if reference else ""
     tags = {
-        "datenstrecke.input": trained_on,
+        "datenstrecke.input": trained_on(workspace, step),
+        "datenstrecke.transform": step.node,
         "datenstrecke.fingerprint": step.fingerprint,
         "datenstrecke.commit": commit,
         "datenstrecke.lock": workspace.project.lock_hash,
@@ -62,88 +71,134 @@ def tags_of(workspace: Workspace, step: Step, commit: str) -> dict[str, str]:
     return {key: value for key, value in tags.items() if value}
 
 
-def node_build(workspace: Workspace, step: Step, commit: str = "") -> Manifest:
-    """Compute one node and write its snapshot. The manifest comes last, so a crash leaves nothing visible."""
+def step_build(workspace: Workspace, step: Step, commit: str = "") -> dict[str, Manifest]:
+    """Compute one step and write a snapshot for each of its data nodes.
+
+    The manifests come last, so a crash leaves nothing visible.
+    """
     started = time.monotonic()
-    node, store, context = workspace.project.nodes[step.node], workspace.store, workspace.context
-    manifest = Manifest(
-        node=step.node,
-        type=node.type,
-        fingerprint=step.fingerprint,
-        parts=step.parts,
-        commit=commit,
-        run_date=context.run_date.isoformat(),
-    )
+    project, store, context = workspace.project, workspace.store, workspace.context
+    transform = project.transforms.get(step.node)
     attempt = uuid.uuid4().hex[:8]
-    frames, models = workspace.inputs(step.node)
-    execution = Execution(
-        node=step.node,
-        fingerprint=step.fingerprint,
-        frames=frames,
-        models=models,
-        context=context,
-        tracker=workspace.tracker,
-        tags=tags_of(workspace, step, commit),
-    )
-    if isinstance(node, EagerNode):
-        outcome = node.run(execution)
-        manifest = manifest.model_copy(
-            update={
-                "model": outcome.model,
-                "metrics": outcome.metrics,
-                "report": outcome.report,
-                "receipt": outcome.receipt,
-            }
+    found: dict[str, Manifest] = {}
+
+    def keep(
+        data: str,
+        frame: pl.LazyFrame | pl.DataFrame | None = None,
+        *,
+        model: ModelManifest | None = None,
+        metrics: dict[str, float] | None = None,
+        report: Report | None = None,
+    ) -> None:
+        output = store.write(data, step.fingerprint, frame.lazy(), attempt) if frame is not None else None
+        found[data] = Manifest(
+            node=data,
+            # What a Python function returns is known for sure only now.
+            kind="model" if model else project.kinds[data],
+            transform=step.node if transform else "",
+            type=step.type,
+            fingerprint=step.fingerprint,
+            parts=step.parts,
+            commit=commit,
+            run_date=context.run_date.isoformat(),
+            output=output,
+            model=model,
+            metrics=metrics or {},
+            report=report,
         )
-        if outcome.frame is not None:
-            manifest.outputs[""] = store.write(step.node, step.fingerprint, "", outcome.frame.lazy(), attempt)
-    elif isinstance(node, Python):
-        results = node.call(frames, replace(context, models=models))
-        for name, result in results.items():
-            if isinstance(result, Model):
-                manifest = python_model(execution, manifest, result)
-            else:
-                manifest.outputs[name] = store.write(step.node, step.fingerprint, name, result.lazy(), attempt)
-    elif isinstance(node, LazyNode):
-        for name, frame in workspace.compile(step.node, node).items():
-            manifest.outputs[name] = store.write(step.node, step.fingerprint, name, frame, attempt)
-    manifest.duration = time.monotonic() - started
-    manifest.peak_memory = peak_memory()
-    store.manifest_put(manifest)
-    return manifest
+
+    if transform is None:
+        keep(step.node, project.data[step.node].scan(context))
+    else:
+        frames, models = workspace.inputs(step.node)
+        execution = Execution(
+            node=step.node,
+            outputs=transform.outputs,
+            fingerprint=step.fingerprint,
+            frames=frames,
+            models=models,
+            context=context,
+            tracker=workspace.tracker,
+            tags=tags_of(workspace, step, commit),
+        )
+        if isinstance(transform, EagerTransform):
+            outcome = transform.run(execution)
+            data = next(iter(transform.outputs.values()))
+            keep(data, outcome.frame, model=outcome.model, metrics=outcome.metrics, report=outcome.report)
+        elif isinstance(transform, Python):
+            for port, result in transform.call(frames, replace(context, models=models)).items():
+                data = transform.outputs[port]
+                if isinstance(result, Model):
+                    logged = python_model(execution, data, result)
+                    keep(data, model=logged, metrics=result.metrics)
+                else:
+                    keep(data, result)
+        elif isinstance(transform, LazyTransform):
+            for port, frame in workspace.compile(step.node, transform).items():
+                if project.stored(transform.outputs[port]):
+                    keep(transform.outputs[port], frame)
+    for manifest in found.values():
+        manifest.duration = time.monotonic() - started
+        manifest.peak_memory = peak_memory()
+    for manifest in found.values():
+        store.manifest_put(manifest)
+    return found
 
 
-def python_model(execution: Execution, manifest: Manifest, model: Model) -> Manifest:
-    """A model that a Python step returns is logged, versioned and gated like one of a train node."""
+def python_model(execution: Execution, data: str, model: Model) -> ModelManifest:
+    """A model that a Python function returns is logged, versioned and gated like one of a train transform."""
     frame = next(iter(execution.frames.values())).select([*model.features, model.target]).collect()
     if not model.schema:
         model.schema = {name: str(frame.schema[name]) for name in model.features}
-    logged = execution.tracker.model_log(
-        name=execution.node,
+    return execution.tracker.model_log(
+        name=data,
         model=model,
         frame=frame,
         trained_on=execution.tags.get("datenstrecke.input", ""),
         tags=execution.tags,
     )
-    return manifest.model_copy(update={"model": logged, "metrics": model.metrics})
 
 
-def step_run(workspace: Workspace, step: Step, *, commit: str = "", approved: bool = False) -> NodeResult:
-    """One step: build or reuse the snapshot, then run its checks. The caller moves the pointer."""
+def places_write(workspace: Workspace, step: Step, manifests: dict[str, Manifest], forced: bool) -> None:
+    """Write the new snapshots of external data nodes to their connections. A pointer that is there says it was done."""
+    for data, manifest in manifests.items():
+        spec = workspace.project.data[data]
+        if spec.external and (forced or workspace.current.get(data) != step.fingerprint):
+            spec.write(workspace.store.scan(manifest), workspace.context)
+
+
+def step_run(
+    workspace: Workspace, step: Step, *, commit: str = "", approved: frozenset[str] = frozenset(), forced: bool = False
+) -> StepResult:
+    """One step: build or reuse its snapshots, check them, then write what lives outside the store.
+
+    The caller moves the pointers. `approved` names the data nodes that a person has approved.
+    """
     started = time.monotonic()
-    result = NodeResult(node=step.node, status="failed", fingerprint=step.fingerprint, reason=step.reason)
+    result = StepResult(node=step.node, status="failed", fingerprint=step.fingerprint, reason=step.reason)
+    project, store = workspace.project, workspace.store
     try:
-        manifest = workspace.store.manifest_get(step.node, step.fingerprint) if step.action == "reuse" else None
-        built = manifest is None
-        manifest = manifest or node_build(workspace, step, commit)
-        checks = checks_run(
-            project=workspace.project,
-            manifest=manifest,
-            context=workspace.context,
-            store=workspace.store,
-            current=workspace.current,
-            approved=approved,
-        )
+        found = {output: store.manifest_get(output, step.fingerprint) for output in step.stored}
+        manifests = {output: manifest for output, manifest in found.items() if manifest}
+        built = step.action != "reuse" or len(manifests) < len(step.stored)
+        if built:
+            manifests = step_build(workspace, step, commit)
+        checks = [
+            check
+            for data, manifest in manifests.items()
+            for check in checks_run(
+                project=project,
+                manifest=manifest,
+                context=workspace.context,
+                store=store,
+                current=workspace.current,
+                approved=data in approved,
+            )
+        ]
+        failed = [check for check in checks if check.status == "failed" and check.severity == "error"]
+        waiting = [check for check in checks if check.status == "waiting"]
+        if not failed and not waiting:
+            places_write(workspace, step, manifests, forced)
     except (DefinitionError, StepError) as error:
         return result.model_copy(update={"error": str(error), "duration": time.monotonic() - started})
     except Exception as error:
@@ -155,16 +210,16 @@ def step_run(workspace: Workspace, step: Step, *, commit: str = "", approved: bo
                 "retryable": isinstance(error, OSError),
             }
         )
-    failed = [check for check in checks if check.status == "failed" and check.severity == "error"]
-    waiting = [check for check in checks if check.status == "waiting"]
     status: Status = "failed" if failed else "waiting" if waiting else "built" if built else "reused"
-    names = ", ".join(f"{check.index}:{check.type}" for check in failed)
+    names = ", ".join(f"{check.node} {check.index}:{check.type}" for check in failed)
+    counts = [manifest.rows for manifest in manifests.values() if manifest.rows is not None]
+    memory = [manifest.peak_memory for manifest in manifests.values() if manifest.peak_memory]
     return result.model_copy(
         update={
             "status": status,
-            "rows": manifest.rows,
+            "rows": sum(counts) if counts else None,
             "duration": time.monotonic() - started,
-            "peak_memory": manifest.peak_memory if built else None,
+            "peak_memory": max(memory, default=None) if built else None,
             "checks": checks,
             "error": f"checks failed: {names}; pointer not moved" if failed else "",
         }
@@ -176,26 +231,28 @@ def plan_run(
     plan: Plan,
     *,
     publish: Callable[[str, str], None],
-    report: Callable[[NodeResult], None] = lambda result: None,
+    report: Callable[[StepResult], None] = lambda result: None,
     approved: frozenset[str] = frozenset(),
     commit: str = "",
-) -> list[NodeResult]:
-    """The local executor: every step in dependency order, in this process."""
-    results: dict[str, NodeResult] = {}
+) -> list[StepResult]:
+    """The local executor: every step in dependency order, in this process. `publish` moves one pointer."""
+    results: dict[str, StepResult] = {}
     good = {"built", "reused", "kept", "inlined"}
     for step in plan.steps:
         if step.action in ("inline", "keep"):
             status: Status = "inlined" if step.action == "inline" else "kept"
-            result = NodeResult(node=step.node, status=status, fingerprint=step.fingerprint, reason=step.reason)
+            result = StepResult(node=step.node, status=status, fingerprint=step.fingerprint, reason=step.reason)
         elif any(results[need].status not in good for need in step.needs):
-            result = NodeResult(node=step.node, status="skipped", reason="upstream failed")
+            result = StepResult(node=step.node, status="skipped", reason="upstream failed")
         elif step.settled:
-            result = NodeResult(node=step.node, status="reused", fingerprint=step.fingerprint, reason=step.reason)
+            result = StepResult(node=step.node, status="reused", fingerprint=step.fingerprint, reason=step.reason)
         else:
-            result = step_run(workspace, step, commit=commit, approved=step.node in approved)
+            forced = plan.force and step.node in plan.targets
+            result = step_run(workspace, step, commit=commit, approved=approved, forced=forced)
             if result.status in good:
-                publish(step.node, step.fingerprint)
-                workspace.current[step.node] = step.fingerprint
+                for output in step.stored:
+                    publish(output, step.fingerprint)
+                    workspace.current[output] = step.fingerprint
         results[step.node] = result
         report(result)
     return list(results.values())

@@ -23,15 +23,14 @@ import {
   StatusBadge,
 } from "@/shared/kit";
 import { count, metric, moment, shortHash } from "@/shared/lib/format";
+import { textOf } from "@/shared/lib/text";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
 import { Checkbox } from "@/shared/ui/checkbox";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/tabs";
-
-import { Curves, Importance, type Report } from "./Curves";
-import { textOf } from "@/shared/lib/text";
+import { Curves, Importance, type Report } from "@/widgets/evaluation-report";
 
 export function ModelDetailPage() {
   const { node = "" } = useParams({ strict: false }) as { node?: string };
@@ -142,7 +141,7 @@ function Detail({ node, versions }: { node: string; versions: Version[] }) {
           ],
           evaluation
             ? [`${main}, ${evaluation.node}`, metric(evaluation.metrics[main]), "On the held-out rows of the flow"]
-            : ["Evaluation", "–", "Add an evaluate node to measure it"],
+            : ["Evaluation", "–", "Add an evaluate transform to measure it"],
           [
             "Checks",
             shown.checks.length
@@ -301,7 +300,7 @@ function Detail({ node, versions }: { node: string; versions: Version[] }) {
             </>
           ) : (
             <EmptyState icon={BrainCircuitIcon} title={`Version ${shown.version} has no evaluation`}>
-              Build an evaluate node that reads this model.
+              Add an evaluate transform that reads this model, and build the evaluation that it writes.
             </EmptyState>
           )}
           {shown.importance.length > 0 && <Importance items={shown.importance as [string, number][]} />}
@@ -320,7 +319,7 @@ function Detail({ node, versions }: { node: string; versions: Version[] }) {
         open={moving !== null}
         onOpenChange={() => setMoving(null)}
         title={`${moving && forward(moving) ? "Promote" : "Roll back to"} version ${moving?.version ?? ""} in ${env}?`}
-        description={`It replaces version ${current?.version ?? "–"}. The nodes that score with ${node} become stale and use it from their next build on. Nothing is trained again.`}
+        description={`It replaces version ${current?.version ?? "–"}. What is scored with ${node} becomes stale and uses it from its next build on. Nothing is trained again.`}
         action={moving && forward(moving) ? "Promote" : "Roll back"}
         disabled={move.isPending}
         onConfirm={() =>

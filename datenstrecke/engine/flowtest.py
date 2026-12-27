@@ -1,4 +1,4 @@
-"""Flow tests: a node on a few rows of fixture data, compared with the rows it should give."""
+"""Flow tests: a transform on a few rows of fixture data, compared with the rows it should give."""
 
 from dataclasses import replace
 from pathlib import Path
@@ -6,24 +6,23 @@ from pathlib import Path
 import polars as pl
 from polars.exceptions import PolarsError
 from polars.testing import assert_frame_equal
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel, Field, ValidationError
 
 from datenstrecke.engine.documents import DocumentError, document_load, plain
 from datenstrecke.engine.errors import DefinitionError, StepError
 from datenstrecke.engine.expressions import Context
 from datenstrecke.engine.family import Strict
 from datenstrecke.engine.formats import format_of
-from datenstrecke.engine.nodes import LazyNode
 from datenstrecke.engine.project import Project
+from datenstrecke.engine.transforms import LazyTransform
 
 
 class Case(Strict):
     """One entry of `tests/*.yaml`. Fixture paths are relative to `tests/`."""
 
-    node: str
-    inputs: dict[str, str]
-    expect: str
-    output: str = ""
+    transform: str
+    inputs: dict[str, str] = Field(description="Input port to the file with its rows")
+    expect: dict[str, str] = Field(min_length=1, description="Output port to the file with the rows it should give")
 
 
 class TestResult(BaseModel):
@@ -31,7 +30,7 @@ class TestResult(BaseModel):
 
     file: str
     name: str
-    node: str
+    transform: str
     passed: bool
     message: str = ""
 
@@ -42,19 +41,22 @@ def fixture(root: Path, path: str) -> pl.LazyFrame:
 
 
 def case_run(project: Project, context: Context, case: Case) -> None:
-    node = project.nodes.get(case.node)
-    if not isinstance(node, LazyNode):
-        raise DefinitionError(f"{case.node} is not a node that transforms data")
+    transform = project.transforms.get(case.transform)
+    if not isinstance(transform, LazyTransform):
+        raise DefinitionError(f"{case.transform} is not a transform that works on rows alone")
     assert context.root
-    frames = {}
-    for local, reference in node.references().items():
-        if reference not in case.inputs:
-            raise DefinitionError(f"The test gives no rows for {reference}")
-        frames[local] = fixture(context.root, case.inputs[reference])
-    found = node.compile(frames, context)[case.output].collect()
-    expected = fixture(context.root, case.expect).collect()
-    expected = expected.cast({name: dtype for name, dtype in found.schema.items() if name in expected.columns})  # type: ignore[arg-type]
-    assert_frame_equal(found, expected, check_row_order=False)
+    for port in transform.inputs:
+        if port not in case.inputs:
+            raise DefinitionError(f"The test gives no rows for the input {port}")
+    frames = {port: fixture(context.root, path) for port, path in case.inputs.items()}
+    found = transform.compile(frames, context)
+    for port, path in case.expect.items():
+        if port not in found:
+            raise DefinitionError(f"{case.transform} has no output {port}. It gives: {', '.join(found)}")
+        rows = found[port].collect()
+        expected = fixture(context.root, path).collect()
+        casts = {name: dtype for name, dtype in rows.schema.items() if name in expected.columns}
+        assert_frame_equal(rows, expected.cast(casts), check_row_order=False)  # type: ignore[arg-type]
 
 
 def flow_tests_run(project: Project, context: Context) -> list[TestResult]:
@@ -64,11 +66,11 @@ def flow_tests_run(project: Project, context: Context) -> list[TestResult]:
         try:
             entries = plain(document_load(project.files[file]))
         except DocumentError as error:
-            results.append(TestResult(file=file, name="", node="", passed=False, message=error.message))
+            results.append(TestResult(file=file, name="", transform="", passed=False, message=error.message))
             continue
         for name, value in entries.items():
-            node = str(value.get("node", "")) if isinstance(value, dict) else ""
-            result = TestResult(file=file, name=name, node=node, passed=True)
+            transform = str(value.get("transform", "")) if isinstance(value, dict) else ""
+            result = TestResult(file=file, name=name, transform=transform, passed=True)
             try:
                 case_run(project, context, Case.model_validate(value))
             except (AssertionError, DefinitionError, StepError, PolarsError, ValidationError, OSError) as error:

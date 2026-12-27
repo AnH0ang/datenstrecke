@@ -5,9 +5,11 @@ import { type ReactNode, Suspense, useEffect, useMemo, useState } from "react";
 
 import { useEnvironment } from "@/entities/environment";
 import {
+  DATA,
   edgeAdd,
   type FlowNode,
   graphDerive,
+  nameFree,
   nodeSet,
   useCheck,
   useFlowDocument,
@@ -42,7 +44,7 @@ import {
 } from "@/widgets/node-form";
 import { textOf } from "@/shared/lib/text";
 
-/** The full editor of a query or sql node. It keeps the header, so one step back returns to the same node. */
+/** The full editor of a query or sql transform. It keeps the header, so one step back returns to the same one. */
 export function NodeEditorPage() {
   const { node: name = "" } = useParams({ strict: false }) as { node?: string };
   const { project, env, branch, path, locked } = useEnvironment();
@@ -55,12 +57,12 @@ export function NodeEditorPage() {
   const node = useMemo(() => graphDerive(files).byName[name], [files, name]);
   if (key !== wanted) return <Skeleton className="m-4 h-96" />;
   const back = { to: "/projects/$project", params: { project }, search: { env, node: name } } as const;
-  if (!node || (node.type !== "query" && node.type !== "sql")) {
+  if (!node || node.role !== "transform" || (node.type !== "query" && node.type !== "sql")) {
     return (
       <Page>
         <EmptyState
           icon={WorkflowIcon}
-          title={node ? "This node has no full editor" : `No node ${name} on ${branch}`}
+          title={node ? `${name} has no full editor` : `No transform ${name} on ${branch}`}
           action={
             <Button asChild variant="outline">
               <Link {...back}>Back to the flow</Link>
@@ -119,6 +121,13 @@ function QueryBuilder({ node, locked }: { node: FlowNode; locked: string | undef
   const [side, setSide] = useState<"before" | "after">("after");
   const [adding, setAdding] = useState(false);
   const ops = useMemo(() => (Array.isArray(node.value.ops) ? (node.value.ops as Value[]) : []), [node]);
+  const ports = useMemo(() => Object.fromEntries(node.inputs.map((slot) => [slot.port, slot.data])), [node]);
+  const written = node.outputs.flatMap((slot) => (slot.data ? [slot.data] : []));
+  /** A join reads an input by its port, so a dataset that it wants becomes an input first. */
+  const wire = (data: string) => {
+    edit((files) => edgeAdd(files, data, node.name, "+"));
+    return nameFree(data, Object.keys(ports));
+  };
   // -1 stands for the input, before any step.
   const at = Math.min(step ?? ops.length - 1, ops.length - 1);
   const go = (index: number) =>
@@ -126,7 +135,7 @@ function QueryBuilder({ node, locked }: { node: FlowNode; locked: string | undef
   const save = (next: Value[], tag?: string) => edit((files) => nodeSet(files, node.name, ["ops"], next), tag);
 
   const schemas = check.data?.ops[node.name] ?? [];
-  const before = schemas[at] ? asColumns(schemas[at]) : at <= 0 ? columnsOf(node.value.input) : [];
+  const before = schemas[at] ? asColumns(schemas[at]) : at <= 0 ? columnsOf(ports[DATA]) : [];
   const after = asColumns(schemas[at + 1]);
   const errors = (check.data?.diagnostics ?? []).filter((item) => item.node === node.name);
   const errorsOf = (index: number) =>
@@ -193,7 +202,7 @@ function QueryBuilder({ node, locked }: { node: FlowNode; locked: string | undef
             className="flex items-center gap-3 rounded-lg border bg-card p-3 text-left text-sm hover:bg-accent aria-current:shadow-sm aria-current:on-main"
           >
             <span className="text-muted-foreground">Input</span>
-            <span className="truncate font-mono text-[13px]">{textOf(node.value.input || "not chosen")}</span>
+            <span className="truncate font-mono text-[13px]">{ports[DATA] || "not chosen"}</span>
           </button>
           {ops.map((item, index) => {
             const broken = errorsOf(index).length > 0;
@@ -299,7 +308,9 @@ function QueryBuilder({ node, locked }: { node: FlowNode; locked: string | undef
                       columns={before}
                       errors={errorsOf(at)}
                       variables={variables}
-                      node={node.name}
+                      ports={ports}
+                      onWire={wire}
+                      written={written}
                       disabled={Boolean(locked)}
                       onChange={(next) =>
                         save(
@@ -348,7 +359,7 @@ function QueryBuilder({ node, locked }: { node: FlowNode; locked: string | undef
                 )}
               </div>
               <TabsContent value="data" className="min-h-0">
-                {node.value.input ? (
+                {ports[DATA] ? (
                   <PreviewPane
                     className="h-full"
                     request={{ node: node.name, ops: op && side === "before" ? at : at + 1, rows: 200 }}
@@ -357,7 +368,7 @@ function QueryBuilder({ node, locked }: { node: FlowNode; locked: string | undef
                   />
                 ) : (
                   <p className="p-6 text-center text-sm text-muted-foreground">
-                    Choose an input in the inspector of the node first
+                    Wire a dataset to the input data first, on the canvas or in the inspector
                   </p>
                 )}
               </TabsContent>
@@ -421,12 +432,14 @@ function SqlEditor({ node, locked }: { node: FlowNode; locked: string | undefine
   const check = useCheck();
   const columnsOf = useColumnsOf();
   const errors = (check.data?.diagnostics ?? []).filter((item) => item.node === node.name);
-  const inputs = Object.entries((node.value.inputs ?? {}) as Record<string, string>);
+  const inputs = node.inputs.map((slot) => [slot.port, slot.data] as const);
+  const written = node.outputs.map((slot) => slot.data);
   const others = graphDerive(files).nodes.filter(
     (other) =>
+      other.role === "data" &&
       other.kind === "dataset" &&
-      other.name !== node.name &&
-      !inputs.some(([, reference]) => reference.split(".")[0] === other.name),
+      !written.includes(other.name) &&
+      !inputs.some(([, data]) => data === other.name),
   );
   return (
     <ResizablePanelGroup orientation="horizontal" className="h-full">
@@ -438,14 +451,13 @@ function SqlEditor({ node, locked }: { node: FlowNode; locked: string | undefine
         groupResizeBehavior="preserve-pixel-size"
       >
         <div className="h-full space-y-5 overflow-auto p-4 text-sm">
-          {inputs.map(([local, reference]) => (
-            <div key={local}>
+          {inputs.map(([port, data]) => (
+            <div key={port}>
               <div className="mb-1 font-mono text-[13px] font-bold">
-                {local}{" "}
-                {local !== reference && <span className="font-normal text-muted-foreground">= {reference}</span>}
+                {port} {port !== data && <span className="font-normal text-muted-foreground">= {data}</span>}
               </div>
               <ul>
-                {columnsOf(reference).map((column) => (
+                {columnsOf(data).map((column) => (
                   <li key={column.name} className="flex justify-between gap-2 py-0.5 font-mono text-xs">
                     <span className="truncate">{column.name}</span>
                     <span className="shrink-0 text-muted-foreground">{column.type}</span>
@@ -462,20 +474,15 @@ function SqlEditor({ node, locked }: { node: FlowNode; locked: string | undefine
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="start" className="max-h-72 overflow-auto">
-                {others.flatMap((other) =>
-                  other.outputs.map((output) => {
-                    const reference = output ? `${other.name}.${output}` : other.name;
-                    return (
-                      <DropdownMenuItem
-                        key={reference}
-                        className="font-mono text-[13px]"
-                        onSelect={() => edit((before) => edgeAdd(before, reference, node.name))}
-                      >
-                        {reference}
-                      </DropdownMenuItem>
-                    );
-                  }),
-                )}
+                {others.map((other) => (
+                  <DropdownMenuItem
+                    key={other.name}
+                    className="font-mono text-[13px]"
+                    onSelect={() => edit((before) => edgeAdd(before, other.name, node.name, "+"))}
+                  >
+                    {other.name}
+                  </DropdownMenuItem>
+                ))}
               </DropdownMenuContent>
             </DropdownMenu>
           )}

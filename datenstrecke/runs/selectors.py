@@ -32,7 +32,8 @@ def run_list(
     elif starter == "person":
         runs = runs.filter(trigger="")
     if node:
-        runs = runs.filter(nodes__node=node).distinct()
+        # A transform by its name, a data node by the step that writes it.
+        runs = runs.filter(Q(nodes__node=node) | Q(nodes__outputs__contains=[node])).distinct()
     if trigger:
         runs = runs.filter(trigger=trigger)
     counted = Count("nodes", filter=~Q(nodes__status__in=["inlined", "kept"]))
@@ -47,7 +48,7 @@ def run_get(*, project: Project, environment: str, run: str) -> Run:
 
 
 def durations_usual(*, project: Project, nodes: list[str]) -> dict[str, float]:
-    """The duration of the last build of each node, in seconds."""
+    """The duration of the last build of each step, in seconds."""
     built = NodeExecution.objects.filter(
         run__project=project, node__in=nodes, status="built", finished_at__isnull=False, started_at__isnull=False
     ).order_by("node", "-created_at")
@@ -67,13 +68,23 @@ def snapshot_current(*, project: Project, environment: str, node: str) -> Snapsh
 
 @dataclass(frozen=True)
 class NodeState:
-    """What an environment knows about a node, without looking at its sources."""
+    """What an environment knows about a data node or a transform, without looking at its sources."""
 
     node: str
+    role: str
+    """`data` or `transform`."""
     flow: str
     type: str
+    """The type of the transform, or of what writes the data node. `input` for a data node that is read."""
     kind: str
+    """Of a data node: dataset, model or evaluation."""
     description: str
+    transform: str = ""
+    """Of a data node: the transform that writes it."""
+    outputs: list[str] = field(default_factory=list)
+    """Of a transform: the data nodes it writes."""
+    connection: str = ""
+    """Of an external data node: the connection it lives in."""
     snapshot: Snapshot | None = None
     checks: list[CheckResult] = field(default_factory=list)
     last: NodeExecution | None = None
@@ -91,7 +102,7 @@ class NodeState:
 
 
 def checks_latest(*, project: Project, environment: str, node: str = "") -> dict[str, list[CheckResult]]:
-    """The results of the newest run of every node."""
+    """The results of the newest run of every data node."""
     results = CheckResult.objects.filter(project=project, environment=environment)
     if node:
         results = results.filter(node=node)
@@ -103,7 +114,7 @@ def checks_latest(*, project: Project, environment: str, node: str = "") -> dict
 
 
 def executions_latest(*, project: Project, environment: str) -> dict[str, NodeExecution]:
-    """The newest execution of every node that did something, or tried to."""
+    """The newest execution of every step that did something, or tried to."""
     done = NodeExecution.objects.filter(run__project=project, run__environment=environment).exclude(
         status__in=["kept", "inlined", "skipped", "reused"]
     )
@@ -124,26 +135,44 @@ def node_state_list(*, project: Project, environment: str, definition: Definitio
     checks = checks_latest(project=project, environment=environment)
     last = executions_latest(project=project, environment=environment)
     states = []
-    for name, flow in definition.locations.items():
-        node, snapshot = definition.nodes.get(name), pointers.get(name)
+    for name, data in definition.data.items():
+        snapshot, step = pointers.get(name), definition.step_of(name)
         states.append(
             NodeState(
                 node=name,
-                flow=flow,
-                type=node.type if node else "",
-                kind=snapshot.kind if snapshot else node.kind if node else "dataset",
-                description=node.description if node else "",
+                role="data",
+                flow=definition.file_of(name),
+                type=definition.type_of(step),
+                kind=snapshot.kind if snapshot else definition.kinds[name],
+                description=data.description,
+                transform=step if step != name else "",
+                connection=data.connection or "",
                 snapshot=snapshot,
                 checks=checks.get(name, []),
-                last=last.get(name),
+                last=last.get(step),
             )
         )
+    for name, section in definition.sections.items():
+        if section == "transforms":
+            transform = definition.transforms.get(name)
+            states.append(
+                NodeState(
+                    node=name,
+                    role="transform",
+                    flow=definition.file_of(name),
+                    type=transform.type if transform else "",
+                    kind="",
+                    description=transform.description if transform else "",
+                    outputs=definition.outputs(name) if transform else [],
+                    last=last.get(name),
+                )
+            )
     return states
 
 
 def snapshot_history(*, project: Project, environment: str, node: str) -> QuerySet[Snapshot]:
     """Snapshots that an environment built or pointed at, newest first."""
-    used = NodeExecution.objects.filter(run__project=project, run__environment=environment, node=node)
+    used = NodeExecution.objects.filter(run__project=project, run__environment=environment, outputs__contains=[node])
     current = Pointer.objects.filter(project=project, environment=environment, node=node)
     return (
         Snapshot.objects.filter(project=project, node=node)

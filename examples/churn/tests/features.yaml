@@ -1,10 +1,10 @@
-# Each entry runs one node on the rows given here. Paths are relative to this folder.
+# Each entry runs one transform on the rows given here. Paths are relative to this folder.
 activity_counts_purchases:
-  node: activity
-  inputs: {events: fixtures/events.csv}
-  expect: fixtures/activity.csv
+  transform: summarize_activity
+  inputs: {data: fixtures/events.csv}
+  expect: {data: fixtures/activity.csv}
 
 churn_rate_per_plan:
-  node: churn_by_plan
-  inputs: {features: fixtures/features.csv}
-  expect: fixtures/churn_by_plan.csv
+  transform: rate_by_plan
+  inputs: {f: fixtures/features.csv}
+  expect: {data: fixtures/churn_by_plan.csv}

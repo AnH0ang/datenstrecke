@@ -23,8 +23,12 @@ def lab(shop: Folder) -> Folder:
     return shop
 
 
+LAB = "data:\n  lab: {connection: files, path: lab.parquet}\ntransforms:\n"
+SCORE = "  score: {type: predict, inputs: {model: m, data: lab}, outputs: {data: p}}\n"
+
+
 def train(lab: Folder, body: str) -> Manifest:
-    lab.write("flows/main.yaml", "nodes:\n  lab: {type: source, connection: files, path: lab.parquet}\n" + body)
+    lab.write("flows/main.yaml", LAB + body)
     assert project_check(lab.project(), lab.context()).diagnostics == []
     assert set(lab.build(["m"]).values()) <= {"built", "inlined"}
     manifest = lab.local().store().manifest_get("m", lab.local().current()["m"])
@@ -35,9 +39,10 @@ def train(lab: Folder, body: str) -> Manifest:
 
 def test_search_logs_trials(lab: Folder) -> None:
     manifest = train(lab, """\
-  m:
+  fit:
     type: train
-    input: lab
+    inputs: {data: lab}
+    outputs: {model: m}
     target: ok
     exclude: [y, level]
     estimator: sklearn.tree.DecisionTreeClassifier
@@ -60,27 +65,60 @@ def test_search_logs_trials(lab: Folder) -> None:
 
 def test_regression_and_prediction(lab: Folder) -> None:
     manifest = train(lab, """\
-  m: {type: train, input: lab, target: y, exclude: [ok, level], estimator: sklearn.linear_model.LinearRegression}
-  p: {type: predict, model: m, input: lab}
-""")  # fmt: skip
+  fit:
+    type: train
+    inputs: {data: lab}
+    outputs: {model: m}
+    target: y
+    exclude: [ok, level]
+    estimator: sklearn.linear_model.LinearRegression
+""" + SCORE)  # fmt: skip
     assert manifest.metrics["r2"] > 0.95
-    assert lab.build(["p"])["p"] == "built"
-    schema = lab.workspace(lab.plan(["p"])).frames("p")[""].collect_schema()
+    assert lab.build(["p"])["score"] == "built"
+    schema = lab.workspace(lab.plan(["p"])).frame("p").collect_schema()
     assert schema["prediction"] == pl.Float64
     assert "probability" not in schema
 
 
 def test_several_classes(lab: Folder) -> None:
     train(lab, """\
-  m: {type: train, input: lab, target: level, features: [x, g], estimator: sklearn.tree.DecisionTreeClassifier}
-  p: {type: predict, model: m, input: lab}
-""")  # fmt: skip
+  fit:
+    type: train
+    inputs: {data: lab}
+    outputs: {model: m}
+    target: level
+    features: [x, g]
+    estimator: sklearn.tree.DecisionTreeClassifier
+""" + SCORE)  # fmt: skip
     lab.build(["p"])
-    names = lab.workspace(lab.plan(["p"])).frames("p")[""].collect_schema().names()
+    names = lab.workspace(lab.plan(["p"])).frame("p").collect_schema().names()
     assert names[-4:] == ["prediction", "probability_high", "probability_low", "probability_mid"]
 
 
-def test_a_python_step_may_return_a_model(lab: Folder) -> None:
+def test_a_dataset_on_the_input_validation_measures_the_model(lab: Folder) -> None:
+    manifest = train(lab, """\
+  cut:
+    type: split
+    inputs: {data: lab}
+    outputs: {a: learn, b: held}
+    into: {a: 0.7, b: 0.3}
+
+  fit:
+    type: train
+    inputs: {data: learn, validation: held}
+    outputs: {model: m}
+    target: ok
+    exclude: [y, level]
+    estimator: sklearn.tree.DecisionTreeClassifier
+""")  # fmt: skip
+    assert manifest.model
+    assert manifest.model.trained_on.startswith("learn@")
+    assert manifest.metrics["accuracy"] > 0.9
+    lab.replace("flows/main.yaml", "    estimator:", "    validation: {folds: 3}\n    estimator:")
+    assert "already measures the model" in lab.project().diagnostics[0].message
+
+
+def test_a_python_function_may_return_a_model(lab: Folder) -> None:
     lab.write("steps/fit.py", """\
 import polars as pl
 from sklearn.dummy import DummyClassifier
@@ -92,10 +130,11 @@ def fit(lab: pl.DataFrame, *, strategy: str = "prior") -> Model:
     fitted = DummyClassifier(strategy=strategy).fit(lab.select("x").to_numpy(), lab["ok"].to_numpy())
     return Model(estimator=fitted, features=["x"], target="ok", metrics={"accuracy": 0.5})
 """)  # fmt: skip
-    manifest = train(lab, "  m: {type: python, function: 'steps.fit:fit', inputs: {lab: lab}}\n"
-                     "  p: {type: predict, model: m, input: lab}\n")  # fmt: skip
-    assert manifest.metrics == {"accuracy": 0.5}
-    assert lab.build(["p"])["p"] == "built"
+    fit = "  fit: {type: python, function: 'steps.fit:fit', inputs: {lab: lab}, outputs: {model: m}}\n"
+    manifest = train(lab, fit + SCORE)
+    assert lab.project().kinds["m"] == "model"
+    assert (manifest.kind, manifest.metrics) == ("model", {"accuracy": 0.5})
+    assert lab.build(["p"])["score"] == "built"
 
 
 @pytest.mark.parametrize(
@@ -106,8 +145,8 @@ def fit(lab: pl.DataFrame, *, strategy: str = "prior") -> Model:
         ("target: ok, estimator: sklearn.tree.Nope", "Cannot import the estimator sklearn.tree.Nope"),
     ],
 )
-def test_static_check_of_a_train_node(lab: Folder, change: str, message: str) -> None:
+def test_static_check_of_a_train_transform(lab: Folder, change: str, message: str) -> None:
     estimator = "" if "estimator" in change else ", estimator: sklearn.tree.DecisionTreeClassifier"
-    lab.write("flows/main.yaml", "nodes:\n  lab: {type: source, connection: files, path: lab.parquet}\n"
-              f"  m: {{type: train, input: lab, {change}{estimator}}}\n")  # fmt: skip
+    wiring = "inputs: {data: lab}, outputs: {model: m}"
+    lab.write("flows/main.yaml", LAB + f"  fit: {{type: train, {wiring}, {change}{estimator}}}\n")
     assert message in project_check(lab.project(), lab.context()).diagnostics[0].message

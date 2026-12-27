@@ -1,37 +1,39 @@
 description: Train, evaluate and score the churn model.
 
-nodes:
-  split:
+data:
+  evaluation:
+    checks:
+      - metric: {name: roc_auc, min: 0.75}
+
+  churn_scores:
+    connection: warehouse
+    path: ml/churn_scores.parquet
+
+transforms:
+  split_customers:
     type: split
-    input: features_binned
+    inputs: {data: features_binned}
+    outputs: {train: churn_train, test: churn_test}
     into: {train: 0.8, test: 0.2}
     by: [customer_id]
     seed: 7
 
-  churn_model:
+  train_churn:
     type: train
-    input: split.train
+    inputs: {data: churn_train}
+    outputs: {model: churn_model}
     target: churned
     exclude: [customer_id]
     estimator: lightgbm.LGBMClassifier
     params: {n_estimators: 200, learning_rate: 0.05}
     validation: {holdout: 0.2}
 
-  evaluation:
+  evaluate_churn:
     type: evaluate
-    model: churn_model
-    input: split.test
-    checks:
-      - metric: {name: roc_auc, min: 0.75}
+    inputs: {model: churn_model, data: churn_test}
+    outputs: {evaluation: evaluation}
 
-  scores:
+  score_customers:
     type: predict
-    model: churn_model
-    input: features_binned
-
-  scores_export:
-    type: sink
-    input: scores
-    connection: warehouse
-    path: ml/churn_scores.parquet
-    mode: replace
+    inputs: {model: churn_model, data: features_binned}
+    outputs: {data: churn_scores}

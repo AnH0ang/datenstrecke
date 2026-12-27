@@ -14,6 +14,8 @@ from datenstrecke.api.permissions import HasScope
 
 METHODS = ("get", "post")
 ENV = OpenApiParameter("env", str, required=True, description="Environment name")
+ROLES = ["data", "transform"]
+"""The two classes of nodes in a flow."""
 
 
 class Api(APIView):

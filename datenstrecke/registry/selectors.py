@@ -25,7 +25,7 @@ def model_version_list(*, project: Project, node: str) -> list[Version]:
     for pointer in pointers:
         used.setdefault(pointer.fingerprint, []).append(pointer.environment)
     measured: dict[str, list[Snapshot]] = {}
-    for evaluation in Snapshot.objects.filter(project=project, manifest__type="evaluate").order_by("-built_at"):
+    for evaluation in Snapshot.objects.filter(project=project, kind="evaluation").order_by("-built_at"):
         for fingerprint in evaluation.manifest["parts"]["inputs"].values():
             measured.setdefault(fingerprint, []).append(evaluation)
     results: dict[str, dict[str, CheckResult]] = {}

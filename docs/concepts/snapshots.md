@@ -3,40 +3,49 @@ title: "Snapshots and builds"
 description: "Every result is an immutable snapshot with a fingerprint. Learn how a build decides what to run and what to reuse."
 ---
 
-When a node runs, it writes a snapshot: an immutable copy of its output.
-The engine identifies each snapshot by a fingerprint, which is a hash of everything that the output was made from.
-Two nodes with the same fingerprint have the same output, so the engine computes it once and reuses it everywhere.
+When a transform runs, it writes a snapshot for each data node in its outputs: an immutable copy of the result.
+The engine identifies each snapshot by a fingerprint, which is a hash of everything that the result was made from.
+Two results with the same fingerprint are the same, so the engine computes them once and reuses them everywhere.
+
+## Steps
+
+A build works in steps. A step is one of the following:
+
+- A transform with the data nodes that it writes.
+- The read of a data node from its connection, for a data node that no transform writes.
+
+A step has one fingerprint, and the data nodes of the step share it.
 
 ## What goes into a fingerprint
 
-The fingerprint of a node covers the following parts:
+The fingerprint of a step covers the following parts:
 
 | Part | Changes when |
 | --- | --- |
-| Definition | You edit a field of the node that decides its output. |
-| Variables | The value of a parameter or of `${run.date}` that the node uses changes. |
-| Inputs | An upstream node gets a new fingerprint. |
-| Source | The files behind a `source` node change, or the refresh interval of a database source passes. |
-| Code | The Python module of a `python` node, or a project module that it imports, changes. |
-| Dependencies | The lockfile changes. This part applies to `python` nodes. |
+| Definition | You edit a field of the transform that decides its outputs, or the place of an external data node. |
+| Variables | The value of a parameter or of `${run.date}` that the step uses changes. |
+| Inputs | A data node that the transform reads gets a new fingerprint. |
+| Source | The files behind a data node that is read from a connection change, or the refresh interval of a data node that is read from a database passes. |
+| Code | The Python module of a `python` transform, or a project module that it imports, changes. |
+| Dependencies | The lockfile changes. This part applies to `python` transforms. |
 
-Fields that don't change the data, such as `description` and `checks`, aren't part of the fingerprint.
+Settings that don't change the data, such as `description`, `checks`, and `pool`, aren't part of the fingerprint.
 
 For files, the source part comes from the size and the modification time or ETag of each file, so the engine notices new data without reading it.
 
 ## The plan
 
 A build starts with a plan.
-The plan lists every node that the targets need and gives each one an action and a reason. Nothing runs until you start the build.
+The plan lists every step that the targets need and gives each one an action and a reason. Nothing runs until you start the build.
 
-![The plan dialog in the Studio with one row for each node: its name, the action, the reason, and the usual duration](../images/build-plan.png)
+![The plan dialog in the Studio with one row for each step: its name, the action, the reason, and the usual duration](../images/build-plan.png)
 
 | Action | Meaning |
 | --- | --- |
-| `build` | The node runs and writes a new snapshot. |
-| `reuse` | A snapshot with this fingerprint exists. The engine points to it and computes nothing. |
-| `keep` | The node is rebuilt only on request and already has a snapshot, so it stays as it is. |
-| `inline` | The node stores no snapshot. Its logic runs inside the nodes that read it. |
+| `build` | The step runs and writes new snapshots. |
+| `reuse` | Snapshots with this fingerprint exist. The engine points to them and computes nothing. |
+| `keep` | The transform runs only on request and its data nodes already have snapshots, so they stay as they are. |
+| `inline` | The step stores no snapshot. A data node that is read from files is scanned in place, and a data node with `stored: false` is computed as a part of the transforms that read it. |
 
 The reason says what changed, in words such as the following:
 
@@ -49,26 +58,44 @@ The reason says what changed, in words such as the following:
 
 To see the plan on the command line, run `datenstrecke plan`.
 
+## Targets
+
+The targets of a build are data nodes. The plan holds the steps that write them and everything that those steps need.
+You can also name a transform, which stands for its outputs, or a flow file, which stands for everything in it.
+A build without targets brings every stale data node up to date.
+
 ## Pointers
 
 A snapshot becomes visible through a pointer.
-Each environment has one pointer per node, and the pointer names the current snapshot of that node.
-When a node builds and all of its checks pass, the pointer moves to the new snapshot. If a check with the severity `error` fails, the pointer stays where it is, and the nodes that read the output keep the last good data.
+Each environment has one pointer per data node, and the pointer names the current snapshot of that data node.
+When a step builds and all checks of its data nodes pass, the pointers move to the new snapshots. If a check with the severity `error` fails, the pointers stay where they are, and the transforms that read the data nodes keep the last good data.
+
+The data nodes of one step are published together or not at all. If a check fails on one part of a `split` transform, the pointer of no part moves.
+
+An external data node that a transform writes follows the same order: its snapshot is stored and checked first, and only then written to the connection.
 
 Because pointers are separate from snapshots, the following operations copy no data:
 
 - Creating a branch. The new environment starts with the pointers of the environment that it comes from.
-- Building a branch that changes one node. Every other node reuses the snapshot that `prod` already has.
+- Building a branch that changes one transform. Every data node that doesn't come from it reuses the snapshot that `prod` already has.
 - Rolling a model back. The pointer moves to an earlier version.
+
+## What belongs to what
+
+| Belongs to a data node | Belongs to a step |
+| --- | --- |
+| Snapshots and pointers | The fingerprint |
+| Checks and their results | The record of a run: state, attempts, and duration |
+| Approvals | The log |
 
 ## What a build skips
 
-A build with no targets brings every stale node up to date, with two exceptions:
+A build with no targets brings every stale data node up to date, with two exceptions:
 
-- A node with `rebuild: explicit` runs only when you name it as a target.
-- A `train` node runs only when you name it as a target, unless you set `rebuild: auto`.
+- A transform with `rebuild: explicit` runs only when you name it, or one of its outputs, as a target.
+- A `train` transform runs only when you name it, or its model, as a target, unless you set `rebuild: auto`.
 
-In both cases, the node still builds if it has no snapshot at all and another target needs it.
+In both cases, the transform still runs if one of its data nodes has no snapshot at all and another target needs it.
 
 ## Deterministic builds
 
@@ -79,7 +106,7 @@ Use `${run.date}` instead. It's the logical date of the run: today by default, o
 
 Snapshots take space, so a daily collector deletes the ones that nothing uses.
 It always keeps the snapshots that an environment points at, the snapshots of running builds, and the training data of current models.
-Of the rest, it keeps the newest five per node and environment, and everything younger than seven days.
+Of the rest, it keeps the newest five per data node and environment, and everything younger than seven days.
 
 To change both numbers for a project, go to **Settings** > **General** and edit the fields under **Snapshot retention**.
 

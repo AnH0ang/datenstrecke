@@ -1,4 +1,4 @@
-"""Runs the checks of a node against a snapshot, all in one aggregation."""
+"""Runs the checks of a data node against a snapshot, all in one aggregation."""
 
 from typing import Any
 
@@ -15,7 +15,7 @@ from datenstrecke.engine.store import Manifest, Store
 def reference_salt(project: Project, check: Check, store: Store, current: dict[str, str]) -> str:
     """The snapshot a check compares with. `previous` is left out: it is judged once, when the snapshot is new."""
     reference = check.reference()
-    if not reference or reference == "previous" or reference not in project.nodes:
+    if not reference or reference == "previous" or reference not in project.data:
         return ""
     return current.get(reference, "")
 
@@ -24,7 +24,7 @@ def checks_keyed(
     project: Project, name: str, context: Context, store: Store, current: dict[str, str]
 ) -> list[tuple[str, Check]]:
     keyed = []
-    for check in project.nodes[name].checks:
+    for check in project.data[name].checks:
         salt = reference_salt(project, check, store, current)
         if isinstance(check, Approval) and not check.required(context.environment):
             salt = context.environment
@@ -48,18 +48,16 @@ def checks_pending(
 def reference_frames(
     project: Project, name: str, checks: list[Check], store: Store, current: dict[str, str]
 ) -> dict[str, pl.LazyFrame]:
-    """The data that drift checks compare with: a model's training rows, or the snapshot before."""
+    """The data that drift checks compare with: the rows a model learned from, a dataset, or the snapshot before."""
     found: dict[str, pl.LazyFrame] = {}
     for reference in {check.reference() for check in checks} - {None}:
         source = name if reference == "previous" else str(reference)
         manifest = store.manifest_get(source, current[source]) if source in current else None
-        output = ""
         if manifest and manifest.model:
-            place, _, fingerprint = manifest.model.trained_on.partition("@")
-            trained, _, output = place.partition(".")
+            trained, _, fingerprint = manifest.model.trained_on.partition("@")
             manifest = store.manifest_get(trained, fingerprint)
-        if manifest and output in manifest.outputs:
-            found[str(reference)] = store.scan(manifest, output)
+        if manifest and manifest.output:
+            found[str(reference)] = store.scan(manifest)
     return found
 
 
@@ -72,7 +70,7 @@ def checks_run(
     current: dict[str, str],
     approved: bool = False,
 ) -> list[CheckResult]:
-    """Results for every check of the node. Known results are kept, new checks run on the full snapshot."""
+    """Results for every check of the data node. Known results are kept, new checks run on the full snapshot."""
     name = manifest.node
     keyed = checks_keyed(project, name, context, store, current)
     if not keyed:
@@ -82,10 +80,7 @@ def checks_run(
         for key, result in store.checks_get(name, manifest.fingerprint).items()
         if result.status != "waiting"
     }
-    outputs = {output: store.scan(manifest, output) for output in manifest.outputs}
-    frame = next(iter(outputs.values())) if outputs else pl.LazyFrame()
-    if len(outputs) > 1:
-        frame = pl.concat(list(outputs.values()))
+    frame = store.scan(manifest) if manifest.output else pl.LazyFrame()
     fresh = [(index, key, check) for index, (key, check) in enumerate(keyed) if key not in known]
     values = aggregate(frame, [(index, check) for index, _, check in fresh], context)
     before = store.manifest_get(name, current[name]) if name in current else None
@@ -100,9 +95,16 @@ def checks_run(
     results = []
     for index, (key, check) in enumerate(keyed):
         if key in known:
-            results.append(known[key].model_copy(update={"index": index, "severity": check.severity}))
+            results.append(known[key].model_copy(update={"node": name, "index": index, "severity": check.severity}))
             continue
-        shared = {"key": key, "index": index, "type": check.tag(), "label": check.label(), "severity": check.severity}
+        shared = {
+            "node": name,
+            "key": key,
+            "index": index,
+            "type": check.tag(),
+            "label": check.label(),
+            "severity": check.severity,
+        }
         if isinstance(check, Approval) and check.required(context.environment):
             status, detail = ("passed", "approved") if approved else ("waiting", "waits for a person")
             results.append(CheckResult(**shared, status=status, detail=detail))

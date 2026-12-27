@@ -1,10 +1,10 @@
 ---
 title: "Pools"
-description: "Route nodes to named groups of workers, for more memory or to keep projects apart."
+description: "Route transforms to named groups of workers, for more memory or to keep projects apart."
 ---
 
 A pool is a named group of workers.
-A node chooses the pool that runs it with its `pool` field. Use pools to give some nodes bigger machines, and to keep projects that must not trust each other on separate machines.
+A transform chooses the pool that runs it with its `pool` field. Use pools to give some transforms bigger machines, and to keep projects that must not trust each other on separate machines.
 
 ![The Pools page with the pools default and interactive, each online with one worker](../images/pools.png)
 
@@ -14,10 +14,10 @@ Every installation needs two pools:
 
 | Pool | Runs |
 | --- | --- |
-| `default` | The nodes of builds, unless a node names another pool. |
+| `default` | The steps of builds, unless a transform names another pool. |
 | `interactive` | Previews, checks, and notebook sessions. |
 
-The **Pools** page shows each pool with its workers, when each worker was last seen, and how many nodes are running.
+The **Pools** page shows each pool with its workers, when each worker was last seen, and how many steps are running.
 
 ## Add a pool
 
@@ -47,26 +47,28 @@ The pool works as soon as a worker with its name is running. The page shows it a
 
 A worker on another machine needs the same image and configuration, and must reach PostgreSQL, Temporal, MLflow, the snapshot store, and the git repositories.
 
-## Route a node to a pool
+## Route a transform to a pool
 
-Set the `pool` field of the node:
+Set the `pool` field of the transform:
 
 ```yaml
-features:
+join_features:
   type: query
+  inputs: {data: customers, activity: activity}
+  outputs: {data: features}
   pool: highmem
-  input: customers
   ops:
     - join: {with: activity, on: [customer_id], how: left}
 ```
 
-In the Studio, open **How it runs** in the form of the node and choose the pool.
+In the Studio, open **How it runs** in the form of the transform and choose the pool.
 
-The `pool` field isn't part of the fingerprint, so moving a node to another pool doesn't rebuild it.
+The `pool` field isn't part of the fingerprint, so moving a transform to another pool doesn't run it again.
+A data node that is read from a database is read on the `default` pool.
 
 ## Add capacity
 
-To run more nodes at the same time, start more workers for a pool. In a Compose deployment, scale the service:
+To run more steps at the same time, start more workers for a pool. In a Compose deployment, scale the service:
 
 ```bash
 docker compose up -d --scale worker=3
@@ -75,11 +77,11 @@ docker compose up -d --scale worker=3
 ## Delete a pool
 
 To delete a pool, click **Delete** on its card. The two built-in pools can't be deleted.
-Nodes that name a deleted pool wait until a pool with this name is back.
+Transforms that name a deleted pool wait until a pool with this name is back.
 
 You need the `pool:write` scope to name and describe pools. The `instance-admin` role has it.
 
 ## Related pages
 
 - See [Architecture](architecture.md) for what a worker does.
-- See the [node reference](../reference/nodes.md#common-fields) for the fields that decide how a node runs.
+- See the [transform reference](../reference/transforms.md#common-fields) for the fields that decide how a transform runs.

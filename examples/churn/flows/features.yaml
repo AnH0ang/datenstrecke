@@ -1,20 +1,29 @@
 description: One row per customer, ready for training and scoring.
 
-nodes:
+data:
   customers:
-    type: source
     connection: lake
     path: crm/customers.parquet
 
   events:
-    type: source
     connection: lake
     path: events/*.parquet
 
   activity:
-    type: query
     description: Activity per customer since the training window opened.
-    input: events
+
+  features:
+    checks:
+      - unique: [customer_id]
+      - not_null: [customer_id, churned]
+      - expr: tenure_days >= 0
+      - row_count: {min: 1000}
+
+transforms:
+  summarize_activity:
+    type: query
+    inputs: {data: events}
+    outputs: {data: activity}
     ops:
       - filter: ts >= ${params.train_start}
       - group_by:
@@ -25,9 +34,10 @@ nodes:
             spend: SUM(amount)
             last_seen: MAX(ts)
 
-  features:
+  join_features:
     type: query
-    input: customers
+    inputs: {data: customers, activity: activity}
+    outputs: {data: features}
     ops:
       - join: {with: activity, on: [customer_id], how: left}
       - with_columns:
@@ -37,21 +47,18 @@ nodes:
           n_purchases: COALESCE(n_purchases, 0)
           spend: COALESCE(spend, 0)
       - drop: [email, signup_date, last_seen]
-    checks:
-      - unique: [customer_id]
-      - not_null: [customer_id, churned]
-      - expr: tenure_days >= 0
-      - row_count: {min: 1000}
 
-  features_binned:
+  bin_recency:
     type: python
-    function: steps.features:bin_recency
     inputs: {features: features}
+    outputs: {data: features_binned}
+    function: steps.features:bin_recency
     params: {edges: [7, 30, 90]}
 
-  churn_by_plan:
+  rate_by_plan:
     type: sql
     inputs: {f: features}
+    outputs: {data: churn_by_plan}
     query: |
       SELECT plan, COUNT(*) AS customers, AVG(CAST(churned AS DOUBLE)) AS churn_rate
       FROM f

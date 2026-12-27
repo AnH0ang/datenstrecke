@@ -51,8 +51,8 @@ setup("stage the projects", async ({ page }) => {
     "approval-gate",
     "flows/model.yaml",
     "Ask for an approval before new scores reach prod",
-    "\n\n  scores_export:",
-    "\n    checks:\n      - approval: prod\n\n  scores_export:",
+    "    path: ml/churn_scores.parquet\n",
+    "    path: ml/churn_scores.parquet\n    checks:\n      - approval: prod\n",
   );
   await send(`${P}/merges`, { branch: "approval-gate" });
   await send(`${P}/channels/ml-alerts`, { kind: "webhook", url: "https://hooks.example.com/ml-alerts" });

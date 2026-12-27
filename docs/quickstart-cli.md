@@ -44,10 +44,10 @@ Install the following tools:
     uv run datenstrecke check
     ```
 
-    The check validates the files, the references between nodes, the expressions, and the schema of every node. It reads no data.
+    The check validates the files, the inputs and outputs of every transform, the expressions, and the schema of every dataset. It reads no data.
 
     ```text
-    ok     11 nodes in 2 flows
+    ok     11 data nodes and 8 transforms in 2 flows
     ```
 
 1. Ask what a build would do:
@@ -56,17 +56,22 @@ Install the following tools:
     uv run datenstrecke plan
     ```
 
-    Each line of the plan shows the action, the node, its fingerprint, and the reason:
+    Each line of the plan is one step. It shows the action, the name, the fingerprint, and the reason:
 
     ```text
-      inline customers          22947cadb2ce  not materialized
-      inline events             bc4cee824508  not materialized
-      build  activity           b37ce067be85  never built
-      build  features           a0d5383ef01f  never built
-      ...
+      inline customers          62d312967632  read in place
+      inline events             d95753f3e97e  read in place
+      build  summarize_activity c10c7cb896ee  never built
+      build  join_features      ef9965f03a3b  never built
+      build  bin_recency        14895882f30d  never built
+      build  rate_by_plan       be0688ed6877  never built
+      build  split_customers    7bfbe9557f6e  never built
+      build  train_churn        d95f4a9aea5d  never built
+      build  evaluate_churn     f3d91cfc1014  never built
+      build  score_customers    72872f64f6dc  never built
     ```
 
-    The two sources are `inline`, because the engine scans their files in place and stores no copy.
+    A step is a transform, which writes the data nodes in its outputs, or the read of a data node from its connection. The data nodes `customers` and `events` are `inline`, because the engine scans their files in place and stores no copy.
 
 ## Build
 
@@ -76,11 +81,13 @@ Install the following tools:
     uv run datenstrecke build
     ```
 
-    The command prints one line for each node, with the number of rows that it wrote. A check that fails is listed under its node.
+    The command prints one line for each step, with the number of rows that it wrote. A check that fails is listed under its step.
 
     ```text
-      built  activity           b37ce067be85  rows=4,829
-      built  features           a0d5383ef01f  rows=5,000
+      inline customers          62d312967632  read in place
+      inline events             d95753f3e97e  read in place
+      built  summarize_activity c10c7cb896ee  rows=4,829
+      built  join_features      ef9965f03a3b  rows=5,000
       ...
     ```
 
@@ -90,16 +97,22 @@ Install the following tools:
     uv run datenstrecke build
     ```
 
-    The second build computes nothing. Every node is reused, because its snapshot is current:
+    The second build computes nothing. Every transform reuses its snapshots, because they are current, and the model is kept:
 
     ```text
-      reuse  activity           b37ce067be85  current
-      reuse  features           a0d5383ef01f  current
-      ...
-      keep   churn_model        01ca523c3e05  rebuilt only on request
+      inline customers          62d312967632  read in place
+      inline events             d95753f3e97e  read in place
+      reuse  summarize_activity c10c7cb896ee  current
+      reuse  join_features      ef9965f03a3b  current
+      reuse  bin_recency        14895882f30d  current
+      reuse  rate_by_plan       be0688ed6877  current
+      reuse  split_customers    7bfbe9557f6e  current
+      keep   train_churn        d95f4a9aea5d  rebuilt only on request
+      reuse  evaluate_churn     f3d91cfc1014  current
+      reuse  score_customers    72872f64f6dc  current
     ```
 
-1. Look at the first rows of a node:
+1. Look at the first rows of a data node:
 
     ```bash
     uv run datenstrecke preview features
@@ -107,12 +120,13 @@ Install the following tools:
 
 ## Change something
 
-1. Open `flows/features.yaml` in an editor and add a filter as the first op of the `features` node:
+1. Open `flows/features.yaml` in an editor and add a filter as the first op of the `join_features` transform:
 
     ```yaml title="flows/features.yaml"
-      features:
+      join_features:
         type: query
-        input: customers
+        inputs: {data: customers, activity: activity}
+        outputs: {data: features}
         ops:
           - filter: country = 'DE'
           - join: {with: activity, on: [customer_id], how: left}
@@ -124,14 +138,19 @@ Install the following tools:
     uv run datenstrecke plan
     ```
 
-    The plan rebuilds `features` because its definition changed, and the nodes after it because their input changed. It reuses `activity`. It keeps `churn_model`, because a model is retrained only on request:
+    The plan runs `join_features` again because its definition changed, and the transforms after it because a data node that they read changed. It reuses `summarize_activity`. It keeps `train_churn`, because a model is retrained only on request:
 
     ```text
-      reuse  activity           b37ce067be85  current
-      build  features           4823b9ab7f25  definition changed
-      build  features_binned    cc2d4e61e065  upstream rebuilt: features
-      ...
-      keep   churn_model        01ca523c3e05  rebuilt only on request
+      inline customers          62d312967632  read in place
+      inline events             d95753f3e97e  read in place
+      reuse  summarize_activity c10c7cb896ee  current
+      build  join_features      58934da89485  definition changed
+      build  bin_recency        2f7416b407ce  upstream rebuilt: features
+      build  rate_by_plan       0b13ca0a4cc5  upstream rebuilt: features
+      build  split_customers    05ee6ad557ab  upstream rebuilt: features_binned
+      keep   train_churn        d95f4a9aea5d  rebuilt only on request
+      build  evaluate_churn     1f56183359b2  upstream rebuilt: churn_test
+      build  score_customers    4f551d38fe15  upstream rebuilt: features_binned
     ```
 
 1. Run the flow tests of the project:
@@ -168,4 +187,4 @@ If you have a datenstrecke server, you can commit the folder to a branch there a
 
 - See the [command-line reference](reference/cli.md) for every command and option.
 - See [Projects](concepts/projects.md) for the layout of the folder that you created.
-- See [Write a Python step](build/python-steps.md) to add your own code to a flow.
+- See [Write a Python transform](build/python-steps.md) to add your own code to a flow.

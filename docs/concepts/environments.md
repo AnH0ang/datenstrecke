@@ -3,7 +3,7 @@ title: "Branches and environments"
 description: "Every branch has its own environment. Learn how prod follows main and how a branch shares the snapshots that it didn't change."
 ---
 
-An environment is a set of pointers: for each node, it names the current snapshot.
+An environment is a set of pointers: for each data node, it names the current snapshot.
 Every branch of a project has its own environment, so you can change and build a flow on a branch without touching the data that production reads.
 
 ## How branches map to environments
@@ -21,7 +21,7 @@ To change the branch, click the switcher and choose one. To create a branch, cli
 ## What a branch costs
 
 A new branch starts with the pointers of the branch that it comes from, so it sees the same data right away.
-When you build on the branch, only the nodes that you changed, and the nodes after them, get new snapshots. Everything else has the same fingerprint as before and is shared.
+When you build on the branch, only the transforms that you changed, and the transforms after them, write new snapshots. Everything else has the same fingerprint as before and is shared.
 
 The **Storage** column on the **Branches** settings page shows what each branch holds on its own.
 

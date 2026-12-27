@@ -1,29 +1,26 @@
-from typing import Literal
+from typing import ClassVar, Literal
 
 import polars as pl
-from pydantic import Field
 
+from datenstrecke.engine.data import Kind
 from datenstrecke.engine.errors import StepError
 from datenstrecke.engine.learning import confusion_compute, curves_compute, importance_compute, model_measure
-from datenstrecke.engine.nodes.base import EagerNode, Execution, Kind, Outcome, Reference, Report
+from datenstrecke.engine.transforms.base import DATA, EagerTransform, Execution, Outcome, Port, Report
+
+EVALUATION = "evaluation"
 
 
-class Evaluate(EagerNode):
+class Evaluate(EagerTransform):
     """Measures a model on labelled rows."""
 
+    takes: ClassVar[dict[str, Port]] = {"model": Port("model"), DATA: Port()}
+    gives: ClassVar[dict[str, Kind]] = {EVALUATION: "evaluation"}
+
     type: Literal["evaluate"] = "evaluate"
-    model: Reference = Field(description="The model to measure")
-    input: Reference = Field(description="Rows with the true label")
-
-    def references(self) -> dict[str, str]:
-        return {"model": self.model, "self": self.input}
-
-    def expects(self, local: str) -> Kind:
-        return "model" if local == "model" else "dataset"
 
     def run(self, execution: Execution) -> Outcome:
         model = execution.models["model"]
-        frame = execution.frames["self"].collect()
+        frame = execution.frames[DATA].collect()
         if model.target not in frame.columns:
             raise StepError(f"The input has no column {model.target}, which the model predicts")
         frame = frame.filter(pl.col(model.target).is_not_null())
@@ -36,6 +33,7 @@ class Evaluate(EagerNode):
             importance=importance_compute(model),
         )
         if model.manifest:
-            execution.tracker.evaluation_log(model.manifest, execution.node, metrics, model.predict(frame))
+            name = execution.outputs[EVALUATION]
+            execution.tracker.evaluation_log(model.manifest, name, metrics, model.predict(frame))
         table = pl.DataFrame({"metric": list(metrics), "value": list(metrics.values())})
         return Outcome(frame=table, metrics=metrics, report=report)

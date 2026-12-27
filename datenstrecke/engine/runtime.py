@@ -23,11 +23,12 @@ from datenstrecke.engine.executor import step_run
 from datenstrecke.engine.expressions import Context
 from datenstrecke.engine.family import member_adapter
 from datenstrecke.engine.flowtest import flow_tests_run
-from datenstrecke.engine.nodes.query import Query
 from datenstrecke.engine.plan import Plan, plan_create
 from datenstrecke.engine.project import Project, files_read, project_load
 from datenstrecke.engine.store import Store
 from datenstrecke.engine.tracking import Tracker
+from datenstrecke.engine.transforms import LazyTransform
+from datenstrecke.engine.transforms.query import Query
 from datenstrecke.engine.workspace import Workspace
 
 PAYLOAD = "DATENSTRECKE_PAYLOAD"
@@ -36,9 +37,11 @@ CONNECTION = member_adapter(Connection)
 
 class PreviewRequest(BaseModel):
     node: str
+    """A data node, for its rows, or a transform, for what it would write."""
     output: str = ""
+    """For a transform: the output port. Empty is the first one."""
     ops: int | None = None
-    """For a query node: how many ops to apply. None applies all."""
+    """For a query transform: how many ops to apply. None applies all."""
     rows: int = 1_000
     limit: int = 100_000
     violations: int | None = None
@@ -136,7 +139,9 @@ class Runtime:
         project, plan = self.project(), self.payload.plan
         assert plan
         workspace = self.workspace(project, self.context(project), plan)
-        return step_run(workspace, plan.step(self.payload.node), commit=self.payload.commit).model_dump(mode="json")
+        node = self.payload.node
+        forced = plan.force and node in plan.targets
+        return step_run(workspace, plan.step(node), commit=self.payload.commit, forced=forced).model_dump(mode="json")
 
     def run_plan(self) -> dict[str, Any]:
         project = self.project()
@@ -144,14 +149,14 @@ class Runtime:
         return self.plan(project, self.context(project)).model_dump(mode="json")
 
     def run_inspect(self) -> dict[str, Any]:
-        """Diagnostics and schemas, and the state of every node: what is current and why the rest is stale."""
+        """Diagnostics and schemas, and the state of every step: what is current and why the rest is stale."""
         project = self.project()
         context = self.context(project)
         checked = project_check(project, context, self.store, self.payload.current)
         steps: dict[str, dict[str, Any]] = {}
         if not project.broken:
             try:
-                for target in [[], [name for name in project.order if project.nodes[name].explicit]]:
+                for target in [[], [name for name in project.order if project.explicit(name)]]:
                     self.payload.targets = target
                     if target or not steps:
                         for step in self.plan(project, context).steps:
@@ -164,53 +169,67 @@ class Runtime:
     def run_preview(self) -> dict[str, Any]:
         request, project = self.payload.preview, self.project()
         assert request
-        if request.node not in project.nodes:
-            own = [item for item in project.diagnostics if item.node == request.node]
-            raise DefinitionError(own[0].message if own else f"No node {request.node}")
+        name = request.node
+        if name not in project.data and name not in project.transforms:
+            own = [item for item in project.diagnostics if item.node == name]
+            raise DefinitionError(own[0].message if own else f"No data node or transform {name}")
         context = self.context(project)
-        self.payload.targets = [request.node]
+        self.payload.targets = [name]
         plan = self.plan(project, context)
         if request.violations is not None:
             return self.violations(project, context, plan, request)
         workspace = self.workspace(project, context, plan, request.limit)
-        node = project.nodes[request.node]
-        manifest = workspace.manifest(request.node) if node.stored else None
-        sampled = manifest is None or request.ops is not None
-        if isinstance(node, Query) and request.ops is not None:
-            part = node.model_copy(update={"ops": node.ops[: request.ops]})
-            workspace.project.nodes[request.node] = part
-            frames = workspace.compile(request.node, part)
-        elif manifest is None and node.type in ("train", "evaluate", "sink"):
-            raise StepError(f"{request.node} has no preview before its first build")
+        manifest, ports, port = None, [], ""
+        transform = project.transforms.get(name)
+        if transform is not None:
+            if not isinstance(transform, LazyTransform):
+                raise StepError(f"A {transform.type} transform shows no rows. Open what it writes")
+            if isinstance(transform, Query) and request.ops is not None:
+                transform = transform.model_copy(update={"ops": transform.ops[: request.ops]})
+            frames = workspace.compile(name, transform)
+            ports = list(frames)
+            port = request.output if request.output in frames else ports[0]
+            frame = frames[port]
+        elif project.kinds[name] == "model":
+            raise StepError(f"{name} is a model and has no rows to show")
         else:
-            frames = workspace.frames(request.node)
-        if not frames:
-            raise StepError(f"{request.node} has no rows to show")
-        output = request.output if request.output in frames else next(iter(frames))
-        frame = frames[output].head(request.rows).collect()
-        self.write(frame)
+            manifest = workspace.manifest(name) if project.stored(name) else None
+            writer = project.transforms.get(project.step_of(name))
+            if manifest is None and writer is not None and not isinstance(writer, LazyTransform):
+                raise StepError(f"{name} has no preview before its first build")
+            frame = workspace.frame(name)
+        found = frame.head(request.rows).collect()
+        self.write(found)
         return {
-            "rows": frame.height,
+            "rows": found.height,
             "limit": request.limit,
-            "sampled": sampled,
-            "total": manifest.outputs[output].rows if manifest and not sampled else None,
-            "outputs": list(frames),
-            "output": output,
+            "sampled": manifest is None,
+            "total": manifest.output.rows if manifest and manifest.output else None,
+            "outputs": ports,
+            "output": port,
         }
 
     def violations(self, project: Project, context: Context, plan: Plan, request: PreviewRequest) -> dict[str, Any]:
         """The rows of the newest snapshot that break a check, also when its pointer never moved."""
+        if request.node not in project.data:
+            raise DefinitionError(f"No data node {request.node}")
         manifest = self.workspace(project, context, plan).manifest(request.node)
-        if manifest is None:
+        if manifest is None or manifest.output is None:
             raise StepError(f"{request.node} has no snapshot with this definition")
-        check = project.nodes[request.node].checks[request.violations or 0]
-        frame = self.store.scan(manifest, next(iter(manifest.outputs)))
-        rows = check.violations(frame, context)
+        check = project.data[request.node].checks[request.violations or 0]
+        rows = check.violations(self.store.scan(manifest), context)
         if rows is None:
             raise StepError(f"A {check.tag()} check looks at the whole snapshot, not at single rows")
         found = rows.head(request.rows).collect()
         self.write(found)
-        return {"rows": found.height, "limit": request.rows, "sampled": False, "total": None, "outputs": [""]}
+        return {
+            "rows": found.height,
+            "limit": request.rows,
+            "sampled": False,
+            "total": None,
+            "outputs": [],
+            "output": "",
+        }
 
     def write(self, frame: pl.DataFrame) -> None:
         self.store.files.makedirs(self.payload.frame.rsplit("/", 1)[0], exist_ok=True)

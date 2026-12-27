@@ -16,6 +16,7 @@ from typing import Any, Literal, get_type_hints, is_typeddict
 import polars as pl
 from pydantic import BaseModel
 
+from datenstrecke.engine.data import Kind
 from datenstrecke.engine.errors import DefinitionError
 from datenstrecke.engine.expressions import Context
 from datenstrecke.engine.learning import Model
@@ -63,6 +64,14 @@ class StepSignature(BaseModel):
         """A step that only transforms a plan. Its schema is known without data."""
         produced = list(self.outputs.values()) if self.outputs else [self.returns]
         return all(kind == "lazy" for kind in [*self.inputs.values(), *produced])
+
+    def ports(self) -> dict[str, Kind] | None:
+        """Output ports with their kinds. One result without a name takes the port of its kind."""
+        if self.outputs:
+            return {name: "model" if kind == "model" else "dataset" for name, kind in self.outputs.items()}
+        if self.returns:
+            return {"model": "model"} if self.returns == "model" else {"data": "dataset"}
+        return None
 
 
 class StepDescription(StepSignature):
@@ -153,18 +162,40 @@ def steps_describe(files: Mapping[str, str]) -> list[StepDescription]:
         except SyntaxError:
             continue
         module = path.removesuffix(".py").replace("/", ".").removesuffix(".__init__")
+        named = results_named(tree)
         for item in tree.body:
             if isinstance(item, ast.FunctionDef):
-                described = step_describe(item, module, path)
+                described = step_describe(item, module, path, named)
                 if described:
                     found.append(described)
     return found
 
 
-def step_describe(item: ast.FunctionDef, module: str, path: str) -> StepDescription | None:
+def results_named(tree: ast.Module) -> dict[str, dict[str, InputKind]]:
+    """The TypedDict classes of a module whose fields are frames or models: a step may return one."""
+    found: dict[str, dict[str, InputKind]] = {}
+    for item in tree.body:
+        if isinstance(item, ast.ClassDef) and any(ast.unparse(base).endswith("TypedDict") for base in item.bases):
+            fields = {
+                line.target.id: kind
+                for line in item.body
+                if isinstance(line, ast.AnnAssign)
+                and isinstance(line.target, ast.Name)
+                and (kind := annotation_kind(line.annotation))
+            }
+            if fields:
+                found[item.name] = fields
+    return found
+
+
+def step_describe(
+    item: ast.FunctionDef, module: str, path: str, named: Mapping[str, dict[str, InputKind]]
+) -> StepDescription | None:
     positional = [*item.args.posonlyargs, *item.args.args]
     inputs = {arg.arg: kind for arg in positional if (kind := annotation_kind(arg.annotation))}
-    if item.returns is None or (not inputs and annotation_kind(item.returns) is None):
+    outputs = named.get(ast.unparse(item.returns)) if item.returns else None
+    returns = None if outputs else annotation_kind(item.returns)
+    if item.returns is None or (returns is None and not outputs):
         return None
     params = []
     for arg, default in zip(item.args.kwonlyargs, item.args.kw_defaults, strict=True):
@@ -181,7 +212,8 @@ def step_describe(item: ast.FunctionDef, module: str, path: str) -> StepDescript
         description=(ast.get_docstring(item) or "").split("\n")[0],
         inputs=inputs,
         params=params,
-        returns=annotation_kind(item.returns),
+        outputs=outputs,
+        returns=returns,
     )
 
 
