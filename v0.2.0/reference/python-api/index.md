@@ -1,0 +1,99 @@
+The `datenstrecke` package has a small surface for the code of a project. Notebooks and scripts use it to read snapshots and models. The functions of `python` transforms use it for type hints.
+
+```python
+import datenstrecke as ds
+```
+
+## dataset
+
+```python
+ds.dataset(name: str) -> polars.LazyFrame
+```
+
+Returns the current snapshot of a dataset as a lazy frame.
+
+| Parameter | Description |
+| --- | --- |
+| `name` | The name of a dataset that holds a table. |
+
+```python
+features = ds.dataset("features")
+test = ds.dataset("churn_test").collect()
+```
+
+The function raises an error if the dataset has no snapshot in the environment. Build it first. A dataset that is read from files keeps no snapshot unless you set `stored: true` on it.
+
+## model
+
+```python
+ds.model(name: str) -> datenstrecke.Model
+```
+
+Returns the current version of a model.
+
+| Parameter | Description |
+| --- | --- |
+| `name` | The name of a dataset that holds a model: the `model` output of a `train` or `train_python` transform, or of a `python` transform whose function returns a model. |
+
+## Which environment is read
+
+`dataset` and `model` read one environment:
+
+- In a notebook session in the Studio, they read the environment of the branch that the session was started on.
+- Anywhere else, they look for a project folder around the current folder and read its local `dev` environment. To read another one, set the `DATENSTRECKE_ENV` environment variable.
+
+## Model
+
+A fitted estimator with what is needed to use it. `ds.model` returns one, a function of a `python` transform can receive one as an input, and it can return one.
+
+| Attribute | Type | Description |
+| --- | --- | --- |
+| `estimator` | Any | The fitted scikit-learn compatible estimator. For a model of a `train` transform, a pipeline that includes the preparation of the features. For a `train_python` transform, what the function returned. |
+| `features` | `list[str]` | The feature columns. |
+| `target` | `str` | The label column. |
+| `metrics` | `dict[str, float]` | The metrics of the version. |
+| `params` | `dict` | The arguments that the estimator was built with. |
+| `task` | `str` | `classification` or `regression`. |
+| `classes` | `list` | The classes of a classifier. |
+
+### predict
+
+```python
+model.predict(frame: polars.DataFrame) -> polars.DataFrame
+```
+
+Returns the frame with a `prediction` column. For a classifier with two classes, it also adds `probability`. For more classes, it adds one `probability_CLASS` column per class. The frame must hold every feature column.
+
+### Create a model in a function
+
+```python
+from datenstrecke import Model
+
+Model(estimator=fitted, features=["n_events", "spend"], target="churned")
+```
+
+See [Train a model in a function](<https://anh0ang.github.io/datenstrecke/v0.2.0/build/python-steps/index.md#train-a-model-in-a-function>).
+
+## Context
+
+The type hint for the context of a run. A function of a `python` transform that has an argument of this type receives the context.
+
+```python
+from datenstrecke import Context
+
+
+def recent(events: pl.LazyFrame, ctx: Context) -> pl.LazyFrame: ...
+```
+
+| Attribute | Type | Description |
+| --- | --- | --- |
+| `run_date` | `datetime.date` | The logical date of the run. |
+| `environment` | `str` | The environment, such as `prod`. |
+| `params` | `dict` | The parameters of the project with their values for this run. |
+| `logger` | `logging.Logger` | A logger for the log of the transform. |
+| `scratch` | `pathlib.Path` | A temporary folder. |
+
+## Related pages
+
+- See [Write a Python transform](<https://anh0ang.github.io/datenstrecke/v0.2.0/build/python-steps/index.md>) for the signature of a function.
+- See [Explore data in a notebook](<https://anh0ang.github.io/datenstrecke/v0.2.0/build/notebooks/index.md>) to use `dataset` and `model` interactively.
