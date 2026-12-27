@@ -10,7 +10,7 @@ extra_css = ["assets/extra.css"]
 exclude_docs = "/README.md"
 
 # The order of the tabs, the sections and the pages. The title of a page is in the page.
-# The start page of the site is the website in website/, which isn't listed here.
+# The start page of the site is the website in apps/website, which isn't listed here.
 nav = [
   { "Documentation" = [
     { "Get started" = [

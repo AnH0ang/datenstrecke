@@ -1,0 +1,231 @@
+import { Card } from "@datenstrecke/ui/components/card";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@datenstrecke/ui/components/input-group";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@datenstrecke/ui/components/table";
+import { ToggleGroup, ToggleGroupItem } from "@datenstrecke/ui/components/toggle-group";
+import { useQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
+import { PlugIcon, SearchIcon, Table2Icon } from "lucide-react";
+import { useState } from "react";
+
+import { useEnvironment } from "@/entities/environment";
+import { flowName, NodeIcon, NodeTile, useCheck } from "@/entities/flow";
+import { CheckBadge } from "@/entities/run";
+import { BuildButton } from "@/features/build-start";
+import { nodeListOptions, type NodeState } from "@/shared/api";
+import { Ago, EmptyState, Hint, Loaded, Name, Page, PageHeader, StatusBadge } from "@/shared/kit";
+import { bytes, count, metric } from "@/shared/lib/format";
+
+/** The step that brings a dataset up to date: the transform that writes it, or its own read. */
+const stepOf = (node: NodeState) => node.transform || node.node;
+const measured = (node: NodeState) =>
+  Object.entries(node.metrics)
+    .slice(0, 3)
+    .map(([name, value]) => `${name} ${metric(value)}`)
+    .join(" · ");
+
+export function DatasetListPage() {
+  const { path, query, project, env } = useEnvironment();
+  const nodes = useQuery(nodeListOptions({ path, query }));
+  const check = useCheck();
+  const [search, setSearch] = useState("");
+  const [state, setState] = useState("all");
+  return (
+    <Page>
+      <PageHeader
+        title="Datasets"
+        description={
+          <>
+            Every dataset that holds rows or metrics in <Name>{env}</Name>. Search also finds columns.
+          </>
+        }
+        actions={<BuildButton label="Build all" title="Everything that is stale" />}
+      />
+      <Loaded query={nodes}>
+        {({ nodes: all }) => {
+          const datasets = all.filter(
+            (node) => node.role === "dataset" && (node.kind === "table" || node.kind === "evaluation"),
+          );
+          if (!datasets.length)
+            return (
+              <EmptyState icon={Table2Icon} title="No datasets yet">
+                Every dataset of a flow that holds rows or metrics shows up here.
+              </EmptyState>
+            );
+          const typed = search.trim().toLowerCase();
+          const step = (node: NodeState) => check.data?.steps[stepOf(node)];
+          const shown = datasets
+            .map((node) => ({
+              node,
+              hits: typed ? node.columns.filter((column) => column.toLowerCase().includes(typed)) : [],
+            }))
+            .filter(
+              ({ node, hits }) =>
+                !typed ||
+                hits.length > 0 ||
+                `${node.node} ${node.description} ${node.flow} ${node.transform} ${node.connection}`
+                  .toLowerCase()
+                  .includes(typed),
+            )
+            .filter(
+              ({ node }) =>
+                state === "all" ||
+                (state === "stale"
+                  ? step(node)?.settled === false
+                  : node.check_status === "failed" || node.check_status === "warned"),
+            );
+          return (
+            <>
+              <div className="flex flex-wrap items-center gap-2">
+                <InputGroup className="max-w-sm">
+                  <InputGroupAddon>
+                    <SearchIcon />
+                  </InputGroupAddon>
+                  <InputGroupInput
+                    placeholder="Name, description, column or transform"
+                    value={search}
+                    onChange={(event) => setSearch(event.target.value)}
+                    aria-label="Search datasets"
+                  />
+                </InputGroup>
+                <ToggleGroup
+                  type="single"
+                  variant="outline"
+                  value={state}
+                  onValueChange={(value) => value && setState(value)}
+                >
+                  <ToggleGroupItem value="all">All</ToggleGroupItem>
+                  <ToggleGroupItem value="stale">Stale</ToggleGroupItem>
+                  <ToggleGroupItem value="failing">Failing checks</ToggleGroupItem>
+                </ToggleGroup>
+              </div>
+              <Card className="overflow-hidden py-0">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Dataset</TableHead>
+                      <TableHead>Comes from</TableHead>
+                      <TableHead>State</TableHead>
+                      <TableHead>Checks</TableHead>
+                      <TableHead className="text-right">Rows</TableHead>
+                      <TableHead className="text-right">Size</TableHead>
+                      <TableHead>Last build</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {shown.map(({ node, hits }) => {
+                      const current = step(node);
+                      return (
+                        <TableRow key={node.node} className="relative h-14">
+                          <TableCell className="max-w-88">
+                            <span className="flex items-center gap-2">
+                              <NodeTile type={node.kind} className="size-6" />
+                              <span className="min-w-0">
+                                <span className="flex items-baseline gap-2">
+                                  <Link
+                                    to="/projects/$project/datasets/$node"
+                                    params={{ project, node: node.node }}
+                                    search={{ env }}
+                                    className="truncate font-mono text-[13px] font-bold after:absolute after:inset-0 hover:underline"
+                                  >
+                                    {node.node}
+                                  </Link>
+                                  <span className="text-xs text-muted-foreground">{flowName(node.flow)}</span>
+                                </span>
+                                <span className="block truncate text-xs text-muted-foreground">
+                                  {hits.length ? `Columns: ${hits.join(", ")}` : node.description || measured(node)}
+                                </span>
+                              </span>
+                            </span>
+                          </TableCell>
+                          <TableCell className="max-w-56">
+                            {node.transform ? (
+                              <Hint text={`Written by the ${node.type} transform ${node.transform}`}>
+                                <Link
+                                  to="/projects/$project"
+                                  params={{ project }}
+                                  search={{ env, node: node.transform }}
+                                  className="relative flex items-center gap-1.5 font-mono text-[13px] hover:underline"
+                                >
+                                  <NodeIcon type={node.type} className="size-3.5 shrink-0" />
+                                  <span className="truncate">{node.transform}</span>
+                                </Link>
+                              </Hint>
+                            ) : node.connection ? (
+                              <span className="flex items-center gap-1.5 text-muted-foreground">
+                                <PlugIcon className="size-3.5 shrink-0" aria-hidden />
+                                <span className="truncate">
+                                  read from <span className="font-mono text-[13px]">{node.connection}</span>
+                                </span>
+                              </span>
+                            ) : (
+                              <span className="text-muted-foreground">–</span>
+                            )}
+                            {node.transform && node.connection && (
+                              <div className="truncate pl-5 text-xs text-muted-foreground">
+                                written to <span className="font-mono">{node.connection}</span>
+                              </div>
+                            )}
+                          </TableCell>
+                          <TableCell>
+                            {!current ? (
+                              <StatusBadge tone="neutral">
+                                {node.snapshot ? "Built" : node.transform ? "Never built" : "Read in place"}
+                              </StatusBadge>
+                            ) : current.action === "inline" ? (
+                              <Hint
+                                text={
+                                  node.transform
+                                    ? "It keeps no snapshot. What reads it reads through it"
+                                    : "It is read from its connection each time and keeps no snapshot"
+                                }
+                              >
+                                <span className="relative">
+                                  <StatusBadge tone="neutral">
+                                    {node.transform ? "Read through" : "Read in place"}
+                                  </StatusBadge>
+                                </span>
+                              </Hint>
+                            ) : (
+                              <Hint text={current.reason}>
+                                <span className="relative">
+                                  <StatusBadge
+                                    tone={current.settled ? "success" : node.snapshot ? "warning" : "neutral"}
+                                  >
+                                    {current.settled ? "Current" : node.snapshot ? "Stale" : "Never built"}
+                                  </StatusBadge>
+                                </span>
+                              </Hint>
+                            )}
+                          </TableCell>
+                          <TableCell>
+                            {node.check_status === "none" ? (
+                              <span className="text-muted-foreground">–</span>
+                            ) : (
+                              <CheckBadge status={node.check_status} />
+                            )}
+                          </TableCell>
+                          <TableCell className="text-right tabular-nums">
+                            {node.snapshot?.rows !== undefined && node.snapshot?.rows !== null
+                              ? count(node.snapshot.rows)
+                              : "–"}
+                          </TableCell>
+                          <TableCell className="text-right tabular-nums">
+                            {node.snapshot ? bytes(node.snapshot.size) : "–"}
+                          </TableCell>
+                          <TableCell className="text-muted-foreground">
+                            <Ago at={node.snapshot?.built_at} className="relative" />
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+                {!shown.length && <p className="py-12 text-center text-sm text-muted-foreground">Nothing matches</p>}
+              </Card>
+            </>
+          );
+        }}
+      </Loaded>
+    </Page>
+  );
+}

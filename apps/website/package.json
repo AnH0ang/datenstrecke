@@ -1,0 +1,32 @@
+{
+  "name": "@datenstrecke/website",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build && vite build --ssr src/prerender.tsx --outDir node_modules/.prerender && node scripts/prerender.ts",
+    "format": "oxfmt",
+    "lint": "oxfmt --check && oxlint && tsc --noEmit"
+  },
+  "dependencies": {
+    "@datenstrecke/ui": "workspace:*",
+    "@fontsource-variable/dm-sans": "catalog:",
+    "@fontsource-variable/geist-mono": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "catalog:",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "@vitejs/plugin-react": "catalog:",
+    "eslint-plugin-better-tailwindcss": "catalog:",
+    "oxfmt": "catalog:",
+    "oxlint": "catalog:",
+    "oxlint-tsgolint": "catalog:",
+    "tailwindcss": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:"
+  }
+}

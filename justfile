@@ -26,16 +26,14 @@ install: && sync
 [group('deps')]
 sync:
     uv sync --extra ml --extra server --extra lakes --locked
-    pnpm --dir frontend install --frozen-lockfile
-    pnpm --dir frontend api
-    pnpm --dir website install --frozen-lockfile
+    pnpm install --frozen-lockfile
+    pnpm --dir apps/studio api
 
 # Upgrade all dependencies
 [group('deps')]
 upgrade: && sync
     uv lock --upgrade
-    pnpm --dir frontend update
-    pnpm --dir website update
+    pnpm update --recursive
 
 # --- dev ----------------------------------------------------------------
 
@@ -101,30 +99,30 @@ db-migrate *args:
 # Generate the OpenAPI schema
 [group('gen')]
 gen-api-schema:
-    DJANGO_DEBUG=on uv run --no-sync python manage.py spectacular --file frontend/openapi.yaml --validate --fail-on-warn
+    DJANGO_DEBUG=on uv run --no-sync python manage.py spectacular --file apps/studio/openapi.yaml --validate --fail-on-warn
 
 # Generate the OpenAPI schema and the typed client
 [group('gen')]
 gen-api-client: gen-api-schema
-    pnpm --dir frontend api
+    pnpm --dir apps/studio api
 
 # --- lint ---------------------------------------------------------------
 
 alias fmt := format
 alias check := lint
 
-# Format Python and sort imports, plus the Studio and the website for the full project
+# Format Python and sort imports, plus the apps and packages for the full project
 [group('lint')]
 format *path=".":
     uv run --no-sync ruff format "$@"
     uv run --no-sync ruff check --fix --unsafe-fixes --select I "$@"
-    if [ "$1" = . ]; then pnpm --dir frontend format && pnpm --dir website format; fi
+    if [ "$1" = . ]; then pnpm --recursive format; fi
 
-# Lint Python without autofix, plus the Studio and the website for the full project
+# Lint Python without autofix, plus the apps and packages for the full project
 [group('lint')]
 lint *args=".":
     uv run --no-sync ruff check "$@"
-    if [ "$1" = . ]; then pnpm --dir frontend lint && pnpm --dir website lint; fi
+    if [ "$1" = . ]; then pnpm --recursive lint; fi
 
 # Type-check Python with Pyrefly
 [group('lint')]
@@ -151,14 +149,14 @@ test-backend *args:
 # Run frontend tests
 [group('test')]
 test-frontend *args:
-    pnpm --dir frontend test "$@"
+    pnpm --dir apps/studio test "$@"
 
 # --- e2e ----------------------------------------------------------------
 
 # Run e2e tests against the running app
 [group('e2e')]
 e2e *args:
-    pnpm --dir frontend e2e "$@"
+    pnpm --dir apps/studio e2e "$@"
 
 # --- docs ---------------------------------------------------------------
 
@@ -177,18 +175,18 @@ docs-build:
 # Take the screenshots of the documentation and of the website again, from the running app
 [group('docs')]
 screenshots *args:
-    pnpm --dir frontend screenshots "$@"
+    pnpm --dir apps/studio screenshots "$@"
 
 # --- website ------------------------------------------------------------
 
 # Run the website with live reload, without the documentation
 [group('website')]
 website *args:
-    pnpm --dir website dev "$@"
+    pnpm --dir apps/website dev "$@"
 
 # Build the website and the documentation to site as they are published, and fail on a broken link
 [group('website')]
 site: docs-build
-    pnpm --dir website build
-    cp -R website/dist/. site/
-    node website/scripts/check-links.ts site
+    pnpm --dir apps/website build
+    cp -R apps/website/dist/. site/
+    node apps/website/scripts/check-links.ts site

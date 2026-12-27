@@ -1,0 +1,6 @@
+@layer theme, base, xyflow, components, utilities;
+
+@import "@datenstrecke/ui/globals.css";
+@import "@xyflow/react/base.css" layer(xyflow);
+@import "@fontsource-variable/dm-sans";
+@import "@fontsource-variable/geist-mono";

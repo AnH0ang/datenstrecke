@@ -9,15 +9,15 @@ __pycache__/
 node_modules/
 dist/
 /static/
-frontend/src/shared/api/generated/
-frontend/test-results/
-frontend/playwright-report/
+apps/studio/src/shared/api/generated/
+apps/studio/test-results/
+apps/studio/playwright-report/
 
 # Playwright
-frontend/e2e/.results/
-frontend/e2e/.state.json
-frontend/screenshots/.results/
-frontend/screenshots/.state.json
+apps/studio/e2e/.results/
+apps/studio/e2e/.state.json
+apps/studio/screenshots/.results/
+apps/studio/screenshots/.state.json
 
 # Documentation
 /site/

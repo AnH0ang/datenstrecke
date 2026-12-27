@@ -1,0 +1,14 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "extends": ["../../oxlint.base.json"],
+  "jsPlugins": ["eslint-plugin-better-tailwindcss"],
+  "options": { "typeAware": true },
+  "ignorePatterns": ["src/hooks/**"],
+  "settings": {
+    "better-tailwindcss": { "entryPoint": "src/styles/globals.css", "rootFontSize": 16 }
+  },
+  "rules": {
+    // The same check as the suggestCanonicalClasses hint of Tailwind CSS IntelliSense.
+    "better-tailwindcss/enforce-canonical-classes": ["error", { "collapse": false }]
+  }
+}

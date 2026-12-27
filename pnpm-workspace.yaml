@@ -1,0 +1,27 @@
+# The TypeScript side of the repository: apps are what is built and shipped, packages are what they share.
+packages:
+  - apps/*
+  - packages/*
+
+# The versions of what more than one of them uses. Their package.json files say `catalog:`.
+catalog:
+  "@fontsource-variable/dm-sans": ^5.3.1
+  "@fontsource-variable/geist-mono": ^5.3.1
+  "@tailwindcss/vite": ^4.3.5
+  "@types/node": ^26.6.12
+  "@types/react": ^19.3.4
+  "@types/react-dom": ^19.3.0
+  "@vitejs/plugin-react": ^6.4.0
+  cn: ^0.5.2
+  eslint-plugin-better-tailwindcss: ^4.12.0
+  lucide-react: ^1.96.0
+  oxfmt: ^0.84.0
+  oxlint: ^1.99.0
+  oxlint-tsgolint: ^7.1.2000
+  react: ^19.3.1
+  react-dom: ^19.3.1
+  recharts: 3.8.0
+  sonner: ^2.0.8
+  tailwindcss: ^4.3.5
+  typescript: ~6.0.3
+  vite: ^8.4.6

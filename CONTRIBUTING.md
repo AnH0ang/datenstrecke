@@ -9,11 +9,12 @@
 | `datenstrecke/engine` | Compiler, check, planner, snapshot store and command line. It never imports the server |
 | `datenstrecke/*` | The Django apps, after the [HackSoft Django Styleguide](https://github.com/HackSoftware/Django-Styleguide). See [Django apps](#django-apps) |
 | `config` | Settings of the server |
-| `frontend` | The Studio, in Feature-Sliced Design with shadcn/ui in the style of [neobrutalism.dev](https://www.neobrutalism.dev). What a person fills in and sends is a [TanStack Form](https://tanstack.com/form), with the hook, the fields and the checks from `src/shared/form` |
+| `apps/studio` | The Studio, in Feature-Sliced Design. What a person fills in and sends is a [TanStack Form](https://tanstack.com/form), with the hook, the fields and the checks from `src/shared/form` |
+| `apps/website` | The start page of the published site. See [its README](apps/website/README.md) |
+| `packages/ui` | What the apps share: the components of shadcn/ui in the style of [neobrutalism.dev](https://www.neobrutalism.dev), the colours, and the base of Tailwind CSS. See [Apps and packages](#apps-and-packages) |
 | `docker`, `docker-compose.yml` | The deployment, from the images of a release, with one folder per container in `docker`. `docker-compose.dev.yml` builds the images from the checkout and adds live reload |
 | `examples/churn` | The golden project. Tests build it, and it is a template in the Studio |
 | `examples/bikeshare` | The template that uses every feature. A test fails when a type or a field of the engine is missing in it |
-| `website` | The start page of the published site, a small React app with the colours of the Studio. See [its README](website/README.md) |
 | `docs` | The user documentation, built with Zensical. `docs/README.md` says how to preview it and how its screenshots are taken |
 
 Adding a transform type, an op, a check or a connection means adding one file to the matching folder of the engine, with one class in it. The class registers itself, and its form in the Studio, its JSON Schema and its completion in the editor follow from its fields:
@@ -32,7 +33,16 @@ Then use the addition in `examples/bikeshare`, where people look up how somethin
 
 A template is a class in `templates`, with its files in `examples`. Name it in `templates/__init__.py`, in `config/settings/rest.py` and in the Studio's `NewProject.tsx`.
 
-A transform type also needs its ports, its icon and its starting values in the Studio: `frontend/src/entities/flow/model/ports.ts`, `ui/NodeIcon.tsx` and `transformTemplate` in `model/edits.ts`.
+A transform type also needs its ports, its icon and its starting values in the Studio: `apps/studio/src/entities/flow/model/ports.ts`, `ui/NodeIcon.tsx` and `transformTemplate` in `model/edits.ts`.
+
+## Apps and packages
+
+`apps`, `packages` and the files of pnpm at the top level are one workspace with one lockfile. An app is built and shipped, and a package is what apps share.
+
+- **Import a shared component** as `@datenstrecke/ui/components/button`. The package has no build of its own: it exports its TypeScript, and Vite compiles it with the app.
+- **Add a component of shadcn** with `pnpm dlx shadcn@latest add <name> --cwd packages/ui`. A component belongs there when it knows nothing about flows, runs or the API. The rest stays in `apps/studio`.
+- **Change a colour** in `packages/ui/src/styles/globals.css`. An app imports this file once, and brings its fonts.
+- **Add a dependency** in the folder that uses it. When a second one needs it too, move its version to `catalog` in `pnpm-workspace.yaml` and write `catalog:` in both `package.json` files, so that there is one version of it.
 
 ## Django apps
 

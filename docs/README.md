@@ -1,6 +1,6 @@
 # Documentation
 
-The user documentation of datenstrecke, built with [Zensical](https://zensical.org). It is published below the [website](../website/README.md), which is the start page of the site.
+The user documentation of datenstrecke, built with [Zensical](https://zensical.org). It is published below the [website](../apps/website/README.md), which is the start page of the site.
 
 | Path | What it holds |
 | --- | --- |
@@ -37,7 +37,7 @@ Create a Markdown file with a `title` and a `description` at the top, and add it
 
 `.github/workflows/docs.yaml` builds the site for every pull request that changes it. On `main`, it then publishes the site to GitHub Pages, with the documentation at <https://anh0ang.github.io/datenstrecke/overview/>. For the first deployment, open **Settings** > **Pages** of the repository and set **Source** to **GitHub Actions**. The site is public, even while the repository is private.
 
-If the repository gets another name, or the site a domain of its own, change `site_url` in `zensical.toml`, and `base`, `ORIGIN` and `BASE` in `website`.
+If the repository gets another name, or the site a domain of its own, change `site_url` in `zensical.toml`, and `base`, `ORIGIN` and `BASE` in `apps/website`.
 
 ## Screenshots
 
@@ -57,7 +57,7 @@ just screenshots datasets
 
 The pictures of the website are taken in the same way, by `website.shot.ts`.
 
-The code is in `frontend/screenshots/`:
+The code is in `apps/studio/screenshots/`:
 
 - `<page>.shot.ts` takes the pictures of one page of the Studio. `shot("name", ready)` waits until `ready` shows and writes `images/name.png`.
 - `setup.ts` signs in and prepares the projects. A picture that needs other data gets it here, because the pages run side by side and change nothing.

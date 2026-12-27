@@ -1,0 +1,21 @@
+{
+  "$schema": "https://ui.shadcn.com/schema.json",
+  "style": "new-york",
+  "rsc": false,
+  "tsx": true,
+  "tailwind": {
+    "config": "",
+    "css": "../../packages/ui/src/styles/globals.css",
+    "baseColor": "neutral",
+    "cssVariables": true,
+    "prefix": ""
+  },
+  "aliases": {
+    "components": "@/shared/ui",
+    "ui": "@datenstrecke/ui/components",
+    "hooks": "@datenstrecke/ui/hooks",
+    "lib": "@/shared/lib",
+    "utils": "cn"
+  },
+  "iconLibrary": "lucide"
+}
