@@ -40,6 +40,47 @@ test.describe("canvas", () => {
     await shot("add-node", page.getByRole("option", { name: /^dataset/ }));
   });
 
+  test("typed table", async ({ page, shot }) => {
+    await page.evaluate(() => {
+      const data = new DataTransfer();
+      data.setData(
+        "text/plain",
+        "plan\tprice\tsince\nbasic\t9.5\t2024-01-01\nplus\t19\t2024-01-01\npro\t49\t2025-06-01",
+      );
+      const paste = { clipboardData: data, bubbles: true, cancelable: true };
+      document.body.dispatchEvent(new ClipboardEvent("paste", paste));
+    });
+    const dialog = page.getByRole("dialog");
+    await dialog.getByLabel("Name", { exact: true }).fill("plan_prices");
+    await shot("typed-table", dialog.getByRole("button", { name: "Add the table" }));
+  });
+
+  test("rename a column", async ({ page, shot }) => {
+    await card(page, "features").click();
+    await inspector(page).getByRole("tab", { name: "Schema" }).click();
+    await inspector(page).getByRole("button", { name: "tenure_days", exact: true }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByLabel("New name").fill("days_as_customer");
+    await shot("column-rename", dialog.getByRole("button", { name: /^Replace \d+ places$/ }));
+  });
+
+  test("notes, hidden and disabled", async ({ page, shot }) => {
+    await card(page, "churn_by_plan").click();
+    await page.keyboard.press("d");
+    await card(page, "features_binned").click();
+    await page.keyboard.press("]");
+    await page.keyboard.press("n");
+    await page
+      .getByLabel("Text of the note")
+      .fill("The model reads this one.\nAsk the retention team before you change the bins.");
+    await page.keyboard.press("Escape");
+    await inspector(page).getByRole("button", { name: "Close the inspector" }).click();
+    await page.getByRole("button", { name: "Fit the graph" }).click();
+    await page.locator("[data-canvas] .react-flow__pane").click({ position: { x: 20, y: 300 } });
+    await expect(page.getByRole("button", { name: "Check passed" })).toBeVisible();
+    await shot("canvas-views", page.getByRole("button", { name: /^Show the \d+ nodes after features_binned$/ }));
+  });
+
   test("save", async ({ page, shot }) => {
     await card(page, "churn_by_plan").click();
     const description = inspector(page).getByLabel("Description");

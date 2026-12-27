@@ -47,6 +47,19 @@ export const metric = (value: number | null | undefined, beside = value) =>
       ? whole.format(Math.round(value))
       : value.toFixed(3);
 
+const short = new Intl.NumberFormat("en", { maximumSignificantDigits: 4 });
+
+/** A number out of the data, with as many digits as help to read it. */
+export const figure = (value: number) =>
+  Number.isInteger(value) || Math.abs(value) >= 10_000 ? whole.format(Math.round(value)) : short.format(value);
+
+/** A share of a whole, "12.5%". What is there but rounds to nothing still shows. */
+export function share(part: number, total: number): string {
+  if (!part || !total) return "0%";
+  const percent = (part / total) * 100;
+  return percent < 0.1 ? "< 0.1%" : `${percent.toFixed(1)}%`;
+}
+
 export const plural = (value: number, one: string, many = `${one}s`) =>
   `${whole.format(value)} ${value === 1 ? one : many}`;
 

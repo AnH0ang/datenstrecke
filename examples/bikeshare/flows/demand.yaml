@@ -182,3 +182,10 @@ transforms:
             busiest_day: MAX(trips)
       - sort: [trips_per_day DESC NULLS LAST, name]
       - limit: 10
+
+notes:
+  weekdays:
+    text: The day of the week explains most of the demand. That is why the baseline knows nothing
+      else.
+    near: baseline_model
+    color: blue

@@ -1,0 +1,346 @@
+/** What a renamed column means for everything that comes after it. */
+import { textOf } from "@/shared/lib/text";
+
+import { type ColumnEdit, editsIn } from "./columns";
+import { type FlowGraph, type FlowNode, ordered, reach, type Value } from "./graph";
+import { DATA } from "./ports";
+import { sqlPasses, sqlRename, sqlTables } from "./sql";
+import type { Path } from "./yaml";
+
+type Schema = Record<string, string>;
+/** What the check found while the column still had its old name. */
+export type Known = { schemas: Record<string, Schema>; ops: Record<string, Schema[]> };
+/** Old names to new ones, of the columns of one table. */
+type Names = Map<string, string>;
+/** What cannot be written by itself, and why. */
+export type CarryNote = { node: string; message: string };
+export type Carried = { edits: ColumnEdit[]; notes: CarryNote[] };
+
+const NONE: Names = new Map();
+const list = (value: unknown): string[] => (Array.isArray(value) ? value.map(String) : []);
+const only = (names: Names, kept: (name: string) => boolean): Names =>
+  new Map([...names].filter(([name]) => kept(name)));
+
+/**
+ * Follows a column of a dataset that got another name. Each transform after it is changed where it means that
+ * column, until a step computes something new or leaves the column out. A join on a key that only one side renamed
+ * names both sides from then on.
+ */
+export function columnCarry(graph: FlowGraph, dataset: string, from: string, to: string, known: Known): Carried {
+  const found: Carried = { edits: [], notes: [] };
+  const renamed = new Map<string, Names>([[dataset, new Map([[from, to]])]]);
+  const start = graph.byName[dataset];
+  if (start?.declared)
+    found.edits.push(...editsIn(start, start.value, [], { names: renamed.get(dataset)!, made: false }));
+  const after = reach(graph, dataset, "downstream");
+  for (const node of ordered(graph)) {
+    if (node.role !== "transform" || !after.has(node.name)) continue;
+    const ports = new Map(
+      node.inputs.flatMap((slot): [string, Names][] => {
+        const names = renamed.get(slot.data);
+        return names?.size ? [[slot.port, names]] : [];
+      }),
+    );
+    if (!ports.size) continue;
+    const out = transformCarry(graph, node, ports, known, found);
+    for (const slot of node.outputs) {
+      const schema = known.schemas[slot.data];
+      const names = only(out, (name) => !schema || name in schema);
+      const data = graph.byName[slot.data];
+      if (!names.size || !data) continue;
+      renamed.set(slot.data, names);
+      if (data.declared) found.edits.push(...editsIn(data, data.value, [], { names, made: false }));
+    }
+  }
+  return found;
+}
+
+/** Changes one transform. Returns the columns of its results that have another name now. */
+function transformCarry(
+  graph: FlowGraph,
+  node: FlowNode,
+  ports: Map<string, Names>,
+  known: Known,
+  found: Carried,
+): Names {
+  const main = ports.get(DATA) ?? NONE;
+  const note = (message: string) => found.notes.push({ node: node.name, message });
+  const own = (names: Names) => found.edits.push(...editsIn(node, node.value, [], { names, made: false }));
+  switch (node.type) {
+    case "query":
+      return queryCarry(node, ports, known, found);
+    case "sql":
+      return sqlCarry(node, ports, known, found);
+    case "sync":
+      return main;
+    case "predict":
+    case "evaluate": {
+      const learned = ports.get("model") ?? NONE;
+      const features = featuresOf(graph, node.inputs.find((slot) => slot.port === "model")?.data ?? "", known);
+      const apart = [...new Set([...main.keys(), ...learned.keys()])].filter(
+        (name) => features?.has(name) && main.get(name) !== learned.get(name),
+      );
+      if (apart.length)
+        note(`its model has to learn from the same columns, and only one side has a new name for ${apart.join(", ")}`);
+      return node.type === "predict" ? main : NONE;
+    }
+    case "split":
+      own(main);
+      return main;
+    case "train":
+    case "train_auto":
+    case "train_python":
+      own(main);
+      if (node.inputs.some((slot) => slot.port === "validation" && slot.data) && ports.size === 1)
+        note("its inputs data and validation no longer have the same columns");
+      // What reads the model has to give it the columns that it learned from.
+      return main;
+    default: {
+      // Code can only be followed when a name means the same in every input that has it.
+      const all = [...new Set([...ports.values()].flatMap((item) => [...item.keys()]))];
+      const clear: Names = new Map();
+      for (const name of all) {
+        const given = node.inputs.flatMap((slot) =>
+          ports.get(slot.port)?.has(name) || name in (known.schemas[slot.data] ?? {})
+            ? [ports.get(slot.port)?.get(name)]
+            : [],
+        );
+        if (given[0] !== undefined && new Set(given).size === 1) clear.set(name, given[0]);
+      }
+      const { length } = found.edits;
+      own(clear);
+      const where = typeof node.value.function === "string" ? node.value.function : "its code";
+      if (found.edits.length === length || clear.size < all.length)
+        note(`see whether ${where} uses ${all.join(", ")}, because it is not changed from here`);
+      return clear;
+    }
+  }
+}
+
+/** The columns that a model learned from, as far as its transform says. Null for one that a function returns. */
+function featuresOf(graph: FlowGraph, model: string, known: Known): Set<string> | null {
+  const writer = graph.byName[graph.byName[model]?.writer?.name ?? ""];
+  if (!writer || !["train", "train_auto", "train_python"].includes(writer.type)) return null;
+  const { features, exclude, target, weight } = writer.value;
+  if (list(features).length) return new Set(list(features));
+  // What says how rows count and how they are divided is no feature by itself.
+  const { by, order } = (writer.value.validation ?? {}) as Value;
+  const apart = [target, weight, order, ...list(exclude), ...list(by)];
+  const schema = known.schemas[writer.inputs.find((slot) => slot.port === DATA)?.data ?? ""] ?? {};
+  return new Set(Object.keys(schema).filter((name) => !apart.includes(name)));
+}
+
+function sqlCarry(node: FlowNode, ports: Map<string, Names>, known: Known, found: Carried): Names {
+  const before = textOf(node.value.query);
+  let after = before;
+  const out: Names = new Map();
+  for (const [port, names] of ports) {
+    const tables = sqlTables(before, port);
+    // A name without a table can mean the column of another input, which still has it.
+    const others = node.inputs.filter((slot) => slot.port !== port && !ports.has(slot.port));
+    const shared = [...names.keys()].filter((name) => others.some((slot) => name in (known.schemas[slot.data] ?? {})));
+    for (const [name, to] of names) {
+      const owner = (table: string) =>
+        table ? tables.has(table) || !isTable(node, before, table) : !shared.includes(name);
+      after = sqlRename(after, new Map([[name, to]]), { aliases: false, owner });
+      if (sqlPasses(before, name, owner)) out.set(name, to);
+    }
+  }
+  if (after !== before)
+    found.edits.push({
+      node: node.name,
+      file: node.file,
+      label: "SQL",
+      before,
+      after,
+      value: after,
+      path: ["transforms", node.name, "query"],
+    });
+  return out;
+}
+
+/** Whether a name in front of a dot is one of the inputs. Otherwise it is a table that the statement itself makes. */
+const isTable = (node: FlowNode, sql: string, table: string) =>
+  node.inputs.some((slot) => sqlTables(sql, slot.port).has(table));
+
+function queryCarry(node: FlowNode, ports: Map<string, Names>, known: Known, found: Carried): Names {
+  const ops = Array.isArray(node.value.ops) ? (node.value.ops as Value[]) : [];
+  let names = ports.get(DATA) ?? NONE;
+  ops.forEach((op, index) => {
+    const [kind = ""] = Object.keys(op);
+    const value = op[kind];
+    const inner = (typeof value === "object" && value !== null && !Array.isArray(value) ? value : {}) as Value;
+    const step: Step = {
+      node,
+      found,
+      kind,
+      inner,
+      names,
+      ports,
+      path: ["ops", index, kind],
+      columns: known.ops[node.name]?.[index],
+      behind: (port) => known.schemas[node.inputs.find((slot) => slot.port === port)?.data ?? ""],
+    };
+    if (kind === "join") {
+      names = joinCarry(step);
+      return;
+    }
+    if (kind === "join_asof" || kind === "concat") {
+      names = sidesCarry(step);
+      return;
+    }
+    found.edits.push(...editsIn(node, value, step.path, { names, made: false }));
+    if (kind === "with_columns")
+      // A column that is computed anew under its own name is still the same column.
+      for (const [name, to] of names) if (name in inner) found.edits.push(keyEdit(step, name, to));
+    if (kind === "unpivot")
+      for (const [name, to] of names)
+        if (list(inner.on).includes(name))
+          found.notes.push({
+            node: node.name,
+            message: `Step ${index + 1} turns the name of the column into a value, so ${name} becomes ${to} in the rows`,
+          });
+    names = left(kind, value, inner, names);
+  });
+  return names;
+}
+
+type Step = {
+  node: FlowNode;
+  found: Carried;
+  kind: string;
+  inner: Value;
+  /** The renamed columns of the table that the step gets. */
+  names: Names;
+  ports: Map<string, Names>;
+  path: Path;
+  /** The columns before the step, under their old names. */
+  columns: Schema | undefined;
+  /** The columns behind another input, under their old names. */
+  behind: (port: string) => Schema | undefined;
+};
+
+const labelOf = (step: Step) => `Step ${Number(step.path[1]) + 1} · ${step.kind}`;
+const placeOf = (step: Step) => ({ node: step.node.name, file: step.node.file, label: labelOf(step) });
+const keyEdit = (step: Step, name: string, to: string): ColumnEdit => ({
+  ...placeOf(step),
+  before: name,
+  after: to,
+  key: to,
+  path: ["transforms", step.node.name, ...step.path, name],
+});
+
+/** The renamed columns that are still there after a step. */
+function left(kind: string, value: unknown, inner: Value, names: Names): Names {
+  switch (kind) {
+    case "select":
+      return only(names, (name) => list(value).includes(name));
+    case "drop":
+      return only(names, (name) => !list(value).includes(name));
+    case "rename":
+      return only(names, (name) => !(name in inner) && !Object.values(inner).includes(name));
+    case "group_by":
+      return only(names, (name) => list(inner.by).includes(name));
+    case "pivot":
+    case "unpivot":
+      return only(names, (name) => list(inner.index).includes(name));
+    default:
+      return names;
+  }
+}
+
+function joinCarry(step: Step): Names {
+  const { inner, names, ports, found } = step;
+  const port = textOf(inner.with);
+  const other = ports.get(port) ?? NONE;
+  const how = textOf(inner.how, "inner");
+  const same = list(inner.on);
+  const [mine, theirs] = same.length ? [same, same] : [list(inner.left_on), list(inner.right_on)];
+  const [here, there] = [mine.map((key) => names.get(key) ?? key), theirs.map((key) => other.get(key) ?? key)];
+  const changed = here.join("\n") !== mine.join("\n") || there.join("\n") !== theirs.join("\n");
+  const split = same.length > 0 && here.join("\n") !== there.join("\n");
+  if (changed && split && how === "full")
+    found.notes.push({
+      node: step.node.name,
+      message: `${labelOf(step)}: a full join needs the same key on both sides. Rename it in ${port} too`,
+    });
+  else if (changed) {
+    const rest = Object.entries(inner).filter(([name]) => !["with", "on", "left_on", "right_on"].includes(name));
+    const keys = same.length && !split ? { on: here } : { left_on: here, right_on: there };
+    const shown = (left: string[], right: string[]) =>
+      left.map((key, index) => (key === right[index] ? key : `${key} = ${right[index]}`)).join(", ");
+    found.edits.push({
+      ...placeOf(step),
+      before: shown(mine, theirs),
+      after: shown(here, there),
+      path: ["transforms", step.node.name, ...step.path],
+      value: { with: inner.with, ...keys, ...Object.fromEntries(rest) },
+    });
+  }
+  if (how === "semi" || how === "anti") return names;
+  if (how !== "right") return beside(step, port, theirs, textOf(inner.suffix, "_right"));
+  // A right join keeps the key of the other side.
+  const after = beside(step, port, theirs, textOf(inner.suffix, "_right"));
+  mine.forEach((key) => after.delete(key));
+  theirs.forEach((key, index) => there[index] !== key && after.set(key, there[index]!));
+  return after;
+}
+
+/** The renamed columns after a join. The other side brings its own, with the suffix where a name is taken. */
+function beside(step: Step, port: string, keys: string[], suffix: string): Names {
+  const { names, ports, columns, behind } = step;
+  const other = ports.get(port) ?? NONE;
+  const after = new Map(names);
+  const before = new Set(Object.keys(columns ?? {}));
+  const now = new Set([...before].map((name) => names.get(name) ?? name));
+  for (const name of Object.keys(behind(port) ?? Object.fromEntries(other))) {
+    if (keys.includes(name)) continue;
+    const to = other.get(name) ?? name;
+    const [old, fresh] = [before.has(name) ? name + suffix : name, now.has(to) ? to + suffix : to];
+    if (old !== fresh) after.set(old, fresh);
+  }
+  return after;
+}
+
+/** A step that needs the same names on both sides: rows below each other, or the nearest row of another table. */
+function sidesCarry(step: Step): Names {
+  const { inner, names, ports, found, kind } = step;
+  const others = kind === "concat" ? list(inner.with) : [textOf(inner.with)];
+  const needed = kind === "concat" ? null : new Set([textOf(inner.on), ...list(inner.by)]);
+  for (const port of others) {
+    const other = ports.get(port) ?? NONE;
+    const schema = step.behind(port);
+    for (const name of new Set([...names.keys(), ...other.keys()])) {
+      const matters = needed ? needed.has(name) : !schema || name in schema;
+      if (matters && names.get(name) !== other.get(name))
+        found.notes.push({
+          node: step.node.name,
+          message: `${labelOf(step)}: ${name} has another name on one side only. Rename it in ${port} too`,
+        });
+    }
+  }
+  if (!needed) return names;
+  const both = only(names, (name) => !needed.has(name) || ports.get(others[0] ?? "")?.get(name) === names.get(name));
+  found.edits.push(...editsIn(step.node, inner, step.path, { names: both, made: false }));
+  return beside(step, others[0] ?? "", [...needed], "_right");
+}
+
+/**
+ * The edits that rename a column of a dataset where it is made, or null where only its source could do it. A query
+ * gets one more step, or its last one gives the new name.
+ */
+export function columnRename(graph: FlowGraph, dataset: string, from: string, to: string): ColumnEdit[] | null {
+  const node = graph.byName[dataset];
+  const base = { before: from, after: to };
+  // The column of a typed table is a place that `columnCarry` finds as well.
+  if (node?.typed) return [];
+  const writer = graph.byName[node?.writer?.name ?? ""];
+  if (writer?.type !== "query") return null;
+  const ops = Array.isArray(writer.value.ops) ? (writer.value.ops as Value[]) : [];
+  const last = ops.at(-1)?.rename as Record<string, string> | undefined;
+  const source = Object.entries(last ?? {}).find(([, name]) => name === from)?.[0] ?? from;
+  const index = last ? ops.length - 1 : ops.length;
+  const path = ["transforms", writer.name, "ops", index, ...(last ? ["rename"] : [])];
+  const value = last ? { ...last, [source]: to } : { rename: { [from]: to } };
+  return [{ ...base, node: writer.name, file: writer.file, label: `Step ${index + 1} · rename`, path, value }];
+}

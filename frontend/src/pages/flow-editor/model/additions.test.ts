@@ -14,7 +14,8 @@ transforms:
   parts: {type: split, inputs: {data: prepared}, outputs: {train: train, test: test}, into: {train: 0.8, test: 0.2}}
   fit: {type: train, inputs: {data: train}, outputs: {model: churn}, target: churned}
 `;
-const { byName } = graphDerive({ "flows/main.yaml": FLOW });
+const graph = graphDerive({ "flows/main.yaml": FLOW });
+const { byName } = graph;
 
 test("the example is valid", () => expect(fileParse(FLOW).error).toBeFalsy());
 
@@ -25,13 +26,35 @@ test("a dataset offers only what can read it", () => {
   expect(additionsAfter(undefined)).toEqual(EVERYTHING);
 });
 
+const EMPTY = graphDerive({});
+const best = (name: string, from = graph) =>
+  suggestionsFor(from.byName[name], additionsAfter(from.byName[name]), from).map((item) => item.choice);
+
 test("the suggestions follow from where the data comes from", () => {
-  const after = (name: string) => suggestionsFor(byName[name], additionsAfter(byName[name]));
-  expect(after("orders")).toEqual(["query", "sql", "python"]);
-  expect(after("prepared")).toEqual(["query", "split", "train"]);
-  expect(after("train")[0]).toBe("train");
-  expect(after("churn")[0]).toBe("predict");
-  expect(suggestionsFor(undefined, EVERYTHING)[0]).toBe("dataset");
+  expect(suggestionsFor(undefined, EVERYTHING, EMPTY)[0]?.choice).toBe("dataset");
+  expect(suggestionsFor(byName.orders, additionsAfter(byName.orders), EMPTY).map((item) => item.choice)).toEqual([
+    "query",
+    "sql",
+    "python",
+    "split",
+  ]);
+  expect(best("test")[0]).toBe("evaluate");
+  expect(best("churn")[0]).toBe("predict");
+  // Nothing that cannot read the dataset is suggested.
+  expect(best("churn")).not.toContain("query");
+});
+
+test("what already reads a dataset goes behind what does not", () => {
+  expect(best("train", graphDerive({ "flows/main.yaml": FLOW.replace("fit:", "fit_2:") }))[0]).toBe("train_python");
+});
+
+test("the project itself says more and more what comes next, and how often", () => {
+  const step = (at: number) =>
+    `  s${at}: {type: sql, inputs: {t: t${at}}, outputs: {data: r${at}}, query: x}\n` +
+    `  q${at}: {type: sync, inputs: {data: orders}, outputs: {data: t${at}}}\n`;
+  const project = graphDerive({ "flows/main.yaml": FLOW + [1, 2, 3, 4, 5, 6].map(step).join("") });
+  const [first] = suggestionsFor(project.byName.prepared, additionsAfter(project.byName.prepared), project);
+  expect(first).toEqual({ choice: "sql", reason: "6× after a table" });
 });
 
 test("every choice is in one family", () => {

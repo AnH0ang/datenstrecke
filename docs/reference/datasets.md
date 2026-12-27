@@ -1,6 +1,6 @@
 ---
 title: "Datasets"
-description: "Every field of a dataset: its description, columns, and checks, whether it keeps a snapshot, and where an external one lives."
+description: "Every field of a dataset: its description, columns, and checks, whether it keeps a snapshot, where an external one lives, and tables that are typed in."
 ---
 
 A dataset is a named result of a flow: a table, a model, or an evaluation.
@@ -32,6 +32,7 @@ A dataset and a transform can't have the same name, and a name is used only once
 | `group` | string | | Draws a frame around the nodes that share the value. |
 | `checks` | list | | Assertions on a new snapshot. See the [check reference](checks.md). |
 | `stored` | boolean | | `false` keeps no snapshot. See [Snapshots](#snapshots). |
+| `values` | mapping | | The rows themselves, for a small table. See [Typed tables](#typed-tables). |
 | `connection` | string | | The [connection](../manage/connections.md) that the dataset lives in, which makes it external. |
 | `path` | string | | A file. To read, also a folder or a pattern such as `events/*.parquet`. |
 | `table` | string | | A database table. |
@@ -53,7 +54,7 @@ The kind of a dataset follows from the output port that writes it:
 
 | Kind | Written by |
 | --- | --- |
-| `table` | The `data` output of a `query`, `sql`, `predict`, or `sync` transform, a part of a `split` transform, or a Python function that returns a frame. A dataset that is read from a connection is a table too. |
+| `table` | The `data` output of a `query`, `sql`, `predict`, or `sync` transform, a part of a `split` transform, or a Python function that returns a frame. A dataset that is read from a connection is a table too, and so is a typed one. |
 | `model` | The `model` output of a `train`, `train_auto`, or `train_python` transform, or a Python function that returns a `Model`. |
 | `evaluation` | The `evaluation` output of an `evaluate` transform. |
 
@@ -69,10 +70,38 @@ A dataset without a `connection` is a snapshot in the store. Whether a dataset k
 | A model or an evaluation | Always. |
 | Written by a transform to a connection | Always. The snapshot is what is written to the connection. |
 | Read from files | No. The files are scanned in place. To keep a copy, set `stored: true`. |
+| Typed in | No. To run checks on it, set `stored: true`. |
 | Read from a database | Yes, so that every transform of a build sees the same rows. With `stored: false`, each transform that reads it runs the read itself. |
 
 A dataset with `stored: false` is computed as a part of the transforms that read it.
 It can't have checks, because a check runs on a snapshot.
+
+## Typed tables
+
+A dataset with `values` holds its rows in the flow file. Use it for a small table that somebody maintains by hand:
+
+```yaml
+datasets:
+  repair_times:
+    description: What the workshop plans for each fault.
+    values:
+      types: {fault: String, minutes: Int64}
+      rows:
+        - [brake, 20]
+        - [chain, 35]
+        - [light, null]
+```
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `types` | mapping | Required. The columns in their order, each with its type: `String`, `Int64`, `Float64`, `Boolean`, `Date`, or `Datetime`. |
+| `rows` | list | A list for each row, with one value per column. `null` is an empty cell. At most 1,000 rows. |
+
+Write a date as `2026-12-26`, and a point in time as `2026-12-26 10:30`. Put a text that looks like a number in quotes, such as `"01067"`.
+The check reports a row with the wrong number of values and a value that doesn't fit its type, with the line.
+
+The rows are part of the fingerprint of what reads them, so a changed cell rebuilds what comes after it.
+A typed table can't have a `connection`, and no transform can write it.
 
 ## External datasets
 

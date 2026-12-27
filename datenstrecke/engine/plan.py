@@ -49,8 +49,8 @@ class Plan(BaseModel):
         return [step for step in self.steps if not step.settled]
 
     def fingerprints(self) -> dict[str, str]:
-        """Dataset to the fingerprint that this plan gives it."""
-        return {output: step.fingerprint for step in self.steps for output in step.outputs}
+        """Dataset to the fingerprint that this plan gives it. One that stays without a snapshot has none."""
+        return {output: step.fingerprint for step in self.steps for output in step.outputs if step.fingerprint}
 
     def step(self, node: str) -> Step:
         return next(step for step in self.steps if step.node == node)
@@ -60,25 +60,34 @@ class Plan(BaseModel):
 
 
 def targets_resolve(project: Project, targets: list[str]) -> list[str]:
-    """The steps behind datasets, transforms and flow files, as `flows/model.yaml` or `model`. Empty is everything."""
+    """The steps behind datasets, transforms and flow files, as `flows/model.yaml` or `model`. Empty is everything.
+
+    With a plus at its end, as in `orders+`, a target also stands for everything that comes from it.
+    """
     if not targets:
         return [name for name in project.order if not project.explicit(name)]
     found: list[str] = []
     for target in targets:
-        file = target if target.endswith(".yaml") else f"flows/{target}.yaml"
-        if target in project.needs:
-            found.append(project.step_of(target))
+        name = target.removesuffix("+")
+        file = name if name.endswith(".yaml") else f"flows/{name}.yaml"
+        if name in project.needs:
+            nodes = [name]
         elif file in project.documents:
-            found += [name for name in project.order if project.file_of(name) == file]
+            nodes = [step for step in project.order if project.file_of(step) == file]
         else:
-            raise DefinitionError(f"No dataset, transform or flow {target}", code="unknown_node")
+            raise DefinitionError(f"No dataset, transform or flow {name}", code="unknown_node")
+        found += map(project.step_of, nodes)
+        if target.endswith("+"):
+            after = {project.step_of(node) for start in nodes for node in project.descendants(start)}
+            # What runs only on request is not asked for by asking for what it reads.
+            found += [step for step in project.order if step in after and not project.explicit(step)]
     return list(dict.fromkeys(found))
 
 
 def plan_create(workspace: Workspace, targets: list[str], *, force: bool = False, now: datetime | None = None) -> Plan:
     project, now = workspace.project, now or datetime.now(UTC)
     asked = targets_resolve(project, targets)
-    held = {name for name in project.order if name not in asked and is_held(workspace, name)}
+    held = steps_held(workspace, asked)
     # What is needed stops at the steps that are held: nothing above them has to be current.
     needed, pending = set(), list(asked)
     while pending:
@@ -88,8 +97,8 @@ def plan_create(workspace: Workspace, targets: list[str], *, force: bool = False
             pending += [] if name in held else project.edges[name]
     steps: dict[str, Step] = {}
     for name in project.order:
-        if name in held & needed:
-            steps[name] = step_keep(workspace, name)
+        if name in held and name in needed:
+            steps[name] = step_keep(workspace, name, held[name])
         elif name in needed:
             steps[name] = step_plan(workspace, name, steps, forced=force and name in asked, now=now)
     return Plan(
@@ -106,10 +115,24 @@ def stored_outputs(project: Project, name: str) -> list[str]:
     return [output for output in project.outputs(name) if project.stored(output)]
 
 
-def is_held(workspace: Workspace, name: str) -> bool:
-    """Whether a step runs only on request and has the snapshots that its readers need until then."""
-    stored = stored_outputs(workspace.project, name)
-    return workspace.project.explicit(name) and bool(stored) and all(map(workspace.snapshot, stored))
+def steps_held(workspace: Workspace, asked: list[str]) -> dict[str, str]:
+    """The steps that do not run, whatever is stale, each with the reason. Their readers get the current snapshots."""
+    project, held = workspace.project, {}
+    # Steps that leave nothing to read, each with the disabled step that is to blame.
+    missing: dict[str, str] = {}
+    for name in project.order:
+        blamed = next((missing[need] for need in project.edges[name] if need in missing), "")
+        stored = stored_outputs(project, name)
+        readable = bool(stored) and all(map(workspace.snapshot, stored))
+        if not project.enabled(name):
+            held[name], blamed = "disabled", name
+        elif blamed:
+            held[name] = f"needs {blamed}, which is disabled and was never built"
+        elif project.explicit(name) and name not in asked and readable:
+            held[name] = "rebuilt only on request"
+        if blamed and not readable:
+            missing[name] = blamed
+    return held
 
 
 def step_new(project: Project, name: str, **values: Any) -> Step:
@@ -125,10 +148,10 @@ def step_new(project: Project, name: str, **values: Any) -> Step:
     )
 
 
-def step_keep(workspace: Workspace, name: str) -> Step:
-    fingerprint = workspace.current[stored_outputs(workspace.project, name)[0]]
-    values = {"action": "keep", "reason": "rebuilt only on request", "needs": [], "settled": True}
-    return step_new(workspace.project, name, fingerprint=fingerprint, **values)
+def step_keep(workspace: Workspace, name: str, reason: str) -> Step:
+    current = [workspace.current.get(output, "") for output in stored_outputs(workspace.project, name)]
+    values = {"action": "keep", "reason": reason, "needs": [], "settled": True}
+    return step_new(workspace.project, name, fingerprint=next(iter(current), ""), **values)
 
 
 def step_plan(workspace: Workspace, name: str, steps: dict[str, Step], *, forced: bool, now: datetime) -> Step:

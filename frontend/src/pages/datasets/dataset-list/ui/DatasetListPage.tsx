@@ -158,7 +158,7 @@ export function DatasetListPage() {
                                 </span>
                               </span>
                             ) : (
-                              <span className="text-muted-foreground">–</span>
+                              <span className="text-muted-foreground">typed into the flow</span>
                             )}
                             {node.transform && node.connection && (
                               <div className="truncate pl-5 text-xs text-muted-foreground">
@@ -176,12 +176,14 @@ export function DatasetListPage() {
                                 text={
                                   node.transform
                                     ? "It keeps no snapshot. What reads it reads through it"
-                                    : "It is read from its connection each time and keeps no snapshot"
+                                    : node.connection
+                                      ? "It is read from its connection each time and keeps no snapshot"
+                                      : "Its rows stand in the flow, so there is nothing to build"
                                 }
                               >
                                 <span className="relative">
                                   <StatusBadge tone="neutral">
-                                    {node.transform ? "Read through" : "Read in place"}
+                                    {node.transform ? "Read through" : node.connection ? "Read in place" : "Typed in"}
                                   </StatusBadge>
                                 </span>
                               </Hint>

@@ -8,7 +8,7 @@ from datenstrecke.engine.documents import document_dump, document_load
 
 
 def document_format(text: str) -> str:
-    """Fixed indentation, common fields first, one blank line between datasets and between transforms."""
+    """Fixed indentation, common fields first, one blank line between the entries of a section."""
     document = document_load(text)
     for section in ("datasets", "transforms"):
         entries = document.get(section)
@@ -78,7 +78,7 @@ def blank_lines(source: list[str]) -> str:
         apart = False
         if not line.lstrip().startswith("#"):
             if indent_of(line) == 0:
-                in_section = apart = line.startswith(("datasets:", "transforms:"))
+                in_section = apart = line.startswith(("datasets:", "transforms:", "notes:"))
                 in_entry = False
             elif in_section and indent_of(line) == 2:
                 apart, in_entry = in_entry, True

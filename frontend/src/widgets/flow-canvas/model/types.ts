@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import type { NoteColor } from "@/entities/flow";
 import type { Tone } from "@/shared/kit";
 import type { Point } from "@/shared/lib/layout";
 
@@ -47,11 +48,28 @@ export type CanvasCard = {
   group?: string | undefined;
   /** A node of another flow, or a collapsed group. */
   look?: "stub" | "box" | undefined;
+  /** No build runs it. */
+  disabled?: boolean | undefined;
+  /** How many nodes before and after it are hidden. */
+  folded?: { before: number; after: number } | undefined;
   dimmed?: boolean;
   error?: string | undefined;
   /** A colour of the current colour mode, as a chart token. */
   tint?: string | undefined;
 };
+
+/** A remark on the canvas. */
+export type CanvasNote = {
+  id: string;
+  text: string;
+  color: NoteColor;
+  /** The card that it is about, which it stands beside until somebody moves it. */
+  about?: string | undefined;
+  group?: string | undefined;
+};
+
+/** Which part of the graph is hidden, seen from a card. */
+export type Side = "before" | "after";
 
 /** A wire between a dataset and a port of a transform. */
 export type CanvasEdge = {

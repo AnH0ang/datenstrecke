@@ -1,8 +1,8 @@
 import { cn } from "cn";
-import { PlugIcon, PlusIcon } from "lucide-react";
+import { KeyboardIcon, PlugIcon, PlusIcon } from "lucide-react";
 import { type KeyboardEvent, useState } from "react";
 
-import { type FlowNode, NodeTile } from "@/entities/flow";
+import { type FlowNode, NodeTile, useFlowGraph } from "@/entities/flow";
 import { ActionButton } from "@/shared/kit";
 import { Command, CommandInput, CommandItem, CommandList } from "@/shared/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
@@ -21,17 +21,21 @@ import {
 const SHORT = 5;
 
 const Tile = ({ choice }: { choice: Addition }) =>
-  choice === "dataset" ? (
+  choice === "dataset" || choice === "table" ? (
     <span className="on-bright inline-flex size-7 shrink-0 items-center justify-center rounded-sm border bg-pop-lime">
-      <PlugIcon className="size-4 text-foreground!" />
+      {choice === "dataset" ? (
+        <PlugIcon className="size-4 text-foreground!" />
+      ) : (
+        <KeyboardIcon className="size-4 text-foreground!" />
+      )}
     </span>
   ) : (
     <NodeTile type={choice} />
   );
 
 /**
- * What to add. It starts with the few choices that usually come next and shows one family at a time, so that it does
- * not grow with the number of transforms. A text searches all of them, also by what they are for.
+ * What to add. It starts with the choices that are likeliest to come next, best first, and shows one family at a time,
+ * so that it does not grow with the number of transforms. A text searches all of them, also by what they are for.
  */
 export function AddPicker({
   source,
@@ -46,16 +50,21 @@ export function AddPicker({
 }) {
   const [text, setText] = useState("");
   const [tab, setTab] = useState(0);
+  const graph = useFlowGraph();
   const choices = additionsAfter(everything ? undefined : source);
+  const suggested = suggestionsFor(source, choices, graph);
+  const reasons = new Map(suggested.map((item) => [item.choice, item.reason]));
   const tabs =
     choices.length > SHORT
       ? [
-          { title: "Suggested", choices: suggestionsFor(source, choices) },
+          { title: "Suggested", choices: suggested.map((item) => item.choice) },
           ...familiesOf(choices).map((item) => ({ title: FAMILIES[item.family], choices: item.choices })),
         ]
       : [];
   const typed = text.trim();
-  const shown = typed ? additionsFind(choices, typed) : (tabs[tab]?.choices ?? choices);
+  // A short list has no tabs, but the likeliest choice still comes first.
+  const all = [...new Set([...suggested.map((item) => item.choice), ...choices])];
+  const shown = typed ? additionsFind(choices, typed) : (tabs[tab]?.choices ?? all);
   // The arrows to the sides move the cursor in a text. Without one they are free.
   const turn = (event: KeyboardEvent) => {
     const step = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
@@ -98,8 +107,18 @@ export function AddPicker({
         {shown.map((choice) => (
           <CommandItem key={choice} value={choice} onSelect={() => onPick(choice)}>
             <Tile choice={choice} />
-            <span className="min-w-0">
-              <span className="block font-mono text-[13px] font-bold">{choice}</span>
+            <span className="min-w-0 flex-1">
+              <span className="flex items-baseline justify-between gap-3">
+                <span className="font-mono text-[13px] font-bold">{choice}</span>
+                {!typed && tab === 0 && reasons.get(choice) && (
+                  <span
+                    className="truncate text-xs text-muted-foreground"
+                    title="How often this project has done that before"
+                  >
+                    {reasons.get(choice)}
+                  </span>
+                )}
+              </span>
               <span className="block truncate text-xs text-muted-foreground">{additionLabel(choice)}</span>
             </span>
           </CommandItem>

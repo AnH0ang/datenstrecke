@@ -207,3 +207,12 @@ test("a wire that passes a card goes around it", async () => {
   // A wire between neighbours has nothing to go around.
   expect(Object.keys(routes)).toHaveLength(1);
 });
+
+test("a remark stands right beside its node, and moves no other card", async () => {
+  const about = { id: "n", size: { width: 240, height: 60 }, about: "d" };
+  const { positions, routes } = await layout(new ELK(), { ...graph, nodes: [...graph.nodes, about] });
+  expect(Math.abs(positions.d!.y - positions.n!.y)).toBeLessThanOrEqual(size.height + 20);
+  expect(positions.n!.x).toBe(positions.d!.x);
+  expect(Object.keys(positions).toSorted()).toEqual(["a", "b", "c", "d", "e", "n"]);
+  expect(Object.keys(routes).some((key) => key.includes("n|"))).toBe(false);
+});
