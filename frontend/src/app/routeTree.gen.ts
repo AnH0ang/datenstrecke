@@ -24,6 +24,7 @@ import { Route as AppProjectsProjectIndexRouteImport } from "./routes/_app/proje
 import { Route as AppProjectsProjectChangesRouteImport } from "./routes/_app/projects/$project/changes";
 import { Route as AppProjectsProjectChecksRouteImport } from "./routes/_app/projects/$project/checks";
 import { Route as AppProjectsProjectFilesRouteImport } from "./routes/_app/projects/$project/files";
+import { Route as AppProjectsProjectQueryRouteImport } from "./routes/_app/projects/$project/query";
 import { Route as AppProjectsProjectTriggersRouteImport } from "./routes/_app/projects/$project/triggers";
 import { Route as AppProjectsProjectDatasetsIndexRouteImport } from "./routes/_app/projects/$project/datasets.index";
 import { Route as AppProjectsProjectDatasetsNodeRouteImport } from "./routes/_app/projects/$project/datasets.$node";
@@ -117,6 +118,11 @@ const AppProjectsProjectChecksRoute =
 const AppProjectsProjectFilesRoute = AppProjectsProjectFilesRouteImport.update({
   id: "/files",
   path: "/files",
+  getParentRoute: () => AppProjectsProjectRoute,
+} as any);
+const AppProjectsProjectQueryRoute = AppProjectsProjectQueryRouteImport.update({
+  id: "/query",
+  path: "/query",
   getParentRoute: () => AppProjectsProjectRoute,
 } as any);
 const AppProjectsProjectTriggersRoute =
@@ -242,6 +248,7 @@ export interface FileRoutesByFullPath {
   "/projects/$project/changes": typeof AppProjectsProjectChangesRoute;
   "/projects/$project/checks": typeof AppProjectsProjectChecksRoute;
   "/projects/$project/files": typeof AppProjectsProjectFilesRoute;
+  "/projects/$project/query": typeof AppProjectsProjectQueryRoute;
   "/projects/$project/triggers": typeof AppProjectsProjectTriggersRoute;
   "/projects/$project/": typeof AppProjectsProjectIndexRoute;
   "/projects/$project/datasets/$node": typeof AppProjectsProjectDatasetsNodeRoute;
@@ -275,6 +282,7 @@ export interface FileRoutesByTo {
   "/projects/$project/changes": typeof AppProjectsProjectChangesRoute;
   "/projects/$project/checks": typeof AppProjectsProjectChecksRoute;
   "/projects/$project/files": typeof AppProjectsProjectFilesRoute;
+  "/projects/$project/query": typeof AppProjectsProjectQueryRoute;
   "/projects/$project/triggers": typeof AppProjectsProjectTriggersRoute;
   "/projects/$project": typeof AppProjectsProjectIndexRoute;
   "/projects/$project/datasets/$node": typeof AppProjectsProjectDatasetsNodeRoute;
@@ -311,6 +319,7 @@ export interface FileRoutesById {
   "/_app/projects/$project/changes": typeof AppProjectsProjectChangesRoute;
   "/_app/projects/$project/checks": typeof AppProjectsProjectChecksRoute;
   "/_app/projects/$project/files": typeof AppProjectsProjectFilesRoute;
+  "/_app/projects/$project/query": typeof AppProjectsProjectQueryRoute;
   "/_app/projects/$project/triggers": typeof AppProjectsProjectTriggersRoute;
   "/_app/projects/$project/": typeof AppProjectsProjectIndexRoute;
   "/_app/projects/$project/datasets/$node": typeof AppProjectsProjectDatasetsNodeRoute;
@@ -347,6 +356,7 @@ export interface FileRouteTypes {
     | "/projects/$project/changes"
     | "/projects/$project/checks"
     | "/projects/$project/files"
+    | "/projects/$project/query"
     | "/projects/$project/triggers"
     | "/projects/$project/"
     | "/projects/$project/datasets/$node"
@@ -380,6 +390,7 @@ export interface FileRouteTypes {
     | "/projects/$project/changes"
     | "/projects/$project/checks"
     | "/projects/$project/files"
+    | "/projects/$project/query"
     | "/projects/$project/triggers"
     | "/projects/$project"
     | "/projects/$project/datasets/$node"
@@ -415,6 +426,7 @@ export interface FileRouteTypes {
     | "/_app/projects/$project/changes"
     | "/_app/projects/$project/checks"
     | "/_app/projects/$project/files"
+    | "/_app/projects/$project/query"
     | "/_app/projects/$project/triggers"
     | "/_app/projects/$project/"
     | "/_app/projects/$project/datasets/$node"
@@ -547,6 +559,13 @@ declare module "@tanstack/react-router" {
       path: "/files";
       fullPath: "/projects/$project/files";
       preLoaderRoute: typeof AppProjectsProjectFilesRouteImport;
+      parentRoute: typeof AppProjectsProjectRoute;
+    };
+    "/_app/projects/$project/query": {
+      id: "/_app/projects/$project/query";
+      path: "/query";
+      fullPath: "/projects/$project/query";
+      preLoaderRoute: typeof AppProjectsProjectQueryRouteImport;
       parentRoute: typeof AppProjectsProjectRoute;
     };
     "/_app/projects/$project/triggers": {
@@ -682,6 +701,7 @@ interface AppProjectsProjectRouteChildren {
   AppProjectsProjectChangesRoute: typeof AppProjectsProjectChangesRoute;
   AppProjectsProjectChecksRoute: typeof AppProjectsProjectChecksRoute;
   AppProjectsProjectFilesRoute: typeof AppProjectsProjectFilesRoute;
+  AppProjectsProjectQueryRoute: typeof AppProjectsProjectQueryRoute;
   AppProjectsProjectTriggersRoute: typeof AppProjectsProjectTriggersRoute;
   AppProjectsProjectIndexRoute: typeof AppProjectsProjectIndexRoute;
   AppProjectsProjectDatasetsNodeRoute: typeof AppProjectsProjectDatasetsNodeRoute;
@@ -707,6 +727,7 @@ const AppProjectsProjectRouteChildren: AppProjectsProjectRouteChildren = {
   AppProjectsProjectChangesRoute: AppProjectsProjectChangesRoute,
   AppProjectsProjectChecksRoute: AppProjectsProjectChecksRoute,
   AppProjectsProjectFilesRoute: AppProjectsProjectFilesRoute,
+  AppProjectsProjectQueryRoute: AppProjectsProjectQueryRoute,
   AppProjectsProjectTriggersRoute: AppProjectsProjectTriggersRoute,
   AppProjectsProjectIndexRoute: AppProjectsProjectIndexRoute,
   AppProjectsProjectDatasetsNodeRoute: AppProjectsProjectDatasetsNodeRoute,
