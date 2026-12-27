@@ -100,7 +100,7 @@ The proxy serves everything under one hostname:
 | `/api/v1/schema/openapi.yaml` | The schema of the API | Everybody who can sign in |
 | `/mlflow/` | MLflow | People who can read a project |
 | `/temporal/` | The Temporal web interface | Instance administrators |
-| `/admin/` | The Django admin | Instance administrators |
+| `/admin/` | The Django admin | Django superusers. See [Instance access](access.md#the-django-admin) |
 
 The proxy asks the API before each request to MLflow, Temporal, and notebook sessions, so these services aren't reachable without a session.
 

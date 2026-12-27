@@ -7,7 +7,7 @@
 | Path | Holds |
 | --- | --- |
 | `datenstrecke/engine` | Compiler, check, planner, snapshot store and command line. It never imports the server |
-| `datenstrecke/*` | The Django apps, after the [HackSoft Django Styleguide](https://github.com/HackSoftware/Django-Styleguide): one endpoint per operation with its own `InputSerializer`, `OutputSerializer` and `FilterSerializer` (query parameters), which are written out in full and never shared, `inline_serializer` for what is nested in them, services that write, selectors that read |
+| `datenstrecke/*` | The Django apps, after the [HackSoft Django Styleguide](https://github.com/HackSoftware/Django-Styleguide). See [Django apps](#django-apps) |
 | `config` | Settings of the server |
 | `frontend` | The Studio, in Feature-Sliced Design with shadcn/ui in the style of [neobrutalism.dev](https://www.neobrutalism.dev) |
 | `docker`, `docker-compose.yml` | The deployment, with one folder per container in `docker`. `docker-compose.dev.yml` adds live reload |
@@ -27,6 +27,32 @@ Adding a transform type, an op, a check or a connection means adding one file to
 A file format is an entry in the list of `connections/formats.py`.
 
 A transform type also needs its ports, its icon and its starting values in the Studio: `frontend/src/entities/flow/model/ports.ts`, `ui/NodeIcon.tsx` and `transformTemplate` in `model/edits.ts`.
+
+## Django apps
+
+They follow the [HackSoft Django Styleguide](https://github.com/HackSoftware/Django-Styleguide):
+
+- **Endpoints** (`apis`) are one class per operation. Each writes its `InputSerializer`, `OutputSerializer` and `FilterSerializer` (query parameters) out in full, with `inline_serializer` for what is nested, and shares none. A serializer lists fields and computes nothing. The handler reads the input, calls one service or selector and answers.
+- **Services** write. They hold every rule, so that a rule also counts for a worker and a command. Arguments are keyword-only, and the name is `<entity>_<action>`.
+- **Selectors** read. What a list can be filtered by is a filter set in `filters.py`.
+- **Validation:** a service calls `full_clean()` before `save()`, or `model_update` from `common/services.py`, which does both for the fields that changed. Rows that two workers can write at once go through `update_or_create`, because it locks them.
+- **Errors:** services and selectors raise `ApplicationError` (400) or, through `get_object`, `NotFoundError` (404). They never raise an HTTP error, because workers call them too.
+- **After the commit:** what leaves the database, such as the start of a workflow, runs in `transaction.on_commit`. If it fails, the row must say so.
+- **Django admin:** what has rules or belongs in the audit log is read-only there (`BaseReadOnlyAdmin`).
+- **URLs** have a name: `reverse("api:runs:run-cancel", …)`.
+- **Tests** mirror the modules: `tests/services`, `tests/selectors` and `tests/apis`, plus `tests/flows` for what goes through several services. The factories of a model are in the `tests/factories.py` of its app.
+- A module that covers several entities becomes a package with one module per entity, such as `runs/services`.
+
+Where the project differs on purpose:
+
+| The guide or its example | Here | Why |
+| --- | --- | --- |
+| Errors as `message` and `extra` | `drf-standardized-errors` | The typed client knows its format |
+| Limit and offset | Cursor pagination | The audit log and the runs grow while somebody pages through them |
+| Celery | Temporal. An activity calls one service, as a task does in the guide | Runs last for hours and wait for people |
+| `ATOMIC_REQUESTS` | `@transaction.atomic` on the service | A request can wait two minutes for a worker, and would hold its database connection all the time |
+| `TestCase` | pytest | Fixtures |
+| `mypy` | Pyrefly | |
 
 ## Develop
 

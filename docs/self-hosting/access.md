@@ -55,9 +55,19 @@ It also links to the embedded services, which the proxy serves after it asked th
 | --- | --- |
 | **MLflow** | The experiments and the registered models of all projects. |
 | **Temporal** | The workflows and schedules behind runs and triggers. Use it to look into a run that is stuck. |
-| **Django admin** | The back office: accounts, groups, and the tables of the database. |
+| **Django admin** | The back office for accounts and groups. It needs [an account of its own](#the-django-admin). |
 
 On the same page, the **Audit log of the instance** section shows the entries of all projects and events that belong to no project, such as sign-ins.
+
+### The Django admin
+
+No role opens the Django admin, not even `instance-admin`. It's for Django superusers, which you create on the server:
+
+```bash
+docker compose exec api python manage.py createsuperuser
+```
+
+Use it to change or deactivate accounts. Roles, role bindings, and the audit log are read-only there. Change them in the Studio, which checks what you may grant and writes each change to the audit log.
 
 ## Related pages
 
