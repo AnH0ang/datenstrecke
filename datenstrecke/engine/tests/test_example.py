@@ -127,3 +127,9 @@ def test_drift() -> None:
     assert psi(before, before, "x") == pytest.approx(0)
     assert psi(before, after, "x") > 0.2
     assert psi(before, after, "c") > 0.2
+
+
+def test_drift_counts_nan_as_null() -> None:
+    gaps, nans = (pl.LazyFrame({"x": [*map(float, range(60)), *[gap] * 40]}) for gap in (None, float("nan")))
+    assert psi(gaps, nans, "x") == pytest.approx(0)
+    assert psi(nans, gaps, "x") == pytest.approx(0)

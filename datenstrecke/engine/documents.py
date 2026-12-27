@@ -82,6 +82,7 @@ def key_text(key: Any) -> str:
 
 def plain(value: Any) -> Any:
     """The document as ordinary Python values, without the marks that ruamel keeps on them."""
+    # A scalar of ruamel is a subclass of `str` or `int`, so the conversions below do change it.
     match value:
         case dict():
             return {key_text(key): plain(item) for key, item in value.items()}
@@ -90,9 +91,9 @@ def plain(value: Any) -> Any:
         case bool():
             return value
         case str():
-            return str(value)
+            return str(value)  # type: ignore[unnecessary-type-conversion]
         case int():
-            return int(value)
+            return int(value)  # type: ignore[unnecessary-type-conversion]
         case float():
             return float(value)
         case _:

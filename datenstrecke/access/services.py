@@ -50,7 +50,7 @@ def audit_record(
 def roles_setup() -> None:
     """Write the preset roles as this version defines them."""
     for name, (description, scopes) in PRESET_ROLES.items():
-        values = {"description": description, "scopes": [str(scope) for scope in scopes], "preset": True}
+        values = {"description": description, "scopes": scopes, "preset": True}
         Role.objects.update_or_create(name=name, defaults=values)
 
 

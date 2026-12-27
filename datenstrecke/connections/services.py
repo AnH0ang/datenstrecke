@@ -1,4 +1,3 @@
-import smtplib
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
@@ -147,7 +146,8 @@ def channel_send(*, channel: Channel, title: str, text: str, event: dict[str, An
             if response.is_error:
                 # `raise_for_status` would put the address into the message, and the address is a secret.
                 raise OSError(f"The channel answered {response.status_code} {response.reason_phrase}")
-    except (OSError, httpx.HTTPError, httpx.InvalidURL, smtplib.SMTPException) as error:
+    except (OSError, httpx.HTTPError, httpx.InvalidURL) as error:
+        # The errors of `smtplib` are an `OSError` too.
         logger.warning("channel failed", channel=channel.name, error=str(error))
         failure = str(error)[:500]
     values = {"sent_at": timezone.now(), "send_error": failure}

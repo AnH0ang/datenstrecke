@@ -45,12 +45,12 @@ def weights_of(estimator: Any, names: list[str]) -> dict[str, float]:
         return {}
     if pipeline and len(estimator) > 1:
         try:
-            names = estimator[:-1].get_feature_names_out()
+            names = [str(name) for name in estimator[:-1].get_feature_names_out()]
         except AttributeError:
             # A step such as a FunctionTransformer does not say what it makes of the columns.
             return {}
     total = float(sum(weights)) or 1.0
-    return {str(name): float(weight) / total for name, weight in zip(names, weights, strict=True)}
+    return {name: float(weight) / total for name, weight in zip(names, weights, strict=True)}
 
 
 def importance_permuted(model: Model, frame: pl.DataFrame, judge: Judge, threshold: float | None = None) -> list[Loss]:
