@@ -30,8 +30,6 @@ x-server: &server
 x-after-migrate: &after-migrate
   migrate:
     condition: service_completed_successfully
-  temporal-namespace:
-    condition: service_completed_successfully
 
 services:
   proxy:
@@ -83,8 +81,21 @@ services:
     <<: *server
     restart: "no"
     command: ["sh", "-c", "python manage.py migrate --noinput && python manage.py setup"]
+    # Creates the namespace of Temporal, which the workers need.
+    pre_start:
+      - image: temporalio/admin-tools:1.32.4
+        environment:
+          TEMPORAL_ADDRESS: temporal:7233
+        command:
+          - sh
+          - -c
+          - |
+            temporal operator namespace describe -n default >/dev/null 2>&1 ||
+              temporal operator namespace create -n default --retention 168h
     depends_on:
       postgres:
+        condition: service_healthy
+      temporal:
         condition: service_healthy
 
   postgres:
@@ -103,55 +114,42 @@ services:
       timeout: 3s
       retries: 40
 
-  temporal-setup:
-    image: temporalio/admin-tools:1.32.4
-    restart: "no"
-    environment: &temporal
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
-    volumes:
-      - ./docker/temporal-setup/setup.sh:/setup.sh:ro
-    entrypoint: ["sh", "/setup.sh"]
-    depends_on:
-      postgres:
-        condition: service_healthy
-
   temporal:
     image: temporalio/server:1.32.4
     restart: unless-stopped
     environment:
       DB: postgres12
-      DB_PORT: "5432"
-      DBNAME: temporal
-      VISIBILITY_DBNAME: temporal_visibility
       POSTGRES_SEEDS: postgres
       POSTGRES_USER: postgres
       POSTGRES_PWD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
       BIND_ON_IP: 0.0.0.0
-      NUM_HISTORY_SHARDS: "512"
-      DYNAMIC_CONFIG_FILE_PATH: /etc/temporal/dynamic.yaml
-    volumes:
-      - ./docker/temporal/dynamic.yaml:/etc/temporal/dynamic.yaml:ro
+      NUM_HISTORY_SHARDS: "512"              # cannot change after the first start
+      DYNAMIC_CONFIG_FILE_PATH: /dev/null    # the server insists on a file, and the defaults are right
+    # Creates or updates the tables, each time that Compose creates the container, so also for a new version.
+    pre_start:
+      - image: temporalio/admin-tools:1.32.4   # the version of the server
+        environment:
+          SQL_PLUGIN: postgres12
+          SQL_HOST: postgres
+          SQL_PORT: "5432"
+          SQL_USER: postgres
+          SQL_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+        command:
+          - sh
+          - -ec
+          - |
+            temporal-sql-tool --db temporal setup-schema -v 0.0
+            temporal-sql-tool --db temporal update-schema --schema-name postgresql/v12/temporal
+            temporal-sql-tool --db temporal_visibility setup-schema -v 0.0
+            temporal-sql-tool --db temporal_visibility update-schema --schema-name postgresql/v12/visibility
+    healthcheck:
+      test: ["CMD", "nc", "-z", "localhost", "7233"]
+      interval: 2s
+      timeout: 3s
+      retries: 60
     depends_on:
-      temporal-setup:
-        condition: service_completed_successfully
-
-  temporal-namespace:
-    image: temporalio/admin-tools:1.32.4
-    restart: "no"
-    environment:
-      TEMPORAL_ADDRESS: temporal:7233
-    entrypoint:
-      - sh
-      - -c
-      - |
-        until temporal operator cluster health >/dev/null 2>&1; do sleep 1; done
-        temporal operator namespace describe default >/dev/null 2>&1 ||
-          temporal operator namespace create --retention 168h default
-        until temporal operator namespace describe default >/dev/null 2>&1; do sleep 1; done
-    depends_on:
-      temporal:
-        condition: service_started
+      postgres:
+        condition: service_healthy
 
   temporal-ui:
     image: temporalio/ui:2.61.0
@@ -161,7 +159,7 @@ services:
       TEMPORAL_UI_PUBLIC_PATH: /temporal
     depends_on:
       temporal:
-        condition: service_started
+        condition: service_healthy
 
   mlflow:
     image: ghcr.io/mlflow/mlflow:v3.19.0-full   # full, because the plain image has no driver for PostgreSQL

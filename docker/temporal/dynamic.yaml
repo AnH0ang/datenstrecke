@@ -1,3 +1,0 @@
-# Temporal refuses to start without a dynamic configuration. The defaults are right for one installation.
-frontend.enableUpdateWorkflowExecution:
-  - value: true
