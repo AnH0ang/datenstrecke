@@ -5,8 +5,8 @@ from temporalio import activity
 from temporalio.exceptions import CancelledError
 
 from datenstrecke.projects.models import Project
-from datenstrecke.runs import approvals, services, triggers, upkeep
-from datenstrecke.runs.services import Step
+from datenstrecke.runs.services import approvals, runs, snapshots, triggers
+from datenstrecke.runs.services.runs import Step
 
 
 def beat() -> None:
@@ -18,17 +18,17 @@ def beat() -> None:
 
 @activity.defn
 def run_plan(run_id: str) -> list[Step]:
-    return services.run_plan(run_id=run_id, beat=beat)
+    return runs.run_plan(run_id=run_id, beat=beat)
 
 
 @activity.defn
 def node_execute(run_id: str, node: str) -> str:
-    return services.node_execute(run_id=run_id, node=node, beat=beat)
+    return runs.node_execute(run_id=run_id, node=node, beat=beat)
 
 
 @activity.defn
 def node_fail(run_id: str, node: str, error: str) -> None:
-    services.node_fail(run_id=run_id, node=node, error=error)
+    runs.node_fail(run_id=run_id, node=node, error=error)
 
 
 @activity.defn
@@ -38,7 +38,7 @@ def approval_apply(run_id: str, node: str) -> str:
 
 @activity.defn
 def run_finish(run_id: str, cancelled: bool) -> str:
-    return services.run_finish(run_id=run_id, cancelled=cancelled)
+    return runs.run_finish(run_id=run_id, cancelled=cancelled)
 
 
 @activity.defn
@@ -48,7 +48,7 @@ def trigger_fire(slug: str, name: str, scheduled_at: str) -> str | None:
 
 @activity.defn
 def snapshots_collect() -> int:
-    return sum(upkeep.snapshots_collect(project=project) for project in Project.objects.all())
+    return sum(snapshots.snapshots_collect(project=project) for project in Project.objects.all())
 
 
 ACTIVITIES: list[Callable] = [

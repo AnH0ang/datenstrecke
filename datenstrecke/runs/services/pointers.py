@@ -9,10 +9,6 @@ from datenstrecke.runs.models import Pointer, Snapshot
 from datenstrecke.users.models import User
 
 
-def pointers_get(*, project: Project, environment: str) -> dict[str, str]:
-    return dict(Pointer.objects.filter(project=project, environment=environment).values_list("node", "fingerprint"))
-
-
 @transaction.atomic
 def pointer_move(*, project: Project, environment: str, snapshot: Snapshot, actor: User) -> Pointer:
     """Make a snapshot the current one of its dataset."""

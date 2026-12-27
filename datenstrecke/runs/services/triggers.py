@@ -6,24 +6,14 @@ import structlog
 from django.utils import timezone
 
 from datenstrecke.core.exceptions import ApplicationError
-from datenstrecke.engine.flow import Trigger
 from datenstrecke.integrations import temporal
-from datenstrecke.projects.models import MAIN, PROD, Project
-from datenstrecke.projects.selectors import definition_get
+from datenstrecke.projects.models import PROD, Project
 from datenstrecke.runs.models import Run, TriggerState
-from datenstrecke.runs.services import run_create
+from datenstrecke.runs.selectors import schedule_id, triggers_get
+from datenstrecke.runs.services.runs import run_create
 from datenstrecke.users.models import User
 
 logger = structlog.get_logger(__name__)
-
-
-def schedule_id(project: Project, name: str = "") -> str:
-    return f"trigger:{project.slug}:{name}"
-
-
-def triggers_get(*, project: Project) -> dict[str, Trigger]:
-    manifest = definition_get(project=project, ref=MAIN).manifest
-    return manifest.triggers if manifest else {}
 
 
 def trigger_sync(*, project: Project) -> None:

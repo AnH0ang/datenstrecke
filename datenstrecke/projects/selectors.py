@@ -55,26 +55,26 @@ def definition_get(*, project: Project, ref: str) -> Definition:
     return project_load(repositories.files_read(project.slug, ref))
 
 
-def node_changes(before: Definition, after: Definition) -> list[NodeChange]:
+def node_changes(*, before: Definition, after: Definition) -> list[NodeChange]:
     """The datasets and transforms that differ between two versions of a project."""
     found = []
     for name in sorted({*before.needs, *before.entries, *after.needs, *after.entries}):
-        old, new = node_shape(before, name), node_shape(after, name)
+        old, new = node_shape(definition=before, name=name), node_shape(definition=after, name=name)
         if old != new:
             side, status = (after, "changed" if old else "added") if new else (before, "removed")
-            role, kind = node_role(side, name)
+            role, kind = node_role(definition=side, name=name)
             found.append(NodeChange(name, role, side.file_of(name), kind, status))
     return found
 
 
-def node_shape(definition: Definition, name: str) -> tuple[object, ...] | None:
+def node_shape(*, definition: Definition, name: str) -> tuple[object, ...] | None:
     """Everything that makes a node what it is. None when there is none, also not a broken one."""
     if name not in definition.needs and name not in definition.entries:
         return None
     return definition.transforms.get(name), definition.datasets.get(name), definition.file_of(name)
 
 
-def node_role(definition: Definition, name: str) -> tuple[str, str]:
+def node_role(*, definition: Definition, name: str) -> tuple[str, str]:
     """The role of a node, and its type or kind. A broken transform has no type."""
     entry = definition.entries.get(name)
     if entry and entry.section == "transforms":
@@ -104,7 +104,7 @@ def change_get(*, project: Project, branch: str) -> Change:
         ahead=current.ahead,
         behind=current.behind,
         files=files,
-        nodes=node_changes(project_load(old), project_load(new)),
+        nodes=node_changes(before=project_load(old), after=project_load(new)),
         conflicts=repositories.merge_preview(slug, source=MAIN, target=branch) if current.behind else {},
         request=MergeRequest.objects.filter(project=project, branch=branch, status="open")
         .select_related("author")

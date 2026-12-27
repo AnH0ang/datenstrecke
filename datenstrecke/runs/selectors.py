@@ -1,24 +1,27 @@
 from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
+from importlib.metadata import version
 from typing import Any
 
-from django.db.models import Count, OuterRef, Q, QuerySet, Subquery
+from django.conf import settings
+from django.db.models import Count, OuterRef, Q, QuerySet, Subquery, Sum
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 
 from datenstrecke.access.scopes import Scope
 from datenstrecke.access.selectors import projects_readable, scope_granted
+from datenstrecke.connections.selectors import connection_resolve
 from datenstrecke.core.exceptions import ApplicationError
+from datenstrecke.engine.flow import Trigger
 from datenstrecke.engine.learning import METRICS
 from datenstrecke.engine.plan import Plan
 from datenstrecke.engine.project import Project as Definition
 from datenstrecke.integrations import temporal
 from datenstrecke.integrations.store import log_read, store_open
-from datenstrecke.projects.models import PROD, Project, branch_of
+from datenstrecke.projects.models import MAIN, PROD, Project, branch_of
 from datenstrecke.projects.selectors import definition_get
 from datenstrecke.runs.models import Approval, CheckResult, NodeExecution, Pointer, Pool, Run, Snapshot
-from datenstrecke.runs.triggers import schedule_id, triggers_get
 from datenstrecke.users.models import User
 
 
@@ -59,6 +62,31 @@ def durations_usual(*, project: Project, nodes: list[str]) -> dict[str, float]:
 def log_list(*, run: Run, node: str, after: int) -> tuple[str, int]:
     get_object_or_404(run.nodes, node=node)
     return log_read(store_open(run.project.slug), str(run.id), node, after)
+
+
+def pointers_get(*, project: Project, environment: str) -> dict[str, str]:
+    """Dataset to the fingerprint of its current snapshot."""
+    return dict(Pointer.objects.filter(project=project, environment=environment).values_list("node", "fingerprint"))
+
+
+def payload_get(
+    *, project: Project, environment: str, commit: str, **values: Any
+) -> tuple[dict[str, Any], dict[str, str]]:
+    """The payload of a runtime task and the secrets that go beside it."""
+    bindings, secrets = connection_resolve(project=project, environment=environment)
+    payload = {
+        "project": project.slug,
+        "store": settings.DATENSTRECKE_STORE,
+        "environment": environment,
+        "connections": bindings,
+        "current": pointers_get(project=project, environment=environment),
+        "tracking_uri": settings.MLFLOW_TRACKING_URI,
+        "workspace": project.slug,
+        "commit": commit,
+        "run_date": timezone.localdate().isoformat(),
+        **values,
+    }
+    return payload, secrets
 
 
 def snapshot_current(*, project: Project, environment: str, node: str) -> Snapshot | None:
@@ -189,6 +217,17 @@ def check_history(*, project: Project, environment: str, node: str = "", days: i
         project=project, environment=environment, created_at__gte=timezone.now() - timedelta(days=days)
     )
     return (results.filter(node=node) if node else results).order_by("created_at")
+
+
+def schedule_id(project: Project, name: str = "") -> str:
+    """How the schedule of a trigger is called in Temporal. Without a name, the prefix of all of them."""
+    return f"trigger:{project.slug}:{name}"
+
+
+def triggers_get(*, project: Project) -> dict[str, Trigger]:
+    """The triggers in the manifest on `main`."""
+    manifest = definition_get(project=project, ref=MAIN).manifest
+    return manifest.triggers if manifest else {}
 
 
 @dataclass(frozen=True)
@@ -330,3 +369,14 @@ def pool_list() -> list[dict[str, Any]]:
             }
         )
     return found
+
+
+def system_get() -> dict[str, Any]:
+    """The version of the installation and what it holds."""
+    return {
+        "version": version("datenstrecke"),
+        "store": settings.DATENSTRECKE_STORE.split("@")[-1],
+        "snapshots": Snapshot.objects.count(),
+        "bytes": Snapshot.objects.aggregate(bytes=Sum("size", default=0))["bytes"],
+        "runs": Run.objects.count(),
+    }

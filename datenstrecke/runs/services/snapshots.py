@@ -1,44 +1,39 @@
-"""What keeps an installation in order: pools, retention and warm environments."""
-
-import uuid
 from datetime import datetime, timedelta
 
 import structlog
-from django.conf import settings
-from django.db import transaction
 from django.utils import timezone
 
-from datenstrecke.core.exceptions import ApplicationError
-from datenstrecke.engine.templates import template_files
 from datenstrecke.integrations import temporal
-from datenstrecke.integrations.runtime import environment_ensure
 from datenstrecke.integrations.store import store_open
 from datenstrecke.projects.models import Project
-from datenstrecke.runs.models import NodeExecution, Pool, Run
+from datenstrecke.runs.models import NodeExecution, Run, Snapshot
 
 logger = structlog.get_logger(__name__)
 
-BUILT_IN_POOLS = {temporal.DEFAULT: "Builds", temporal.INTERACTIVE: "Previews, checks and notebooks"}
 
-
-def pools_setup() -> None:
-    for name, description in BUILT_IN_POOLS.items():
-        Pool.objects.get_or_create(name=name, defaults={"description": description})
-
-
-@transaction.atomic
-def pool_set(*, name: str, description: str) -> Pool:
-    pool = Pool.objects.filter(name=name).first() or Pool(name=name)
-    pool.description = description
-    pool.full_clean()
-    pool.save()
-    return pool
-
-
-def pool_delete(*, pool: Pool) -> None:
-    if pool.name in BUILT_IN_POOLS:
-        raise ApplicationError("Every installation needs this pool", code="built_in_pool")
-    pool.delete()
+def snapshots_record(*, run: Run, datasets: list[str], fingerprint: str) -> list[Snapshot]:
+    """The snapshots that a step left in the store, as rows that lists can read."""
+    store, found = store_open(run.project.slug), []
+    for dataset in datasets:
+        manifest = store.manifest_get(dataset, fingerprint)
+        if manifest is None:
+            continue
+        values = {
+            "kind": manifest.kind,
+            "rows": manifest.rows,
+            "size": manifest.output.size if manifest.output else 0,
+            "built_at": manifest.created_at,
+            "manifest": manifest.model_dump(mode="json"),
+        }
+        snapshot, _ = Snapshot.objects.update_or_create(
+            project=run.project,
+            node=dataset,
+            fingerprint=fingerprint,
+            defaults=values,
+            create_defaults={**values, "commit": run.commit, "environment": run.environment, "run": run},
+        )
+        found.append(snapshot)
+    return found
 
 
 def retention_schedule() -> None:
@@ -66,17 +61,3 @@ def snapshots_collect(*, project: Project, now: datetime | None = None) -> int:
     if deleted:
         logger.info("snapshots deleted", project=project.slug, deleted=deleted)
     return deleted
-
-
-def environments_warm() -> None:
-    """Install the environment of the templates, so that a new project starts at once."""
-    folder = settings.ENVIRONMENTS_DIR / "templates" / uuid.uuid4().hex[:8]
-    folder.mkdir(parents=True, exist_ok=True)
-    files = template_files("empty", "churn", source=str(settings.PACKAGE_DIR))
-    for name in ("pyproject.toml", "uv.lock"):
-        (folder / name).write_text(files[name])
-    try:
-        environment_ensure(folder)
-        logger.info("template environment is ready")
-    except ApplicationError as error:
-        logger.warning("template environment was not installed", error=str(error))

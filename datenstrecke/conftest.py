@@ -114,7 +114,7 @@ def inline(monkeypatch: pytest.MonkeyPatch, server: Path) -> Callable[[str], str
     """Temporal replaced by plain calls. The engine still runs in a subprocess, as on a worker."""
     from datenstrecke.flows import services as flows
     from datenstrecke.integrations import runtime, temporal
-    from datenstrecke.runs import services
+    from datenstrecke.runs.services import runs
 
     schedules: dict[str, dict[str, Any]] = {}
     monkeypatch.setattr(runtime, "environment_ensure", lambda checkout, beat=None: Path(sys.executable))
@@ -133,14 +133,14 @@ def inline(monkeypatch: pytest.MonkeyPatch, server: Path) -> Callable[[str], str
     def walk(run_id: str) -> str:
         """What the workflow does, one step after the other."""
         outcomes: dict[str, str] = {}
-        for step in services.run_plan(run_id=run_id, beat=lambda: None):
+        for step in runs.run_plan(run_id=run_id, beat=lambda: None):
             if all(outcomes[need] == "good" for need in step.needs):
-                outcomes[step.node] = services.node_execute(run_id=run_id, node=step.node, beat=lambda: None)
+                outcomes[step.node] = runs.node_execute(run_id=run_id, node=step.node, beat=lambda: None)
             else:
                 outcomes[step.node] = "skipped"
         if "waiting" in outcomes.values():
             return "waiting"
-        return services.run_finish(run_id=run_id, cancelled=False)
+        return runs.run_finish(run_id=run_id, cancelled=False)
 
     walk.schedules = schedules  # type: ignore[attr-defined]
     return walk

@@ -1,7 +1,5 @@
-from importlib.metadata import version
 from typing import Any
 
-from django.conf import settings
 from django.http import Http404, StreamingHttpResponse
 from django.shortcuts import get_object_or_404
 from drf_spectacular.types import OpenApiTypes
@@ -12,7 +10,7 @@ from rest_framework.response import Response
 
 from datenstrecke.access.scopes import Scope
 from datenstrecke.access.selectors import scope_granted
-from datenstrecke.api.base import ROLES, Api, Deleted
+from datenstrecke.api.base import ROLES, Api
 from datenstrecke.api.pagination import Pagination
 from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.engine.store import Manifest
@@ -21,9 +19,7 @@ from datenstrecke.integrations.store import store_open
 from datenstrecke.projects.apis import LastRunSerializer
 from datenstrecke.projects.models import PROD, branch_of
 from datenstrecke.projects.selectors import definition_get, project_get
-from datenstrecke.runs.approvals import approval_decide
 from datenstrecke.runs.models import NodeExecution, Pool, Run, Snapshot
-from datenstrecke.runs.publishing import branch_publish
 from datenstrecke.runs.selectors import (
     NodeState,
     check_history,
@@ -37,11 +33,14 @@ from datenstrecke.runs.selectors import (
     run_list,
     snapshot_current,
     snapshot_history,
+    system_get,
     trigger_list,
 )
-from datenstrecke.runs.services import run_cancel, run_create
-from datenstrecke.runs.triggers import trigger_pause, trigger_run
-from datenstrecke.runs.upkeep import pool_delete, pool_set
+from datenstrecke.runs.services.approvals import approval_decide
+from datenstrecke.runs.services.pools import pool_delete, pool_set
+from datenstrecke.runs.services.publishing import branch_publish
+from datenstrecke.runs.services.runs import run_cancel, run_create
+from datenstrecke.runs.services.triggers import trigger_pause, trigger_run
 
 
 class RunSerializer(serializers.Serializer):
@@ -125,7 +124,8 @@ class RunCreateApi(Api):
         params = serializers.DictField(default=dict)
         run_date = serializers.DateField(allow_null=True, default=None)
 
-    OutputSerializer = RunSerializer
+    class OutputSerializer(RunSerializer):
+        pass
 
     def scopes_needed(self, request: Request) -> list[Scope]:
         # A build reads and writes with the credentials of the project's connections.
@@ -185,7 +185,8 @@ class LogListApi(Api):
 class RunCancelApi(Api):
     scope = Scope.RUN_CANCEL
 
-    OutputSerializer = RunSerializer
+    class OutputSerializer(RunSerializer):
+        pass
 
     def post(self, request: Request, project: str, run: str) -> Response:
         return self.answer(run_cancel(run=run_get(project=project_get(slug=project), environment=self.env, run=run)))
@@ -391,7 +392,7 @@ class NodeExportApi(Api):
 
     scope = Scope.DATASET_EXPORT
     audited = True
-    OutputSerializer = {(200, "application/vnd.apache.parquet"): OpenApiTypes.BINARY}
+    responses = {(200, "application/vnd.apache.parquet"): OpenApiTypes.BINARY}
 
     def get(self, request: Request, project: str, node: str) -> StreamingHttpResponse:
         found = project_get(slug=project)
@@ -469,7 +470,8 @@ class TriggerRunApi(Api):
 
     scope = Scope.FLOW_RUN
 
-    OutputSerializer = RunSerializer
+    class OutputSerializer(RunSerializer):
+        pass
 
     def post(self, request: Request, project: str, name: str) -> Response:
         return self.answer(trigger_run(project=project_get(slug=project), name=name, actor=self.user))
@@ -516,7 +518,8 @@ class PoolSetApi(Api):
 class PoolDeleteApi(Api):
     scope = Scope.POOL_WRITE
 
-    OutputSerializer = Deleted
+    class OutputSerializer(serializers.Serializer):
+        deleted = serializers.BooleanField()
 
     def post(self, request: Request, pool: str) -> Response:
         pool_delete(pool=get_object_or_404(Pool, id=pool))
@@ -534,11 +537,4 @@ class SystemGetApi(Api):
         runs = serializers.IntegerField()
 
     def get(self, request: Request) -> Response:
-        values = {
-            "version": version("datenstrecke"),
-            "store": settings.DATENSTRECKE_STORE.split("@")[-1],
-            "snapshots": Snapshot.objects.count(),
-            "bytes": sum(Snapshot.objects.values_list("size", flat=True)),
-            "runs": Run.objects.count(),
-        }
-        return self.answer(values)
+        return self.answer(system_get())

@@ -18,7 +18,7 @@ def graph_get(*, project: Project, ref: str) -> dict[str, Any]:
     nodes = []
     for name in dict.fromkeys([*definition.datasets, *declared]):
         spec = definition.datasets.get(name) or definition.transforms.get(name)
-        role, kind = node_role(definition, name)
+        role, kind = node_role(definition=definition, name=name)
         nodes.append(
             {
                 "node": name,

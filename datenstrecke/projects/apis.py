@@ -6,7 +6,7 @@ from rest_framework.response import Response
 
 from datenstrecke.access.scopes import Scope
 from datenstrecke.access.selectors import projects_readable, scope_granted
-from datenstrecke.api.base import ROLES, Api, Deleted
+from datenstrecke.api.base import ROLES, Api
 from datenstrecke.engine.project import MANIFEST, flow_files
 from datenstrecke.engine.templates import TEMPLATES
 from datenstrecke.projects import repositories
@@ -18,6 +18,7 @@ from datenstrecke.projects.services import (
     branch_delete,
     branch_update,
     commit_create,
+    commit_revert,
     file_merge,
     merge_request_set,
     path_is_code,
@@ -91,7 +92,8 @@ class ProjectCreateApi(Api):
         remote_url = serializers.CharField(max_length=500, allow_blank=True, default="")
         remote_token = serializers.CharField(max_length=1000, allow_blank=True, default="", write_only=True)
 
-    OutputSerializer = ProjectSerializer
+    class OutputSerializer(ProjectSerializer):
+        pass
 
     def post(self, request: Request) -> Response:
         return self.answer(project_create(actor=self.user, **self.read(request)))
@@ -100,7 +102,8 @@ class ProjectCreateApi(Api):
 class ProjectGetApi(Api):
     scope = Scope.PROJECT_READ
 
-    OutputSerializer = ProjectSerializer
+    class OutputSerializer(ProjectSerializer):
+        pass
 
     def get(self, request: Request, project: str) -> Response:
         return self.answer(project_get(slug=project))
@@ -109,7 +112,8 @@ class ProjectGetApi(Api):
 class HealthGetApi(Api):
     scope = Scope.RUN_READ
 
-    OutputSerializer = HealthSerializer
+    class OutputSerializer(HealthSerializer):
+        pass
 
     def get(self, request: Request, project: str) -> Response:
         return self.answer(project_health(project=project_get(slug=project), environment=self.env))
@@ -124,7 +128,8 @@ class ProjectUpdateApi(Api):
         keep_snapshots = serializers.IntegerField(min_value=1, max_value=1000, required=False)
         keep_days = serializers.IntegerField(min_value=0, max_value=3650, required=False)
 
-    OutputSerializer = ProjectSerializer
+    class OutputSerializer(ProjectSerializer):
+        pass
 
     def post(self, request: Request, project: str) -> Response:
         return self.answer(project_update(project=project_get(slug=project), values=dict(self.read(request))))
@@ -135,7 +140,8 @@ class ProjectSyncApi(Api):
 
     scope = Scope.PROJECT_UPDATE
 
-    OutputSerializer = ProjectSerializer
+    class OutputSerializer(ProjectSerializer):
+        pass
 
     def post(self, request: Request, project: str) -> Response:
         found = project_get(slug=project)
@@ -149,7 +155,8 @@ class ProjectDeleteApi(Api):
     class InputSerializer(serializers.Serializer):
         confirm = serializers.CharField(help_text="The key of the project")
 
-    OutputSerializer = Deleted
+    class OutputSerializer(serializers.Serializer):
+        deleted = serializers.BooleanField()
 
     def post(self, request: Request, project: str) -> Response:
         if self.read(request)["confirm"] != project:
@@ -228,7 +235,8 @@ class BranchDeleteApi(Api):
     class InputSerializer(serializers.Serializer):
         name = serializers.CharField()
 
-    OutputSerializer = Deleted
+    class OutputSerializer(serializers.Serializer):
+        deleted = serializers.BooleanField()
 
     def post(self, request: Request, project: str) -> Response:
         branch_delete(project=project_get(slug=project), **self.read(request))
@@ -375,16 +383,11 @@ class CommitRevertApi(Api):
 
     def post(self, request: Request, project: str) -> Response:
         values = self.read(request)
-        if values["branch"] == MAIN:
-            raise serializers.ValidationError({"branch": "main changes only through a publish"})
         if not scope_granted(user=self.user, scope=Scope.CODE_WRITE, project=project, environment="", token=self.token):
             changed = repositories.commit_paths(project, values["commit"])
             if any(path_is_code(path) for path in changed):
                 self.permission_denied(request, message=f"Missing scope {Scope.CODE_WRITE}")
-        commit = repositories.commit_revert(
-            project, values["branch"], values["commit"], self.user.label, self.user.email
-        )
-        return self.answer({"commit": commit})
+        return self.answer({"commit": commit_revert(project=project_get(slug=project), actor=self.user, **values)})
 
 
 class FileMergeApi(Api):
@@ -504,7 +507,8 @@ class UploadDeleteApi(Api):
     class InputSerializer(serializers.Serializer):
         name = serializers.CharField()
 
-    OutputSerializer = Deleted
+    class OutputSerializer(serializers.Serializer):
+        deleted = serializers.BooleanField()
 
     def post(self, request: Request, project: str) -> Response:
         upload_delete(project=project_get(slug=project), **self.read(request))

@@ -23,7 +23,7 @@ from datenstrecke.engine.templates import template_files, template_seed
 from datenstrecke.integrations.store import store_open
 from datenstrecke.projects import repositories
 from datenstrecke.projects.models import MAIN, MergeRequest, Project
-from datenstrecke.runs.pointers import pointers_copy
+from datenstrecke.runs.services.pointers import pointers_copy
 from datenstrecke.users.models import User
 from datenstrecke.users.services import service_account_create
 
@@ -189,6 +189,13 @@ def commit_create(*, project: Project, branch: str, message: str, files: list[Fi
         changed=commit is not None,
         files=[{"path": path, "hash": after.get(path), "content": text} for path, text in writes.items()],
     )
+
+
+def commit_revert(*, project: Project, branch: str, commit: str, actor: User) -> str:
+    """Undo a commit of a branch with a new one."""
+    if branch == MAIN:
+        raise ApplicationError("main changes only through a publish", code="protected_branch")
+    return repositories.commit_revert(project.slug, branch, commit, actor.label, actor.email)
 
 
 def file_format(path: str, content: str | None) -> str | None:

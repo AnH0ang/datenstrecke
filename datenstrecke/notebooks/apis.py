@@ -73,7 +73,8 @@ class NotebookSessionStartApi(Api):
     class InputSerializer(serializers.Serializer):
         path = serializers.CharField()
 
-    OutputSerializer = SessionSerializer
+    class OutputSerializer(SessionSerializer):
+        pass
 
     def post(self, request: Request, project: str) -> Response:
         session = notebook_session_start(
@@ -85,7 +86,8 @@ class NotebookSessionStartApi(Api):
 class NotebookSessionGetApi(Api):
     scope = Scope.NOTEBOOK_RUN
 
-    OutputSerializer = SessionSerializer
+    class OutputSerializer(SessionSerializer):
+        pass
 
     def get(self, request: Request, project: str, session: str) -> Response:
         return self.answer(
@@ -96,7 +98,8 @@ class NotebookSessionGetApi(Api):
 class NotebookSessionStopApi(Api):
     scope = Scope.NOTEBOOK_RUN
 
-    OutputSerializer = SessionSerializer
+    class OutputSerializer(SessionSerializer):
+        pass
 
     def post(self, request: Request, project: str, session: str) -> Response:
         found = get_object_or_404(

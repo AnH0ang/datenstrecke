@@ -4,8 +4,7 @@ from datenstrecke.access.models import AuditEntry, Role, RoleBinding
 from datenstrecke.access.scopes import PRESET_ROLES, Scope
 from datenstrecke.access.selectors import scope_granted, scopes_effective
 from datenstrecke.access.services import binding_delete, binding_set, role_set
-from datenstrecke.authentication.selectors import token_get
-from datenstrecke.authentication.services import token_create
+from datenstrecke.authentication.services import token_create, token_use
 from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.runs.tests.factories import BindingFactory, UserFactory
 
@@ -72,7 +71,7 @@ def test_a_token_narrows_its_owner(shop, owner):
     token, secret = token_create(owner=owner, project=shop, name="ci", scopes=["run:read", "flow:*"], days=5)
     assert secret.startswith("dst_")
     assert secret not in token.digest
-    assert token_get(secret=secret) == token
+    assert token_use(secret=secret) == token
     assert granted(owner, Scope.FLOW_RUN, "prod", token=token)
     assert not granted(owner, Scope.MODEL_PROMOTE, "prod", token=token)
     assert not granted(owner, Scope.FLOW_READ, project="other", token=token)
@@ -93,7 +92,7 @@ def test_an_expired_token_is_nobody(shop, owner):
     token, secret = token_create(owner=owner, project=shop, name="ci", scopes=["run:read"], days=5)
     token.expires_at = timezone.now() - timedelta(seconds=1)
     token.save()
-    assert token_get(secret=secret) is None
+    assert token_use(secret=secret) is None
 
 
 def test_the_preset_admin_holds_every_project_scope():

@@ -3,13 +3,16 @@ from typing import Any
 import structlog
 from django.contrib.auth.models import Group
 from django.db import transaction
+from django.shortcuts import get_object_or_404
 
 from datenstrecke.access.models import AuditEntry, Role, RoleBinding
 from datenstrecke.access.scopes import ENVIRONMENT_SCOPES, PRESET_ROLES, Scope
 from datenstrecke.access.selectors import scope_matches, scopes_held
+from datenstrecke.authentication.selectors import sign_up_open
 from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.projects.models import Project
 from datenstrecke.users.models import User
+from datenstrecke.users.services import user_create
 
 logger = structlog.get_logger(__name__)
 
@@ -57,6 +60,23 @@ def grant_check(*, actor: User, scopes: list[str], project: Project | None, envi
         for scope in scopes:
             if scope not in held and not scope_matches(scope, held if scope in ENVIRONMENT_SCOPES else everywhere):
                 raise ApplicationError(f"You do not hold {scope}, so you cannot grant it", code="grant_ceiling")
+
+
+@transaction.atomic
+def principal_ensure(*, kind: str, principal: str, project: Project | None) -> dict[str, Any]:
+    """An existing principal, or a person or group that has not signed in yet, as an argument of `binding_set`."""
+    if kind == "group":
+        if principal.isdigit():
+            return {"group": get_object_or_404(Group, id=principal)}
+        return {"group": Group.objects.get_or_create(name=principal)[0]}
+    if "@" in principal:
+        found = User.objects.filter(email=principal.lower(), kind=User.Kind.PERSON).first()
+        if found is None and sign_up_open():
+            # An account without a password would only keep this person from signing up.
+            raise ApplicationError(f"{principal} has no account. Ask them to sign up first", code="unknown_person")
+        return {"user": found or user_create(email=principal)}
+    owner = {"project": project} if kind == "service" else {}
+    return {"user": get_object_or_404(User, id=principal, kind=kind, **owner)}
 
 
 @transaction.atomic

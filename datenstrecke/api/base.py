@@ -17,15 +17,13 @@ ROLES = ["dataset", "transform"]
 """The two classes of nodes in a flow."""
 
 
-class Deleted(serializers.Serializer):
-    deleted = serializers.BooleanField()
-
-
 class Api(APIView):
     """One operation. Its class name names it in the schema, the client and the audit log."""
 
-    # `InputSerializer` and `OutputSerializer` say what it takes and gives. Operations may share them.
+    # What it takes and gives is said by an `InputSerializer` and an `OutputSerializer` that are nested in it.
     operation: str
+    responses: Any = None
+    """For an answer that is not JSON: what the schema says in the place of an `OutputSerializer`."""
 
     scope: Scope | None = None
     """None means that signing in is enough. The operation then only touches what belongs to the caller."""
@@ -40,18 +38,15 @@ class Api(APIView):
         super().__init_subclass__()
         title = cls.__name__.removesuffix("Api")
         cls.operation = re.sub(r"(?<!^)(?=[A-Z])", "_", title).lower()
-        for suffix in ("Input", "Output"):
-            serializer = getattr(cls, f"{suffix}Serializer", None)
-            if isinstance(serializer, type) and issubclass(serializer, serializers.BaseSerializer):
-                # Each operation gets a component of its own in the schema, named after it.
-                meta = type("Meta", (), {"ref_name": title + suffix})
-                setattr(cls, f"{suffix}Serializer", type(title + suffix, (serializer,), {"Meta": meta}))
-        output = getattr(cls, "OutputSerializer", None)
+        input, output = getattr(cls, "InputSerializer", None), getattr(cls, "OutputSerializer", None)
+        for serializer, suffix in ((input, "Input"), (output, "Output")):
+            if serializer:
+                serializer.Meta = type("Meta", (), {"ref_name": title + suffix})
         schema = extend_schema(
             operation_id=cls.operation,
             parameters=[*([ENV] if cls.scope in ENVIRONMENT_SCOPES else []), *cls.parameters],
-            request=getattr(cls, "InputSerializer", None),
-            responses=output(many=True) if cls.pagination_class and output else output,
+            request=input,
+            responses=output(many=cls.pagination_class is not None) if output else cls.responses,
             tags=[cls.__module__.split(".")[1]],
         )
         extend_schema_view(**{method: schema for method in ("get", "post") if hasattr(cls, method)})(cls)

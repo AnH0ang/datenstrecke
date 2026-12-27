@@ -18,7 +18,7 @@ from datenstrecke.integrations.store import preview_path, store_open
 from datenstrecke.projects import repositories
 from datenstrecke.projects.models import Project
 from datenstrecke.projects.selectors import environment_commit
-from datenstrecke.runs.payloads import payload_build
+from datenstrecke.runs.selectors import payload_get
 
 logger = structlog.get_logger(__name__)
 
@@ -56,7 +56,7 @@ def task_execute(*, request: dict[str, Any], beat: Callable[[], None]) -> dict[s
     """The worker's side of `task_run`."""
     values = dict(request)
     project = get_object_or_404(Project, slug=values.pop("project"))
-    payload, secrets = payload_build(project=project, **values)
+    payload, secrets = payload_get(project=project, **values)
     checkout = repositories.checkout(project.slug, request["commit"])
     try:
         value = runtime_run(checkout=checkout, payload=payload, secrets=secrets, beat=beat)

@@ -7,7 +7,7 @@ from temporalio.exceptions import ActivityError, is_cancelled_exception
 
 with workflow.unsafe.imports_passed_through():
     from datenstrecke.runs import activities
-    from datenstrecke.runs.services import Step
+    from datenstrecke.runs.services.runs import Step
 
 BEAT = timedelta(seconds=30)
 SHORT = timedelta(minutes=5)

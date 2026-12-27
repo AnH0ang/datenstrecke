@@ -4,7 +4,7 @@ from datenstrecke.projects.selectors import definition_get
 from datenstrecke.runs.models import Run
 
 
-def notify(*, run: Run, event: str, node: str = "") -> None:
+def run_notify(*, run: Run, event: str, node: str = "") -> None:
     """Send an event of `prod` to the channels that the manifest names."""
     if run.environment != PROD:
         return

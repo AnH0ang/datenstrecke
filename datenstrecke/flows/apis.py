@@ -67,7 +67,8 @@ class CheckRunApi(Api):
     scope = Scope.DATASET_READ
     audited = False
 
-    InputSerializer = Overrides
+    class InputSerializer(Overrides):
+        pass
 
     class OutputSerializer(serializers.Serializer):
         class StepStateSerializer(serializers.Serializer):
@@ -149,7 +150,7 @@ class PreviewCreateApi(Api):
     """
 
     scope = Scope.DATASET_PREVIEW
-    OutputSerializer = {(200, ARROW): OpenApiTypes.BINARY}
+    responses = {(200, ARROW): OpenApiTypes.BINARY}
 
     class InputSerializer(Overrides):
         node = serializers.CharField(help_text="A dataset or a transform")
@@ -254,7 +255,7 @@ class SchemaApi(Api):
 
     public = True
     subject: Subject
-    OutputSerializer = OpenApiTypes.OBJECT
+    responses = OpenApiTypes.OBJECT
 
     def get(self, request: Request) -> Response:
         return Response(schema_of(self.subject), headers={"Cache-Control": "public, max-age=300"})

@@ -24,7 +24,7 @@ from datenstrecke.projects import repositories
 from datenstrecke.projects.models import MAIN, Project, branch_of
 from datenstrecke.projects.selectors import environment_commit
 from datenstrecke.projects.services import FileWrite, commit_create, path_check
-from datenstrecke.runs.payloads import payload_build
+from datenstrecke.runs.selectors import payload_get
 from datenstrecke.users.models import User
 
 logger = structlog.get_logger(__name__)
@@ -121,7 +121,7 @@ def notebook_serve(*, session_id: str, beat: Callable[[], None]) -> str:
         return "failed"
     home = folder / ".home"
     home.mkdir(exist_ok=True)
-    payload, _ = payload_build(
+    payload, _ = payload_get(
         project=project, environment=session.environment, commit=commit, task="session", checkout=str(folder), result=""
     )
     # A session reads snapshots, not connections. Their addresses are left out as well.

@@ -77,6 +77,16 @@ def local_root(project: Project, given: str) -> str:
 
 
 @transaction.atomic
+def connection_delete(*, connection: Connection) -> None:
+    connection.delete()
+
+
+def connection_tested(*, connection: Connection, kind: str, error: str) -> None:
+    """Remember how the last test of a binding ended."""
+    connection.bindings.filter(kind=kind).update(tested_at=timezone.now(), test_error=error[:500])
+
+
+@transaction.atomic
 def channel_set(*, project: Project, name: str, kind: str, target: str, url: str) -> Channel:
     channel = Channel.objects.filter(project=project, name=name).first() or Channel(project=project, name=name)
     if kind == "email":
@@ -94,6 +104,11 @@ def channel_set(*, project: Project, name: str, kind: str, target: str, url: str
     channel.full_clean()
     channel.save()
     return channel
+
+
+@transaction.atomic
+def channel_delete(*, channel: Channel) -> None:
+    channel.delete()
 
 
 def channel_send(*, channel: Channel, title: str, text: str, event: dict[str, Any]) -> bool:

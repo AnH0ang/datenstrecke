@@ -2,7 +2,7 @@ from rest_framework import authentication, exceptions
 from rest_framework.request import Request
 
 from datenstrecke.authentication.models import Token
-from datenstrecke.authentication.selectors import token_get
+from datenstrecke.authentication.services import token_use
 from datenstrecke.users.models import User
 
 
@@ -21,7 +21,7 @@ class TokenAuthentication(authentication.BaseAuthentication):
         kind, _, secret = request.headers.get("Authorization", "").partition(" ")
         if kind.lower() != "bearer":
             return None
-        token = token_get(secret=secret.strip())
+        token = token_use(secret=secret.strip())
         if token is None:
             raise exceptions.AuthenticationFailed("The token is unknown, expired or revoked")
         return token.user, token

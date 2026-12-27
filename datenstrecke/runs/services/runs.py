@@ -24,10 +24,11 @@ from datenstrecke.integrations.store import log_write, store_open
 from datenstrecke.projects import repositories
 from datenstrecke.projects.models import Project
 from datenstrecke.projects.selectors import definition_get, environment_commit
-from datenstrecke.runs.models import Approval, CheckResult, NodeExecution, Run, Snapshot
-from datenstrecke.runs.notifications import notify
-from datenstrecke.runs.payloads import payload_build
-from datenstrecke.runs.pointers import pointer_move
+from datenstrecke.runs.models import Approval, CheckResult, NodeExecution, Run
+from datenstrecke.runs.selectors import payload_get
+from datenstrecke.runs.services.notifications import run_notify
+from datenstrecke.runs.services.pointers import pointer_move
+from datenstrecke.runs.services.snapshots import snapshots_record
 from datenstrecke.users.models import User
 
 logger = structlog.get_logger(__name__)
@@ -108,10 +109,10 @@ def run_cancel(*, run: Run) -> Run:
 
 
 def run_task(
-    run: Run, task: str, beat: Callable[[], None], output: Callable[[str], None] = lambda text: None, **values: Any
+    *, run: Run, task: str, beat: Callable[[], None], output: Callable[[str], None] = lambda text: None, **values: Any
 ) -> dict[str, Any]:
     """Run one task of the engine with the files, the parameters and the connections of a run."""
-    payload, secrets = payload_build(
+    payload, secrets = payload_get(
         project=run.project,
         environment=run.environment,
         commit=run.commit,
@@ -136,7 +137,7 @@ def run_plan(*, run_id: str, beat: Callable[[], None]) -> list[Step]:
     run.save()
     log = logger.bind(run=run_id, project=run.project.slug, environment=run.environment)
     try:
-        plan = Plan.model_validate(run_task(run, "plan", beat))
+        plan = Plan.model_validate(run_task(run=run, task="plan", beat=beat))
     except ApplicationError as error:
         run.status, run.error, run.finished_at = Run.Status.FAILED, error.message[:1000], timezone.now()
         run.save()
@@ -171,7 +172,7 @@ def run_plan(*, run_id: str, beat: Callable[[], None]) -> list[Step]:
 
 
 @contextmanager
-def fingerprint_lock(project: Project, node: str, fingerprint: str, beat: Callable[[], None]) -> Generator[None]:
+def fingerprint_lock(*, project: Project, node: str, fingerprint: str, beat: Callable[[], None]) -> Generator[None]:
     """Two runs that need the same snapshots do not compute them twice. The second waits and reuses them."""
     digest = hashlib.blake2b(f"{project.id}/{node}/{fingerprint}".encode(), digest_size=8).digest()
     key = int.from_bytes(digest, "big", signed=True)
@@ -219,12 +220,14 @@ def node_execute(*, run_id: str, node: str, beat: Callable[[], None]) -> str:
         output(f"Attempt {execution.attempts}\n")
     plan = Plan.model_validate(run.plan)
     step = plan.step(node)
-    with fingerprint_lock(project, node, step.fingerprint, beat):
+    with fingerprint_lock(project=project, node=node, fingerprint=step.fingerprint, beat=beat):
         there = all(store.manifest_get(dataset, step.fingerprint) for dataset in step.stored)
         if there and (resumed or not plan.forced(node)):
             step.action = "reuse"
         try:
-            answer = run_task(run, "node", beat, output, node=node, plan=plan.model_dump(mode="json"))
+            answer = run_task(
+                run=run, task="node", beat=beat, output=output, node=node, plan=plan.model_dump(mode="json")
+            )
             result = StepResult.model_validate(answer)
         except ApplicationError as error:
             result = StepResult(node=node, status="failed", error=error.message)
@@ -265,7 +268,7 @@ def node_record(*, execution: NodeExecution, result: StepResult, stored: list[st
             Approval.objects.update_or_create(
                 run=run, node=dataset, defaults={"fingerprint": fingerprint, "status": "waiting"}
             )
-            transaction.on_commit(lambda dataset=dataset: notify(run=run, event="approval_waiting", node=dataset))
+            transaction.on_commit(lambda dataset=dataset: run_notify(run=run, event="approval_waiting", node=dataset))
         return "waiting"
     if result.status not in ("built", "reused") or len(snapshots) < len(stored):
         return "failed"
@@ -274,31 +277,6 @@ def node_record(*, execution: NodeExecution, result: StepResult, stored: list[st
     for snapshot in snapshots:
         pointer_move(project=run.project, environment=run.environment, snapshot=snapshot, actor=actor)
     return "good"
-
-
-def snapshots_record(*, run: Run, datasets: list[str], fingerprint: str) -> list[Snapshot]:
-    """The snapshots that a step left in the store, as rows that lists can read."""
-    store, found = store_open(run.project.slug), []
-    for dataset in datasets:
-        manifest = store.manifest_get(dataset, fingerprint)
-        if manifest is None:
-            continue
-        values = {
-            "kind": manifest.kind,
-            "rows": manifest.rows,
-            "size": manifest.output.size if manifest.output else 0,
-            "built_at": manifest.created_at,
-            "manifest": manifest.model_dump(mode="json"),
-        }
-        snapshot, _ = Snapshot.objects.update_or_create(
-            project=run.project,
-            node=dataset,
-            fingerprint=fingerprint,
-            defaults=values,
-            create_defaults={**values, "commit": run.commit, "environment": run.environment, "run": run},
-        )
-        found.append(snapshot)
-    return found
 
 
 def node_fail(*, run_id: str, node: str, error: str) -> None:
@@ -340,8 +318,8 @@ def run_finish(*, run_id: str, cancelled: bool) -> str:
         duration=round(run.duration or 0, 2),
     )
     if run.status == "succeeded":
-        notify(run=run, event="run_succeeded")
+        run_notify(run=run, event="run_succeeded")
     elif run.status == "failed":
         checks = run.nodes.filter(status="failed", error__startswith="checks failed").exists()
-        notify(run=run, event="check_failed" if checks else "run_failed")
+        run_notify(run=run, event="check_failed" if checks else "run_failed")
     return run.status

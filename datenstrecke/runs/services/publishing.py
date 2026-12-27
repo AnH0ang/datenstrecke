@@ -8,8 +8,8 @@ from datenstrecke.projects import repositories
 from datenstrecke.projects.models import MAIN, PROD, Project
 from datenstrecke.projects.services import branch_merge, remote_push
 from datenstrecke.runs.models import Run
-from datenstrecke.runs.services import run_create
-from datenstrecke.runs.triggers import trigger_sync
+from datenstrecke.runs.services.runs import run_create
+from datenstrecke.runs.services.triggers import trigger_sync
 from datenstrecke.users.models import User
 
 logger = structlog.get_logger(__name__)
