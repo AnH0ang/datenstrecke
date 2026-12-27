@@ -185,6 +185,8 @@ export function DataTable({ grid, sorting, marked, profile, outdated = false, he
                       pick(item.index, index, event.currentTarget);
                     })
                   }
+                  // A long text is cut off, so it can be read by pointing at it.
+                  title={typeof value === "string" && value.length > 30 ? value : undefined}
                   className={cn(
                     "max-w-72 truncate border-r-1 border-b-1 border-border/20 px-3 whitespace-nowrap last:border-r-0",
                     grid.columns[index]?.numeric && "text-right tabular-nums",

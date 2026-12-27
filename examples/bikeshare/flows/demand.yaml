@@ -136,6 +136,7 @@ transforms:
         boosting_type: {choice: [gbdt, dart]}
     metric: mae
     seed: 3
+    learning_curve: true   # would more days of data help?
 
   fit_baseline:
     type: python
@@ -151,6 +152,7 @@ transforms:
     group: models
     inputs: {model: demand_model, data: demand_test}
     outputs: {evaluation: demand_evaluation}
+    groups: [district, weekday]   # is it as good in the north as in the centre?
 
   compare_models:
     type: python

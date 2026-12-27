@@ -6,6 +6,21 @@ from typing import Any
 import polars as pl
 
 
+def members_of(estimator: Any) -> list[Any]:
+    """The estimators that do the work: the members of an ensemble, without what freezes or calibrates them."""
+    from sklearn.calibration import CalibratedClassifierCV
+    from sklearn.ensemble import StackingClassifier, StackingRegressor, VotingClassifier, VotingRegressor
+    from sklearn.frozen import FrozenEstimator
+
+    if isinstance(estimator, FrozenEstimator):
+        return members_of(estimator.estimator)
+    if isinstance(estimator, CalibratedClassifierCV):
+        return members_of(estimator.calibrated_classifiers_[0].estimator)
+    if isinstance(estimator, StackingClassifier | StackingRegressor | VotingClassifier | VotingRegressor):
+        return [found for member in estimator.estimators_ for found in members_of(member)]
+    return [estimator]
+
+
 def blend_fit(
     fits: dict[str, Callable[[pl.DataFrame], Any]],
     rows: pl.DataFrame,

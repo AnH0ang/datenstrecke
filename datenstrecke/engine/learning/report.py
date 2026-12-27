@@ -1,65 +1,153 @@
-"""The curves and tables of a version or of an evaluation."""
+"""Everything that an evaluation or a training records besides the metrics."""
 
+from dataclasses import dataclass, field, replace
 from typing import Any
 
+import polars as pl
 from pydantic import BaseModel
 
 from datenstrecke.engine.learning.answers import Answers
 from datenstrecke.engine.learning.contest import Entry, Trial
-from datenstrecke.engine.learning.importance import importance_compute
-from datenstrecke.engine.learning.metrics import ClassScore, classes_measure
+from datenstrecke.engine.learning.curves import Curves, curves_classes, curves_regression
+from datenstrecke.engine.learning.effects import Dependence, Effect, dependence_compute, effects_compute
+from datenstrecke.engine.learning.fairness import Comparison, Fairness, fairness_compare
+from datenstrecke.engine.learning.groups import Grouping, groups_measure
+from datenstrecke.engine.learning.importance import Loss, importance_compute, importance_permuted
+from datenstrecke.engine.learning.inputs import sample_take
+from datenstrecke.engine.learning.judge import Judge
+from datenstrecke.engine.learning.metrics import ClassScore, classes_measure, metric_main
+from datenstrecke.engine.learning.mistakes import mistakes_find
+from datenstrecke.engine.learning.model import Model
+from datenstrecke.engine.learning.profit import Profit
+from datenstrecke.engine.learning.thresholds import thresholds_count
+from datenstrecke.engine.learning.trees import Tree
+from datenstrecke.engine.learning.warnings import Finding, Subject, warnings_find
+
+EXPLAINED = 10
+"""How many features get a partial dependence plot, the most important first."""
+
+
+class Stage(BaseModel):
+    """One point of a learning curve."""
+
+    rows: int
+    learned: dict[str, float]
+    """The metrics on the rows that the model learned from."""
+    measured: dict[str, float]
+    """The metrics on rows that it did not see."""
 
 
 class Report(BaseModel):
-    """Curves and tables, small enough to live in the manifest of a snapshot."""
+    """Small enough to live in the manifest of a snapshot. The Studio draws it."""
 
-    curves: dict[str, list[list[float]]] = {}
-    confusion: dict[str, Any] | None = None
-    importance: list[tuple[str, float]] = []
+    rows: int = 0
+    metric: str = ""
+    """The main metric, which the losses are measured in."""
+    minimized: list[str] = []
+    """The metrics of which less is better, with those of the project."""
+    outcomes: list[str] = []
+    """What is explained: the second of two classes, each of several, or one empty name for a number."""
+    curves: Curves = {}
+    """Of a regression, or of the second of two classes."""
+    class_curves: dict[str, Curves] = {}
+    """With more than two classes: the curves of each against all others."""
     classes: list[ClassScore] = []
+    confusion: dict[str, Any] | None = None
+    threshold: float | None = None
+    thresholds: list[list[float]] = []
+    """Threshold, true positives, false positives, false negatives and true negatives."""
+    profit: Profit | None = None
+    importance: list[tuple[str, float]] = []
+    """What the estimator says itself, by prepared column."""
+    losses: list[Loss] = []
+    effects: list[Effect] = []
+    dependence: list[Dependence] = []
+    groups: list[Grouping] = []
+    fairness: list[Comparison] = []
+    mistakes: Tree | None = None
     folds: list[dict[str, float]] = []
     """Of a version: the metrics on each part of the rows that was held out."""
     leaderboard: list[Entry] = []
     """Of a version: what it was chosen from, the best first."""
     trials: list[Trial] = []
     """Of a version: what the search tried, in its order."""
+    learning: list[Stage] = []
+    trees: int = 0
+    """How many trees the model has, so that nobody is offered to look at none."""
+    warnings: list[Finding] = []
 
 
-def model_report(answers: Answers) -> Report:
-    """The curves and tables of a model on labelled rows."""
-    from sklearn import metrics
+@dataclass(frozen=True)
+class Questions:
+    """What an evaluation is asked besides the usual curves."""
 
-    model, truth, predicted, scores = answers.model, answers.truth, answers.predicted, answers.scores
-    importance = importance_compute(model)
+    threshold: float | None = None
+    profit: Profit | None = None
+    groups: list[str] = field(default_factory=list)
+    fairness: Fairness | None = None
+    explain: bool = True
+
+
+def model_report(
+    answers: Answers, frame: pl.DataFrame, judge: Judge, metrics: dict[str, float], questions: Questions
+) -> Report:
+    """The curves and tables of a model on labelled rows. `frame` has them without what the model says."""
+    model = answers.model
+    metric = metric_main(metrics, model.manifest.metric if model.manifest else "")
+    report = Report(
+        rows=frame.height,
+        metric=metric,
+        minimized=[name for name in metrics if name in judge.minimized],
+        outcomes=model.outcomes,
+        importance=importance_compute(model),
+        classes=classes_measure([answers]),
+        groups=groups_measure(answers, frame, questions.groups),
+        mistakes=mistakes_find(answers, frame),
+    )
     if model.task == "regression":
-        return Report(curves={"actual_predicted": curve(truth, predicted)}, importance=importance)
-    labels = model.classes
-    confusion = None
+        report.curves = curves_regression(answers)
+    else:
+        classify_report(report, answers, questions)
+    if questions.fairness:
+        report.fairness = fairness_compare(answers, frame, questions.fairness)
+    if questions.explain:
+        explain_report(report, model, frame, replace(judge, metric=metric), questions.threshold)
+    lost = {item.feature: max(item.loss, 0) for item in report.losses}
+    total = sum(lost.values()) or 1
+    report.warnings = warnings_find(
+        Subject(
+            answers=answers,
+            rows=frame,
+            metric=metric,
+            metrics=metrics,
+            before=model.metrics,
+            weights={name: loss / total for name, loss in lost.items()},
+        )
+    )
+    return report
+
+
+def classify_report(report: Report, answers: Answers, questions: Questions) -> None:
+    from sklearn.metrics import confusion_matrix
+
+    labels = answers.model.classes
     if len(labels) <= 20:
-        counts = metrics.confusion_matrix(truth, predicted, labels=labels).tolist()
-        confusion = {"labels": [str(label) for label in labels], "counts": counts}
-    curves = {}
-    if scores is not None and len(labels) == 2 and len(set(truth)) == 2:
-        curves = curves_compute(truth == labels[1], scores[:, 1])
-    return Report(curves=curves, confusion=confusion, importance=importance, classes=classes_measure([answers]))
+        counts = confusion_matrix(answers.truth, answers.predicted, labels=labels).tolist()
+        report.confusion = {"labels": [str(label) for label in labels], "counts": counts}
+        found = curves_classes(answers)
+        if answers.binary:
+            report.curves = found.get(str(labels[1]), {})
+        else:
+            report.class_curves = found
+    if answers.binary and answers.scores is not None:
+        report.threshold = questions.threshold or 0.5
+        report.thresholds = thresholds_count(answers, report.threshold)
+        report.profit = questions.profit
 
 
-def curves_compute(positive: Any, scores: Any) -> dict[str, list[list[float]]]:
-    from sklearn import metrics
-    from sklearn.calibration import calibration_curve
-
-    false_rate, true_rate, _ = metrics.roc_curve(positive, scores)
-    precision, recall, _ = metrics.precision_recall_curve(positive, scores)
-    observed, expected = calibration_curve(positive, scores, n_bins=10, strategy="quantile")
-    return {
-        "roc": curve(false_rate, true_rate),
-        "precision_recall": curve(recall[::-1], precision[::-1]),
-        "calibration": curve(expected, observed),
-    }
-
-
-def curve(across: Any, up: Any) -> list[list[float]]:
-    """About a hundred points of a curve, with its last one."""
-    points = [[float(x), float(y)] for x, y in zip(across, up, strict=True)]
-    kept = points[:: max(len(points) // 100, 1)]
-    return kept if kept[-1] == points[-1] else [*kept, points[-1]]
+def explain_report(report: Report, model: Model, frame: pl.DataFrame, judge: Judge, threshold: float | None) -> None:
+    """What takes many predictions, on a part of the rows."""
+    report.losses = importance_permuted(model, sample_take(frame, 2_000), judge, threshold)
+    report.effects = effects_compute(model, sample_take(frame, 200))
+    strongest = [item.feature for item in report.losses[:EXPLAINED]]
+    report.dependence = dependence_compute(model, sample_take(frame, 300), strongest)

@@ -6,13 +6,9 @@ from datenstrecke.api.base import BaseApi
 from datenstrecke.api.request import Request
 from datenstrecke.api.utils import inline_serializer
 from datenstrecke.projects.selectors.projects import project_get
-from datenstrecke.registry.selectors import (
-    model_notebook_get,
-    model_training_get,
-    model_version_get,
-    model_version_list,
-)
-from datenstrecke.registry.services import model_notebook_create, model_pointer_move
+from datenstrecke.registry.selectors.cards import model_card_get
+from datenstrecke.registry.selectors.versions import model_version_get, model_version_list
+from datenstrecke.registry.services.pointers import model_pointer_move
 
 
 class ModelGetApi(BaseApi):
@@ -22,6 +18,16 @@ class ModelGetApi(BaseApi):
 
     class OutputSerializer(serializers.Serializer):
         node = serializers.CharField()
+        card = inline_serializer(
+            help_text="What people wrote about the model",
+            fields={
+                "purpose": serializers.CharField(allow_blank=True),
+                "limitations": serializers.CharField(allow_blank=True),
+                "contact": serializers.CharField(allow_blank=True),
+                "editor": serializers.CharField(allow_blank=True),
+                "updated_at": serializers.DateTimeField(allow_null=True),
+            },
+        )
         versions = inline_serializer(
             many=True,
             fields={
@@ -32,6 +38,19 @@ class ModelGetApi(BaseApi):
                 "features": serializers.ListField(
                     child=serializers.CharField(), source="snapshot.manifest.model.features"
                 ),
+                "inputs": inline_serializer(
+                    many=True,
+                    help_text="What a form needs to know about each feature",
+                    fields={
+                        "name": serializers.CharField(),
+                        "type": serializers.CharField(allow_blank=True),
+                        "typical": serializers.JSONField(allow_null=True, help_text="The median or the usual text"),
+                        "min": serializers.FloatField(allow_null=True),
+                        "max": serializers.FloatField(allow_null=True),
+                        "choices": serializers.ListField(child=serializers.CharField()),
+                    },
+                ),
+                "classes": serializers.ListField(child=serializers.CharField(), help_text="Empty for a regression"),
                 "params": serializers.DictField(source="snapshot.manifest.model.params"),
                 "trained_on": serializers.CharField(source="snapshot.manifest.model.trained_on"),
                 "metrics": serializers.DictField(child=serializers.FloatField(), source="snapshot.metrics"),
@@ -45,6 +64,22 @@ class ModelGetApi(BaseApi):
                 "minimized": serializers.ListField(
                     child=serializers.CharField(), help_text="The metrics of which less is better"
                 ),
+                "learning": inline_serializer(
+                    many=True,
+                    help_text="The metrics after a part of the rows, when a learning curve was asked for",
+                    fields={
+                        "rows": serializers.IntegerField(),
+                        "learned": serializers.DictField(child=serializers.FloatField()),
+                        "measured": serializers.DictField(child=serializers.FloatField()),
+                    },
+                ),
+                "trees": serializers.IntegerField(help_text="How many trees the model has"),
+                "warnings": inline_serializer(
+                    many=True,
+                    fields={"code": serializers.CharField(), "message": serializers.CharField()},
+                ),
+                "note": serializers.CharField(source="text", allow_blank=True),
+                "tags": serializers.ListField(child=serializers.CharField()),
                 "lock": serializers.CharField(),
                 "snapshot": inline_serializer(
                     fields={
@@ -83,125 +118,19 @@ class ModelGetApi(BaseApi):
                         "fingerprint": serializers.CharField(),
                         "built_at": serializers.DateTimeField(),
                         "metrics": serializers.DictField(child=serializers.FloatField()),
-                        "report": serializers.JSONField(source="manifest.report", allow_null=True),
+                        "minimized": serializers.ListField(
+                            child=serializers.CharField(), help_text="The metrics of which less is better"
+                        ),
                     },
                 ),
             },
         )
 
     def get(self, request: Request, project: str, node: str) -> Response:
-        data = self.OutputSerializer(
-            {"node": node, "versions": model_version_list(project=project_get(slug=project), node=node)}
-        ).data
-        return Response(data)
-
-
-class ModelTrainingGetApi(BaseApi):
-    """What a version was chosen from, what the search tried, and how it did on each part of the rows."""
-
-    scope = Scope.MODEL_READ
-
-    class FilterSerializer(serializers.Serializer):
-        fingerprint = serializers.CharField(help_text="Of the snapshot of the version")
-
-    class OutputSerializer(serializers.Serializer):
-        metric = serializers.CharField(allow_blank=True, help_text="The one that decided")
-        minimize = serializers.BooleanField(help_text="Whether less of it is better")
-        folds = serializers.ListField(
-            child=serializers.DictField(child=serializers.FloatField()),
-            help_text="The metrics on each part that was held out",
-        )
-        leaderboard = inline_serializer(
-            many=True,
-            help_text="The candidates, the best one first",
-            fields={
-                "name": serializers.CharField(),
-                "ensemble": serializers.CharField(allow_null=True),
-                "members": inline_serializer(
-                    many=True,
-                    fields={
-                        "name": serializers.CharField(),
-                        "estimator": serializers.CharField(),
-                        "params": serializers.DictField(),
-                    },
-                ),
-                "metrics": serializers.DictField(child=serializers.FloatField()),
-                "folds": serializers.ListField(child=serializers.DictField(child=serializers.FloatField())),
-                "trials": serializers.IntegerField(),
-                "seconds": serializers.FloatField(),
-            },
-        )
-        trials = inline_serializer(
-            many=True,
-            help_text="What the search tried, in its order",
-            fields={
-                "candidate": serializers.CharField(allow_blank=True),
-                "params": serializers.DictField(),
-                "value": serializers.FloatField(),
-            },
-        )
-        classes = inline_serializer(
-            many=True,
-            help_text="How well each class is found",
-            fields={
-                "label": serializers.CharField(),
-                "precision": serializers.FloatField(),
-                "recall": serializers.FloatField(),
-                "f1": serializers.FloatField(),
-                "rows": serializers.IntegerField(),
-            },
-        )
-
-    def get(self, request: Request, project: str, node: str) -> Response:
-        filters_serializer = self.FilterSerializer(data=request.query_params)
-        filters_serializer.is_valid(raise_exception=True)
-
-        training = model_training_get(project=project_get(slug=project), node=node, **filters_serializer.validated_data)
-        data = self.OutputSerializer(training).data
-        return Response(data)
-
-
-class ModelCodeGetApi(BaseApi):
-    """The training code of a version, as the text of a marimo notebook."""
-
-    scope = Scope.MODEL_READ
-
-    class FilterSerializer(serializers.Serializer):
-        fingerprint = serializers.CharField(help_text="Of the snapshot of the version")
-
-    class OutputSerializer(serializers.Serializer):
-        code = serializers.CharField()
-
-    def get(self, request: Request, project: str, node: str) -> Response:
-        filters_serializer = self.FilterSerializer(data=request.query_params)
-        filters_serializer.is_valid(raise_exception=True)
-
-        code = model_notebook_get(project=project_get(slug=project), node=node, **filters_serializer.validated_data)
-        data = self.OutputSerializer({"code": code}).data
-        return Response(data)
-
-
-class ModelNotebookCreateApi(BaseApi):
-    """Commit the training code of a version to a branch, as a notebook."""
-
-    scope = Scope.CODE_WRITE
-
-    class InputSerializer(serializers.Serializer):
-        branch = serializers.CharField()
-        name = serializers.RegexField(r"^[a-z][a-z0-9_]*$", max_length=64)
-        fingerprint = serializers.CharField()
-
-    class OutputSerializer(serializers.Serializer):
-        path = serializers.CharField()
-
-    def post(self, request: Request, project: str, node: str) -> Response:
-        serializer = self.InputSerializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-
-        path = model_notebook_create(
-            project=project_get(slug=project), node=node, actor=request.user, **serializer.validated_data
-        )
-        data = self.OutputSerializer({"path": path}).data
+        found = project_get(slug=project)
+        card = model_card_get(project=found, node=node)
+        versions = model_version_list(project=found, node=node)
+        data = self.OutputSerializer({"node": node, "card": card, "versions": versions}).data
         return Response(data)
 
 

@@ -1,5 +1,5 @@
 import { PlusIcon, Trash2Icon } from "lucide-react";
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 
 import type { Value } from "@/entities/flow";
 import type { Diagnostic } from "@/shared/api";
@@ -18,6 +18,11 @@ const TYPES: Record<string, { title: string; hint: string; start: unknown; model
   not_null: { title: "No nulls", hint: "Listed columns have a value in every row", start: [] },
   unique: { title: "Unique key", hint: "Listed columns identify each row", start: [] },
   expr: { title: "Rule", hint: "An expression is true for every row", start: "" },
+  share: {
+    title: "Expected share",
+    hint: "An expression is true for a share of the rows of a segment",
+    start: { where: "", expr: "", min: 0.9 },
+  },
   accepted_values: { title: "Accepted values", hint: "A column holds only listed values", start: {} },
   row_count: { title: "Row count", hint: "The number of rows is within bounds", start: { min: 1 } },
   freshness: { title: "Freshness", hint: "The newest value is recent enough", start: { column: "", max_age: "2d" } },
@@ -77,6 +82,43 @@ export function CheckEditor({ checks, onChange, columns, kind, errors, variables
             {...shared}
           />
         );
+      case "share": {
+        const expression = (name: "where" | "expr", placeholder: string) => (
+          <ExpressionInput
+            value={textOf(inner[name])}
+            onChange={(next) => {
+              const { [name]: _, ...rest } = inner;
+              // An empty segment is every row, and needs no entry.
+              set(next || name === "expr" ? { ...inner, [name]: next } : rest);
+            }}
+            columns={columns}
+            variables={variables}
+            placeholder={placeholder}
+            {...shared}
+          />
+        );
+        return (
+          <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2 text-sm">
+            <span>Of the rows with</span>
+            {expression("where", "plan = 'free' (empty is every row)")}
+            <span>expect that</span>
+            {expression("expr", "prediction = 'urgent'")}
+            {(["min", "max"] as const).map((name) => (
+              <Fragment key={name}>
+                <span>{name === "min" ? "for at least" : "and at most"}</span>
+                <TextInput
+                  type="number"
+                  value={valueShow(inner[name])}
+                  onCommit={(next) => set(cleaned({ ...inner, [name]: amount(next) }))}
+                  placeholder={name === "min" ? "0.9 of them" : "1"}
+                  aria-label={name === "min" ? "Smallest share" : "Largest share"}
+                  {...shared}
+                />
+              </Fragment>
+            ))}
+          </div>
+        );
+      }
       case "accepted_values":
         return (
           <Rows
@@ -187,7 +229,8 @@ export function CheckEditor({ checks, onChange, columns, kind, errors, variables
             <Combobox
               free
               value={textOf(inner.name)}
-              options={metrics.map((name) => ({ value: name }))}
+              // An evaluation can have more, such as parity_gender from its fairness report.
+              options={[...metrics, ...(kind === "evaluation" ? ["profit"] : [])].map((name) => ({ value: name }))}
               onChange={(name) => set({ ...inner, name })}
               {...shared}
             />

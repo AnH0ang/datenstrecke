@@ -52,6 +52,7 @@ The `train_churn` transform reads the dataset `churn_train` on its input `data` 
 | `monotonic` | Features with which the prediction [only rises or only falls](#keep-a-feature-monotonic). |
 | `calibrate` | Whether the [probabilities are corrected](#correct-the-probabilities). |
 | `interval` | The share of the true values that the [range around a prediction](#add-a-range-to-each-prediction) holds. |
+| `learning_curve` | Whether to find out if more rows would help. |
 | `seed` | The random seed. The default is `0`. |
 
 In the Studio, click the plus on the training dataset, choose **train** under **Models**, and fill in the same fields in the form. The last fields of the table are under **Weights, limits and certainty**.
@@ -202,6 +203,10 @@ The engine computes the usual metrics for the task of the estimator:
 
 For a classifier, the **Training** tab also shows the precision, recall, and F1 score of each class.
 
+An `evaluate` transform can add [`profit`](evaluate-and-score.md#say-what-errors-cost) and the [fairness](evaluate-and-score.md#check-that-groups-are-treated-alike) of a model as metrics.
+
+If the metrics look too good or too bad to be true, the model page [warns you](evaluate-and-score.md#read-the-warnings).
+
 ### Use a metric of your own
 
 A metric can be a function of the project. It takes the rows that the model didn't learn from, with the columns that a prediction adds, and returns a number. All columns of the dataset are there, also the ones that are no features:
@@ -296,6 +301,25 @@ train_demand:
 A [`predict` transform](evaluate-and-score.md#score-rows) then adds `prediction_low` and `prediction_high`. The range holds the true value in about 90% of the cases.
 
 It's learned from the errors on the rows that measure the model, separately for small and large predictions, so it's wider where the model is less certain. The more rows are held out, the better it fits, and `folds` use all of them. To see whether the range keeps its promise on new rows, look at `interval_coverage` and `interval_width` in an evaluation.
+
+## Find out whether more rows would help
+
+```yaml
+train_churn:
+  type: train
+  inputs: {data: churn_train}
+  outputs: {model: churn_model}
+  target: churned
+  estimator: lightgbm.LGBMClassifier
+  learning_curve: true
+```
+
+With `learning_curve: true`, the transform also fits the model on a tenth, a quarter, half, three quarters, and all of the rows, and measures each on the rows that were held out. The **Versions** tab then shows the metric against the number of rows:
+
+- If the curve still rises at its end, more rows are worth collecting.
+- If it's flat, better features help more than more rows.
+
+The five extra fits make the training take longer.
 
 ## When a model is retrained
 

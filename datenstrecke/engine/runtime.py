@@ -29,6 +29,7 @@ from datenstrecke.engine.payload import Payload, secret_name
 from datenstrecke.engine.plan import plan_create
 from datenstrecke.engine.preview import preview_read
 from datenstrecke.engine.profile import profile_read
+from datenstrecke.engine.questions import BaseQuestion
 from datenstrecke.engine.workspace import Workspace
 
 
@@ -118,6 +119,9 @@ class Runtime:
     def run_browse(self) -> dict[str, Any]:
         connection = self.connections()[self.payload.connection]
         return {"entries": [entry.model_dump(mode="json") for entry in connection.browse(self.payload.prefix)]}
+
+    def run_ask(self) -> dict[str, Any]:
+        return BaseQuestion.parse(self.payload.question).answer(self.workspace)
 
     def run_test(self) -> dict[str, Any]:
         return {"tests": [result.model_dump(mode="json") for result in flow_tests_run(self.workspace)]}

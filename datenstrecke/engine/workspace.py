@@ -79,4 +79,4 @@ class Workspace:
         manifest = self.snapshot_planned(dataset) or (self.snapshot(dataset) if self.preview else None)
         if manifest is None or manifest.model is None:
             raise StepError(f"The model {dataset} has not been trained yet")
-        return self.tracker.model_load(manifest.model, manifest.metrics)
+        return self.tracker.model_load(manifest.model, manifest.metrics, self.store.sample_get(manifest))

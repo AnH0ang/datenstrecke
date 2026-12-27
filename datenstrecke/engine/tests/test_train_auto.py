@@ -2,11 +2,17 @@
 
 import sys
 
+import polars as pl
 import pytest
 
+from datenstrecke.engine.learning.fitting import recipe_fit
+from datenstrecke.engine.learning.judge import Judge
+from datenstrecke.engine.learning.model import Model
+from datenstrecke.engine.learning.recipe import Member, Recipe
 from datenstrecke.engine.store import Manifest
 from datenstrecke.engine.tests.conftest import LAB, SCORE, Folder, train
 from datenstrecke.engine.transforms import train_auto
+from datenstrecke.engine.transforms.train import Train
 
 WIRED = "inputs: {data: lab}, outputs: {model: m}"
 TREE = "tree.DecisionTreeClassifier"
@@ -175,6 +181,37 @@ def test_a_function_of_the_project_decides(lab: Folder) -> None:
     assert [name.split(":")[1] for name, step in functions.items() if step.measures] == ["profit", "cost"]
 
 
+def test_explanations_follow_a_function_of_the_project(lab: Folder) -> None:
+    lab.write("steps/metrics.py", METRICS)
+    wiring = "inputs: {model: m, data: lab}, outputs: {evaluation: e}"
+    measure = f"  test: {{type: evaluate, {wiring}, metrics: ['steps.metrics:cost'], groups: [g]}}\n"
+    train(lab, tree("target: ok, features: [x, y], metric: 'steps.metrics:cost'") + measure)
+    lab.build(["e"])
+    manifest = lab.local().store().manifest_get("e", lab.local().current()["e"])
+    assert manifest
+    assert manifest.report
+    assert (manifest.report.metric, manifest.report.minimized) == ("cost", ["log_loss", "brier", "cost"])
+    # Without the feature that decides, more rows are wrong, so the cost rises.
+    assert max(item.loss for item in manifest.report.losses) > 0
+    assert "cost" not in manifest.report.groups[0].groups[0].metrics
+
+
+def test_a_learning_curve_leaves_out_parts_that_are_too_small(caplog: pytest.LogCaptureFixture) -> None:
+    rows = pl.DataFrame({"x": [float(i % 7) for i in range(200)], "ok": [i % 7 > 3 for i in range(200)]})
+    wiring = {"type": "train", "outputs": {"model": "m"}, "target": "ok", "estimator": f"sklearn.{TREE}"}
+    transform = Train.model_validate({**wiring, "learning_curve": True})
+
+    def fit(learned: pl.DataFrame) -> Model:
+        if learned.height < 60:
+            raise ValueError("too few rows for five folds")
+        recipe = Recipe(target="ok", features=["x"], members=[Member(name="one", estimator=f"sklearn.{TREE}")])
+        return Model(recipe_fit(recipe, learned, "classification"), ["x"], "ok")
+
+    found = transform.stages(fit, Judge("roc_auc"), (rows[:160], rows[160:]))
+    assert [stage.rows for stage in found] == [80, 120, 160]
+    assert "leaves out 16 rows: too few rows for five folds" in caplog.text
+
+
 def test_a_split_by_time(lab: Folder) -> None:
     wiring = "inputs: {data: lab}, outputs: {old: old, new: new}"
     lab.write("flows/main.yaml", LAB + f"  cut: {{type: split, {wiring}, into: {{old: 0.8, new: 0.2}}, order: x}}\n")
@@ -187,6 +224,13 @@ def test_a_split_by_time(lab: Folder) -> None:
     ("flow", "message"),
     [
         (tree("target: ok, features: [x], metric: rocauc"), "There is no metric rocauc. Did you mean roc_auc?"),
+        (tree("target: ok, features: [x], metric: profit"), "There is no metric profit"),
+        (
+            tree("target: ok, features: [x]")
+            + "  test: {type: evaluate, inputs: {model: m, data: lab}, outputs: {evaluation: e}, "
+            "metrics: ['steps.metrics:profit'], profit: {true_positive: 1}}\n",
+            "gives a metric with the same name as this function",
+        ),
         (tree("target: ok, features: [x], metric: 'steps.metrics:nope'"), "steps.metrics has no function nope"),
         (tree("target: ok, features: [x], metric: 'steps.metrics:untyped'"), "untyped needs type hints to measure"),
         (tree("target: ok, features: [x], interval: 0.9"), "Only a regression has an interval"),

@@ -1,6 +1,6 @@
 ---
 title: "Checks"
-description: "Every check type with its fields: not_null, unique, expr, accepted_values, row_count, freshness, schema, metric, drift, and approval."
+description: "Every check type with its fields: not_null, unique, expr, share, accepted_values, row_count, freshness, schema, metric, drift, and approval."
 ---
 
 A check is an entry in the `checks` list of a dataset.
@@ -47,7 +47,22 @@ Passes when an [expression](expressions.md) is true for every row. A row for whi
 - expr: tenure_days >= 0 AND spend >= 0
 ```
 
-## accepted_values
+## share
+
+Passes when an [expression](expressions.md) is true for a share of the rows of a segment.
+
+```yaml
+- share: {where: plan = 'free', expr: prediction, min: 0.9}
+```
+
+| Field | Description |
+| --- | --- |
+| `expr` | Required. What is expected of a row. A row for which it's null isn't as expected. |
+| `where` | The rows of the segment. Without it, every row counts. |
+| `min` | The smallest allowed share, from 0 to 1. |
+| `max` | The largest allowed share. |
+
+Give `min`, `max`, or both. If no row is in the segment, the check fails, because nothing was tested.
 
 Passes when each listed column holds only the listed values. Nulls pass. Add a `not_null` check to forbid them.
 
@@ -104,7 +119,7 @@ Passes when a metric of a model meets a bound. It belongs to a model or to an ev
 
 | Field | Description |
 | --- | --- |
-| `name` | Required. The metric, such as `roc_auc` or `rmse`, or the name of a [function of the project](../models/train.md#use-a-metric-of-your-own) that measures the model. |
+| `name` | Required. The metric, such as `roc_auc` or `rmse`, or the name of a [function of the project](../models/train.md#use-a-metric-of-your-own) that measures the model. An evaluation can also have `profit` and `parity_COLUMN`. |
 | `min` | The smallest allowed value. |
 | `max` | The largest allowed value. |
 | `min_delta` | The smallest allowed change against the current snapshot of the dataset. With `0`, a new version must be at least as good. |

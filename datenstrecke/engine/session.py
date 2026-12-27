@@ -42,4 +42,4 @@ class Session:
         manifest = self.manifest(name)
         if manifest.model is None:
             raise StepError(f"{name} is not a model")
-        return self.tracker.model_load(manifest.model, manifest.metrics)
+        return self.tracker.model_load(manifest.model, manifest.metrics, self.store.sample_get(manifest))

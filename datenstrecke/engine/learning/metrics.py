@@ -8,19 +8,32 @@ from pydantic import BaseModel
 from datenstrecke.engine.learning.answers import Answers
 
 METRICS = (
-    "roc_auc", "average_precision", "f1", "precision", "recall", "accuracy", "balanced_accuracy", "mcc", "log_loss",
-    "brier", "rmse", "mae", "mape", "r2", "interval_coverage", "interval_width",
+    "roc_auc", "average_precision", "f1", "precision", "recall", "accuracy", "balanced_accuracy", "mcc", "profit",
+    "log_loss", "brier", "rmse", "mae", "mape", "r2", "interval_coverage", "interval_width",
 )  # fmt: skip
 """The usual metrics in the order in which people read them."""
 
 MINIMIZED = frozenset({"log_loss", "brier", "rmse", "mae", "mape", "interval_width"})
 """The metrics of which less is better."""
 
+SHARES = frozenset({
+    "roc_auc", "average_precision", "f1", "precision", "recall", "accuracy", "balanced_accuracy", "mcc", "r2",
+})  # fmt: skip
+"""The metrics that end at 1, so that a difference between two of them means the same everywhere."""
 
-def metrics_sort(metrics: dict[str, float], main: str) -> dict[str, float]:
+LATER = frozenset({"profit", "interval_coverage", "interval_width"})
+"""The metrics that only an evaluation has, so that no version can be chosen by them."""
+
+
+def metrics_sort(metrics: dict[str, float], main: str = "") -> dict[str, float]:
     """The main metric first, then the usual ones. A JSON column does not keep an order."""
     names = dict.fromkeys([main, *METRICS, *sorted(metrics)])
     return {name: metrics[name] for name in names if name in metrics}
+
+
+def metric_main(metrics: dict[str, float], wanted: str = "") -> str:
+    """The metric that explanations and warnings talk about."""
+    return wanted if wanted in metrics else next(iter(metrics))
 
 
 class ClassScore(BaseModel):
@@ -42,7 +55,8 @@ def metrics_measure(answers: Answers) -> dict[str, float]:
         found = {
             "rmse": metrics.root_mean_squared_error(truth, predicted),
             "mae": metrics.mean_absolute_error(truth, predicted),
-            "r2": metrics.r2_score(truth, predicted),
+            # One row has no spread to compare the errors with.
+            "r2": metrics.r2_score(truth, predicted) if len(truth) > 1 else math.nan,
         }
         # An error in percent of nothing is no number.
         if (truth != 0).all():
@@ -53,8 +67,9 @@ def metrics_measure(answers: Answers) -> dict[str, float]:
             found["interval_width"] = (high - low).mean()
     else:
         classes = model.classes
-        binary = len(classes) == 2
-        average: dict[str, Any] = {"average": "binary", "pos_label": classes[1]} if binary else {"average": "macro"}
+        average: dict[str, Any] = {"average": "macro"}
+        if answers.binary:
+            average = {"average": "binary", "pos_label": classes[1]}
         found = {
             "accuracy": metrics.accuracy_score(truth, predicted),
             "balanced_accuracy": metrics.balanced_accuracy_score(truth, predicted),
@@ -65,11 +80,10 @@ def metrics_measure(answers: Answers) -> dict[str, float]:
         }
         if scores is not None and len(set(truth)) == len(classes):
             found["log_loss"] = metrics.log_loss(truth, scores, labels=classes)
-            if binary:
-                positive = truth == classes[1]
-                found["roc_auc"] = metrics.roc_auc_score(positive, scores[:, 1])
-                found["average_precision"] = metrics.average_precision_score(positive, scores[:, 1])
-                found["brier"] = metrics.brier_score_loss(positive, scores[:, 1])
+            if answers.binary:
+                found["roc_auc"] = metrics.roc_auc_score(answers.positive, scores[:, 1])
+                found["average_precision"] = metrics.average_precision_score(answers.positive, scores[:, 1])
+                found["brier"] = metrics.brier_score_loss(answers.positive, scores[:, 1])
             else:
                 found["roc_auc"] = metrics.roc_auc_score(truth, scores, multi_class="ovr", labels=classes)
     return {name: float(found[name]) for name in METRICS if name in found and math.isfinite(found[name])}

@@ -14,6 +14,8 @@ datasets:
   breakdown_evaluation:
     checks:
       - metric: {name: roc_auc, min: 0.6}
+      - metric: {name: parity_model, min: 0.1}
+        severity: warn
 
   bike_risks:
     checks:
@@ -126,6 +128,14 @@ transforms:
     inputs: {model: breakdown_model, data: breakdown_test}
     outputs: {evaluation: breakdown_evaluation}
     metrics: [steps.maintenance:caught_early]
+    threshold: ${params.risk_threshold}
+    profit:   # in euros per bike: a repair in time saves a rescue on the road
+      true_positive: 75
+      false_positive: -15   # an hour of a mechanic
+      false_negative: 0   # the rescue costs what it costs today
+      true_negative: 0
+    fairness: {columns: [model], outcome: true}   # is one type of bike sent to the workshop more often?
+    explain: true
 
   select_newest:
     type: query
@@ -139,6 +149,8 @@ transforms:
     type: predict
     inputs: {model: breakdown_model, data: bikes_now}
     outputs: {data: bike_risks}
+    threshold: ${params.risk_threshold}
+    reasons: 3
 
   plan_workshop:
     type: python

@@ -1,7 +1,7 @@
 import pytest
 
 from datenstrecke.core.exceptions import ApplicationError
-from datenstrecke.registry.selectors import model_notebook_get, model_training_get
+from datenstrecke.registry.selectors.training import model_notebook_get, model_training_get
 from datenstrecke.registry.tests.factories import ModelFactory
 
 pytestmark = pytest.mark.django_db
