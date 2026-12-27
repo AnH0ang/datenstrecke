@@ -33,14 +33,14 @@ WORKDIR /app
 EXPOSE 8000
 
 # The development stack stops here. The dependencies are not in this image, because writing them to a layer takes far
-# longer than installing them: the entrypoint puts them into the volume of uv, next to its cache.
+# longer than installing them: `uv run` puts what is missing into the volume of uv, next to its cache.
 FROM base AS dev
 COPY --parents README.md config datenstrecke examples manage.py pyproject.toml uv.lock ./
-COPY --chmod=755 docker/server/dev.sh /usr/local/bin/dev
 USER app
 ENV PATH=/var/cache/uv/server/bin:$PATH \
-    UV_CACHE_DIR=/var/cache/uv/cache
-ENTRYPOINT ["dev"]
+    UV_CACHE_DIR=/var/cache/uv/cache \
+    UV_PROJECT_ENVIRONMENT=/var/cache/uv/server
+ENTRYPOINT ["uv", "run", "--frozen", "--exact", "--no-dev", "--extra=server", "--extra=lakes", "--extra=cloud", "--compile-bytecode", "--"]
 
 FROM base
 ENV PATH=/opt/venv/bin:$PATH
