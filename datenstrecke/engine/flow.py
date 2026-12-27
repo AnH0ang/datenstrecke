@@ -10,6 +10,7 @@ from pydantic import AfterValidator, BeforeValidator, Field, StringConstraints, 
 from datenstrecke.engine.dataset import Dataset
 from datenstrecke.engine.family import BaseSpec
 from datenstrecke.engine.names import Name
+from datenstrecke.engine.note import Note
 from datenstrecke.engine.transforms import BaseTransform
 
 MANIFEST = "datenstrecke.yaml"
@@ -25,6 +26,7 @@ class Flow(BaseSpec):
     description: str = ""
     datasets: dict[Name, Annotated[Dataset, BeforeValidator(lambda value: value or {})]] = {}
     transforms: dict[Name, BaseTransform] = {}
+    notes: dict[Name, Note] = Field(default={}, description="Remarks that stand on the canvas")
 
 
 class Param(BaseSpec):

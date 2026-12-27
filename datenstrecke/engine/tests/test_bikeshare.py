@@ -40,7 +40,7 @@ def field_name(spec: type[BaseModel], field: str) -> str:
 
 def test_uses_every_feature(built_bikeshare: Folder) -> None:
     project, connections = built_bikeshare.project(), built_bikeshare.local().connections()
-    specs = list(specs_in([project.manifest, project.datasets, project.transforms, connections]))
+    specs = list(specs_in([project.manifest, project.datasets, project.transforms, project.notes, connections]))
     types = {type(spec) for spec in specs}
     families = (BaseTransform, BaseOp, BaseCheck, BaseConnection)
     unused = {member.__name__ for family in families for member in family.registry.values() if member not in types}
@@ -51,8 +51,8 @@ def test_uses_every_feature(built_bikeshare: Folder) -> None:
 
 def test_every_step_is_built_and_one_waits_for_a_person(built_bikeshare: Folder) -> None:
     statuses = built_bikeshare.statuses  # type: ignore[attr-defined]
-    assert {name for name, status in statuses.items() if status not in ("built", "inlined")} == {"plan_workshop"}
-    assert statuses["plan_workshop"] == "waiting"
+    others = {name: status for name, status in statuses.items() if status not in ("built", "inlined")}
+    assert others == {"plan_workshop": "waiting", "export_repairs": "kept"}
     assert built_bikeshare.approved["plan_workshop"] == "reused"  # type: ignore[attr-defined]
     assert not built_bikeshare.plan(env="prod").work
 

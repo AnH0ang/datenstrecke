@@ -1,0 +1,192 @@
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { useNavigate, useSearch } from "@tanstack/react-router";
+import { cn } from "cn";
+import { ChartColumnIcon, HistoryIcon, PlayIcon, Table2Icon } from "lucide-react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+
+import { useEnvironment } from "@/entities/environment";
+import { queryRun } from "@/shared/api";
+import { ActionButton, Name, Page, PageHeader, Problem } from "@/shared/kit";
+import { rowsRead } from "@/shared/lib/arrow";
+import { shortcutKeys, useCommands } from "@/shared/lib/commands";
+import { count } from "@/shared/lib/format";
+import { useStored } from "@/shared/lib/storage";
+import { Button } from "@/shared/ui/button";
+import { Card } from "@/shared/ui/card";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/shared/ui/dropdown-menu";
+import { Kbd } from "@/shared/ui/kbd";
+import { Skeleton } from "@/shared/ui/skeleton";
+import { Spinner } from "@/shared/ui/spinner";
+import { ToggleGroup, ToggleGroupItem } from "@/shared/ui/toggle-group";
+import { ChartBuilder, type ChartSpec, specResult } from "@/widgets/chart-builder";
+import { CodeEditor } from "@/widgets/code-editor";
+import { DataTable } from "@/widgets/data-table";
+
+import { type Source, TableList, useSources } from "./TableList";
+
+/** A dataset to start with, as other pages link to it. */
+export type QuerySearch = { dataset?: string };
+
+const ROWS = 1_000;
+const KEPT = 20;
+const startOf = (name: string) => `SELECT *\nFROM ${name}\nLIMIT 100\n`;
+
+/** One SELECT over all datasets of the environment. It changes nothing, and nothing depends on it. */
+export function QueryPage() {
+  const { project, env, path, query, allowed } = useEnvironment();
+  const { dataset } = useSearch({ strict: false }) as QuerySearch;
+  const navigate = useNavigate();
+  const [text, store] = useStored(`query:${project}`, "");
+  // The keys for running can come before the page has drawn the last letter.
+  const newest = useRef(text);
+  const setText = (next: string) => {
+    newest.current = next;
+    store(next);
+  };
+  const [recent, setRecent] = useStored<string[]>(`queries:${project}`, []);
+  const [asked, setAsked] = useState<{ query: string; at: number } | null>(null);
+  const [view, setView] = useState("table");
+  const [chart, setChart] = useState<ChartSpec | null>(null);
+  const sources = useSources();
+  const blocked = allowed("dataset:preview");
+
+  useEffect(() => {
+    if (!dataset) return;
+    setText(startOf(dataset));
+    // The dataset has done its part, and a reload keeps what was typed since.
+    void navigate({ to: ".", search: ({ dataset: _, ...rest }: QuerySearch) => rest, replace: true });
+    // oxlint-disable-next-line react/exhaustive-deps
+  }, [dataset]);
+
+  const { data, error, isFetching } = useQuery({
+    queryKey: ["query", project, env, asked],
+    queryFn: async ({ signal }) => {
+      const body = { query: asked?.query ?? "", rows: ROWS };
+      return rowsRead<{ total: number }>(
+        await queryRun({ path, query, body, signal, parseAs: "blob", throwOnError: true }),
+      );
+    },
+    enabled: asked !== null && !blocked,
+    placeholderData: keepPreviousData,
+    staleTime: Infinity,
+    retry: false,
+  });
+  const run = () => {
+    const written = newest.current;
+    if (!written.trim() || blocked) return;
+    setAsked({ query: written, at: Date.now() });
+    setRecent([written, ...recent.filter((item) => item !== written)].slice(0, KEPT));
+  };
+  useCommands([
+    { id: "query-run", title: "Run the query", group: "Query", shortcut: "mod+enter", run, disabled: blocked },
+  ]);
+
+  const columns = useMemo(() => data?.grid.columns ?? [], [data]);
+  // A chart of an earlier query may name columns that this one does not have.
+  const fits = chart && columns.some((column) => column.name === chart.x) ? chart : specResult(columns);
+  const names = useMemo(() => completions(sources.data ?? []), [sources.data]);
+  return (
+    <Page className="max-w-none">
+      <PageHeader
+        title="Query"
+        description={
+          <>
+            Polars SQL over every dataset in <Name>{env}</Name>. It reads whole datasets and changes nothing.
+          </>
+        }
+        actions={
+          <>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" disabled={!recent.length}>
+                  <HistoryIcon /> Recent
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="max-h-96 w-96">
+                {recent.map((item) => (
+                  <DropdownMenuItem key={item} onSelect={() => setText(item)}>
+                    <span className="line-clamp-2 font-mono text-xs">{item}</span>
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+            <ActionButton blocked={blocked} disabled={!text.trim()} onClick={run}>
+              {isFetching ? <Spinner /> : <PlayIcon />} Run
+              <Kbd className="bg-transparent text-inherit">{shortcutKeys("mod+enter").join("")}</Kbd>
+            </ActionButton>
+          </>
+        }
+      />
+      <div className="grid items-start gap-6 lg:grid-cols-[250px_minmax(0,1fr)]">
+        <TableList
+          sources={sources}
+          onInsert={(name) => setText(text.trim() ? `${text.trimEnd()} ${name}` : startOf(name))}
+        />
+        <div className="min-w-0 space-y-6">
+          <Card className="h-56 overflow-hidden py-0">
+            <Suspense fallback={<Skeleton className="m-4 h-32" />}>
+              <CodeEditor path="query.sql" value={text} onChange={setText} onRun={run} names={names} wrap />
+            </Suspense>
+          </Card>
+          <Card className="gap-0 overflow-hidden py-0">
+            <div className="flex min-h-12 items-center gap-3 border-b px-4 py-2 text-xs text-muted-foreground">
+              <span className="truncate" aria-live="polite">
+                {data ? summary(data.grid.rows.length, data.about.total) : "Result"}
+              </span>
+              {data && (
+                <ToggleGroup
+                  type="single"
+                  size="sm"
+                  variant="outline"
+                  className="ml-auto"
+                  value={view}
+                  onValueChange={(value) => value && setView(value)}
+                >
+                  <ToggleGroupItem value="table">
+                    <Table2Icon /> Table
+                  </ToggleGroupItem>
+                  <ToggleGroupItem value="chart">
+                    <ChartColumnIcon /> Chart
+                  </ToggleGroupItem>
+                </ToggleGroup>
+              )}
+            </div>
+            <Problem error={error} blocked={blocked} />
+            {!data || !asked ? (
+              !error &&
+              !blocked && (
+                <p className="p-10 text-center text-sm text-muted-foreground">
+                  {isFetching ? "Running the query…" : "Run a query to see its rows, or click a dataset to start one."}
+                </p>
+              )
+            ) : view === "table" || !fits ? (
+              <DataTable grid={data.grid} className={cn("h-112", isFetching && "opacity-60")} />
+            ) : (
+              <ChartBuilder
+                source={{ query: asked.query }}
+                version={String(asked.at)}
+                columns={columns}
+                spec={fits}
+                onSpec={setChart}
+              />
+            )}
+          </Card>
+        </div>
+      </div>
+    </Page>
+  );
+}
+
+/** The first rows of a longer result are never mistaken for all of it. */
+const summary = (shown: number, total: number) =>
+  shown < total ? `First ${count(shown)} of ${count(total)} rows. A chart counts all of them` : `${count(total)} rows`;
+
+const completions = (sources: Source[]) => [
+  ...sources.map((source) => ({ name: source.name, detail: "dataset" })),
+  ...[
+    ...Map.groupBy(
+      sources.flatMap((source) => source.columns.map((column) => ({ column: column.name, dataset: source.name }))),
+      (item) => item.column,
+    ),
+  ].map(([name, found]) => ({ name, detail: found.map((item) => item.dataset).join(", ") })),
+];

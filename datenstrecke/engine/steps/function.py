@@ -12,7 +12,7 @@ from pydantic import BaseModel
 from datenstrecke.engine.dataset import Kind
 from datenstrecke.engine.errors import DefinitionError
 
-type Hint = Literal["lazy", "eager", "model", "estimator"]
+type Hint = Literal["lazy", "eager", "model", "estimator", "score", "loss"]
 
 
 class StepParam(BaseModel):
@@ -44,13 +44,24 @@ class StepFunction(BaseModel):
         return "estimator" in self.outputs.values()
 
     @property
+    def measures(self) -> bool:
+        """Whether it measures a model on rows, and is no step of its own."""
+        return "metric" in self.outputs
+
+    @property
+    def loss(self) -> bool:
+        """Whether less of what it measures is better."""
+        return "loss" in self.outputs.values()
+
+    @property
     def lazy(self) -> bool:
         """A step that only transforms a plan. Its schema is known without data."""
         return {*self.inputs.values(), *self.outputs.values()} == {"lazy"}
 
     @property
     def ports(self) -> dict[str, Kind]:
-        return {name: "table" if hint in ("lazy", "eager") else "model" for name, hint in self.outputs.items()}
+        kinds: dict[Hint, Kind] = {"lazy": "table", "eager": "table", "model": "model", "estimator": "model"}
+        return {name: kinds[hint] for name, hint in self.outputs.items() if hint in kinds}
 
     def params_check(self, given: Iterable[str]) -> None:
         """Raise an error when the settings of a transform do not fit the keyword arguments."""
@@ -76,7 +87,10 @@ def steps_describe(files: Mapping[str, str]) -> dict[str, StepFunction]:
 
 
 def steps_read(text: str, module: str, path: str) -> Iterator[StepFunction]:
-    """The functions of a module whose result is a frame, a model or a TypedDict of them, or that fit an estimator."""
+    """The functions of a module whose result is a frame, a model or a TypedDict of them, or that fit an estimator.
+
+    A function that takes one frame and nothing else and returns a number measures a model.
+    """
     try:
         tree = ast.parse(text)
     except SyntaxError:
@@ -95,9 +109,13 @@ def steps_read(text: str, module: str, path: str) -> Iterator[StepFunction]:
         outputs = outputs or results.get(ast.unparse(item.returns))
         if type_name(item.returns) == "BaseEstimator":
             outputs = {"model": "estimator"}
+        arguments = [*item.args.posonlyargs, *item.args.args]
+        numbers: dict[str, Hint] = {"float": "score", "Loss": "loss"}
+        measured = numbers.get(type_name(item.returns))
+        if measured and [*hints_read(arguments).values()] == ["eager"] and len(arguments) == 1:
+            outputs = {"metric": measured}
         if not outputs:
             continue
-        arguments = [*item.args.posonlyargs, *item.args.args]
         contexts = [arg.arg for arg in arguments if type_name(arg.annotation) in ("Context", "RunContext")]
         labels = [arg.arg for arg in arguments if type_name(arg.annotation) == "Series"]
         yield StepFunction(

@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { FolderIcon, FolderOpenIcon, PlusIcon, Table2Icon, XIcon } from "lucide-react";
+import { FolderIcon, FolderOpenIcon, Table2Icon, XIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
 
 import { useEnvironment } from "@/entities/environment";
@@ -18,6 +18,8 @@ import {
   nodeSet,
   portRename,
   type Slot,
+  tableOf,
+  tableWrite,
   useFlowDocument,
   useFlowGraph,
   type Value,
@@ -28,7 +30,6 @@ import {
   type Diagnostic,
   errorText,
   poolListOptions,
-  stepListOptions,
 } from "@/shared/api";
 import { Combobox, EmptyState, IconButton } from "@/shared/kit";
 import { bytes } from "@/shared/lib/format";
@@ -40,10 +41,12 @@ import { Skeleton } from "@/shared/ui/skeleton";
 import { Switch } from "@/shared/ui/switch";
 import { Textarea } from "@/shared/ui/textarea";
 
-import { type ColumnInfo, useColumnsOf } from "../model/context";
-import { nodeSchema, resolved, type Schema, useFlowSchema } from "../model/schema";
-import { ESTIMATORS, METRICS } from "../model/words";
+import { isNumber, isTime, useColumnsOf } from "../model/context";
+import { type FieldProps, TRAINING, useSteps } from "../model/field";
+import { nodeSchema, optionsOf, resolved, useFlowSchema } from "../model/schema";
+import { UNSET, VALUES } from "../model/words";
 import { FieldRow } from "./FieldRow";
+import { TableEditor } from "./TableEditor";
 import {
   Choice,
   ColumnSelect,
@@ -55,19 +58,30 @@ import {
   valueParse,
   valueShow,
 } from "./inputs";
+import { SetCount, TRAIN_FIELDS, TRAIN_MORE, TRAIN_ORDER, TRAIN_TASK, useTask } from "./TrainFields";
 import { textOf } from "@/shared/lib/text";
 
 /** Fields that every transform accepts. They come last and folded, because defaults are right for most. */
-const COMMON = ["group", "rebuild", "pool", "timeout", "retries"];
+const COMMON = ["group", "rebuild", "enabled", "pool", "timeout", "retries"];
 const HIDDEN = new Set(["type", "description", "inputs", "outputs", "ops", "code", ...COMMON]);
 const MULTILINE = new Set(["query"]);
 const NAME = /^[a-z][a-z0-9_]*$/;
 /** The transforms whose results can be read through, without a snapshot of their own. */
 const LAZY = new Set(["query", "sql", "python", "split", "predict", "sync"]);
-/** The transforms that run only on request unless they are told otherwise: a new version of a model is a decision. */
-const TRAINING = new Set(["train", "train_python"]);
+
+/** Stands in a list of values for a setting that is not there. */
+const NOTHING = "-";
 
 const LABELS: Record<string, string> = {
+  balance: "Rare classes",
+  calibrate: "Probabilities",
+  ensemble: "Best ones together",
+  interval: "Prediction interval",
+  metrics: "More metrics",
+  monotonic: "Monotonic features",
+  order: "Order by time",
+  preset: "What to compare",
+  weight: "Weight of a row",
   by: "Key columns",
   into: "Parts",
   keys: "Key columns",
@@ -83,28 +97,6 @@ export function useVariables(): string[] {
   const params = (fileParse(manifest).value.params ?? {}) as Value;
   return ["run.date", ...Object.keys(params).map((name) => `params.${name}`)];
 }
-
-/** The Python functions that this transform can run: for a train_python transform the ones that fit an estimator. */
-function useSteps(node: FlowNode) {
-  const { path, branch } = useEnvironment();
-  const trains = node.type === "train_python";
-  const enabled = trains || node.type === "python";
-  const { data } = useQuery({ ...stepListOptions({ path, query: { ref: branch } }), enabled });
-  const steps = data?.steps.filter((item) => item.trains === trains);
-  return { steps, step: steps?.find((item) => item.function === node.value.function) };
-}
-
-type FieldProps = {
-  node: FlowNode;
-  name: string;
-  schema: Schema;
-  value: unknown;
-  set: (value: unknown) => void;
-  columns: ColumnInfo[];
-  disabled?: boolean | undefined;
-  invalid: boolean;
-  id: string;
-};
 
 function PathField({ node, value, set, disabled, invalid, id }: FieldProps) {
   const { project, query, env } = useEnvironment();
@@ -370,12 +362,14 @@ function Wiring({ node, errors, disabled }: { node: FlowNode; errors: Diagnostic
 /** Values of a mapping: Polars options, estimator parameters, or the settings of a step. */
 function MappingField({ node, name, value, set, disabled }: FieldProps) {
   const { step } = useSteps(node);
+  const { data } = useFlowSchema();
+  const estimators = optionsOf(nodeSchema("train", data?.$defs ?? {})?.properties?.estimator);
   const entries = Object.entries((value ?? {}) as Value);
   const known =
     name !== "params"
       ? []
       : node.type === "train"
-        ? (ESTIMATORS.find((item) => item.value === node.value.estimator)?.params ?? [])
+        ? (estimators.find((item) => item.value === node.value.estimator)?.params ?? [])
         : (step?.params.map((item) => item.name) ?? codeRead(textOf(node.value.code))?.params ?? []);
   const open = known.filter((item) => !entries.some(([key]) => key === item));
   return (
@@ -463,132 +457,24 @@ function PartsField({ node, value, disabled }: FieldProps) {
   );
 }
 
-/** How a model is measured: on rows that are held out, in folds, or on the dataset of the input `validation`. */
-function ValidationField({ node, value, set, disabled }: FieldProps) {
-  const wired = node.inputs.some((slot) => slot.port === "validation" && slot.data);
-  const inner = (value ?? { holdout: 0.2 }) as Value;
-  const kind = wired ? "input" : (Object.keys(inner)[0] ?? "holdout");
-  const start: Value = { holdout: 0.2, folds: 5 };
-  return (
-    <div className="flex items-center gap-2">
-      <Choice
-        value={kind}
-        options={[
-          { value: "holdout", label: "Hold out a share" },
-          { value: "folds", label: "Cross-validate" },
-          ...(wired ? [{ value: "input", label: "The input validation" }] : []),
-        ]}
-        onChange={(next) => next !== "input" && set({ [next]: start[next] })}
-        disabled={disabled || wired}
-      />
-      {wired ? (
-        <span className="text-sm text-muted-foreground">Remove that input to measure another way</span>
-      ) : (
-        <TextInput
-          type="number"
-          value={valueShow(inner[kind])}
-          onCommit={(next) => set({ [kind]: Number(next) })}
-          aria-label={kind}
-          className="w-24 shrink-0"
-          disabled={disabled}
-        />
-      )}
-    </div>
-  );
-}
-
-function TuneField({ node, value, set, disabled }: FieldProps) {
-  const { step } = useSteps(node);
-  const inner = value as Value | undefined;
-  const number = step?.params.find((item) => item.type === "int" || item.type === "float");
-  const first =
-    node.type === "train"
-      ? { max_depth: { int: [2, 10] } }
-      : { [number?.name ?? ""]: { [number?.type ?? "int"]: [1, 10] } };
-  const space = (inner?.space ?? {}) as Record<string, Value>;
-  if (!inner) {
-    return (
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        disabled={disabled}
-        onClick={() => set({ trials: 20, space: first })}
-      >
-        <PlusIcon /> Search for good parameters
-      </Button>
-    );
-  }
-  return (
-    <div className="space-y-3 rounded-lg border p-3">
-      <div className="flex items-center gap-2 text-sm">
-        <TextInput
-          type="number"
-          value={valueShow(inner.trials ?? 20)}
-          onCommit={(next) => set({ ...inner, trials: Number(next) || 20 })}
-          className="w-20"
-          aria-label="Trials"
-          disabled={disabled}
-        />{" "}
-        trials
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          className="ml-auto"
-          disabled={disabled}
-          onClick={() => set(undefined)}
-        >
-          Remove
-        </Button>
-      </div>
-      <Rows
-        entries={Object.entries(space)}
-        onChange={(entries) => set({ ...inner, space: toMapping(entries) })}
-        add="Add a parameter"
-        fresh={() => ["", { float: [0.01, 0.3] }]}
-        disabled={disabled}
-        row={([param, range], update) => {
-          const kind = ["int", "float", "choice"].find((key) => key in range) ?? "float";
-          return (
-            <>
-              <TextInput
-                value={param}
-                onCommit={(next) => update([next, range])}
-                aria-label="Parameter"
-                disabled={disabled}
-              />
-              <Choice
-                className="w-28 shrink-0"
-                value={kind}
-                options={["int", "float", "choice"]}
-                onChange={(next) => update([param, { [next]: next === "choice" ? ["a", "b"] : [1, 10] }])}
-                disabled={disabled}
-              />
-              <TextInput
-                value={list(range[kind]).join(", ")}
-                onCommit={(next) =>
-                  update([param, { ...range, [kind]: next.split(",").map((item) => valueParse(item.trim())) }])
-                }
-                aria-label="Range"
-                disabled={disabled}
-              />
-            </>
-          );
-        }}
-      />
-    </div>
-  );
-}
-
 /** Controls that know more than the schema says. Everything else follows from the type of the field. */
 const SPECIAL: Record<string, (props: FieldProps) => ReactNode> = {
   connection: (props) => <ConnectionField {...props} />,
   path: (props) => <PathField {...props} />,
   function: (props) => <FunctionField {...props} />,
   into: (props) => <PartsField {...props} />,
-  validation: (props) => <ValidationField {...props} />,
-  tune: (props) => <TuneField {...props} />,
+  ...TRAIN_FIELDS,
+  order: ({ value, set, columns, disabled, invalid, id }) => (
+    <ColumnSelect
+      id={id}
+      value={textOf(value)}
+      onChange={(next) => set(next || undefined)}
+      columns={columns.filter((column) => isTime(column.type) || isNumber(column.type))}
+      placeholder="Rows are assigned by their keys or their position"
+      disabled={disabled}
+      invalid={invalid}
+    />
+  ),
   target: ({ value, set, columns, disabled, invalid, id }) => (
     <ColumnSelect
       id={id}
@@ -597,29 +483,6 @@ const SPECIAL: Record<string, (props: FieldProps) => ReactNode> = {
       columns={columns}
       disabled={disabled}
       invalid={invalid}
-    />
-  ),
-  estimator: ({ value, set, disabled, invalid, id }) => (
-    <Combobox
-      free
-      mono={false}
-      id={id}
-      value={textOf(value)}
-      onChange={set}
-      options={ESTIMATORS}
-      disabled={disabled}
-      invalid={invalid}
-    />
-  ),
-  metric: ({ value, set, disabled, id }) => (
-    <Combobox
-      free
-      id={id}
-      value={textOf(value)}
-      onChange={(next) => set(next || undefined)}
-      options={METRICS.map((name) => ({ value: name }))}
-      placeholder="The usual one for the task"
-      disabled={disabled}
     />
   ),
 };
@@ -632,9 +495,12 @@ function Control(props: FieldProps) {
     return (
       <Choice
         id={id}
-        value={textOf(value ?? schema.default)}
-        options={schema.enum}
-        onChange={set}
+        value={textOf(value ?? schema.default ?? (UNSET[name] && NOTHING))}
+        options={[
+          ...(UNSET[name] ? [{ value: NOTHING, label: UNSET[name] }] : []),
+          ...schema.enum.map((item) => ({ value: item, label: VALUES[name]?.[item] ?? item.replaceAll("_", " ") })),
+        ]}
+        onChange={(next) => set(next === NOTHING ? undefined : next)}
         disabled={disabled}
         invalid={invalid}
       />
@@ -760,6 +626,7 @@ function TransformForm({ node, errors, disabled, children }: Props) {
   const columnsOf = useColumnsOf();
   const edit = useFlowDocument((state) => state.edit);
   const { allowed } = useEnvironment();
+  const task = useTask(node);
   const definitions = root?.$defs ?? {};
   const schema = nodeSchema(node.type, definitions);
   /** Of a python transform: whether its code stands in the flow. */
@@ -805,10 +672,23 @@ function TransformForm({ node, errors, disabled, children }: Props) {
       </FieldRow>
     );
   };
-  const first = shown.filter((name) => required.has(name));
-  const rest = shown.filter((name) => !required.has(name));
+  const training = TRAINING.has(node.type);
+  const place = (name: string) => (TRAIN_ORDER.includes(name) ? TRAIN_ORDER.indexOf(name) : TRAIN_ORDER.length);
+  const more = training
+    ? TRAIN_MORE.filter(
+        (name) =>
+          shown.includes(name) &&
+          (node.value[name] !== undefined || !task || !TRAIN_TASK[name] || TRAIN_TASK[name] === task),
+      )
+    : [];
+  const main = training
+    ? shown.filter((name) => !TRAIN_MORE.includes(name)).toSorted((a, b) => place(a) - place(b))
+    : shown;
+  const first = training ? [] : main.filter((name) => required.has(name));
+  const rest = training ? main : main.filter((name) => !required.has(name));
   const pool = textOf(node.value.pool, "default");
-  const usual = TRAINING.has(node.type) ? "explicit" : "auto";
+  // A new version of a model is a decision, so these run only on request unless they are told otherwise.
+  const usual = training ? "explicit" : "auto";
   return (
     <FieldGroup className="gap-5">
       <Description node={node} set={set("description")} disabled={disabled} />
@@ -827,11 +707,37 @@ function TransformForm({ node, errors, disabled, children }: Props) {
           {inline ? "Use a function of the project instead" : "Write the code here instead"}
         </Button>
       )}
-      <Accordion type="single" collapsible>
+      <Accordion type="multiple" defaultValue={more.some((name) => own(name).length) ? ["fine"] : []}>
+        {more.length > 0 && (
+          <AccordionItem value="fine" className="border-b-0">
+            <AccordionTrigger className="py-2 text-muted-foreground">
+              <span>
+                Weights, limits and certainty
+                <SetCount count={more.filter((name) => node.value[name] !== undefined).length} />
+              </span>
+            </AccordionTrigger>
+            <AccordionContent>
+              <FieldGroup className="gap-5 pt-2">{more.map(field)}</FieldGroup>
+            </AccordionContent>
+          </AccordionItem>
+        )}
         <AccordionItem value="more" className="border-b-0">
           <AccordionTrigger className="py-2 text-muted-foreground">How it runs</AccordionTrigger>
           <AccordionContent>
             <FieldGroup className="gap-5 pt-2">
+              <FieldRow
+                id={`${node.name}-enabled`}
+                label="Part of a build"
+                hint="Off leaves it out of every build. What it wrote before stays, and what reads that goes on"
+                errors={own("enabled")}
+              >
+                <Switch
+                  id={`${node.name}-enabled`}
+                  checked={node.enabled}
+                  onCheckedChange={(on) => set("enabled")(on ? undefined : false)}
+                  disabled={disabled ?? false}
+                />
+              </FieldRow>
               <Group node={node} set={set("group")} errors={own("group")} disabled={disabled} />
               <FieldRow label="Pool" hint="The workers that run this transform" errors={own("pool")}>
                 <Combobox
@@ -929,26 +835,42 @@ function DatasetForm({ node, errors, disabled }: Props) {
         hint={
           written
             ? `${node.writer?.name} writes it. In a connection it is written there once its checks have passed`
-            : "No transform writes it, so it is read from a connection"
+            : "No transform writes it, so it is read from a connection, or its rows stand in the flow"
         }
         errors={own("")}
       >
         <Choice
-          value={node.external ? "connection" : "store"}
+          value={node.typed ? "flow" : node.external ? "connection" : "store"}
           options={[
             ...(written ? [{ value: "store", label: "In the store, as a snapshot" }] : []),
             { value: "connection", label: "In a connection" },
+            ...(written ? [] : [{ value: "flow", label: "In the flow, typed in" }]),
           ]}
           onChange={(next) =>
-            edit((files) =>
-              next === "store"
-                ? PLACE.reduce((result, name) => nodeSet(result, node.name, [name], undefined), files)
-                : nodeSet(nodeSet(files, node.name, ["connection"], "project"), node.name, ["path"], ""),
-            )
+            edit((files) => {
+              const away = [...PLACE, "values"].reduce(
+                (result, name) => nodeSet(result, node.name, [name], undefined),
+                files,
+              );
+              if (next === "store") return away;
+              if (next === "flow")
+                return nodeSet(away, node.name, ["values"], { types: { column_1: "String" }, rows: [] });
+              return nodeSet(nodeSet(away, node.name, ["connection"], "project"), node.name, ["path"], "");
+            })
           }
-          disabled={disabled || !written}
+          disabled={disabled}
         />
       </FieldRow>
+      {node.typed && (
+        <FieldRow label="Rows" errors={own("values")}>
+          <TableEditor
+            className="max-h-96"
+            table={tableOf(node.value.values)}
+            onChange={(table) => set("values")(tableWrite(table))}
+            disabled={disabled}
+          />
+        </FieldRow>
+      )}
       {node.external && (
         <>
           {control("connection", "Connection", true)}

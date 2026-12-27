@@ -11,6 +11,7 @@ from datenstrecke.engine.connections import BaseConnection, Place
 from datenstrecke.engine.durations import duration_parse
 from datenstrecke.engine.errors import DefinitionError
 from datenstrecke.engine.expressions import Context
+from datenstrecke.engine.values import Values
 
 Kind = Literal["table", "model", "evaluation"]
 
@@ -22,6 +23,7 @@ class Dataset(Place):
     columns: dict[str, str] = Field(default={}, description="Descriptions of columns")
     group: str | None = Field(default=None, description="Draws a frame around the nodes that share it")
     checks: list[BaseCheck] = Field(default=[], description="Assertions on a new snapshot")
+    values: Values | None = Field(default=None, description="The rows themselves, for a small table that is typed in")
     stored: bool | None = Field(default=None, description="false keeps no snapshot: what reads it reads through it")
 
     @model_validator(mode="after")
@@ -32,6 +34,8 @@ class Dataset(Place):
                 raise ValueError(f"{given[0]} needs a connection")
         elif sum(value is not None for value in (self.path, self.table, self.query)) != 1:
             raise ValueError("Give one of path, table or query")
+        elif self.values:
+            raise ValueError("Give either a connection or values")
         if self.mode == "merge" and not self.keys:
             raise ValueError("merge needs keys")
         return self
@@ -52,7 +56,9 @@ class Dataset(Place):
         return context.connections[self.connection]
 
     def scan(self, context: Context) -> pl.LazyFrame:
-        """The rows as they are in the connection."""
+        """The rows as they are in the connection, or as they were typed in."""
+        if self.values:
+            return self.values.frame()
         return self.connected(context).scan(self.filled(context))
 
     def write(self, frame: pl.LazyFrame, context: Context) -> None:
@@ -60,6 +66,8 @@ class Dataset(Place):
 
     def state(self, context: Context, now: datetime) -> str:
         """What a fingerprint knows about the rows behind a dataset that is read."""
+        if self.values:
+            return ""
         connection = self.connected(context)
         if self.path is not None:
             return f"{connection.identity()}|{connection.state(self.filled(context))}"

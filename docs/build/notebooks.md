@@ -7,6 +7,8 @@ A project can hold [marimo](https://marimo.io) notebooks in its `notebooks/` fol
 A notebook is a Python file, so it lives in git with the flows and shows up in a diff like any other file.
 Inside a notebook, the `datenstrecke` package reads the current snapshots and models of the environment that you work in.
 
+For a chart, a filter, or an SQL query, you don't need a notebook. See [Explore data](../operate/explore-data.md).
+
 ## Open a notebook in the Studio
 
 1. Click **Notebooks** in the sidebar.

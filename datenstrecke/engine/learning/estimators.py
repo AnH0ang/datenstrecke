@@ -1,11 +1,17 @@
 """Any class with the interface of scikit-learn, by its import path."""
 
 import importlib
-from typing import Any, Literal
+from typing import Any
 
 from datenstrecke.engine.errors import DefinitionError
+from datenstrecke.engine.learning.algorithms import BY_ESTIMATOR, Task
 
-type Task = Literal["classification", "regression"]
+BOOSTERS = ("lightgbm", "xgboost", "catboost")
+"""Packages whose classes take more arguments than they list."""
+
+
+def package_of(path: str) -> str:
+    return path.split(".")[0]
 
 
 def task_of(estimator: Any) -> Task:
@@ -19,25 +25,42 @@ def task_of(estimator: Any) -> Task:
 
 
 def estimator_class(path: str) -> Any:
-    from sklearn.base import BaseEstimator
-
     module, _, name = path.rpartition(".")
     try:
         found = getattr(importlib.import_module(module), name)
     except (ImportError, AttributeError, ValueError) as error:
-        raise DefinitionError(f"Cannot import the estimator {path}", field="estimator") from error
-    if not (isinstance(found, type) and issubclass(found, BaseEstimator)):
+        package = package_of(path)
+        missing = isinstance(error, ModuleNotFoundError) and error.name == package
+        advice = f": the project has no package {package}. Add it with `uv add {package}`" if missing else ""
+        raise DefinitionError(f"Cannot import the estimator {path}{advice}", field="estimator") from error
+    # CatBoost has the interface, but does not derive from BaseEstimator.
+    if not (isinstance(found, type) and hasattr(found, "fit") and hasattr(found, "get_params")):
         raise DefinitionError(f"{path} is not a scikit-learn estimator", field="estimator")
     return found
 
 
-def estimator_build(path: str, params: dict[str, Any], seed: int) -> Any:
-    """The estimator with a fixed seed and without its progress messages."""
-    found = estimator_class(path)
-    known = found().get_params()
+def estimator_defaults(path: str, seed: int) -> dict[str, Any]:
+    """Arguments for a fixed seed and without messages."""
+    if package_of(path) == "catboost":
+        return {"random_state": seed, "verbose": False, "allow_writing_files": False}
+    known = estimator_class(path)().get_params()
     defaults = {"random_state": seed} if "random_state" in known else {}
-    if path.startswith("lightgbm."):
-        defaults["verbosity"] = -1
-    elif "verbosity" in known:
-        defaults["verbosity"] = 0
-    return found(**{**defaults, **params})
+    if package_of(path) == "lightgbm":
+        return {**defaults, "verbosity": -1}
+    return {**defaults, "verbosity": 0} if "verbosity" in known else defaults
+
+
+def estimator_build(path: str, params: dict[str, Any]) -> Any:
+    from sklearn.calibration import CalibratedClassifierCV
+
+    estimator = estimator_class(path)(**params)
+    algorithm = BY_ESTIMATOR.get(path)
+    graded = algorithm is None or algorithm.graded
+    return estimator if graded else CalibratedClassifierCV(estimator, ensemble=False)
+
+
+def weights_taken(path: str) -> bool:
+    """Whether some rows can count more than others."""
+    from sklearn.utils.validation import has_fit_parameter
+
+    return has_fit_parameter(estimator_class(path)(), "sample_weight")

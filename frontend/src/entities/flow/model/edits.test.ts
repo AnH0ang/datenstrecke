@@ -90,6 +90,18 @@ test("a transform lists its ports, wired or not", () => {
   ]);
 });
 
+test("every way of training has the same ports", () => {
+  for (const type of ["train_auto", "train_python"] as const) {
+    const { files: after, name } = edits.transformCreate(files, "flows/model.yaml", type, "churn_train");
+    const node = graphDerive(after).byName[name]!;
+    expect(node.inputs.map((slot) => [slot.port, slot.data])).toEqual([
+      ["data", "churn_train"],
+      ["validation", ""],
+    ]);
+    expect(node.outputs.map((slot) => [slot.port, slot.kind])).toEqual([["model", "model"]]);
+  }
+});
+
 test("a python transform takes and gives what its function says", () => {
   const functions = {
     "steps.features:bin_recency": { inputs: { features: "lazy", old: "model" }, ports: { model: "model" } },
@@ -452,4 +464,67 @@ describe("outputs that an op names", () => {
       { replace: { columns: ["a"], to: "x" } },
     ]);
   });
+});
+
+describe("notes", () => {
+  const FLOW = "flows/features.yaml";
+  const notes = (from: Files) =>
+    graphDerive(from).notes.map(({ name, text, near, color }) => [name, text, near, color]);
+
+  test("are written into the flow, and leave no trace when they are gone", () => {
+    const added = edits.noteAdd(files, FLOW, { text: "Weeks start\non Monday", near: "features" });
+    expect(notes(added.files)).toEqual([["note", "Weeks start\non Monday", "features", "yellow"]]);
+    const second = edits.noteAdd(added.files, FLOW, { text: "Free" });
+    expect(second.id).toBe(`note:${FLOW}#note_2`);
+    const blue = edits.noteSet(second.files, second.id, { color: "blue" });
+    expect(notes(blue).at(-1)).toEqual(["note_2", "Free", "", "blue"]);
+    expect(edits.noteSet(blue, second.id, { color: "yellow" })).toEqual(second.files);
+    const gone = edits.noteDelete(edits.noteDelete(blue, second.id), added.id);
+    expect(gone[FLOW]?.trimEnd()).toBe(files[FLOW]?.trimEnd());
+  });
+
+  test("follow the node that they stand beside", () => {
+    const { files: noted } = edits.noteAdd(files, FLOW, { text: "Look", near: "features" });
+    expect(notes(edits.nodeRename(noted, "features", "traits"))).toEqual([["note", "Look", "traits", "yellow"]]);
+    expect(notes(edits.nodesDelete(noted, ["features"]))).toEqual([["note", "Look", "", "yellow"]]);
+    const moved = edits.nodesMove(noted, ["join_features"], "flows/other.yaml");
+    expect(graphDerive(moved).notes.map((note) => [note.file, note.near])).toEqual([["flows/other.yaml", "features"]]);
+  });
+});
+
+test("a transform is left out of a build, also by the dataset that it writes", () => {
+  const off = edits.nodesEnable(files, ["features", "train_churn", "customers"], false);
+  expect(graphDerive(off).nodes.flatMap((node) => (node.enabled ? [] : [node.name]))).toEqual([
+    "join_features",
+    "train_churn",
+  ]);
+  expect(diff(files, off).added).toEqual(["enabled: false", "enabled: false"]);
+  expect(edits.nodesEnable(off, ["features", "train_churn"], true)).toEqual(files);
+});
+
+test("a typed table has a line for each row, and an edit touches one of them", () => {
+  const value = {
+    values: {
+      types: { fault: "String", minutes: "Int64" },
+      rows: [
+        ["brake", 20],
+        ["01", null],
+      ],
+    },
+  };
+  const added = edits.datasetCreate(files, "flows/features.yaml", value, "times").files;
+  const text = added["flows/features.yaml"] ?? "";
+  expect(text).toContain(
+    '  times:\n    values:\n      types: {fault: String, minutes: Int64}\n      rows:\n        - [brake, 20]\n        - ["01", null]',
+  );
+  const node = graphDerive(added).byName.times;
+  expect([node?.typed, node?.external, node?.type]).toEqual([true, false, "input"]);
+  const rows = [
+    ["brake", 25],
+    ["01", null],
+    ["chain", 35],
+  ];
+  const after = edits.nodeSet(added, "times", ["values", "rows"], rows);
+  expect(diff(added, after)).toEqual({ removed: ["- [brake, 20]"], added: ["- [brake, 25]", "- [chain, 35]"] });
+  expect(edits.nodesPaste(files, "flows/model.yaml", edits.nodesCopy(added, ["times"])).names).toEqual(["times"]);
 });

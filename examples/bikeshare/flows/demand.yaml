@@ -124,6 +124,9 @@ transforms:
     exclude: [day, name]
     estimator: lightgbm.LGBMRegressor
     params: {n_estimators: 150, objective: poisson, n_jobs: 1}   # threads only pay off with more rows
+    weight: recency   # last week says more than last winter
+    monotonic: {trips_usual: increasing}
+    interval: 0.9
     tune:
       trials: 8
       timeout: 5m
@@ -179,3 +182,10 @@ transforms:
             busiest_day: MAX(trips)
       - sort: [trips_per_day DESC NULLS LAST, name]
       - limit: 10
+
+notes:
+  weekdays:
+    text: The day of the week explains most of the demand. That is why the baseline knows nothing
+      else.
+    near: baseline_model
+    color: blue

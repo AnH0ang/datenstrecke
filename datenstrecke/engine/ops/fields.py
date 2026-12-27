@@ -1,6 +1,6 @@
 """What the texts in an op name. The form in the Studio offers what fits the `format` of a field."""
 
-from typing import Annotated, Any
+from typing import Annotated
 
 from pydantic import BeforeValidator, Field
 
@@ -39,8 +39,3 @@ def given_sql(value: Given, context: Context) -> str:
         return context.render(value.expr)
     found: Scalar | None = context.resolve(value)
     return "NULL" if found is None else literal(found)
-
-
-def unset(value: Any) -> bool:
-    """Leaves a field that came later out of the definition, so that older flows keep their fingerprints."""
-    return value is None or value == ""

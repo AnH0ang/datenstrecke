@@ -14,14 +14,19 @@ export {
   nodesCopy,
   nodesDelete,
   nodeSet,
+  nodesEnable,
   nodesGroup,
   nodesMove,
   nodesPaste,
+  noteAdd,
+  noteDelete,
+  noteSet,
   opsSet,
   portRename,
   transformAdd,
   transformCreate,
   transformInsert,
+  transformsOf,
 } from "./model/edits";
 export {
   connectionProblem,
@@ -32,11 +37,15 @@ export {
   type FlowGraph,
   flowName,
   type FlowNode,
+  type FlowNote,
   graphDerive,
   isFlow,
   isReadable,
   MANIFEST,
   mentionsOf,
+  NOTE_COLORS,
+  type NoteColor,
+  ordered,
   portFor,
   reach,
   type Role,
@@ -47,6 +56,22 @@ export {
 } from "./model/graph";
 export { DATA, type Functions, type Kind, outputsNamed, type Port } from "./model/ports";
 export { codeRead } from "./model/python";
+export { type Carried, columnCarry, columnRename, type Known } from "./model/carry";
+export { type ColumnRename, renamesFind, renamesMerge } from "./model/renames";
+export { type ColumnEdit, columnEdits, columnsKnown, editsApply, sourcesOf } from "./model/columns";
+export {
+  CELL_TYPES,
+  cellFits,
+  cellsParse,
+  type CellType,
+  isTable,
+  MOST_ROWS,
+  type Table,
+  tableOf,
+  tableRead,
+  tableWrite,
+  typeGuess,
+} from "./model/table";
 export { changedFiles, overridesOf, useFlowDocument } from "./model/store";
 export { useFlowGraph, useFunctions } from "./model/use-graph";
 export { KINDS, nodeColor, NodeIcon, nodeLabel, NodeTile } from "./ui/NodeIcon";

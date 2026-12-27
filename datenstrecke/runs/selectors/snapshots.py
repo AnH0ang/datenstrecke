@@ -1,9 +1,5 @@
-from collections.abc import Iterator
-
 from django.db.models import Q, QuerySet
 
-from datenstrecke.core.exceptions import ApplicationError
-from datenstrecke.integrations.store import store_open
 from datenstrecke.projects.models import Project
 from datenstrecke.runs.models import NodeExecution, Pointer, Snapshot
 
@@ -28,20 +24,3 @@ def snapshot_history(*, project: Project, environment: str, node: str) -> QueryS
         .filter(Q(fingerprint__in=used.values("fingerprint")) | Q(fingerprint__in=current.values("fingerprint")))
         .order_by("-built_at")
     )
-
-
-def snapshot_export(*, project: Project, environment: str, node: str) -> Iterator[bytes]:
-    """The Parquet file of the current snapshot, in pieces."""
-    snapshot = snapshot_current(project=project, environment=environment, node=node)
-    if snapshot is None or not snapshot.manifest.get("output"):
-        raise ApplicationError(f"{node} has no rows in {environment}", code="no_snapshot")
-    store = store_open(project.slug)
-    path = f"{store.folder(node, snapshot.fingerprint)}/{snapshot.manifest['output']['file']}"
-
-    # A generator of its own, so that the error above comes before the answer has started.
-    def chunks() -> Iterator[bytes]:
-        with store.files.open(path, "rb") as file:
-            while chunk := file.read(1024 * 1024):
-                yield chunk
-
-    return chunks()

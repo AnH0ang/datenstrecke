@@ -342,7 +342,12 @@ export function TextInput({
       value={draft ?? value}
       onChange={(event) => setDraft(event.target.value)}
       onBlur={commit}
-      onKeyDown={(event) => event.key === "Enter" && commit()}
+      onKeyDown={(event) => {
+        if (event.key !== "Enter") return;
+        // It ends the text, and does not send a form around it.
+        event.preventDefault();
+        commit();
+      }}
     />
   );
 }

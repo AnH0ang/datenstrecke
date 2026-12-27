@@ -36,3 +36,12 @@ def test_only_models_have_versions():
     assert model_version_list(project=table.project, node=table.node) == []
     with pytest.raises(NotFoundError):
         model_version_get(project=table.project, node=table.node, fingerprint=table.fingerprint)
+
+
+def test_less_of_some_metrics_is_better():
+    snapshot = ModelFactory()
+    snapshot.manifest["metrics"] = {"cost": 1.0, "accuracy": 0.8, "log_loss": 0.4}
+    snapshot.manifest["model"] |= {"metric": "cost", "minimize": True}
+    snapshot.save()
+    [version] = model_version_list(project=snapshot.project, node=snapshot.node)
+    assert (version.minimized, version.estimators) == (["cost", "log_loss"], [])

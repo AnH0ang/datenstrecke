@@ -5,6 +5,7 @@ import {
   BrainCircuitIcon,
   CalendarClockIcon,
   CircleCheckBigIcon,
+  DatabaseZapIcon,
   FileCode2Icon,
   FolderKanbanIcon,
   GitBranchIcon,
@@ -37,7 +38,7 @@ export type Group = { title?: string; entries: Entry[] };
 
 const P = "/projects/$project";
 
-/** Ten destinations. Each object type has one list and one page. */
+/** Eleven destinations. Each object type has one list and one page. */
 export const PROJECT: Group[] = [
   {
     title: "Build",
@@ -60,6 +61,7 @@ export const PROJECT: Group[] = [
     title: "Data",
     entries: [
       { title: "Datasets", to: `${P}/datasets`, icon: Table2Icon },
+      { title: "Query", to: `${P}/query`, icon: DatabaseZapIcon },
       { title: "Models", to: `${P}/models`, icon: BrainCircuitIcon },
     ],
   },

@@ -7,6 +7,7 @@ import {
   type Files,
   type FlowGraph,
   type FlowNode,
+  type FlowNote,
   graphDerive,
   isFlow,
   MANIFEST,
@@ -20,7 +21,7 @@ import { DATA, type Kind, outputsNamed } from "./ports";
 import { argumentAdd, codeRead, codeTemplate } from "./python";
 import { keyOf, type Path, textEdit, textWrite, valueCreate, valueMerge } from "./yaml";
 
-type Section = "datasets" | "transforms";
+type Section = "datasets" | "transforms" | "notes";
 
 function change(files: Files, file: string, edit: (document: Document) => void): Files {
   const text = textEdit(files[file] ?? EMPTY_FLOW, edit);
@@ -185,7 +186,10 @@ export function nodesDelete(files: Files, names: string[]): Files {
     }
     result = entryDelete(result, graphDerive(result).byName[name] ?? node);
   }
-  return result;
+  // A note stays when what it stood beside is gone. It may still be true.
+  return graph.notes
+    .filter((note) => gone.has(note.near))
+    .reduce((left, note) => noteSet(left, note.id, { near: undefined }), result);
 }
 
 /** Change a name and every place that uses it, in every file of the project. */
@@ -212,6 +216,8 @@ export function nodeRename(files: Files, from: string, to: string): Files {
             if (data === from) places.push(["transforms", node.name, side, port]);
       }
     }
+    for (const note of graph.notes)
+      if (note.file === file && note.near === from) places.push(["notes", note.name, "near"]);
     const own = renamed.declared && renamed.file === file;
     if (!places.length && !own) continue;
     result = change(result, file, (document) => {
@@ -321,6 +327,7 @@ const WORDS: Record<TransformType, { verb: string; outputs: Record<string, strin
   python: { verb: "run", outputs: { [DATA]: "processed" } },
   split: { verb: "split", outputs: { train: "train", test: "test" } },
   train: { verb: "train", outputs: { model: "model" } },
+  train_auto: { verb: "train", outputs: { model: "model" } },
   train_python: { verb: "train", outputs: { model: "model" } },
   predict: { verb: "score", outputs: { [DATA]: "scored" } },
   evaluate: { verb: "evaluate", outputs: { evaluation: "evaluation" } },
@@ -340,6 +347,8 @@ function transformTemplate(type: TransformType, name: string, input?: { port: st
       return { into: { train: 0.8, test: 0.2 } };
     case "train":
       return { target: "", estimator: "lightgbm.LGBMClassifier" };
+    case "train_auto":
+      return { target: "", preset: "quick" };
     case "train_python":
       return { target: "", function: "" };
     default:
@@ -441,8 +450,8 @@ export function nodesPaste(files: Files, file: string, text: string): { files: F
   const pasted: string[] = [];
   let result = files;
   for (const [name, value] of Object.entries(data)) {
-    // A dataset that nothing in the clipboard writes is pasted only when it is read from a connection.
-    if (!(name in names) && !value.connection) continue;
+    // A dataset that nothing in the clipboard writes is pasted only when it has rows of its own.
+    if (!(name in names) && !value.connection && !value.values) continue;
     result = datasetAdd(result, file, fresh(name), structuredClone(value));
     if (!Object.values(transforms).some((item) => Object.values((item.outputs ?? {}) as object).includes(name)))
       pasted.push(fresh(name));
@@ -465,6 +474,56 @@ export function nodesPaste(files: Files, file: string, text: string): { files: F
 export const nodesGroup = (files: Files, names: string[], group: string | undefined) =>
   names.reduce((result, name) => nodeSet(result, name, ["group"], group), files);
 
+/**
+ * Leave transforms out of every build, or take them in again. A dataset stands for the transform that writes it.
+ * One that is read has none, so nothing happens to it.
+ */
+export function nodesEnable(files: Files, names: string[], on: boolean): Files {
+  return transformsOf(graphDerive(files), names).reduce(
+    (result, name) => nodeSet(result, name, ["enabled"], on ? undefined : false),
+    files,
+  );
+}
+
+/** The transforms among the nodes, and the ones that write the datasets among them. */
+export const transformsOf = (graph: FlowGraph, names: string[]): string[] => [
+  ...new Set(
+    names.flatMap((name) => {
+      const node = graph.byName[name];
+      return node?.role === "transform" ? [name] : node?.writer ? [node.writer.name] : [];
+    }),
+  ),
+];
+
+/** A note in a flow, beside a node when one is given. Returns the files and the id of the note. */
+export function noteAdd(files: Files, file: string, note: { text: string; near?: string | undefined }) {
+  const taken = graphDerive(files).notes.flatMap((item) => (item.file === file ? [item.name] : []));
+  const name = nameFree("note", taken);
+  const value = { text: note.text, ...(note.near ? { near: note.near } : {}) };
+  return { files: entryAdd(files, file, "notes", name, value), id: `note:${file}#${name}` };
+}
+
+type NoteChange = { [K in "text" | "near" | "color"]?: FlowNote[K] | undefined };
+
+export function noteSet(files: Files, id: string, changes: NoteChange): Files {
+  const note = graphDerive(files).notes.find((item) => item.id === id);
+  if (!note) return files;
+  return change(files, note.file, (document) => {
+    for (const [field, value] of Object.entries(changes))
+      valueSet(document, ["notes", note.name, field], field === "color" && value === "yellow" ? undefined : value);
+  });
+}
+
+export function noteDelete(files: Files, id: string): Files {
+  const note = graphDerive(files).notes.find((item) => item.id === id);
+  if (!note) return files;
+  return change(files, note.file, (document) => {
+    document.deleteIn(["notes", note.name]);
+    const left = document.get("notes", true);
+    if (isMap(left) && left.items.length === 0) document.delete("notes");
+  });
+}
+
 /** Move entries to another flow file. Everything keeps working, because names are unique in the project. */
 export function nodesMove(files: Files, names: string[], file: string): Files {
   let result = file in files ? files : { ...files, [file]: EMPTY_FLOW };
@@ -486,6 +545,12 @@ export function nodesMove(files: Files, names: string[], file: string): Files {
       if (section === "datasets" && entries.items.length === 0) document.delete("datasets");
     });
     result = change(result, file, (document) => moved && entryPush(document, section, moved));
+  }
+  // A note goes where the node goes that it is about.
+  for (const note of graph.notes.filter((item) => item.file !== file && all.includes(item.near))) {
+    const { text, near, color } = note;
+    const added = noteAdd(noteDelete(result, note.id), file, { text, near });
+    result = noteSet(added.files, added.id, { color });
   }
   return result;
 }

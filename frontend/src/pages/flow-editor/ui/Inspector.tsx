@@ -6,6 +6,7 @@ import {
   GripVerticalIcon,
   MoreHorizontalIcon,
   PanelRightCloseIcon,
+  PencilIcon,
   SquarePenIcon,
   WorkflowIcon,
 } from "lucide-react";
@@ -14,6 +15,7 @@ import { parseDocument } from "yaml";
 
 import { useEnvironment } from "@/entities/environment";
 import {
+  columnRename,
   datasetAdd,
   flowDescribe,
   type FlowGraph,
@@ -53,6 +55,8 @@ type Props = {
   onTab: (tab: string | undefined) => void;
   onClose: () => void;
   onRename: () => void;
+  /** Rename a column of the dataset, and everything after it that names the column. */
+  onColumnRename: (column: string) => void;
   menu: ReactNode;
 };
 
@@ -258,16 +262,16 @@ function YamlTab({ node, locked }: { node: FlowNode; locked: string | undefined 
 
 function SchemaTab({
   node,
+  graph,
   check,
   locked,
-}: {
-  node: FlowNode;
-  check: CheckRunOutput | undefined;
-  locked: string | undefined;
-}) {
+  onColumnRename,
+}: Pick<Props, "graph" | "check" | "locked" | "onColumnRename"> & { node: FlowNode }) {
   const edit = useFlowDocument((state) => state.edit);
   const columns = Object.entries(check?.schemas[node.name] ?? {});
   const described = (node.value.columns ?? {}) as Record<string, string>;
+  // Only a query and a typed table make their columns in a place that can be edited here.
+  const renames = !locked && columnRename(graph, node.name, "", "") !== null;
   if (!columns.length) {
     return (
       <EmptyState icon={GripVerticalIcon} title="Not known yet" className="border-0">
@@ -282,8 +286,22 @@ function SchemaTab({
       <table className="w-full text-sm">
         <tbody>
           {columns.map(([name, type]) => (
-            <tr key={name} className="border-b last:border-b-0">
-              <td className="py-1.5 pr-3 font-mono text-[13px]">{name}</td>
+            <tr key={name} className="group/column border-b last:border-b-0">
+              <td className="py-1.5 pr-3 font-mono text-[13px]">
+                {renames ? (
+                  <button
+                    type="button"
+                    className="flex items-center gap-1.5 text-left hover:underline"
+                    title="Rename it here and in everything after"
+                    onClick={() => onColumnRename(name)}
+                  >
+                    {name}
+                    <PencilIcon className="size-3 shrink-0 opacity-0 group-hover/column:opacity-60" aria-hidden />
+                  </button>
+                ) : (
+                  name
+                )}
+              </td>
               <td className="pr-3 text-xs whitespace-nowrap text-muted-foreground">{type}</td>
               <td className="w-1/2">
                 <input
@@ -312,6 +330,7 @@ function SchemaTab({
 
 function NodeInspector({
   node,
+  graph,
   status,
   state,
   check,
@@ -320,6 +339,7 @@ function NodeInspector({
   onTab,
   onClose,
   onRename,
+  onColumnRename,
   menu,
 }: Props & { node: FlowNode }) {
   const { project, env } = useEnvironment();
@@ -429,7 +449,7 @@ function NodeInspector({
           </ScrollArea>
         </TabsContent>
         <TabsContent value="schema" className="min-h-0 overflow-auto">
-          <SchemaTab node={node} check={check} locked={locked} />
+          <SchemaTab node={node} graph={graph} check={check} locked={locked} onColumnRename={onColumnRename} />
         </TabsContent>
         <TabsContent value="checks" className="min-h-0 space-y-6 overflow-auto p-4">
           <CheckEditor

@@ -41,7 +41,7 @@ The API follows a few rules:
 
 ## Start a build
 
-The `targets` of a build are datasets. The name of a transform or of a flow file also works, and an empty list stands for everything that is stale.
+The `targets` of a build are datasets. The name of a transform or of a flow file also works. With a plus at its end, as in `customers+`, a target also stands for everything that comes from it. An empty list stands for everything that is stale.
 The following request builds everything that is stale in `prod`:
 
 ```bash

@@ -68,6 +68,9 @@ class BaseTransform(BaseTyped, ABC):
     rebuild: Literal["auto", "explicit"] | None = Field(
         default=None, description="explicit runs the transform only when it or one of its outputs is a build target"
     )
+    enabled: bool = Field(
+        default=True, description="false leaves the transform out of every build. What it wrote before stays"
+    )
     pool: str = Field(default="default", description="Worker pool to run on")
     timeout: Duration | None = Field(default=None, description="Maximum run time, such as 30m")
     retries: NonNegativeInt = Field(default=2, description="Extra attempts after an infrastructure failure")
@@ -78,7 +81,7 @@ class BaseTransform(BaseTyped, ABC):
 
     def definition(self) -> dict[str, Any]:
         """The fields that decide the outputs. Editing any other one rebuilds nothing."""
-        cosmetic = {"description", "group", "rebuild", "pool", "timeout", "retries"}
+        cosmetic = {"description", "group", "rebuild", "enabled", "pool", "timeout", "retries"}
         return self.model_dump(mode="json", by_alias=True, exclude=cosmetic)
 
     def scripts(self) -> list[str]:

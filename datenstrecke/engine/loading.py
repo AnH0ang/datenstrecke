@@ -92,6 +92,7 @@ def flow_read(project: Project, file: str) -> None:
         flow = Flow.model_validate(values)
     project.datasets.update(flow.datasets)
     project.transforms.update(flow.transforms)
+    project.notes[file] = flow.notes
 
 
 def queries_begin(entries: Any, diagnostics: list[Diagnostic]) -> dict[str, BaseTransform]:

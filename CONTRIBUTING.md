@@ -25,7 +25,9 @@ Adding a transform type, an op, a check or a connection means adding one file to
 | An object store | `connections` | `BaseFileConnection` | Its address and its credentials |
 | Any other connection | `connections` | `BaseConnection` | How it reads, writes and lists |
 
-A file format is an entry in the list of `connections/formats.py`.
+A file format is an entry in the list of `connections/formats.py`. An algorithm that the form offers and that `train_auto` compares is an entry in the list of `learning/algorithms.py`.
+
+What the Studio asks about rows outside of a flow, such as a chart or a correlation, is a class in `explorations` that derives from `BaseExploration`. It also needs an endpoint in the Django app `datenstrecke/explorations`.
 
 The type of a field of an op decides its control in the Studio. The types in `ops/fields.py` and `ops/pick.py` tell a column from an expression, a condition or a port. An op also needs an entry in the menu: its title, its group and what a new one starts with, in `frontend/src/widgets/node-form/model/ops.ts`. A form of its own is only worth it for a builder, such as the one of `case`.
 

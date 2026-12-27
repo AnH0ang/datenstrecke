@@ -1,6 +1,6 @@
 ---
 title: "Python API"
-description: "What Python functions and notebooks import from the datenstrecke package: dataset, model, Model, Context, and functions on tables."
+description: "What Python functions and notebooks import from the datenstrecke package: dataset, model, Model, Context, Loss, and functions on tables."
 ---
 
 The `datenstrecke` package has a small surface for the code of a project.
@@ -40,7 +40,7 @@ Returns the current version of a model.
 
 | Parameter | Description |
 | --- | --- |
-| `name` | The name of a dataset that holds a model: the `model` output of a `train` or `train_python` transform, or of a `python` transform whose function returns a model. |
+| `name` | The name of a dataset that holds a model: the `model` output of a `train`, `train_auto`, or `train_python` transform, or of a `python` transform whose function returns a model. |
 
 ## Which environment is read
 
@@ -56,7 +56,7 @@ A fitted estimator with what is needed to use it.
 
 | Attribute | Type | Description |
 | --- | --- | --- |
-| `estimator` | Any | The fitted scikit-learn compatible estimator. For a model of a `train` transform, a pipeline that includes the preparation of the features. For a `train_python` transform, what the function returned. |
+| `estimator` | Any | The fitted scikit-learn compatible estimator. For a model of a `train` or `train_auto` transform, a pipeline that includes the preparation of the features. For a `train_python` transform, what the function returned. |
 | `features` | `list[str]` | The feature columns. |
 | `target` | `str` | The label column. |
 | `metrics` | `dict[str, float]` | The metrics of the version. |
@@ -70,8 +70,16 @@ A fitted estimator with what is needed to use it.
 model.predict(frame: polars.DataFrame) -> polars.DataFrame
 ```
 
-Returns the frame with a `prediction` column. For a classifier with two classes, it also adds `probability`. For more classes, it adds one `probability_CLASS` column per class.
+Returns the frame with a `prediction` column. For a classifier with two classes, it also adds `probability`. For more classes, it adds one `probability_CLASS` column per class. For a regression with an [`interval`](../models/train.md#add-a-range-to-each-prediction), it adds `prediction_low` and `prediction_high`.
 The frame must hold every feature column.
+
+### measure
+
+```python
+model.measure(frame: polars.DataFrame) -> dict[str, float]
+```
+
+Returns the [usual metrics](../models/train.md#metrics) of the model on rows with a label. Rows without a label are left out.
 
 ### Create a model in a function
 
@@ -101,6 +109,17 @@ def recent(events: pl.LazyFrame, ctx: Context) -> pl.LazyFrame: ...
 | `params` | `dict` | The parameters of the project with their values for this run. |
 | `logger` | `logging.Logger` | A logger for the log of the transform. |
 | `scratch` | `pathlib.Path` | A temporary folder. |
+
+## Loss
+
+The return type of a [metric of your own](../models/train.md#use-a-metric-of-your-own) of which less is better. It's another name for `float`.
+
+```python
+from datenstrecke import Loss
+
+
+def missed(rows: pl.DataFrame) -> Loss: ...
+```
 
 ## Functions on tables
 

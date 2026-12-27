@@ -3,9 +3,8 @@ from typing import Any
 
 from pydantic import Field
 
-from datenstrecke.engine.family import BaseSpec
+from datenstrecke.engine.family import BaseSpec, unset
 from datenstrecke.engine.ops.base import BaseBuiltOp
-from datenstrecke.engine.ops.fields import unset
 from datenstrecke.engine.ops.kit import Kit
 from datenstrecke.engine.ops.pick import Chosen
 

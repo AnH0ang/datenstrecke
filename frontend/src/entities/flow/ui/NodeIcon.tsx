@@ -11,6 +11,7 @@ import {
   SparklesIcon,
   SplitIcon,
   Table2Icon,
+  TrophyIcon,
   WorkflowIcon,
 } from "lucide-react";
 
@@ -23,6 +24,7 @@ const ICONS: Record<string, LucideIcon> = {
   python: FunctionSquareIcon,
   split: SplitIcon,
   train: BrainCircuitIcon,
+  train_auto: TrophyIcon,
   train_python: BrainCogIcon,
   predict: SparklesIcon,
   evaluate: GaugeIcon,
@@ -38,6 +40,7 @@ const LABELS: Record<string, string> = {
   python: "Transform with Python",
   split: "Divide rows into parts",
   train: "Fit a model",
+  train_auto: "Compare algorithms and fit the best",
   train_python: "Fit a model with your own Python code",
   predict: "Score rows with a model",
   evaluate: "Measure a model",

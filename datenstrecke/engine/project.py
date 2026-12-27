@@ -12,6 +12,7 @@ from datenstrecke.engine.diagnostic import Diagnostic
 from datenstrecke.engine.documents import place
 from datenstrecke.engine.flow import Manifest
 from datenstrecke.engine.hashing import digest
+from datenstrecke.engine.note import Note
 from datenstrecke.engine.steps.function import StepFunction, steps_describe
 from datenstrecke.engine.transforms import BaseLazyTransform, BaseTransform, Signature
 
@@ -32,6 +33,8 @@ class Project:
     transforms: dict[str, BaseTransform] = field(default_factory=dict)
     begun: dict[str, BaseTransform] = field(default_factory=dict)
     """Queries with a broken op, up to that op. They are no part of the graph, and only show what reaches the error."""
+    notes: dict[str, dict[str, Note]] = field(default_factory=dict)
+    """The notes of each flow file, by name."""
     entries: dict[str, Entry] = field(default_factory=dict)
     """Every name with an entry, also a broken one."""
     documents: dict[str, Any] = field(default_factory=dict)
@@ -87,7 +90,7 @@ class Project:
         spec = self.datasets[dataset]
         if dataset not in self.origins:
             # Files are scanned in place. A database is read once per build, so every reader sees the same rows.
-            return spec.stored if spec.stored is not None else spec.path is None
+            return spec.stored if spec.stored is not None else spec.path is None and spec.values is None
         # Only a plan can be read through. What runs, a model and what lives outside the store are kept.
         plan = (
             isinstance(self.transforms[self.origins[dataset][0]], BaseLazyTransform) and self.kinds[dataset] == "table"
@@ -110,6 +113,9 @@ class Project:
 
     def explicit(self, step: str) -> bool:
         return step in self.transforms and self.transforms[step].explicit
+
+    def enabled(self, step: str) -> bool:
+        return step not in self.transforms or self.transforms[step].enabled
 
     @cached_property
     def edges(self) -> dict[str, list[str]]:

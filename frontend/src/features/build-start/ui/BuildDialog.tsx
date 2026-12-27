@@ -26,6 +26,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 /** `targets` are datasets, transforms or flow files. Without any, everything that is stale is built. */
 export type BuildRequest = { targets: string[]; title?: string };
 
+/** Why the engine keeps a step that only waits to be asked for, in its words. */
+const ON_REQUEST = "rebuilt only on request";
+
 const summary = (steps: PlanStep[]) => {
   const number = (action: string) => steps.filter((step) => step.action === action).length;
   const parts = [
@@ -117,7 +120,9 @@ function Plan({ request, onClose }: { request: BuildRequest; onClose: () => void
 
   const steps = plan.data?.steps ?? [];
   const shown = steps.filter((step) => step.action !== "inline");
-  const kept = [...new Set([...shown.filter((step) => step.action === "keep").map((step) => step.node), ...include])];
+  // A disabled step is kept as well, but it does not run however it is asked.
+  const waiting = shown.filter((step) => step.action === "keep" && step.reason === ON_REQUEST);
+  const kept = [...new Set([...waiting.map((step) => step.node), ...include])];
   const work = steps.filter((step) => !step.settled);
   const usual = work.reduce((sum, step) => sum + (step.usual_duration ?? 0), 0);
   const blocked = allowed("flow:run") ?? allowed("connection:use");

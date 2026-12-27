@@ -9,8 +9,8 @@ from datenstrecke.api.request import Request
 from datenstrecke.api.utils import inline_serializer
 from datenstrecke.projects.selectors.projects import project_get
 from datenstrecke.runs.selectors.datasets import dataset_get
+from datenstrecke.runs.selectors.exports import EXPORTS, snapshot_export
 from datenstrecke.runs.selectors.nodes import node_state_list
-from datenstrecke.runs.selectors.snapshots import snapshot_export
 
 
 class NodeListApi(BaseApi):
@@ -158,6 +158,14 @@ class NodeGetApi(BaseApi):
                 "min": serializers.JSONField(allow_null=True),
                 "max": serializers.JSONField(allow_null=True),
                 "mean": serializers.FloatField(allow_null=True),
+                "std": serializers.FloatField(allow_null=True),
+                "zeros": serializers.IntegerField(allow_null=True),
+                "q05": serializers.FloatField(allow_null=True),
+                "q25": serializers.FloatField(allow_null=True),
+                "median": serializers.FloatField(allow_null=True),
+                "q75": serializers.FloatField(allow_null=True),
+                "q95": serializers.FloatField(allow_null=True),
+                "outliers": serializers.IntegerField(allow_null=True, help_text="Beyond 1.5 times the middle half"),
                 "histogram": inline_serializer(
                     many=True,
                     fields={
@@ -210,6 +218,9 @@ class NodeGetApi(BaseApi):
                 "written": serializers.BooleanField(help_text="False for a dataset that is only read"),
             },
         )
+        target = serializers.CharField(
+            allow_blank=True, help_text="The label column of a model that is trained on it, directly or further down"
+        )
         report = serializers.JSONField(allow_null=True)
 
     def get(self, request: Request, project: str, node: str) -> Response:
@@ -219,14 +230,22 @@ class NodeGetApi(BaseApi):
 
 
 class NodeExportApi(BaseApi):
-    """Download the current snapshot of a dataset as Parquet."""
+    """Download the current snapshot of a dataset as Parquet, CSV or Excel."""
 
     scope = Scope.DATASET_EXPORT
     audited = True
-    responses = {(200, "application/vnd.apache.parquet"): OpenApiTypes.BINARY}
+    responses = {(200, media): OpenApiTypes.BINARY for media in EXPORTS.values()}
+
+    class FilterSerializer(serializers.Serializer):
+        # Not `format`, which Django REST framework reads itself.
+        file = serializers.ChoiceField(choices=list(EXPORTS), default="parquet", help_text="The type of the file")
 
     def get(self, request: Request, project: str, node: str) -> StreamingHttpResponse:
-        chunks = snapshot_export(project=project_get(slug=project), environment=self.env, node=node)
-        response = StreamingHttpResponse(chunks, content_type="application/vnd.apache.parquet")
-        response["Content-Disposition"] = f'attachment; filename="{node}.parquet"'
+        filters_serializer = self.FilterSerializer(data=request.query_params)
+        filters_serializer.is_valid(raise_exception=True)
+
+        ending = filters_serializer.validated_data["file"]
+        chunks = snapshot_export(project=project_get(slug=project), environment=self.env, node=node, ending=ending)
+        response = StreamingHttpResponse(chunks, content_type=EXPORTS[ending])
+        response["Content-Disposition"] = f'attachment; filename="{node}.{ending}"'
         return response

@@ -62,9 +62,13 @@ Three ideas carry the rest of this documentation:
 
     Stop bad data before it reaches the transforms that read it.
 
+-   :lucide-chart-column:{ .lg .middle } **[Explore data](operate/explore-data.md)**
+
+    Filter rows, draw charts, find correlations, and query every dataset with SQL.
+
 -   :lucide-brain-circuit:{ .lg .middle } **[Train models](models/train.md)**
 
-    Fit, evaluate, and version scikit-learn compatible models.
+    Compare algorithms, evaluate the best one, and keep its versions.
 
 -   :lucide-play:{ .lg .middle } **[Run and publish](operate/builds.md)**
 

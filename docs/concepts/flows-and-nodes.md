@@ -54,7 +54,7 @@ transforms:
       - join: {with: activity, on: [customer_id], how: left}
 ```
 
-A flow file has three top-level fields: `description`, `datasets`, and `transforms`.
+A flow file has four top-level fields: `description`, `datasets`, `transforms`, and `notes`, which holds [remarks for the canvas](#notes).
 The key of each entry under `datasets` and `transforms` is the name of the node. A name uses lowercase letters, digits, and underscores, and starts with a letter.
 Datasets and transforms share one set of names, so a dataset and a transform can't have the same one.
 
@@ -67,11 +67,11 @@ A dataset has a kind, which follows from what writes it:
 | Kind | Holds | Comes from |
 | --- | --- | --- |
 | `table` | Rows. | A transform that gives rows, or a connection. |
-| `model` | A fitted model. Each snapshot is a version. | A `train` or `train_python` transform, or a Python function that returns a model. |
+| `model` | A fitted model. Each snapshot is a version. | A `train`, `train_auto`, or `train_python` transform, or a Python function that returns a model. |
 | `evaluation` | The metrics of a model on labeled rows. | An `evaluate` transform. |
 
 Naming a dataset in the `outputs` of a transform is enough to create it.
-It needs an entry under `datasets` only when it has settings: a `description`, descriptions of its `columns`, a `group`, `checks`, `stored`, or a place in a connection.
+It needs an entry under `datasets` only when it has settings: a `description`, descriptions of its `columns`, a `group`, `checks`, `stored`, a place in a connection, or rows of its own.
 In the example, `activity` has an entry for its description, and `features` for its check.
 
 ### Where a dataset lives
@@ -85,6 +85,8 @@ With a `connection` and one of `path`, `table`, or `query`, it's external: it li
 | A transform writes | First stored as a snapshot and checked, and only then written to the connection. |
 
 In the example, `customers` and `events` are read from the `lake` connection. For a dataset that a transform writes to a connection, see [Evaluate and score](../models/evaluate-and-score.md#score-rows).
+
+A small table needs no connection. With `values`, its rows stand in the flow file itself. See [Typed tables](../reference/datasets.md#typed-tables).
 
 ### Datasets without a snapshot
 
@@ -105,6 +107,7 @@ Every transform has a `type`, `inputs`, and `outputs`. The Studio offers the sam
 | `python` | Runs a Python function, which you write in the transform or in a file of the project. | The arguments of the function | The results of the function |
 | `split` | Divides rows into named parts, such as `train` and `test`. | `data` | One for each part |
 | `train` | Fits a scikit-learn compatible model. | `data`, and optionally `validation` | `model` |
+| `train_auto` | Compares several algorithms and fits the best one. | `data`, and optionally `validation` | `model` |
 | `train_python` | Fits a model with a Python function of the project. | `data`, and optionally `validation` | `model` |
 | `predict` | Scores rows with a model. | `model` and `data` | `data` |
 | `evaluate` | Measures a model on labeled rows. | `model` and `data` | `evaluation` |
@@ -143,13 +146,29 @@ None of them is part of the fingerprint, so editing one doesn't cause a rebuild.
 | `description` | | Markdown that the canvas and the search show. |
 | `group` | | A label. The canvas draws a frame around the nodes that share it. |
 | `rebuild` | | `explicit` runs the transform only when it, or one of its outputs, is a build target. `auto` runs it whenever it's stale. |
+| `enabled` | `true` | `false` leaves the transform out of every build. What it wrote before stays, and what reads that goes on. |
 | `pool` | `default` | The worker pool that runs the transform. See [Pools](../self-hosting/pools.md). |
 | `timeout` | | The longest run time, such as `30m`. |
 | `retries` | `2` | Extra attempts after an infrastructure failure. |
 
-A `train` or `train_python` transform behaves as if `rebuild` were `explicit` unless you set `rebuild: auto`, because training is expensive and a new model version is a decision.
+A `train`, `train_auto`, or `train_python` transform behaves as if `rebuild` were `explicit` unless you set `rebuild: auto`, because training is expensive and a new model version is a decision.
 
 The same holds for the `description`, the `columns`, the `group`, and the `checks` of a dataset. See [Check your data](../build/checks.md) and the [dataset reference](../reference/datasets.md).
+
+## Notes
+
+A note is a remark on the canvas. It has a name, a `text`, and optionally a `color`, which is `yellow`, `blue`, `green`, or `pink`:
+
+```yaml
+notes:
+  weekdays:
+    text: The day of the week explains most of the demand.
+    near: baseline_model
+    color: blue
+```
+
+With `near`, a note stands beside a dataset or a transform and follows it when it's renamed on the canvas. If the node doesn't exist, the check warns, but a build still runs.
+A note has no coordinates, because no other part of a flow file has them.
 
 ## How the files are kept
 
