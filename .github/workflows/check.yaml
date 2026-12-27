@@ -25,8 +25,20 @@ jobs:
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      # The runner is thrown away after the job, so testcontainers needs no container that cleans up.
+      TESTCONTAINERS_RYUK_DISABLED: true
     steps:
       - uses: actions/checkout@v7
       - uses: jdx/mise-action@v5
       - run: just sync
+      # The image of conftest.py. Left to testcontainers, each pytest worker pulls it,
+      # and a pull that breaks off is not tried again and fails without its reason.
+      - name: Pull Postgres
+        run: |
+          for attempt in 1 2 3; do
+            docker pull --quiet postgres:18 && exit 0
+            sleep 15
+          done
+          exit 1
       - run: just test
