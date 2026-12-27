@@ -28,6 +28,8 @@ xgboost = ["xgboost>=3.5"]
 catboost = ["catboost>=1.2.10"]
 lakes = ["deltalake>=1.7"]
 cloud = ["adlfs", "gcsfs", "s3fs"]
+# the MCP server, a client of the API server
+mcp = ["mcp>=2.4"]
 # the API server and the Temporal workers
 server = [
   "django>=6.1,<6.2",
@@ -90,6 +92,7 @@ ignore = ["RUF001", "RUF012"]
 
 [tool.ruff.lint.per-file-ignores]
 "**/notebooks/*.py" = ["B018"]  # the last expression of a cell is its output
+"datenstrecke/mcp/tools/*.py" = ["B006", "B008"]  # the default of an argument is a part of the tool's schema
 
 [tool.pytest.ini_options]
 testpaths = ["datenstrecke"]

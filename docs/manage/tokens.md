@@ -33,6 +33,7 @@ A personal token never has more scopes than you. If your role changes, the token
 | `datenstrecke push` with YAML files | `flow:read`, `flow:write` |
 | `datenstrecke push` with Python files, code in flows, or dependencies | `flow:read`, `flow:write`, `code:write` |
 | `datenstrecke build --remote` | `flow:run`, `connection:use` |
+| An AI agent through `datenstrecke mcp` | See [Choose the scopes](../reference/mcp.md#choose-the-scopes) |
 
 ## Create a token for CI
 
