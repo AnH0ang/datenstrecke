@@ -1,17 +1,26 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { cn } from "cn";
+import { ChartColumnIcon, SearchIcon } from "lucide-react";
 import { type ReactNode, useMemo, useState } from "react";
 
 import { useEnvironment } from "@/entities/environment";
 import { useSettledOverrides } from "@/entities/flow";
-import { previewCreate } from "@/shared/api";
+import { previewCreate, profileRun, type ProfileRunOutput } from "@/shared/api";
 import { Problem } from "@/shared/kit";
 import { type Grid, rowsRead } from "@/shared/lib/arrow";
 import { count } from "@/shared/lib/format";
+import { useStored } from "@/shared/lib/storage";
+import { Input } from "@/shared/ui/input";
+import { Toggle } from "@/shared/ui/toggle";
 import { ToggleGroup, ToggleGroupItem } from "@/shared/ui/toggle-group";
 import { Spinner } from "@/shared/ui/spinner";
 
-import { DataTable } from "./DataTable";
+import { gridView, PLAIN, type View } from "../model/view";
+import { ColumnsMenu } from "./ColumnsMenu";
+import { type ColumnHead, DataTable, type PickedCell } from "./DataTable";
+
+/** Which rows of the inputs are read. `by` is the column of a key, or the condition of a filter. */
+export type Sample = { kind: "first" | "last" | "random" | "key" | "filter"; by: string };
 
 export type PreviewRequest = {
   /** A dataset, for its rows, or a transform, for what it would write. */
@@ -21,6 +30,9 @@ export type PreviewRequest = {
   ops?: number | null;
   violations?: number | null;
   rows?: number;
+  /** How many rows to read of each input. */
+  limit?: number;
+  sample?: Sample;
 };
 /** One run of the unsaved text as it was at a moment. A later moment asks again, also for the same text. */
 export type Trial = { at: number; overrides: Record<string, string> };
@@ -52,31 +64,69 @@ export function usePreview(request: PreviewRequest | null, trial?: Trial) {
   return { ...found, blocked };
 }
 
+/** What the columns of the same rows hold. It is asked for once the rows are there, because they matter more. */
+function useProfile(request: PreviewRequest, enabled: boolean) {
+  const { path, query } = useEnvironment();
+  const overrides = useSettledOverrides();
+  const { node, output, ops, limit, sample } = request;
+  const asked = { node, output, ops, limit, sample };
+  return useQuery<ProfileRunOutput>({
+    queryKey: ["profile", path.project, query.env, asked, overrides],
+    queryFn: async ({ signal }) =>
+      (await profileRun({ path, query, body: { ...asked, overrides }, signal, throwOnError: true })).data,
+    enabled,
+    placeholderData: (previous, before) =>
+      (before?.queryKey[3] as PreviewRequest | undefined)?.node === request.node
+        ? keepPreviousData(previous)
+        : undefined,
+    staleTime: 60_000,
+    retry: false,
+  });
+}
+
 /** What the rows are: a sample is never mistaken for the data. */
-function described(about: About, grid: Grid): string {
-  const shown = `${count(grid.rows.length)} rows, ${count(grid.columns.length)} columns`;
-  if (about.total !== null) return `First ${shown} · the built snapshot has ${count(about.total)} rows`;
-  return about.sampled
-    ? `Sample · first ${shown}, from at most ${count(about.limit)} rows of each input`
-    : `First ${shown}`;
+function described(about: About, grid: Grid, sample: Sample | undefined): string {
+  const size = `${count(grid.rows.length)} rows, ${count(grid.columns.length)} columns`;
+  if (about.total !== null) return `First ${size} · the built snapshot has ${count(about.total)} rows`;
+  if (!about.sampled) return `First ${size}`;
+  const most = count(about.limit);
+  const source = {
+    first: `at most ${most} rows of each input`,
+    last: `the last ${most} rows of each input`,
+    random: `${most} random rows of each input`,
+    key: `whole values of ${sample?.by}, about ${most} rows of each input`,
+    filter: `at most ${most} rows where ${sample?.by}`,
+  }[sample?.kind ?? "first"];
+  return `Sample · ${sample?.kind === "last" ? "last" : "first"} ${size}, from ${source}`;
 }
 
 type Props = {
   request: PreviewRequest;
   trial?: Trial;
   marked?: Set<string>;
-  header?: (column: string, type: string, content: ReactNode) => ReactNode;
+  /** Offers a summary above each column. It is worked out by the server, from every row that the preview reads. */
+  profiled?: boolean;
+  header?: (column: ColumnHead, content: ReactNode) => ReactNode;
+  onCell?: ((cell: PickedCell) => void) | undefined;
   actions?: ReactNode;
   className?: string;
 };
 
-export function PreviewPane({ request, trial, marked, header, actions, className }: Props) {
+export function PreviewPane({ request, trial, marked, profiled = false, header, onCell, actions, className }: Props) {
   const [output, setOutput] = useState<string | undefined>();
   const asked = useMemo(() => (output ? { ...request, output } : request), [request, output]);
   const { data, error, isFetching, blocked } = usePreview(asked, trial);
+  const [summaries, setSummaries] = useStored("preview:summaries", true);
+  const profile = useProfile(asked, profiled && summaries && Boolean(data) && !isFetching && !error);
+  // A view belongs to the columns of one node.
+  const [views, setViews] = useState<{ node: string; view: View }>({ node: request.node, view: PLAIN });
+  const view = views.node === request.node ? views.view : PLAIN;
+  const setView = (next: View) => setViews({ node: request.node, view: next });
+  const shown = useMemo(() => data && gridView(data.grid, view), [data, view]);
+  const about = error ? "Last valid preview" : data ? described(data.about, data.grid, request.sample) : "Preview";
   return (
     <div className={cn("flex min-h-0 flex-col bg-card", className)}>
-      <div className="flex min-h-10 shrink-0 items-center gap-3 border-b px-4 py-1.5 text-xs text-muted-foreground">
+      <div className="flex min-h-10 shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b px-4 py-1.5 text-xs text-muted-foreground">
         {data && data.about.outputs.length > 1 && (
           <ToggleGroup
             type="single"
@@ -92,17 +142,50 @@ export function PreviewPane({ request, trial, marked, header, actions, className
             ))}
           </ToggleGroup>
         )}
-        <span className="truncate">
-          {error ? "Last valid preview" : data ? described(data.about, data.grid) : "Preview"}
+        <span className="min-w-0 flex-1 basis-40 truncate" title={about} role="status">
+          {view.text && shown && data
+            ? `${count(shown.rows.length)} of these ${count(data.grid.rows.length)} rows hold “${view.text}”`
+            : about}
         </span>
         {isFetching && <Spinner className="size-3.5" />}
-        <div className="ml-auto flex items-center gap-2">{actions}</div>
+        <div className="ml-auto flex flex-wrap items-center justify-end gap-x-2 gap-y-1">
+          {data && shown && (
+            <>
+              <div className="relative">
+                <SearchIcon className="pointer-events-none absolute top-1.5 left-1.5 size-3" />
+                <Input
+                  value={view.text}
+                  onChange={(event) => setView({ ...view, text: event.target.value })}
+                  onKeyDown={(event) => event.key === "Escape" && setView({ ...view, text: "" })}
+                  placeholder="Find in these rows"
+                  aria-label="Find in these rows"
+                  className="h-6 w-36 pr-1 pl-6 text-xs md:text-xs"
+                />
+              </div>
+              <ColumnsMenu columns={data.grid.columns} view={view} onChange={setView} />
+            </>
+          )}
+          {profiled && (
+            <Toggle
+              pressed={summaries}
+              onPressedChange={setSummaries}
+              className="h-6 min-w-0 gap-1 px-1.5 text-xs [&_svg]:size-3!"
+              title="Show what each column holds"
+            >
+              <ChartColumnIcon /> Summary
+            </Toggle>
+          )}
+          {actions}
+        </div>
       </div>
       <Problem error={error} blocked={blocked} />
-      {data ? (
+      {shown ? (
         <DataTable
-          grid={data.grid}
+          grid={shown}
           className={cn("min-h-0 flex-1", isFetching && "opacity-60")}
+          profile={profiled && summaries ? profile.data : undefined}
+          outdated={profile.isPlaceholderData}
+          onCell={onCell}
           {...(marked ? { marked } : {})}
           {...(header ? { header } : {})}
         />

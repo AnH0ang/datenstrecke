@@ -112,6 +112,12 @@ export function fileParse(text: string): Parsed {
   return result;
 }
 
+/** The fields that every op may have beside its own. */
+const SHARED = new Set(["enabled", "comment", "color", "group"]);
+
+/** The key that says what an op does. */
+export const opKey = (op: Value) => Object.keys(op).find((key) => !SHARED.has(key)) ?? "";
+
 /** The ports that the settings of a transform name, with the place where each is written. */
 export function mentionsOf(value: Value): { port: string; path: (string | number)[] }[] {
   if (!Array.isArray(value.ops)) return [];

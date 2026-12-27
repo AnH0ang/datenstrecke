@@ -46,7 +46,7 @@ const RULES: Record<string, Rule> = {
   monotonic: { keys: "name", values: "other" },
   ...Object.fromEntries(
     (
-      "type description group inputs outputs rebuild enabled pool timeout retries " +
+      "type description comment color group inputs outputs rebuild enabled pool timeout retries " +
       "function estimator metric metrics seed task into tune rows " +
       "preset algorithms ensemble balance calibrate interval " +
       "with how suffix keep value strategy tolerance on_columns aggregate limit " +

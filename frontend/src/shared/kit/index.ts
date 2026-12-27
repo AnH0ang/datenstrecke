@@ -6,5 +6,6 @@ export { Code, Name } from "./Name";
 export { Facts, Page, PageHeader } from "./Page";
 export { popAt } from "./pop";
 export { Problem } from "./Problem";
+export { Sortable, SortableGrip, SortableRow } from "./Sortable";
 export { EmptyState, ErrorState, Loaded, Loading } from "./States";
 export { StatusBadge, StatusDot, type Tone } from "./StatusBadge";
