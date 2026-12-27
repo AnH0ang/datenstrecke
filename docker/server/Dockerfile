@@ -1,8 +1,8 @@
 # syntax=docker/dockerfile:1
 
 # The API server and the Temporal workers. One image, two kinds of process.
-# One stage is enough: nothing needs a compiler, and the workers use uv to install the environments of projects.
-FROM python:3.14-slim-trixie
+# Nothing needs a compiler, and the workers use uv to install the environments of projects.
+FROM python:3.14-slim-trixie AS base
 
 RUN apt-get update \
  && apt-get install -y --no-install-recommends \
@@ -22,10 +22,28 @@ RUN useradd --create-home --uid 1000 app \
 
 COPY --from=ghcr.io/astral-sh/uv:0.14.0 /uv /usr/local/bin/
 
-ENV PATH=/opt/venv/bin:$PATH \
+ENV DATENSTRECKE_DATA=/var/lib/datenstrecke/data \
+    DATENSTRECKE_ENVIRONMENTS=/var/cache/uv/environments \
+    DATENSTRECKE_REPOS=/var/lib/datenstrecke/repos \
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     UV_PYTHON_DOWNLOADS=never
+
+WORKDIR /app
+EXPOSE 8000
+
+# The development stack stops here. The dependencies are not in this image, because writing them to a layer takes far
+# longer than installing them: the entrypoint puts them into the volume of uv, next to its cache.
+FROM base AS dev
+COPY --parents README.md config datenstrecke examples manage.py pyproject.toml uv.lock ./
+COPY --chmod=755 docker/server/dev.sh /usr/local/bin/dev
+USER app
+ENV PATH=/var/cache/uv/server/bin:$PATH \
+    UV_CACHE_DIR=/var/cache/uv/cache
+ENTRYPOINT ["dev"]
+
+FROM base
+ENV PATH=/opt/venv/bin:$PATH
 
 # For the build only. As ENV they would also apply to the environments of projects,
 # where copies instead of hard links to the cache fill the volume.
@@ -33,8 +51,6 @@ ARG UV_COMPILE_BYTECODE=1 \
     UV_LINK_MODE=copy \
     UV_NO_DEV=1 \
     UV_PROJECT_ENVIRONMENT=/opt/venv
-
-WORKDIR /app
 
 # The dependencies have a layer of their own, which only the lockfile and pyproject.toml change.
 RUN --mount=type=cache,target=/root/.cache/uv \
@@ -49,11 +65,7 @@ RUN DJANGO_SECRET_KEY=build python manage.py collectstatic --noinput
 
 USER app
 
-# These come last, so that the cache of the build is not the cache of the workers.
-ENV DATENSTRECKE_DATA=/var/lib/datenstrecke/data \
-    DATENSTRECKE_ENVIRONMENTS=/var/cache/uv/environments \
-    DATENSTRECKE_REPOS=/var/lib/datenstrecke/repos \
-    UV_CACHE_DIR=/var/cache/uv/cache
+# This comes last, so that the cache of the build is not the cache of the workers.
+ENV UV_CACHE_DIR=/var/cache/uv/cache
 
-EXPOSE 8000
 CMD ["granian", "--interface", "wsgi", "--host", "0.0.0.0", "--port", "8000", "--workers", "2", "--blocking-threads", "16", "config.wsgi:application"]

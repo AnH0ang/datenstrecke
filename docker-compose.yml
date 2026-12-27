@@ -63,6 +63,8 @@ services:
       interval: 5s
       timeout: 3s
       retries: 20
+      start_period: 60s
+      start_interval: 500ms
 
   worker:
     <<: *server
@@ -113,6 +115,8 @@ services:
       interval: 2s
       timeout: 3s
       retries: 40
+      start_period: 60s
+      start_interval: 500ms
 
   temporal:
     image: temporalio/server:1.32.4
@@ -147,6 +151,8 @@ services:
       interval: 2s
       timeout: 3s
       retries: 60
+      start_period: 60s
+      start_interval: 500ms
     depends_on:
       postgres:
         condition: service_healthy

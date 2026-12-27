@@ -1,15 +1,14 @@
 # Development: images built from the checkout, live reload, the Vite server, and one plain HTTP port that portless gives
-# a name.
+# a name. The dependencies are in volumes, and each container installs what is missing when it starts.
+# Only the API builds the image of the server. With a build for each service, every start would recreate all of them.
 x-server: &server
   image: ${COMPOSE_PROJECT_NAME:-datenstrecke}-server
-  build:
-    context: .
-    dockerfile: docker/server/Dockerfile
+  pull_policy: never
 
 x-sources: &sources
   - { action: sync+restart, path: ./datenstrecke, target: /app/datenstrecke, ignore: ["**/__pycache__", "**/tests"] }
   - { action: sync+restart, path: ./config, target: /app/config, ignore: ["**/__pycache__"] }
-  - { action: rebuild, path: ./uv.lock }
+  - { action: sync+restart, path: ./uv.lock, target: /app/uv.lock }
 
 services:
   proxy:
@@ -27,6 +26,8 @@ services:
       context: .
       dockerfile: docker/frontend/Dockerfile
       target: dev
+    volumes:
+      - node-modules:/studio/node_modules
     develop:
       watch:
         - { action: sync, path: ./frontend/src, target: /studio/src, ignore: ["shared/api/generated"] }
@@ -35,7 +36,11 @@ services:
         - { action: rebuild, path: ./frontend/package.json }
 
   api:
-    <<: *server
+    image: ${COMPOSE_PROJECT_NAME:-datenstrecke}-server
+    build:
+      context: .
+      dockerfile: docker/server/Dockerfile
+      target: dev
     environment: &development
       DATENSTRECKE_HOST: ":80"
       DJANGO_DEBUG: "true"
@@ -44,7 +49,7 @@ services:
       watch:
         - { action: sync, path: ./datenstrecke, target: /app/datenstrecke, ignore: ["**/__pycache__", "**/tests"] }
         - { action: sync, path: ./config, target: /app/config, ignore: ["**/__pycache__"] }
-        - { action: rebuild, path: ./uv.lock }
+        - { action: sync+restart, path: ./uv.lock, target: /app/uv.lock }
 
   worker:
     <<: *server
@@ -61,7 +66,11 @@ services:
   migrate:
     <<: *server
     environment: *development
+    command: ["python", "manage.py", "setup", "--migrate"]   # one process instead of two
 
   temporal:
     environment:
       LOG_LEVEL: warn   # at info, every start logs some 30 lines for each of the 512 history shards
+
+volumes:
+  node-modules:
