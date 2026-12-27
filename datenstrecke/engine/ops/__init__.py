@@ -1,4 +1,4 @@
-"""The ops of a query transform, one per file. An op is one class, and its single field is its key in YAML."""
+"""The ops of a query transform, one per file. An op is one class. The field that only it has is its key in YAML."""
 
 from datenstrecke.engine.family import members_load
 from datenstrecke.engine.ops.base import BaseOp

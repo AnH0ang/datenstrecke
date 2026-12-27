@@ -1,4 +1,4 @@
-from typing import ClassVar, Literal
+from typing import Any, ClassVar, Literal
 
 import polars as pl
 from polars.exceptions import PolarsError
@@ -20,12 +20,22 @@ class Query(BaseLazyTransform):
     type: Literal["query"] = "query"
     ops: list[BaseOp] = Field(description="The steps, applied in order to the input `data`")
 
+    @property
+    def steps(self) -> list[tuple[int, BaseOp]]:
+        """The ops that are not disabled, each with its place in the list."""
+        return [(index, op) for index, op in enumerate(self.ops) if op.enabled]
+
+    def definition(self) -> dict[str, Any]:
+        """A disabled op counts as little as a deleted one. What is only shown, such as a comment, never counts."""
+        ops = [op.model_dump(mode="json", by_alias=True, exclude=op.shared) for _, op in self.steps]
+        return {**super().definition(), "ops": ops}
+
     def mentions(self) -> list[tuple[str, str]]:
-        return [(f"ops.{index}.{op.tag()}.with", port) for index, op in enumerate(self.ops) for port in op.ports()]
+        return [(f"ops.{index}.{op.tag()}.with", port) for index, op in self.steps for port in op.ports()]
 
     def compile(self, inputs: Frames, context: Context) -> Frames:
         frame = inputs[DATA]
-        for op in self.ops:
+        for _, op in self.steps:
             frame = op.apply(frame, inputs, context)
         return {DATA: frame}
 
@@ -34,7 +44,7 @@ class Query(BaseLazyTransform):
         trial.stages.append(frame.collect_schema())
         for index, op in enumerate(self.ops):
             try:
-                after = op.apply(frame, trial.frames, trial.context).collect().lazy()
+                after = op.apply(frame, trial.frames, trial.context).collect().lazy() if op.enabled else frame
             except (PolarsError, DefinitionError) as error:
                 place = self.place_of(op, frame, trial.context)
                 raise DefinitionError(message_of(error), field=f"ops.{index}.{op.tag()}{place}") from error
@@ -52,4 +62,7 @@ class Query(BaseLazyTransform):
         return ""
 
     def body(self, context: Context) -> list[str]:
-        return [f"    lf = {DATA}", *(f"    lf = lf.{op.export(context)}" for op in self.ops), "    return lf"]
+        lines = [f"    lf = {DATA}"]
+        for _, op in self.steps:
+            lines += [*(f"    # {line}" for line in op.comment.splitlines()), f"    lf = lf.{op.export(context)}"]
+        return [*lines, "    return lf"]

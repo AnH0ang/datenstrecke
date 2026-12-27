@@ -51,6 +51,7 @@ SPECTACULAR_SETTINGS = {
         "EntryKind": ["directory", "file", "table"],
         "InboxKind": ["approval", "run", "check"],
         "PrincipalKind": ["person", "service", "group"],
+        "SampleKind": ["first", "last", "random", "key", "filter"],
         "Action": ["build", "reuse", "inline", "keep"],
         "Template": ["empty", "churn", "bikeshare"],
         "FilterOp": ["eq", "ne", "lt", "le", "gt", "ge", "contains", "starts_with", "null", "not_null"],

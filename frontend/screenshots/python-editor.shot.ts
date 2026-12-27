@@ -19,7 +19,8 @@ test("python editor", async ({ open, page, context, shot }) => {
   await open("");
   await page.locator('.react-flow__node[data-id="features"]').click();
   await page.getByRole("toolbar", { name: "Canvas" }).getByRole("button", { name: "Add", exact: true }).click();
-  await page.getByRole("menuitem", { name: /^python/ }).click();
+  await page.keyboard.type("python");
+  await page.getByRole("option", { name: /^python/ }).click();
   await page.getByRole("link", { name: "Full editor" }).click();
   const run = page.getByRole("button", { name: /^Run/ });
   await run.waitFor();

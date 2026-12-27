@@ -2,7 +2,6 @@ import { useCheck } from "@/entities/flow";
 
 export type ColumnInfo = { name: string; type: string };
 
-/** The columns behind a reference such as `split.train`, as the check derived them. */
 /** The columns of a dataset, as far as the check could derive them. */
 export function useColumnsOf() {
   const { data } = useCheck();
@@ -11,6 +10,11 @@ export function useColumnsOf() {
       ? Object.entries(data?.schemas[name] ?? {}).map(([column, type]) => ({ name: column, type }))
       : [];
 }
+
+/** The columns of several datasets, each name once. */
+export const columnsJoin = (all: ColumnInfo[][]): ColumnInfo[] => [
+  ...new Map(all.flat().map((column) => [column.name, column])).values(),
+];
 
 export const isNumber = (type: string) => /^(U?Int|Float|Decimal)/.test(type);
 export const isTime = (type: string) => /^(Date|Datetime|Time)/.test(type);

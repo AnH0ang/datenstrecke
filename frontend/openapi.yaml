@@ -2423,6 +2423,41 @@ paths:
               schema:
                 $ref: '#/components/schemas/PrincipalScopeListOutput'
           description: ''
+  /projects/{project}/profile:
+    post:
+      operationId: profile_run
+      description: What the columns of a preview hold, and the steps that fit them.
+        It takes what the preview takes.
+      parameters:
+      - in: query
+        name: env
+        schema:
+          type: string
+        description: Environment name
+        required: true
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - flows
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProfileRunInputRequest'
+        required: true
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProfileRunOutput'
+          description: ''
   /projects/{project}/query:
     post:
       operationId: query_run
@@ -7238,6 +7273,10 @@ components:
           maximum: 10000000
           minimum: 1
           default: 100000
+        sample:
+          allOf:
+          - $ref: '#/components/schemas/PreviewCreateInputSampleRequest'
+          description: Which rows of the inputs to read. The first ones when omitted
         violations:
           type: integer
           minimum: 0
@@ -7247,6 +7286,17 @@ components:
           additionalProperties: {}
       required:
       - node
+    PreviewCreateInputSampleRequest:
+      type: object
+      properties:
+        kind:
+          $ref: '#/components/schemas/SampleKind'
+        by:
+          type: string
+          default: ''
+          description: The column of key, or the condition of filter
+      required:
+      - kind
     PrincipalKind:
       enum:
       - person
@@ -7360,6 +7410,129 @@ components:
       required:
       - count
       - label
+    ProfileRunInputRequest:
+      type: object
+      description: Unsaved text of flows and of the manifest, by path.
+      properties:
+        overrides:
+          type: object
+          additionalProperties:
+            type: string
+            minLength: 1
+        node:
+          type: string
+          minLength: 1
+          description: A dataset or a transform
+        output:
+          type: string
+          default: ''
+          description: 'For a transform: the output port'
+        ops:
+          type: integer
+          minimum: 0
+          nullable: true
+        limit:
+          type: integer
+          maximum: 10000000
+          minimum: 1
+          default: 100000
+        sample:
+          allOf:
+          - $ref: '#/components/schemas/ProfileRunInputSampleRequest'
+          description: Which rows of the inputs to read. The first ones when omitted
+        params:
+          type: object
+          additionalProperties: {}
+      required:
+      - node
+    ProfileRunInputSampleRequest:
+      type: object
+      properties:
+        kind:
+          $ref: '#/components/schemas/SampleKind'
+        by:
+          type: string
+          default: ''
+          description: The column of key, or the condition of filter
+      required:
+      - kind
+    ProfileRunOutput:
+      type: object
+      properties:
+        rows:
+          type: integer
+          description: How many rows were looked at
+        columns:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProfileRunOutputColumns'
+      required:
+      - columns
+      - rows
+    ProfileRunOutputColumns:
+      type: object
+      properties:
+        name:
+          type: string
+        type:
+          type: string
+        nulls:
+          type: integer
+        distinct:
+          type: integer
+          nullable: true
+        min:
+          nullable: true
+        max:
+          nullable: true
+        mean:
+          type: number
+          format: double
+          nullable: true
+        histogram:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProfileRunOutputColumnsHistogram'
+        suggestions:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProfileRunOutputColumnsSuggestions'
+      required:
+      - distinct
+      - histogram
+      - max
+      - mean
+      - min
+      - name
+      - nulls
+      - suggestions
+      - type
+    ProfileRunOutputColumnsHistogram:
+      type: object
+      properties:
+        label:
+          type: string
+        count:
+          type: integer
+      required:
+      - count
+      - label
+    ProfileRunOutputColumnsSuggestions:
+      type: object
+      properties:
+        title:
+          type: string
+        reason:
+          type: string
+          description: What was found in the column
+        op:
+          type: object
+          additionalProperties: {}
+          description: An entry for the ops of a query transform
+      required:
+      - op
+      - reason
+      - title
     ProjectCreateInputRequest:
       type: object
       properties:
@@ -8353,6 +8526,14 @@ components:
       - succeeded
       - failed
       - cancelled
+      type: string
+    SampleKind:
+      enum:
+      - first
+      - last
+      - random
+      - key
+      - filter
       type: string
     ScopeListOutput:
       type: object

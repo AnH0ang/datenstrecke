@@ -1,7 +1,7 @@
 /** Small controls that the forms of datasets, transforms and ops are made of. */
 import { cn } from "cn";
 import { PlusIcon, XIcon } from "lucide-react";
-import { type KeyboardEvent, type ReactNode, useId, useMemo, useRef, useState } from "react";
+import { type ReactNode, useState } from "react";
 
 import { DATA, type Kind, NodeIcon, useFlowGraph } from "@/entities/flow";
 import { Combobox, IconButton } from "@/shared/kit";
@@ -11,13 +11,11 @@ import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, Command
 import { Input } from "@/shared/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
-import { Textarea } from "@/shared/ui/textarea";
 
 import { type ColumnInfo } from "../model/context";
-import { FUNCTIONS } from "../model/words";
 import { textOf } from "@/shared/lib/text";
 
-type Common = { disabled?: boolean | undefined; invalid?: boolean | undefined; id?: string | undefined };
+export type Common = { disabled?: boolean | undefined; invalid?: boolean | undefined; id?: string | undefined };
 
 /** A dataset of the project, of the kind that the place asks for. */
 export function DataSelect({
@@ -179,127 +177,6 @@ export function ColumnsSelect({
             </Command>
           </PopoverContent>
         </Popover>
-      )}
-    </div>
-  );
-}
-
-const WORD = /[A-Za-z_$][\w.{}$]*$/;
-
-/** Polars SQL with completion of columns, functions and variables. */
-export function ExpressionInput({
-  value,
-  onChange,
-  columns,
-  placeholder,
-  disabled,
-  invalid,
-  id,
-  variables = [],
-}: Common & {
-  value: string;
-  onChange: (value: string) => void;
-  columns: ColumnInfo[];
-  placeholder?: string;
-  variables?: string[];
-}) {
-  const field = useRef<HTMLTextAreaElement>(null);
-  const [word, setWord] = useState<string | null>(null);
-  const [at, setAt] = useState(0);
-  const listId = useId();
-  const found = useMemo(() => {
-    if (word === null || !word) return [];
-    const typed = word.toLowerCase();
-    const starts = (text: string) => text.toLowerCase().startsWith(typed) && text !== word;
-    return [
-      ...columns.filter((column) => starts(column.name)).map((column) => ({ text: column.name, hint: column.type })),
-      ...variables
-        .map((name) => `\${${name}}`)
-        .filter((text) => starts(text) || starts(text.slice(2)))
-        .map((text) => ({ text, hint: "variable" })),
-      ...FUNCTIONS.filter(starts).map((text) => ({ text, hint: "function" })),
-    ].slice(0, 8);
-  }, [word, columns, variables]);
-  const read = () => {
-    const target = field.current;
-    if (!target || target.selectionStart !== target.selectionEnd) return setWord(null);
-    setWord(WORD.exec(target.value.slice(0, target.selectionStart))?.[0] ?? null);
-    return setAt(0);
-  };
-  const complete = (text: string) => {
-    const target = field.current;
-    if (!target || word === null) return;
-    const start = target.selectionStart - word.length;
-    const inserted = /[A-Z]$/.test(text) && FUNCTIONS.includes(text) ? `${text}()` : text;
-    const inside = inserted.indexOf("(") >= 0 && FUNCTIONS.includes(text) ? inserted.indexOf("(") + 1 : inserted.length;
-    onChange(value.slice(0, start) + inserted + value.slice(target.selectionStart));
-    setWord(null);
-    requestAnimationFrame(() => {
-      target.focus();
-      target.setSelectionRange(start + inside, start + inside);
-    });
-  };
-  const keys = (event: KeyboardEvent) => {
-    if (!found.length) return;
-    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-      event.preventDefault();
-      setAt((before) => (before + (event.key === "ArrowDown" ? 1 : found.length - 1)) % found.length);
-    } else if (event.key === "Tab" || event.key === "Enter") {
-      event.preventDefault();
-      complete(found[at]?.text ?? "");
-    } else if (event.key === "Escape") {
-      event.stopPropagation();
-      setWord(null);
-    }
-  };
-  return (
-    <div className="relative w-full min-w-0">
-      <Textarea
-        ref={field}
-        id={id}
-        rows={1}
-        spellCheck={false}
-        autoCapitalize="off"
-        disabled={disabled}
-        aria-invalid={invalid}
-        aria-autocomplete="list"
-        aria-controls={listId}
-        placeholder={placeholder}
-        value={value}
-        className="min-h-9 resize-none py-1.75 font-mono text-[13px] md:text-[13px]"
-        onChange={(event) => {
-          onChange(event.target.value);
-          requestAnimationFrame(read);
-        }}
-        onKeyDown={keys}
-        onBlur={() => setTimeout(() => setWord(null), 150)}
-      />
-      {found.length > 0 && (
-        <div
-          id={listId}
-          role="listbox"
-          className="absolute top-full left-0 z-50 mt-1 max-h-60 w-full min-w-56 overflow-auto rounded-md border bg-popover p-1 shadow-md"
-        >
-          {found.map((item, index) => (
-            <div
-              key={item.text}
-              role="option"
-              tabIndex={-1}
-              aria-selected={index === at}
-              className={cn(
-                "flex cursor-pointer items-center justify-between gap-3 rounded-sm px-2 py-1 font-mono text-[13px]",
-                index === at && "on-main",
-              )}
-              onMouseDown={(event) => {
-                event.preventDefault();
-                complete(item.text);
-              }}
-            >
-              <span className="truncate">{item.text}</span>
-              <span className="shrink-0 font-sans text-xs text-muted-foreground">{item.hint}</span>
-            </div>
-          ))}
-        </div>
       )}
     </div>
   );

@@ -28,6 +28,7 @@ from datenstrecke.engine.loading import files_read, project_load
 from datenstrecke.engine.payload import Payload, secret_name
 from datenstrecke.engine.plan import plan_create
 from datenstrecke.engine.preview import preview_read
+from datenstrecke.engine.profile import profile_read
 from datenstrecke.engine.questions import BaseQuestion
 from datenstrecke.engine.workspace import Workspace
 
@@ -110,6 +111,10 @@ class Runtime:
         buffer = io.BytesIO()
         rows.write_ipc_stream(buffer, compat_level=pl.CompatLevel.oldest())
         self.workspace.store.write(self.payload.frame, buffer.getvalue())
+
+    def run_profile(self) -> dict[str, Any]:
+        assert self.payload.preview
+        return profile_read(self.workspace, self.payload.preview).model_dump(mode="json")
 
     def run_browse(self) -> dict[str, Any]:
         connection = self.connections()[self.payload.connection]

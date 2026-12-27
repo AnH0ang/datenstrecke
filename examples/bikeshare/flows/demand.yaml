@@ -182,6 +182,9 @@ transforms:
           agg:
             trips_per_day: ROUND(AVG(trips), 1)
             busiest_day: MAX(trips)
+      - filter: docks >= 20
+        enabled: false
+        comment: Turn this on to rank the large stations only.
       - sort: [trips_per_day DESC NULLS LAST, name]
       - limit: 10
 

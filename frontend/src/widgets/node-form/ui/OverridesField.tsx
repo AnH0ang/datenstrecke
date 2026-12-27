@@ -6,7 +6,8 @@ import { textOf } from "@/shared/lib/text";
 import { Button } from "@/shared/ui/button";
 
 import type { ColumnInfo } from "../model/context";
-import { ExpressionInput, TextInput, valueParse, valueShow } from "./inputs";
+import { ExpressionInput } from "./ExpressionInput";
+import { TextInput, valueParse, valueShow } from "./inputs";
 
 type Props = {
   value: unknown;

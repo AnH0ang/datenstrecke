@@ -4,6 +4,7 @@ from typing import Annotated, Any, ClassVar
 import polars as pl
 from pydantic import Field
 
+from datenstrecke.engine.color import Color
 from datenstrecke.engine.expressions import Context, Frames
 from datenstrecke.engine.family import BaseKeyed
 
@@ -27,6 +28,12 @@ class BaseOp(BaseKeyed, ABC):
     """
 
     registry: ClassVar[dict[str, Any]] = {}
+    shared: ClassVar[set[str]] = {"enabled", "comment", "color", "group"}
+
+    enabled: bool = Field(default=True, description="false leaves the step out, as if it were not there")
+    comment: str = Field(default="", description="What the step is for")
+    color: Color | None = Field(default=None, description="Marks the step in the query builder")
+    group: str | None = Field(default=None, description="Steps in a row with the same group are shown under its name")
 
     def arguments(self) -> tuple[list[Any], dict[str, Any]]:
         """Positional and named arguments of the LazyFrame method."""
