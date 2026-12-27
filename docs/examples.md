@@ -8,7 +8,7 @@ datenstrecke comes with two example projects. Both create their own demo data, s
 | Example | Use it to | Size |
 | --- | --- | --- |
 | **Churn** (`churn`) | Learn how a project works. The [quickstart](quickstart.md) walks through it. | 2 flows, 8 transforms, 1 model |
-| **Bike share** (`bikeshare`) | See a larger project, or look up how to write something. | 4 flows, 39 transforms, 4 models |
+| **Bike share** (`bikeshare`) | See a larger project, or look up how to write something. | 5 flows, 57 transforms, 4 models |
 
 To create one in the Studio, click **New project** on the **Projects** page, select **Example**, and choose one under **Which example**. On a laptop, name it as the template:
 
@@ -20,7 +20,7 @@ The rest of this page is a tour of the bike share example.
 
 ## What the project does
 
-A city runs a bike share with 24 stations and 300 bikes. The project answers three questions, and each one has a flow of its own that reads what the first flow cleans:
+A city runs a bike share with 24 stations and 300 bikes. The project answers four questions, and each one has a flow of its own that reads what the first flow cleans:
 
 ```mermaid
 flowchart LR
@@ -28,9 +28,11 @@ flowchart LR
   demand["<b>demand</b><br>How many trips start at each station next week?"]
   maintenance["<b>maintenance</b><br>Which bikes will break down soon?"]
   triage["<b>triage</b><br>How urgent is an open repair ticket?"]
+  reports["<b>reports</b><br>What do citizens report, and where?"]
   sources --> demand
   sources --> maintenance
   sources --> triage
+  sources --> reports
 ```
 
 | Flow | Model | Writes |
@@ -38,6 +40,7 @@ flowchart LR
 | `demand` | A regression, tuned and compared with a simple rule | A forecast as Parquet, a growing Delta table, and a report as CSV |
 | `maintenance` | A classifier with two classes, trained by a Python function | Work orders into a database, after a person approves them |
 | `triage` | A classifier with three classes, chosen from three algorithms again whenever there are new tickets | The open tickets with their priority as JSON |
+| `reports` | None. It brings texts that people wrote by hand into order, without a line of code | Figures for each district as CSV |
 
 ## Build it
 
@@ -72,13 +75,25 @@ The demo data ends on the day before you create the project. Some days later, th
 | Feature | Where to look |
 | --- | --- |
 | Bring an old export into shape: `rename`, `cast`, `with_columns` | `adapt_archive` in `sources` |
-| Combine two systems without counting twice: `concat`, `unique`, `drop_nulls` | `combine_trips` in `sources` |
+| Combine two systems without counting twice: `concat`, `unique`, `drop_nulls` | `stack_trips` and `combine_trips` in `sources` |
 | Turn columns into rows and fill gaps: `unpivot`, `fill_null`, `sort` | `tidy_weather` in `sources` |
 | Find the last measurement before an event: `join_asof` | `add_weather` in `sources` |
 | Keep the rows that another table knows, and add the days without any: `join` with `semi` and `left` | `fill_days` in `demand` |
 | Rank the first ten: `group_by`, `sort`, `limit` | `rank_stations` in `demand` |
 | Group ops, comment on one, and leave one out | `adapt_archive` and `combine_trips` in `sources`, `rank_stations` in `demand` |
 | Turn a list into columns: `explode`, `pivot` | `count_faults` in `maintenance` |
+| Clean texts, read dates in two formats, and take a text apart: `clean_text`, `parse_dates`, `extract`, `unpack`, `split_column` | `clean_reports` in `reports` |
+| Set rows aside that can't be read: `filter` with `rest` | `clean_reports` in `reports` |
+| Hide who sent something: `hash`, `mask` | `hide_people` in `reports` |
+| Find a place by its distance, by a name with typing errors, and by its area: `join_near`, `join_fuzzy`, `join_area` | `find_station`, `match_name`, and `find_zone` in `reports` |
+| See what has no match on both sides of a `join` | `add_bikes` in `reports` |
+| Compare with earlier rows, treat outliers, and sort into bins: `window`, `outliers`, `bin`, `scale` | `judge_reports` in `reports` |
+| If, then, else: `case` | `judge_reports` in `reports` |
+| A pivot that finds its columns in the data, with two aggregates | `count_urgencies` in `reports` |
+| Swap rows and columns: `transpose` | `turn_figures` in `reports` |
+| The newest three of each group, and a random sample: `top`, `sample` | `newest_reports` and `draw_reports` in `reports` |
+| Send the other rows of a filter to a dataset of their own, and order a queue: `filter`, `sort` | `pick_urgent` and `queue_urgent` in `reports` |
+| Moving means, and changes since the week before: `window` | `smooth_demand` in `demand` |
 | One SQL statement over several tables | `describe_bikes` in `maintenance` |
 | Python code in the flow | `label_breakdowns` in `maintenance` |
 | A Python function with several results | `separate_trips` in `sources` |

@@ -20,8 +20,8 @@ Adding a transform type, an op, a check or a connection means adding one file to
 
 | To add | Folder in `datenstrecke/engine` | Derive from | The class says |
 | --- | --- | --- | --- |
-| A transform type | `transforms` | `BaseLazyTransform` for one that is only a plan, `BaseTrain` for one that fits a model, otherwise `BaseTransform` | Its ports, how its outputs come about, what the static check can tell, and how it reads as code |
-| An op | `ops` | `BaseOp` | The arguments of the Polars method that has its name, or how it is applied and exported |
+| A transform type | `transforms` | `BaseLazyTransform` for one that is only a plan, `BaseSingleTransform` for an op that is a node as well, `BaseTrain` for one that fits a model, otherwise `BaseTransform` | Its ports, how its outputs come about, what the static check can tell, and how it reads as code |
+| An op | `ops` | `BaseOp` for one Polars method that has its name, `BaseColumnsOp` for one that changes several columns alike, `BaseComputedOp` for one that adds columns by SQL, otherwise `BaseBuiltOp` | The arguments, the change, the SQL, or the Polars calls. Its exported code follows from them |
 | A check | `checks` | `BaseCheck` | What it aggregates, and its verdict |
 | A warning about a model | `learning/warnings` | `BaseWarning` | When it warns, and what to do about it. The Studio's title for it is in `widgets/evaluation-report/ui/Warnings.tsx` |
 | The trees of another library | `learning/trees` | `BaseTreeReader` | Which estimators it reads, and their nodes |
@@ -33,11 +33,17 @@ A file format is an entry in the list of `connections/formats.py`. An algorithm 
 
 What the Studio asks about rows outside of a flow, such as a chart or a correlation, is a class in `explorations` that derives from `BaseExploration`. It also needs an endpoint in the Django app `datenstrecke/explorations`.
 
+The type of a field of an op decides its control in the Studio. The types in `ops/fields.py` and `ops/pick.py` tell a column from an expression, a condition or a port. An op also needs an entry in the menu: its title, its group and what a new one starts with, in `frontend/src/widgets/node-form/model/ops.ts`. A form of its own is only worth it for a builder, such as the one of `case`.
+
+What Polars lacks is a function in `functions`. Ops use it, the exported code calls it, and steps can import it from `datenstrecke`. It may not need a new library, because the engine runs with the lockfile of each project.
+
 A function that the Studio completes and explains in expressions is an entry in `frontend/src/widgets/node-form/model/functions.json`. A test of the engine runs its example and compares the result.
 
 Then use the addition in `examples/bikeshare`, where people look up how something is written. `test_bikeshare.py` names what is missing.
 
 A template is a class in `templates`, with its files in `examples`. Name it in `templates/__init__.py`, in `config/settings/rest.py` and in the Studio's `NewProject.tsx`.
+
+An op that is a node as well has its settings in a class of their own, without the ones that name ports. The op and the transform both derive from it, so they can't drift apart, and the Studio shows the form of the op for both.
 
 A transform type also needs its ports, its icon and its starting values in the Studio: `frontend/src/entities/flow/model/ports.ts`, `ui/NodeIcon.tsx` and `transformTemplate` in `model/edits.ts`.
 

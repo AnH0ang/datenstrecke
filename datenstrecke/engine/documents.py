@@ -76,11 +76,15 @@ def document_dump(document: CommentedMap) -> str:
     return stream.getvalue()
 
 
+def key_text(key: Any) -> str:
+    return str(key).lower() if isinstance(key, bool) else str(key)
+
+
 def plain(value: Any) -> Any:
     """The document as ordinary Python values, without the marks that ruamel keeps on them."""
     match value:
         case dict():
-            return {str(key): plain(item) for key, item in value.items()}
+            return {key_text(key): plain(item) for key, item in value.items()}
         case list():
             return [plain(item) for item in value]
         case bool():

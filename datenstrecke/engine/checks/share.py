@@ -28,7 +28,7 @@ class Share(BaseCheck):
 
     def rule(self, context: Context) -> str:
         # A row outside the segment is null, and counts neither way.
-        segment = context.render(self.share.where) or "TRUE"
+        segment = context.render(self.share.where or "TRUE")
         return f"CASE WHEN ({segment}) THEN COALESCE(({context.render(self.share.expr)}), FALSE) END"
 
     def aggregate(self, computed: str) -> dict[str, pl.Expr]:

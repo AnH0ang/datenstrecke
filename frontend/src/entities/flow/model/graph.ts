@@ -14,7 +14,21 @@ export type TransformType =
   | "train_python"
   | "predict"
   | "evaluate"
-  | "sync";
+  | "sync"
+  | "filter"
+  | "sort"
+  | "top"
+  | "sample"
+  | "unique"
+  | "group_by"
+  | "window"
+  | "pivot"
+  | "join"
+  | "join_asof"
+  | "join_fuzzy"
+  | "join_near"
+  | "join_area"
+  | "concat";
 export type Role = "dataset" | "transform";
 export type Files = Record<string, string>;
 export type Value = Record<string, unknown>;
@@ -74,6 +88,20 @@ export type NoteColor = (typeof NOTE_COLORS)[number];
 export const MANIFEST = "datenstrecke.yaml";
 export const TRANSFORM_TYPES: TransformType[] = [
   "query",
+  "filter",
+  "sort",
+  "top",
+  "sample",
+  "unique",
+  "group_by",
+  "window",
+  "pivot",
+  "join",
+  "join_asof",
+  "join_fuzzy",
+  "join_near",
+  "join_area",
+  "concat",
   "sql",
   "python",
   "split",
@@ -123,7 +151,8 @@ export function mentionsOf(value: Value): { port: string; path: (string | number
   if (!Array.isArray(value.ops)) return [];
   return value.ops.flatMap((op: unknown, index) => {
     if (!isObject(op)) return [];
-    return ["join", "join_asof", "concat"].flatMap((key) => {
+    // Only ops that read another input have a field `with`.
+    return Object.keys(op).flatMap((key) => {
       const inner = op[key];
       if (!isObject(inner)) return [];
       if (Array.isArray(inner.with))

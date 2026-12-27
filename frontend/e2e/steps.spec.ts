@@ -112,7 +112,8 @@ test("a value and a suggestion each start a step", async ({ page, request }) => 
   await open(page, "step-start");
   await rows(page).getByRole("gridcell", { name: "basic", exact: true }).first().click();
   await page.getByRole("menuitem", { name: /^Keep rows with this value/ }).click();
-  await expect(page.getByRole("textbox", { name: "Condition" })).toHaveValue("plan = 'basic'");
+  await expect(step(page, "Filter rows")).toContainText("plan = 'basic'");
+  await expect(page.getByRole("combobox", { name: "Value" })).toHaveText("basic");
   await expect(rows(page).getByRole("gridcell", { name: "pro", exact: true })).toHaveCount(0);
 
   // The summary of the new rows finds that the column has one value left, and offers to drop it.
@@ -155,6 +156,7 @@ test("the help of an expression writes a function at the cursor", async ({ page,
   await open(page, "step-help");
   await page.getByRole("button", { name: "Add a step" }).click();
   await page.getByRole("option", { name: /^Filter rows/ }).click();
+  await page.getByRole("button", { name: "Write an expression instead" }).click();
   await page.getByRole("button", { name: "Functions with examples" }).click();
   await page.getByPlaceholder("What do you want to compute?").fill("largest value of a row");
   await expect(page.getByRole("option", { name: /GREATEST\(-5, 0\) → 0/ })).toBeVisible();

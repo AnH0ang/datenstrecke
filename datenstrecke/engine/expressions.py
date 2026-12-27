@@ -33,6 +33,11 @@ def literal(value: Scalar) -> str:
             return "'" + value.replace("'", "''") + "'"
 
 
+def quoted(name: str) -> str:
+    """The name of a column as SQL."""
+    return '"' + name.replace('"', '""') + '"'
+
+
 def variables_in(definition: Any) -> set[str]:
     """Every `namespace.name` that a definition mentions."""
     return {f"{space}.{name}" for space, name in VARIABLE.findall(json.dumps(definition, default=str))}
@@ -62,6 +67,8 @@ class Context:
 
     def render(self, expression: str) -> str:
         """A Polars SQL expression with its variables as typed literals."""
+        if not expression.strip():
+            raise DefinitionError("The expression is empty")
         code = re.sub(r"'(?:[^']|'')*'", "''", expression)
         impure = re.search(
             r"\b(NOW|RANDOM|CURRENT_DATE|CURRENT_TIMESTAMP|CURRENT_TIME|LOCALTIMESTAMP)\b", code, re.IGNORECASE

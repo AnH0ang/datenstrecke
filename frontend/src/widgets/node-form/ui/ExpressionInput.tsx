@@ -22,12 +22,15 @@ export function ExpressionInput({
   invalid,
   id,
   variables = [],
+  label,
 }: Common & {
   value: string;
   onChange: (value: string) => void;
   columns: ColumnInfo[];
   placeholder?: string;
   variables?: string[];
+  /** Its name, where no label of a field points to it. */
+  label?: string;
 }) {
   const field = useRef<HTMLTextAreaElement>(null);
   const [word, setWord] = useState<string | null>(null);
@@ -85,6 +88,7 @@ export function ExpressionInput({
       <Textarea
         ref={field}
         id={id}
+        aria-label={label}
         rows={1}
         spellCheck={false}
         autoCapitalize="off"

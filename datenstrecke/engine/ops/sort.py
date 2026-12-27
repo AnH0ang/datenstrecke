@@ -1,24 +1,15 @@
-import re
-from typing import Any
+from typing import Annotated, Any
 
-from pydantic import Field, field_validator
+from pydantic import Field
 
-from datenstrecke.engine.ops.base import BaseOp, Columns
+from datenstrecke.engine.ops.base import BaseOp
+from datenstrecke.engine.ops.fields import Order
+from datenstrecke.engine.ops.order import order_read
 
 
 class Sort(BaseOp):
-    sort: Columns = Field(description="Terms such as `spend DESC NULLS LAST`")
-
-    @field_validator("sort", mode="before")
-    @classmethod
-    def one_term(cls, value: Any) -> Any:
-        return [value] if isinstance(value, str) else value
+    sort: Annotated[Order, Field(min_length=1, description="Terms such as `spend DESC NULLS LAST`")]
 
     def arguments(self) -> tuple[list[Any], dict[str, Any]]:
-        pattern = r'\s*"?(.+?)"?(?:\s+(ASC|DESC))?(?:\s+NULLS\s+(FIRST|LAST))?\s*'
-        terms = [re.findall(f"^{pattern}$", term, re.IGNORECASE)[0] for term in self.sort]
-        return [[column for column, _, _ in terms]], {
-            "descending": [order.upper() == "DESC" for _, order, _ in terms],
-            "nulls_last": [nulls.upper() == "LAST" for _, _, nulls in terms],
-            "maintain_order": True,
-        }
+        columns, options = order_read(self.sort)
+        return [columns], options

@@ -49,7 +49,7 @@ export function Draft({ data }: NodeProps<DraftNode>) {
         sideOffset={8}
         collisionPadding={12}
         updatePositionStrategy="always"
-        className="w-80 p-0"
+        className="w-96 p-0"
         aria-label="Add a transform"
       >
         {data.picker}

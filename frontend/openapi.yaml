@@ -7277,6 +7277,11 @@ components:
           allOf:
           - $ref: '#/components/schemas/PreviewCreateInputSampleRequest'
           description: Which rows of the inputs to read. The first ones when omitted
+        column:
+          type: string
+          default: ''
+          description: Answers with the most frequent values of this column, as `value`
+            and `count`, not with rows
         violations:
           type: integer
           minimum: 0

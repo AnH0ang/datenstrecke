@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 
 import { graphDerive } from "./graph";
-import { stepsCopy, stepsPaste } from "./steps";
+import { stepsAlone, stepsCopy, stepsPaste } from "./steps";
 
 const files = {
   "flows/main.yaml": `datasets:
@@ -70,4 +70,21 @@ test("a bare list is taken too, and other text changes nothing", () => {
   expect(stepsPaste(files, "second", 0, "- drop: [x]\n").count).toBe(1);
   for (const text of ["", "hello", "ops: []", "ops: [1]", "transforms: {}", "a: [", "- 1"])
     expect(stepsPaste(files, "second", 0, text)).toEqual({ files, count: 0 });
+});
+
+test("a copy writes no output of its own, because the original does", () => {
+  const split = [
+    { filter: { where: "amount > 0", rest: "small" }, comment: "Paid ones", enabled: false },
+    { join: { with: "p", on: ["plan"], unmatched: "lost" } },
+  ];
+  const { files: pasted } = stepsPaste(files, "second", 1, stepsCopy(split, first.inputs));
+  expect(value(pasted, "second")).toMatchObject({
+    outputs: { data: "two" },
+    ops: [
+      { limit: 5 },
+      { filter: "amount > 0", comment: "Paid ones", enabled: false },
+      { join: { with: "p", on: ["plan"] } },
+    ],
+  });
+  expect(stepsAlone(split)[1]).toEqual({ join: { with: "p", on: ["plan"] } });
 });

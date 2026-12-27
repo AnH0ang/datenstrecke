@@ -3,7 +3,8 @@ import { textOf } from "@/shared/lib/text";
 
 import { type ColumnEdit, editsIn } from "./columns";
 import { type FlowGraph, type FlowNode, opKey, ordered, reach, type Value } from "./graph";
-import { DATA } from "./ports";
+import { DATA, isSingle, OTHER, SINGLES } from "./ports";
+import { singleOp } from "./single";
 import { sqlPasses, sqlRename, sqlTables } from "./sql";
 import type { Path } from "./yaml";
 
@@ -42,10 +43,11 @@ export function columnCarry(graph: FlowGraph, dataset: string, from: string, to:
       }),
     );
     if (!ports.size) continue;
-    const out = transformCarry(graph, node, ports, known, found);
+    const aside = new Map<string, Names>();
+    const out = transformCarry(graph, node, ports, known, found, aside);
     for (const slot of node.outputs) {
       const schema = known.schemas[slot.data];
-      const names = only(out, (name) => !schema || name in schema);
+      const names = only(aside.get(slot.port) ?? out, (name) => !schema || name in schema);
       const data = graph.byName[slot.data];
       if (!names.size || !data) continue;
       renamed.set(slot.data, names);
@@ -55,20 +57,25 @@ export function columnCarry(graph: FlowGraph, dataset: string, from: string, to:
   return found;
 }
 
-/** Changes one transform. Returns the columns of its results that have another name now. */
+/**
+ * Changes one transform. Returns the columns of its results that have another name now. `aside` gets the ones of the
+ * outputs for rows that a step leaves out, which are not the ones of the last step.
+ */
 function transformCarry(
   graph: FlowGraph,
   node: FlowNode,
   ports: Map<string, Names>,
   known: Known,
   found: Carried,
+  aside: Map<string, Names>,
 ): Names {
   const main = ports.get(DATA) ?? NONE;
   const note = (message: string) => found.notes.push({ node: node.name, message });
   const own = (names: Names) => found.edits.push(...editsIn(node, node.value, [], { names, made: false }));
+  if (isSingle(node.type)) return singleCarry(node, ports, known, found, aside);
   switch (node.type) {
     case "query":
-      return queryCarry(node, ports, known, found);
+      return queryCarry(node, ports, known, found, aside);
     case "sql":
       return sqlCarry(node, ports, known, found);
     case "sync":
@@ -163,20 +170,24 @@ function sqlCarry(node: FlowNode, ports: Map<string, Names>, known: Known, found
 const isTable = (node: FlowNode, sql: string, table: string) =>
   node.inputs.some((slot) => sqlTables(sql, slot.port).has(table));
 
-function queryCarry(node: FlowNode, ports: Map<string, Names>, known: Known, found: Carried): Names {
+function queryCarry(
+  node: FlowNode,
+  ports: Map<string, Names>,
+  known: Known,
+  found: Carried,
+  aside: Map<string, Names>,
+): Names {
   const ops = Array.isArray(node.value.ops) ? (node.value.ops as Value[]) : [];
   let names = ports.get(DATA) ?? NONE;
   ops.forEach((op, index) => {
     const kind = opKey(op);
     // A step that is left out follows the new names as well, but what comes after it reads past it.
-    const next = (after: Names) => {
-      if (op.enabled !== false) names = after;
-    };
+    const off = op.enabled === false;
     const value = op[kind];
     const inner = (typeof value === "object" && value !== null && !Array.isArray(value) ? value : {}) as Value;
     const step: Step = {
       node,
-      found,
+      found: off ? { ...found, notes: [] } : found,
       kind,
       inner,
       names,
@@ -185,28 +196,78 @@ function queryCarry(node: FlowNode, ports: Map<string, Names>, known: Known, fou
       columns: known.ops[node.name]?.[index],
       behind: (port) => known.schemas[node.inputs.find((slot) => slot.port === port)?.data ?? ""],
     };
-    if (kind === "join") {
-      next(joinCarry(step));
-      return;
-    }
-    if (kind === "join_asof" || kind === "concat") {
-      next(sidesCarry(step));
-      return;
-    }
-    found.edits.push(...editsIn(node, value, step.path, { names, made: false }));
-    if (kind === "with_columns")
-      // A column that is computed anew under its own name is still the same column.
-      for (const [name, to] of names) if (name in inner) found.edits.push(keyEdit(step, name, to));
-    if (kind === "unpivot" && op.enabled !== false)
-      for (const [name, to] of names)
-        if (list(inner.on).includes(name))
-          found.notes.push({
-            node: node.name,
-            message: `Step ${index + 1} turns the name of the column into a value, so ${name} becomes ${to} in the rows`,
-          });
-    next(left(kind, value, inner, names));
+    const after = opCarry(step, value, aside);
+    if (!off) names = after;
   });
   return names;
+}
+
+/** A transform that is one op. Its settings are its own fields, and its other table has a port of its own. */
+function singleCarry(
+  node: FlowNode,
+  ports: Map<string, Names>,
+  known: Known,
+  found: Carried,
+  aside: Map<string, Names>,
+): Names {
+  const names = ports.get(DATA) ?? NONE;
+  const reads = (singleOp(node)[node.type] as Value | undefined)?.with;
+  // The rows that it leaves out keep the columns of the side that they come from.
+  for (const [setting, port] of Object.entries(SINGLES[node.type]?.spare ?? {}))
+    aside.set(port, setting === "unmatched_with" ? (ports.get(OTHER) ?? NONE) : names);
+  const step: Step = {
+    node,
+    found,
+    kind: node.type,
+    inner: reads === undefined ? node.value : { ...node.value, with: reads },
+    names,
+    ports,
+    path: [],
+    columns: known.ops[node.name]?.[0],
+    behind: (port) => known.schemas[node.inputs.find((slot) => slot.port === port)?.data ?? ""],
+  };
+  return opCarry(step, node.value, aside);
+}
+
+/** Changes one op. Returns the renamed columns that are there after it. */
+function opCarry(step: Step, value: unknown, aside: Map<string, Names>): Names {
+  const { node, kind, inner, names, found, ports } = step;
+  // The rows that it leaves out keep the columns that they have here.
+  for (const port of [inner.rest, inner.unmatched]) if (typeof port === "string") aside.set(port, names);
+  if (typeof inner.unmatched_with === "string") aside.set(inner.unmatched_with, ports.get(textOf(inner.with)) ?? NONE);
+  if (kind === "join") return joinCarry(step);
+  if (kind === "join_asof" || kind === "concat") return sidesCarry(step);
+  if (kind === "join_fuzzy" || kind === "join_near" || kind === "join_area") return alikeCarry(step);
+  found.edits.push(...editsIn(node, value, step.path, { names, made: false }));
+  if (kind === "with_columns")
+    // A column that is computed anew under its own name is still the same column.
+    for (const [name, to] of names) if (name in inner) found.edits.push(keyEdit(step, name, to));
+  if (kind === "unpivot" || kind === "transpose")
+    for (const [name, to] of names)
+      if (kind === "transpose" ? name !== inner.names : list(inner.on).includes(name))
+        found.notes.push({
+          node: node.name,
+          message: `${labelOf(step)} turns the name of the column into a value, so ${name} becomes ${to} in the rows`,
+        });
+  return new Map([...left(kind, value, inner, names), ...derived(kind, inner, names)]);
+}
+
+/** New columns whose names are made from the ones of old columns, so that they change along. */
+function derived(kind: string, inner: Value, names: Names): Names {
+  const found: Names = new Map();
+  const add = (name: string, to: string, make: (name: string) => string) => found.set(make(name), make(to));
+  for (const [name, to] of names) {
+    if (kind === "date_parts" && inner.column === name && typeof inner.prefix !== "string")
+      for (const part of list(inner.parts)) add(name, to, (column) => `${column}_${part}`);
+    // A rule chooses columns that are not known here, so it counts for all of them.
+    if (Array.isArray(inner.columns) && !inner.columns.includes(name)) continue;
+    if (inner.columns === undefined) continue;
+    if (typeof inner.suffix === "string" && inner.suffix) add(name, to, (column) => column + textOf(inner.suffix));
+    if (kind === "outliers" && textOf(inner.action, "mark") === "mark") add(name, to, (column) => `${column}_outlier`);
+    if (kind === "across" && typeof inner.name === "string")
+      add(name, to, (column) => textOf(inner.name).replaceAll("{column}", column));
+  }
+  return found;
 }
 
 type Step = {
@@ -224,7 +285,7 @@ type Step = {
   behind: (port: string) => Schema | undefined;
 };
 
-const labelOf = (step: Step) => `Step ${Number(step.path[1]) + 1} · ${step.kind}`;
+const labelOf = (step: Step) => (step.path.length ? `Step ${Number(step.path[1]) + 1} · ${step.kind}` : step.kind);
 const placeOf = (step: Step) => ({ node: step.node.name, file: step.node.file, label: labelOf(step) });
 const keyEdit = (step: Step, name: string, to: string): ColumnEdit => ({
   ...placeOf(step),
@@ -237,10 +298,13 @@ const keyEdit = (step: Step, name: string, to: string): ColumnEdit => ({
 /** The renamed columns that are still there after a step. */
 function left(kind: string, value: unknown, inner: Value, names: Names): Names {
   switch (kind) {
+    // A rule in the place of a list finds columns that are not known here. What is not there after it does no harm.
     case "select":
-      return only(names, (name) => list(value).includes(name));
+      return Array.isArray(value) ? only(names, (name) => value.includes(name)) : names;
     case "drop":
-      return only(names, (name) => !list(value).includes(name));
+      return Array.isArray(value) ? only(names, (name) => !value.includes(name)) : names;
+    case "transpose":
+      return NONE;
     case "rename":
       return only(names, (name) => !(name in inner) && !Object.values(inner).includes(name));
     case "group_by":
@@ -278,7 +342,7 @@ function joinCarry(step: Step): Names {
       before: shown(mine, theirs),
       after: shown(here, there),
       path: ["transforms", step.node.name, ...step.path],
-      value: { with: inner.with, ...keys, ...Object.fromEntries(rest) },
+      value: { ...(step.path.length ? { with: inner.with } : {}), ...keys, ...Object.fromEntries(rest) },
     });
   }
   if (how === "semi" || how === "anti") return names;
@@ -304,6 +368,24 @@ function beside(step: Step, port: string, keys: string[], suffix: string): Names
     if (old !== fresh) after.set(old, fresh);
   }
   return after;
+}
+
+/** A join by likeness: some of its fields name columns here, and some name columns there. */
+function alikeCarry(step: Step): Names {
+  const { node, inner, names, ports, path, found } = step;
+  const port = textOf(inner.with);
+  const other = ports.get(port) ?? NONE;
+  const needed = new Set(list(inner.by));
+  for (const name of needed)
+    if (names.get(name) !== other.get(name))
+      found.notes.push({
+        node: node.name,
+        message: `${labelOf(step)}: ${name} has another name on one side only. Rename it in ${port} too`,
+      });
+  const here = only(names, (name) => !needed.has(name) || other.get(name) === names.get(name));
+  found.edits.push(...editsIn(node, inner, path, { names: here, made: false, side: "here" }));
+  found.edits.push(...editsIn(node, inner, path, { names: other, made: false, side: "there" }));
+  return beside(step, port, [], textOf(inner.suffix, "_right"));
 }
 
 /** A step that needs the same names on both sides: rows below each other, or the nearest row of another table. */

@@ -1,0 +1,3 @@
+[
+  {"report_id": 2, "received": null, "channel": "P", "reporter": "Tim O'Neil", "email": "tim.2@example.com", "phone": "+49 170 9876543", "place": null, "message": "BIKE 7: tyre is flat", "rating_speed": 5, "details": "{}", "times_sent": 1}
+]

@@ -17,7 +17,7 @@ import {
   type TransformType,
   type Value,
 } from "./graph";
-import { DATA, type Kind } from "./ports";
+import { DATA, isSingle, type Kind, outputsNamed } from "./ports";
 import { argumentAdd, codeRead, codeTemplate } from "./python";
 import { keyOf, type Path, textEdit, textWrite, valueCreate, valueMerge } from "./yaml";
 
@@ -105,6 +105,41 @@ export function nodeSet(files: Files, name: string, path: Path, value: unknown):
   return empty && after ? entryDelete(next, after) : next;
 }
 
+/**
+ * Write the ops of a query transform. An output that an op names gets a dataset, and one that no op names any more
+ * loses it. An output that only got another name keeps the dataset it has.
+ */
+export function opsSet(files: Files, transform: string, ops: Value[]): Files {
+  const node = graphDerive(files).byName[transform];
+  if (!node) return files;
+  const next = nodeSet(files, transform, ["ops"], ops);
+  const wired = outputsOf(node);
+  const ports = [DATA, ...outputsNamed(ops).map((item) => item.port)];
+  const loose = Object.keys(wired).filter((port) => !ports.includes(port));
+  const open = ports.filter((port) => !(port in wired));
+  if (!loose.length && !open.length) return next;
+  const renamed = loose.length === 1 && open.length === 1 ? wired[loose[0] ?? ""] : undefined;
+  const stem = inputsOf(node)[DATA] ?? transform;
+  const outputs: Record<string, string> = {};
+  for (const port of ports)
+    outputs[port] =
+      wired[port] ??
+      renamed ??
+      nameFree(port === DATA ? `${stem}_prepared` : `${stem}_${port}`, [...allNames(files), ...Object.values(outputs)]);
+  return nodeSet(next, transform, ["outputs"], outputs);
+}
+
+/** The ops without the output that one of them names. */
+export function outputDrop(ops: Value[], port: string): Value[] {
+  const place = outputsNamed(ops).find((item) => item.port === port);
+  if (!place) return ops;
+  return ops.map((item, index) => {
+    if (index !== place.index) return item;
+    const { [place.field]: _, ...inner } = item[place.op] as Value;
+    return { ...item, [place.op]: place.op === "filter" ? inner.where : inner };
+  });
+}
+
 export const transformAdd = (files: Files, file: string, name: string, value: Value) =>
   entryAdd(files, file, "transforms", name, value);
 export const datasetAdd = (files: Files, file: string, name: string, value: Value) =>
@@ -119,8 +154,11 @@ export function deletionOf(graph: FlowGraph, names: string[]): string[] {
     gone.add(name);
     if (node.role === "transform") for (const slot of node.outputs) if (slot.data) gone.add(slot.data);
     const writer = node.writer ? graph.byName[node.writer.name] : undefined;
-    // A part of a split leaves with its fraction. Any other dataset is all that its transform is there for.
-    if (writer && (writer.type !== "split" || writer.outputs.every((slot) => !slot.data || names.includes(slot.data))))
+    // A part of a split leaves with its fraction, and rows that an op leaves out with the field that names them.
+    // Any other dataset is all that its transform is there for.
+    const aside = writer && (writer.type === "query" || isSingle(writer.type)) && node.writer?.port !== DATA;
+    const part = writer?.type === "split" || aside;
+    if (writer && (!part || writer.outputs.every((slot) => !slot.data || names.includes(slot.data))))
       for (const other of deletionOf(graph, [writer.name])) gone.add(other);
   }
   return [...gone];
@@ -134,8 +172,14 @@ export function nodesDelete(files: Files, names: string[]): Files {
     const node = graphDerive(result).byName[name];
     if (!node) continue;
     const writer = node.writer && !gone.has(node.writer.name) ? graph.byName[node.writer.name] : undefined;
-    if (writer) {
-      const port = node.writer?.port ?? "";
+    const port = node.writer?.port ?? "";
+    if (writer?.type === "query") {
+      const ops = (graphDerive(result).byName[writer.name]?.value.ops ?? []) as Value[];
+      result = opsSet(result, writer.name, outputDrop(ops, port));
+    } else if (writer && isSingle(writer.type)) {
+      const { [port]: _, ...left } = outputsOf(writer);
+      result = nodeSet(result, writer.name, ["outputs"], left);
+    } else if (writer) {
       const without = <T>(wired: Record<string, T>) =>
         Object.fromEntries(Object.entries(wired).filter(([key]) => key !== port));
       const [outputs, into] = [
@@ -292,6 +336,20 @@ const WORDS: Record<TransformType, { verb: string; outputs: Record<string, strin
   predict: { verb: "score", outputs: { [DATA]: "scored" } },
   evaluate: { verb: "evaluate", outputs: { evaluation: "evaluation" } },
   sync: { verb: "copy", outputs: { [DATA]: "copy" } },
+  filter: { verb: "filter", outputs: { [DATA]: "filtered" } },
+  sort: { verb: "sort", outputs: { [DATA]: "sorted" } },
+  top: { verb: "rank", outputs: { [DATA]: "top" } },
+  sample: { verb: "sample", outputs: { [DATA]: "sample" } },
+  unique: { verb: "deduplicate", outputs: { [DATA]: "distinct" } },
+  group_by: { verb: "group", outputs: { [DATA]: "grouped" } },
+  window: { verb: "window", outputs: { [DATA]: "windowed" } },
+  pivot: { verb: "pivot", outputs: { [DATA]: "pivoted" } },
+  join: { verb: "join", outputs: { [DATA]: "joined" } },
+  join_asof: { verb: "align", outputs: { [DATA]: "aligned" } },
+  join_fuzzy: { verb: "match", outputs: { [DATA]: "matched" } },
+  join_near: { verb: "locate", outputs: { [DATA]: "nearby" } },
+  join_area: { verb: "place", outputs: { [DATA]: "placed" } },
+  concat: { verb: "append", outputs: { [DATA]: "combined" } },
 };
 
 /** The settings a new transform starts with. Empty ones are required and the form points at them. */
@@ -311,6 +369,32 @@ function transformTemplate(type: TransformType, name: string, input?: { port: st
       return { target: "", preset: "quick" };
     case "train_python":
       return { target: "", function: "" };
+    case "filter":
+      return { where: "" };
+    case "sort":
+      return { order: [] };
+    case "top":
+      return { rows: 3, order: [] };
+    case "sample":
+      return { rows: 1000 };
+    case "group_by":
+      return { by: [], agg: { rows: "COUNT(*)" } };
+    case "window":
+      return { add: { row: { function: "row_number" } } };
+    case "pivot":
+      return { on: "", index: [], values: "", aggregate: "first" };
+    case "join":
+      return { on: [], how: "left" };
+    case "join_asof":
+      return { on: "", strategy: "backward" };
+    case "join_fuzzy":
+      return { on: "", to: "" };
+    case "join_near":
+      return { at: ["", ""], to: ["", ""], within: 1 };
+    case "join_area":
+      return { at: ["", ""], area: "" };
+    case "concat":
+      return { how: "vertical" };
     default:
       return {};
   }

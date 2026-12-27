@@ -8,6 +8,8 @@ import { textOf } from "@/shared/lib/text";
 import { Button } from "@/shared/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/shared/ui/dropdown-menu";
 
+import type { ColumnInfo } from "@/widgets/node-form";
+
 import { runsOf } from "../model/steps";
 import type { Steps } from "../model/use-steps";
 import { StepActions } from "./StepActions";
@@ -28,7 +30,7 @@ export function StepList({
   /** The dataset that the first step reads. */
   input: string;
   /** The columns that a new step can use. */
-  columns: string[];
+  columns: ColumnInfo[];
   /** How many columns there are after each step. */
   counts: number[];
   isBroken: (index: number) => boolean;

@@ -93,7 +93,7 @@ type Naming =
   | { kind: "flow" };
 
 /** The transforms whose rows show without a build. */
-const LAZY = ["query", "sql", "python", "split", "predict", "sync"];
+const LAZY = ["query", "sql", "python", "split", "predict", "sync", ...Object.keys(flows.SINGLES)];
 const DATA_FILE = /\.(parquet|csv|tsv|ndjson|jsonl|json|xlsx|arrow|ipc|feather|avro)$/i;
 
 export function FlowEditorPage() {
@@ -212,7 +212,10 @@ function Editor() {
     const target = graph.byName[name];
     if (target?.typed && !locked) return setTyping({ node: name, table: flows.tableOf(target.value.values) });
     const own = target?.type === "python" && target.value.code !== undefined;
-    if (target?.role === "transform" && (target.type === "query" || target.type === "sql" || own)) {
+    if (
+      target?.role === "transform" &&
+      (target.type === "query" || target.type === "sql" || flows.isSingle(target.type) || own)
+    ) {
       return void navigate({ to: "/projects/$project/edit/$node", params: { project, node: name }, search: { env } });
     }
     if (target?.role === "transform" && (target.type === "python" || target.type === "train_python")) {
@@ -644,7 +647,7 @@ function Editor() {
         blocked: toggle.blocked,
       })}
       {node?.role === "transform" &&
-        ["query", "sql", "python", "train_python"].includes(node.type) &&
+        (flows.isSingle(node.type) || ["query", "sql", "python", "train_python"].includes(node.type)) &&
         entry(SquarePenIcon, "Open the full editor", () => open(node.name), { keys: "↵" })}
       {node?.role === "dataset" && (
         <DropdownMenuItem asChild>

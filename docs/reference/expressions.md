@@ -10,8 +10,10 @@ Expressions are written in the SQL dialect of Polars, and can use variables for 
 
 | Field | Kind of expression |
 | --- | --- |
-| The `filter` op | A condition for one row. |
-| The values of the `with_columns` op | A value for one row. |
+| The `filter` op, and `if` in the `case` op | A condition for one row. |
+| The values of the `with_columns` op, and `{expr: …}` in the `case` and `map_values` ops | A value for one row. |
+| The `expression` of the `across` op | A value for one row, with `{column}` in the place of the column. |
+| `from` and `to` in the `date_diff` op | A date or a time for one row. |
 | The `agg` values of the `group_by` op | An aggregate over a group. |
 | The `expr` check | A condition that must be true for every row. |
 | The `query` of a `sql` transform | A whole statement. |
@@ -65,9 +67,10 @@ The check reports a variable that doesn't exist and lists the parameters that th
 
 ## Variables outside expressions
 
-Variables also work in two places that aren't expressions:
+Variables also work in three places that aren't expressions:
 
 - **Paths.** In the `path` of an external dataset, a variable is inserted as text: `exports/${run.date}/scores.parquet` becomes `exports/2026-12-26/scores.parquet`.
+- **Fixed values of ops.** The values of `then` and `otherwise` in a [`case`](ops.md#case) op, and the `salt` of a [`hash`](ops.md#hash) op.
 - **Arguments.** In the `params` of a `python`, `train`, or `train_python` transform, a value that consists of exactly one variable keeps the type of the variable. A variable inside longer text is inserted as text.
 
 ## Functions that aren't allowed
@@ -81,7 +84,7 @@ A build must give the same result each time that it runs with the same inputs. F
 - `CURRENT_TIMESTAMP`
 - `LOCALTIMESTAMP`
 
-Use `${run.date}` instead of the current date. To sample rows, use a `split` transform, which assigns rows by a fixed hash.
+Use `${run.date}` instead of the current date. To draw rows at random, use the [`sample`](ops.md#sample) op or a [`split`](transforms.md#split) transform. Both choose the same rows each time.
 
 ## Related pages
 

@@ -1,0 +1,227 @@
+description: What citizens report about bikes, and where. Texts that people wrote by hand, brought
+  into order without a line of code.
+
+datasets:
+  reports_file:
+    description: One export of three forms. Names and places are written by hand, and dates in two
+      ways.
+    connection: lake
+    path: reports.csv
+
+  zones_file:
+    description: Areas in which no bike may stand, as GeoJSON or WKT.
+    connection: lake
+    path: zones.csv
+
+  reports_unreadable:
+    description: Reports without a date that anybody can read. Somebody has to look at them.
+    checks:
+      - row_count: {max: 50}
+        severity: warn
+
+  reports_clean:
+    checks:
+      - unique: [report_id]
+      - not_null: [received, bike_id]
+      - accepted_values: {sent_by: [app, website, phone]}
+
+  reports_unknown_bikes:
+    description: The number in the message belongs to no bike of the fleet.
+
+  reports_near:
+    stored: false
+
+  reports_named:
+    stored: false
+
+  reports_placed:
+    stored: false
+
+  reports:
+    description: One row per report, with its station, its zone and how urgent it is.
+    checks:
+      - unique: [report_id]
+      - accepted_values: {urgency: [high, normal, low]}
+
+  reports_by_urgency:
+    description: The urgencies become columns. Which ones there are is only known once the data is
+      read.
+
+  report_figures:
+    connection: warehouse
+    path: reports/report_figures.csv
+
+transforms:
+  clean_reports:
+    type: query
+    description: Reads the texts. The rest of the rows goes to a dataset of its own.
+    inputs: {data: reports_file}
+    outputs: {data: reports_clean, unreadable: reports_unreadable}
+    ops:
+      - unique: {by: [report_id], keep: first, count: times_sent}
+      - clean_text:
+          columns: {type: text, except: [details]}
+          trim: true
+          single_spaces: true
+          empty: "null"
+      - clean_text: {columns: [reporter], case: title}
+      - clean_text: {columns: [email], case: lower, accents: remove}
+      - parse_dates:
+          columns: [received]
+          formats: ["%d.%m.%Y %H:%M", "%Y-%m-%dT%H:%M"]
+          to: datetime
+      - filter: {where: received IS NOT NULL, rest: unreadable}
+      - extract: {column: message, pattern: '(?i)^bike(?: no\.)? (\d+): (.*)$', into: [bike_id,
+                trouble]}
+      - cast: {bike_id: Int64}
+      - replace: {columns: [trouble], find: PLS, to: please, match: part, ignore_case: true}
+      - unpack: {column: details, fields: {app.version: String, photos: Int64}, prefix: sent_}
+      - split_column: {column: sent_app_version, by: ., into: [app_major, app_minor]}
+      - map_values: {column: channel, to: {A: app, W: website}, otherwise: phone, into: sent_by}
+      - across: {columns: {name: ^rating_}, expression: "COALESCE({column}, 3)", name: "{column}_known"}
+      - drop: [message, details, channel, sent_app_version]
+
+  hide_people:
+    type: query
+    description: Nobody behind this step sees who sent a report, but reports of one person stay
+      together.
+    inputs: {data: reports_clean}
+    outputs: {data: reports_anonymous}
+    ops:
+      - hash: {columns: [email], salt: bikeshare}
+      - mask: {columns: [phone], first: 7, last: 2, character: x}
+      - drop: [reporter]
+
+  find_station:
+    type: join_near
+    description: The station that is closest to the place of the report.
+    inputs: {data: reports_anonymous, other: stations}
+    outputs: {data: reports_near}
+    at: [latitude, longitude]
+    to: [latitude, longitude]
+    within: 2
+    unit: km
+    keep: nearest
+    how: left
+    into: station_km
+    suffix: _station
+
+  match_name:
+    type: join_fuzzy
+    description: The station whose name is most like the one that somebody typed.
+    inputs: {data: reports_near, other: stations}
+    outputs: {data: reports_named}
+    on: place
+    to: name
+    by: [district]   # only a station of the same district can be meant
+    threshold: 0.4
+    keep: best
+    how: left
+    into: name_similarity
+    suffix: _typed
+
+  find_zone:
+    type: join_area
+    inputs: {data: reports_named, other: zones_file}
+    outputs: {data: reports_placed}
+    at: [latitude, longitude]
+    area: shape
+    how: left
+    suffix: _zone
+
+  add_bikes:
+    type: join
+    description: What has no match on either side goes to a dataset of its own.
+    inputs: {data: reports_placed, other: bikes}
+    outputs: {data: reports_located, unmatched: reports_unknown_bikes, unmatched_other:
+        bikes_without_reports}
+    on: [bike_id]
+    how: inner
+
+  judge_reports:
+    type: query
+    inputs: {data: reports_located}
+    outputs: {data: reports}
+    ops:
+      - distance: {from: [latitude, longitude], to: [50.05, 8.65], unit: km, into: centre_km}
+      - select: [report_id, received, sent_by, bike_id, model, in_service_since, trouble, station_id,
+          name, name_typed, name_similarity, district, zone, station_km, centre_km, waited_minutes,
+              rating_speed_known, sent_photos]
+      - parse_dates: {columns: [in_service_since], formats: ["%Y-%m-%d"], to: date}
+      - date_diff: {from: in_service_since, to: received, unit: month, into: bike_months}
+      - date_parts: {column: received, parts: [weekday, weekend, hour], prefix: received_}
+      - window:
+          by: [bike_id]
+          order: [received]
+          add:
+            report_number: {function: row_number}
+            reported_before: {function: lag, column: received, rows: 1}
+      - outliers:   # a form that stayed open over night is not a long wait
+          columns: [waited_minutes]
+          method: iqr
+          factor: 3
+          action: clip
+          by: [sent_by]
+      - clip: {columns: [waited_minutes], min: 1, max: 240}
+      - scale: {columns: [waited_minutes, station_km], method: min_max, suffix: _scaled}
+      - round: {columns: {type: number, name: _(km|scaled|similarity)$}, decimals: 3}
+      - bin: {column: waited_minutes, edges: [15, 60], labels: [short, normal, long], into: wait}
+      - bin: {column: bike_months, equal: 3, labels: [new, used, old], into: bike_age}
+      - bin: {column: centre_km, quantiles: 4, into: distance_quarter}
+      - case:
+          into: urgency
+          when:
+            - {if: trouble LIKE '%brake%' OR zone IS NOT NULL, then: high}
+            - {if: trouble LIKE '%river%', then: normal}
+            - {if: report_number > 1, then: {expr: "CASE WHEN wait = 'long' THEN 'high' ELSE 'normal'
+                  END"}}
+          otherwise: low
+
+  count_urgencies:
+    type: pivot   # without on_columns, so it finds the urgencies in the data
+    inputs: {data: reports}
+    outputs: {data: reports_by_urgency}
+    on: urgency
+    index: [district]
+    values: [report_id, waited_minutes]
+    aggregate: [len, mean]
+
+  turn_figures:
+    type: query
+    description: One column per district, for people who read the file.
+    inputs: {data: reports_by_urgency}
+    outputs: {data: report_figures}
+    ops:
+      - transpose: {names: district, columns: [centre, north, south], into: figure}
+
+  newest_reports:
+    type: top
+    description: The three newest reports of each district.
+    inputs: {data: reports}
+    outputs: {data: reports_newest}
+    rows: 3
+    by: [district]
+    order: [received DESC]
+
+  pick_urgent:
+    type: filter
+    inputs: {data: reports}
+    outputs: {data: reports_urgent, rest: reports_later}
+    where: urgency = 'high'
+
+  queue_urgent:
+    type: sort
+    description: The order in which somebody drives out.
+    inputs: {data: reports_urgent}
+    outputs: {data: reports_queue}
+    order: [waited_minutes DESC, received]
+
+  draw_reports:
+    type: query
+    description: Some reports to read again by hand, as many of each district. Every build draws the
+      same ones.
+    inputs: {data: reports}
+    outputs: {data: reports_to_read}
+    ops:
+      - sample: {fraction: 0.5, seed: 1}
+      - sample: {rows: 5, by: [district], seed: 1}

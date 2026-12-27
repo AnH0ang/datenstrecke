@@ -34,9 +34,9 @@ test("the suggestions follow from where the data comes from", () => {
   expect(suggestionsFor(undefined, EVERYTHING, EMPTY)[0]?.choice).toBe("dataset");
   expect(suggestionsFor(byName.orders, additionsAfter(byName.orders), EMPTY).map((item) => item.choice)).toEqual([
     "query",
+    "join",
+    "filter",
     "sql",
-    "python",
-    "split",
   ]);
   expect(best("test")[0]).toBe("evaluate");
   expect(best("churn")[0]).toBe("predict");
@@ -69,7 +69,10 @@ test("every choice is in one family", () => {
 test("a text finds a choice by its name first, and by what it is for", () => {
   expect(additionsFind(EVERYTHING, "train").slice(0, 3)).toEqual(["train", "train_auto", "train_python"]);
   expect(additionsFind(EVERYTHING, "automl")).toEqual(["train_auto"]);
-  expect(additionsFind(EVERYTHING, "join")).toEqual(["query", "sql"]);
+  expect(additionsFind(EVERYTHING, "join")[0]).toBe("join");
+  expect(additionsFind(EVERYTHING, "join")).toEqual(expect.arrayContaining(["join_fuzzy", "query", "sql"]));
+  expect(additionsFind(EVERYTHING, "distinct")[0]).toBe("unique");
+  expect(additionsFind(EVERYTHING, "polygon")).toEqual(["join_area"]);
   expect(additionsFind(EVERYTHING, "csv")).toEqual(["dataset"]);
   expect(additionsFind(["predict", "evaluate"], "join")).toEqual([]);
 });

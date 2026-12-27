@@ -43,16 +43,14 @@ transforms:
     params: {days: "${params.period_days}"}
 
   count_use:
-    type: query
+    type: group_by
     inputs: {data: trips_numbered}
     outputs: {data: bike_use}
-    ops:
-      - group_by:
-          by: [bike_id, period]
-          agg:
-            trips: COUNT(*)
-            minutes: SUM(minutes)
-            wet_trips: COUNT(*) FILTER (WHERE rain_mm > 0)
+    by: [bike_id, period]
+    agg:
+      trips: COUNT(*)
+      minutes: SUM(minutes)
+      wet_trips: COUNT(*) FILTER (WHERE rain_mm > 0)
 
   count_faults:
     type: query

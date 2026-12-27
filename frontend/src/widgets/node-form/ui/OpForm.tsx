@@ -1,4 +1,4 @@
-import { ArrowDownIcon, ArrowUpIcon, SparklesIcon } from "lucide-react";
+import { ArrowUpIcon, SparklesIcon } from "lucide-react";
 import { type ReactNode, useId } from "react";
 
 import { opKey, type Value } from "@/entities/flow";
@@ -7,10 +7,17 @@ import { IconButton } from "@/shared/kit";
 import { Button } from "@/shared/ui/button";
 import { FieldGroup } from "@/shared/ui/field";
 import { Input } from "@/shared/ui/input";
+import { ToggleGroup, ToggleGroupItem } from "@/shared/ui/toggle-group";
 
 import { type ColumnInfo, useColumnsOf } from "../model/context";
+import { type Step, StepProvider, useStep } from "../model/step";
+import { useColumnValues } from "../model/values";
 import { TYPES } from "../model/words";
+import { CaseForm } from "./CaseForm";
+import { ColumnsPick } from "./ColumnsPick";
+import { ConditionInput } from "./ConditionInput";
 import { ExpressionInput } from "./ExpressionInput";
+import { ExtractForm } from "./ExtractForm";
 import { FieldRow } from "./FieldRow";
 import {
   Choice,
@@ -23,6 +30,12 @@ import {
   valueParse,
   valueShow,
 } from "./inputs";
+import { MapForm } from "./MapForm";
+import { OrderInput } from "./OrderInput";
+import { OutputSwitch } from "./OutputSwitch";
+import { SchemaForm } from "./SchemaForm";
+import { ValuesInput } from "./ValueInput";
+import { WindowForm } from "./WindowForm";
 import { textOf } from "@/shared/lib/text";
 
 type Props = {
@@ -37,8 +50,12 @@ type Props = {
   ports: Record<string, string>;
   /** Makes a dataset an input of the transform and returns its port. */
   onWire: (data: string) => string;
-  /** What the transform writes, which it cannot read. */
-  written: string[];
+  /** The outputs of the transform: port to dataset. What it writes, it cannot read. */
+  outputs: Record<string, string>;
+  /** Where values of a column are looked up. */
+  sample: Step["sample"];
+  /** Whether it is a transform of its own. */
+  single?: boolean;
   disabled?: boolean | undefined;
 };
 
@@ -46,7 +63,17 @@ const list = (value: unknown): string[] => (Array.isArray(value) ? value.map(Str
 const mapping = (value: unknown): [string, unknown][] => Object.entries((value as Value | null) ?? {});
 
 /** The form of one step. Every change is an edit of its YAML. */
-export function OpForm({ op, onChange, columns, errors, variables, ports, onWire, written, disabled }: Props) {
+export function OpForm({ op, onChange, errors, ...place }: Props) {
+  const { columns, variables, ports, onWire, outputs, sample, single = false, disabled = false } = place;
+  return (
+    <StepProvider value={{ columns, variables, ports, onWire, outputs, sample, single, disabled }}>
+      <OpFields op={op} onChange={onChange} errors={errors} />
+    </StepProvider>
+  );
+}
+
+function OpFields({ op, onChange, errors }: Pick<Props, "op" | "onChange" | "errors">) {
+  const { columns, variables, ports, onWire, outputs, single, disabled } = useStep();
   const key = opKey(op);
   const id = useId();
   const value = op[key];
@@ -54,7 +81,7 @@ export function OpForm({ op, onChange, columns, errors, variables, ports, onWire
   const columnsOf = useColumnsOf();
   /** The columns of the dataset behind a port. */
   const behind = (port: unknown) => columnsOf(typeof port === "string" ? ports[port] : undefined);
-  const wiring = { ports, onWire, except: written };
+  const wiring = { ports, onWire, except: Object.values(outputs) };
   const set = (next: unknown) => onChange({ ...op, [key]: next });
   const patch = (changes: Value) => {
     const next = { ...inner, ...changes };
@@ -108,34 +135,36 @@ export function OpForm({ op, onChange, columns, errors, variables, ports, onWire
 
   const forms: Record<string, () => ReactNode> = {
     filter: () => (
-      <FieldRow
-        id={id}
-        label="Condition"
-        hint="A Polars SQL expression, such as amount > 100 AND kind = 'purchase'"
-        errors={errors}
-      >
-        <ExpressionInput
-          id={id}
-          value={textOf(value)}
-          onChange={set}
-          columns={columns}
-          variables={variables}
-          placeholder="amount > 100"
-          invalid={errors.length > 0}
-          {...shared}
+      <>
+        <FieldRow label="Keep the rows" errors={errors}>
+          <ConditionInput
+            value={textOf(inner.where ?? value)}
+            onChange={(where) => set(inner.rest ? { where, rest: inner.rest } : where)}
+            invalid={errors.length > 0}
+          />
+        </FieldRow>
+        <OutputSwitch
+          label="Send the other rows to a dataset of their own"
+          start="rest"
+          port={textOf(inner.rest)}
+          onChange={(rest) => set(rest ? { where: inner.where ?? value, rest } : inner.where)}
         />
-      </FieldRow>
+      </>
     ),
+    case: () => <CaseForm inner={inner} patch={patch} errors={errors} />,
+    map_values: () => <MapForm inner={inner} patch={patch} errors={errors} />,
+    window: () => <WindowForm inner={inner} patch={patch} errors={errors} />,
+    extract: () => <ExtractForm inner={inner} patch={patch} errors={errors} />,
     with_columns: () =>
       expressions(mapping(value), (entries) => set(toMapping(entries)), "Add column", "COALESCE(amount, 0)"),
     select: () => (
       <FieldRow label="Columns to keep, in order" errors={rest}>
-        <ColumnsSelect value={list(value)} onChange={set} columns={columns} {...shared} />
+        <ColumnsPick value={value} onChange={set} columns={columns} all={columns} {...shared} />
       </FieldRow>
     ),
     drop: () => (
       <FieldRow label="Columns to remove" errors={rest}>
-        <ColumnsSelect value={list(value)} onChange={set} columns={columns} {...shared} />
+        <ColumnsPick value={value} onChange={set} columns={columns} all={columns} {...shared} />
       </FieldRow>
     ),
     explode: () => (
@@ -150,7 +179,7 @@ export function OpForm({ op, onChange, columns, errors, variables, ports, onWire
     ),
     drop_nulls: () => (
       <FieldRow label="Columns to test" hint="Empty tests every column" errors={rest}>
-        <ColumnsSelect value={list(value)} onChange={set} columns={columns} {...shared} />
+        <ColumnsPick value={value} onChange={set} columns={columns} all={columns} {...shared} />
       </FieldRow>
     ),
     rename: () => (
@@ -202,31 +231,7 @@ export function OpForm({ op, onChange, columns, errors, variables, ports, onWire
     ),
     sort: () => (
       <FieldRow label="Order by" errors={rest}>
-        <Rows
-          entries={list(value).map((term) => {
-            const [, column = term, down] =
-              /^\s*"?(.+?)"?(?:\s+(ASC|DESC))?(?:\s+NULLS\s+(?:FIRST|LAST))?\s*$/i.exec(term) ?? [];
-            return [column, down?.toUpperCase() === "DESC"] as [string, boolean];
-          })}
-          onChange={(entries) => set(entries.map(([column, down]) => (down ? `${column} DESC NULLS LAST` : column)))}
-          add="Add a column"
-          fresh={() => [columns[0]?.name ?? "", false]}
-          disabled={disabled}
-          row={([column, down], update) => (
-            <>
-              <ColumnSelect value={column} onChange={(next) => update([next, down])} columns={columns} {...shared} />
-              <Button
-                type="button"
-                variant="outline"
-                className="w-36 shrink-0 font-normal"
-                disabled={disabled ?? false}
-                onClick={() => update([column, !down])}
-              >
-                {down ? <ArrowDownIcon /> : <ArrowUpIcon />} {down ? "Descending" : "Ascending"}
-              </Button>
-            </>
-          )}
-        />
+        <OrderInput value={list(value)} onChange={set} columns={columns} {...shared} />
       </FieldRow>
     ),
     unique: () => (
@@ -242,15 +247,29 @@ export function OpForm({ op, onChange, columns, errors, variables, ports, onWire
             {...shared}
           />
         </FieldRow>
+        <FieldRow
+          id={id}
+          label="Count the rows"
+          hint="A new column with the number of rows that had the same key. Empty adds none"
+        >
+          <TextInput
+            id={id}
+            value={textOf(inner.count)}
+            onCommit={(count) => patch({ count: count || undefined })}
+            placeholder="copies"
+            {...shared}
+          />
+        </FieldRow>
       </>
     ),
     fill_null: () => (
       <>
         <FieldRow label="Columns" errors={rest}>
-          <ColumnsSelect
-            value={list(inner.columns)}
+          <ColumnsPick
+            value={inner.columns}
             onChange={(next) => patch({ columns: next })}
             columns={columns}
+            all={columns}
             {...shared}
           />
         </FieldRow>
@@ -328,15 +347,18 @@ export function OpForm({ op, onChange, columns, errors, variables, ports, onWire
       const both = columns.filter((column) => other.some((item) => item.name === column.name));
       return (
         <>
-          <FieldRow id={id} label="Join with" errors={rest}>
-            <PortSelect
-              id={id}
-              value={textOf(inner.with)}
-              onChange={(next) => patch({ with: next })}
-              {...wiring}
-              {...shared}
-            />
-          </FieldRow>
+          {!single && (
+            <FieldRow id={id} label="Join with" errors={rest}>
+              <PortSelect
+                id={id}
+                value={textOf(inner.with)}
+                onChange={(next) => patch({ with: next })}
+                {...wiring}
+                {...shared}
+              />
+            </FieldRow>
+          )}
+          {single && <Mistakes errors={rest} />}
           <FieldRow label="Time or number to match on">
             <ColumnSelect value={textOf(inner.on)} onChange={(on) => patch({ on })} columns={both} {...shared} />
           </FieldRow>
@@ -368,18 +390,21 @@ export function OpForm({ op, onChange, columns, errors, variables, ports, onWire
     },
     concat: () => (
       <>
-        <FieldRow label="Datasets to append" errors={rest}>
-          <Rows
-            entries={list(inner.with).map((name) => [name, null] as [string, null])}
-            onChange={(entries) => patch({ with: entries.map(([name]) => name) })}
-            add="Add a dataset"
-            fresh={() => ["", null]}
-            disabled={disabled}
-            row={([name], update) => (
-              <PortSelect value={name} onChange={(next) => update([next, null])} {...wiring} {...shared} />
-            )}
-          />
-        </FieldRow>
+        {!single && (
+          <FieldRow label="Datasets to append" errors={rest}>
+            <Rows
+              entries={list(inner.with).map((name) => [name, null] as [string, null])}
+              onChange={(entries) => patch({ with: entries.map(([name]) => name) })}
+              add="Add a dataset"
+              fresh={() => ["", null]}
+              disabled={disabled}
+              row={([name], update) => (
+                <PortSelect value={name} onChange={(next) => update([next, null])} {...wiring} {...shared} />
+              )}
+            />
+          </FieldRow>
+        )}
+        {single && <Mistakes errors={rest} />}
         <FieldRow
           label="Columns that differ"
           hint="Diagonal keeps all columns and fills with null. Relaxed finds a common type"
@@ -396,7 +421,7 @@ export function OpForm({ op, onChange, columns, errors, variables, ports, onWire
     unpivot: () => (
       <>
         <FieldRow label="Columns that become rows" errors={rest}>
-          <ColumnsSelect value={list(inner.on)} onChange={(on) => patch({ on })} columns={columns} {...shared} />
+          <ColumnsPick value={inner.on} onChange={(on) => patch({ on })} columns={columns} all={columns} {...shared} />
         </FieldRow>
         <FieldRow label="Columns to keep">
           <ColumnsSelect
@@ -424,65 +449,23 @@ export function OpForm({ op, onChange, columns, errors, variables, ports, onWire
         </div>
       </>
     ),
-    pivot: () => (
-      <>
-        <FieldRow label="Column whose values become columns" errors={rest}>
-          <ColumnSelect value={textOf(inner.on)} onChange={(on) => patch({ on })} columns={columns} {...shared} />
-        </FieldRow>
-        <FieldRow
-          label="Those values"
-          hint="They must be listed, because the columns are known before the data is read"
-        >
-          <TextInput
-            value={list(inner.on_columns).join(", ")}
-            onCommit={(next) =>
-              patch({
-                on_columns: next
-                  .split(",")
-                  .map((item) => valueParse(item.trim()))
-                  .filter((item) => item !== ""),
-              })
-            }
-            placeholder="a, b, c"
-            {...shared}
-          />
-        </FieldRow>
-        <FieldRow label="One row per">
-          <ColumnsSelect
-            value={list(inner.index)}
-            onChange={(index) => patch({ index })}
-            columns={columns}
-            {...shared}
-          />
-        </FieldRow>
-        <div className="grid grid-cols-2 gap-4">
-          <FieldRow label="Values from">
-            <ColumnSelect
-              value={textOf(inner.values)}
-              onChange={(values) => patch({ values })}
-              columns={columns}
-              {...shared}
-            />
-          </FieldRow>
-          <FieldRow label="If several">
-            <Choice
-              value={textOf(inner.aggregate, "first")}
-              options={["first", "last", "min", "max", "sum", "mean", "median", "len"]}
-              onChange={(aggregate) => patch({ aggregate })}
-              {...shared}
-            />
-          </FieldRow>
-        </div>
-      </>
-    ),
+    pivot: () => <PivotForm inner={inner} patch={patch} errors={rest} />,
   };
   const form = forms[key];
   return (
     <FieldGroup className="gap-5">
-      {form ? form() : <p className="text-sm text-muted-foreground">Edit the step {key} as YAML.</p>}
+      {form ? form() : <SchemaForm op={key} inner={inner} patch={patch} errors={errors} />}
     </FieldGroup>
   );
 }
+
+/** Errors that belong to no control of the form. */
+const Mistakes = ({ errors }: { errors: Diagnostic[] }) =>
+  errors.map((item) => (
+    <p key={item.message} className="text-sm text-destructive-ink" role="alert">
+      {item.message}
+    </p>
+  ));
 
 type JoinProps = {
   inner: Value;
@@ -496,6 +479,7 @@ type JoinProps = {
 
 /** Suggests key columns whose names and types match on both sides. */
 function JoinForm({ inner, patch, columns, other, errors, wiring, disabled }: JoinProps) {
+  const { single } = useStep();
   const both = columns.filter((column) => other.some((item) => item.name === column.name));
   const matching = both.filter((column) =>
     other.some((item) => item.name === column.name && item.type === column.type),
@@ -507,15 +491,17 @@ function JoinForm({ inner, patch, columns, other, errors, wiring, disabled }: Jo
   const id = useId();
   return (
     <>
-      <FieldRow id={id} label="Join with" errors={errors.filter((item) => item.field.endsWith("with"))}>
-        <PortSelect
-          id={id}
-          value={textOf(inner.with)}
-          onChange={(next) => patch({ with: next })}
-          {...wiring}
-          disabled={disabled}
-        />
-      </FieldRow>
+      {!single && (
+        <FieldRow id={id} label="Join with" errors={errors.filter((item) => item.field.endsWith("with"))}>
+          <PortSelect
+            id={id}
+            value={textOf(inner.with)}
+            onChange={(next) => patch({ with: next })}
+            {...wiring}
+            disabled={disabled}
+          />
+        </FieldRow>
+      )}
       {how !== "cross" && !named && (
         <FieldRow
           label="Key columns"
@@ -585,9 +571,124 @@ function JoinForm({ inner, patch, columns, other, errors, wiring, disabled }: Jo
             { value: "anti", label: "Anti: rows from here without a match" },
             { value: "cross", label: "Cross: every combination" },
           ]}
-          onChange={(next) => patch({ how: next, ...(next === "cross" ? { on: undefined } : {}) })}
+          onChange={(next) =>
+            patch({
+              how: next,
+              ...(next === "cross" ? { on: undefined, unmatched: undefined, unmatched_with: undefined } : {}),
+            })
+          }
           disabled={disabled}
         />
+      </FieldRow>
+      {how !== "cross" && (
+        <FieldRow label="Rows without a match">
+          <OutputSwitch
+            label="Send the ones from here to a dataset of their own"
+            start="unmatched"
+            port={textOf(inner.unmatched)}
+            onChange={(unmatched) => patch({ unmatched })}
+          />
+          <OutputSwitch
+            label="Send the ones from there to a dataset of their own"
+            start="unmatched_with"
+            port={textOf(inner.unmatched_with)}
+            onChange={(unmatched_with) => patch({ unmatched_with })}
+          />
+        </FieldRow>
+      )}
+    </>
+  );
+}
+
+const AGGREGATES = ["first", "last", "min", "max", "sum", "mean", "median", "len"];
+
+/** The values of a column become columns. They can be listed, or found in the data with every build. */
+function PivotForm({ inner, patch, errors }: Pick<JoinProps, "inner" | "patch" | "errors">) {
+  const { columns, disabled } = useStep();
+  const on = textOf(inner.on);
+  const wanted = list(inner.on_columns);
+  const { values } = useColumnValues(on);
+  const aggregates = Array.isArray(inner.aggregate) ? inner.aggregate.map(String) : [textOf(inner.aggregate, "first")];
+  const sources = Array.isArray(inner.values) ? inner.values.map(String) : [textOf(inner.values)].filter(Boolean);
+  /** One is written as itself, and only several as a list. Several name the new columns in another way. */
+  const alone = (items: string[], none: string) => (items.length > 1 ? items : (items[0] ?? none));
+  return (
+    <>
+      <FieldRow label="Column whose values become columns" errors={errors}>
+        <ColumnSelect
+          value={on}
+          onChange={(next) => patch({ on: next, on_columns: undefined })}
+          columns={columns}
+          disabled={disabled}
+        />
+      </FieldRow>
+      <FieldRow
+        label="Those values"
+        hint={
+          wanted.length
+            ? "Only these become columns, also when others appear later"
+            : "Empty finds them in the data with every build. The columns are then known only after a build"
+        }
+      >
+        <ValuesInput
+          column={on}
+          value={wanted}
+          onChange={(next) => patch({ on_columns: next.length ? next.map(valueParse) : undefined })}
+          disabled={disabled}
+        />
+        {!disabled && wanted.length === 0 && values.length > 0 && (
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            className="w-fit"
+            onClick={() => patch({ on_columns: values.map((item) => valueParse(item.value)) })}
+          >
+            <SparklesIcon /> List the {values.length} values that are there now
+          </Button>
+        )}
+      </FieldRow>
+      <FieldRow label="One row per">
+        <ColumnsSelect
+          value={list(inner.index)}
+          onChange={(index) => patch({ index })}
+          columns={columns}
+          disabled={disabled}
+        />
+      </FieldRow>
+      <FieldRow label="Values from">
+        <ColumnsSelect
+          value={sources}
+          onChange={(next) => patch({ values: alone(next, "") })}
+          columns={columns}
+          disabled={disabled}
+        />
+      </FieldRow>
+      <FieldRow label="If several" hint="More than one gives a set of columns for each">
+        <ToggleGroup
+          type="multiple"
+          variant="outline"
+          size="sm"
+          className="flex-wrap"
+          spacing={1}
+          value={aggregates}
+          onValueChange={(next: string[]) =>
+            next.length &&
+            patch({
+              aggregate: alone(
+                AGGREGATES.filter((name) => next.includes(name)),
+                "first",
+              ),
+            })
+          }
+          disabled={disabled}
+        >
+          {AGGREGATES.map((name) => (
+            <ToggleGroupItem key={name} value={name}>
+              {name === "len" ? "count" : name}
+            </ToggleGroupItem>
+          ))}
+        </ToggleGroup>
       </FieldRow>
     </>
   );

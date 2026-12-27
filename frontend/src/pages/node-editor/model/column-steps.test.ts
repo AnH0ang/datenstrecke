@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 
-import { valueSteps } from "./column-steps";
+import { columnSteps, valueSteps } from "./column-steps";
 
 const filters = (...of: Parameters<typeof valueSteps>) => valueSteps(...of).flatMap((item) => item.op.filter ?? []);
 
@@ -24,4 +24,12 @@ test("what an expression cannot name offers nothing", () => {
   expect(valueSteps("tags", "List(String)", '["a"]')).toEqual([]);
   expect(valueSteps("id", "Int64", 2 ** 60)).toEqual([]);
   expect(valueSteps("ts", "Datetime(time_unit='us', time_zone='Asia/Tokyo')", "2026-12-27 10:00:00")).toEqual([]);
+});
+
+test("a column offers what fits its type", () => {
+  const titles = (type: string) => columnSteps("spend", type).map((item) => item.title);
+  expect(titles("String")).toContain("Parse dates");
+  expect(titles("Float64")).toContain("Sort into bins");
+  expect(titles("Date")).toContain("Take its parts");
+  expect(titles("Boolean")).not.toContain("Round");
 });

@@ -42,7 +42,7 @@ Fixture paths are relative to the `tests/` folder. A fixture can have any [file 
 
 The test passes when the result and the expected rows are equal. The order of the rows doesn't matter, and the expected columns are read with the types of the result.
 
-You can test the transforms that work on rows alone: `query`, `sql`, `python`, `split`, and `sync`. Parameters and `${run.date}` have their usual values, so set them with `--param` and `--date` when a test depends on them.
+You can test the transforms that work on rows alone: `query`, the ones that are a single op such as `join`, `sql`, `python`, `split`, and `sync`. Parameters and `${run.date}` have their usual values, so set them with `--param` and `--date` when a test depends on them.
 
 ## Run the tests
 

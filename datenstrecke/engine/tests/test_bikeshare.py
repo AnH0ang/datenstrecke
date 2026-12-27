@@ -16,6 +16,7 @@ from datenstrecke.engine.formatting import document_format
 from datenstrecke.engine.ops import BaseOp
 from datenstrecke.engine.tests.conftest import DAY, Folder
 from datenstrecke.engine.transforms import BaseTransform
+from datenstrecke.engine.transforms.base_single import BaseSingleTransform
 
 pytestmark = pytest.mark.xdist_group("bikeshare")
 
@@ -40,7 +41,9 @@ def field_name(spec: type[BaseModel], field: str) -> str:
 
 def test_uses_every_feature(built_bikeshare: Folder) -> None:
     project, connections = built_bikeshare.project(), built_bikeshare.local().connections()
-    specs = list(specs_in([project.manifest, project.datasets, project.transforms, project.notes, connections]))
+    # A transform that is one op uses the op as well.
+    single = [item.steps() for item in project.transforms.values() if isinstance(item, BaseSingleTransform)]
+    specs = list(specs_in([project.manifest, project.datasets, project.transforms, project.notes, connections, single]))
     types = {type(spec) for spec in specs}
     families = (BaseTransform, BaseOp, BaseCheck, BaseConnection)
     unused = {member.__name__ for family in families for member in family.registry.values() if member not in types}
@@ -99,9 +102,19 @@ def test_the_model_beats_the_simple_rule(built_bikeshare: Folder) -> None:
     assert local.store().scan(found).collect()["share_of_baseline"].item() < 0.95
 
 
+def test_places_written_by_hand_are_found(built_bikeshare: Folder) -> None:
+    local = built_bikeshare.local("prod")
+    found = local.store().manifest_get("reports", local.current()["reports"])
+    assert found
+    reports = local.store().scan(found).collect()
+    # The station with the most similar name is the one that is close by, although four in ten have a typing error.
+    assert reports.filter(pl.col("name") == pl.col("name_typed")).height == reports.height > 300
+    assert (reports["name_similarity"] < 1).any()
+
+
 def test_flow_tests_pass(built_bikeshare: Folder) -> None:
     results = flow_tests_run(built_bikeshare.workspace())
-    assert len(results) == 6
+    assert len(results) == 7
     assert all(result.passed for result in results), results
 
 

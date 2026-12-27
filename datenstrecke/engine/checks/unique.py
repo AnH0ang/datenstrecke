@@ -5,7 +5,7 @@ from pydantic import Field
 
 from datenstrecke.engine.checks.base import BaseCheck, Subject, Verdict, counted
 from datenstrecke.engine.expressions import Context
-from datenstrecke.engine.ops.base import Columns
+from datenstrecke.engine.ops.fields import Columns
 
 
 class UniqueKey(BaseCheck):

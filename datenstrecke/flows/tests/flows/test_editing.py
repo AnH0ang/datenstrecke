@@ -27,6 +27,11 @@ def test_unsaved_edits_can_be_checked_and_previewed(shop, owner, inline, client_
         reverse("api:flows:preview-create", args=["shop"], query={"env": "work"}), body, format="json"
     )
     assert sorted(pl.read_ipc_stream(response.content)["amount"]) == [2.0, 3.0]
+    body = {"node": "sum_up", "ops": 0, "column": "kind", "overrides": overrides}
+    response = client.post(
+        reverse("api:flows:preview-create", args=["shop"], query={"env": "work"}), body, format="json"
+    )
+    assert pl.read_ipc_stream(response.content).columns == ["value", "count"]
     refused = {"node": "totals", "overrides": {"steps/x.py": "import os"}}
     assert (
         client.post(

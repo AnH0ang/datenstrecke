@@ -5,13 +5,41 @@ from typing import TYPE_CHECKING, Any
 if TYPE_CHECKING:
     import polars as pl
 
+    from datenstrecke.engine.functions import (
+        across,
+        distance,
+        distinct,
+        hash_text,
+        join_area,
+        join_fuzzy,
+        join_near,
+        mask_text,
+        sample,
+        unpack,
+    )
     from datenstrecke.engine.learning.model import Model
     from datenstrecke.engine.steps.context import RunContext as Context
 
 type Loss = float
 """What a function returns that measures a model, when less is better."""
 
-__all__ = ["Context", "Loss", "Model", "dataset", "model"]
+__all__ = [
+    "Context",
+    "Loss",
+    "Model",
+    "across",
+    "dataset",
+    "distance",
+    "distinct",
+    "hash_text",
+    "join_area",
+    "join_fuzzy",
+    "join_near",
+    "mask_text",
+    "model",
+    "sample",
+    "unpack",
+]
 
 
 def __getattr__(name: str) -> Any:
@@ -24,6 +52,10 @@ def __getattr__(name: str) -> Any:
         from datenstrecke.engine.steps.context import RunContext
 
         return RunContext
+    if name in __all__:
+        from datenstrecke.engine import functions
+
+        return getattr(functions, name)
     raise AttributeError(f"module 'datenstrecke' has no attribute {name!r}")
 
 

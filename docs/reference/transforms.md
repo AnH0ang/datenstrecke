@@ -1,6 +1,6 @@
 ---
 title: "Transforms"
-description: "Every field and every port of every transform type: query, sql, python, split, train, train_auto, train_python, predict, evaluate, and sync."
+description: "Every field and every port of every transform type: query, single ops such as join and group_by, sql, python, split, train, train_auto, train_python, predict, evaluate, and sync."
 ---
 
 A transform is an entry under `transforms` in a flow file. It reads datasets and writes datasets.
@@ -35,7 +35,12 @@ Nothing else in a transform names a dataset: ops, SQL statements, and function a
 
 | Type | Input ports | Output ports |
 | --- | --- | --- |
-| [`query`](#query) | `data`, and any others that you name | `data` |
+| [`query`](#query) | `data`, and any others that you name | `data`, and one for each output that an op names |
+| [`filter`](#single-ops) | `data` | `data`, and optionally `rest` |
+| [`sort`, `top`, `sample`, `unique`, `group_by`, `window`, `pivot`](#single-ops) | `data` | `data` |
+| [`join`](#single-ops) | `data` and `other` | `data`, and optionally `unmatched` and `unmatched_other` |
+| [`join_asof`, `join_fuzzy`, `join_near`, `join_area`](#single-ops) | `data` and `other` | `data` |
+| [`concat`](#single-ops) | `data`, and any others that you name | `data` |
 | [`sql`](#sql) | Any that you name. At least one. | `data` |
 | [`python`](#python) | The arguments of the function | The results of the function |
 | [`split`](#split) | `data` | One for each part in `into` |
@@ -48,7 +53,7 @@ Nothing else in a transform names a dataset: ops, SQL statements, and function a
 
 The following rules hold for every type:
 
-- Every output port needs a dataset, and every required input port too.
+- Every output port needs a dataset, and every required input port too. An optional output is written only when you give it a dataset.
 - An input port takes one kind: a table, or a model for the `model` inputs and for function arguments with the type `Model`.
 - A dataset is written by one transform only. Naming it in `outputs` creates it, so it needs no entry under `datasets`.
 - A transform can't read a dataset that is written with the mode `append` or `merge`. See [Write to a connection](datasets.md#write-to-a-connection).
@@ -70,12 +75,47 @@ join_features:
 | Port | Kind | Description |
 | --- | --- | --- |
 | Input `data` | Table | Required. The dataset that the ops start from. |
-| Other inputs | Table | The datasets that `join`, `join_asof`, and `concat` ops refer to in `with`. You choose the port names. |
+| Other inputs | Table | The datasets that `concat` and the `join` ops refer to in `with`. You choose the port names. |
 | Output `data` | Table | The result of the last op. |
+| Other outputs | Table | The rows that an op leaves out: `rest` of a [`filter`](ops.md#filter), and `unmatched` and `unmatched_with` of a [`join`](ops.md#join). |
 
 | Field | Type | Description |
 | --- | --- | --- |
 | `ops` | list | Required. The ops, applied in order to the input `data`. See the [op reference](ops.md). |
+
+## Single ops
+
+`filter`, `sort`, `top`, `sample`, `unique`, `group_by`, `window`, `pivot`, `join`, `join_asof`, `join_fuzzy`, `join_near`, `join_area`, and `concat` are ops of the [query builder](../build/transform-data.md) and also transforms of their own.
+A transform of these types has the settings of the [op](ops.md) with the same name, and gives the same rows:
+
+```yaml
+add_customers:
+  type: join
+  inputs: {data: orders, other: customers}
+  outputs: {data: orders_full, unmatched: orders_without_customer}
+  on: [customer_id]
+  how: inner
+```
+
+```yaml
+sum_up:
+  type: group_by
+  inputs: {data: orders}
+  outputs: {data: customer_totals}
+  by: [customer_id]
+  agg: {spend: SUM(amount), last_order: MAX(ts)}
+```
+
+Only what names a port is different, because the transform has the port itself:
+
+| Type | Differences from the op |
+| --- | --- |
+| [`filter`](ops.md#filter) | The condition stands in `where`. For the other rows, give the output `rest` a dataset. |
+| [`sort`](ops.md#sort) | The terms stand in `order`. |
+| [`join`](ops.md#join) | There is no `with`: the second table is the input `other`. For rows without a match, give the outputs `unmatched` and `unmatched_other` a dataset. |
+| [`join_asof`](ops.md#join_asof), [`join_fuzzy`](ops.md#join_fuzzy), [`join_near`](ops.md#join_near), [`join_area`](ops.md#join_area) | There is no `with`: the second table is the input `other`. |
+| [`concat`](ops.md#concat) | There is no `with`: the rows of all inputs besides `data` are appended, in their order. |
+| [`top`](ops.md#top), [`sample`](ops.md#sample), [`unique`](ops.md#unique), [`group_by`](ops.md#group_by), [`window`](ops.md#window), [`pivot`](ops.md#pivot) | None. |
 
 ## sql
 

@@ -4,7 +4,7 @@ import { CheckIcon, LockIcon, WorkflowIcon } from "lucide-react";
 import { useEffect, useMemo } from "react";
 
 import { useEnvironment } from "@/entities/environment";
-import { graphDerive, useFlowDocument } from "@/entities/flow";
+import { graphDerive, isSingle, useFlowDocument } from "@/entities/flow";
 import { BuildButton } from "@/features/build-start";
 import { flowFileListOptions } from "@/shared/api";
 import { EmptyState, Page, StatusBadge } from "@/shared/kit";
@@ -14,9 +14,10 @@ import { Skeleton } from "@/shared/ui/skeleton";
 import { HeaderActions } from "@/widgets/app-shell";
 
 import { QueryBuilder } from "./QueryBuilder";
+import { SingleEditor } from "./SingleEditor";
 import { TextEditor } from "./TextEditor";
 
-/** The full editor of a query or sql transform, and of a python one with code of its own. It keeps the header, so one step back returns to the same one. */
+/** The full editor of a query, an sql transform or a single op, and of a python one with code of its own. It keeps the header, so one step back returns to the same one. */
 export function NodeEditorPage() {
   const { node: name = "" } = useParams({ strict: false }) as { node?: string };
   const { project, env, branch, path, locked } = useEnvironment();
@@ -48,7 +49,7 @@ export function NodeEditorPage() {
   if (key !== wanted) return <Skeleton className="m-4 h-96" />;
   const back = { to: "/projects/$project", params: { project }, search: { env, node: name } } as const;
   const text = node?.type === "sql" || (node?.type === "python" && node.value.code !== undefined);
-  if (!node || node.role !== "transform" || (node.type !== "query" && !text)) {
+  if (!node || node.role !== "transform" || (node.type !== "query" && !text && !isSingle(node.type))) {
     return (
       <Page>
         <EmptyState
@@ -80,6 +81,8 @@ export function NodeEditorPage() {
       </HeaderActions>
       {node.type === "query" ? (
         <QueryBuilder key={node.name} node={node} locked={locked} />
+      ) : isSingle(node.type) ? (
+        <SingleEditor key={node.name} node={node} locked={locked} />
       ) : (
         <TextEditor key={node.name} node={node} locked={locked} />
       )}

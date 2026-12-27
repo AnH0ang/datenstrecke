@@ -2,7 +2,16 @@ import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
-import { type FlowNode, nodeSet, stepsCopy, stepsPaste, useFlowDocument, type Value } from "@/entities/flow";
+import {
+  type FlowNode,
+  nodeSet,
+  opsSet,
+  stepsAlone,
+  stepsCopy,
+  stepsPaste,
+  useFlowDocument,
+  type Value,
+} from "@/entities/flow";
 import { plural } from "@/shared/lib/format";
 
 import { type Fields, idsFollow, stepsInsert, stepsMove, stepsSet, stepsSettle } from "./steps";
@@ -29,7 +38,7 @@ export function useSteps(node: FlowNode) {
   const at = Math.min(step ?? ops.length - 1, ops.length - 1);
   const go = (index: number) =>
     void navigate({ to: ".", search: ((before: object) => ({ ...before, step: index })) as never, replace: true });
-  const save = (next: Value[], tag?: string) => edit((files) => nodeSet(files, node.name, ["ops"], next), tag);
+  const save = (next: Value[], tag?: string) => edit((files) => opsSet(files, node.name, next), tag);
   const pick = (indexes: number[]) => setNames(indexes.flatMap((index) => ids[index] ?? []));
 
   /** Moves some steps to the place of another one. They are written twice, so that a moved line keeps its comments. */
@@ -79,13 +88,7 @@ export function useSteps(node: FlowNode) {
     },
     duplicate: (indexes: number[]) => {
       const after = Math.max(...indexes) + 1;
-      save(
-        stepsInsert(
-          ops,
-          after,
-          indexes.map((index) => structuredClone(ops[index] as Value)),
-        ),
-      );
+      save(stepsInsert(ops, after, stepsAlone(indexes.map((index) => structuredClone(ops[index] as Value)))));
       go(after);
     },
     /** A step was dropped on the place of another one. */

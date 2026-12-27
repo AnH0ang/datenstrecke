@@ -8,12 +8,15 @@ from datenstrecke.engine.family import BaseSpec
 from datenstrecke.engine.ops.base import BaseOp, options_show
 
 
-class AsofWith(BaseSpec):
-    with_: str = Field(alias="with", description="The input to join, by its port")
+class AsofKeys(BaseSpec):
     on: str = Field(description="The time or number column to match on")
     by: list[str] = []
     strategy: Literal["backward", "forward", "nearest"] = "backward"
     tolerance: str | int | float | None = None
+
+
+class AsofWith(AsofKeys):
+    with_: str = Field(alias="with", description="The input to join, by its port")
 
 
 class JoinAsof(BaseOp):

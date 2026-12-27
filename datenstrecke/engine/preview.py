@@ -1,5 +1,7 @@
 """The first rows of a dataset, of what a transform would write, or of what breaks a check."""
 
+from dataclasses import replace
+
 import polars as pl
 from pydantic import BaseModel
 
@@ -25,13 +27,19 @@ class PreviewAnswer(BaseModel):
 
 def preview_read(workspace: Workspace, request: PreviewRequest) -> tuple[pl.DataFrame, PreviewAnswer]:
     plan, answer = preview_plan(workspace, request)
-    shown = plan.tail(request.rows) if request.sample.kind == "last" else plan.head(request.rows)
-    found = shown.collect()
+    if request.column:
+        value = pl.col(request.column).alias("value")
+        plan = plan.group_by(value).len("count").sort("count", "value", descending=[True, False])
+    last = request.sample.kind == "last" and not request.column
+    found = (plan.tail(request.rows) if last else plan.head(request.rows)).collect()
     return found, answer.model_copy(update={"rows": found.height})
 
 
 def preview_plan(workspace: Workspace, request: PreviewRequest) -> tuple[pl.LazyFrame, PreviewAnswer]:
     """The rows that were asked for, before they are read."""
+    begun = workspace.project.begun.get(request.node)
+    if isinstance(begun, Query) and request.ops is not None and request.ops <= len(begun.ops):
+        workspace = replace(workspace, project=workspace.project.resumed(request.node))
     project = workspace.project
     if request.node not in project.needs:
         own = [item.message for item in project.diagnostics if item.node == request.node]

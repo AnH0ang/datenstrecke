@@ -1,15 +1,19 @@
 /** Steps of a query transform on the clipboard: a part of its YAML, so they can also be pasted into the file. */
 import { textOf } from "@/shared/lib/text";
 
-import { edgeAdd, nameFree, nodeSet } from "./edits";
+import { edgeAdd, nameFree, nodeSet, outputDrop } from "./edits";
 import { fileParse, type Files, graphDerive, mentionsOf, type Value } from "./graph";
-import { DATA } from "./ports";
+import { DATA, outputsNamed } from "./ports";
 import { textWrite } from "./yaml";
 
 const isObject = (value: unknown): value is Value =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 const inputsOf = (files: Files, name: string) =>
   (graphDerive(files).byName[name]?.value.inputs ?? {}) as Record<string, string>;
+
+/** Copies of steps write no outputs of their own, because each output is written once. */
+export const stepsAlone = (ops: Value[]): Value[] =>
+  outputsNamed(ops).reduce((left, { port }) => outputDrop(left, port), ops);
 
 /** The steps as YAML, with the inputs that their joins read. */
 export function stepsCopy(ops: Value[], inputs: Record<string, string>): string {
@@ -30,7 +34,7 @@ export function stepsPaste(files: Files, name: string, at: number, text: string)
   const node = graphDerive(files).byName[name];
   if (node?.type !== "query" || !Array.isArray(clip.ops) || !clip.ops.length || !clip.ops.every(isObject))
     return { files, count: 0 };
-  const ops = structuredClone(clip.ops);
+  const ops = stepsAlone(structuredClone(clip.ops));
   const wired = isObject(clip.inputs) ? clip.inputs : {};
   let result = files;
   for (const { port, path } of mentionsOf({ ops })) {

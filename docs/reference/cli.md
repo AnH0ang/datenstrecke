@@ -117,7 +117,7 @@ What the preview reads is cut at 100,000 rows, so a preview of a large flow is f
 
 ## export
 
-Prints a `query` or `sql` transform as Polars code. The arguments of the function are the input ports of the transform.
+Prints a `query` or `sql` transform, or one that is a single op such as `join`, as Polars code. The arguments of the function are the input ports of the transform.
 
 ```bash
 datenstrecke export TRANSFORM

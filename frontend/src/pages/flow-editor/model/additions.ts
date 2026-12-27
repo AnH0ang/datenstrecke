@@ -13,9 +13,16 @@ const MOST = 4;
 
 /** What can be added to a flow: a dataset that is read from a connection, a table that is typed in, or a transform. */
 export type Addition = TransformType | "dataset" | "table";
-export type Family = "rows" | "models" | "connections";
+export type Family = "steps" | "rows" | "combine" | "reshape" | "models" | "connections";
 
-export const FAMILIES: Record<Family, string> = { rows: "Rows", models: "Models", connections: "Connections" };
+export const FAMILIES: Record<Family, string> = {
+  steps: "Steps and code",
+  rows: "Rows",
+  combine: "Combine",
+  reshape: "Reshape",
+  models: "Models",
+  connections: "Connections",
+};
 
 /**
  * The family of each addition, and the words that somebody may type who does not know its name. A new transform type
@@ -28,12 +35,29 @@ const ABOUT: Record<Addition, { family: Family; words: string[] }> = {
   },
   table: { family: "connections", words: ["type", "paste", "enter", "values", "lookup", "mapping", "spreadsheet"] },
   query: {
-    family: "rows",
-    words: ["filter", "sort", "select", "rename", "cast", "join", "group", "aggregate", "pivot", "concat", "unique"],
+    family: "steps",
+    words:
+      "prepare clean steps filter sort select rename cast join group aggregate pivot concat unique dates text replace bin".split(
+        " ",
+      ),
   },
-  sql: { family: "rows", words: ["select", "join", "group", "aggregate", "window", "code"] },
-  python: { family: "rows", words: ["code", "function", "script", "polars", "custom"] },
+  sql: { family: "steps", words: ["select", "join", "group", "aggregate", "window", "code"] },
+  python: { family: "steps", words: ["code", "function", "script", "polars", "custom"] },
+  filter: { family: "rows", words: ["where", "condition", "rule", "keep", "remove", "split"] },
+  sort: { family: "rows", words: ["order", "rank"] },
+  top: { family: "rows", words: ["first", "largest", "newest", "best", "limit", "rank"] },
+  sample: { family: "rows", words: ["random", "stratified", "subset"] },
+  unique: { family: "rows", words: ["distinct", "duplicates", "deduplicate"] },
   split: { family: "rows", words: ["train", "test", "validation", "holdout", "sample", "partition"] },
+  join: { family: "combine", words: ["merge", "lookup", "match", "combine", "left", "inner"] },
+  join_asof: { family: "combine", words: ["time", "nearest", "last", "previous"] },
+  join_fuzzy: { family: "combine", words: ["similar", "typo", "spelling", "names", "match"] },
+  join_near: { family: "combine", words: ["geo", "distance", "coordinates", "map", "nearest", "spatial"] },
+  join_area: { family: "combine", words: ["geo", "polygon", "region", "map", "inside", "spatial"] },
+  concat: { family: "combine", words: ["stack", "append", "union", "combine", "rows"] },
+  group_by: { family: "reshape", words: ["aggregate", "sum", "count", "average", "total", "summarize"] },
+  window: { family: "reshape", words: ["rank", "lag", "lead", "running", "moving", "cumulative"] },
+  pivot: { family: "reshape", words: ["crosstab", "wide", "columns", "transpose"] },
   train: { family: "models", words: ["learn", "classification", "regression", "machine learning"] },
   train_auto: {
     family: "models",
@@ -47,7 +71,8 @@ const ABOUT: Record<Addition, { family: Family; words: string[] }> = {
 
 /** The transforms that can read a dataset of each kind. */
 const READERS: Record<string, TransformType[]> = {
-  table: ["query", "sql", "python", "split", "train", "train_auto", "train_python", "predict", "evaluate", "sync"],
+  // Everything reads a table.
+  table: TRANSFORM_TYPES,
   model: ["predict", "evaluate", "python"],
   evaluation: ["python"],
 };
@@ -68,11 +93,11 @@ const PLACES: Record<Place, string> = {
 /** How often each transform comes next, in parts of a hundred. This is what a project starts with. */
 const USUAL: Record<Place, Partial<Record<Addition, number>>> = {
   nothing: { dataset: 60, table: 15, query: 10, sql: 8, python: 7 },
-  source: { query: 55, sql: 20, python: 15, split: 6, sync: 4 },
-  table: { query: 40, split: 14, train: 12, sql: 12, python: 10, predict: 6, sync: 6 },
+  source: { query: 40, join: 14, filter: 12, sql: 10, python: 8, group_by: 7, concat: 4, split: 3, sync: 2 },
+  table: { query: 28, join: 14, group_by: 12, split: 10, train: 10, sql: 8, python: 7, sync: 5, predict: 4, filter: 2 },
   learn: { train: 50, train_python: 20, train_auto: 15, query: 10, python: 5 },
   measure: { evaluate: 60, predict: 25, python: 10, query: 5 },
-  scored: { query: 40, sync: 30, evaluate: 12, sql: 10, python: 8 },
+  scored: { query: 30, sync: 28, top: 14, evaluate: 12, sql: 9, python: 7 },
   model: { predict: 50, evaluate: 45, python: 5 },
   evaluation: { python: 100 },
 };
@@ -143,6 +168,9 @@ export const additionLabel = (choice: Addition) =>
 /** What a text finds, in every family. A choice goes first by its name, then by its label, then by its other words. */
 export function additionsFind(choices: Addition[], text: string): Addition[] {
   const score = (choice: Addition) =>
-    4 * rank(choice, text) + 2 * rank(additionLabel(choice), text) + rank(choice, text, ABOUT[choice].words);
+    (choice === text ? 10 : 0) +
+    4 * rank(choice, text) +
+    2 * rank(additionLabel(choice), text) +
+    rank(choice, text, ABOUT[choice].words);
   return choices.filter((choice) => score(choice) > 0).toSorted((a, b) => score(b) - score(a));
 }

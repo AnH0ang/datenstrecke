@@ -22,6 +22,7 @@ import {
   type FlowGraph,
   flowName,
   type FlowNode,
+  isSingle,
   NodeTile,
   nodeSet,
   useFlowDocument,
@@ -355,7 +356,7 @@ function NodeInspector({
   const own = Object.entries(check?.schemas[node.name] ?? {}).map(([name, type]) => ({ name, type }));
   const data = node.role === "dataset";
   const broken = errors.some((item) => item.severity === "error");
-  const exportable = !data && (node.type === "query" || node.type === "sql");
+  const exportable = !data && (node.type === "query" || node.type === "sql" || isSingle(node.type));
   const source = !data && node.type === "python" && node.value.code !== undefined;
   // The first one opens with the node.
   const offered = data
@@ -442,6 +443,13 @@ function NodeInspector({
             <div className="p-4">
               <NodeForm node={node} errors={errors} disabled={Boolean(locked)}>
                 {node.type === "query" && <StepList node={node} locked={locked} />}
+                {isSingle(node.type) && (
+                  <Button asChild variant="outline" size="sm">
+                    <Link to="/projects/$project/edit/$node" params={{ project, node: node.name }} search={{ env }}>
+                      <SquarePenIcon /> Open it with its rows
+                    </Link>
+                  </Button>
+                )}
                 {node.type === "sql" && (
                   <Button asChild variant="outline" size="sm">
                     <Link to="/projects/$project/edit/$node" params={{ project, node: node.name }} search={{ env }}>

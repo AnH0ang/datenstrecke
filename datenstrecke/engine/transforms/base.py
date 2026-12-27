@@ -6,13 +6,14 @@ from typing import Any, ClassVar, Literal
 import polars as pl
 from pydantic import Field, NonNegativeInt
 
-from datenstrecke.engine.dataset import Kind, Name
+from datenstrecke.engine.dataset import Kind
 from datenstrecke.engine.durations import Duration
 from datenstrecke.engine.errors import DefinitionError
 from datenstrecke.engine.expressions import Context, Frames
 from datenstrecke.engine.family import BaseTyped
 from datenstrecke.engine.learning.model import ModelManifest, ModelSpec
 from datenstrecke.engine.learning.report import Report
+from datenstrecke.engine.names import Name
 from datenstrecke.engine.steps.function import StepFunction
 from datenstrecke.engine.tracking import Tracker
 from datenstrecke.engine.transforms.ports import DATA, Port, Signature
@@ -117,10 +118,19 @@ class BaseTransform(BaseTyped, ABC):
         """The transform as Polars code. The result is a valid Python step: its arguments are the input ports."""
         body = self.body(context)
         if not body:
-            raise DefinitionError(f"{name} is a {self.type} transform. Only query and sql transforms export to code")
+            raise DefinitionError(
+                f"{name} is a {self.type} transform. Only transforms of rows without code of their own export to code"
+            )
         arguments = ", ".join(f"{port}: pl.LazyFrame" for port in self.inputs)
-        signature = f"def {name}({arguments}) -> pl.LazyFrame:"
-        return "\n".join(["import polars as pl", "", "", signature, *body, ""])
+        imports, results, returned = ["import polars as pl"], [], "pl.LazyFrame"
+        if any("(ds." in line for line in body):
+            imports.insert(0, "import datenstrecke as ds")
+        if len(self.outputs) > 1:
+            # A function names several results with the fields of a TypedDict.
+            imports[:0], returned = ["from typing import TypedDict", ""], "Outputs"
+            results = ["class Outputs(TypedDict):", *(f"    {port}: pl.LazyFrame" for port in self.outputs), "", ""]
+        signature = f"def {name}({arguments}) -> {returned}:"
+        return "\n".join([*imports, "", "", *results, signature, *body, ""])
 
     def body(self, context: Context) -> list[str]:
         """The lines of the exported step. None when the transform cannot be exported."""

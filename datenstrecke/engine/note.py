@@ -1,8 +1,8 @@
 from pydantic import Field
 
 from datenstrecke.engine.color import Color
-from datenstrecke.engine.dataset import Name
 from datenstrecke.engine.family import BaseSpec
+from datenstrecke.engine.names import Name
 
 
 class Note(BaseSpec):

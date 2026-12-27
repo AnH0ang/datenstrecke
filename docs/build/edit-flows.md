@@ -56,14 +56,14 @@ To go on from a dataset, use the plus on its edge:
 
 1. In the inspector, fill in the form. Required fields are marked with an asterisk.
 
-![The picker beside the placeholder of a new transform, with the tabs Suggested, Rows, Models, and Connections](../images/add-after.png)
+![The picker beside the placeholder of a new transform, with a tab for each family of transforms](../images/add-after.png)
 
 To choose the place yourself, drag a line from the plus into empty space. The placeholder follows the pointer, and the picker opens where you let go.
 The Studio puts the new transform near that place and keeps it clear of the other nodes. When the canvas shows groups, or all flows at once, the Studio chooses the place.
 
 The picker starts with the tab **Suggested**, which holds the transforms that are likeliest to come next, the best first. The order depends on the dataset: a part of a split that's meant for training suggests `train`, and any other part suggests `evaluate`. The more your project grows, the more its own habits count. A hint such as **6× after a table** says how often the project has done the same.
-The other tabs hold the rest: **Rows**, **Models**, and **Connections**.
-You can also type what you want to do. For example, `join` finds `query` and `sql`.
+The other tabs hold the rest: **Steps and code**, **Rows**, **Combine**, **Reshape**, **Models**, and **Connections**.
+You can also type what you want to do. For example, `duplicates` finds `unique`, and `polygon` finds `join_area`.
 
 To add a dataset, or a transform that reads nothing yet, click **Add** on the toolbar. It opens the same picker with **dataset** as one more choice. If a dataset is selected, a new transform reads it.
 
@@ -102,7 +102,7 @@ The rows are kept in the flow file, so they have a history and are published wit
     | Node | The inspector shows |
     | --- | --- |
     | A dataset | **Settings**, with the description, where it lives, and whether it keeps a snapshot. **Schema**, with a description for each column. **Checks**. See [Check your data](checks.md). |
-    | A transform | **Form**, with its inputs and outputs first, and then the settings of its type. For a `query` or `sql` transform, **Code** shows it as Polars code. A `python` transform opens with its **Code**, which you [edit in place](python-steps.md#write-the-code-in-the-studio). |
+    | A transform | **Form**, with its inputs and outputs first, and then the settings of its type. For a transform of rows, such as `query`, `join`, or `sql`, **Code** shows it as Polars code. A `python` transform opens with its **Code**, which you [edit in place](python-steps.md#write-the-code-in-the-studio). |
 
     Both also have a **YAML** tab with the entry of the node in its file.
 
@@ -120,7 +120,7 @@ A line on the canvas is an entry in the `inputs` or the `outputs` of a transform
 To connect a dataset to a transform, drag a line from the plus on the edge of the dataset to an input port of the transform.
 While you drag, the ports of another kind fade, so a dataset doesn't end up on a port that takes a model.
 You can also drop the line on the transform itself. The dataset then goes to the first free port of its kind.
-On a `query` or `sql` transform whose `data` port is taken, it becomes a new input with a port named after the dataset. To change the name of that port, use the inspector.
+On a `query`, `concat`, or `sql` transform whose `data` port is taken, it becomes a new input with a port named after the dataset. To change the name of that port, use the inspector.
 
 The inspector of a transform lists the same inputs and outputs, so you can also choose the datasets there.
 

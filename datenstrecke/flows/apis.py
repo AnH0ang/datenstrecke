@@ -212,6 +212,11 @@ class PreviewCreateApi(BaseApi):
             },
             help_text="Which rows of the inputs to read. The first ones when omitted",
         )
+        column = serializers.CharField(
+            allow_blank=True,
+            default="",
+            help_text="Answers with the most frequent values of this column, as `value` and `count`, not with rows",
+        )
         violations = serializers.IntegerField(allow_null=True, default=None, min_value=0)
         params = serializers.DictField(default=dict)
 

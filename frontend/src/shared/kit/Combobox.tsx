@@ -12,12 +12,16 @@ type Props = {
   value: string;
   options: Option[];
   onChange: (value: string) => void;
+  /** Called when the list opens, for options that are looked up only then. */
+  onOpen?: () => void;
   placeholder?: string;
   /** Allows a value that is not in the list. */
   free?: boolean;
   disabled?: boolean | undefined;
   invalid?: boolean | undefined;
   id?: string | undefined;
+  /** Its name, where no label of a field points to it. */
+  label?: string;
   className?: string;
   mono?: boolean;
 };
@@ -26,11 +30,13 @@ export function Combobox({
   value,
   options,
   onChange,
+  onOpen,
   placeholder = "Choose…",
   free,
   disabled,
   invalid,
   id,
+  label,
   className,
   mono = true,
 }: Props) {
@@ -45,10 +51,17 @@ export function Combobox({
   };
   const typed = search.trim();
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next);
+        if (next) onOpen?.();
+      }}
+    >
       <PopoverTrigger asChild>
         <Button
           id={id}
+          aria-label={label}
           type="button"
           variant="outline"
           role="combobox"

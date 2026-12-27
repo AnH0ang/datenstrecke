@@ -86,7 +86,13 @@ export function ColumnSelect({
   columns,
   placeholder = "Choose a column",
   ...common
-}: Common & { value: string; onChange: (value: string) => void; columns: ColumnInfo[]; placeholder?: string }) {
+}: Common & {
+  value: string;
+  onChange: (value: string) => void;
+  columns: ColumnInfo[];
+  placeholder?: string;
+  label?: string;
+}) {
   return (
     <Combobox
       free
@@ -104,21 +110,24 @@ export function ColumnsSelect({
   value,
   onChange,
   columns,
-  placeholder = "Add a column",
   noun = "column",
+  placeholder = `Add a ${noun}`,
+  onOpen,
   disabled,
   id,
 }: Common & {
   value: string[];
   onChange: (value: string[]) => void;
   columns: ColumnInfo[];
-  placeholder?: string;
-  /** What is chosen from, when it is something else than columns. */
+  /** What is chosen, when it is not columns. Values that are not in the list are nothing to worry about. */
   noun?: string;
+  placeholder?: string;
+  onOpen?: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const known = new Set(columns.map((column) => column.name));
+  const strange = (name: string) => noun === "column" && known.size > 0 && !known.has(name);
   const toggle = (name: string) =>
     onChange(value.includes(name) ? value.filter((item) => item !== name) : [...value, name]);
   const left = columns.filter((column) => !value.includes(column.name));
@@ -128,7 +137,7 @@ export function ColumnsSelect({
         <Badge
           key={name}
           variant="secondary"
-          className={cn("gap-1 font-mono font-normal", known.size > 0 && !known.has(name) && "text-destructive-ink")}
+          className={cn("gap-1 font-mono font-normal", strange(name) && "text-destructive-ink")}
         >
           {name}
           {!disabled && (
@@ -144,7 +153,13 @@ export function ColumnsSelect({
         </Badge>
       ))}
       {!disabled && (
-        <Popover open={open} onOpenChange={setOpen}>
+        <Popover
+          open={open}
+          onOpenChange={(next) => {
+            setOpen(next);
+            if (next) onOpen?.();
+          }}
+        >
           <PopoverTrigger asChild>
             <Button id={id} type="button" variant="outline" size="xs" className="text-muted-foreground">
               <PlusIcon /> {placeholder}
@@ -228,15 +243,18 @@ export function Choice({
   id,
   className,
   invalid,
+  label,
 }: Common & {
   value: string;
   options: (string | { value: string; label: string })[];
   onChange: (value: string) => void;
   className?: string;
+  /** Its name, where no label of a field points to it. */
+  label?: string;
 }) {
   return (
     <Select value={value} onValueChange={onChange} disabled={disabled ?? false}>
-      <SelectTrigger id={id} className={cn("w-full", className)} aria-invalid={invalid}>
+      <SelectTrigger id={id} aria-label={label} className={cn("w-full", className)} aria-invalid={invalid}>
         <SelectValue placeholder="Choose…" />
       </SelectTrigger>
       <SelectContent>

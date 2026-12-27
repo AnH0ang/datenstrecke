@@ -11,5 +11,5 @@ a_silent_sensor_keeps_its_last_value:
 
 a_trip_gets_the_measurement_before_it:
   transform: add_weather
-  inputs: {data: fixtures/trips_valid.csv, stations: fixtures/stations.csv, weather: fixtures/weather.csv}
+  inputs: {data: fixtures/trips_located.csv, other: fixtures/weather.csv}
   expect: {data: fixtures/trips_with_weather.csv}

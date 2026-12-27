@@ -23,7 +23,8 @@ class GroupBy(BaseOp):
         return frame.sql(f"SELECT {', '.join(keys + aggregates)} FROM self{grouped}")
 
     def export(self, context: Context) -> str:
-        return f"group_by({self.group_by.by!r}).agg({expressions_show(self.group_by.agg, context)})"
+        aggregates = {name: context.render(sql) for name, sql in self.group_by.agg.items()}
+        return f"group_by({self.group_by.by!r}).agg({expressions_show(aggregates)})"
 
     def expressions(self) -> dict[str, str]:
         return {f"agg.{name}": sql for name, sql in self.group_by.agg.items()}

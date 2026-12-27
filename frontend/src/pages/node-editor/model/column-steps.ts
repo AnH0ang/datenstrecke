@@ -15,6 +15,25 @@ export function columnSteps(column: string, type: string): Start[] {
   const name = sqlName(column);
   return [
     { title: "Filter rows", op: { filter: number ? `${name} > 0` : type === "Boolean" ? name : `${name} = ''` } },
+    ...(type === "String"
+      ? [
+          { title: "Clean the text", op: { clean_text: { columns: [column], trim: true } } },
+          { title: "Find and replace", op: { replace: { columns: [column], find: "" } } },
+          { title: "Extract with a pattern", op: { extract: { column, pattern: "", into: [`${column}_1`] } } },
+          { title: "Parse dates", op: { parse_dates: { columns: [column], formats: [] } } },
+          { title: "Map its values", op: { map_values: { column, to: {} } } },
+        ]
+      : []),
+    ...(number
+      ? [
+          { title: "Round", op: { round: { columns: [column], decimals: 1 } } },
+          { title: "Sort into bins", op: { bin: { column, quantiles: 4, into: `${column}_bin` } } },
+          { title: "Outliers", op: { outliers: { columns: [column] } } },
+        ]
+      : []),
+    ...(type.startsWith("Date")
+      ? [{ title: "Take its parts", op: { date_parts: { column, parts: ["year", "month"] } } }]
+      : []),
     { title: "Compute from it", op: { with_columns: { [`${column}_new`]: name } } },
     { title: "Rename", op: { rename: { [column]: `${column}_new` } } },
     { title: "Change the type", op: { cast: { [column]: number ? "String" : "Int64" } } },

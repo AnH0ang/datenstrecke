@@ -74,7 +74,7 @@ describe("find and replace", () => {
   });
 
   test("the columns of the examples are found, and the files stay valid", () => {
-    for (const name of ["sources", "demand", "maintenance", "triage"]) {
+    for (const name of ["sources", "demand", "maintenance", "triage", "reports"]) {
       const files = { [FILE]: readFileSync(`../examples/bikeshare/flows/${name}.yaml`, "utf8") };
       const edits = columnEdits(graphDerive(files), "bike_id", "bike");
       const after = editsApply(files, edits);
@@ -124,6 +124,82 @@ describe("a renamed column", () => {
       ops: [{ group_by: { by: ["id"], agg: { spend: "SUM(paid)" } } }, { filter: "spend > 1" }],
       last: ["id", "spend", "spend_right"],
     });
+  });
+
+  test.each([
+    [
+      "{case: {into: size, when: [{if: spend > 9, then: spend}], otherwise: {expr: spend / 2}}}",
+      { case: { into: "size", when: [{ if: "paid > 9", then: "spend" }], otherwise: { expr: "paid / 2" } } },
+    ],
+    [
+      "{map_values: {column: spend, to: {spend: a}, into: b}}",
+      { map_values: { column: "paid", to: { spend: "a" }, into: "b" } },
+    ],
+    [
+      "{window: {by: [id], order: [spend DESC], add: {spend: {function: lag, column: spend}}}}",
+      { window: { by: ["id"], order: ["paid DESC"], add: { spend: { function: "lag", column: "paid" } } } },
+    ],
+    ["{top: {rows: 3, by: [spend], order: [spend DESC]}}", { top: { rows: 3, by: ["paid"], order: ["paid DESC"] } }],
+    [
+      "{round: {columns: {type: number, name: spend, except: [spend]}}}",
+      { round: { columns: { type: "number", name: "spend", except: ["paid"] } } },
+    ],
+    [
+      "{replace: {columns: [spend], find: spend, to: spend}}",
+      { replace: { columns: ["paid"], find: "spend", to: "spend" } },
+    ],
+    [
+      "{split_column: {column: spend, by: spend, into: [spend, b]}}",
+      { split_column: { column: "paid", by: "spend", into: ["spend", "b"] } },
+    ],
+    [
+      "{date_diff: {from: spend, to: 'DATE_TRUNC(spend)', into: days}}",
+      { date_diff: { from: "paid", to: "DATE_TRUNC(paid)", into: "days" } },
+    ],
+    ["{distance: {from: [spend, 1.5], to: [2, spend]}}", { distance: { from: ["paid", 1.5], to: [2, "paid"] } }],
+    [
+      "{across: {columns: [spend], expression: '{column} / spend'}}",
+      { across: { columns: ["paid"], expression: "{column} / paid" } },
+    ],
+    ["{filter: {where: spend > 1, rest: spend}}", { filter: { where: "paid > 1", rest: "spend" } }],
+    [
+      "{join_near: {with: u, at: [spend, id], to: [spend, id]}}",
+      { join_near: { with: "u", at: ["paid", "id"], to: ["spend", "id"] } },
+    ],
+    ["{join_fuzzy: {with: u, on: spend, to: spend}}", { join_fuzzy: { with: "u", on: "paid", to: "spend" } }],
+  ])("is found in %s", (step, expected) => {
+    expect(query(`[${step}]`).ops).toEqual([expected]);
+  });
+
+  test("carries the columns that are named after it along", () => {
+    const last = (steps: string, names: string) => query(`[${steps}, {select: ${names}}]`).ops.at(-1);
+    expect(last("{date_parts: {column: spend, parts: [year]}}", "[spend_year, year]")).toEqual({
+      select: ["paid_year", "year"],
+    });
+    expect(last("{outliers: {columns: [spend]}}", "[spend, spend_outlier]")).toEqual({
+      select: ["paid", "paid_outlier"],
+    });
+    expect(last("{scale: {columns: [spend], suffix: _z}}", "[spend_z]")).toEqual({ select: ["paid_z"] });
+  });
+
+  test("has the new name in the rows that a step leaves out", () => {
+    const flow = `
+datasets:
+  t: {connection: files, path: t.csv}
+transforms:
+  q:
+    type: query
+    inputs: {data: t}
+    outputs: {data: out, rest: small}
+    ops: [{filter: {where: id > 1, rest: rest}}, {drop: [spend]}]
+  after:
+    type: query
+    inputs: {data: small}
+    outputs: {data: end}
+    ops: [{sort: [spend]}]
+`;
+    const { edits } = columnCarry(graphDerive({ [FILE]: flow }), "t", "spend", "paid", { schemas: {}, ops: {} });
+    expect(shown(edits)).toEqual(["q · Step 2 · drop: spend → paid", "after · Step 1 · sort: spend → paid"]);
   });
 
   test("is followed through steps with a comment, whatever stands first, and past steps that are left out", () => {

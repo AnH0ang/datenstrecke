@@ -2,7 +2,8 @@ from typing import Any
 
 from pydantic import Field
 
-from datenstrecke.engine.ops.base import BaseOp, Columns
+from datenstrecke.engine.ops.base import BaseOp
+from datenstrecke.engine.ops.fields import Columns
 
 
 class Explode(BaseOp):

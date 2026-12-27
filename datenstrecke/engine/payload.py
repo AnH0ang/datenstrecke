@@ -25,6 +25,8 @@ class PreviewRequest(BaseModel):
     limit: int = 100_000
     """How many rows to read of each input."""
     sample: Sample = Sample()
+    column: str = ""
+    """A column whose most frequent values are wanted in the place of the rows."""
     violations: int | None = None
     """The index of a check whose failing rows are wanted."""
 

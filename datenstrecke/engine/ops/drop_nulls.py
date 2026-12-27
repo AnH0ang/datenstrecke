@@ -2,11 +2,14 @@ from typing import Any
 
 from pydantic import Field
 
-from datenstrecke.engine.ops.base import BaseOp
+from datenstrecke.engine.ops.base import BaseBuiltOp
+from datenstrecke.engine.ops.fields import Column
+from datenstrecke.engine.ops.kit import Kit
+from datenstrecke.engine.ops.pick import Pick
 
 
-class DropNulls(BaseOp):
-    drop_nulls: list[str] = Field(description="Columns to test. Empty means all columns")
+class DropNulls(BaseBuiltOp):
+    drop_nulls: list[Column] | Pick = Field(description="Columns to test. Empty means all columns")
 
-    def arguments(self) -> tuple[list[Any], dict[str, Any]]:
-        return [self.drop_nulls or None], {}
+    def build(self, kit: Kit) -> Any:
+        return kit.lf.drop_nulls(kit.names(self.drop_nulls) or None)

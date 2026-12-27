@@ -2,6 +2,7 @@
 import { type Document, isMap, isScalar } from "yaml";
 
 import type { Files, FlowGraph, FlowNode, Value } from "./graph";
+import { isSingle } from "./ports";
 import { sqlRename } from "./sql";
 import { keyOf, type Path, textEdit, valueCreate, valueMerge } from "./yaml";
 
@@ -21,6 +22,8 @@ export type ColumnEdit = {
 type Mode = "name" | "sql" | "new" | "code" | "other";
 /** What a text or the items of a list are, and what the keys and the values of a mapping are. */
 type Rule = { text?: Mode; keys?: Mode; values?: Mode };
+/** Which columns a step may name: the ones of its own table, or the ones of the table that it joins. */
+export type Side = "here" | "there";
 
 const OTHER: Rule = { text: "other", keys: "other", values: "other" };
 /**
@@ -41,21 +44,62 @@ const RULES: Record<string, Rule> = {
   types: { keys: "name", values: "other" },
   variable_name: { text: "new" },
   value_name: { text: "new" },
+  // What a filter and a case say about a row, and the values that they give.
+  where: { text: "sql" },
+  if: { text: "sql" },
+  // A value is a text, or an expression in a mapping.
+  then: { text: "other" },
+  otherwise: { text: "other" },
+  expression: { text: "sql" },
+  into: { text: "new" },
+  count: { text: "new" },
+  add: { keys: "new" },
   code: { text: "code" },
   params: { text: "name", keys: "other", values: "name" },
   monotonic: { keys: "name", values: "other" },
   ...Object.fromEntries(
     (
       "type description comment color group inputs outputs rebuild enabled pool timeout retries " +
-      "function estimator metric metrics seed task into tune rows " +
+      "function estimator metric metrics seed task tune rows " +
       "preset algorithms ensemble balance calibrate interval " +
       "with how suffix keep value strategy tolerance on_columns aggregate limit " +
       "severity approval row_count against max_psi max_age " +
-      "connection path table format options refresh mode stored"
+      "connection path table format options refresh mode stored " +
+      "name rest unmatched unmatched_with method factor action edges equal quantiles labels decimals min max " +
+      "find match ignore_case trim single_spaces accents case empty pattern salt first last character formats " +
+      "parts prefix unit within threshold fields fraction"
     )
       .split(" ")
       .map((name) => [name, OTHER]),
   ),
+};
+
+/** Fields that mean something else in one op than in the others. */
+const IN_OP: Record<string, Record<string, Rule>> = {
+  across: { columns: {} },
+  clean_text: { columns: {} },
+  clip: { columns: {} },
+  date_diff: { from: { text: "sql" }, to: { text: "sql" } },
+  fill_null: { columns: {} },
+  hash: { columns: {} },
+  map_values: { to: OTHER },
+  mask: { columns: {} },
+  outliers: { columns: {} },
+  parse_dates: { columns: {}, to: OTHER },
+  replace: { columns: {}, to: OTHER },
+  round: { columns: {} },
+  scale: { columns: {} },
+  sort: { order: { text: "sql" } },
+  split_column: { by: OTHER },
+  top: { order: { text: "sql" } },
+  transpose: { columns: OTHER },
+  window: { order: { text: "sql" } },
+};
+/** Fields of a join that name columns of the other table. `by` has to be there on both sides. */
+const THERE: Record<string, string[]> = {
+  join_area: ["area"],
+  join_fuzzy: ["to"],
+  join_near: ["to"],
 };
 
 const plain = (value: unknown): value is Value => typeof value === "object" && value !== null && !Array.isArray(value);
@@ -72,6 +116,8 @@ type Look = {
   names: Map<string, string>;
   /** Whether a column that is made under the name counts as well. */
   made: boolean;
+  /** Only the columns of one side of a join. Without it, both. */
+  side?: Side;
 };
 
 const START = (node: FlowNode): Path => [node.role === "dataset" ? "datasets" : "transforms", node.name];
@@ -112,11 +158,17 @@ export function editsIn(node: FlowNode, value: unknown, path: Path, look: Look):
       const to = rule.keys === "name" || (rule.keys === "new" && made) ? names.get(key) : undefined;
       if (to !== undefined) found.push({ ...at([...inner, key]), before: key, after: to, key: to });
       if (typeof entry === "string") text(entry, rule.values ?? "other", [...inner, key]);
+      // The new columns of a window, each with the column that it is computed from.
+      else if (plain(entry) && !rule.values) fields(entry, [...inner, key]);
     }
     return undefined;
   };
   const fields = (item: Value, inner: Path) => {
-    for (const [key, entry] of Object.entries(item)) walk(entry, ruleOf(node, key, inner), [...inner, key]);
+    const there = THERE[opOf(node, inner)];
+    for (const [key, entry] of Object.entries(item)) {
+      if (there && look.side && there.includes(key) !== (look.side === "there")) continue;
+      walk(entry, ruleOf(node, key, inner), [...inner, key]);
+    }
   };
   const last = path.at(-1);
   if (typeof last === "string") walk(value, ruleOf(node, last, path.slice(0, -1)), path);
@@ -124,7 +176,13 @@ export function editsIn(node: FlowNode, value: unknown, path: Path, look: Look):
   return found;
 }
 
+/** The op whose fields stand under a path. */
+const opOf = (node: FlowNode, inner: Path): string =>
+  inner[0] === "ops" && inner.length === 3 ? String(inner[2]) : !inner.length && isSingle(node.type) ? node.type : "";
+
 function ruleOf(node: FlowNode, key: string, inner: Path): Rule {
+  const own = IN_OP[opOf(node, inner)]?.[key];
+  if (own) return own;
   if (inner.length === 0) {
     // The query of a dataset runs in its database, which knows nothing of a new name.
     if (key === "query") return node.type === "sql" && node.role === "transform" ? { text: "sql" } : OTHER;
@@ -132,6 +190,9 @@ function ruleOf(node: FlowNode, key: string, inner: Path): Rule {
     if (key === "values") return {};
   }
   // Inside a pivot, `values` is a column. Inside a schema check it is no field at all.
+  // Inside `ops`, the name of an op is not one of its fields.
+  if (inner[0] === "ops" && inner.length === 2 && !["filter", "sort", "with_columns", "rename", "cast"].includes(key))
+    return {};
   return RULES[key] ?? {};
 }
 

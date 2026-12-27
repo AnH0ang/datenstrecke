@@ -4,6 +4,8 @@ from datenstrecke.engine.dataset import Kind
 
 DATA = "data"
 """The port of the main table, on both sides."""
+OTHER = "other"
+"""The port of the second table of a join."""
 
 
 @dataclass(frozen=True)
@@ -23,3 +25,5 @@ class Signature:
     """None means that only the code knows."""
     more: Port | None = None
     """What an input with another name must be. None means that no other input may be named."""
+    spare: tuple[str, ...] = ()
+    """Outputs that need no dataset. Without one, their rows are not written."""

@@ -7,8 +7,9 @@ from zoneinfo import ZoneInfo
 
 from pydantic import AfterValidator, BeforeValidator, Field, StringConstraints, model_validator
 
-from datenstrecke.engine.dataset import Dataset, Name
+from datenstrecke.engine.dataset import Dataset
 from datenstrecke.engine.family import BaseSpec
+from datenstrecke.engine.names import Name
 from datenstrecke.engine.note import Note
 from datenstrecke.engine.transforms import BaseTransform
 

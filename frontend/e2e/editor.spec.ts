@@ -78,8 +78,10 @@ test("the port of a dataset adds a transform, with a click or with a wire that i
   // A click offers a few choices. A text searches all of them, also by what they are for.
   await port("features").click();
   await expect(picker.getByRole("option")).toHaveCount(4);
-  await page.keyboard.type("join");
-  await expect(picker.getByRole("option")).toHaveText([/^query/, /^sql/]);
+  await page.keyboard.type("duplicates");
+  await expect(picker.getByRole("option")).toHaveText([/^unique/]);
+  await picker.getByRole("combobox").fill("prepare");
+  await expect(picker.getByRole("option")).toHaveText([/^query/]);
   await page.keyboard.press("Enter");
   await expect(edge(page, "features", "prepare_features")).toHaveCount(1);
   await expect(edge(page, "prepare_features", "features_prepared")).toHaveCount(1);
@@ -159,9 +161,10 @@ test("the query builder adds steps from a column and shows their rows", async ({
   await page.goto(`/projects/${PROJECT}/edit/join_features?env=builder`);
   await page.getByRole("button", { name: "Steps for n_events" }).click();
   await page.getByRole("menuitem", { name: "Filter rows" }).click();
-  const condition = page.getByRole("textbox", { name: "Condition" });
-  await condition.fill("n_events > 30");
-  await condition.press("Tab");
+  // It starts as n_events > 0, in a row of column, operator and value.
+  await page.getByRole("group", { name: "Condition 1" }).getByRole("combobox").last().click();
+  await page.getByPlaceholder("Search…").fill("30");
+  await page.getByPlaceholder("Search…").press("Enter");
   await expect(page.getByText("Step 4 ·")).toBeVisible();
   await expect(page.getByText(/^Sample/)).toBeVisible();
 
@@ -174,6 +177,56 @@ test("the query builder adds steps from a column and shows their rows", async ({
     await page.mouse.wheel(0, 60);
     await expect(page.getByText("- filter: n_events > 30")).toBeVisible({ timeout: 500 });
   }).toPass({ timeout: 15_000 });
+});
+
+test("a join is a node of its own, with the form of the step", async ({ page, request }) => {
+  await branch(request, "node");
+  await open(page, "node");
+  const inspector = page.getByRole("complementary", { name: "Inspector" });
+  await page.getByRole("button", { name: "Add a transform after customers", exact: true }).click();
+  await page.getByRole("dialog", { name: "Add a transform" }).getByRole("tab", { name: "Combine" }).click();
+  await page
+    .getByRole("option", { name: /^join\b/ })
+    .first()
+    .click();
+  await expect(edge(page, "customers", "join_customers")).toHaveCount(1);
+
+  // Its second table is an input like any other. Then the form knows which keys fit.
+  await inspector.getByRole("combobox").filter({ hasText: "Choose a table" }).click();
+  await page
+    .getByRole("option", { name: /^activity\b/ })
+    .first()
+    .click();
+  await expect(edge(page, "activity", "join_customers")).toHaveCount(1);
+  await inspector.getByRole("button", { name: "customer_id", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Check passed" })).toBeVisible();
+  await inspector.getByRole("switch", { name: "Send the ones from here to a dataset of their own" }).click();
+  await expect(edge(page, "join_customers", "customers_unmatched")).toHaveCount(1);
+
+  // The full editor shows the rows of each output.
+  await inspector.getByRole("link", { name: "Open it with its rows" }).click();
+  await expect(page.getByText(/^Sample/)).toBeVisible();
+  await page.getByRole("radio", { name: "unmatched" }).click();
+  await expect(page.getByRole("columnheader", { name: /customer_id/ })).toBeVisible();
+});
+
+test("a filter sends the other rows to a dataset of their own", async ({ page, request }) => {
+  await branch(request, "rest");
+  await page.goto(`/projects/${PROJECT}/edit/join_features?env=rest`);
+  await page.getByRole("button", { name: "Steps for n_events" }).click();
+  await page.getByRole("menuitem", { name: "Filter rows" }).click();
+  await page.getByRole("switch", { name: "Send the other rows to a dataset of their own" }).click();
+  await expect(page.getByText("into the dataset customers_rest")).toBeVisible();
+  await expect(page.getByRole("radio", { name: "rest" })).toBeVisible();
+
+  // The canvas shows it as another output of the transform, and deleting it there turns the switch off.
+  await page.getByRole("link", { name: "Done" }).click();
+  await expect(edge(page, "join_features", "customers_rest")).toHaveCount(1);
+  await card(page, "customers_rest").click();
+  await page.keyboard.press("Delete");
+  await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
+  await expect(card(page, "customers_rest")).toHaveCount(0);
+  await expect(card(page, "join_features")).toHaveCount(1);
 });
 
 test("the graph and the text stay in step", async ({ page, request }) => {
@@ -326,6 +379,8 @@ test("copied cells become a typed table, and a new name for its column goes alon
   await expect(dialog.getByRole("button", { name: "price, row 2: 25.5" })).toBeVisible();
   await dialog.getByRole("button", { name: "Add the table" }).click();
   await expect(card(page, "prices")).toBeVisible();
+  // Letters are no shortcuts as long as a dialog is there.
+  await expect(dialog).toHaveCount(0);
 
   // The transform after it selects every column, so the new name reaches what it writes.
   await card(page, "prices").click();

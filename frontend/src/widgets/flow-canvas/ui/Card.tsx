@@ -4,12 +4,13 @@ import {
   type Node,
   type NodeProps,
   Position,
+  useUpdateNodeInternals,
   useViewportStore,
   type ViewportStore,
 } from "@xyflow/react";
 import { cn } from "cn";
 import { ArrowUpRightIcon, CircleAlertIcon, LayersIcon, PlugIcon, PowerOffIcon } from "lucide-react";
-import { type CSSProperties, memo, type ReactNode } from "react";
+import { type CSSProperties, memo, type ReactNode, useEffect } from "react";
 
 import { nodeColor, NodeIcon } from "@/entities/flow";
 import { StatusDot, type Tone } from "@/shared/kit";
@@ -259,11 +260,15 @@ function PortHandle({
 }
 
 /** A transform: a round, flat block. It does something to datasets, and its ports say to which. */
-function TransformCard({ data, selected }: NodeProps<CardNode>) {
+function TransformCard({ id, data, selected }: NodeProps<CardNode>) {
   const { card, connectable, vertical, refused, carried } = data;
   const detail = useViewportStore(level);
   const rows = hasRows(card);
   const handles = handlesOf(card, vertical);
+  // The canvas looks for ports again only when a card changes its size. One more port often fits into the same.
+  const measure = useUpdateNodeInternals();
+  const places = JSON.stringify(handles);
+  useEffect(() => measure(id), [measure, id, places]);
   const [inputs, outputs] = [card.inputs ?? [], card.outputs ?? []];
   const takes = (port: CanvasPort) => carried === null || port.kind === null || port.kind === carried;
   // A transform that is up to date says what it is. One that is not says what is the matter.

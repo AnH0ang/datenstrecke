@@ -5,12 +5,18 @@ from pydantic import Field
 
 from datenstrecke.engine.expressions import Context, Frames
 from datenstrecke.engine.family import BaseSpec
-from datenstrecke.engine.ops.base import BaseOp, Columns
+from datenstrecke.engine.ops.base import BaseOp
+from datenstrecke.engine.ops.fields import Columns
 
 
-class ConcatWith(BaseSpec):
+class Appending(BaseSpec):
+    how: Literal["vertical", "vertical_relaxed", "diagonal", "diagonal_relaxed"] = Field(
+        default="vertical", description="diagonal keeps columns that only one side has. relaxed finds a common type"
+    )
+
+
+class ConcatWith(Appending):
     with_: Columns = Field(alias="with", description="The inputs to append, by their ports")
-    how: Literal["vertical", "vertical_relaxed", "diagonal", "diagonal_relaxed"] = "vertical"
 
 
 class Concat(BaseOp):

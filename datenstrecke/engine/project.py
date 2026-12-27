@@ -1,7 +1,7 @@
 """A project as a graph: datasets, and the transforms that read and write them."""
 
 from collections.abc import Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from functools import cached_property
 from graphlib import TopologicalSorter
 from pathlib import Path
@@ -31,6 +31,8 @@ class Project:
     datasets: dict[str, Dataset] = field(default_factory=dict)
     """Every dataset: the ones with an entry, and the ones that only the outputs of a transform name."""
     transforms: dict[str, BaseTransform] = field(default_factory=dict)
+    begun: dict[str, BaseTransform] = field(default_factory=dict)
+    """Queries with a broken op, up to that op. They are no part of the graph, and only show what reaches the error."""
     notes: dict[str, dict[str, Note]] = field(default_factory=dict)
     """The notes of each flow file, by name."""
     entries: dict[str, Entry] = field(default_factory=dict)
@@ -43,6 +45,12 @@ class Project:
     @property
     def errors(self) -> list[Diagnostic]:
         return [item for item in self.diagnostics if item.severity == "error"]
+
+    def resumed(self, name: str) -> "Project":
+        """The project with a begun query in its place."""
+        query = self.begun[name]
+        written = {dataset: Dataset() for dataset in query.outputs.values()}
+        return replace(self, transforms={**self.transforms, name: query}, datasets={**written, **self.datasets})
 
     # -------------------------------------------------------------- what a dataset is
 

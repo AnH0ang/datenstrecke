@@ -7,7 +7,7 @@ import { EmptyState } from "@/shared/kit";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/shared/ui/resizable";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/tabs";
 import { ToggleGroup, ToggleGroupItem } from "@/shared/ui/toggle-group";
-import { type ColumnHead, type PickedCell, PreviewPane } from "@/widgets/data-table";
+import { type ColumnHead, type PickedCell, PreviewPane, usePreview } from "@/widgets/data-table";
 import {
   type ColumnInfo,
   columnsJoin,
@@ -49,7 +49,13 @@ export function QueryBuilder({ node, locked }: { node: FlowNode; locked: string 
   };
 
   const schemas = check.data?.ops[node.name] ?? [];
-  const before = schemas[at] ? asColumns(schemas[at]) : at <= 0 ? columnsOf(ports[DATA]) : [];
+  // After a step that finds its columns in the data, the check cannot tell them. The first rows can.
+  const looked = usePreview(schemas.length && at > 0 && !schemas[at] ? { node: node.name, ops: at, rows: 200 } : null);
+  const before = schemas[at]
+    ? asColumns(schemas[at])
+    : at <= 0
+      ? columnsOf(ports[DATA])
+      : (looked.data?.grid.columns ?? []);
   const after = asColumns(schemas[at + 1]);
   const errors = (check.data?.diagnostics ?? []).filter((item) => item.node === node.name);
   const errorsOf = (index: number) =>
@@ -79,7 +85,7 @@ export function QueryBuilder({ node, locked }: { node: FlowNode; locked: string 
         <StepList
           steps={steps}
           input={ports[DATA] ?? ""}
-          columns={(after.length ? after : before).map((column) => column.name)}
+          columns={after.length ? after : before}
           counts={steps.ops.map((_, index) => Object.keys(schemas[index + 1] ?? {}).length)}
           isBroken={(index) => errorsOf(index).length > 0}
           locked={Boolean(locked)}
@@ -108,7 +114,13 @@ export function QueryBuilder({ node, locked }: { node: FlowNode; locked: string 
                       variables={variables}
                       ports={ports}
                       onWire={wire}
-                      written={node.outputs.flatMap((slot) => slot.data || [])}
+                      outputs={Object.fromEntries(node.outputs.map((slot) => [slot.port, slot.data]))}
+                      sample={{
+                        node: node.name,
+                        ops: at,
+                        key: JSON.stringify([node.value.inputs, steps.ops.slice(0, at)]),
+                        request: sample.request,
+                      }}
                       disabled={Boolean(locked)}
                       onChange={(next) => steps.change(at, next)}
                     />
