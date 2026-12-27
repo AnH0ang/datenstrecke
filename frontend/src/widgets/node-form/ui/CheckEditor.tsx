@@ -10,17 +10,8 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { useFlowGraph } from "@/entities/flow";
 import { type ColumnInfo, isTime } from "../model/context";
 import { METRICS } from "../model/words";
-import {
-  Choice,
-  ColumnSelect,
-  ColumnsSelect,
-  ExpressionInput,
-  Rows,
-  TextInput,
-  toMapping,
-  valueParse,
-  valueShow,
-} from "./inputs";
+import { ExpressionInput } from "./ExpressionInput";
+import { Choice, ColumnSelect, ColumnsSelect, Rows, TextInput, toMapping, valueParse, valueShow } from "./inputs";
 import { textOf } from "@/shared/lib/text";
 
 const TYPES: Record<string, { title: string; hint: string; start: unknown; models?: boolean }> = {

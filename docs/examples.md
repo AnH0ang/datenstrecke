@@ -77,6 +77,7 @@ The demo data ends on the day before you create the project. Some days later, th
 | Find the last measurement before an event: `join_asof` | `add_weather` in `sources` |
 | Keep the rows that another table knows, and add the days without any: `join` with `semi` and `left` | `fill_days` in `demand` |
 | Rank the first ten: `group_by`, `sort`, `limit` | `rank_stations` in `demand` |
+| Group ops, comment on one, and leave one out | `adapt_archive` and `combine_trips` in `sources`, `rank_stations` in `demand` |
 | Turn a list into columns: `explode`, `pivot` | `count_faults` in `maintenance` |
 | One SQL statement over several tables | `describe_bikes` in `maintenance` |
 | Python code in the flow | `label_breakdowns` in `maintenance` |

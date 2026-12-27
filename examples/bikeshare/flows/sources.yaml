@@ -103,11 +103,14 @@ transforms:
           Start: started_at
           Minutes: minutes
           Tariff: rider
+        group: like the app
       - cast: {trip_id: Int64, bike_id: Int64, from_station: Int64, to_station: Int64, minutes:
             Int64}
+        group: like the app
       - with_columns:
           started_at: CAST(started_at AS TIMESTAMP)
           rider: CASE rider WHEN 'PASS' THEN 'member' ELSE 'casual' END
+        group: like the app
 
   combine_trips:
     type: query
@@ -116,7 +119,9 @@ transforms:
     ops:
       - concat: {with: [archive], how: diagonal}
       - filter: started_at >= ${params.history_start} AND started_at <= ${params.known_until}
-      - drop_nulls: [bike_id]   # first, so that a trip without its bike does not hide the complete one
+      - drop_nulls: [bike_id]
+        comment: First, so that a trip without its bike does not hide the complete one.
+        color: yellow
       - unique: {by: [trip_id], keep: first}
       - with_columns:
           minutes: COALESCE(minutes, DATEDIFF('minute', started_at, ended_at))

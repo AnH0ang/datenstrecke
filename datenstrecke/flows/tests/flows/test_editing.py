@@ -81,3 +81,18 @@ def test_flow_tests_run_on_the_server(shop, owner, inline, client_of):
     commit_create(project=shop, branch="work", message="Test", files=files, actor=owner)
     found = client_of(owner).post(reverse("api:flows:test-run", args=["shop"], query={"env": "work"})).json()["tests"]
     assert [(item["name"], item["transform"], item["passed"]) for item in found] == [("sums", "sum_up", False)]
+
+
+def test_the_columns_of_a_sample_come_with_steps_that_fit(shop, owner, inline, client_of):
+    address = reverse("api:flows:profile-run", args=["shop"], query={"env": "work"})
+    body = {"node": "sum_up", "ops": 0, "sample": {"kind": "filter", "by": "kind = 'a'"}}
+    found = client_of(owner).post(address, body, format="json").json()
+    kind = next(column for column in found["columns"] if column["name"] == "kind")
+    assert (found["rows"], kind["histogram"]) == (2, [{"label": "a", "count": 2}])
+    assert [(item["title"], item["op"]) for item in kind["suggestions"]] == [("Drop the column", {"drop": ["kind"]})]
+    viewer = UserFactory()
+    BindingFactory(user=viewer, role_name="viewer", project=shop, environments="all")
+    assert client_of(viewer).post(address, body, format="json").status_code == 403
+    preview = reverse("api:flows:preview-create", args=["shop"], query={"env": "work"})
+    response = client_of(owner).post(preview, body, format="json")
+    assert pl.read_ipc_stream(response.content)["id"].to_list() == [1, 3]

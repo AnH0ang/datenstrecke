@@ -1,3 +1,4 @@
+import { cn } from "cn";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import {
@@ -30,6 +31,7 @@ import {
 import { CheckList } from "@/entities/run";
 import { type CheckRunOutput, codeGet, errorText, type NodeState } from "@/shared/api";
 import { EmptyState, IconButton, StatusBadge } from "@/shared/kit";
+import { textOf } from "@/shared/lib/text";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Field, FieldLabel } from "@/shared/ui/field";
@@ -177,8 +179,11 @@ function StepList({ node, locked }: { node: FlowNode; locked: string | undefined
             {index + 1}
           </Badge>
           <span className="min-w-0">
-            <span className="block font-bold">{opTitle(op)}</span>
+            <span className={cn("block font-bold", op.enabled === false && "text-muted-foreground line-through")}>
+              {opTitle(op)}
+            </span>
             <span className="block truncate font-mono text-xs text-muted-foreground">{opSummary(op)}</span>
+            {op.comment ? <span className="mt-1 line-clamp-2 block text-xs">{textOf(op.comment)}</span> : null}
           </span>
         </Link>
       ))}

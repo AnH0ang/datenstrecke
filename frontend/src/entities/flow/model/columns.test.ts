@@ -126,6 +126,22 @@ describe("a renamed column", () => {
     });
   });
 
+  test("is followed through steps with a comment, whatever stands first, and past steps that are left out", () => {
+    // The comment is only the name of the column by chance.
+    expect(query("[{comment: spend, group: spend, filter: spend > 1}]").ops).toEqual([
+      { comment: "spend", group: "spend", filter: "paid > 1" },
+    ]);
+    expect(query("[{drop: [spend], enabled: false}, {filter: spend > 1}]")).toMatchObject({
+      ops: [{ drop: ["paid"], enabled: false }, { filter: "paid > 1" }],
+      last: ["id", "paid", "spend_right"],
+    });
+    expect(query("[{join: {with: u, on: [spend], how: right}, enabled: false}]").last).toEqual([
+      "id",
+      "paid",
+      "spend_right",
+    ]);
+  });
+
   test("that is computed again is still the same column", () => {
     expect(query("[{with_columns: {spend: 'COALESCE(spend, 0)'}}]")).toMatchObject({
       ops: [{ with_columns: { paid: "COALESCE(paid, 0)" } }],

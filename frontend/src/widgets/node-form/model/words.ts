@@ -1,12 +1,3 @@
-/** Functions of Polars SQL that the expression editor completes. */
-export const FUNCTIONS = [
-  "ABS", "AVG", "CASE WHEN  THEN  ELSE  END", "CAST( AS )", "CEIL", "COALESCE", "CONCAT", "COUNT", "COUNT(DISTINCT )", "DATE_PART",
-  "DATE_TRUNC", "DATEDIFF('day', , )", "ENDS_WITH", "EXP", "EXTRACT(YEAR FROM )", "FIRST", "FLOOR", "GREATEST", "IFNULL", "LAG",
-  "LAST", "LEAST", "LEFT", "LENGTH", "LN", "LOWER", "MAX", "MEDIAN", "MIN", "NULLIF", "POWER", "QUANTILE_CONT", "RANK",
-  "REGEXP_LIKE", "REPLACE", "RIGHT", "ROUND", "ROW_NUMBER", "SQRT", "STARTS_WITH", "STDDEV", "STRFTIME", "SUBSTR", "SUM", "TRIM",
-  "TRY_CAST( AS )", "UPPER", "VARIANCE",
-]; // prettier-ignore
-
 export const TYPES = [
   "String",
   "Int64",

@@ -2,7 +2,7 @@
 import { textOf } from "@/shared/lib/text";
 
 import { type ColumnEdit, editsIn } from "./columns";
-import { type FlowGraph, type FlowNode, ordered, reach, type Value } from "./graph";
+import { type FlowGraph, type FlowNode, opKey, ordered, reach, type Value } from "./graph";
 import { DATA } from "./ports";
 import { sqlPasses, sqlRename, sqlTables } from "./sql";
 import type { Path } from "./yaml";
@@ -163,7 +163,11 @@ function queryCarry(node: FlowNode, ports: Map<string, Names>, known: Known, fou
   const ops = Array.isArray(node.value.ops) ? (node.value.ops as Value[]) : [];
   let names = ports.get(DATA) ?? NONE;
   ops.forEach((op, index) => {
-    const [kind = ""] = Object.keys(op);
+    const kind = opKey(op);
+    // A step that is left out follows the new names as well, but what comes after it reads past it.
+    const next = (after: Names) => {
+      if (op.enabled !== false) names = after;
+    };
     const value = op[kind];
     const inner = (typeof value === "object" && value !== null && !Array.isArray(value) ? value : {}) as Value;
     const step: Step = {
@@ -178,25 +182,25 @@ function queryCarry(node: FlowNode, ports: Map<string, Names>, known: Known, fou
       behind: (port) => known.schemas[node.inputs.find((slot) => slot.port === port)?.data ?? ""],
     };
     if (kind === "join") {
-      names = joinCarry(step);
+      next(joinCarry(step));
       return;
     }
     if (kind === "join_asof" || kind === "concat") {
-      names = sidesCarry(step);
+      next(sidesCarry(step));
       return;
     }
     found.edits.push(...editsIn(node, value, step.path, { names, made: false }));
     if (kind === "with_columns")
       // A column that is computed anew under its own name is still the same column.
       for (const [name, to] of names) if (name in inner) found.edits.push(keyEdit(step, name, to));
-    if (kind === "unpivot")
+    if (kind === "unpivot" && op.enabled !== false)
       for (const [name, to] of names)
         if (list(inner.on).includes(name))
           found.notes.push({
             node: node.name,
             message: `Step ${index + 1} turns the name of the column into a value, so ${name} becomes ${to} in the rows`,
           });
-    names = left(kind, value, inner, names);
+    next(left(kind, value, inner, names));
   });
   return names;
 }
@@ -333,7 +337,8 @@ export function columnRename(graph: FlowGraph, dataset: string, from: string, to
   const writer = graph.byName[node?.writer?.name ?? ""];
   if (writer?.type !== "query") return null;
   const ops = Array.isArray(writer.value.ops) ? (writer.value.ops as Value[]) : [];
-  const last = ops.at(-1)?.rename as Record<string, string> | undefined;
+  const end = ops.at(-1);
+  const last = (end?.enabled === false ? undefined : end?.rename) as Record<string, string> | undefined;
   const source = Object.entries(last ?? {}).find(([, name]) => name === from)?.[0] ?? from;
   const index = last ? ops.length - 1 : ops.length;
   const path = ["transforms", writer.name, "ops", index, ...(last ? ["rename"] : [])];

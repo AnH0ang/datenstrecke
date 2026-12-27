@@ -198,7 +198,7 @@ def preview(
     if dataset not in workspace.project.datasets:
         raise refused(f"No dataset {dataset}")
     planned = plan_create(workspace, [dataset]).fingerprints()
-    frame = workspace.under(planned, limit=100_000).frame(dataset)
+    frame = workspace.under(planned, limit=100_000, preview=True).frame(dataset)
     with pl.Config(tbl_rows=rows, tbl_cols=-1):
         typer.echo(frame.head(rows).collect())
 

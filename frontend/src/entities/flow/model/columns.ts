@@ -45,7 +45,7 @@ const RULES: Record<string, Rule> = {
   params: { text: "name", keys: "other", values: "name" },
   ...Object.fromEntries(
     (
-      "type description group inputs outputs rebuild enabled pool timeout retries " +
+      "type description comment color group inputs outputs rebuild enabled pool timeout retries " +
       "function estimator metric seed task into validation tune rows " +
       "with how suffix keep value strategy tolerance on_columns aggregate limit " +
       "severity approval row_count against max_psi max_age " +

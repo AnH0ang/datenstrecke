@@ -25,11 +25,13 @@ class Workspace:
     planned: Mapping[str, str] = field(default_factory=dict)
     """Dataset to the fingerprint that the plan gives it."""
     limit: int | None = None
-    """Rows that each input contributes to a preview. None reads everything."""
+    """Rows that are read of each source. None reads everything."""
+    preview: bool = False
+    """Whether the rows are only looked at."""
 
-    def under(self, planned: Mapping[str, str], limit: int | None = None) -> "Workspace":
+    def under(self, planned: Mapping[str, str], limit: int | None = None, *, preview: bool = False) -> "Workspace":
         """The same workspace, reading the snapshots of a plan."""
-        return replace(self, planned=planned, limit=limit)
+        return replace(self, planned=planned, limit=limit, preview=preview)
 
     def snapshot(self, dataset: str) -> Manifest | None:
         """The current snapshot, which may be older than the definitions."""
@@ -74,7 +76,7 @@ class Workspace:
 
     def model(self, dataset: str) -> Model:
         # A preview with an unsaved change upstream still shows the current model.
-        manifest = self.snapshot_planned(dataset) or (self.snapshot(dataset) if self.limit is not None else None)
+        manifest = self.snapshot_planned(dataset) or (self.snapshot(dataset) if self.preview else None)
         if manifest is None or manifest.model is None:
             raise StepError(f"The model {dataset} has not been trained yet")
         return self.tracker.model_load(manifest.model, manifest.metrics)
