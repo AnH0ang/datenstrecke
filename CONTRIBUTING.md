@@ -103,6 +103,7 @@ Where the project differs on purpose:
 3. To run the checks on it, click **Approve workflows to run**. GitHub asks for that because a workflow opened the pull request.
 4. Merge it. The workflow then tags `main` as `vX.Y.Z` and publishes the release on GitHub with its changelog.
 5. It also starts `.github/workflows/images.yaml` on the new tag. That builds the images `datenstrecke-server` and `datenstrecke-frontend` for amd64 and arm64, and pushes them to `ghcr.io/anh0ang` as `vX.Y.Z` and `latest`, which is what `docker-compose.yml` runs. If a build fails, re-run its failed jobs soon: until then, `latest` can mix two releases.
+6. And it starts `.github/workflows/pypi.yaml` on the new tag. That builds the Python package and publishes it to [PyPI](https://pypi.org/project/datenstrecke/) as `X.Y.Z`. PyPI never takes the same version twice, so a mistake in a published package needs a new release.
 
 | Title | Version before 1.0 | Version from 1.0 on |
 | --- | --- | --- |
@@ -118,6 +119,8 @@ Where the project differs on purpose:
 The workflow needs two settings of the repository. Under **Settings** > **Actions** > **General**, turn on **Allow GitHub Actions to create and approve pull requests**. Under **Settings** > **General** > **Pull Requests**, set the default message for squash merging to **Pull request title and commit details**. Otherwise GitHub takes the message of the commit when there is only one, and nothing checks that.
 
 GitHub creates the packages of the images as private. To let everybody pull them without signing in, change the visibility of each one to public in its settings, once. A public package can't become private again.
+
+PyPI needs no token. It trusts the workflow, once the owner of the project on PyPI has added it as a [trusted publisher](https://docs.pypi.org/trusted-publishers/) with the owner `AnH0ang`, the repository `datenstrecke`, the workflow `pypi.yaml` and the environment `pypi`. Before the first release there is no project yet, so add it as a [pending publisher](https://docs.pypi.org/trusted-publishers/creating-a-project-through-oidc/) for the name `datenstrecke`. If a release came first, add the publisher and re-run the failed job.
 
 ## Not built yet
 

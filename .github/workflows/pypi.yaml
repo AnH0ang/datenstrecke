@@ -1,0 +1,44 @@
+name: PyPI
+# The Release workflow starts it on the tag of a new release.
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  build:
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: jdx/mise-action@v5
+        with:
+          install_args: python uv
+      - run: uv build
+      # PyPI never takes the same version twice, so a package that doesn't start must not get there.
+      - run: uv run --isolated --no-project --with dist/*.whl datenstrecke --help
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
+
+  # A job of its own, so that nothing that runs during the build can sign in to PyPI.
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      id-token: write # signs in to PyPI without a token, and signs the attestations
+    environment:
+      name: pypi
+      url: https://pypi.org/project/datenstrecke/
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1
