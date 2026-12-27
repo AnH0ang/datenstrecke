@@ -94,8 +94,9 @@ services:
     volumes:
       - pgdata:/var/lib/postgresql
       - ./docker/postgres/databases.sh:/docker-entrypoint-initdb.d/databases.sh:ro
+    # Over TCP, because the temporary server that creates the databases on the first start listens on the socket only.
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d mlflow"]
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "mlflow"]
       interval: 2s
       timeout: 3s
       retries: 40
