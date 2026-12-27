@@ -38,7 +38,7 @@ def roles(db: None) -> None:
 @pytest.fixture
 def owner(roles: None) -> "User":
     from datenstrecke.access.services import instance_admin_ensure
-    from datenstrecke.runs.tests.factories import UserFactory
+    from datenstrecke.users.tests.factories import UserFactory
 
     user = UserFactory(email="owner@example.com", first_name="Olga")
     instance_admin_ensure(user=user)

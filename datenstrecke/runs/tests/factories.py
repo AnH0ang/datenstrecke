@@ -1,31 +1,83 @@
 import factory
+from django.utils import timezone
 from factory.django import DjangoModelFactory
 
-from datenstrecke.access.models import Role, RoleBinding
-from datenstrecke.projects.models import Project
-from datenstrecke.users.models import User
+from datenstrecke.projects.tests.factories import ProjectFactory
+from datenstrecke.runs.models import Approval, CheckResult, NodeExecution, Pointer, Run, Snapshot
+from datenstrecke.users.tests.factories import UserFactory
 
 
-class UserFactory(DjangoModelFactory):
+class RunFactory(DjangoModelFactory):
     class Meta:
-        model = User
+        model = Run
 
-    email = factory.Sequence(lambda n: f"person{n}@example.com")
-    username = factory.LazyAttribute(lambda user: user.email)
-    first_name = factory.Sequence(lambda n: f"Person {n}")
+    project = factory.SubFactory(ProjectFactory)
+    environment = "work"
+    commit = "c" * 40
+    run_date = factory.LazyFunction(timezone.localdate)
+    created_by = factory.SubFactory(UserFactory)
 
 
-class BindingFactory(DjangoModelFactory):
-    """`BindingFactory(user=…, role="viewer", project=…, environments="dev")`"""
+class NodeExecutionFactory(DjangoModelFactory):
+    class Meta:
+        model = NodeExecution
+
+    run = factory.SubFactory(RunFactory)
+    node = factory.Sequence(lambda n: f"step{n}")
+    type = "query"
+    outputs = factory.LazyAttribute(lambda execution: [f"{execution.node}_out"])
+    position = factory.Sequence(int)
+    action = NodeExecution.Action.BUILD
+    fingerprint = "f1"
+
+
+class SnapshotFactory(DjangoModelFactory):
+    class Meta:
+        model = Snapshot
+
+    project = factory.SubFactory(ProjectFactory)
+    node = "totals"
+    fingerprint = factory.Sequence(lambda n: f"f{n}")
+    kind = Snapshot.Kind.TABLE
+    environment = "work"
+    built_at = factory.LazyFunction(timezone.now)
+    manifest = factory.LazyFunction(lambda: {"metrics": {}, "model": None, "output": None})
+
+
+class PointerFactory(DjangoModelFactory):
+    """`PointerFactory(snapshot=…, environment="prod")`"""
 
     class Meta:
-        model = RoleBinding
+        model = Pointer
 
-    class Params:
-        role_name = "viewer"
+    snapshot = factory.SubFactory(SnapshotFactory)
+    project = factory.SelfAttribute("snapshot.project")
+    node = factory.SelfAttribute("snapshot.node")
+    fingerprint = factory.SelfAttribute("snapshot.fingerprint")
+    environment = "work"
 
-    role = factory.LazyAttribute(lambda binding: Role.objects.get(name=binding.role_name))
-    environments = "all"
+
+class CheckResultFactory(DjangoModelFactory):
+    class Meta:
+        model = CheckResult
+
+    run = factory.SubFactory(RunFactory)
+    project = factory.SelfAttribute("run.project")
+    environment = factory.SelfAttribute("run.environment")
+    node = "totals"
+    fingerprint = "f1"
+    key = factory.Sequence(lambda n: f"key{n}")
+    index = factory.Sequence(int)
+    type = "unique"
+    label = "unique: kind"
+    severity = CheckResult.Severity.ERROR
+    status = CheckResult.Status.PASSED
 
 
-__all__ = ["BindingFactory", "Project", "UserFactory"]
+class ApprovalFactory(DjangoModelFactory):
+    class Meta:
+        model = Approval
+
+    run = factory.SubFactory(RunFactory)
+    node = factory.Sequence(lambda n: f"dataset{n}")
+    fingerprint = "f1"

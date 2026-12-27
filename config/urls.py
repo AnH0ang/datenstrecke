@@ -4,7 +4,7 @@ from django.urls import include, path
 from django.views.generic import RedirectView
 
 urlpatterns = [
-    path("api/v1/", include("datenstrecke.api.urls")),
+    path("api/v1/", include(("datenstrecke.api.urls", "api"))),
     # Only the way to the provider and back. Other pages of allauth let people take an address that nobody checked.
     path("accounts/oidc/<str:provider_id>/login/", oidc.login, name="openid_connect_login"),
     path("accounts/oidc/<str:provider_id>/login/callback/", oidc.callback, name="openid_connect_callback"),
