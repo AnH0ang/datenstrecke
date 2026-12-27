@@ -10,7 +10,7 @@ def model_pointer_move(*, project: Project, environment: str, snapshot: Snapshot
     failed = CheckResult.objects.filter(
         project=project, node=snapshot.node, fingerprint=snapshot.fingerprint, environment=environment
     ).order_by("key", "-created_at")
-    blocking = [check for check in failed.distinct("key") if check.status == "failed" and check.severity == "error"]
+    blocking = [check for check in failed.distinct("key") if check.blocks]
     if blocking:
         raise ApplicationError(
             f"This version failed a check in {environment}: {blocking[0].label}", code="checks_failed"

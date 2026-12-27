@@ -5,12 +5,10 @@ from datenstrecke.access.scopes import Scope
 from datenstrecke.api.base import BaseApi
 from datenstrecke.api.request import Request
 from datenstrecke.api.utils import inline_serializer
-from datenstrecke.projects import repositories
-from datenstrecke.projects.models import MAIN, environment_of
+from datenstrecke.projects.models import MAIN
 from datenstrecke.projects.selectors.projects import project_get
 from datenstrecke.projects.services.branches import branch_create, branch_delete, branch_update
-from datenstrecke.runs.selectors.nodes import executions_latest
-from datenstrecke.runs.selectors.snapshots import storage_used
+from datenstrecke.runs.selectors.branches import branch_state_list
 
 
 class BranchListApi(BaseApi):
@@ -41,24 +39,8 @@ class BranchListApi(BaseApi):
         )
 
     def get(self, request: Request, project: str) -> Response:
-        found = project_get(slug=project)
-        rows = []
-        for branch in repositories.branch_list(project):
-            environment = environment_of(branch.name)
-            built = [item.finished_at for item in executions_latest(project=found, environment=environment).values()]
-            rows.append(
-                {
-                    "name": branch.name,
-                    "environment": environment,
-                    "protected": branch.name == MAIN,
-                    "commit": branch.commit,
-                    "ahead": branch.ahead,
-                    "behind": branch.behind,
-                    "storage": storage_used(project=found, environment=environment),
-                    "last_built_at": max((time for time in built if time), default=None),
-                }
-            )
-        data = self.OutputSerializer({"branches": rows}).data
+        branches = branch_state_list(project=project_get(slug=project))
+        data = self.OutputSerializer({"branches": branches}).data
         return Response(data)
 
 

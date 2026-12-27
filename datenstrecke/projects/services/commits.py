@@ -34,11 +34,6 @@ def path_check(path: str) -> str:
     return path
 
 
-def path_is_code(path: str) -> bool:
-    """Whether changing a file means running arbitrary code. Flows, tests and the manifest do not."""
-    return path != MANIFEST and not path.startswith(("flows/", "tests/"))
-
-
 def commit_create(*, project: Project, branch: str, message: str, files: list[FileWrite], actor: User) -> Committed:
     """The only write path for files. The Studio, `datenstrecke push` and notebooks all end here."""
     if branch == MAIN:
@@ -56,7 +51,7 @@ def commit_create(*, project: Project, branch: str, message: str, files: list[Fi
             )
         if file.content is None and path not in hashes:
             continue
-        writes[path] = file_format(path, file.content)
+        writes[path] = file_format(path=path, content=file.content)
     files_validate(before=before, writes=writes)
     commit = repositories.commit_write(
         project.slug, branch, writes, message.strip() or "Edit files", actor.label, actor.email
@@ -76,7 +71,7 @@ def commit_revert(*, project: Project, branch: str, commit: str, actor: User) ->
     return repositories.commit_revert(project.slug, branch, commit, actor.label, actor.email)
 
 
-def file_format(path: str, content: str | None) -> str | None:
+def file_format(*, path: str, content: str | None) -> str | None:
     """YAML is stored in one canonical style, so hand edits and canvas edits give the same diffs."""
     if content is None or not (path == MANIFEST or path.startswith("flows/")):
         return content

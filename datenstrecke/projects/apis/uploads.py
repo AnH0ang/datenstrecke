@@ -7,6 +7,7 @@ from datenstrecke.api.base import BaseApi
 from datenstrecke.api.request import Request
 from datenstrecke.api.utils import inline_serializer
 from datenstrecke.projects.selectors.projects import project_get
+from datenstrecke.projects.selectors.uploads import upload_list
 from datenstrecke.projects.services.uploads import upload_create, upload_delete
 
 
@@ -25,11 +26,7 @@ class UploadListApi(BaseApi):
         )
 
     def get(self, request: Request, project: str) -> Response:
-        folder = project_get(slug=project).data_folder / "uploads"
-        files = sorted(folder.iterdir()) if folder.exists() else []
-        data = self.OutputSerializer(
-            {"files": [{"name": file.name, "size": file.stat().st_size} for file in files]}
-        ).data
+        data = self.OutputSerializer({"files": upload_list(project=project_get(slug=project))}).data
         return Response(data)
 
 

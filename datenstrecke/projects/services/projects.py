@@ -1,12 +1,14 @@
 import shutil
+from collections.abc import Mapping
 from typing import Any
 
 import structlog
 from django.conf import settings
 from django.db import transaction
 
-from datenstrecke.access.models import Role
+from datenstrecke.access.models import Role, RoleBinding
 from datenstrecke.access.services import binding_set
+from datenstrecke.common.services import model_update
 from datenstrecke.connections.services import connection_set
 from datenstrecke.engine.documents import document_dump, document_load
 from datenstrecke.engine.flow import MANIFEST
@@ -46,9 +48,10 @@ def project_create(
         shutil.rmtree(project.data_folder, ignore_errors=True)
         raise
     project_describe(project=project)
-    binding_set(role=Role.objects.get(name="admin"), project=project, environments="all", actor=None, user=actor)
+    everywhere, prod = RoleBinding.Environments.ALL, RoleBinding.Environments.PROD
+    binding_set(role=Role.objects.get(name="admin"), project=project, environments=everywhere, actor=None, user=actor)
     account = service_account_create(project=project, name="trigger")
-    binding_set(role=Role.objects.get(name="trigger"), project=project, environments="prod", actor=None, user=account)
+    binding_set(role=Role.objects.get(name="trigger"), project=project, environments=prod, actor=None, user=account)
     logger.info("project created", project=slug, template=template, cloned=bool(remote_url))
     return project
 
@@ -77,18 +80,16 @@ def repository_fill(*, project: Project, template: str, actor: User) -> None:
 def project_describe(*, project: Project) -> None:
     manifest = project_load(repositories.files_read(project.slug, MAIN)).manifest
     if manifest:
-        project.description = manifest.description[:500]
-        project.save(update_fields=["description", "updated_at"])
+        data = {"description": manifest.description[:500]}
+        model_update(instance=project, fields=["description"], data=data)
 
 
 @transaction.atomic
-def project_update(*, project: Project, values: dict[str, Any]) -> Project:
-    if values.get("remote_url"):
-        remote_check(values["remote_url"])
-    for name, value in values.items():
-        setattr(project, name, value)
-    project.full_clean()
-    project.save()
+def project_update(*, project: Project, data: Mapping[str, Any]) -> Project:
+    if data.get("remote_url"):
+        remote_check(data["remote_url"])
+    fields = ["remote_url", "remote_token", "keep_snapshots", "keep_days"]
+    project, _ = model_update(instance=project, fields=fields, data=data)
     return project
 
 

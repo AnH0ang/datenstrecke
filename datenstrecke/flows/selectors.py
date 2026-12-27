@@ -5,6 +5,7 @@ from django.utils import timezone
 from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.engine.errors import DefinitionError
 from datenstrecke.engine.expressions import Context
+from datenstrecke.engine.flow import MANIFEST, flow_files
 from datenstrecke.engine.loading import project_load
 from datenstrecke.engine.project import Project as Definition
 from datenstrecke.projects.models import Project, branch_of
@@ -46,9 +47,17 @@ def lineage_get(*, definition: Definition, node: str) -> dict[str, list[str]]:
     }
 
 
+def overrides_check(overrides: dict[str, str]) -> dict[str, str]:
+    """Unsaved text may replace flows and the manifest, never code."""
+    allowed = {path for path in overrides if path == MANIFEST or path in flow_files(overrides)}
+    if set(overrides) - allowed:
+        raise ApplicationError("Only flows and the manifest can be tried before they are saved", code="invalid_path")
+    return overrides
+
+
 def code_get(*, project: Project, environment: str, node: str, overrides: dict[str, str]) -> str:
     definition = definition_get(project=project, ref=branch_of(environment))
-    if overrides:
+    if overrides_check(overrides):
         definition = project_load({**definition.files, **overrides})
     if node not in definition.transforms:
         raise ApplicationError(f"{node} has errors. Fix them to see its code", code="unknown_node")

@@ -5,9 +5,8 @@ from datenstrecke.access.scopes import Scope
 from datenstrecke.api.base import BaseApi
 from datenstrecke.api.request import Request
 from datenstrecke.api.utils import inline_serializer
-from datenstrecke.engine.flow import MANIFEST, flow_files
-from datenstrecke.projects import repositories
 from datenstrecke.projects.models import MAIN
+from datenstrecke.projects.selectors.files import file_get, file_list, flow_file_list
 from datenstrecke.projects.selectors.projects import project_get
 from datenstrecke.projects.services.commits import file_merge
 
@@ -33,9 +32,8 @@ class FileListApi(BaseApi):
         filters_serializer = self.FilterSerializer(data=request.query_params)
         filters_serializer.is_valid(raise_exception=True)
 
-        ref = filters_serializer.validated_data["ref"]
-        commit = repositories.commit_get(project, ref).id
-        data = self.OutputSerializer({"commit": commit, "files": repositories.file_list(project, commit)}).data
+        listing = file_list(project=project_get(slug=project), **filters_serializer.validated_data)
+        data = self.OutputSerializer(listing).data
         return Response(data)
 
 
@@ -62,15 +60,8 @@ class FlowFileListApi(BaseApi):
         filters_serializer = self.FilterSerializer(data=request.query_params)
         filters_serializer.is_valid(raise_exception=True)
 
-        commit = repositories.commit_get(project, filters_serializer.validated_data["ref"]).id
-        hashes = {file.path: file.hash for file in repositories.file_list(project, commit)}
-        texts = repositories.files_read(project, commit)
-        files = [
-            {"path": path, "hash": hashes[path], "content": texts[path]}
-            for path in [MANIFEST, *flow_files(texts)]
-            if path in texts
-        ]
-        data = self.OutputSerializer({"commit": commit, "files": files}).data
+        listing = flow_file_list(project=project_get(slug=project), **filters_serializer.validated_data)
+        data = self.OutputSerializer(listing).data
         return Response(data)
 
 
@@ -89,8 +80,8 @@ class FileGetApi(BaseApi):
         filters_serializer = self.FilterSerializer(data=request.query_params)
         filters_serializer.is_valid(raise_exception=True)
 
-        content, digest = repositories.file_read(project, filters_serializer.validated_data["ref"], path)
-        data = self.OutputSerializer({"path": path, "hash": digest, "content": content}).data
+        file = file_get(project=project_get(slug=project), path=path, **filters_serializer.validated_data)
+        data = self.OutputSerializer(file).data
         return Response(data)
 
 

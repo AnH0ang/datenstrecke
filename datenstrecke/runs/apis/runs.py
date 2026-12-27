@@ -8,7 +8,7 @@ from datenstrecke.api.request import Request
 from datenstrecke.api.utils import inline_serializer
 from datenstrecke.projects.selectors.projects import project_get
 from datenstrecke.runs.models import NodeExecution, Run
-from datenstrecke.runs.selectors.runs import durations_usual, log_list, run_get, run_list
+from datenstrecke.runs.selectors.runs import log_list, run_get, run_get_detail, run_list
 from datenstrecke.runs.services.runs import run_cancel, run_create
 
 
@@ -49,7 +49,7 @@ class RunListApi(BaseApi):
             pagination_class=self.pagination_class,
             serializer_class=self.OutputSerializer,
             queryset=run_list(
-                project=project_get(slug=project), environment=self.env, **filters_serializer.validated_data
+                project=project_get(slug=project), environment=self.env, filters=filters_serializer.validated_data
             ),
             request=request,
             view=self,
@@ -167,13 +167,10 @@ class RunGetApi(BaseApi):
                 "created_at": serializers.DateTimeField(),
             },
         )
-        usual_durations = serializers.SerializerMethodField()
-
-        def get_usual_durations(self, run: Run) -> dict[str, float]:
-            return durations_usual(project=run.project, nodes=[item.node for item in run.nodes.all()])
+        usual_durations = serializers.DictField(child=serializers.FloatField(), read_only=True)
 
     def get(self, request: Request, project: str, run: str) -> Response:
-        found = run_get(project=project_get(slug=project), environment=self.env, run=run)
+        found = run_get_detail(project=project_get(slug=project), environment=self.env, run=run)
         data = self.OutputSerializer(found).data
         return Response(data)
 

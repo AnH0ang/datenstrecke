@@ -4,6 +4,7 @@ from typing import Any
 from rest_framework import serializers
 from rest_framework.views import APIView
 
+from datenstrecke.access.models import AuditEntry
 from datenstrecke.access.scopes import ENVIRONMENT_SCOPES, Scope
 from datenstrecke.access.services import audit_record
 from datenstrecke.api.permissions import HasScope
@@ -49,6 +50,9 @@ class BaseApi(APIView):
         audited = self.audited if self.audited is not None else request.method == "POST"
         user, status = getattr(request, "user", None), found.status_code
         if audited and user is not None and user.is_authenticated:
+            outcome = AuditEntry.Outcome.ALLOWED if status < 400 else AuditEntry.Outcome.FAILED
+            if status in (401, 403):
+                outcome = AuditEntry.Outcome.DENIED
             audit_record(
                 actor=user,
                 token=request.auth,
@@ -58,7 +62,7 @@ class BaseApi(APIView):
                 environment=request.query_params.get("env", ""),
                 # What it was about: the rest of its address.
                 target="/".join(str(value) for key, value in self.kwargs.items() if key != "project"),
-                outcome="allowed" if status < 400 else "denied" if status in (401, 403) else "failed",
+                outcome=outcome,
                 request_id=request.headers.get("X-Request-Id", ""),
             )
         return found

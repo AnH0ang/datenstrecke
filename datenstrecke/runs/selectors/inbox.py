@@ -2,9 +2,9 @@ from dataclasses import dataclass
 from datetime import datetime
 
 from datenstrecke.access.scopes import Scope
-from datenstrecke.access.selectors import projects_readable, scope_granted
+from datenstrecke.access.selectors import project_list_readable, scope_granted
 from datenstrecke.projects.models import PROD
-from datenstrecke.runs.models import Approval, Run
+from datenstrecke.runs.models import Approval, NodeExecution, Run
 from datenstrecke.users.models import User
 
 
@@ -23,8 +23,10 @@ class InboxItem:
 def inbox_list(*, user: User) -> list[InboxItem]:
     """Approvals the user may give, and runs that failed in `prod` and have not succeeded since."""
     items = []
-    projects = list(projects_readable(user=user))
-    waiting = Approval.objects.filter(run__project__in=projects, status="waiting").select_related("run__project")
+    projects = list(project_list_readable(user=user))
+    waiting = Approval.objects.filter(run__project__in=projects, status=Approval.Status.WAITING).select_related(
+        "run__project"
+    )
     for approval in waiting:
         run = approval.run
         granted = scope_granted(
@@ -46,9 +48,9 @@ def inbox_list(*, user: User) -> list[InboxItem]:
         if not scope_granted(user=user, scope=Scope.RUN_READ, project=project.slug, environment=PROD):
             continue
         last = Run.objects.filter(project=project, environment=PROD, finished_at__isnull=False)
-        newest = last.exclude(status="cancelled").order_by("-finished_at").first()
-        if newest and newest.status == "failed":
-            broken = newest.nodes.filter(status="failed").first()
+        newest = last.exclude(status=Run.Status.CANCELLED).order_by("-finished_at").first()
+        if newest and newest.status == Run.Status.FAILED:
+            broken = newest.nodes.filter(status=NodeExecution.Status.FAILED).first()
             check = bool(broken and broken.error.startswith("checks failed"))
             items.append(
                 InboxItem(

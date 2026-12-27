@@ -6,10 +6,11 @@ from datenstrecke.access.selectors import scope_granted
 from datenstrecke.api.base import BaseApi
 from datenstrecke.api.request import Request
 from datenstrecke.api.utils import inline_serializer
-from datenstrecke.projects import repositories
 from datenstrecke.projects.models import MAIN
+from datenstrecke.projects.selectors.commits import commit_has_code, commit_list
+from datenstrecke.projects.selectors.files import path_is_code
 from datenstrecke.projects.selectors.projects import project_get
-from datenstrecke.projects.services.commits import FileWrite, commit_create, commit_revert, path_is_code
+from datenstrecke.projects.services.commits import FileWrite, commit_create, commit_revert
 
 
 class CommitListApi(BaseApi):
@@ -35,7 +36,7 @@ class CommitListApi(BaseApi):
         filters_serializer = self.FilterSerializer(data=request.query_params)
         filters_serializer.is_valid(raise_exception=True)
 
-        commits = repositories.commit_list(project, filters_serializer.validated_data["ref"])
+        commits = commit_list(project=project_get(slug=project), **filters_serializer.validated_data)
         data = self.OutputSerializer({"commits": commits}).data
         return Response(data)
 
@@ -102,13 +103,12 @@ class CommitRevertApi(BaseApi):
         serializer = self.InputSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
-        values = serializer.validated_data
-        if not scope_granted(
+        values, found = serializer.validated_data, project_get(slug=project)
+        granted = scope_granted(
             user=request.user, scope=Scope.CODE_WRITE, project=project, environment="", token=request.auth
-        ):
-            changed = repositories.commit_paths(project, values["commit"])
-            if any(path_is_code(path) for path in changed):
-                self.permission_denied(request, message=f"Missing scope {Scope.CODE_WRITE}")
-        commit = commit_revert(project=project_get(slug=project), actor=request.user, **values)
+        )
+        if not granted and commit_has_code(project=found, commit=values["commit"]):
+            self.permission_denied(request, message=f"Missing scope {Scope.CODE_WRITE}")
+        commit = commit_revert(project=found, actor=request.user, **values)
         data = self.OutputSerializer({"commit": commit}).data
         return Response(data)

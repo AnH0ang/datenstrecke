@@ -1,10 +1,12 @@
 from typing import Any
 
 from django.db.models import QuerySet
-from django.shortcuts import get_object_or_404
 
-from datenstrecke.connections.models import Channel, Connection
+from datenstrecke.common.utils import get_object
+from datenstrecke.connections.models import Binding, Channel, Connection
+from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.engine.payload import secret_name
+from datenstrecke.projects import repositories
 from datenstrecke.projects.models import MAIN, PROD, Project
 from datenstrecke.projects.selectors.projects import definition_get
 
@@ -25,7 +27,17 @@ def connection_users(*, project: Project) -> dict[str, list[str]]:
 
 
 def connection_get(*, project: Project, name: str) -> Connection:
-    return get_object_or_404(project.connections, name=name)
+    return get_object(project.connections, name=name)
+
+
+def environment_with(*, project: Project, kind: str) -> str:
+    """An environment that uses the bindings of a kind: `prod`, or any branch."""
+    if kind == Binding.Kind.PROD:
+        return PROD
+    branches = [branch.name for branch in repositories.branch_list(project.slug) if branch.name != MAIN]
+    if not branches:
+        raise ApplicationError("Create a branch first. Dev bindings are used on branches", code="no_branch")
+    return branches[0]
 
 
 def channel_list(*, project: Project) -> QuerySet[Channel]:
@@ -34,7 +46,7 @@ def channel_list(*, project: Project) -> QuerySet[Channel]:
 
 def connection_resolve(*, project: Project, environment: str) -> tuple[dict[str, dict[str, Any]], dict[str, str]]:
     """Bindings of one environment without secrets, and the secrets as environment variables."""
-    kind = "prod" if environment == PROD else "dev"
+    kind = Binding.Kind.PROD if environment == PROD else Binding.Kind.DEV
     found: dict[str, dict[str, Any]] = {BUILT_IN: {"type": "local", "root": str(project.data_folder / "uploads")}}
     secrets: dict[str, str] = {}
     for connection in connection_list(project=project):

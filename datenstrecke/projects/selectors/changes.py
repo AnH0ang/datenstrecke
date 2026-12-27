@@ -1,5 +1,6 @@
 from dataclasses import dataclass, field
 
+from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.engine.loading import project_load
 from datenstrecke.engine.project import Project as Definition
 from datenstrecke.projects import repositories
@@ -69,6 +70,8 @@ def node_role(*, definition: Definition, name: str) -> tuple[str, str]:
 
 def change_get(*, project: Project, branch: str) -> Change:
     slug = project.slug
+    if not repositories.branch_exists(slug, branch):
+        raise ApplicationError(f"No branch {branch}", code="unknown_ref")
     base, head = repositories.merge_base(slug, MAIN, branch), repositories.commit_get(slug, branch).id
     current = next(item for item in repositories.branch_list(slug) if item.name == branch)
     old, new = repositories.files_read(slug, base), repositories.files_read(slug, head)
@@ -91,7 +94,7 @@ def change_get(*, project: Project, branch: str) -> Change:
         files=files,
         nodes=node_changes(before=project_load(old), after=project_load(new)),
         conflicts=repositories.merge_preview(slug, source=MAIN, target=branch) if current.behind else {},
-        request=MergeRequest.objects.filter(project=project, branch=branch, status="open")
+        request=MergeRequest.objects.filter(project=project, branch=branch, status=MergeRequest.Status.OPEN)
         .select_related("author")
         .first(),
     )

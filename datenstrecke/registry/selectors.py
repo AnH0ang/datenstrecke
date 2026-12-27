@@ -1,8 +1,7 @@
 from dataclasses import dataclass
 
-from django.shortcuts import get_object_or_404
-
-from datenstrecke.projects.models import Project
+from datenstrecke.common.utils import get_object
+from datenstrecke.projects.models import PROD, Project
 from datenstrecke.runs.models import CheckResult, Pointer, Snapshot
 
 
@@ -26,15 +25,14 @@ class Version:
 
 
 def model_version_list(*, project: Project, node: str) -> list[Version]:
-    snapshots = list(
-        Snapshot.objects.filter(project=project, node=node, kind="model").select_related("run").order_by("-built_at")
-    )
+    built = Snapshot.objects.filter(project=project).select_related("run").order_by("-built_at")
+    snapshots = list(built.filter(node=node, kind=Snapshot.Kind.MODEL))
     pointers = Pointer.objects.filter(project=project, node=node)
     used: dict[str, list[str]] = {}
     for pointer in pointers:
         used.setdefault(pointer.fingerprint, []).append(pointer.environment)
     measured: dict[str, list[Snapshot]] = {}
-    for evaluation in Snapshot.objects.filter(project=project, kind="evaluation").order_by("-built_at"):
+    for evaluation in built.filter(kind=Snapshot.Kind.EVALUATION):
         for fingerprint in evaluation.manifest["parts"]["inputs"].values():
             measured.setdefault(fingerprint, []).append(evaluation)
     results: dict[str, dict[str, CheckResult]] = {}
@@ -43,7 +41,7 @@ def model_version_list(*, project: Project, node: str) -> list[Version]:
     return [
         Version(
             snapshot=snapshot,
-            environments=sorted(used.get(snapshot.fingerprint, []), key=lambda name: (name != "prod", name)),
+            environments=sorted(used.get(snapshot.fingerprint, []), key=lambda name: (name != PROD, name)),
             checks=sorted(results.get(snapshot.fingerprint, {}).values(), key=lambda check: check.index),
             evaluations=measured.get(snapshot.fingerprint, []),
         )
@@ -52,4 +50,4 @@ def model_version_list(*, project: Project, node: str) -> list[Version]:
 
 
 def model_version_get(*, project: Project, node: str, fingerprint: str) -> Snapshot:
-    return get_object_or_404(Snapshot, project=project, node=node, kind="model", fingerprint=fingerprint)
+    return get_object(Snapshot, project=project, node=node, kind=Snapshot.Kind.MODEL, fingerprint=fingerprint)

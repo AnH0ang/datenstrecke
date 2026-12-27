@@ -5,7 +5,6 @@ from datenstrecke.access.scopes import Scope
 from datenstrecke.api.base import ROLES, BaseApi
 from datenstrecke.api.request import Request
 from datenstrecke.api.utils import inline_serializer
-from datenstrecke.projects import repositories
 from datenstrecke.projects.selectors.changes import change_get
 from datenstrecke.projects.selectors.projects import project_get
 from datenstrecke.projects.services.merge_requests import merge_request_set
@@ -59,10 +58,7 @@ class ChangeGetApi(BaseApi):
         filters_serializer = self.FilterSerializer(data=request.query_params)
         filters_serializer.is_valid(raise_exception=True)
 
-        branch = filters_serializer.validated_data["branch"]
-        if not repositories.branch_exists(project, branch):
-            raise serializers.ValidationError({"branch": f"No branch {branch}"})
-        change = change_get(project=project_get(slug=project), branch=branch)
+        change = change_get(project=project_get(slug=project), **filters_serializer.validated_data)
         data = self.OutputSerializer(change).data
         return Response(data)
 

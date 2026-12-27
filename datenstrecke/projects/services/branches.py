@@ -1,5 +1,6 @@
 from django.db import transaction
 
+from datenstrecke.common.services import model_update
 from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.projects import repositories
 from datenstrecke.projects.models import MAIN, MergeRequest, Project
@@ -24,7 +25,9 @@ def branch_delete(*, project: Project, name: str) -> None:
         raise ApplicationError("main cannot be deleted", code="protected_branch")
     repositories.branch_delete(project.slug, name)
     project.pointers.filter(environment=name).delete()
-    MergeRequest.objects.filter(project=project, branch=name, status="open").update(status="closed")
+    MergeRequest.objects.filter(project=project, branch=name, status=MergeRequest.Status.OPEN).update(
+        status=MergeRequest.Status.CLOSED
+    )
 
 
 def branch_update(*, project: Project, branch: str, resolutions: dict[str, str], actor: User) -> str:
@@ -33,7 +36,7 @@ def branch_update(*, project: Project, branch: str, resolutions: dict[str, str],
         raise ApplicationError("main is always up to date with itself", code="protected_branch")
     if any("<<<<<<<" in text or ">>>>>>>" in text for text in resolutions.values()):
         raise ApplicationError("Conflict markers are left in the text", code="conflict")
-    cleaned = {path: str(file_format(path_check(path), text)) for path, text in resolutions.items()}
+    cleaned = {path: str(file_format(path=path_check(path), content=text)) for path, text in resolutions.items()}
     merged = repositories.merge(
         project.slug,
         source=MAIN,
@@ -53,7 +56,7 @@ def branch_merge(*, project: Project, branch: str, actor: User) -> str:
     """Merge a branch into `main`. Callers check the result first."""
     if branch == MAIN:
         raise ApplicationError("Publish a branch, not main", code="protected_branch")
-    request = MergeRequest.objects.filter(project=project, branch=branch, status="open").first()
+    request = MergeRequest.objects.filter(project=project, branch=branch, status=MergeRequest.Status.OPEN).first()
     title = request.title if request else f"Publish {branch}"
     message = f"{title}\n\n{request.description}".strip() if request else title
     merged = repositories.merge(
@@ -63,7 +66,7 @@ def branch_merge(*, project: Project, branch: str, actor: User) -> str:
         paths = [{"code": "conflict", "detail": path, "attr": None} for path in merged.conflicts]
         raise ApplicationError("main has changed the same lines. Update the branch first", code="conflict", extra=paths)
     if request:
-        request.status, request.merged_by, request.merged_commit = "merged", actor, merged.commit
-        request.save()
+        data = {"status": MergeRequest.Status.MERGED, "merged_by": actor, "merged_commit": merged.commit}
+        model_update(instance=request, fields=["status", "merged_by", "merged_commit"], data=data)
     project_describe(project=project)
     return merged.commit

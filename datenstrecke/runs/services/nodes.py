@@ -10,6 +10,7 @@ from django.db import connection as database
 from django.db import transaction
 from django.utils import timezone
 
+from datenstrecke.common.services import model_update
 from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.engine.executor import StepResult
 from datenstrecke.engine.plan import Plan
@@ -56,10 +57,12 @@ def node_execute(*, run_id: str, node: str, beat: Callable[[], None]) -> str:
     run, project = execution.run, execution.run.project
     # After an approval the step runs once more: it finds its snapshots, writes what lives outside and publishes.
     resumed = execution.status == NodeExecution.Status.WAITING
-    execution.status = NodeExecution.Status.RUNNING
-    execution.attempts += 1
-    execution.started_at = execution.started_at or timezone.now()
-    execution.save()
+    data = {
+        "status": NodeExecution.Status.RUNNING,
+        "attempts": execution.attempts + 1,
+        "started_at": execution.started_at or timezone.now(),
+    }
+    model_update(instance=execution, fields=[*data], data=data)
     log = logger.bind(run=run_id, project=project.slug, node=node, attempt=execution.attempts)
     store, number = store_open(project.slug), execution.attempts * 1_000_000
 
@@ -92,7 +95,7 @@ def node_execute(*, run_id: str, node: str, beat: Callable[[], None]) -> str:
     if result.retryable:
         log.warning("step attempt failed", error=result.error)
         raise InfrastructureError(result.error)
-    if resumed and result.status == "reused" and execution.action == "build":
+    if resumed and result.status == "reused" and execution.action == NodeExecution.Action.BUILD:
         result.status = "built"
     outcome = node_record(execution=execution, result=result, stored=step.stored)
     # An error of project code can quote data, so its text stays in the log of the run.
@@ -108,25 +111,29 @@ def node_record(*, execution: NodeExecution, result: StepResult, stored: list[st
     run.check_results.filter(node__in=execution.outputs).delete()
     for check in result.checks:
         values = {**check.model_dump(), "label": check.label[:500], "detail": check.detail[:500]}
-        CheckResult.objects.create(
+        found = CheckResult(
             project=run.project, environment=run.environment, fingerprint=fingerprint, run=run, **values
         )
-    execution.status = result.status
-    execution.rows = result.rows
-    execution.peak_memory = result.peak_memory
-    execution.error = result.error
-    execution.finished_at = None if result.status == "waiting" else timezone.now()
-    execution.save()
+        found.full_clean()
+        found.save()
+    data = {
+        "status": result.status,
+        "rows": result.rows,
+        "peak_memory": result.peak_memory,
+        "error": result.error,
+        "finished_at": None if result.status == "waiting" else timezone.now(),
+    }
+    model_update(instance=execution, fields=[*data], data=data)
     if result.status == "waiting":
         for dataset in {check.node for check in result.checks if check.status == "waiting"}:
             Approval.objects.update_or_create(
-                run=run, node=dataset, defaults={"fingerprint": fingerprint, "status": "waiting"}
+                run=run, node=dataset, defaults={"fingerprint": fingerprint, "status": Approval.Status.WAITING}
             )
             transaction.on_commit(lambda dataset=dataset: run_notify(run=run, event="approval_waiting", node=dataset))
         return "waiting"
     if result.status not in ("built", "reused") or len(snapshots) < len(stored):
         return "failed"
-    approval = run.approvals.filter(node__in=execution.outputs, status="approved").first()
+    approval = run.approvals.filter(node__in=execution.outputs, status=Approval.Status.APPROVED).first()
     actor = (approval and approval.decided_by) or run.created_by
     for snapshot in snapshots:
         pointer_move(project=run.project, environment=run.environment, snapshot=snapshot, actor=actor)
@@ -136,6 +143,6 @@ def node_record(*, execution: NodeExecution, result: StepResult, stored: list[st
 def node_fail(*, run_id: str, node: str, error: str) -> None:
     """The infrastructure failed more often than the step may be retried."""
     NodeExecution.objects.filter(run_id=run_id, node=node).update(
-        status="failed", error=error, finished_at=timezone.now()
+        status=NodeExecution.Status.FAILED, error=error, finished_at=timezone.now()
     )
     logger.error("step failed after its last attempt", run=run_id, node=node, error=error)

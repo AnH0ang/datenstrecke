@@ -9,6 +9,7 @@ import structlog
 from django.db import transaction
 from django.utils import timezone
 
+from datenstrecke.common.services import model_update
 from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.engine.durations import duration_parse
 from datenstrecke.engine.errors import DefinitionError
@@ -18,7 +19,7 @@ from datenstrecke.integrations.runtime import runtime_run
 from datenstrecke.projects import repositories
 from datenstrecke.projects.models import Project
 from datenstrecke.projects.selectors.projects import definition_get, environment_commit
-from datenstrecke.runs.models import NodeExecution, Run
+from datenstrecke.runs.models import Approval, NodeExecution, Run
 from datenstrecke.runs.selectors.payloads import payload_get
 from datenstrecke.runs.services.notifications import run_notify
 from datenstrecke.users.models import User
@@ -87,7 +88,7 @@ def run_start(*, run: Run) -> None:
     try:
         temporal.workflow_start("build", str(run.id), id=str(run.id))
     except ApplicationError as error:
-        Run.objects.filter(id=run.id).update(status="failed", error=error.message, finished_at=timezone.now())
+        Run.objects.filter(id=run.id).update(status=Run.Status.FAILED, error=error.message, finished_at=timezone.now())
         logger.error("run could not be started", run=str(run.id), project=run.project.slug, error=error.message)
         raise
     logger.info("run started", run=str(run.id), project=run.project.slug, environment=run.environment)
@@ -122,14 +123,14 @@ def run_task(
 def run_plan(*, run_id: str, beat: Callable[[], None]) -> list[Step]:
     """Compute and store the plan. Returns the steps that have something to do."""
     run = Run.objects.select_related("project").get(id=run_id)
-    run.status, run.started_at = Run.Status.RUNNING, run.started_at or timezone.now()
-    run.save()
+    data = {"status": Run.Status.RUNNING, "started_at": run.started_at or timezone.now()}
+    model_update(instance=run, fields=[*data], data=data)
     log = logger.bind(run=run_id, project=run.project.slug, environment=run.environment)
     try:
         plan = Plan.model_validate(run_task(run=run, task="plan", beat=beat))
     except ApplicationError as error:
-        run.status, run.error, run.finished_at = Run.Status.FAILED, error.message[:1000], timezone.now()
-        run.save()
+        data = {"status": Run.Status.FAILED, "error": error.message[:1000], "finished_at": timezone.now()}
+        model_update(instance=run, fields=[*data], data=data)
         log.warning("run could not be planned", code=error.code)
         return []
     if run.trigger and not plan.work:
@@ -137,15 +138,17 @@ def run_plan(*, run_id: str, beat: Callable[[], None]) -> list[Step]:
         run.delete()
         log.info("trigger had nothing to build", trigger=run.trigger)
         return []
-    settled = {"reuse": "reused", "keep": "kept", "inline": "inlined"}
+    status = NodeExecution.Status
+    settled = {"reuse": status.REUSED, "keep": status.KEPT, "inline": status.INLINED}
     with transaction.atomic():
-        run.plan = plan.model_dump(mode="json")
-        run.save()
+        model_update(instance=run, fields=["plan"], data={"plan": plan.model_dump(mode="json")})
         run.nodes.all().delete()
         for position, step in enumerate(plan.steps):
             values = step.model_dump(include={"node", "type", "outputs", "action", "reason", "fingerprint", "needs"})
-            status = settled[step.action] if step.settled else NodeExecution.Status.QUEUED
-            NodeExecution.objects.create(run=run, position=position, status=status, **values)
+            state = settled[step.action] if step.settled else status.QUEUED
+            execution = NodeExecution(run=run, position=position, status=state, **values)
+            execution.full_clean()
+            execution.save()
     working = {step.node for step in plan.work}
     log.info("run planned", steps=len(plan.steps), work=len(working))
     return [
@@ -166,22 +169,23 @@ def run_finish(*, run_id: str, cancelled: bool) -> str:
         return "nothing"
     if run.finished_at:
         return run.status
+    status = NodeExecution.Status
     with transaction.atomic():
-        left = run.nodes.filter(status__in=["queued", "running", "waiting"])
+        left = run.nodes.filter(status__in=[status.QUEUED, status.RUNNING, status.WAITING])
         reason = "the run was cancelled" if cancelled else "upstream failed"
-        left.update(status="skipped", error=reason, finished_at=timezone.now())
-        run.approvals.filter(status="waiting").update(status="expired")
+        left.update(status=status.SKIPPED, error=reason, finished_at=timezone.now())
+        run.approvals.filter(status=Approval.Status.WAITING).update(status=Approval.Status.EXPIRED)
         # A step that was current is skipped as well when something it reads has failed now.
         broken: set[str] = set()
         for execution in run.nodes.order_by("position"):
-            if execution.status == "reused" and broken & set(execution.needs):
-                execution.status, execution.error = "skipped", "upstream failed"
-                execution.save()
-            if execution.status in ("failed", "skipped"):
+            if execution.status == status.REUSED and broken & set(execution.needs):
+                data = {"status": status.SKIPPED, "error": "upstream failed"}
+                model_update(instance=execution, fields=[*data], data=data)
+            if execution.status in (status.FAILED, status.SKIPPED):
                 broken.add(execution.node)
-        run.status = "cancelled" if cancelled else "failed" if broken or run.error else "succeeded"
-        run.finished_at = timezone.now()
-        run.save()
+        ended = Run.Status.FAILED if broken or run.error else Run.Status.SUCCEEDED
+        data = {"status": Run.Status.CANCELLED if cancelled else ended, "finished_at": timezone.now()}
+        model_update(instance=run, fields=[*data], data=data)
     logger.info(
         "run finished",
         run=run_id,
@@ -190,9 +194,9 @@ def run_finish(*, run_id: str, cancelled: bool) -> str:
         status=run.status,
         duration=round(run.duration or 0, 2),
     )
-    if run.status == "succeeded":
+    if run.status == Run.Status.SUCCEEDED:
         run_notify(run=run, event="run_succeeded")
-    elif run.status == "failed":
-        checks = run.nodes.filter(status="failed", error__startswith="checks failed").exists()
+    elif run.status == Run.Status.FAILED:
+        checks = run.nodes.filter(status=status.FAILED, error__startswith="checks failed").exists()
         run_notify(run=run, event="check_failed" if checks else "run_failed")
     return run.status

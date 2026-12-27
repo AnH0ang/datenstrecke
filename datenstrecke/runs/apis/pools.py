@@ -1,4 +1,3 @@
-from django.shortcuts import get_object_or_404
 from rest_framework import serializers
 from rest_framework.response import Response
 
@@ -6,6 +5,7 @@ from datenstrecke.access.scopes import Scope
 from datenstrecke.api.base import BaseApi
 from datenstrecke.api.request import Request
 from datenstrecke.api.utils import inline_serializer
+from datenstrecke.common.utils import get_object
 from datenstrecke.runs.models import Pool
 from datenstrecke.runs.selectors.pools import pool_list
 from datenstrecke.runs.services.pools import pool_delete, pool_set
@@ -65,6 +65,6 @@ class PoolDeleteApi(BaseApi):
         deleted = serializers.BooleanField()
 
     def post(self, request: Request, pool: str) -> Response:
-        pool_delete(pool=get_object_or_404(Pool, id=pool))
+        pool_delete(pool=get_object(Pool, id=pool))
         data = self.OutputSerializer({"deleted": True}).data
         return Response(data)

@@ -10,3 +10,10 @@ class ApplicationError(Exception):
         self.code = code
         self.extra = extra or []
         """Further errors of the same request, each with `detail`, `code` and `attr`."""
+
+
+class NotFoundError(ApplicationError):
+    """What was asked for does not exist. The API answers 404."""
+
+    def __init__(self, message: str = "Not found.") -> None:
+        super().__init__(message, code="not_found")

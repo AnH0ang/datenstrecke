@@ -4,11 +4,12 @@ import structlog
 from django.db import transaction
 from django.utils import timezone
 
+from datenstrecke.common.services import model_update
 from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.engine.checks import CheckResult as EngineCheck
 from datenstrecke.integrations import temporal
 from datenstrecke.integrations.store import store_open
-from datenstrecke.runs.models import Approval, NodeExecution, Run
+from datenstrecke.runs.models import Approval, CheckResult, NodeExecution, Run
 from datenstrecke.users.models import User
 
 logger = structlog.get_logger(__name__)
@@ -17,19 +18,24 @@ logger = structlog.get_logger(__name__)
 def approval_decide(*, run: Run, node: str, approve: bool, comment: str, actor: User) -> Approval:
     """Record what a person decided about the new snapshot of a dataset, and tell the run."""
     with transaction.atomic():
-        approval = Approval.objects.select_for_update().filter(run=run, node=node, status="waiting").first()
+        approval = (
+            Approval.objects.select_for_update().filter(run=run, node=node, status=Approval.Status.WAITING).first()
+        )
         if approval is None:
             raise ApplicationError(f"{node} does not wait for an approval", code="not_waiting")
-        approval.status = Approval.Status.APPROVED if approve else Approval.Status.REJECTED
-        approval.comment, approval.decided_by, approval.decided_at = comment, actor, timezone.now()
-        approval.save()
+        data = {
+            "status": Approval.Status.APPROVED if approve else Approval.Status.REJECTED,
+            "comment": comment,
+            "decided_by": actor,
+            "decided_at": timezone.now(),
+        }
+        model_update(instance=approval, fields=[*data], data=data)
     # The workflow reads the decision from the database, so it is told only after the commit.
     step = run.nodes.get(outputs__contains=[node])
     try:
         temporal.workflow_signal(str(run.id), "decide", step.node)
     except ApplicationError:
-        approval.status = Approval.Status.EXPIRED
-        approval.save()
+        model_update(instance=approval, fields=["status"], data={"status": Approval.Status.EXPIRED})
         raise
     return approval
 
@@ -46,11 +52,13 @@ def approval_apply(*, run_id: str, node: str) -> str:
     if any(approval.status == Approval.Status.WAITING for approval in approvals):
         return "waiting"
     for approval in approvals:
-        checks = run.check_results.filter(node=approval.node, type="approval", status="waiting")
+        checks = run.check_results.filter(node=approval.node, type="approval", status=CheckResult.Status.WAITING)
         for check in checks:
-            check.status = "passed" if approval.approved else "failed"
-            check.detail = f"{approval.status} by {approval.decider}"
-            check.save()
+            data = {
+                "status": CheckResult.Status.PASSED if approval.approved else CheckResult.Status.FAILED,
+                "detail": f"{approval.status} by {approval.decider}"[:500],
+            }
+            model_update(instance=check, fields=[*data], data=data)
         if approval.approved:
             # The decision stays with the snapshot, so nobody is asked twice.
             results = [EngineCheck.model_validate(check, from_attributes=True) for check in checks]
@@ -60,8 +68,10 @@ def approval_apply(*, run_id: str, node: str) -> str:
     if rejected is None:
         return "approved"
     comment = f": {rejected.comment}" if rejected.comment else ""
-    execution.status = NodeExecution.Status.FAILED
-    execution.error = f"{rejected.node} rejected by {rejected.decider}{comment}"
-    execution.finished_at = timezone.now()
-    execution.save()
+    data = {
+        "status": NodeExecution.Status.FAILED,
+        "error": f"{rejected.node} rejected by {rejected.decider}{comment}",
+        "finished_at": timezone.now(),
+    }
+    model_update(instance=execution, fields=[*data], data=data)
     return "failed"

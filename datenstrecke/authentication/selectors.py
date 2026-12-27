@@ -12,7 +12,7 @@ def sign_up_open() -> bool:
 
 
 def token_list(*, user: User) -> QuerySet[Token]:
-    return Token.objects.filter(user=user).select_related("project").order_by("-created_at")
+    return Token.objects.filter(user=user).select_related("user", "project").order_by("-created_at")
 
 
 def token_list_services(*, project: Project) -> QuerySet[Token]:

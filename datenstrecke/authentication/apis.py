@@ -2,9 +2,7 @@ from typing import Any
 
 from django.conf import settings
 from django.contrib.auth import authenticate, login, logout
-from django.contrib.auth.password_validation import validate_password
 from django.middleware.csrf import get_token
-from django.shortcuts import get_object_or_404
 from rest_framework import serializers
 from rest_framework.response import Response
 from rest_framework.throttling import SimpleRateThrottle
@@ -16,12 +14,13 @@ from datenstrecke.api.request import Request
 from datenstrecke.api.utils import inline_serializer
 from datenstrecke.authentication.models import Token
 from datenstrecke.authentication.selectors import sign_up_open, token_list, token_list_services
-from datenstrecke.authentication.services import token_create, token_revoke
+from datenstrecke.authentication.services import account_create, token_create, token_revoke
+from datenstrecke.common.utils import get_object
 from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.projects.selectors.projects import project_get
 from datenstrecke.users.models import User
 from datenstrecke.users.selectors import service_account_list
-from datenstrecke.users.services import service_account_create, service_account_delete, user_create
+from datenstrecke.users.services import service_account_create, service_account_delete
 
 
 class SessionGetApi(BaseApi):
@@ -126,14 +125,10 @@ class AccountCreateApi(BaseApi):
         )
 
     def post(self, request: Request) -> Response:
-        if not sign_up_open():
-            raise ApplicationError("Accounts come from the identity provider", code="sign_up_closed")
         serializer = self.InputSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
-        values = serializer.validated_data
-        validate_password(values["password"])
-        user = user_create(**values)
+        user = account_create(**serializer.validated_data)
         login(request._request, user, backend="django.contrib.auth.backends.ModelBackend")
         data = self.OutputSerializer({"user": user}).data
         return Response(data)
@@ -218,7 +213,7 @@ class TokenRevokeApi(BaseApi):
         revoked = serializers.BooleanField()
 
     def post(self, request: Request, token: str) -> Response:
-        token_revoke(token=get_object_or_404(Token, id=token, user=request.user))
+        token_revoke(token=get_object(Token, id=token, user=request.user))
         data = self.OutputSerializer({"revoked": True}).data
         return Response(data)
 
@@ -286,10 +281,7 @@ class ServiceAccountDeleteApi(BaseApi):
         deleted = serializers.BooleanField()
 
     def post(self, request: Request, project: str, account: str) -> Response:
-        user = get_object_or_404(User, id=account, project__slug=project)
-        if user.built_in:
-            raise ApplicationError("Triggers need this account", code="built_in_account")
-        service_account_delete(user=user)
+        service_account_delete(user=get_object(User, id=account, project__slug=project))
         data = self.OutputSerializer({"deleted": True}).data
         return Response(data)
 
@@ -324,7 +316,7 @@ class ServiceTokenCreateApi(BaseApi):
         serializer = self.InputSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
-        user = get_object_or_404(User, id=account, project__slug=project)
+        user = get_object(User, id=account, project__slug=project)
         token, secret = token_create(owner=user, project=project_get(slug=project), **serializer.validated_data)
         data = self.OutputSerializer({"token": token, "secret": secret}).data
         return Response(data)
@@ -337,6 +329,6 @@ class ServiceTokenRevokeApi(BaseApi):
         revoked = serializers.BooleanField()
 
     def post(self, request: Request, project: str, token: str) -> Response:
-        token_revoke(token=get_object_or_404(Token, id=token, project__slug=project, user__kind="service"))
+        token_revoke(token=get_object(Token, id=token, project__slug=project, user__kind=User.Kind.SERVICE))
         data = self.OutputSerializer({"revoked": True}).data
         return Response(data)

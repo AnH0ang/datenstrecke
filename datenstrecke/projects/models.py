@@ -43,7 +43,9 @@ class Project(BaseModel):
     remote_error = models.CharField(max_length=500, blank=True)
     keep_snapshots = models.PositiveIntegerField(default=5)
     keep_days = models.PositiveIntegerField(default=7)
-    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="+")
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
 
     def __str__(self) -> str:
         return self.slug
@@ -68,7 +70,9 @@ class MergeRequest(BaseModel):
     description = models.TextField(blank=True)
     status = models.CharField(max_length=8, choices=Status, default=Status.OPEN)
     author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
-    merged_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.PROTECT, related_name="+")
+    merged_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
     merged_commit = models.CharField(max_length=40, blank=True)
 
     class Meta:

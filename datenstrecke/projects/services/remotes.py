@@ -1,9 +1,11 @@
+from typing import Any
 from urllib.parse import urlsplit
 
 import pygit2
 import structlog
 from django.utils import timezone
 
+from datenstrecke.common.services import model_update
 from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.projects import repositories
 from datenstrecke.projects.models import Project
@@ -22,10 +24,11 @@ def remote_push(*, project: Project) -> None:
     """Copy the branches to the connected git host. A failure is shown in the settings and stops nothing."""
     if not project.remote_url:
         return
+    data: dict[str, Any] = {"remote_error": ""}
     try:
         repositories.repository_push(project.slug, project.remote_url, project.remote_token)
-        project.remote_synced_at, project.remote_error = timezone.now(), ""
+        data["remote_synced_at"] = timezone.now()
     except pygit2.GitError as error:
-        project.remote_error = str(error)[:500]
-        logger.warning("push to the git host failed", project=project.slug, error=project.remote_error)
-    project.save(update_fields=["remote_synced_at", "remote_error", "updated_at"])
+        data["remote_error"] = str(error)[:500]
+        logger.warning("push to the git host failed", project=project.slug, error=data["remote_error"])
+    model_update(instance=project, fields=["remote_synced_at", "remote_error"], data=data)

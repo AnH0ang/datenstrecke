@@ -6,13 +6,15 @@ from rest_framework import exceptions
 from rest_framework.response import Response
 from rest_framework.serializers import as_serializer_error
 
-from datenstrecke.core.exceptions import ApplicationError
+from datenstrecke.core.exceptions import ApplicationError, NotFoundError
 
 
 class ExceptionHandler(StandardExceptionHandler):
     def convert_known_exceptions(self, exc: Exception) -> Exception:
         if isinstance(exc, DjangoValidationError):
             return exceptions.ValidationError(as_serializer_error(exc))
+        if isinstance(exc, NotFoundError):
+            return exceptions.NotFound(exc.message)
         if isinstance(exc, ApplicationError):
             return exceptions.ValidationError(exc.message, code=exc.code)
         return super().convert_known_exceptions(exc)

@@ -1,5 +1,4 @@
-from django.shortcuts import get_object_or_404
-
+from datenstrecke.common.utils import get_object
 from datenstrecke.engine.loading import project_load
 from datenstrecke.engine.project import Project as Definition
 from datenstrecke.projects import repositories
@@ -7,7 +6,7 @@ from datenstrecke.projects.models import Project, branch_of
 
 
 def project_get(*, slug: str) -> Project:
-    return get_object_or_404(Project, slug=slug)
+    return get_object(Project, slug=slug)
 
 
 def environment_commit(*, project: Project, environment: str) -> str:

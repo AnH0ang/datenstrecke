@@ -34,11 +34,11 @@ class NodeState:
     def check_status(self) -> str:
         if not self.checks:
             return "none"
-        if any(check.status == "failed" and check.severity == "error" for check in self.checks):
+        if any(check.blocks for check in self.checks):
             return "failed"
-        if any(check.status == "waiting" for check in self.checks):
+        if any(check.status == CheckResult.Status.WAITING for check in self.checks):
             return "waiting"
-        return "warned" if any(check.status == "failed" for check in self.checks) else "passed"
+        return "warned" if any(check.status == CheckResult.Status.FAILED for check in self.checks) else "passed"
 
     @property
     def columns(self) -> list[str]:
@@ -75,7 +75,7 @@ class NodeState:
 def executions_latest(*, project: Project, environment: str) -> dict[str, NodeExecution]:
     """The newest execution of every step that did something, or tried to."""
     done = NodeExecution.objects.filter(run__project=project, run__environment=environment).exclude(
-        status__in=["kept", "inlined", "skipped", "reused"]
+        status__in=NodeExecution.IDLE
     )
     return {item.node: item for item in done.select_related("run").order_by("node", "-created_at").distinct("node")}
 

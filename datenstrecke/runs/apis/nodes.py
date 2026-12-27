@@ -1,6 +1,4 @@
-from typing import Any
-
-from django.http import Http404, StreamingHttpResponse
+from django.http import StreamingHttpResponse
 from drf_spectacular.types import OpenApiTypes
 from rest_framework import serializers
 from rest_framework.response import Response
@@ -9,15 +7,10 @@ from datenstrecke.access.scopes import Scope
 from datenstrecke.api.base import ROLES, BaseApi
 from datenstrecke.api.request import Request
 from datenstrecke.api.utils import inline_serializer
-from datenstrecke.core.exceptions import ApplicationError
-from datenstrecke.engine.store import Manifest
-from datenstrecke.flows.selectors import lineage_get
-from datenstrecke.integrations.store import store_open
-from datenstrecke.projects.models import branch_of
-from datenstrecke.projects.selectors.projects import definition_get, project_get
-from datenstrecke.runs.selectors.checks import check_history
+from datenstrecke.projects.selectors.projects import project_get
+from datenstrecke.runs.selectors.datasets import dataset_get
 from datenstrecke.runs.selectors.nodes import node_state_list
-from datenstrecke.runs.selectors.snapshots import snapshot_current, snapshot_history
+from datenstrecke.runs.selectors.snapshots import snapshot_export
 
 
 class NodeListApi(BaseApi):
@@ -220,32 +213,8 @@ class NodeGetApi(BaseApi):
         report = serializers.JSONField(allow_null=True)
 
     def get(self, request: Request, project: str, node: str) -> Response:
-        found = project_get(slug=project)
-        definition = definition_get(project=found, ref=branch_of(self.env))
-        states = node_state_list(project=found, environment=self.env, definition=definition)
-        state = next((item for item in states if item.node == node and item.role == "dataset"), None)
-        if state is None:
-            raise Http404
-        manifest = Manifest.model_validate(state.snapshot.manifest) if state.snapshot else None
-        dataset = definition.datasets[node]
-        place = {
-            "connection": dataset.connection,
-            "target": dataset.path or dataset.table or "query",
-            "mode": dataset.mode,
-            "written": node in definition.origins,
-        }
-        data = self.OutputSerializer(
-            {
-                "state": state,
-                "columns": manifest.output.columns if manifest and manifest.output else [],
-                "described": dataset.columns,
-                "history": snapshot_history(project=found, environment=self.env, node=node)[:50],
-                "check_history": check_history(project=found, environment=self.env, node=node),
-                **lineage_get(definition=definition, node=node),
-                "place": place if dataset.external else None,
-                "report": manifest.report.model_dump() if manifest and manifest.report else None,
-            }
-        ).data
+        dataset = dataset_get(project=project_get(slug=project), environment=self.env, node=node)
+        data = self.OutputSerializer(dataset).data
         return Response(data)
 
 
@@ -257,18 +226,7 @@ class NodeExportApi(BaseApi):
     responses = {(200, "application/vnd.apache.parquet"): OpenApiTypes.BINARY}
 
     def get(self, request: Request, project: str, node: str) -> StreamingHttpResponse:
-        found = project_get(slug=project)
-        snapshot = snapshot_current(project=found, environment=self.env, node=node)
-        if snapshot is None or not snapshot.manifest.get("output"):
-            raise ApplicationError(f"{node} has no rows in {self.env}", code="no_snapshot")
-        store = store_open(project)
-        path = f"{store.folder(node, snapshot.fingerprint)}/{snapshot.manifest['output']['file']}"
-
-        def chunks() -> Any:
-            with store.files.open(path, "rb") as file:
-                while chunk := file.read(1024 * 1024):
-                    yield chunk
-
-        response = StreamingHttpResponse(chunks(), content_type="application/vnd.apache.parquet")
+        chunks = snapshot_export(project=project_get(slug=project), environment=self.env, node=node)
+        response = StreamingHttpResponse(chunks, content_type="application/vnd.apache.parquet")
         response["Content-Disposition"] = f'attachment; filename="{node}.parquet"'
         return response

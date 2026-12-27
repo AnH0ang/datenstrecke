@@ -10,7 +10,7 @@ from datenstrecke.projects.selectors.projects import definition_get
 from datenstrecke.runs.models import Run
 
 
-def schedule_id(project: Project, name: str = "") -> str:
+def schedule_id(*, project: Project, name: str = "") -> str:
     """How the schedule of a trigger is called in Temporal. Without a name, the prefix of all of them."""
     return f"trigger:{project.slug}:{name}"
 
@@ -40,7 +40,7 @@ def trigger_list(*, project: Project) -> tuple[list[TriggerView], bool]:
         return [], True
     paused = set(project.trigger_states.filter(paused=True).values_list("name", flat=True))
     try:
-        following, online = temporal.schedule_list(schedule_id(project)), True
+        following, online = temporal.schedule_list(schedule_id(project=project)), True
     except ApplicationError:
         following, online = {}, False
     views = []
@@ -54,7 +54,7 @@ def trigger_list(*, project: Project) -> tuple[list[TriggerView], bool]:
                 build=list(trigger.build),
                 params={key: str(value) for key, value in trigger.params.items()},
                 paused=name in paused,
-                next_run_at=None if name in paused else following.get(schedule_id(project, name)),
+                next_run_at=None if name in paused else following.get(schedule_id(project=project, name=name)),
                 last_run=last,
             )
         )

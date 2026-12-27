@@ -47,7 +47,7 @@ def snapshots_collect(*, project: Project, now: datetime | None = None) -> int:
     active = NodeExecution.objects.filter(run__project=project, run__status__in=Run.ACTIVE)
     in_use = {(dataset, execution.fingerprint) for execution in active for dataset in execution.outputs}
     # A model reads its training data again for drift checks.
-    models = project.snapshots.filter(id__in=current, kind="model")
+    models = project.snapshots.filter(id__in=current, kind=Snapshot.Kind.MODEL)
     in_use |= {tuple(model.manifest["model"]["trained_on"].split("@")) for model in models}
     store, deleted = store_open(project.slug), 0
     for node, environment in project.snapshots.values_list("node", "environment").distinct():

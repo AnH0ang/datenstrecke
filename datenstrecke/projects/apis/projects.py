@@ -2,7 +2,6 @@ from rest_framework import serializers
 from rest_framework.response import Response
 
 from datenstrecke.access.scopes import Scope
-from datenstrecke.access.selectors import projects_readable
 from datenstrecke.api.base import BaseApi
 from datenstrecke.api.request import Request
 from datenstrecke.api.utils import inline_serializer
@@ -10,7 +9,7 @@ from datenstrecke.engine.templates import TEMPLATES
 from datenstrecke.projects.selectors.projects import project_get
 from datenstrecke.projects.services.projects import project_create, project_delete, project_update
 from datenstrecke.projects.services.remotes import remote_push
-from datenstrecke.runs.selectors.health import project_health
+from datenstrecke.runs.selectors.health import project_health, project_overview_list
 
 
 class ProjectListApi(BaseApi):
@@ -49,9 +48,8 @@ class ProjectListApi(BaseApi):
         )
 
     def get(self, request: Request) -> Response:
-        projects = projects_readable(user=request.user, token=request.auth).order_by("slug")
-        rows = [{"project": project, "health": project_health(project=project)} for project in projects]
-        data = self.OutputSerializer({"projects": rows}).data
+        projects = project_overview_list(user=request.user, token=request.auth)
+        data = self.OutputSerializer({"projects": projects}).data
         return Response(data)
 
 
@@ -152,7 +150,7 @@ class ProjectUpdateApi(BaseApi):
         serializer = self.InputSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
-        updated = project_update(project=project_get(slug=project), values=dict(serializer.validated_data))
+        updated = project_update(project=project_get(slug=project), data=serializer.validated_data)
         data = self.OutputSerializer(updated).data
         return Response(data)
 

@@ -5,13 +5,14 @@ The API never does that itself. It starts a task on the interactive pool and wai
 
 import uuid
 from collections.abc import Callable
+from datetime import date
 from typing import Any
 
 import structlog
-from django.shortcuts import get_object_or_404
 
+from datenstrecke.common.utils import get_object
 from datenstrecke.core.exceptions import ApplicationError
-from datenstrecke.engine.flow import MANIFEST, flow_files
+from datenstrecke.flows.selectors import overrides_check
 from datenstrecke.integrations import temporal
 from datenstrecke.integrations.runtime import InfrastructureError, runtime_run
 from datenstrecke.integrations.store import preview_path, store_open
@@ -19,16 +20,9 @@ from datenstrecke.projects import repositories
 from datenstrecke.projects.models import Project
 from datenstrecke.projects.selectors.projects import environment_commit
 from datenstrecke.runs.selectors.payloads import payload_get
+from datenstrecke.runs.selectors.runs import durations_usual
 
 logger = structlog.get_logger(__name__)
-
-
-def overrides_check(overrides: dict[str, str]) -> dict[str, str]:
-    """Unsaved text may replace flows and the manifest, never code."""
-    allowed = {path for path in overrides if path == MANIFEST or path in flow_files(overrides)}
-    if set(overrides) - allowed:
-        raise ApplicationError("Only flows and the manifest can be tried before they are saved", code="invalid_path")
-    return overrides
 
 
 def task_run(*, project: Project, environment: str, task: str, commit: str = "", **values: Any) -> dict[str, Any]:
@@ -55,17 +49,51 @@ def task_run(*, project: Project, environment: str, task: str, commit: str = "",
 def task_execute(*, request: dict[str, Any], beat: Callable[[], None]) -> dict[str, Any]:
     """The worker's side of `task_run`."""
     values = dict(request)
-    project = get_object_or_404(Project, slug=values.pop("project"))
-    payload, secrets = payload_get(project=project, **values)
-    checkout = repositories.checkout(project.slug, request["commit"])
+    slug = values.pop("project")
     try:
+        project = get_object(Project, slug=slug)
+        payload, secrets = payload_get(project=project, **values)
+        checkout = repositories.checkout(slug, request["commit"])
         value = runtime_run(checkout=checkout, payload=payload, secrets=secrets, beat=beat)
     except ApplicationError as error:
         return {"value": None, "error": error.message, "code": error.code}
     except InfrastructureError as error:
-        logger.error("task failed", project=project.slug, task=request["task"], error=str(error))
+        logger.error("task failed", project=slug, task=request["task"], error=str(error))
         return {"value": None, "error": str(error), "code": "infrastructure"}
     return {"value": value, "error": "", "code": ""}
+
+
+def check_run(*, project: Project, environment: str, overrides: dict[str, str]) -> dict[str, Any]:
+    """Diagnostics, derived schemas and the state of every step, for the files as they are being edited."""
+    return task_run(project=project, environment=environment, task="inspect", overrides=overrides_check(overrides))
+
+
+def plan_create(
+    *,
+    project: Project,
+    environment: str,
+    ref: str = "",
+    targets: list[str],
+    force: bool,
+    params: dict[str, Any],
+    run_date: date | None,
+) -> dict[str, Any]:
+    """The plan of a build that does not run, with how long each step usually takes."""
+    commit = ref or environment_commit(project=project, environment=environment)
+    day = {"run_date": run_date.isoformat()} if run_date else {}
+    plan = task_run(
+        project=project,
+        environment=environment,
+        commit=commit,
+        task="plan",
+        targets=targets,
+        force=force,
+        params=params,
+        **day,
+    )
+    usual = durations_usual(project=project, nodes=[step["node"] for step in plan["steps"]])
+    steps = [{**step, "usual_duration": usual.get(step["node"])} for step in plan["steps"]]
+    return {**plan, "steps": steps}
 
 
 def preview_start(
