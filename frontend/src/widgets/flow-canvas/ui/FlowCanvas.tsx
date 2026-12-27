@@ -16,6 +16,7 @@ import { MaximizeIcon, ZoomInIcon, ZoomOutIcon } from "lucide-react";
 import {
   type ReactNode,
   type Ref,
+  type RefObject,
   useCallback,
   useEffect,
   useImperativeHandle,
@@ -34,27 +35,42 @@ import {
   type Layout,
   type LayoutGraph,
   layoutRun,
+  type Point,
   type Positions,
   routeKey,
 } from "@/shared/lib/layout";
 
+import { type Box, boxAt, draftBox, landing, shiftInto, spotBehind } from "../model/draft";
 import { BODY, handlesOf, IN, OUT, sizeOf } from "../model/geometry";
 import { follow, useMoved } from "../model/moved";
-import type { CanvasCard, CanvasEdge } from "../model/types";
+import type { CanvasCard, CanvasDraft, CanvasEdge } from "../model/types";
+import { PRESS } from "./AddPort";
 import { Card, type CardNode } from "./Card";
+import { Draft, type DraftNode } from "./Draft";
 import { Frame, type FrameNode } from "./Frame";
+import type { AnyNode } from "./nodes";
+import { Pull } from "./Pull";
 import { Wire, type WireEdge } from "./Wire";
 
-const nodeTypes = { card: Card, frame: Frame };
+const nodeTypes = { card: Card, draft: Draft, frame: Frame };
 const edgeTypes = { wire: Wire };
 
 // Room for what floats on the canvas.
 const FIT = { padding: { x: "24px", top: "56px", bottom: "80px" }, maxZoom: 1, duration: 200 } as const;
 const SNAP: [number, number] = [GRID, GRID];
 
-export type FlowCanvasHandle = { fit: (ids?: string[]) => void; tidy: () => void; zoom: (step: number) => void };
+const DRAFT = "draft:new";
+/** The size of a draft on a wire, and the room that is kept free around any draft when it is brought into view. */
+const [SPOT, MARGIN] = [28, 40];
 
-type Point = { x: number; y: number };
+export type FlowCanvasHandle = {
+  fit: (ids?: string[]) => void;
+  tidy: () => void;
+  zoom: (step: number) => void;
+  /** Bring a card that is about to appear into view. If its wire was let go at a point, it goes near that point. */
+  expect: (id: string, from?: string, at?: Point) => void;
+};
+
 type Props = {
   cards: CanvasCard[];
   edges: CanvasEdge[];
@@ -77,17 +93,35 @@ type Props = {
   onGroupOpen?: (group: string) => void;
   /** A wire from a dataset was let go on a transform. `port` is null when it was not let go on a port. */
   onConnect?: (data: string, transform: string, port: string | null) => void;
-  /** A wire from a dataset was let go on the empty canvas. */
-  onConnectNew?: (data: string, at: Point) => void;
+  /** The port of a dataset was clicked, or its wire was let go on the empty canvas, which then gives the place. */
+  onConnectNew?: (data: string, at?: Point) => void;
   onInsert?: (edge: CanvasEdge, at: Point) => void;
+  draft?: CanvasDraft | undefined;
+  onDraftClose?: () => void;
   onEdgesDelete?: (edge: CanvasEdge) => void;
   connectionProblem?: (source: string, target: string, port: string | null) => string | null;
   onRefused?: (reason: string) => void;
   ref?: Ref<FlowCanvasHandle>;
 };
 
-/** Positions and wires of a graph. Only structure triggers a layout, and an edit is seeded with what is on screen. */
-function useLayout(graph: LayoutGraph, graphId: string) {
+/** Where the input of a new card is to go, by the name of the card. */
+type Hint = { id: string; at: Point };
+
+/** The corner of a new card whose input is at a point. */
+function hintOf(graph: LayoutGraph, hint: Hint | null): Positions {
+  const node = hint && graph.nodes.find((item) => item.id === hint.id);
+  if (!node) return {};
+  const port = graph.edges.find((edge) => edge.target === node.id)?.to;
+  const side = (node.inputs?.find((input) => input.id === port) ?? node.inputs?.[0])?.at ?? 0;
+  const { x, y } = hint.at;
+  return { [node.id]: graph.direction === "DOWN" ? { x: x - side, y } : { x, y: y - side } };
+}
+
+/**
+ * Positions and wires of a graph. Only structure triggers a layout, and an edit is seeded with what is on screen. With
+ * a hint, a new card starts out at a point, so that the layout keeps it near there and makes room around it.
+ */
+function useLayout(graph: LayoutGraph, graphId: string, hint: RefObject<Hint | null>) {
   type Found = { id: string; round: number } & Layout;
   const [state, setState] = useState<Found | null>(null);
   const [round, setRound] = useState(0);
@@ -97,7 +131,8 @@ function useLayout(graph: LayoutGraph, graphId: string) {
     let live = true;
     const same =
       last.current?.id === graphId && last.current.round === round && Object.keys(last.current.positions).length > 0;
-    void layoutRun(graph, same ? last.current?.positions : undefined).then((found) => {
+    const seed = same ? { ...last.current?.positions, ...hintOf(graph, hint.current) } : undefined;
+    void layoutRun(graph, seed).then((found) => {
       if (!live) return;
       last.current = { id: graphId, round, ...found };
       setState(last.current);
@@ -130,6 +165,7 @@ function Canvas(props: Props) {
     notice,
     status,
     minimap = true,
+    draft,
     ref,
   } = props;
   const flow = useReactFlow();
@@ -169,7 +205,8 @@ function Canvas(props: Props) {
     [cards, edges, direction, vertical, ends],
   );
   const layoutId = `${graphId}|${direction}`;
-  const { positions, routes, round, tidy } = useLayout(graph, layoutId);
+  const hint = useRef<Hint | null>(null);
+  const { positions, routes, round, tidy } = useLayout(graph, layoutId, hint);
   const movable = props.positionsKey !== undefined;
   const { moved, latest: movedNow, move, clear } = useMoved(movable ? `${props.positionsKey}|${direction}` : undefined);
 
@@ -188,12 +225,14 @@ function Canvas(props: Props) {
 
   const toggle = useCallback((group: string) => latest.current.onGroupToggle?.(group), []);
   const open = useCallback((group: string) => latest.current.onGroupOpen?.(group), []);
+  const add = useCallback((id: string) => latest.current.onConnectNew?.(id), []);
   const insert = useCallback((edge: CanvasEdge, at: Point) => latest.current.onInsert?.(edge, at), []);
   const groupsOpen = Boolean(props.onGroupOpen);
 
   // Apart from the positions, so that a drag renders no card but the one that moves.
   const datas = useMemo(() => {
     const carried = from === null ? null : (cards.find((card) => card.id === from)?.type ?? null);
+    const read = new Set(edges.map((edge) => edge.source));
     return new Map<string, CardNode["data"]>(
       cards.map((card) => [
         card.id,
@@ -204,12 +243,15 @@ function Canvas(props: Props) {
           refused:
             from !== null && from !== card.id && Boolean(latest.current.connectionProblem?.(from, card.id, null)),
           carried,
+          readable: card.role === "dataset" && !card.closed,
+          last: !read.has(card.id),
+          onAdd: add,
         },
       ]),
     );
-  }, [cards, editable, vertical, from]);
+  }, [cards, edges, editable, vertical, from, add]);
 
-  const nodes = useMemo<(CardNode | FrameNode)[]>(() => {
+  const placedNodes = useMemo<(CardNode | FrameNode)[]>(() => {
     if (!positions) return [];
     const shown: CardNode[] = cards.flatMap((card) => {
       const [position, data] = [moved[card.id] ?? positions[card.id], datas.get(card.id)];
@@ -246,6 +288,73 @@ function Canvas(props: Props) {
     return [...frames, ...shown.map((node) => ({ ...node, zIndex: 1 }))];
   }, [cards, datas, positions, moved, selected, toggle, open, groupsOpen]);
 
+  const boxes = useMemo(
+    () =>
+      placedNodes.flatMap((node): (Box & { id: string })[] =>
+        node.type === "card" ? [{ id: node.id, ...node.position, ...sizeOf(node.data.card) }] : [],
+      ),
+    [placedNodes],
+  );
+  const view = useRef<HTMLDivElement>(null);
+  const [drafted, draftFrom, draftAt, onWire] = [draft !== undefined, draft?.from, draft?.at, draft?.onWire ?? false];
+  /** Where the draft is. It stays there while the picker beside it changes and while the canvas moves. */
+  const spot = useMemo<Box | null>(() => {
+    if (!drafted) return null;
+    if (onWire && draftAt) return { x: draftAt.x - SPOT / 2, y: draftAt.y - SPOT / 2, width: SPOT, height: SPOT };
+    const source = boxes.find((box) => box.id === draftFrom);
+    if (draftAt) return draftBox(draftAt, vertical);
+    if (source) return draftBox(spotBehind(source, boxes, vertical), vertical);
+    const room = view.current?.getBoundingClientRect() ?? new DOMRect();
+    return draftBox(
+      flow.screenToFlowPosition({ x: room.x + room.width / 2, y: room.y + room.height / 3 }, { snapToGrid: true }),
+      vertical,
+    );
+  }, [drafted, draftFrom, draftAt, onWire, boxes, vertical, flow]);
+  const closeDraft = useCallback(() => latest.current.onDraftClose?.(), []);
+  const picker = draft?.picker;
+  const nodes = useMemo<AnyNode[]>(() => {
+    if (!spot) return placedNodes;
+    const { x, y, width, height } = spot;
+    const node: DraftNode = {
+      id: DRAFT,
+      type: "draft",
+      position: { x, y },
+      width,
+      height,
+      measured: { width, height },
+      data: { vertical, small: onWire, picker, onClose: closeDraft },
+      selectable: false,
+      draggable: false,
+      focusable: false,
+      zIndex: 2,
+    };
+    return [...placedNodes, node];
+  }, [placedNodes, spot, vertical, onWire, picker, closeDraft]);
+
+  /** The view moves only when a box is not in it. Behind the last card of a flow there may be no room on the screen. */
+  const reveal = useCallback(
+    ({ x, y, width, height }: Box) => {
+      const room = view.current?.getBoundingClientRect();
+      if (!room) return;
+      const now = flow.getViewport();
+      const [left, top] = [x * now.zoom + now.x, y * now.zoom + now.y];
+      const box = { x: left, y: top, width: width * now.zoom, height: height * now.zoom };
+      const by = shiftInto(box, room, MARGIN);
+      if (by.x || by.y) void flow.setViewport({ ...now, x: now.x + by.x, y: now.y + by.y }, { duration: 200 });
+    },
+    [flow],
+  );
+  useEffect(() => {
+    if (spot) reveal(spot);
+  }, [spot, reveal]);
+  const expected = useRef<string | null>(null);
+  useEffect(() => {
+    const box = boxes.find((item) => item.id === expected.current);
+    if (!box) return;
+    [expected.current, hint.current] = [null, null];
+    reveal(box);
+  }, [boxes, reveal]);
+
   const wires = useMemo<WireEdge[]>(() => {
     const dimmed = new Set(cards.filter((card) => card.dimmed).map((card) => card.id));
     const real = new Set(cards.filter((card) => card.look === undefined).map((card) => card.id));
@@ -254,7 +363,7 @@ function Canvas(props: Props) {
       const [now, laid] = [moved[id], positions?.[id]];
       return !now || (now.x === laid?.x && now.y === laid.y);
     };
-    return edges.map((edge) => ({
+    const drawn = edges.map((edge): WireEdge => ({
       id: `${edge.source}>${edge.target}:${edge.port}`,
       type: "wire",
       source: edge.source,
@@ -273,7 +382,26 @@ function Canvas(props: Props) {
         onInsert: editable && edge.side === "in" && real.has(edge.source) && real.has(edge.target) ? insert : undefined,
       },
     }));
-  }, [edges, cards, editable, insert, ends, routes, positions, moved, vertical]);
+    if (!drafted || onWire || !draftFrom) return drawn;
+    const edge: CanvasEdge = {
+      source: draftFrom,
+      target: DRAFT,
+      port: IN,
+      side: "in",
+      kind: cards.find((card) => card.id === draftFrom)?.type,
+    };
+    const ghost: WireEdge = {
+      id: DRAFT,
+      type: "wire",
+      source: draftFrom,
+      sourceHandle: OUT,
+      target: DRAFT,
+      targetHandle: IN,
+      selectable: false,
+      data: { edge, vertical, dimmed: false },
+    };
+    return [...drawn, ghost];
+  }, [edges, cards, editable, insert, ends, routes, positions, moved, vertical, drafted, draftFrom, onWire]);
 
   const zoom = (step: number) => void (step > 0 ? flow.zoomIn({ duration: 150 }) : flow.zoomOut({ duration: 150 }));
   useImperativeHandle(ref, () => ({
@@ -284,6 +412,13 @@ function Canvas(props: Props) {
       tidy();
     },
     zoom,
+    expect: (id, source, at) => {
+      expected.current = id;
+      // The layout does not know what was moved by hand. A new card follows its input there afterwards.
+      const [laid, now] = [positions?.[source ?? ""], movedNow()[source ?? ""]];
+      const [x, y] = laid && now ? [now.x - laid.x, now.y - laid.y] : [0, 0];
+      hint.current = at ? { id, at: { x: at.x - x, y: at.y - y } } : null;
+    },
   }));
 
   const fitted = useRef("");
@@ -304,7 +439,7 @@ function Canvas(props: Props) {
 
   // The selection and the positions are the application's own. React Flow only reports what a click, a box or a
   // drag asked for.
-  const change: OnNodesChange<CardNode | FrameNode> = (changes) => {
+  const change: OnNodesChange<AnyNode> = (changes) => {
     const drags = changes.getByType("position");
     if (movable && positions && drags.length) {
       const [now, next]: [Positions, Positions] = [movedNow(), {}];
@@ -330,20 +465,27 @@ function Canvas(props: Props) {
   const portOf = (handle: string | null | undefined) => (!handle || handle === BODY || handle === IN ? null : handle);
   const end = (event: MouseEvent | TouchEvent, state: FinalConnectionState) => {
     setFrom(null);
-    if (!state.fromNode || state.fromHandle?.type !== "source") return;
-    if (state.toNode) {
-      const problem = props.connectionProblem?.(state.fromNode.id, state.toNode.id, portOf(state.toHandle?.id));
-      if (problem) props.onRefused?.(problem);
+    const { fromNode, toHandle, toNode } = state;
+    const point = "changedTouches" in event ? event.changedTouches[0] : event;
+    if (!point || !fromNode || state.fromHandle?.type !== "source" || state.isValid) return;
+    const at = flow.screenToFlowPosition({ x: point.clientX, y: point.clientY }, { snapToGrid: false });
+    const near = toHandle?.type === "target" ? toNode?.id : undefined;
+    const over = boxAt(at, boxes)?.id ?? near;
+    // Back on its own card, the wire is taken back.
+    if (over === fromNode.id) return;
+    if (over === undefined) {
+      props.onConnectNew?.(fromNode.id, landing(at, state.from ?? at, vertical));
       return;
     }
-    const point = "changedTouches" in event ? event.changedTouches[0] : event;
-    if (point) props.onConnectNew?.(state.fromNode.id, { x: point.clientX, y: point.clientY });
+    const problem = props.connectionProblem?.(fromNode.id, over, over === near ? portOf(toHandle?.id) : null);
+    if (problem) props.onRefused?.(problem);
   };
   const connect = ({ source, target, targetHandle }: Connection) =>
     props.onConnect?.(source, target, portOf(targetHandle));
 
   return (
     <ReactFlow
+      ref={view}
       data-canvas
       nodes={nodes}
       edges={wires}
@@ -374,8 +516,16 @@ function Canvas(props: Props) {
         if (node.type === "card") props.onMenu?.(node.id, { x: event.clientX, y: event.clientY });
       }}
       onEdgeClick={(_, edge) =>
-        edge.data && editable && edge.data.edge.side === "in" && props.onEdgesDelete?.(edge.data.edge)
+        edge.id !== DRAFT &&
+        edge.data &&
+        editable &&
+        edge.data.edge.side === "in" &&
+        props.onEdgesDelete?.(edge.data.edge)
       }
+      connectOnClick={false}
+      connectionDragThreshold={PRESS}
+      connectionRadius={30}
+      connectionLineComponent={Pull}
       onConnect={connect}
       onConnectStart={start}
       onConnectEnd={end}
@@ -392,7 +542,7 @@ function Canvas(props: Props) {
           style={{ width: 160, height: 100 }}
           bgColor="var(--card)"
           maskColor="color-mix(in oklab, var(--muted) 70%, transparent)"
-          nodeColor={(node: CardNode | FrameNode) =>
+          nodeColor={(node: AnyNode) =>
             node.type === "card" ? (node.data.card.tint ?? nodeColor(node.data.card.type)) : "transparent"
           }
           nodeStrokeColor={(node) => (node.type === "card" ? "var(--border)" : "transparent")}

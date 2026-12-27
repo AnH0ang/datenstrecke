@@ -1,4 +1,7 @@
+import type { ReactNode } from "react";
+
 import type { Tone } from "@/shared/kit";
+import type { Point } from "@/shared/lib/layout";
 
 export type CardTone = Tone;
 
@@ -35,6 +38,8 @@ export type CanvasCard = {
   more?: boolean | undefined;
   /** Of a dataset: whether a transform writes it, which gives it a handle on its near side. */
   written?: boolean | undefined;
+  /** Of a dataset: no transform can read it, so nothing can be added after it. */
+  closed?: boolean | undefined;
   /** Of a dataset: the connection it lives in. */
   place?: string | undefined;
   /** Of a dataset: it keeps no snapshot, so what reads it reads through it. */
@@ -59,4 +64,15 @@ export type CanvasEdge = {
   /** What the wire carries. A model has its own line, so that it is told from rows at a glance. */
   kind?: string | null | undefined;
   active?: boolean;
+};
+
+/** A card that is about to be added. The canvas finds a place for it and shows the picker beside it. */
+export type CanvasDraft = {
+  /** The dataset that it reads. */
+  from?: string | undefined;
+  /** Where its input goes. Without it, the canvas puts the card behind its dataset, or in the middle of the view. */
+  at?: Point | undefined;
+  /** It goes onto the wire at this point, not behind a dataset. */
+  onWire?: boolean | undefined;
+  picker: ReactNode;
 };

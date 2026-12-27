@@ -9,7 +9,7 @@ export const TRANSFORM_WIDTH = 180;
 /** The title of a transform, and one row for each port below it. */
 export const HEAD = 40;
 export const ROW = 20;
-const FOOT = 20;
+export const FOOT = 20;
 
 /** What the canvas hands over for a wire that ends on a transform itself, not on one of its ports. */
 export const BODY = "*";

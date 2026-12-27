@@ -48,7 +48,7 @@ The `train_churn` transform reads the dataset `churn_train` on its input `data` 
 | `metric` | The metric to optimize and to compare versions by. |
 | `seed` | The random seed. The default is `0`. |
 
-In the Studio, open the add menu, choose **train** under **Transforms**, and fill in the same fields in the form.
+In the Studio, click the plus on the training dataset, choose **train** under **Models**, and fill in the same fields in the form.
 
 The estimator must be installed in the [Python environment](../concepts/projects.md#the-python-environment) of the project. The `ml` extra of the `datenstrecke` package brings scikit-learn and LightGBM.
 

@@ -33,6 +33,7 @@ export {
   type FlowNode,
   graphDerive,
   isFlow,
+  isReadable,
   MANIFEST,
   mentionsOf,
   portFor,

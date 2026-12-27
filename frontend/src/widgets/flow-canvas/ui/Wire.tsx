@@ -12,7 +12,8 @@ import type { CanvasEdge } from "../model/types";
 export type WireEdge = Edge<
   {
     edge: CanvasEdge;
-    onInsert?: ((edge: CanvasEdge, at: { x: number; y: number }) => void) | undefined;
+    /** Called with the place of the button on the canvas. */
+    onInsert?: ((edge: CanvasEdge, at: Point) => void) | undefined;
     dimmed: boolean;
     /** The way that the layout found around the cards between the two ends, if there are any. */
     route?: Point[] | undefined;
@@ -63,7 +64,7 @@ export const Wire = memo(function Wire({
               size="icon-xs"
               className="size-5 rounded-full opacity-0 shadow-none transition-opacity hover:translate-x-0 hover:translate-y-0 hover:bg-main hover:opacity-100 focus-visible:opacity-100"
               aria-label={`Insert a transform between ${data.edge.source} and ${data.edge.target}`}
-              onClick={(event) => data.onInsert?.(data.edge, { x: event.clientX, y: event.clientY })}
+              onClick={() => data.onInsert?.(data.edge, { x, y })}
             >
               <PlusIcon />
             </Button>

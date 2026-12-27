@@ -54,10 +54,11 @@ import { CodeEditor } from "@/widgets/code-editor";
 import { PreviewPane } from "@/widgets/data-table";
 import { FlowCanvas, type FlowCanvasHandle } from "@/widgets/flow-canvas";
 
+import type { Addition } from "../model/additions";
 import { cardsBuild, type Color, COLORS, statusOf } from "../model/cards";
 import { useBranchChanges, useLiveRun, useNodeStates, useOpenDocument } from "../model/data";
 import { useFlowSearch } from "../model/search";
-import { type Addition, AddMenuAt } from "./AddMenu";
+import { AddPicker } from "./AddPicker";
 import { Inspector } from "./Inspector";
 import { NameDialog } from "./NameDialog";
 import { SaveDialog } from "./SaveDialog";
@@ -66,20 +67,14 @@ import { textOf } from "@/shared/lib/text";
 
 type Point = { x: number; y: number };
 type Wire = { source: string; target: string; port: string };
-/** Where the add menu opened, and what the new transform reads: a dataset, or the input of a wire. */
-type Pending = { at: Point; from?: string; edge?: Wire };
+/** What is about to be added: a transform after a dataset, or before the input that a wire leads to. */
+type Pending = { from?: string; edge?: Wire; at?: Point };
 type Naming =
   | { kind: "rename"; node: string }
   | { kind: "group"; nodes: string[] }
   | { kind: "move"; nodes: string[] }
   | { kind: "flow" };
 
-/** The transforms that can read a dataset of each kind. */
-const READERS: Record<string, flows.TransformType[]> = {
-  table: ["query", "sql", "python", "split", "train", "train_python", "predict", "evaluate", "sync"],
-  model: ["predict", "evaluate", "python"],
-  evaluation: ["python"],
-};
 /** The transforms whose rows show without a build. */
 const LAZY = ["query", "sql", "python", "split", "predict", "sync"];
 const DATA_FILE = /\.(parquet|csv|tsv|ndjson|jsonl|json|xlsx|arrow|ipc|feather|avro)$/i;
@@ -190,16 +185,19 @@ function Editor() {
     return setInspector(true);
   };
   /** The dataset that a new transform reads first: the selected one, or what the selected transform writes. */
-  const reading = node?.role === "dataset" ? node.name : (node?.outputs.find((slot) => slot.data)?.data ?? "");
+  const last = node?.role === "dataset" ? node : graph.byName[node?.outputs.find((slot) => slot.data)?.data ?? ""];
+  const next = last && flows.isReadable(last) ? last : undefined;
+  const reading = selected.length === 1 ? next : undefined;
   const add = (choice: Addition, given?: Pending) => {
     const created =
       choice === "dataset"
         ? flows.datasetCreate(files, writeTo)
         : given?.edge
           ? flows.transformInsert(files, choice, given.edge)
-          : flows.transformCreate(files, writeTo, choice, given?.from ?? (selected.length === 1 ? reading : ""));
+          : flows.transformCreate(files, writeTo, choice, given?.from ?? reading?.name);
     // Who may not write code can still run a function of the project.
     const functionOnly = choice === "python" && allowed("code:write");
+    canvas.current?.expect(created.name, given?.from, given?.at);
     edit(() => (functionOnly ? flows.codeSwitch(created.files, created.name, false) : created.files));
     set({ node: created.name });
     setExtra([]);
@@ -307,8 +305,8 @@ function Editor() {
       title: "Add a transform after the selection",
       group: "Flow",
       shortcut: "a",
-      run: () => setPending({ at: { x: window.innerWidth / 2 - 120, y: 160 }, ...(reading ? { from: reading } : {}) }),
-      disabled: locked,
+      run: () => canvas.current && setPending(next ? { from: next.name } : {}),
+      disabled: locked ?? (graph.nodes.length ? undefined : "Start with a dataset"),
     }),
     canvasCommand({
       id: "node:preview",
@@ -531,8 +529,27 @@ function Editor() {
                   set({ flow: graph.flows.find((item) => flows.flowName(item.file) === group)?.file, node: undefined }),
               })}
           onConnect={(data, transform, port) => edit((before) => flows.edgeAdd(before, data, transform, port))}
-          onConnectNew={(from, at) => setPending({ at, from })}
+          onConnectNew={(from, at) => setPending({ from, ...(at ? { at } : {}) })}
           onInsert={(edge, at) => setPending({ at, edge })}
+          draft={
+            pending
+              ? {
+                  from: pending.from,
+                  at: pending.at,
+                  onWire: Boolean(pending.edge),
+                  picker: (
+                    <AddPicker
+                      source={graph.byName[pending.from ?? pending.edge?.source ?? ""]}
+                      onPick={(choice) => {
+                        setPending(null);
+                        add(choice, pending);
+                      }}
+                    />
+                  ),
+                }
+              : undefined
+          }
+          onDraftClose={() => setPending(null)}
           onEdgesDelete={(edge) => setCutting(edge)}
           connectionProblem={(source, target, port) => flows.connectionProblem(graph, source, target, port)}
           onRefused={(reason) => toast.error(reason)}
@@ -590,6 +607,7 @@ function Editor() {
               )}
               <Toolbar
                 locked={locked}
+                source={reading}
                 canUndo={past.length > 0}
                 canRedo={future.length > 0}
                 color={color}
@@ -842,25 +860,6 @@ function Editor() {
         </DropdownMenuTrigger>
         {menuItems}
       </DropdownMenu>
-      <AddMenuAt
-        at={pending?.at ?? null}
-        types={
-          pending?.edge
-            ? READERS[graph.byName[pending.edge.source]?.kind || "table"]
-            : pending?.from
-              ? READERS[graph.byName[pending.from]?.kind || "table"]
-              : undefined
-        }
-        title={
-          pending?.edge
-            ? `Insert before ${pending.edge.target}`
-            : pending?.from
-              ? `Read ${pending.from} with`
-              : "Add to the flow"
-        }
-        onPick={(choice) => pending && add(choice, pending)}
-        onClose={() => setPending(null)}
-      />
       <BuildDialog request={build} onClose={() => setBuild(null)} />
       <SaveDialog open={saving} onOpenChange={setSaving} />
       <BranchCreate open={branching} onOpenChange={setBranching} />

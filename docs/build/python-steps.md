@@ -14,7 +14,7 @@ The function lives in one of two places:
 ## Write the code in the Studio
 
 1. On the canvas, select the dataset that the code reads.
-1. On the toolbar, open the add menu and choose **python**.
+1. On the toolbar, click **Add**, and then choose **python** under **Rows**.
 
     The inspector opens with a function that takes the dataset and returns it unchanged.
 

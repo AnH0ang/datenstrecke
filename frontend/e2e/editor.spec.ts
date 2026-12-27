@@ -20,7 +20,7 @@ test("add, connect, delete, undo, save and build", async ({ page, request }) => 
   // Add a transform that reads nothing yet. It comes with the dataset that it writes, and the check says
   // that its input is missing.
   await page.getByRole("toolbar", { name: "Canvas" }).getByRole("button", { name: "Add", exact: true }).click();
-  await page.getByRole("menuitem", { name: /^query/ }).click();
+  await page.getByRole("option", { name: /^query/ }).click();
   await expect(card(page, "prepare").locator("[data-role=transform]")).toBeVisible();
   await expect(card(page, "prepared").locator("[data-role=dataset]")).toBeVisible();
   await expect(edge(page, "prepare", "prepared")).toHaveCount(1);
@@ -64,6 +64,48 @@ test("add, connect, delete, undo, save and build", async ({ page, request }) => 
   await expect(card(page, "prepared").locator("[data-role=dataset]")).toHaveAttribute("aria-label", /Built/, {
     timeout: 60_000,
   });
+});
+
+test("the port of a dataset adds a transform, with a click or with a wire that is let go", async ({
+  page,
+  request,
+}) => {
+  await branch(request, "port");
+  await open(page, "port");
+  const picker = page.getByRole("dialog", { name: "Add a transform" });
+  const port = (name: string) => page.getByRole("button", { name: `Add a transform after ${name}`, exact: true });
+
+  // A click offers a few choices. A text searches all of them, also by what they are for.
+  await port("features").click();
+  await expect(picker.getByRole("option")).toHaveCount(3);
+  await page.keyboard.type("join");
+  await expect(picker.getByRole("option")).toHaveText([/^query/, /^sql/]);
+  await page.keyboard.press("Enter");
+  await expect(edge(page, "features", "prepare_features")).toHaveCount(1);
+  await expect(edge(page, "prepare_features", "features_prepared")).toHaveCount(1);
+  await expect(picker).toHaveCount(0);
+
+  // A wire that is let go on the empty canvas does the same there.
+  await page.getByRole("button", { name: "Fit the graph" }).click();
+  await page.waitForTimeout(400);
+  const from = await port("activity").boundingBox();
+  const canvas = await page.locator("[data-canvas]").boundingBox();
+  if (!from || !canvas) throw new Error("The canvas is not on the screen");
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(from.x + 60, canvas.y + 90, { steps: 5 });
+  await page.mouse.move(from.x + 80, canvas.y + 80, { steps: 5 });
+  await page.mouse.up();
+  await expect(picker).toBeVisible();
+  // Escape takes it back, and nothing was added.
+  await page.keyboard.press("Escape");
+  await expect(picker).toHaveCount(0);
+  await expect(edge(page, "activity", "split_activity")).toHaveCount(0);
+
+  await port("activity").click();
+  await picker.getByRole("tab", { name: "Rows" }).click();
+  await picker.getByRole("option", { name: /^split/ }).click();
+  await expect(edge(page, "activity", "split_activity")).toHaveCount(1);
 });
 
 test("the query builder adds steps from a column and shows their rows", async ({ page, request }) => {
@@ -141,7 +183,8 @@ test("a click on a python transform opens its code, which runs before it is save
   // Add one after a dataset. It opens with a function that reads the dataset.
   await card(page, "features").click();
   await page.getByRole("toolbar", { name: "Canvas" }).getByRole("button", { name: "Add", exact: true }).click();
-  await page.getByRole("menuitem", { name: /^python/ }).click();
+  await page.keyboard.type("python");
+  await page.getByRole("option", { name: /^python/ }).click();
   const inspector = page.getByRole("complementary", { name: "Inspector" });
   await expect(inspector.getByRole("tab", { name: "Code" })).toHaveAttribute("aria-selected", "true");
   await expect(inspector.getByText("def run_features(features: pl.LazyFrame)")).toBeVisible();

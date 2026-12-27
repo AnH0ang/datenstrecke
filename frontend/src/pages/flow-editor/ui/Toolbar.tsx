@@ -2,7 +2,6 @@ import {
   ArrowDownIcon,
   ArrowRightIcon,
   PaletteIcon,
-  PlusIcon,
   Redo2Icon,
   SearchIcon,
   Undo2Icon,
@@ -11,7 +10,8 @@ import {
 } from "lucide-react";
 import type { Ref } from "react";
 
-import { ActionButton, IconButton } from "@/shared/kit";
+import type { FlowNode } from "@/entities/flow";
+import { IconButton } from "@/shared/kit";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -23,11 +23,14 @@ import {
 import { Input } from "@/shared/ui/input";
 import { Separator } from "@/shared/ui/separator";
 
+import type { Addition } from "../model/additions";
 import { type Color, COLORS } from "../model/cards";
-import { type Addition, AddMenu } from "./AddMenu";
+import { AddButton } from "./AddPicker";
 
 type Props = {
   locked: string | undefined;
+  /** The dataset that a new transform would read. */
+  source: FlowNode | undefined;
   canUndo: boolean;
   canRedo: boolean;
   color: Color;
@@ -54,17 +57,7 @@ export function Toolbar(props: Props) {
       role="toolbar"
       aria-label="Canvas"
     >
-      {locked ? (
-        <ActionButton size="sm" blocked={locked}>
-          <PlusIcon /> Add
-        </ActionButton>
-      ) : (
-        <AddMenu onPick={props.onAdd}>
-          <ActionButton size="sm">
-            <PlusIcon /> Add
-          </ActionButton>
-        </AddMenu>
-      )}
+      <AddButton source={props.source} locked={locked} onPick={props.onAdd} />
       <Line />
       <IconButton label="Undo" onClick={props.onUndo} disabled={!props.canUndo}>
         <Undo2Icon />
