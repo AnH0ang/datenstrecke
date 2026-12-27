@@ -6,6 +6,7 @@ from pydantic import Field
 from datenstrecke.engine.errors import DefinitionError, suggest
 from datenstrecke.engine.expressions import Context
 from datenstrecke.engine.learning.estimators import Task, estimator_build, estimator_class, task_of
+from datenstrecke.engine.learning.features import features_lost
 from datenstrecke.engine.learning.fitting import model_fit
 from datenstrecke.engine.learning.model import Model
 from datenstrecke.engine.transforms.base_train import BaseTrain
@@ -31,3 +32,6 @@ class Train(BaseTrain):
 
     def fit(self, rows: pl.DataFrame, features: list[str], params: dict[str, Any], context: Context) -> Model:
         return model_fit(estimator_build(self.estimator, params, self.seed), rows, self.target, features, params)
+
+    def unused(self, rows: pl.DataFrame, features: list[str]) -> list[str]:
+        return features_lost(rows, features)

@@ -4,7 +4,7 @@ from typing import Any
 
 import polars as pl
 
-from datenstrecke.engine.learning.features import matrix, treatment
+from datenstrecke.engine.learning.features import RARE, matrix, treatment
 from datenstrecke.engine.learning.model import Model
 
 
@@ -18,7 +18,7 @@ def model_fit(estimator: Any, frame: pl.DataFrame, target: str, features: list[s
 
     numeric = [name for name in features if treatment(name, frame.schema[name]) == "numeric"]
     text = [name for name in features if name not in numeric]
-    encoder = OneHotEncoder(handle_unknown="infrequent_if_exist", min_frequency=0.01, sparse_output=False)
+    encoder = OneHotEncoder(handle_unknown="infrequent_if_exist", min_frequency=RARE, sparse_output=False)
     prepare = ColumnTransformer(
         [("numeric", SimpleImputer(strategy="median", keep_empty_features=True), numeric), ("text", encoder, text)],
         verbose_feature_names_out=False,

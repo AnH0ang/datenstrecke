@@ -208,7 +208,7 @@ The `validation` field takes exactly one of the following:
 
 Give the `validation` field or a dataset on the input `validation`, not both.
 
-The `tune` field takes the following:
+The `tune` field takes the following. The rows that give the metrics of the version take no part in the search. See [Search for hyperparameters](../models/train.md#search-for-hyperparameters).
 
 | Field | Type | Default | Description |
 | --- | --- | --- | --- |
