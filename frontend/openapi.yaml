@@ -6886,6 +6886,10 @@ components:
           additionalProperties:
             type: string
           description: Output port to the kind it gives
+        trains:
+          type: boolean
+          description: Whether it fits an estimator for a train_python transform,
+            and is no python step
       required:
       - description
       - file
@@ -6894,6 +6898,7 @@ components:
       - line
       - params
       - ports
+      - trains
     StepListOutputStepsParams:
       type: object
       properties:

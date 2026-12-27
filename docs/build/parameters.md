@@ -46,7 +46,7 @@ How a parameter is inserted depends on where you use it:
 | --- | --- | --- |
 | An expression | `filter: ts >= ${params.train_start}` | As a typed SQL literal, such as `DATE '2026-01-01'`. A value can never change the meaning of the expression around it. |
 | The `path` of an external dataset | `path: exports/${run.date}/scores.parquet` | As text. |
-| The `params` of a `python` or `train` transform | `params: {start: "${params.train_start}"}` | With its type, when the value is exactly one variable. Otherwise as text. |
+| The `params` of a `python`, `train`, or `train_python` transform | `params: {start: "${params.train_start}"}` | With its type, when the value is exactly one variable. Otherwise as text. |
 
 Besides the parameters, one variable is always available: `${run.date}`, the logical date of the run.
 

@@ -4,14 +4,15 @@ The hints are read from the source text. The API must know them, and it never im
 """
 
 import ast
-from collections.abc import Iterator, Mapping
+from collections.abc import Iterable, Iterator, Mapping
 from typing import Any, Literal
 
 from pydantic import BaseModel
 
 from datenstrecke.engine.dataset import Kind
+from datenstrecke.engine.errors import DefinitionError
 
-type Hint = Literal["lazy", "eager", "model"]
+type Hint = Literal["lazy", "eager", "model", "estimator"]
 
 
 class StepParam(BaseModel):
@@ -34,6 +35,13 @@ class StepFunction(BaseModel):
     params: list[StepParam]
     context: str | None
     """The argument that takes the context of the run."""
+    labels: str | None
+    """The argument that takes the label column, for a function that trains a model."""
+
+    @property
+    def trains(self) -> bool:
+        """Whether it fits an estimator for a train_python transform, and is no step of its own."""
+        return "estimator" in self.outputs.values()
 
     @property
     def lazy(self) -> bool:
@@ -42,7 +50,16 @@ class StepFunction(BaseModel):
 
     @property
     def ports(self) -> dict[str, Kind]:
-        return {name: "model" if hint == "model" else "table" for name, hint in self.outputs.items()}
+        return {name: "table" if hint in ("lazy", "eager") else "model" for name, hint in self.outputs.items()}
+
+    def params_check(self, given: Iterable[str]) -> None:
+        """Raise an error when the settings of a transform do not fit the keyword arguments."""
+        given, known = set(given), {param.name: param.required for param in self.params}
+        for name in sorted(given - known.keys()):
+            raise DefinitionError(f"{self.function} has no argument {name}", field=f"params.{name}")
+        for name, required in known.items():
+            if required and name not in given:
+                raise DefinitionError(f"{self.function} needs the parameter {name}", field=f"params.{name}")
 
 
 def module_name(path: str) -> str:
@@ -59,7 +76,7 @@ def steps_describe(files: Mapping[str, str]) -> dict[str, StepFunction]:
 
 
 def steps_read(text: str, module: str, path: str) -> Iterator[StepFunction]:
-    """The functions of a module whose result is a frame, a model or a TypedDict of them."""
+    """The functions of a module whose result is a frame, a model or a TypedDict of them, or that fit an estimator."""
     try:
         tree = ast.parse(text)
     except SyntaxError:
@@ -74,12 +91,15 @@ def steps_read(text: str, module: str, path: str) -> Iterator[StepFunction]:
         if not isinstance(item, ast.FunctionDef) or item.returns is None:
             continue
         returned = hint_of(item.returns)
-        outputs = {"model" if returned == "model" else "data": returned} if returned else None
+        outputs: dict[str, Hint] | None = {"model" if returned == "model" else "data": returned} if returned else None
         outputs = outputs or results.get(ast.unparse(item.returns))
+        if type_name(item.returns) == "BaseEstimator":
+            outputs = {"model": "estimator"}
         if not outputs:
             continue
         arguments = [*item.args.posonlyargs, *item.args.args]
         contexts = [arg.arg for arg in arguments if type_name(arg.annotation) in ("Context", "RunContext")]
+        labels = [arg.arg for arg in arguments if type_name(arg.annotation) == "Series"]
         yield StepFunction(
             function=f"{module}:{item.name}",
             file=path,
@@ -89,6 +109,7 @@ def steps_read(text: str, module: str, path: str) -> Iterator[StepFunction]:
             outputs=outputs,
             params=[param_read(*pair) for pair in zip(item.args.kwonlyargs, item.args.kw_defaults, strict=True)],
             context=next(iter(contexts), None),
+            labels=next(iter(labels), None),
         )
 
 

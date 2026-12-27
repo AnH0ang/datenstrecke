@@ -40,7 +40,7 @@ Returns the current version of a model.
 
 | Parameter | Description |
 | --- | --- |
-| `name` | The name of a dataset that holds a model: the `model` output of a `train` transform, or of a `python` transform whose function returns a model. |
+| `name` | The name of a dataset that holds a model: the `model` output of a `train` or `train_python` transform, or of a `python` transform whose function returns a model. |
 
 ## Which environment is read
 
@@ -56,7 +56,7 @@ A fitted estimator with what is needed to use it.
 
 | Attribute | Type | Description |
 | --- | --- | --- |
-| `estimator` | Any | The fitted scikit-learn compatible estimator. For a model of a `train` transform, a pipeline that includes the preparation of the features. |
+| `estimator` | Any | The fitted scikit-learn compatible estimator. For a model of a `train` transform, a pipeline that includes the preparation of the features. For a `train_python` transform, what the function returned. |
 | `features` | `list[str]` | The feature columns. |
 | `target` | `str` | The label column. |
 | `metrics` | `dict[str, float]` | The metrics of the version. |

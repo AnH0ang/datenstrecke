@@ -76,7 +76,7 @@ type Naming =
 
 /** The transforms that can read a dataset of each kind. */
 const READERS: Record<string, flows.TransformType[]> = {
-  table: ["query", "sql", "python", "split", "train", "predict", "evaluate", "sync"],
+  table: ["query", "sql", "python", "split", "train", "train_python", "predict", "evaluate", "sync"],
   model: ["predict", "evaluate", "python"],
   evaluation: ["python"],
 };
@@ -182,7 +182,7 @@ function Editor() {
     if (target?.role === "transform" && (target.type === "query" || target.type === "sql")) {
       return void navigate({ to: "/projects/$project/edit/$node", params: { project, node: name }, search: { env } });
     }
-    if (target?.role === "transform" && target.type === "python") {
+    if (target?.role === "transform" && (target.type === "python" || target.type === "train_python")) {
       const file = `${textOf(target.value.function).split(":")[0]?.replaceAll(".", "/")}.py`;
       return void navigate({ to: "/projects/$project/files", params: { project }, search: { env, path: file } });
     }
@@ -450,7 +450,7 @@ function Editor() {
       {entry(Table2Icon, "Preview", () => setDrawer("preview"), { keys: "P", blocked: allowed("dataset:preview") })}
       {entry(PlayIcon, "Build", () => buildTargets(selected), { keys: "B", blocked: allowed("run:read") })}
       {node?.role === "transform" &&
-        ["query", "sql", "python"].includes(node.type) &&
+        ["query", "sql", "python", "train_python"].includes(node.type) &&
         entry(SquarePenIcon, "Open the full editor", () => open(node.name), { keys: "↵" })}
       {node?.role === "dataset" && (
         <DropdownMenuItem asChild>

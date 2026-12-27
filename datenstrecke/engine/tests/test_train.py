@@ -1,8 +1,12 @@
-"""Training beyond the example: search, folds, regression, several classes and models from Python steps."""
+"""Training beyond the example: search, folds, regression, several classes and models from Python code."""
+
+import sys
 
 import polars as pl
 import pytest
 
+from datenstrecke.engine.executor import plan_run
+from datenstrecke.engine.steps.loading import ENTERED, modules_forget
 from datenstrecke.engine.store import Manifest
 from datenstrecke.engine.tests.conftest import Folder
 
@@ -148,4 +152,148 @@ def test_static_check_of_a_train_transform(lab: Folder, change: str, message: st
     estimator = "" if "estimator" in change else ", estimator: sklearn.tree.DecisionTreeClassifier"
     wiring = "inputs: {data: lab}, outputs: {model: m}"
     lab.write("flows/main.yaml", LAB + f"  fit: {{type: train, {wiring}, {change}{estimator}}}\n")
+    assert message in lab.check().diagnostics[0].message
+
+
+MODELS = """\
+import numpy as np
+import polars as pl
+from sklearn.base import BaseEstimator, ClassifierMixin
+from sklearn.linear_model import LogisticRegression, Ridge
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import FunctionTransformer
+
+
+class Threshold(ClassifierMixin, BaseEstimator):
+    def __init__(self, at: float = 0) -> None:
+        self.at = at
+
+    def fit(self, rows, labels):
+        self.classes_ = np.unique(np.asarray(labels))
+        return self
+
+    def predict(self, rows):
+        return self.classes_[(np.asarray(rows)[:, 0] > self.at).astype(int)]
+
+
+def threshold(rows: pl.DataFrame, labels: pl.Series, *, at: float) -> BaseEstimator:
+    \"\"\"True above a value.\"\"\"
+    assert rows.columns == ["x"]
+    return Threshold(at).fit(rows, labels)
+
+
+def ridge(rows: pl.DataFrame, labels: pl.Series) -> BaseEstimator:
+    return Ridge().fit(rows, labels)
+
+
+def doubled(rows: pl.DataFrame, labels: pl.Series) -> BaseEstimator:
+    return make_pipeline(FunctionTransformer(twice), LogisticRegression()).fit(rows, labels)
+
+
+def twice(rows):
+    return rows * 2
+
+
+def unfitted(rows: pl.DataFrame, labels: pl.Series) -> BaseEstimator:
+    return None
+
+
+def untyped(rows, labels):
+    return Ridge().fit(rows, labels)
+
+
+def plain(lab: pl.LazyFrame) -> pl.LazyFrame:
+    return lab
+"""
+
+
+def custom(function: str, fields: str) -> str:
+    wiring = "inputs: {data: lab}, outputs: {model: m}"
+    return f"  fit: {{type: train_python, function: 'steps.models:{function}', {wiring}, features: [x], {fields}}}\n"
+
+
+def test_a_python_function_trains_a_measured_model(lab: Folder) -> None:
+    lab.write("steps/models.py", MODELS)
+    fit = custom("threshold", "target: ok, params: {at: 20}, validation: {folds: 4}")
+    lab.write("flows/main.yaml", LAB + fit + SCORE)
+    assert lab.check().schemas["p"]["probability"] == "Float64"
+    manifest = train(lab, fit + SCORE)
+    assert manifest.model
+    assert (manifest.metrics["accuracy"], manifest.model.params) == (1.0, {"at": 20})
+    assert manifest.model.trained_on.startswith("lab@")
+    lab.replace("steps/models.py", "> self.at", ">= self.at")
+    assert lab.plan(["m"]).step("fit").reason == "code changed"
+    # A new version is a decision, as for a train transform.
+    assert lab.actions()["fit"] == "keep"
+
+
+def test_a_model_brings_the_classes_of_the_project_along(lab: Folder) -> None:
+    lab.write("steps/models.py", MODELS)
+    train(lab, custom("threshold", "target: ok, params: {at: 20}") + SCORE)
+    # On the server every step runs in a process of its own, and scoring does not import the code.
+    modules_forget(lab.root)
+    sys.path.remove(str(lab.root))
+    ENTERED.clear()
+    assert lab.build(["p"])["score"] == "built"
+    rows = lab.frame("p").collect()
+    assert rows["prediction"].to_list() == rows["ok"].to_list()
+
+
+def test_a_search_gives_a_function_its_parameters(lab: Folder) -> None:
+    lab.write("steps/models.py", MODELS)
+    space = "tune: {trials: 6, space: {at: {choice: [0, 20, 35]}}}"
+    manifest = train(lab, custom("threshold", f"target: ok, metric: accuracy, {space}"))
+    assert manifest.model
+    assert manifest.model.params == {"at": 20}
+
+
+def test_a_function_fits_a_regression(lab: Folder) -> None:
+    lab.write("steps/models.py", MODELS)
+    manifest = train(lab, custom("ridge", "target: y, task: regression"))
+    assert manifest.model
+    assert (manifest.model.metric, manifest.metrics["r2"] > 0.95) == ("rmse", True)
+
+
+def test_a_pipeline_that_does_not_name_its_columns_has_no_importance(lab: Folder) -> None:
+    lab.write("steps/models.py", MODELS)
+    manifest = train(lab, custom("doubled", "target: ok"))
+    assert manifest.report
+    assert manifest.report.importance == []
+
+
+@pytest.mark.parametrize(
+    ("function", "fields", "message"),
+    [
+        ("ridge", "target: y", "steps.models:ridge fits a model for regression. Set `task: regression`"),
+        ("unfitted", "target: ok", "steps.models:unfitted must return a fitted estimator, not NoneType"),
+    ],
+)
+def test_what_a_training_function_must_return(lab: Folder, function: str, fields: str, message: str) -> None:
+    lab.write("steps/models.py", MODELS)
+    lab.write("flows/main.yaml", LAB + custom(function, fields))
+    plan, workspace = lab.plan(["m"]), lab.workspace()
+    results = plan_run(workspace, plan, publish=lab.local().publish)
+    assert (results[-1].status, results[-1].error) == ("failed", message)
+
+
+@pytest.mark.parametrize(
+    ("flow", "message"),
+    [
+        (custom("threshold", "target: okk"), "Column okk not found. Did you mean ok?"),
+        (custom("threshold", "target: ok"), "steps.models:threshold needs the parameter at"),
+        (custom("threshold", "target: ok, params: {at: 1, to: 2}"), "steps.models:threshold has no argument to"),
+        (custom("ridge", "target: y"), "y is Float64. Set `task: regression`"),
+        (custom("ridge", "target: ok, task: regression"), "ok is Boolean. Set `task: classification`"),
+        (custom("nope", "target: ok"), "steps.models has no function nope"),
+        (custom("untyped", "target: ok"), "steps.models:untyped needs type hints to train a model"),
+        (custom("plain", "target: ok"), "steps.models:plain needs type hints to train a model"),
+        (
+            "  fit: {type: python, function: 'steps.models:ridge', inputs: {rows: lab}, outputs: {model: m}}\n",
+            "steps.models:ridge fits an estimator. Run it with a train_python transform",
+        ),
+    ],
+)
+def test_static_check_of_a_training_function(lab: Folder, flow: str, message: str) -> None:
+    lab.write("steps/models.py", MODELS)
+    lab.write("flows/main.yaml", LAB + flow)
     assert message in lab.check().diagnostics[0].message
