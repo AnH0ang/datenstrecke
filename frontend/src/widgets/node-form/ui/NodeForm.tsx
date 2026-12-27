@@ -62,6 +62,8 @@ const MULTILINE = new Set(["query"]);
 const NAME = /^[a-z][a-z0-9_]*$/;
 /** The transforms whose results can be read through, without a snapshot of their own. */
 const LAZY = new Set(["query", "sql", "python", "split", "predict", "sync"]);
+/** The transforms that run only on request unless they are told otherwise: a new version of a model is a decision. */
+const TRAINING = new Set(["train", "train_python"]);
 
 const LABELS: Record<string, string> = {
   by: "Key columns",
@@ -78,6 +80,16 @@ export function useVariables(): string[] {
   const manifest = useFlowDocument((state) => state.files[MANIFEST] ?? "");
   const params = (fileParse(manifest).value.params ?? {}) as Value;
   return ["run.date", ...Object.keys(params).map((name) => `params.${name}`)];
+}
+
+/** The Python functions that this transform can run: for a train_python transform the ones that fit an estimator. */
+function useSteps(node: FlowNode) {
+  const { path, branch } = useEnvironment();
+  const trains = node.type === "train_python";
+  const enabled = trains || node.type === "python";
+  const { data } = useQuery({ ...stepListOptions({ path, query: { ref: branch } }), enabled });
+  const steps = data?.steps.filter((item) => item.trains === trains);
+  return { steps, step: steps?.find((item) => item.function === node.value.function) };
 }
 
 type FieldProps = {
@@ -192,9 +204,9 @@ function ConnectionField({ value, set, disabled, invalid, id }: FieldProps) {
 }
 
 function FunctionField({ node, value, set, disabled, invalid, id }: FieldProps) {
-  const { path, project, branch } = useEnvironment();
-  const { data } = useQuery(stepListOptions({ path, query: { ref: branch } }));
-  const step = data?.steps.find((item) => item.function === value);
+  const { project } = useEnvironment();
+  const { steps, step } = useSteps(node);
+  const trains = node.type === "train_python";
   return (
     <>
       <Combobox
@@ -202,8 +214,8 @@ function FunctionField({ node, value, set, disabled, invalid, id }: FieldProps) 
         id={id}
         value={textOf(value)}
         onChange={set}
-        options={(data?.steps ?? []).map((item) => ({ value: item.function, hint: item.description }))}
-        placeholder="steps.features:my_function"
+        options={(steps ?? []).map((item) => ({ value: item.function, hint: item.description }))}
+        placeholder={trains ? "steps.models:fit" : "steps.features:my_function"}
         disabled={disabled}
         invalid={invalid}
       />
@@ -218,11 +230,15 @@ function FunctionField({ node, value, set, disabled, invalid, id }: FieldProps) 
           >
             Open {step.file}
           </Link>
-          {Object.keys(step.inputs).length > 0 && ` · reads ${Object.keys(step.inputs).join(", ")}`}
+          {!trains && Object.keys(step.inputs).length > 0 && ` · reads ${Object.keys(step.inputs).join(", ")}`}
         </p>
       )}
-      {data?.steps.length === 0 && node.type === "python" && (
-        <p className="text-sm text-muted-foreground">Add a function with type hints to the steps folder first.</p>
+      {steps?.length === 0 && (
+        <p className="text-sm text-muted-foreground">
+          {trains
+            ? "Add a function to the steps folder first. It takes the features as pl.DataFrame and the labels as pl.Series, and returns a fitted BaseEstimator."
+            : "Add a function with type hints to the steps folder first."}
+        </p>
       )}
     </>
   );
@@ -345,9 +361,7 @@ function Wiring({ node, errors, disabled }: { node: FlowNode; errors: Diagnostic
 
 /** Values of a mapping: Polars options, estimator parameters, or the settings of a step. */
 function MappingField({ node, name, value, set, disabled }: FieldProps) {
-  const { path, branch } = useEnvironment();
-  const { data } = useQuery({ ...stepListOptions({ path, query: { ref: branch } }), enabled: node.type === "python" });
-  const step = data?.steps.find((item) => item.function === node.value.function);
+  const { step } = useSteps(node);
   const entries = Object.entries((value ?? {}) as Value);
   const known =
     name !== "params"
@@ -475,8 +489,14 @@ function ValidationField({ node, value, set, disabled }: FieldProps) {
   );
 }
 
-function TuneField({ value, set, disabled }: FieldProps) {
+function TuneField({ node, value, set, disabled }: FieldProps) {
+  const { step } = useSteps(node);
   const inner = value as Value | undefined;
+  const number = step?.params.find((item) => item.type === "int" || item.type === "float");
+  const first =
+    node.type === "train"
+      ? { max_depth: { int: [2, 10] } }
+      : { [number?.name ?? ""]: { [number?.type ?? "int"]: [1, 10] } };
   const space = (inner?.space ?? {}) as Record<string, Value>;
   if (!inner) {
     return (
@@ -485,7 +505,7 @@ function TuneField({ value, set, disabled }: FieldProps) {
         variant="outline"
         size="sm"
         disabled={disabled}
-        onClick={() => set({ trials: 20, space: { max_depth: { int: [2, 10] } } })}
+        onClick={() => set({ trials: 20, space: first })}
       >
         <PlusIcon /> Search for good parameters
       </Button>
@@ -777,7 +797,7 @@ function TransformForm({ node, errors, disabled, children }: Props) {
   const first = shown.filter((name) => required.has(name));
   const rest = shown.filter((name) => !required.has(name));
   const pool = textOf(node.value.pool, "default");
-  const usual = node.type === "train" ? "explicit" : "auto";
+  const usual = TRAINING.has(node.type) ? "explicit" : "auto";
   return (
     <FieldGroup className="gap-5">
       <Description node={node} set={set("description")} disabled={disabled} />

@@ -1,6 +1,7 @@
 import { cn } from "cn";
 import {
   BrainCircuitIcon,
+  BrainCogIcon,
   CodeIcon,
   CopyIcon,
   FunctionSquareIcon,
@@ -22,6 +23,7 @@ const ICONS: Record<string, LucideIcon> = {
   python: FunctionSquareIcon,
   split: SplitIcon,
   train: BrainCircuitIcon,
+  train_python: BrainCogIcon,
   predict: SparklesIcon,
   evaluate: GaugeIcon,
   sync: CopyIcon,
@@ -36,6 +38,7 @@ const LABELS: Record<string, string> = {
   python: "Run a Python function",
   split: "Divide rows into parts",
   train: "Fit a model",
+  train_python: "Fit a model with your own Python code",
   predict: "Score rows with a model",
   evaluate: "Measure a model",
   sync: "Copy to another place",

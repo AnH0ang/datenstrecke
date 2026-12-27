@@ -18,7 +18,7 @@ Adding a transform type, an op, a check or a connection means adding one file to
 
 | To add | Folder in `datenstrecke/engine` | Derive from | The class says |
 | --- | --- | --- | --- |
-| A transform type | `transforms` | `BaseLazyTransform` for one that is only a plan, otherwise `BaseTransform` | Its ports, how its outputs come about, what the static check can tell, and how it reads as code |
+| A transform type | `transforms` | `BaseLazyTransform` for one that is only a plan, `BaseTrain` for one that fits a model, otherwise `BaseTransform` | Its ports, how its outputs come about, what the static check can tell, and how it reads as code |
 | An op | `ops` | `BaseOp` | The arguments of the Polars method that has its name, or how it is applied and exported |
 | A check | `checks` | `BaseCheck` | What it aggregates, and its verdict |
 | An object store | `connections` | `BaseFileConnection` | Its address and its credentials |

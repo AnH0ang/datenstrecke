@@ -4,7 +4,16 @@ import { textOf } from "@/shared/lib/text";
 
 import { type Functions, type Kind, type Port, signatureOf } from "./ports";
 
-export type TransformType = "query" | "sql" | "python" | "split" | "train" | "predict" | "evaluate" | "sync";
+export type TransformType =
+  | "query"
+  | "sql"
+  | "python"
+  | "split"
+  | "train"
+  | "train_python"
+  | "predict"
+  | "evaluate"
+  | "sync";
 export type Role = "dataset" | "transform";
 export type Files = Record<string, string>;
 export type Value = Record<string, unknown>;
@@ -59,6 +68,7 @@ export const TRANSFORM_TYPES: TransformType[] = [
   "python",
   "split",
   "train",
+  "train_python",
   "predict",
   "evaluate",
   "sync",

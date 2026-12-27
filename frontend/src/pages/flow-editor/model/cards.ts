@@ -134,7 +134,7 @@ function detailOf(node: FlowNode, state: NodeState | undefined): string {
           ? Object.values((value.into as Record<string, number> | null) ?? {})
               .map((share) => `${Math.round(share * 100)}%`)
               .join(" · ")
-          : type === "python"
+          : type === "python" || type === "train_python"
             ? textOf(value.function).split(":").at(-1)
             : "";
   return fact ? `${type} · ${textOf(fact)}` : type || "unknown type";

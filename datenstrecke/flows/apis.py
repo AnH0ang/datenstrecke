@@ -283,6 +283,9 @@ class StepListApi(BaseApi):
                 "ports": serializers.DictField(
                     child=serializers.CharField(), help_text="Output port to the kind it gives"
                 ),
+                "trains": serializers.BooleanField(
+                    help_text="Whether it fits an estimator for a train_python transform, and is no python step"
+                ),
             },
         )
 

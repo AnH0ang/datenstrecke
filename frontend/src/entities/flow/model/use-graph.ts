@@ -17,7 +17,11 @@ export function useFunctions(): Functions {
   return useMemo(
     () =>
       data
-        ? Object.fromEntries(data.steps.map((step) => [step.function, { inputs: step.inputs, ports: step.ports }]))
+        ? Object.fromEntries(
+            data.steps
+              .filter((step) => !step.trains)
+              .map((step) => [step.function, { inputs: step.inputs, ports: step.ports }]),
+          )
         : NONE,
     [data],
   );

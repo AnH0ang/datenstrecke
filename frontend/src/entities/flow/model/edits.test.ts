@@ -211,6 +211,23 @@ describe("edits change only their own lines", () => {
     });
   });
 
+  test("a transform that trains with Python code has the ports of a train transform", () => {
+    const { files: after, name } = edits.transformCreate(files, "flows/model.yaml", "train_python", "churn_train");
+    const node = graphDerive(after).byName[name];
+    expect(node?.value).toEqual({
+      type: "train_python",
+      inputs: { data: "churn_train" },
+      outputs: { model: "churn_train_model" },
+      target: "",
+      function: "",
+    });
+    expect(node?.inputs.map((slot) => [slot.port, slot.required])).toEqual([
+      ["data", true],
+      ["validation", false],
+    ]);
+    expect(graphDerive(after).byName.churn_train_model?.kind).toBe("model");
+  });
+
   test("a dataset that is read from a connection is added above the transforms", () => {
     const text = "transforms:\n  a: {type: sync, inputs: {}, outputs: {data: c}}\n";
     const { files: after, name } = edits.datasetCreate({ "flows/f.yaml": text }, "flows/f.yaml");
