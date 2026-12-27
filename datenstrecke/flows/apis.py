@@ -13,8 +13,8 @@ from datenstrecke.engine.schemas import Subject, schema_of
 from datenstrecke.flows.selectors import code_get, graph_get
 from datenstrecke.flows.services import overrides_check, preview_start, task_run
 from datenstrecke.projects.models import MAIN
-from datenstrecke.projects.selectors import definition_get, environment_commit, project_get
-from datenstrecke.runs.selectors import durations_usual
+from datenstrecke.projects.selectors.projects import definition_get, environment_commit, project_get
+from datenstrecke.runs.selectors.runs import durations_usual
 
 ARROW = "application/vnd.apache.arrow.stream"
 

@@ -8,7 +8,8 @@ from datenstrecke.engine.expressions import Context
 from datenstrecke.engine.loading import project_load
 from datenstrecke.engine.project import Project as Definition
 from datenstrecke.projects.models import Project, branch_of
-from datenstrecke.projects.selectors import definition_get, node_role
+from datenstrecke.projects.selectors.changes import node_role
+from datenstrecke.projects.selectors.projects import definition_get
 
 
 def graph_get(*, project: Project, ref: str) -> dict[str, Any]:

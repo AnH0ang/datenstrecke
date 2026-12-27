@@ -5,7 +5,7 @@ from datenstrecke.access.scopes import Scope
 from datenstrecke.api.base import BaseApi
 from datenstrecke.api.request import Request
 from datenstrecke.api.utils import inline_serializer
-from datenstrecke.projects.selectors import project_get
+from datenstrecke.projects.selectors.projects import project_get
 from datenstrecke.registry.selectors import model_version_get, model_version_list
 from datenstrecke.registry.services import model_pointer_move
 

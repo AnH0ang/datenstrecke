@@ -9,7 +9,7 @@ from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.integrations import temporal
 from datenstrecke.projects.models import PROD, Project
 from datenstrecke.runs.models import Run, TriggerState
-from datenstrecke.runs.selectors import schedule_id, triggers_get
+from datenstrecke.runs.selectors.triggers import schedule_id, triggers_get
 from datenstrecke.runs.services.runs import run_create
 from datenstrecke.users.models import User
 

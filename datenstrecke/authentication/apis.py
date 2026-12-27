@@ -18,7 +18,7 @@ from datenstrecke.authentication.models import Token
 from datenstrecke.authentication.selectors import sign_up_open, token_list, token_list_services
 from datenstrecke.authentication.services import token_create, token_revoke
 from datenstrecke.core.exceptions import ApplicationError
-from datenstrecke.projects.selectors import project_get
+from datenstrecke.projects.selectors.projects import project_get
 from datenstrecke.users.models import User
 from datenstrecke.users.selectors import service_account_list
 from datenstrecke.users.services import service_account_create, service_account_delete, user_create

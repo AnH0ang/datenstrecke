@@ -6,7 +6,7 @@ from django.shortcuts import get_object_or_404
 from datenstrecke.connections.models import Channel, Connection
 from datenstrecke.engine.payload import secret_name
 from datenstrecke.projects.models import MAIN, PROD, Project
-from datenstrecke.projects.selectors import definition_get
+from datenstrecke.projects.selectors.projects import definition_get
 
 BUILT_IN = "project"
 

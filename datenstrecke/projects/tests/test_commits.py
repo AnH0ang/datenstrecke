@@ -3,17 +3,10 @@ import pytest
 from datenstrecke.conftest import FLOW
 from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.projects import repositories
-from datenstrecke.projects.selectors import change_get
-from datenstrecke.projects.services import (
-    FileWrite,
-    branch_create,
-    branch_delete,
-    branch_merge,
-    branch_update,
-    commit_create,
-    file_merge,
-    project_create,
-)
+from datenstrecke.projects.selectors.changes import change_get
+from datenstrecke.projects.services.branches import branch_create, branch_delete, branch_merge, branch_update
+from datenstrecke.projects.services.commits import FileWrite, commit_create, file_merge
+from datenstrecke.projects.services.projects import project_create
 from datenstrecke.runs.tests.factories import BindingFactory, UserFactory
 
 PATH = "flows/main.yaml"

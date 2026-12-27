@@ -21,7 +21,7 @@ from datenstrecke.api.pagination import Pagination, get_paginated_response
 from datenstrecke.api.request import Request
 from datenstrecke.api.utils import inline_serializer
 from datenstrecke.core.exceptions import ApplicationError
-from datenstrecke.projects.selectors import project_get
+from datenstrecke.projects.selectors.projects import project_get
 from datenstrecke.users.models import User
 
 

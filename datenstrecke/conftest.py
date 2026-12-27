@@ -63,7 +63,8 @@ def shop(server: Path, owner: "User") -> "Project":
 
     from datenstrecke.connections.services import connection_set
     from datenstrecke.projects import repositories
-    from datenstrecke.projects.services import branch_create, project_create
+    from datenstrecke.projects.services.branches import branch_create
+    from datenstrecke.projects.services.projects import project_create
 
     project = project_create(slug="shop", actor=owner)
     folder = project.data_folder / "files"

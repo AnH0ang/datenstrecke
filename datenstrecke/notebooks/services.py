@@ -22,9 +22,9 @@ from datenstrecke.integrations.runtime import environment_ensure, last_line, pro
 from datenstrecke.notebooks.models import NotebookSession
 from datenstrecke.projects import repositories
 from datenstrecke.projects.models import MAIN, Project, branch_of
-from datenstrecke.projects.selectors import environment_commit
-from datenstrecke.projects.services import FileWrite, commit_create, path_check
-from datenstrecke.runs.selectors import payload_get
+from datenstrecke.projects.selectors.projects import environment_commit
+from datenstrecke.projects.services.commits import FileWrite, commit_create, path_check
+from datenstrecke.runs.selectors.payloads import payload_get
 from datenstrecke.users.models import User
 
 logger = structlog.get_logger(__name__)

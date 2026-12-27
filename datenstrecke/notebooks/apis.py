@@ -10,7 +10,7 @@ from datenstrecke.notebooks.models import NotebookSession
 from datenstrecke.notebooks.selectors import notebook_list, notebook_session_at, notebook_session_list
 from datenstrecke.notebooks.services import notebook_create, notebook_session_start, notebook_session_stop
 from datenstrecke.projects.models import branch_of
-from datenstrecke.projects.selectors import project_get
+from datenstrecke.projects.selectors.projects import project_get
 
 
 class NotebookListApi(BaseApi):

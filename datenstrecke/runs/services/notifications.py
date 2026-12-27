@@ -1,6 +1,6 @@
 from datenstrecke.connections.services import channel_send
 from datenstrecke.projects.models import PROD
-from datenstrecke.projects.selectors import definition_get
+from datenstrecke.projects.selectors.projects import definition_get
 from datenstrecke.runs.models import Run
 
 

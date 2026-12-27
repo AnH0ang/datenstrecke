@@ -1,0 +1,227 @@
+from rest_framework import serializers
+from rest_framework.response import Response
+
+from datenstrecke.access.scopes import Scope
+from datenstrecke.api.base import BaseApi
+from datenstrecke.api.pagination import Pagination, get_paginated_response
+from datenstrecke.api.request import Request
+from datenstrecke.api.utils import inline_serializer
+from datenstrecke.projects.selectors.projects import project_get
+from datenstrecke.runs.models import NodeExecution, Run
+from datenstrecke.runs.selectors.runs import durations_usual, log_list, run_get, run_list
+from datenstrecke.runs.services.runs import run_cancel, run_create
+
+
+class RunListApi(BaseApi):
+    scope = Scope.RUN_READ
+    pagination_class = Pagination
+
+    class FilterSerializer(serializers.Serializer):
+        status = serializers.CharField(default="", allow_blank=True, help_text="One or more, separated by commas")
+        starter = serializers.ChoiceField(choices=["person", "trigger"], default="", allow_blank=True)
+        node = serializers.CharField(default="", allow_blank=True, help_text="A transform or a dataset")
+        trigger = serializers.CharField(default="", allow_blank=True)
+
+    class OutputSerializer(serializers.Serializer):
+        id = serializers.UUIDField()
+        environment = serializers.CharField()
+        commit = serializers.CharField()
+        targets = serializers.ListField(child=serializers.CharField())
+        params = serializers.DictField()
+        run_date = serializers.DateField()
+        force = serializers.BooleanField()
+        status = serializers.ChoiceField(choices=Run.Status.choices)
+        error = serializers.CharField(allow_blank=True)
+        trigger = serializers.CharField(allow_blank=True)
+        starter = serializers.CharField(source="created_by.label")
+        created_at = serializers.DateTimeField()
+        started_at = serializers.DateTimeField(allow_null=True)
+        finished_at = serializers.DateTimeField(allow_null=True)
+        duration = serializers.FloatField(allow_null=True)
+        node_count = serializers.IntegerField()
+        node_done = serializers.IntegerField()
+
+    def get(self, request: Request, project: str) -> Response:
+        filters_serializer = self.FilterSerializer(data=request.query_params)
+        filters_serializer.is_valid(raise_exception=True)
+
+        return get_paginated_response(
+            pagination_class=self.pagination_class,
+            serializer_class=self.OutputSerializer,
+            queryset=run_list(
+                project=project_get(slug=project), environment=self.env, **filters_serializer.validated_data
+            ),
+            request=request,
+            view=self,
+        )
+
+
+class RunCreateApi(BaseApi):
+    scope = Scope.FLOW_RUN
+
+    class InputSerializer(serializers.Serializer):
+        targets = serializers.ListField(child=serializers.CharField(), default=list)
+        include = serializers.ListField(
+            child=serializers.CharField(), default=list, help_text="What is otherwise run only on request"
+        )
+        force = serializers.BooleanField(default=False)
+        params = serializers.DictField(default=dict)
+        run_date = serializers.DateField(allow_null=True, default=None)
+
+    class OutputSerializer(serializers.Serializer):
+        id = serializers.UUIDField()
+        environment = serializers.CharField()
+        commit = serializers.CharField()
+        targets = serializers.ListField(child=serializers.CharField())
+        params = serializers.DictField()
+        run_date = serializers.DateField()
+        force = serializers.BooleanField()
+        status = serializers.ChoiceField(choices=Run.Status.choices)
+        error = serializers.CharField(allow_blank=True)
+        trigger = serializers.CharField(allow_blank=True)
+        starter = serializers.CharField(source="created_by.label")
+        created_at = serializers.DateTimeField()
+        started_at = serializers.DateTimeField(allow_null=True)
+        finished_at = serializers.DateTimeField(allow_null=True)
+        duration = serializers.FloatField(allow_null=True)
+
+    def scopes_needed(self, request: Request) -> list[Scope]:
+        # A build reads and writes with the credentials of the project's connections.
+        return [Scope.FLOW_RUN, Scope.CONNECTION_USE]
+
+    def post(self, request: Request, project: str) -> Response:
+        serializer = self.InputSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        run = run_create(
+            project=project_get(slug=project), environment=self.env, actor=request.user, **serializer.validated_data
+        )
+        data = self.OutputSerializer(run).data
+        return Response(data)
+
+
+class RunGetApi(BaseApi):
+    scope = Scope.RUN_READ
+
+    class OutputSerializer(serializers.Serializer):
+        id = serializers.UUIDField()
+        environment = serializers.CharField()
+        commit = serializers.CharField()
+        targets = serializers.ListField(child=serializers.CharField())
+        params = serializers.DictField()
+        run_date = serializers.DateField()
+        force = serializers.BooleanField()
+        status = serializers.ChoiceField(choices=Run.Status.choices)
+        error = serializers.CharField(allow_blank=True)
+        trigger = serializers.CharField(allow_blank=True)
+        starter = serializers.CharField(source="created_by.label")
+        created_at = serializers.DateTimeField()
+        started_at = serializers.DateTimeField(allow_null=True)
+        finished_at = serializers.DateTimeField(allow_null=True)
+        duration = serializers.FloatField(allow_null=True)
+        nodes = inline_serializer(
+            many=True,
+            fields={
+                "node": serializers.CharField(help_text="A transform, or a dataset that is read from its connection"),
+                "type": serializers.CharField(),
+                "outputs": serializers.ListField(child=serializers.CharField(), help_text="The datasets of the step"),
+                "action": serializers.ChoiceField(choices=["build", "reuse", "inline", "keep"]),
+                "reason": serializers.CharField(allow_blank=True),
+                "fingerprint": serializers.CharField(),
+                "needs": serializers.ListField(child=serializers.CharField()),
+                "status": serializers.ChoiceField(choices=NodeExecution.Status.choices),
+                "attempts": serializers.IntegerField(),
+                "rows": serializers.IntegerField(allow_null=True),
+                "peak_memory": serializers.IntegerField(allow_null=True),
+                "error": serializers.CharField(allow_blank=True),
+                "started_at": serializers.DateTimeField(allow_null=True),
+                "finished_at": serializers.DateTimeField(allow_null=True),
+                "duration": serializers.FloatField(allow_null=True),
+            },
+        )
+        checks = inline_serializer(
+            many=True,
+            source="check_results",
+            fields={
+                "node": serializers.CharField(),
+                "index": serializers.IntegerField(),
+                "type": serializers.CharField(),
+                "label": serializers.CharField(),
+                "severity": serializers.ChoiceField(choices=["error", "warn"]),
+                "status": serializers.ChoiceField(choices=["passed", "failed", "waiting"]),
+                "detail": serializers.CharField(allow_blank=True),
+                "value": serializers.FloatField(allow_null=True),
+                "fingerprint": serializers.CharField(),
+                "run": serializers.UUIDField(source="run_id", allow_null=True),
+                "created_at": serializers.DateTimeField(),
+            },
+        )
+        approvals = inline_serializer(
+            many=True,
+            fields={
+                "node": serializers.CharField(),
+                "status": serializers.ChoiceField(choices=["waiting", "approved", "rejected", "expired"]),
+                "comment": serializers.CharField(allow_blank=True),
+                "decided_by": serializers.CharField(source="decider"),
+                "decided_at": serializers.DateTimeField(allow_null=True),
+                "created_at": serializers.DateTimeField(),
+            },
+        )
+        usual_durations = serializers.SerializerMethodField()
+
+        def get_usual_durations(self, run: Run) -> dict[str, float]:
+            return durations_usual(project=run.project, nodes=[item.node for item in run.nodes.all()])
+
+    def get(self, request: Request, project: str, run: str) -> Response:
+        found = run_get(project=project_get(slug=project), environment=self.env, run=run)
+        data = self.OutputSerializer(found).data
+        return Response(data)
+
+
+class LogListApi(BaseApi):
+    """Log text of one step after a cursor."""
+
+    scope = Scope.RUN_READ
+
+    class FilterSerializer(serializers.Serializer):
+        node = serializers.CharField()
+        after = serializers.IntegerField(default=0, min_value=0)
+
+    class OutputSerializer(serializers.Serializer):
+        text = serializers.CharField(allow_blank=True, trim_whitespace=False)
+        cursor = serializers.IntegerField()
+
+    def get(self, request: Request, project: str, run: str) -> Response:
+        filters_serializer = self.FilterSerializer(data=request.query_params)
+        filters_serializer.is_valid(raise_exception=True)
+
+        found = run_get(project=project_get(slug=project), environment=self.env, run=run)
+        text, cursor = log_list(run=found, **filters_serializer.validated_data)
+        data = self.OutputSerializer({"text": text, "cursor": cursor}).data
+        return Response(data)
+
+
+class RunCancelApi(BaseApi):
+    scope = Scope.RUN_CANCEL
+
+    class OutputSerializer(serializers.Serializer):
+        id = serializers.UUIDField()
+        environment = serializers.CharField()
+        commit = serializers.CharField()
+        targets = serializers.ListField(child=serializers.CharField())
+        params = serializers.DictField()
+        run_date = serializers.DateField()
+        force = serializers.BooleanField()
+        status = serializers.ChoiceField(choices=Run.Status.choices)
+        error = serializers.CharField(allow_blank=True)
+        trigger = serializers.CharField(allow_blank=True)
+        starter = serializers.CharField(source="created_by.label")
+        created_at = serializers.DateTimeField()
+        started_at = serializers.DateTimeField(allow_null=True)
+        finished_at = serializers.DateTimeField(allow_null=True)
+        duration = serializers.FloatField(allow_null=True)
+
+    def post(self, request: Request, project: str, run: str) -> Response:
+        cancelled = run_cancel(run=run_get(project=project_get(slug=project), environment=self.env, run=run))
+        data = self.OutputSerializer(cancelled).data
+        return Response(data)

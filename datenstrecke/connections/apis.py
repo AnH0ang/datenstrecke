@@ -22,7 +22,7 @@ from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.flows.services import task_run
 from datenstrecke.projects import repositories
 from datenstrecke.projects.models import MAIN, PROD, branch_of
-from datenstrecke.projects.selectors import project_get
+from datenstrecke.projects.selectors.projects import project_get
 
 
 class ConnectionListApi(BaseApi):

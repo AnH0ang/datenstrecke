@@ -6,7 +6,8 @@ from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.flows.services import task_run
 from datenstrecke.projects import repositories
 from datenstrecke.projects.models import MAIN, PROD, Project
-from datenstrecke.projects.services import branch_merge, remote_push
+from datenstrecke.projects.services.branches import branch_merge
+from datenstrecke.projects.services.remotes import remote_push
 from datenstrecke.runs.models import Run
 from datenstrecke.runs.services.runs import run_create
 from datenstrecke.runs.services.triggers import trigger_sync
