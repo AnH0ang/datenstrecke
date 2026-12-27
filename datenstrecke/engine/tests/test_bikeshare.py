@@ -20,7 +20,10 @@ from datenstrecke.engine.transforms.base_single import BaseSingleTransform
 
 pytestmark = pytest.mark.xdist_group("bikeshare")
 
-ACCOUNTS = {"Azure", "Gcs", "S3", "Database.password"}
+ACCOUNTS = {
+    *("Azure", "Gcs", "S3", "Database.password"),
+    *("BigQuery", "Databricks", "Iceberg", "MySql", "Oracle", "Snowflake", "SqlServer"),
+}
 """What only somebody with an account can use."""
 
 

@@ -1,9 +1,9 @@
 ---
 title: "Connections"
-description: "Connect a project to buckets and databases. A dataset uses a connection by name, and each name leads somewhere else in prod and on branches."
+description: "Connect a project to buckets, databases, warehouses, and Iceberg catalogs. A dataset uses a connection by name, and each name leads somewhere else in prod and on branches."
 ---
 
-A connection is a name for a place where data lives: a bucket, a database, or a folder.
+A connection is a name for a place where data lives: a bucket, a database, a warehouse, an Iceberg catalog, or a folder.
 A dataset that lives outside the store of datenstrecke names its connection, and flow files refer to a connection by its name only. Where the name leads, and with which credentials, is stored on the server and can differ between `prod` and the branches.
 
 ![The Connections settings page with the connections lake and warehouse, their bindings for prod and for branches, and the datasets that use them](../images/connections.png)
@@ -44,7 +44,14 @@ To check a binding, click the **Actions** button of the connection, and then cli
 | **Amazon S3 or compatible** | `s3` | Files in a bucket of Amazon S3 or of a store that speaks its protocol. |
 | **Google Cloud Storage** | `gcs` | Files in a bucket. |
 | **Azure Blob Storage** | `azure` | Files in a container of Blob Storage or Data Lake Storage. |
-| **Database** | `database` | Tables and queries of a database that Polars has a driver for. |
+| **MySQL or MariaDB** | `mysql` | Tables and queries. |
+| **Microsoft SQL Server** | `sqlserver` | Tables and queries of SQL Server or Azure SQL. |
+| **Oracle Database** | `oracle` | Tables and queries. |
+| **PostgreSQL, SQLite or another** | `database` | Tables and queries of a database that Polars has a driver for. |
+| **Snowflake** | `snowflake` | Tables and queries. |
+| **Google BigQuery** | `bigquery` | Tables and queries. |
+| **Databricks** | `databricks` | Tables and queries of a SQL warehouse. |
+| **Apache Iceberg catalog** | `iceberg` | The tables of a catalog. |
 | **Folder on the server** | `local` | Files in the data folder of the project on the server. |
 
 For the fields of each type, see the [connection reference](../reference/connections.md).

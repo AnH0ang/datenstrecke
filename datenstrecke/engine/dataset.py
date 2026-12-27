@@ -69,8 +69,8 @@ class Dataset(Place):
         if self.values:
             return ""
         connection = self.connected(context)
-        if self.path is not None:
-            return f"{connection.identity()}|{connection.state(self.filled(context))}"
+        if known := connection.state(self.filled(context)):
+            return f"{connection.identity()}|{known}"
         match self.refresh:
             case "never":
                 return connection.identity()

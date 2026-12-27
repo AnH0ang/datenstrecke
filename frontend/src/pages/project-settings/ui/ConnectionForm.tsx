@@ -1,5 +1,4 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { CloudIcon, DatabaseIcon, FolderIcon, type LucideIcon, PlugIcon } from "lucide-react";
 import { toast } from "sonner";
 
 import { useEnvironment } from "@/entities/environment";
@@ -7,18 +6,27 @@ import { connectionListOptions, connectionSetMutation, errorText } from "@/share
 import { every, Form, key, required, useAppForm, withForm } from "@/shared/form";
 import { Button } from "@/shared/ui/button";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/shared/ui/field";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectLabel,
+  SelectTrigger,
+  SelectValue,
+} from "@/shared/ui/select";
 import { SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/shared/ui/sheet";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/tabs";
 
-const TYPES: Record<string, { label: string; icon: LucideIcon }> = {
-  local: { label: "Folder on the server", icon: FolderIcon },
-  s3: { label: "Amazon S3 or compatible", icon: CloudIcon },
-  gcs: { label: "Google Cloud Storage", icon: CloudIcon },
-  azure: { label: "Azure Blob Storage", icon: CloudIcon },
-  database: { label: "Database", icon: DatabaseIcon },
+import { fieldLabel, typeGroups } from "../model/connection-types";
+
+type Property = {
+  description?: string;
+  default?: string | number;
+  writeOnly?: boolean;
+  enum?: string[];
+  format?: string;
 };
-type Property = { description?: string; default?: unknown; writeOnly?: boolean; title?: string };
 /** The fields of each type of connection, from the JSON Schema of the server. */
 export type Shapes = Record<string, { properties: Record<string, Property>; required?: string[] }>;
 export type Side = { bound: boolean; type: string; values: Record<string, string>; secrets: string[] };
@@ -137,14 +145,16 @@ const BindingFields = withForm({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {Object.keys(shapes).map((type) => {
-                    const { label, icon: Icon } = TYPES[type] ?? { label: type, icon: PlugIcon };
-                    return (
-                      <SelectItem key={type} value={type}>
-                        <Icon /> {label}
-                      </SelectItem>
-                    );
-                  })}
+                  {typeGroups(Object.keys(shapes)).map(({ title, types }) => (
+                    <SelectGroup key={title}>
+                      <SelectLabel>{title}</SelectLabel>
+                      {types.map(({ type, label, icon: Icon }) => (
+                        <SelectItem key={type} value={type}>
+                          <Icon /> {label}
+                        </SelectItem>
+                      ))}
+                    </SelectGroup>
+                  ))}
                 </SelectContent>
               </Select>
             </Field>
@@ -152,26 +162,40 @@ const BindingFields = withForm({
               const needed = shape?.required?.includes(name) && !property.writeOnly;
               const shared = {
                 id: `${kind}-${name}`,
-                label: (name.charAt(0).toUpperCase() + name.slice(1)).replaceAll("_", " "),
+                label: fieldLabel(name),
                 description:
                   property.description ||
                   (property.writeOnly && "Written once and never shown. It appears in no file, log or fingerprint."),
-                placeholder:
-                  property.writeOnly && side.secrets.includes(name) ? "•••••••• set, leave empty to keep it" : "",
               };
+              const kept = property.writeOnly && side.secrets.includes(name);
+              const placeholder = kept ? "•••••••• set, leave empty to keep it" : String(property.default ?? "");
               return (
                 <form.AppField
                   key={name}
                   name={`${kind}.values.${name}`}
                   validators={{ onSubmit: needed ? required : undefined }}
                 >
-                  {(field) =>
-                    name === "service_account_key" ? (
-                      <field.TextAreaField {...shared} rows={3} className="font-mono text-xs" />
+                  {(field) => {
+                    if (property.enum) {
+                      const options = property.enum.map((value) => ({ value, label: fieldLabel(value) }));
+                      return <field.SelectField {...shared} options={options} fallback={String(property.default)} />;
+                    }
+                    return property.format === "multiline" ? (
+                      <field.TextAreaField
+                        {...shared}
+                        placeholder={placeholder}
+                        rows={3}
+                        className="font-mono text-xs"
+                      />
                     ) : (
-                      <field.TextField {...shared} type={property.writeOnly ? "password" : "text"} autoComplete="off" />
-                    )
-                  }
+                      <field.TextField
+                        {...shared}
+                        placeholder={placeholder}
+                        type={property.writeOnly ? "password" : "text"}
+                        autoComplete="off"
+                      />
+                    );
+                  }}
                 </form.AppField>
               );
             })}

@@ -34,7 +34,7 @@ class BaseConnection(BaseTyped, ABC):
 
     @abstractmethod
     def state(self, place: Place) -> str:
-        """Changes when the data at the place changes."""
+        """Changes when the data at the place changes. Empty when nobody can tell, and `refresh` decides."""
 
     @abstractmethod
     def browse(self, prefix: str = "") -> list[Entry]: ...
