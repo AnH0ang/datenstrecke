@@ -48,9 +48,9 @@ In the Studio, click **New project** on the **Projects** page and choose where t
 
 | Start from | Creates |
 | --- | --- |
-| **Example** | The churn project with demo data: features, a model, an evaluation, and scores. |
-| **Empty** | A project with a manifest and a Python environment. Start with an upload or a connection. |
 | **Git repository** | A project from flows that already exist in a repository. For a private repository, add an access token. |
+| **Empty** | A project with a manifest and a Python environment. Start with an upload or a connection. |
+| **Example** | A project with demo data. Choose between **Churn**, which is small, and **Bike share**, which uses every feature. See [Example projects](../examples.md). |
 
 On the command line, `datenstrecke init` creates the same files in a folder. See [Quickstart on a laptop](../quickstart-cli.md).
 

@@ -28,7 +28,8 @@ class JoinAsof(BaseOp):
 
     def apply(self, frame: pl.LazyFrame, frames: Frames, context: Context) -> pl.LazyFrame:
         on = self.join_asof.on
-        return frame.sort(on).join_asof(frames[self.join_asof.with_].sort(on), **self.options())
+        # Both sides are sorted here. Polars cannot see that within groups, and would warn on every build.
+        return frame.sort(on).join_asof(frames[self.join_asof.with_].sort(on), check_sortedness=False, **self.options())
 
     def export(self, context: Context) -> str:
         on = self.join_asof.on

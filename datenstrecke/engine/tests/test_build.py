@@ -323,3 +323,11 @@ datasets:
     before = {path: path.stat().st_mtime_ns for path in (database, shop.root / "data/kinds.csv")}
     assert shop.build() == dict.fromkeys(("people", "names", "kinds"), "built")
     assert before == {path: path.stat().st_mtime_ns for path in before}
+
+
+def test_a_relative_sqlite_file_is_in_the_project_folder(shop: Folder) -> None:
+    with sqlite3.connect(shop.root / "data/crm.db") as crm:
+        crm.execute("CREATE TABLE people AS SELECT 1 AS id")
+    shop.write("connections.yaml", "crm: {type: database, url: 'sqlite:///data/crm.db'}\n")
+    shop.write("flows/main.yaml", "datasets:\n  people: {connection: crm, table: people}\n")
+    assert shop.build() == {"people": "built"}

@@ -1,0 +1,15 @@
+# Each entry runs one transform on the rows given here. Paths are relative to this folder.
+broken_clocks_are_sorted_out:
+  transform: separate_trips
+  inputs: {trips: fixtures/trips.csv}
+  expect: {valid: fixtures/trips_valid.csv, rejected: fixtures/trips_rejected.csv}
+
+a_silent_sensor_keeps_its_last_value:
+  transform: tidy_weather
+  inputs: {data: fixtures/weather_wide.csv}
+  expect: {data: fixtures/weather.csv}
+
+a_trip_gets_the_measurement_before_it:
+  transform: add_weather
+  inputs: {data: fixtures/trips_valid.csv, stations: fixtures/stations.csv, weather: fixtures/weather.csv}
+  expect: {data: fixtures/trips_with_weather.csv}

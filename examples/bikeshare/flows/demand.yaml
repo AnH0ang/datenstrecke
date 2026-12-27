@@ -1,0 +1,181 @@
+description: How many trips will start at each station in the coming week. A regression, compared
+  with a simple rule.
+
+datasets:
+  station_days:
+    description: One row per station and day, also for days without a trip.
+    checks:
+      - unique: [station_id, day]
+      - expr: trips >= 0
+
+  days_ahead:
+    stored: false
+
+  demand_model:
+    group: models
+    checks:
+      - metric: {name: r2, min_delta: -0.05}
+        severity: warn
+
+  baseline_model:
+    description: Expects what was usual on the same weekday.
+    group: models
+
+  demand_evaluation:
+    checks:
+      - metric: {name: r2, min: 0.3}
+      - metric: {name: mae, max: 5}
+
+  demand_comparison:
+    checks:
+      - expr: share_of_baseline <= 1
+
+  demand_forecast:
+    description: The coming week, in a file of its own for each day on which it was made.
+    connection: warehouse
+    path: forecast/${run.date}.parquet
+    checks:
+      - schema: {station_id: Int64, day: Date, prediction: Float64}
+      - not_null: [prediction]
+
+  demand_history:
+    description: A Delta table that grows. New days are added, and days that changed are updated.
+    connection: warehouse
+    path: demand/station_days
+    format: delta
+    mode: merge
+    keys: [station_id, day]
+
+  busiest_stations:
+    connection: warehouse
+    path: reports/busiest_stations.csv
+    options: {separator: ";"}
+
+transforms:
+  daily_weather:
+    type: query
+    inputs: {data: weather}
+    outputs: {data: weather_days}
+    ops:
+      - with_columns:
+          day: CAST(measured_at AS DATE)
+      - group_by:
+          by: [district, day]
+          agg:
+            temperature: AVG(temperature)
+            rain_mm: SUM(rain_mm)
+
+  count_trips:
+    type: query
+    inputs: {data: trips}
+    outputs: {data: trip_counts}
+    ops:
+      - with_columns:
+          day: CAST(started_at AS DATE)
+      - group_by:
+          by: [from_station, day]
+          agg:
+            trips: COUNT(*)
+      - rename: {from_station: station_id}
+
+  fill_days:
+    type: query
+    inputs: {data: weather_days, stations: stations, counts: trip_counts}
+    outputs: {data: station_days}
+    ops:
+      - join: {with: counts, on: [day], how: semi}   # only days on which the city was riding
+      - join: {with: stations, on: [district]}
+      - join: {with: counts, on: [station_id, day], how: left}
+      - fill_null: {columns: [trips], value: 0}
+      - select: [station_id, name, district, docks, day, temperature, rain_mm, trips]
+
+  add_history:
+    type: python
+    description: Adds the calendar and the trips of the weeks before.
+    inputs: {days: station_days, holidays: holidays}
+    outputs: {data: demand_features}
+    function: steps.demand:add_history
+
+  plan_ahead:
+    type: python
+    description: The same columns for days that are still to come.
+    inputs: {days: station_days, holidays: holidays}
+    outputs: {data: days_ahead}
+    function: steps.demand:plan_ahead
+    params: {horizon: 7}
+
+  split_demand:
+    type: split
+    inputs: {data: demand_features}
+    outputs: {train: demand_train, validation: demand_validation, test: demand_test}
+    into: {train: 0.7, validation: 0.15, test: 0.15}
+    by: [station_id, day]
+    seed: 3
+
+  train_demand:
+    type: train
+    description: Searches for good parameters, measured on a dataset of its own.
+    group: models
+    inputs: {data: demand_train, validation: demand_validation}
+    outputs: {model: demand_model}
+    pool: default   # name a pool with larger machines here
+    timeout: 20m
+    target: trips
+    exclude: [day, name]
+    estimator: lightgbm.LGBMRegressor
+    params: {n_estimators: 150, objective: poisson, n_jobs: 1}   # threads only pay off with more rows
+    tune:
+      trials: 8
+      timeout: 5m
+      space:
+        learning_rate: {float: [0.02, 0.2], log: true}
+        num_leaves: {int: [7, 63]}
+        boosting_type: {choice: [gbdt, dart]}
+    metric: mae
+    seed: 3
+
+  fit_baseline:
+    type: python
+    description: A function that returns a model. It gets versions like any other.
+    group: models
+    inputs: {train: demand_train}
+    outputs: {model: baseline_model}
+    rebuild: explicit   # like a train transform, only on request
+    function: steps.demand:fit_baseline
+
+  evaluate_demand:
+    type: evaluate
+    group: models
+    inputs: {model: demand_model, data: demand_test}
+    outputs: {evaluation: demand_evaluation}
+
+  compare_models:
+    type: python
+    description: A function that reads two models.
+    group: models
+    inputs: {model: demand_model, baseline: baseline_model, test: demand_test}
+    outputs: {data: demand_comparison}
+    function: steps.demand:compare
+
+  forecast_demand:
+    type: predict
+    inputs: {model: demand_model, data: days_ahead}
+    outputs: {data: demand_forecast}
+
+  publish_history:
+    type: sync
+    inputs: {data: station_days}
+    outputs: {data: demand_history}
+
+  rank_stations:
+    type: query
+    inputs: {data: station_days}
+    outputs: {data: busiest_stations}
+    ops:
+      - group_by:
+          by: [name, district, docks]
+          agg:
+            trips_per_day: ROUND(AVG(trips), 1)
+            busiest_day: MAX(trips)
+      - sort: [trips_per_day DESC NULLS LAST, name]
+      - limit: 10

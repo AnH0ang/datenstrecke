@@ -1,0 +1,5 @@
+bike_id,period,trips,breaks
+7,0,3,
+7,1,5,true
+8,0,2,
+8,1,4,false

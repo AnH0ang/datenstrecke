@@ -11,10 +11,11 @@ from datenstrecke.engine.loading import project_load
 from datenstrecke.engine.local import LocalProject
 from datenstrecke.engine.plan import Plan, plan_create
 from datenstrecke.engine.project import Project
-from datenstrecke.engine.templates import churn_seed
+from datenstrecke.engine.templates.bikeshare_data import bikeshare_seed
+from datenstrecke.engine.templates.churn_data import churn_seed
 from datenstrecke.engine.workspace import Workspace
 
-EXAMPLE = Path(__file__).parents[3] / "examples" / "churn"
+EXAMPLES = Path(__file__).parents[3] / "examples"
 DAY = date(2026, 12, 26)
 MANIFEST = "version: 2\nproject: shop\n"
 
@@ -56,10 +57,12 @@ class Folder:
         """The rows of a dataset, as the newest definitions give them."""
         return self.workspace().under(self.plan([dataset]).fingerprints()).frame(dataset)
 
-    def build(self, targets: list[str] | None = None, **options: object) -> dict[str, str]:
+    def build(
+        self, targets: list[str] | None = None, *, approved: frozenset[str] = frozenset(), **options: object
+    ) -> dict[str, str]:
         plan = self.plan(targets, **options)  # type: ignore[arg-type]
         workspace = self.workspace(plan.run_date, plan.environment)
-        results = plan_run(workspace, plan, publish=self.local(plan.environment).publish)
+        results = plan_run(workspace, plan, publish=self.local(plan.environment).publish, approved=approved)
         return {result.node: result.status for result in results}
 
 
@@ -81,10 +84,22 @@ def shop(tmp_path: Path) -> Folder:
 def built_example(tmp_path_factory: pytest.TempPathFactory) -> Folder:
     """The golden project, built once with fewer customers. Tests must not change it."""
     root = tmp_path_factory.mktemp("golden") / "churn"
-    shutil.copytree(EXAMPLE, root, ignore=shutil.ignore_patterns("data", ".datenstrecke", ".venv"))
+    shutil.copytree(EXAMPLES / "churn", root, ignore=shutil.ignore_patterns("data", ".datenstrecke", ".venv"))
     churn_seed(root / "data" / "lake", customers=1_500)
     folder = Folder(root)
     folder.statuses = folder.build()  # type: ignore[attr-defined]
+    return folder
+
+
+@pytest.fixture(scope="session")
+def built_bikeshare(tmp_path_factory: pytest.TempPathFactory) -> Folder:
+    """The example with every feature, built for prod once with less data. Tests must not change it."""
+    root = tmp_path_factory.mktemp("every") / "bikeshare"
+    shutil.copytree(EXAMPLES / "bikeshare", root, ignore=shutil.ignore_patterns("data", ".datenstrecke", ".venv"))
+    bikeshare_seed(root / "data", root / "data", days=240, bikes=200, last=date(2026, 12, 25))
+    folder = Folder(root)
+    folder.statuses = folder.build(env="prod")  # type: ignore[attr-defined]
+    folder.approved = folder.build(env="prod", approved=frozenset({"work_orders"}))  # type: ignore[attr-defined]
     return folder
 
 

@@ -1,0 +1,66 @@
+version: 2
+project: bikeshare
+description: Demand, repairs and tickets of a city bike share.
+
+# One parameter of each type. Flows read them as ${params.name}.
+params:
+  history_start:
+    type: date
+    default: 2025-01-01
+    description: Trips and weather before this day are left out.
+  known_until:
+    type: datetime
+    default: 2099-12-31T23:59:59
+    description: Trips after this moment are left out, to repeat a build as of an earlier day.
+  include_archive:
+    type: bool
+    default: true
+    description: Also read the trips of the system before the app.
+  archive_export:
+    type: string
+    default: final
+    description: Which export of the old system to read. It is part of the file name.
+  period_days:
+    type: int
+    default: 28
+    description: How far ahead breakdowns are predicted, and over how many days a bike is observed.
+  workshop_slots:
+    type: int
+    default: 25
+    description: How many bikes the workshop takes at once.
+  risk_threshold:
+    type: float
+    default: 0.3
+    description: From this probability of a breakdown on, a bike goes to the workshop.
+
+environments:
+  prod:
+    params:
+      workshop_slots: 40
+  dev:
+    params:
+      history_start: 2026-07-01   # shorter history while developing
+      include_archive: false
+
+triggers:
+  nightly_forecast:
+    cron: "30 4 * * *"
+    timezone: Europe/Berlin
+    build: [demand_forecast, demand_history, busiest_stations, ticket_priorities]
+  weekly_workshop:
+    cron: "0 6 * * 1"
+    timezone: Europe/Berlin
+    build: [work_orders]
+  saturday_workshop:
+    cron: "0 6 * * 6"
+    timezone: Europe/Berlin
+    build: [work_orders]
+    params: {workshop_slots: 10}   # half the mechanics work on Saturdays
+  monthly_retrain:
+    cron: "0 2 1 * *"
+    timezone: Europe/Berlin
+    build: [demand_model, baseline_model, breakdown_model]
+
+notify:
+  when: [run_failed, run_succeeded, check_failed, approval_waiting]
+  to: [operations]

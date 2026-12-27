@@ -35,7 +35,7 @@ datenstrecke init NAME [--template TEMPLATE]
 | Argument or option | Default | Description |
 | --- | --- | --- |
 | `NAME` | | The folder to create. Its name becomes the key of the project. The folder must be empty or not exist. |
-| `--template TEMPLATE` | `empty` | `empty` creates a manifest and a Python environment. `churn` creates the churn example with demo data. |
+| `--template TEMPLATE` | `empty` | `empty` creates a manifest and a Python environment. `churn` and `bikeshare` create an [example project](../examples.md) with demo data. |
 
 ## check
 

@@ -6938,6 +6938,7 @@ components:
       enum:
       - empty
       - churn
+      - bikeshare
       type: string
     TestRunOutput:
       type: object

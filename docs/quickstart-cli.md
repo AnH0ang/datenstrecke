@@ -188,3 +188,4 @@ If you have a datenstrecke server, you can commit the folder to a branch there a
 - See the [command-line reference](reference/cli.md) for every command and option.
 - See [Projects](concepts/projects.md) for the layout of the folder that you created.
 - See [Write a Python transform](build/python-steps.md) to add your own code to a flow.
+- See [Example projects](examples.md) for a larger example that uses every feature.

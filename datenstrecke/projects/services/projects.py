@@ -14,7 +14,7 @@ from datenstrecke.engine.documents import document_dump, document_load
 from datenstrecke.engine.flow import MANIFEST
 from datenstrecke.engine.formatting import document_format
 from datenstrecke.engine.loading import project_load
-from datenstrecke.engine.templates import template_files, template_seed
+from datenstrecke.engine.templates import template_get
 from datenstrecke.integrations.store import store_open
 from datenstrecke.projects import repositories
 from datenstrecke.projects.models import MAIN, Project
@@ -57,24 +57,23 @@ def project_create(
 
 
 def repository_fill(*, project: Project, template: str, actor: User) -> None:
-    """The first commit: a clone of a remote, or the files of a template with its demo data."""
+    """The first commit: a clone of a remote, or the files of a template with its demo data and its connections."""
     slug = project.slug
     if project.remote_url:
         remote_check(project.remote_url)
         repositories.repository_clone(slug, project.remote_url, project.remote_token)
         return
-    files = template_files(template, slug, source=str(settings.PACKAGE_DIR))
+    chosen = template_get(template)
+    files = chosen.files(slug, source=str(settings.PACKAGE_DIR))
     if project.description:
         manifest = document_load(files[MANIFEST])
         manifest["description"] = project.description
         files[MANIFEST] = document_format(document_dump(manifest))
     repositories.repository_create(slug)
     repositories.commit_write(slug, MAIN, files, "Create the project", actor.label, actor.email)
-    template_seed(template, project.data_folder)
-    if template == "churn":
-        for name, prod, dev in (("lake", "lake", "lake"), ("warehouse", "warehouse/prod", "warehouse/dev")):
-            bindings = {"prod": {"type": "local", "root": prod}, "dev": {"type": "local", "root": dev}}
-            connection_set(project=project, name=name, description="Demo data", bindings=bindings)
+    chosen.seed(project.data_folder, project.data_folder / "uploads")
+    for name, bindings in chosen.connections(project.data_folder).items():
+        connection_set(project=project, name=name, description="Demo data", bindings=bindings)
 
 
 def project_describe(*, project: Project) -> None:

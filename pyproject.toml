@@ -74,7 +74,7 @@ build-backend = "hatchling.build"
 packages = ["datenstrecke"]
 
 [tool.hatch.build.targets.wheel.force-include]
-"examples/churn" = "datenstrecke/engine/template_files"
+"examples" = "datenstrecke/engine/template_files"
 
 [tool.ruff]
 line-length = 120
