@@ -1,0 +1,23 @@
+name: Release
+on:
+  push:
+    branches: [main]
+
+permissions: {}
+
+# One run after the other, so that two merges in a row don't write the same pull request at once.
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  # Keeps a pull request open with the next version and its changelog. Merging it tags main and publishes the release.
+  release-please:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write # pushes the branch of the pull request, tags and publishes the release
+      issues: write # creates the labels that mark a release as pending or done
+      pull-requests: write
+    steps:
+      - uses: googleapis/release-please-action@v5
