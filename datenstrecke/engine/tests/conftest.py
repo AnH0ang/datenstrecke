@@ -11,6 +11,7 @@ from datenstrecke.engine.loading import project_load
 from datenstrecke.engine.local import LocalProject
 from datenstrecke.engine.plan import Plan, plan_create
 from datenstrecke.engine.project import Project
+from datenstrecke.engine.store import Manifest
 from datenstrecke.engine.templates.bikeshare_data import bikeshare_seed
 from datenstrecke.engine.templates.churn_data import churn_seed
 from datenstrecke.engine.workspace import Workspace
@@ -108,6 +109,35 @@ def example(built_example: Folder, tmp_path: Path) -> Folder:
     """A private copy of the built golden project."""
     shutil.copytree(built_example.root, tmp_path / "churn")
     return Folder(tmp_path / "churn")
+
+
+@pytest.fixture
+def lab(shop: Folder) -> Folder:
+    rows = 400
+    pl.DataFrame(
+        {
+            "x": [float(i % 40) for i in range(rows)],
+            "g": [("a", "b", "c")[i % 3] for i in range(rows)],
+            "ok": [(i % 40) > 20 for i in range(rows)],
+            "level": [("low", "mid", "high")[min((i % 40) // 14, 2)] for i in range(rows)],
+            "y": [2.0 * (i % 40) + (i % 3) for i in range(rows)],
+        }
+    ).write_parquet(shop.root / "data/lab.parquet")
+    return shop
+
+
+LAB = "datasets:\n  lab: {connection: files, path: lab.parquet}\ntransforms:\n"
+SCORE = "  score: {type: predict, inputs: {model: m, data: lab}, outputs: {data: p}}\n"
+
+
+def train(lab: Folder, body: str) -> Manifest:
+    lab.write("flows/main.yaml", LAB + body)
+    assert lab.check().diagnostics == []
+    assert set(lab.build(["m"]).values()) <= {"built", "inlined"}
+    manifest = lab.local().store().manifest_get("m", lab.local().current()["m"])
+    assert manifest
+    assert manifest.model
+    return manifest
 
 
 def flow(datasets: str = "", transforms: str = "", files: dict[str, str] | None = None) -> Project:

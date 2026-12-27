@@ -5,43 +5,13 @@ import sys
 
 import polars as pl
 import pytest
-from sklearn.linear_model import LogisticRegression
 
 from datenstrecke.engine.executor import plan_run
 from datenstrecke.engine.learning.features import features_lost
-from datenstrecke.engine.learning.fitting import model_fit
+from datenstrecke.engine.learning.fitting import recipe_fit
+from datenstrecke.engine.learning.recipe import Member, Recipe
 from datenstrecke.engine.steps.loading import ENTERED, modules_forget
-from datenstrecke.engine.store import Manifest
-from datenstrecke.engine.tests.conftest import Folder
-
-
-@pytest.fixture
-def lab(shop: Folder) -> Folder:
-    rows = 400
-    pl.DataFrame(
-        {
-            "x": [float(i % 40) for i in range(rows)],
-            "g": [("a", "b", "c")[i % 3] for i in range(rows)],
-            "ok": [(i % 40) > 20 for i in range(rows)],
-            "level": [("low", "mid", "high")[min((i % 40) // 14, 2)] for i in range(rows)],
-            "y": [2.0 * (i % 40) + (i % 3) for i in range(rows)],
-        }
-    ).write_parquet(shop.root / "data/lab.parquet")
-    return shop
-
-
-LAB = "datasets:\n  lab: {connection: files, path: lab.parquet}\ntransforms:\n"
-SCORE = "  score: {type: predict, inputs: {model: m, data: lab}, outputs: {data: p}}\n"
-
-
-def train(lab: Folder, body: str) -> Manifest:
-    lab.write("flows/main.yaml", LAB + body)
-    assert lab.check().diagnostics == []
-    assert set(lab.build(["m"]).values()) <= {"built", "inlined"}
-    manifest = lab.local().store().manifest_get("m", lab.local().current()["m"])
-    assert manifest
-    assert manifest.model
-    return manifest
+from datenstrecke.engine.tests.conftest import LAB, SCORE, Folder, train
 
 
 def test_search_logs_trials(lab: Folder) -> None:
@@ -154,8 +124,9 @@ def test_text_without_a_frequent_value_is_lost() -> None:
         }
     )
     assert features_lost(rows, ["note", "plan", "x"]) == ["note"]
-    model = model_fit(LogisticRegression(), rows, "ok", ["note", "plan", "x"], {})
-    names = model.estimator[:-1].get_feature_names_out().tolist()
+    member = Member(name="linear", estimator="sklearn.linear_model.LogisticRegression")
+    recipe = Recipe(target="ok", features=["note", "plan", "x"], members=[member])
+    names = recipe_fit(recipe, rows, "classification")[:-1].get_feature_names_out().tolist()
     assert names == ["x", "note_infrequent_sklearn", "plan_basic", "plan_free", "plan_pro"]
 
 

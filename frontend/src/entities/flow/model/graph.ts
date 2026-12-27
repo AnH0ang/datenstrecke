@@ -10,6 +10,7 @@ export type TransformType =
   | "python"
   | "split"
   | "train"
+  | "train_auto"
   | "train_python"
   | "predict"
   | "evaluate"
@@ -77,6 +78,7 @@ export const TRANSFORM_TYPES: TransformType[] = [
   "python",
   "split",
   "train",
+  "train_auto",
   "train_python",
   "predict",
   "evaluate",

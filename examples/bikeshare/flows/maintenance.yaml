@@ -119,13 +119,15 @@ transforms:
     function: steps.maintenance:fit_breakdown
     task: classification
     params: {depth: 3}
-    validation: {folds: 4}
+    validation: {folds: 4, by: [bike_id]}   # a bike is either learned from or measured on
+    calibrate: sigmoid
     metric: average_precision
 
   evaluate_breakdown:
     type: evaluate
     inputs: {model: breakdown_model, data: breakdown_test}
     outputs: {evaluation: breakdown_evaluation}
+    metrics: [steps.maintenance:caught_early]
 
   select_newest:
     type: query

@@ -1431,6 +1431,79 @@ paths:
               schema:
                 $ref: '#/components/schemas/ModelGetOutput'
           description: ''
+  /projects/{project}/models/{node}/code:
+    get:
+      operationId: model_code_get
+      description: The training code of a version, as the text of a marimo notebook.
+      parameters:
+      - in: query
+        name: env
+        schema:
+          type: string
+        description: Environment name
+        required: true
+      - in: query
+        name: fingerprint
+        schema:
+          type: string
+          minLength: 1
+        description: Of the snapshot of the version
+        required: true
+      - in: path
+        name: node
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - registry
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ModelCodeGetOutput'
+          description: ''
+  /projects/{project}/models/{node}/notebook:
+    post:
+      operationId: model_notebook_create
+      description: Commit the training code of a version to a branch, as a notebook.
+      parameters:
+      - in: path
+        name: node
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - registry
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModelNotebookCreateInputRequest'
+        required: true
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ModelNotebookCreateOutput'
+          description: ''
   /projects/{project}/models/{node}/pointer:
     post:
       operationId: model_pointer_move
@@ -1469,6 +1542,47 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ModelPointerMoveOutput'
+          description: ''
+  /projects/{project}/models/{node}/training:
+    get:
+      operationId: model_training_get
+      description: What a version was chosen from, what the search tried, and how
+        it did on each part of the rows.
+      parameters:
+      - in: query
+        name: env
+        schema:
+          type: string
+        description: Environment name
+        required: true
+      - in: query
+        name: fingerprint
+        schema:
+          type: string
+          minLength: 1
+        description: Of the snapshot of the version
+        required: true
+      - in: path
+        name: node
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - registry
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ModelTrainingGetOutput'
           description: ''
   /projects/{project}/nodes:
     get:
@@ -4858,6 +4972,13 @@ components:
       required:
       - description
       - title
+    ModelCodeGetOutput:
+      type: object
+      properties:
+        code:
+          type: string
+      required:
+      - code
     ModelGetOutput:
       type: object
       properties:
@@ -4901,6 +5022,16 @@ components:
             type: array
             items: {}
           description: Pairs of a feature and its weight
+        estimators:
+          type: array
+          items:
+            type: string
+          description: Import paths. Several for an ensemble
+        minimized:
+          type: array
+          items:
+            type: string
+          description: The metrics of which less is better
         lock:
           type: string
         snapshot:
@@ -4920,11 +5051,13 @@ components:
       required:
       - checks
       - environments
+      - estimators
       - evaluations
       - features
       - importance
       - lock
       - metrics
+      - minimized
       - params
       - run_id
       - snapshot
@@ -5033,6 +5166,31 @@ components:
       - rows
       - run
       - size
+    ModelNotebookCreateInputRequest:
+      type: object
+      properties:
+        branch:
+          type: string
+          minLength: 1
+        name:
+          type: string
+          minLength: 1
+          maxLength: 64
+          pattern: ^[a-z][a-z0-9_]*$
+        fingerprint:
+          type: string
+          minLength: 1
+      required:
+      - branch
+      - fingerprint
+      - name
+    ModelNotebookCreateOutput:
+      type: object
+      properties:
+        path:
+          type: string
+      required:
+      - path
     ModelPointerMoveInputRequest:
       type: object
       properties:
@@ -5051,6 +5209,133 @@ components:
       required:
       - environment
       - fingerprint
+    ModelTrainingGetOutput:
+      type: object
+      properties:
+        metric:
+          type: string
+          description: The one that decided
+        minimize:
+          type: boolean
+          description: Whether less of it is better
+        folds:
+          type: array
+          items:
+            type: object
+            additionalProperties:
+              type: number
+              format: double
+          description: The metrics on each part that was held out
+        leaderboard:
+          type: array
+          items:
+            $ref: '#/components/schemas/ModelTrainingGetOutputLeaderboard'
+          description: The candidates, the best one first
+        trials:
+          type: array
+          items:
+            $ref: '#/components/schemas/ModelTrainingGetOutputTrials'
+          description: What the search tried, in its order
+        classes:
+          type: array
+          items:
+            $ref: '#/components/schemas/ModelTrainingGetOutputClasses'
+          description: How well each class is found
+      required:
+      - classes
+      - folds
+      - leaderboard
+      - metric
+      - minimize
+      - trials
+    ModelTrainingGetOutputClasses:
+      type: object
+      properties:
+        label:
+          type: string
+        precision:
+          type: number
+          format: double
+        recall:
+          type: number
+          format: double
+        f1:
+          type: number
+          format: double
+        rows:
+          type: integer
+      required:
+      - f1
+      - label
+      - precision
+      - recall
+      - rows
+    ModelTrainingGetOutputLeaderboard:
+      type: object
+      properties:
+        name:
+          type: string
+        ensemble:
+          type: string
+          nullable: true
+        members:
+          type: array
+          items:
+            $ref: '#/components/schemas/ModelTrainingGetOutputLeaderboardMembers'
+        metrics:
+          type: object
+          additionalProperties:
+            type: number
+            format: double
+        folds:
+          type: array
+          items:
+            type: object
+            additionalProperties:
+              type: number
+              format: double
+        trials:
+          type: integer
+        seconds:
+          type: number
+          format: double
+      required:
+      - ensemble
+      - folds
+      - members
+      - metrics
+      - name
+      - seconds
+      - trials
+    ModelTrainingGetOutputLeaderboardMembers:
+      type: object
+      properties:
+        name:
+          type: string
+        estimator:
+          type: string
+        params:
+          type: object
+          additionalProperties: {}
+      required:
+      - estimator
+      - name
+      - params
+    ModelTrainingGetOutputTrials:
+      type: object
+      properties:
+        candidate:
+          type: string
+        params:
+          type: object
+          additionalProperties: {}
+        value:
+          type: number
+          format: double
+      required:
+      - candidate
+      - params
+      - value
     NodeGetOutput:
       type: object
       properties:
@@ -7535,12 +7820,17 @@ components:
           type: boolean
           description: Whether it fits an estimator for a train_python transform,
             and is no python step
+        measures:
+          type: boolean
+          description: Whether it measures a model, as the metric of a transform,
+            and is no python step
       required:
       - description
       - file
       - function
       - inputs
       - line
+      - measures
       - params
       - ports
       - trains

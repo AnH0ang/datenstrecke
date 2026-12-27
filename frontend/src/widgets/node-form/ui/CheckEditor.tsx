@@ -3,13 +3,13 @@ import type { ReactNode } from "react";
 
 import type { Value } from "@/entities/flow";
 import type { Diagnostic } from "@/shared/api";
-import { IconButton } from "@/shared/kit";
+import { Combobox, IconButton } from "@/shared/kit";
 import { Button } from "@/shared/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/shared/ui/dropdown-menu";
 
 import { useFlowGraph } from "@/entities/flow";
 import { type ColumnInfo, isTime } from "../model/context";
-import { METRICS } from "../model/words";
+import { useMetrics } from "../model/schema";
 import {
   Choice,
   ColumnSelect,
@@ -59,6 +59,7 @@ type Props = {
 /** The checks of a dataset. This is the only place where they are edited. */
 export function CheckEditor({ checks, onChange, columns, kind, errors, variables, disabled }: Props) {
   const graph = useFlowGraph();
+  const metrics = useMetrics();
   const measured = kind === "model" || kind === "evaluation";
   const offered = Object.entries(TYPES).filter(([key, item]) =>
     measured ? item.models || key === "approval" : !item.models,
@@ -192,9 +193,10 @@ export function CheckEditor({ checks, onChange, columns, kind, errors, variables
       case "metric":
         return (
           <div className="grid grid-cols-3 gap-2 text-sm">
-            <Choice
+            <Combobox
+              free
               value={textOf(inner.name)}
-              options={METRICS.map((name) => ({ value: name, label: name }))}
+              options={metrics.map((name) => ({ value: name }))}
               onChange={(name) => set({ ...inner, name })}
               {...shared}
             />

@@ -20,6 +20,11 @@ class BaseSpec(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
 
+def unset(value: Any) -> bool:
+    """For `exclude_if` of a field that came later. Without it, a new field would change every fingerprint."""
+    return value in (None, [], {})
+
+
 class BaseFamily(BaseSpec, ABC):
     """The class that holds a registry is the family. Every concrete class below it is a member."""
 
