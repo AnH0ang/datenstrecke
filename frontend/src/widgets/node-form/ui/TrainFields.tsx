@@ -453,7 +453,7 @@ export const TRAIN_ORDER = [
   "metric",
 ];
 /** What few models need. It is folded, and says how much of it is set. */
-export const TRAIN_MORE = ["balance", "weight", "monotonic", "calibrate", "interval", "seed"];
+export const TRAIN_MORE = ["balance", "weight", "monotonic", "calibrate", "interval", "learning_curve", "seed"];
 /** The settings that only make sense for one task. */
 export const TRAIN_TASK: Record<string, string> = {
   balance: "classification",

@@ -5,8 +5,8 @@ from django.utils import timezone
 
 from datenstrecke.core.exceptions import NotFoundError
 from datenstrecke.projects.tests.factories import ProjectFactory
-from datenstrecke.registry.selectors import model_version_get, model_version_list
-from datenstrecke.registry.tests.factories import ModelFactory
+from datenstrecke.registry.selectors.versions import model_version_get, model_version_list
+from datenstrecke.registry.tests.factories import EvaluationFactory, ModelFactory
 from datenstrecke.runs.models import Snapshot
 from datenstrecke.runs.tests.factories import CheckResultFactory, PointerFactory, RunFactory, SnapshotFactory
 
@@ -45,3 +45,17 @@ def test_less_of_some_metrics_is_better():
     snapshot.save()
     [version] = model_version_list(project=snapshot.project, node=snapshot.node)
     assert (version.minimized, version.estimators) == (["cost", "log_loss"], [])
+
+
+def test_an_evaluation_says_of_which_metrics_less_is_better():
+    model = ModelFactory()
+    old, new = EvaluationFactory(model=model), EvaluationFactory(model=model)
+    for snapshot in (old, new):
+        snapshot.manifest["metrics"] = {"accuracy": 0.8, "cost": 5.0, "log_loss": 0.4}
+    new.manifest["report"]["minimized"] = ["cost", "log_loss"]
+    for snapshot in (old, new):
+        snapshot.save()
+    [version] = model_version_list(project=model.project, node=model.node)
+    found = {evaluation.fingerprint: evaluation.minimized for evaluation in version.evaluations}
+    # The older one is from before a function of the project could be named.
+    assert found == {old.fingerprint: ["log_loss"], new.fingerprint: ["cost", "log_loss"]}

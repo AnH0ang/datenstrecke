@@ -206,6 +206,7 @@ train_churn:
 | `calibrate` | `sigmoid` or `isotonic` | | Corrects the probabilities of a classifier. |
 | `interval` | number between 0 and 1 | | Adds the range that holds the true value in this share of the cases. For a regression. |
 | `seed` | integer | `0` | The random seed. |
+| `learning_curve` | boolean | `false` | Also fits the model on parts of the rows, to see [whether more rows would help](../models/train.md#find-out-whether-more-rows-would-help). |
 
 The `validation` field takes exactly one of `holdout` and `folds`, and at most one of `by` and `order`:
 
@@ -275,7 +276,7 @@ train_churn:
   params: {depth: 3}
 ```
 
-The ports are the ones of a [`train`](#train) transform. It takes the following fields, and `target`, `features`, `exclude`, `validation`, `tune`, `metric`, `calibrate`, `interval`, and `seed` as described there. `tune` needs a `space`:
+The ports are the ones of a [`train`](#train) transform. It takes the following fields, and `target`, `features`, `exclude`, `validation`, `tune`, `metric`, `calibrate`, `interval`, `learning_curve`, and `seed` as described there. `tune` needs a `space`:
 
 | Field | Type | Default | Description |
 | --- | --- | --- | --- |
@@ -302,7 +303,19 @@ score_customers:
 | Input `data` | Table | Required. The rows to score. |
 | Output `data` | Table | The rows with the prediction. |
 
-A `predict` transform has no fields of its own.
+| Field | Type | Description |
+| --- | --- | --- |
+| `threshold` | number between 0 and 1, or a variable | The probability from which on the second of two classes is predicted. Without it, the estimator decides, usually at 0.5. |
+| `reasons` | integer from 1 to 20 | Adds the column `reasons` with this many features that moved the prediction the most. See [Add the reasons of each prediction](../models/evaluate-and-score.md#add-the-reasons-of-each-prediction). |
+| `overrides` | list | Rules that replace a prediction. Adds the column `override`. |
+
+Each entry of `overrides` takes the following fields. The first rule that is true for a row counts.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `when` | expression | Required. The rows that the rule is for. It can use the columns of the input, `prediction`, and `probability`. |
+| `prediction` | value | Required. What is predicted instead. For a classifier, one of its classes. |
+| `name` | string | What the column `override` says. Without it, the column holds the expression. |
 
 ## evaluate
 
@@ -319,11 +332,32 @@ evaluate_churn:
 | --- | --- | --- |
 | Input `model` | Model | Required. The model to measure. |
 | Input `data` | Table | Required. Rows with the true label. |
-| Output `evaluation` | Evaluation | The metrics, as a table with the columns `metric` and `value`, and the curves of the model page. |
+| Output `evaluation` | Evaluation | The metrics, as a table with the columns `metric` and `value`, and the plots of the model page. |
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `metrics` | list | | Functions of the project that measure the model as well, each as `MODULE:FUNCTION`. |
+| `threshold` | number between 0 and 1, or a variable | | The probability from which on the second of two classes is predicted. Use the same one in the `predict` transform. |
+| `profit` | mapping | | What right and wrong predictions are worth. Adds the metric `profit`, the average per row. |
+| `groups` | list | | Columns whose values get metrics of their own. |
+| `fairness` | mapping | | Compares how groups of rows are treated. Adds a metric `parity_COLUMN` for each column. |
+| `explain` | boolean | `true` | Whether to compute the [explanations](../models/explain.md), which take thousands of predictions. |
+
+`threshold` and `profit` need a classifier with two classes. The `profit` field takes at least one of the following. A cost is a negative number, and a field that you leave out is 0.
+
+| Field | Description |
+| --- | --- |
+| `true_positive` | The value of a row that is predicted as the second class and is one. |
+| `false_positive` | The value of a row that is predicted as the second class and isn't one. |
+| `false_negative` | The value of a row that is of the second class and isn't predicted as one. |
+| `true_negative` | The value of a row that isn't of the second class and isn't predicted as one. |
+
+The `fairness` field takes the following:
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `metrics` | list | Functions of the project that measure the model as well, each as `MODULE:FUNCTION`. |
+| `columns` | list | Required. The columns whose groups are compared. They don't have to be features. |
+| `outcome` | value | The class that is good to get. The default is the second of two classes. Required when the model has more. |
 
 ## sync
 

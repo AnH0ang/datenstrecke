@@ -1,6 +1,8 @@
-from dataclasses import dataclass
+"""The predictions of a model beside the truth. Every metric, curve and table is computed from this."""
+
+from dataclasses import dataclass, replace
 from functools import cached_property
-from typing import Any
+from typing import Any, Self
 
 import polars as pl
 
@@ -16,8 +18,8 @@ class Answers:
     """The rows with the columns that a prediction adds."""
 
     @classmethod
-    def of(cls, model: Model, rows: pl.DataFrame) -> "Answers":
-        return cls(model, model.predict(rows))
+    def of(cls, model: Model, rows: pl.DataFrame, threshold: float | None = None) -> Self:
+        return cls(model, model.predict(rows, threshold))
 
     @cached_property
     def truth(self) -> Any:
@@ -38,3 +40,21 @@ class Answers:
             return None
         # The probabilities of an estimator that works in Float32 are a little off one in sum.
         return np.hstack([1 - found, found]) if len(names) == 1 else found / found.sum(axis=1, keepdims=True)
+
+    @property
+    def binary(self) -> bool:
+        return len(self.model.classes) == 2
+
+    @property
+    def positive(self) -> Any:
+        """Where the truth is the second of two classes."""
+        return self.truth == self.model.classes[1]
+
+    @property
+    def wrong(self) -> Any:
+        """Which predictions of a classifier are wrong, or how far off those of a regression are."""
+        return self.truth != self.predicted if self.model.classes else abs(self.truth - self.predicted)
+
+    def part(self, places: pl.Series) -> Self:
+        """The same for some of the rows."""
+        return replace(self, rows=self.rows.filter(places))

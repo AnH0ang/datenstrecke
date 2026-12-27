@@ -95,6 +95,10 @@ The demo data ends on the day before you create the project. Some days later, th
 | Several algorithms and their average, balanced classes, and a model that is trained again by itself | `train_priority` in `triage` |
 | A metric of your own | `evaluate_breakdown` in `maintenance` |
 | A Python function that returns a model, and one that compares two models | `fit_baseline` and `compare_models` in `demand` |
+| Metrics by district and weekday, and a learning curve | `evaluate_demand` and `train_demand` in `demand` |
+| A threshold from a parameter, the profit of a repair in time, and a fairness report | `evaluate_breakdown` in `maintenance` |
+| The reasons of each prediction | `score_bikes` in `maintenance` |
+| A rule that overrides the model, and an expectation on a segment | `judge_tickets` and `ticket_priorities` in `triage` |
 | Three parts, parts that keep the rows of a bike together, and parts by time | `split_demand` in `demand`, `split_bikes` in `maintenance`, and `split_tickets` in `triage` |
 
 ### Checks and operation

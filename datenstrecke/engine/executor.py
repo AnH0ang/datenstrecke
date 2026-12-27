@@ -74,6 +74,9 @@ def step_build(workspace: Workspace, step: Step, commit: str) -> dict[str, Manif
         for dataset, outcome in outcomes.items()
         if outcome.frame is not None
     }
+    for dataset, outcome in outcomes.items():
+        if outcome.sample is not None:
+            store.sample_put(dataset, step.fingerprint, outcome.sample)
     # macOS reports bytes and Linux kilobytes.
     memory = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss * (1 if sys.platform == "darwin" else 1024)
     manifests = {

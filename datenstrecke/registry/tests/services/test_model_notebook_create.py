@@ -1,5 +1,5 @@
 from datenstrecke.projects import repositories
-from datenstrecke.registry.services import model_notebook_create
+from datenstrecke.registry.services.notebooks import model_notebook_create
 from datenstrecke.registry.tests.factories import ModelFactory
 
 

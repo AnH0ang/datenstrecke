@@ -50,6 +50,8 @@ class Outcome:
     model: ModelManifest | None = None
     metrics: dict[str, float] = field(default_factory=dict)
     report: Report | None = None
+    sample: pl.DataFrame | None = None
+    """Some of the rows that a model learned from."""
 
 
 class BaseTransform(BaseTyped, ABC):

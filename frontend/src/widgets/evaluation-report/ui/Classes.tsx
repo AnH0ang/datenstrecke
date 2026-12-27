@@ -2,7 +2,7 @@ import { count, metric } from "@/shared/lib/format";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
 
-export type ClassScore = { label: string; precision: number; recall: number; f1: number; rows: number };
+import type { ClassScore } from "../model/report";
 
 const COLUMNS = [
   ["precision", "How many of the rows that were given this class have it"],

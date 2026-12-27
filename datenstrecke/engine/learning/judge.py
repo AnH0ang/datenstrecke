@@ -36,8 +36,13 @@ class Judge:
         return cls(metric.split(":")[-1], functions, frozenset(losses))
 
     @property
+    def minimized(self) -> frozenset[str]:
+        """The metrics of which less is better."""
+        return MINIMIZED | self.losses
+
+    @property
     def minimize(self) -> bool:
-        return self.metric in MINIMIZED | self.losses
+        return self.metric in self.minimized
 
     def measure(self, answers: Answers) -> dict[str, float]:
         return metrics_measure(answers) | {

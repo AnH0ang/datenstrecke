@@ -23,9 +23,10 @@ Scope names are stable: new ones are added, and none is renamed.
 | `run:cancel` | Cancel runs. |
 | `run:approve` | Approve or reject waiting snapshots. |
 | `dataset:read` | See schemas, statistics, correlations, check results, and lineage. |
-| `dataset:preview` | See rows, draw charts, and run queries. |
+| `dataset:preview` | See rows, also those behind an evaluation, draw charts, run queries, and search for what would change a prediction. |
 | `dataset:export` | Download whole snapshots. |
-| `model:read` | See model versions and metrics. |
+| `model:read` | See model versions, metrics, and explanations, and ask a model about a row that you type. |
+| `model:write` | Write notes, tags, and the card of a model. |
 | `model:promote` | Move a model pointer forward or back. |
 | `notebook:run` | Open notebook sessions. |
 | `trigger:write` | Pause and resume triggers. |
@@ -74,6 +75,7 @@ Every other scope counts wherever the role is bound. For example, a person with 
 | `member:read` | Yes | Yes | Yes | Yes | Yes |
 | `flow:write` | | Yes | Yes | | Yes |
 | `flow:run` | | Yes | Yes | Yes | Yes |
+| `model:write` | | Yes | Yes | Yes | Yes |
 | `run:cancel` | | Yes | Yes | Yes | Yes |
 | `dataset:preview` | | Yes | Yes | Yes | Yes |
 | `connection:use` | | Yes | Yes | Yes | Yes |

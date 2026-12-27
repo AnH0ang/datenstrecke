@@ -39,7 +39,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/tabs";
 import { ChartBuilder, specPair, specStart } from "@/widgets/chart-builder";
 import { FilterBar, PreviewPane, RowsPane } from "@/widgets/data-table";
-import { Curves, type Report } from "@/widgets/evaluation-report";
+import { EvaluationReport, reportRead } from "@/widgets/evaluation-report";
 import { type CanvasCard, type CanvasEdge, FlowCanvas } from "@/widgets/flow-canvas";
 
 import type { DatasetSearch, Tab } from "../model/search";
@@ -105,7 +105,6 @@ function Detail({ data }: { data: NodeGetOutput }) {
   const unstored = step ? step.action === "inline" : !state.transform;
   /** Its rows stand in the flow. */
   const typed = !state.transform && !place;
-  const report = data.report as Report | null;
   const origin: Record<string, ReactNode> = {
     ...(state.transform
       ? {
@@ -253,7 +252,15 @@ function Detail({ data }: { data: NodeGetOutput }) {
                   ))}
                 </CardContent>
               </Card>
-              {report?.curves && <Curves report={report} />}
+              {data.report !== null && (
+                <EvaluationReport
+                  key={state.snapshot.fingerprint}
+                  node={state.node}
+                  fingerprint={state.snapshot.fingerprint}
+                  report={reportRead(data.report)}
+                  metrics={state.metrics}
+                />
+              )}
             </div>
           ) : columns.length ? (
             <SchemaCard

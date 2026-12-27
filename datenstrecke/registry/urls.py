@@ -1,27 +1,32 @@
 from django.urls import path
 
-from datenstrecke.registry import apis
+from datenstrecke.registry.apis.cards import ModelCardExportApi, ModelCardSetApi, ModelNoteSetApi
+from datenstrecke.registry.apis.evaluations import EvaluationGetApi
+from datenstrecke.registry.apis.questions import (
+    EvaluationRowListApi,
+    ModelCounterfactualListApi,
+    ModelScoreApi,
+    ModelTreeGetApi,
+)
+from datenstrecke.registry.apis.training import ModelCodeGetApi, ModelNotebookCreateApi, ModelTrainingGetApi
+from datenstrecke.registry.apis.versions import ModelGetApi, ModelPointerMoveApi
+
+MODEL = "projects/<slug:project>/models/<slug:node>"
+VERSION = f"{MODEL}/versions/<slug:fingerprint>"
+EVALUATION = "projects/<slug:project>/evaluations/<slug:node>/<slug:fingerprint>"
 
 urlpatterns = [
-    path("projects/<slug:project>/models/<slug:node>", apis.ModelGetApi.as_view(), name="model-get"),
-    path(
-        "projects/<slug:project>/models/<slug:node>/training",
-        apis.ModelTrainingGetApi.as_view(),
-        name="model-training-get",
-    ),
-    path(
-        "projects/<slug:project>/models/<slug:node>/code",
-        apis.ModelCodeGetApi.as_view(),
-        name="model-code-get",
-    ),
-    path(
-        "projects/<slug:project>/models/<slug:node>/notebook",
-        apis.ModelNotebookCreateApi.as_view(),
-        name="model-notebook-create",
-    ),
-    path(
-        "projects/<slug:project>/models/<slug:node>/pointer",
-        apis.ModelPointerMoveApi.as_view(),
-        name="model-pointer-move",
-    ),
+    path(MODEL, ModelGetApi.as_view(), name="model-get"),
+    path(f"{MODEL}/training", ModelTrainingGetApi.as_view(), name="model-training-get"),
+    path(f"{MODEL}/code", ModelCodeGetApi.as_view(), name="model-code-get"),
+    path(f"{MODEL}/notebook", ModelNotebookCreateApi.as_view(), name="model-notebook-create"),
+    path(f"{MODEL}/pointer", ModelPointerMoveApi.as_view(), name="model-pointer-move"),
+    path(f"{MODEL}/card", ModelCardSetApi.as_view(), name="model-card-set"),
+    path(f"{VERSION}/card", ModelCardExportApi.as_view(), name="model-card-export"),
+    path(f"{VERSION}/note", ModelNoteSetApi.as_view(), name="model-note-set"),
+    path(f"{VERSION}/score", ModelScoreApi.as_view(), name="model-score"),
+    path(f"{VERSION}/counterfactuals", ModelCounterfactualListApi.as_view(), name="model-counterfactual-list"),
+    path(f"{VERSION}/tree", ModelTreeGetApi.as_view(), name="model-tree-get"),
+    path(EVALUATION, EvaluationGetApi.as_view(), name="evaluation-get"),
+    path(f"{EVALUATION}/rows", EvaluationRowListApi.as_view(), name="evaluation-row-list"),
 ]

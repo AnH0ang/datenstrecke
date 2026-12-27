@@ -1,5 +1,6 @@
 """Immutable snapshots on an fsspec URL. A snapshot exists once its manifest exists."""
 
+import io
 import json
 from datetime import UTC, datetime
 from typing import Annotated
@@ -97,6 +98,16 @@ class Store:
     def manifest_put(self, manifest: Manifest) -> None:
         folder = self.folder(manifest.node, manifest.fingerprint)
         self.write(f"{folder}/manifest.json", manifest.model_dump_json().encode())
+
+    def sample_get(self, manifest: Manifest) -> pl.DataFrame | None:
+        """Some of the rows that a model learned from. A version from before they were kept has none."""
+        found = self.read(f"{self.folder(manifest.node, manifest.fingerprint)}/sample.parquet")
+        return pl.read_parquet(found) if found else None
+
+    def sample_put(self, node: str, fingerprint: str, sample: pl.DataFrame) -> None:
+        content = io.BytesIO()
+        sample.write_parquet(content)
+        self.write(f"{self.folder(node, fingerprint)}/sample.parquet", content.getvalue())
 
     def checks_get(self, node: str, fingerprint: str) -> dict[str, CheckResult]:
         found = json.loads(self.read(f"{self.folder(node, fingerprint)}/checks.json") or "[]")

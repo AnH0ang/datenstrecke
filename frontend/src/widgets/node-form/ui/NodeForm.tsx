@@ -45,6 +45,7 @@ import { isNumber, isTime, useColumnsOf } from "../model/context";
 import { type FieldProps, TRAINING, useSteps } from "../model/field";
 import { nodeSchema, optionsOf, resolved, useFlowSchema } from "../model/schema";
 import { UNSET, VALUES } from "../model/words";
+import { FairnessField } from "./FairnessField";
 import { FieldRow } from "./FieldRow";
 import { TableEditor } from "./TableEditor";
 import {
@@ -58,6 +59,8 @@ import {
   valueParse,
   valueShow,
 } from "./inputs";
+import { OverridesField } from "./OverridesField";
+import { ProfitField } from "./ProfitField";
 import { SetCount, TRAIN_FIELDS, TRAIN_MORE, TRAIN_ORDER, TRAIN_TASK, useTask } from "./TrainFields";
 import { textOf } from "@/shared/lib/text";
 
@@ -87,6 +90,11 @@ const LABELS: Record<string, string> = {
   keys: "Key columns",
   tune: "Hyperparameter search",
   rebuild: "Rebuild",
+  reasons: "Reasons for each row",
+  overrides: "Rules that override the model",
+  groups: "Metrics by group",
+  explain: "Explain the model",
+  learning_curve: "Learning curve",
 };
 const labelOf = (name: string) => LABELS[name] ?? (name.charAt(0).toUpperCase() + name.slice(1)).replaceAll("_", " ");
 const list = (value: unknown): string[] => (Array.isArray(value) ? value.map(String) : []);
@@ -457,6 +465,11 @@ function PartsField({ node, value, disabled }: FieldProps) {
   );
 }
 
+function RulesField({ value, set, columns, disabled, id }: FieldProps) {
+  const variables = useVariables();
+  return <OverridesField value={value} set={set} columns={columns} variables={variables} disabled={disabled} id={id} />;
+}
+
 /** Controls that know more than the schema says. Everything else follows from the type of the field. */
 const SPECIAL: Record<string, (props: FieldProps) => ReactNode> = {
   connection: (props) => <ConnectionField {...props} />,
@@ -471,6 +484,22 @@ const SPECIAL: Record<string, (props: FieldProps) => ReactNode> = {
       onChange={(next) => set(next || undefined)}
       columns={columns.filter((column) => isTime(column.type) || isNumber(column.type))}
       placeholder="Rows are assigned by their keys or their position"
+      disabled={disabled}
+      invalid={invalid}
+    />
+  ),
+  overrides: (props) => <RulesField {...props} />,
+  profit: ({ value, set, disabled }) => <ProfitField value={value} set={set} disabled={disabled} />,
+  fairness: ({ value, set, columns, disabled, id }) => (
+    <FairnessField value={value} set={set} columns={columns} disabled={disabled} id={id} />
+  ),
+  // A number, or a parameter that several transforms share.
+  threshold: ({ value, set, disabled, invalid, id }) => (
+    <TextInput
+      id={id}
+      value={valueShow(value)}
+      onCommit={(next) => set(next === "" ? undefined : valueParse(next))}
+      placeholder="0.5"
       disabled={disabled}
       invalid={invalid}
     />
