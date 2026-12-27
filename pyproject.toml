@@ -45,6 +45,7 @@ server = [
   "structlog>=26.1",
   "temporalio>=1.38",
   "whitenoise>=6.11",
+  "xlsxwriter>=3.3",
 ]
 
 [project.scripts]

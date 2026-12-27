@@ -4,6 +4,7 @@ from datetime import date, datetime
 
 import polars as pl
 
+from datenstrecke.engine.explorations import BaseExploration
 from datenstrecke.engine.tests.conftest import Folder, flow
 
 TABLE = """\
@@ -70,3 +71,13 @@ def test_values_have_no_other_origin() -> None:
     assert flow(f"d: {{{values}, connection: files, path: x.csv}}").errors[0].message.startswith("Give either")
     writer = "w: {type: sync, inputs: {data: d}, outputs: {data: e}}"
     assert "cannot have values" in flow(f"d: {{{values}}}\ne: {{{values}}}", writer).errors[0].message
+
+
+def test_a_typed_table_can_be_explored_without_a_build(shop: Folder) -> None:
+    shop.write("flows/main.yaml", TABLE)
+    profile = BaseExploration.parse({"type": "profile", "node": "districts"}).explore(shop.workspace()).values()
+    assert (profile["rows"], len(profile["columns"])) == (2, 5)
+    query = "SELECT district FROM districts WHERE open"
+    found = BaseExploration.parse({"type": "rows", "query": query}).explore(shop.workspace())
+    assert found.rows is not None
+    assert found.rows.rows() == [("north",)]

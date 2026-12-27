@@ -105,18 +105,22 @@ def preview_start(
     params: dict[str, Any],
 ) -> tuple[dict[str, Any], bytes]:
     """Rows of a dataset or of a transform as an Arrow stream, with what is known about them."""
+    return rows_run(
+        project=project,
+        environment=environment,
+        task="preview",
+        overrides=overrides_check(overrides),
+        preview=request,
+        params=params,
+    )
+
+
+def rows_run(*, project: Project, environment: str, task: str, **values: Any) -> tuple[dict[str, Any], bytes]:
+    """Run a task that answers with rows. They come through the store, because they are too large for Temporal."""
     store = store_open(project.slug)
     path = preview_path(store, uuid.uuid4().hex)
     try:
-        answer = task_run(
-            project=project,
-            environment=environment,
-            task="preview",
-            overrides=overrides_check(overrides),
-            preview=request,
-            params=params,
-            frame=path,
-        )
+        answer = task_run(project=project, environment=environment, task=task, frame=path, **values)
         return answer, store.files.cat_file(path)
     finally:
         store.delete(path)
