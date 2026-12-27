@@ -57,10 +57,16 @@ For every variable, see [Configuration](configuration.md).
 
 ## Start the stack
 
-1. Build the images and start the containers:
+1. Sign in to the GitHub container registry, with your GitHub username and a [personal access token (classic)](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry#authenticating-with-a-personal-access-token-classic) that has the `read:packages` scope as the password:
 
     ```bash
-    docker compose up -d --build
+    docker login ghcr.io
+    ```
+
+1. Pull the images of the newest release and start the containers:
+
+    ```bash
+    docker compose up -d
     ```
 
 1. Wait until the API is healthy:
@@ -70,6 +76,8 @@ For every variable, see [Configuration](configuration.md).
     ```
 
 1. Open `https://datenstrecke.example.com` in a browser and sign in.
+
+The images are built for `linux/amd64` and `linux/arm64`. To stay on one release, set `DATENSTRECKE_VERSION` in `.env`. See [Configuration](configuration.md#version).
 
 The first start creates the databases, runs the migrations, writes the preset roles and pools, and gives the first administrator the `instance-admin` role.
 
@@ -131,16 +139,24 @@ Also back up the `.env` file, in a different place than the volumes.
 
 ## Update
 
-1. Get the new version:
+1. If `.env` sets `DATENSTRECKE_VERSION`, change it to the new release.
+
+1. Get the new Compose file:
 
     ```bash
     git pull
     ```
 
-1. Build the images and restart the containers:
+1. Pull the new images:
 
     ```bash
-    docker compose up -d --build
+    docker compose pull
+    ```
+
+1. Restart the containers:
+
+    ```bash
+    docker compose up -d
     ```
 
 The `migrate` job applies database migrations before the API and the workers start. Workers get 40 seconds to hand over what they're doing before they stop, and a run goes on after its worker restarts.
