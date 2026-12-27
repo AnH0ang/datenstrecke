@@ -7,6 +7,7 @@ from pydantic import BaseModel
 
 from datenstrecke.engine.explorations import BaseExploration
 from datenstrecke.engine.plan import Plan
+from datenstrecke.engine.sample import Sample
 from datenstrecke.engine.store import Store
 from datenstrecke.engine.tracking import Tracker
 
@@ -22,12 +23,14 @@ class PreviewRequest(BaseModel):
     """For a query transform: how many ops to apply. None applies all."""
     rows: int = 1_000
     limit: int = 100_000
+    """How many rows to read of each input."""
+    sample: Sample = Sample()
     violations: int | None = None
     """The index of a check whose failing rows are wanted."""
 
 
 class Payload(BaseModel):
-    task: Literal["node", "plan", "inspect", "preview", "explore", "browse", "test", "session"]
+    task: Literal["node", "plan", "inspect", "preview", "profile", "explore", "browse", "test", "session"]
     project: str
     checkout: str
     store: str

@@ -124,3 +124,22 @@ def rows_run(*, project: Project, environment: str, task: str, **values: Any) ->
         return answer, store.files.cat_file(path)
     finally:
         store.delete(path)
+
+
+def profile_run(
+    *,
+    project: Project,
+    environment: str,
+    overrides: dict[str, str],
+    request: dict[str, Any],
+    params: dict[str, Any],
+) -> dict[str, Any]:
+    """What the columns of a preview hold, and the steps that fit them."""
+    return task_run(
+        project=project,
+        environment=environment,
+        task="profile",
+        overrides=overrides_check(overrides),
+        preview=request,
+        params=params,
+    )

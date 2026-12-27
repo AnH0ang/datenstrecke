@@ -1,8 +1,11 @@
 import type { ReactNode } from "react";
 
-import { Form, identifier, useAppForm } from "@/shared/form";
 import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
+
+import { identifier } from "./checks";
+import { Form } from "./Form";
+import { useAppForm } from "./use-app-form";
 
 type NameProps = {
   onClose: () => void;
@@ -17,7 +20,7 @@ type NameProps = {
   free?: boolean;
 };
 
-/** Asks for one name: of a node, a group or a flow. */
+/** Asks for one name, such as that of a node, a group or a flow. */
 export const NameDialog = ({ open, ...props }: NameProps & { open: boolean }) => (
   <Dialog open={open} onOpenChange={(next) => !next && props.onClose()}>
     <DialogContent>

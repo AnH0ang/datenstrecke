@@ -1,4 +1,4 @@
-import type { Value } from "@/entities/flow";
+import { opKey, type Value } from "@/entities/flow";
 import { textOf } from "@/shared/lib/text";
 
 type OpInfo = { title: string; hint: string; start: (columns: string[]) => unknown };
@@ -45,7 +45,6 @@ export const OPS: Record<string, OpInfo> = {
   explode: { title: "Explode lists", hint: "One row per list item", start: () => [] },
 };
 
-export const opKey = (op: Value) => Object.keys(op)[0] ?? "";
 export const opTitle = (op: Value) => OPS[opKey(op)]?.title ?? opKey(op);
 
 const names = (value: unknown): string =>

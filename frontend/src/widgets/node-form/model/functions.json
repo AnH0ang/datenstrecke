@@ -1,0 +1,459 @@
+[
+  {
+    "title": "Text",
+    "functions": [
+      {
+        "name": "LOWER",
+        "insert": "LOWER(|)",
+        "hint": "Writes a text in lower case",
+        "example": "LOWER('Basic')",
+        "result": "basic"
+      },
+      {
+        "name": "UPPER",
+        "insert": "UPPER(|)",
+        "hint": "Writes a text in upper case",
+        "example": "UPPER('de')",
+        "result": "DE"
+      },
+      {
+        "name": "INITCAP",
+        "insert": "INITCAP(|)",
+        "hint": "Starts every word with a capital",
+        "example": "INITCAP('new york')",
+        "result": "New York"
+      },
+      {
+        "name": "TRIM",
+        "insert": "TRIM(|)",
+        "hint": "Removes spaces at both ends",
+        "example": "TRIM('  pro ')",
+        "result": "pro"
+      },
+      {
+        "name": "LENGTH",
+        "insert": "LENGTH(|)",
+        "hint": "Counts the characters",
+        "example": "LENGTH('basic')",
+        "result": "5"
+      },
+      {
+        "name": "LEFT",
+        "insert": "LEFT(|, 3)",
+        "hint": "Takes the first characters",
+        "example": "LEFT('DE-1042', 2)",
+        "result": "DE"
+      },
+      {
+        "name": "RIGHT",
+        "insert": "RIGHT(|, 3)",
+        "hint": "Takes the last characters",
+        "example": "RIGHT('DE-1042', 4)",
+        "result": "1042"
+      },
+      {
+        "name": "SUBSTR",
+        "insert": "SUBSTR(|, 1, 3)",
+        "hint": "Takes characters from a position on, counted from 1",
+        "example": "SUBSTR('DE-1042', 4, 2)",
+        "result": "10"
+      },
+      {
+        "name": "REPLACE",
+        "insert": "REPLACE(|, '', '')",
+        "hint": "Replaces a part of a text everywhere",
+        "example": "REPLACE('1,234,567', ',', '')",
+        "result": "1234567"
+      },
+      {
+        "name": "CONCAT",
+        "insert": "CONCAT(|, )",
+        "hint": "Joins values into one text",
+        "example": "CONCAT('Ada', ' ', 'Lovelace')",
+        "result": "Ada Lovelace"
+      },
+      {
+        "name": "CONCAT_WS",
+        "insert": "CONCAT_WS(' ', |, )",
+        "hint": "Joins values with something between them",
+        "example": "CONCAT_WS('-', 'DE', 10, 'a')",
+        "result": "DE-10-a"
+      },
+      {
+        "name": "SPLIT_PART",
+        "insert": "SPLIT_PART(|, ',', 1)",
+        "hint": "Takes one part of a text that is divided by a sign",
+        "example": "SPLIT_PART('ada@example.com', '@', 2)",
+        "result": "example.com"
+      },
+      {
+        "name": "STARTS_WITH",
+        "insert": "STARTS_WITH(|, '')",
+        "hint": "Tells whether a text starts with another one",
+        "example": "STARTS_WITH('DE-1042', 'DE')",
+        "result": "true"
+      },
+      {
+        "name": "ENDS_WITH",
+        "insert": "ENDS_WITH(|, '')",
+        "hint": "Tells whether a text ends with another one",
+        "example": "ENDS_WITH('report.csv', '.csv')",
+        "result": "true"
+      },
+      {
+        "name": "LIKE",
+        "insert": "LIKE '%|%'",
+        "hint": "Tells whether a text fits a pattern, where % stands for anything",
+        "example": "'report.csv' LIKE '%port%'",
+        "result": "true"
+      },
+      {
+        "name": "REGEXP_LIKE",
+        "insert": "REGEXP_LIKE(|, '')",
+        "hint": "Tells whether a text fits a regular expression",
+        "example": "REGEXP_LIKE('DE-1042', '^[A-Z]{2}-\\d+$')",
+        "result": "true"
+      }
+    ]
+  },
+  {
+    "title": "Numbers",
+    "functions": [
+      {
+        "name": "ROUND",
+        "insert": "ROUND(|, 2)",
+        "hint": "Rounds to a number of decimals",
+        "example": "ROUND(12.345, 1)",
+        "result": "12.3"
+      },
+      {
+        "name": "FLOOR",
+        "insert": "FLOOR(|)",
+        "hint": "Rounds down",
+        "example": "FLOOR(12.9)",
+        "result": "12"
+      },
+      {
+        "name": "CEIL",
+        "insert": "CEIL(|)",
+        "hint": "Rounds up",
+        "example": "CEIL(12.1)",
+        "result": "13"
+      },
+      {
+        "name": "ABS",
+        "insert": "ABS(|)",
+        "hint": "Drops the minus sign",
+        "example": "ABS(-5)",
+        "result": "5"
+      },
+      {
+        "name": "MOD",
+        "insert": "MOD(|, 2)",
+        "hint": "Gives the rest of a division",
+        "example": "MOD(7, 3)",
+        "result": "1"
+      },
+      {
+        "name": "GREATEST",
+        "insert": "GREATEST(|, 0)",
+        "hint": "Takes the largest value of a row",
+        "example": "GREATEST(-5, 0)",
+        "result": "0"
+      },
+      {
+        "name": "LEAST",
+        "insert": "LEAST(|, 100)",
+        "hint": "Takes the smallest value of a row",
+        "example": "LEAST(120, 100)",
+        "result": "100"
+      },
+      {
+        "name": "POWER",
+        "insert": "POWER(|, 2)",
+        "hint": "Raises to a power",
+        "example": "POWER(3, 2)",
+        "result": "9"
+      },
+      {
+        "name": "SQRT",
+        "insert": "SQRT(|)",
+        "hint": "Takes the square root",
+        "example": "SQRT(16)",
+        "result": "4"
+      },
+      {
+        "name": "LN",
+        "insert": "LN(|)",
+        "hint": "Takes the natural logarithm",
+        "example": "ROUND(LN(10), 3)",
+        "result": "2.303"
+      },
+      {
+        "name": "EXP",
+        "insert": "EXP(|)",
+        "hint": "Raises e to a power, the reverse of LN",
+        "example": "EXP(0)",
+        "result": "1"
+      }
+    ]
+  },
+  {
+    "title": "Dates",
+    "functions": [
+      {
+        "name": "DATEDIFF",
+        "insert": "DATEDIFF('day', |, )",
+        "hint": "Counts the days, hours or minutes from one time to another",
+        "example": "DATEDIFF('day', DATE '2026-01-01', DATE '2026-01-31')",
+        "result": "30"
+      },
+      {
+        "name": "DATE_TRUNC",
+        "insert": "DATE_TRUNC('month', |)",
+        "hint": "Goes back to the start of the month, week, day or hour",
+        "example": "DATE_TRUNC('month', DATE '2026-03-17')",
+        "result": "2026-03-01 00:00:00"
+      },
+      {
+        "name": "EXTRACT",
+        "insert": "EXTRACT(YEAR FROM |)",
+        "hint": "Takes the year, month, day or hour as a number",
+        "example": "EXTRACT(YEAR FROM DATE '2026-03-17')",
+        "result": "2026"
+      },
+      {
+        "name": "DATE_PART",
+        "insert": "DATE_PART('isodow', |)",
+        "hint": "Takes a part as a number, such as the weekday from 1 for Monday",
+        "example": "DATE_PART('isodow', DATE '2026-03-17')",
+        "result": "2"
+      },
+      {
+        "name": "STRFTIME",
+        "insert": "STRFTIME(|, '%Y-%m')",
+        "hint": "Writes a time as text",
+        "example": "STRFTIME(DATE '2026-03-17', '%d.%m.%Y')",
+        "result": "17.03.2026"
+      },
+      {
+        "name": "TO_DATE",
+        "insert": "TO_DATE(|, '%d.%m.%Y')",
+        "hint": "Reads a date from a text in the given form",
+        "example": "TO_DATE('17.03.2026', '%d.%m.%Y')",
+        "result": "2026-03-17"
+      },
+      {
+        "name": "INTERVAL",
+        "insert": "INTERVAL '7 days'|",
+        "hint": "Moves a time by days, hours or weeks",
+        "example": "DATE '2026-03-17' + INTERVAL '7 days'",
+        "result": "2026-03-24"
+      }
+    ]
+  },
+  {
+    "title": "Conditions",
+    "functions": [
+      {
+        "name": "CASE WHEN",
+        "insert": "CASE WHEN | THEN  ELSE  END",
+        "hint": "Chooses a value by a condition",
+        "example": "CASE WHEN 120 > 100 THEN 'high' ELSE 'low' END",
+        "result": "high"
+      },
+      {
+        "name": "COALESCE",
+        "insert": "COALESCE(|, 0)",
+        "hint": "Takes the first value that is not null",
+        "example": "COALESCE(NULL, 0)",
+        "result": "0"
+      },
+      {
+        "name": "NULLIF",
+        "insert": "NULLIF(|, '')",
+        "hint": "Turns one value into null",
+        "example": "NULLIF('n/a', 'n/a')",
+        "result": "null"
+      },
+      {
+        "name": "BETWEEN",
+        "insert": "BETWEEN | AND ",
+        "hint": "Tells whether a value lies in a range, with both ends",
+        "example": "15 BETWEEN 10 AND 20",
+        "result": "true"
+      },
+      {
+        "name": "IN",
+        "insert": "IN ('|')",
+        "hint": "Tells whether a value is one of a list",
+        "example": "'pro' IN ('basic', 'pro')",
+        "result": "true"
+      },
+      {
+        "name": "IS NULL",
+        "insert": "IS NULL|",
+        "hint": "Tells whether a value is missing",
+        "example": "'pro' IS NULL",
+        "result": "false"
+      }
+    ]
+  },
+  {
+    "title": "Types",
+    "functions": [
+      {
+        "name": "CAST",
+        "insert": "CAST(| AS DOUBLE)",
+        "hint": "Changes the type, and fails on a value that does not fit",
+        "example": "CAST('42' AS BIGINT)",
+        "result": "42"
+      },
+      {
+        "name": "TRY_CAST",
+        "insert": "TRY_CAST(| AS DOUBLE)",
+        "hint": "Changes the type, and gives null for a value that does not fit",
+        "example": "TRY_CAST('n/a' AS DOUBLE)",
+        "result": "null"
+      }
+    ]
+  },
+  {
+    "title": "Aggregates",
+    "about": "For three rows with amount 10, 20, 60 and plan basic, pro, pro",
+    "functions": [
+      {
+        "name": "COUNT",
+        "insert": "COUNT(*)|",
+        "hint": "Counts the rows",
+        "example": "COUNT(*)",
+        "result": "3"
+      },
+      {
+        "name": "COUNT DISTINCT",
+        "insert": "COUNT(DISTINCT |)",
+        "hint": "Counts the different values",
+        "example": "COUNT(DISTINCT plan)",
+        "result": "2"
+      },
+      {
+        "name": "FILTER",
+        "insert": "FILTER (WHERE |)",
+        "hint": "Lets an aggregate see only some rows",
+        "example": "COUNT(*) FILTER (WHERE plan = 'pro')",
+        "result": "2"
+      },
+      {
+        "name": "SUM",
+        "insert": "SUM(|)",
+        "hint": "Adds the values up",
+        "example": "SUM(amount)",
+        "result": "90"
+      },
+      {
+        "name": "AVG",
+        "insert": "AVG(|)",
+        "hint": "Gives the mean",
+        "example": "AVG(amount)",
+        "result": "30"
+      },
+      {
+        "name": "MEDIAN",
+        "insert": "MEDIAN(|)",
+        "hint": "Gives the value in the middle",
+        "example": "MEDIAN(amount)",
+        "result": "20"
+      },
+      {
+        "name": "QUANTILE_CONT",
+        "insert": "QUANTILE_CONT(|, 0.9)",
+        "hint": "Gives the value that a share of the rows stays below",
+        "example": "QUANTILE_CONT(amount, 0.75)",
+        "result": "40"
+      },
+      {
+        "name": "MIN",
+        "insert": "MIN(|)",
+        "hint": "Gives the smallest value",
+        "example": "MIN(amount)",
+        "result": "10"
+      },
+      {
+        "name": "MAX",
+        "insert": "MAX(|)",
+        "hint": "Gives the largest value",
+        "example": "MAX(amount)",
+        "result": "60"
+      },
+      {
+        "name": "FIRST",
+        "insert": "FIRST(|)",
+        "hint": "Gives the value of the first row",
+        "example": "FIRST(plan)",
+        "result": "basic"
+      },
+      {
+        "name": "LAST",
+        "insert": "LAST(|)",
+        "hint": "Gives the value of the last row",
+        "example": "LAST(plan)",
+        "result": "pro"
+      },
+      {
+        "name": "STDDEV",
+        "insert": "STDDEV(|)",
+        "hint": "Tells how far the values spread around the mean",
+        "example": "ROUND(STDDEV(amount), 1)",
+        "result": "26.5"
+      },
+      {
+        "name": "VARIANCE",
+        "insert": "VARIANCE(|)",
+        "hint": "Gives the square of the standard deviation",
+        "example": "VARIANCE(amount)",
+        "result": "700"
+      }
+    ]
+  },
+  {
+    "title": "Windows",
+    "about": "For three rows with amount 10, 20, 60 and plan basic, pro, pro",
+    "functions": [
+      {
+        "name": "ROW_NUMBER",
+        "insert": "ROW_NUMBER() OVER (ORDER BY |)",
+        "hint": "Numbers the rows",
+        "example": "ROW_NUMBER() OVER (ORDER BY amount DESC)",
+        "result": "3, 2, 1"
+      },
+      {
+        "name": "RANK",
+        "insert": "RANK() OVER (ORDER BY |)",
+        "hint": "Ranks the rows, with the same rank for equal values",
+        "example": "RANK() OVER (ORDER BY plan)",
+        "result": "1, 2, 2"
+      },
+      {
+        "name": "LAG",
+        "insert": "LAG(|) OVER (ORDER BY )",
+        "hint": "Gives the value of the row before",
+        "example": "LAG(amount) OVER (ORDER BY amount)",
+        "result": "null, 10, 20"
+      },
+      {
+        "name": "LEAD",
+        "insert": "LEAD(|) OVER (ORDER BY )",
+        "hint": "Gives the value of the row after",
+        "example": "LEAD(amount) OVER (ORDER BY amount)",
+        "result": "20, 60, null"
+      },
+      {
+        "name": "OVER",
+        "insert": "SUM(|) OVER (PARTITION BY )",
+        "hint": "Gives every row the aggregate of its group",
+        "example": "SUM(amount) OVER (PARTITION BY plan)",
+        "result": "10, 80, 80"
+      }
+    ]
+  }
+]

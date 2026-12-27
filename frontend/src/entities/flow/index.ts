@@ -43,6 +43,7 @@ export {
   MANIFEST,
   mentionsOf,
   NOTE_COLORS,
+  opKey,
   type NoteColor,
   ordered,
   portFor,
@@ -71,6 +72,8 @@ export {
   tableWrite,
   typeGuess,
 } from "./model/table";
+export { sqlName } from "./model/sql";
+export { stepsCopy, stepsPaste } from "./model/steps";
 export { changedFiles, overridesOf, useFlowDocument } from "./model/store";
 export { useFlowGraph, useFunctions } from "./model/use-graph";
 export { KINDS, nodeColor, NodeIcon, nodeLabel, NodeTile } from "./ui/NodeIcon";

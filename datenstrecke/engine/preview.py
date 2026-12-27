@@ -24,20 +24,27 @@ class PreviewAnswer(BaseModel):
 
 
 def preview_read(workspace: Workspace, request: PreviewRequest) -> tuple[pl.DataFrame, PreviewAnswer]:
+    plan, answer = preview_plan(workspace, request)
+    shown = plan.tail(request.rows) if request.sample.kind == "last" else plan.head(request.rows)
+    found = shown.collect()
+    return found, answer.model_copy(update={"rows": found.height})
+
+
+def preview_plan(workspace: Workspace, request: PreviewRequest) -> tuple[pl.LazyFrame, PreviewAnswer]:
+    """The rows that were asked for, before they are read."""
     project = workspace.project
     if request.node not in project.needs:
         own = [item.message for item in project.diagnostics if item.node == request.node]
         raise DefinitionError(own[0] if own else f"No dataset or transform {request.node}")
     planned = plan_create(workspace, [request.node]).fingerprints()
-    workspace = workspace.under(planned, request.limit)
+    # The first rows are cut where they are read. Any other sample is taken from all of them.
+    limit = request.limit if request.sample.kind == "first" else None
+    workspace = workspace.under(planned, limit, preview=True)
     if request.violations is not None:
-        frame, answer = violations_preview(workspace, request, request.violations)
-    elif request.node in project.transforms:
-        frame, answer = transform_preview(workspace, request)
-    else:
-        frame, answer = dataset_preview(workspace, request)
-    found = frame.head(request.rows).collect()
-    return found, answer.model_copy(update={"rows": found.height})
+        return violations_preview(workspace, request, request.violations)
+    if request.node in project.transforms:
+        return transform_preview(workspace, request)
+    return dataset_preview(workspace, request)
 
 
 def transform_preview(workspace: Workspace, request: PreviewRequest) -> tuple[pl.LazyFrame, PreviewAnswer]:
@@ -47,7 +54,8 @@ def transform_preview(workspace: Workspace, request: PreviewRequest) -> tuple[pl
         raise StepError(f"A {transform.type} transform shows no rows. Open what it writes")
     if isinstance(transform, Query):
         transform = transform.model_copy(update={"ops": transform.ops[: request.ops]})
-    frames = workspace.compile(request.node, transform)
+    inputs, context = workspace.inputs(request.node)
+    frames = transform.compile(request.sample.take(inputs, request.limit, context), context)
     port = request.output if request.output in frames else next(iter(frames))
     return frames[port], PreviewAnswer(limit=request.limit, sampled=True, outputs=list(frames), output=port)
 
@@ -59,7 +67,8 @@ def dataset_preview(workspace: Workspace, request: PreviewRequest) -> tuple[pl.L
         raise StepError(f"{name} is a model and has no rows to show")
     manifest = workspace.snapshot_planned(name) if project.stored(name) else None
     total = manifest.rows if manifest else None
-    return workspace.frame(name), PreviewAnswer(limit=request.limit, sampled=manifest is None, total=total)
+    frame = request.sample.take({name: workspace.frame(name)}, request.limit, workspace.context)[name]
+    return frame, PreviewAnswer(limit=request.limit, sampled=manifest is None, total=total)
 
 
 def violations_preview(workspace: Workspace, request: PreviewRequest, index: int) -> tuple[pl.LazyFrame, PreviewAnswer]:

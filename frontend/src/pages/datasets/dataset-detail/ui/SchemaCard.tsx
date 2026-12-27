@@ -7,7 +7,7 @@ import { Badge } from "@/shared/ui/badge";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
 
-import { Histogram } from "./Histogram";
+import { Histogram } from "@/widgets/data-table";
 
 /** Above it, the engine estimates distinct values and quantiles. */
 const EXACT = 1_000_000;

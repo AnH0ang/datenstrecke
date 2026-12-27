@@ -36,7 +36,7 @@ Text values use single quotes.
       churn_rate: AVG(CAST(churned AS DOUBLE))
 ```
 
-For the functions and operators that are available, see the [SQL reference of Polars](https://docs.pola.rs/api/python/stable/reference/sql/index.html).
+In the Studio, the button at the right edge of an expression opens a list of the common functions with examples. For all functions and operators, see the [SQL reference of Polars](https://docs.pola.rs/api/python/stable/reference/sql/index.html).
 
 ## Variables
 

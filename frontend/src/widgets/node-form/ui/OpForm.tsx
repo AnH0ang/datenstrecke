@@ -1,7 +1,7 @@
 import { ArrowDownIcon, ArrowUpIcon, SparklesIcon } from "lucide-react";
 import { type ReactNode, useId } from "react";
 
-import type { Value } from "@/entities/flow";
+import { opKey, type Value } from "@/entities/flow";
 import type { Diagnostic } from "@/shared/api";
 import { IconButton } from "@/shared/kit";
 import { Button } from "@/shared/ui/button";
@@ -9,14 +9,13 @@ import { FieldGroup } from "@/shared/ui/field";
 import { Input } from "@/shared/ui/input";
 
 import { type ColumnInfo, useColumnsOf } from "../model/context";
-import { opKey } from "../model/ops";
 import { TYPES } from "../model/words";
+import { ExpressionInput } from "./ExpressionInput";
 import { FieldRow } from "./FieldRow";
 import {
   Choice,
   ColumnSelect,
   ColumnsSelect,
-  ExpressionInput,
   PortSelect,
   Rows,
   TextInput,
@@ -56,7 +55,7 @@ export function OpForm({ op, onChange, columns, errors, variables, ports, onWire
   /** The columns of the dataset behind a port. */
   const behind = (port: unknown) => columnsOf(typeof port === "string" ? ports[port] : undefined);
   const wiring = { ports, onWire, except: written };
-  const set = (next: unknown) => onChange({ [key]: next });
+  const set = (next: unknown) => onChange({ ...op, [key]: next });
   const patch = (changes: Value) => {
     const next = { ...inner, ...changes };
     set(Object.fromEntries(Object.entries(next).filter(([, item]) => item !== undefined)));
