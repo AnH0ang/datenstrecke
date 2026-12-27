@@ -75,9 +75,9 @@ type Props = {
   onMenu?: (id: string, at: Point) => void;
   onGroupToggle?: (group: string) => void;
   onGroupOpen?: (group: string) => void;
-  /** A wire from a data node was let go on a transform. `port` is null when it was not let go on a port. */
+  /** A wire from a dataset was let go on a transform. `port` is null when it was not let go on a port. */
   onConnect?: (data: string, transform: string, port: string | null) => void;
-  /** A wire from a data node was let go on the empty canvas. */
+  /** A wire from a dataset was let go on the empty canvas. */
   onConnectNew?: (data: string, at: Point) => void;
   onInsert?: (edge: CanvasEdge, at: Point) => void;
   onEdgesDelete?: (edge: CanvasEdge) => void;
@@ -141,7 +141,7 @@ function Canvas(props: Props) {
   /** The handles at the two ends of a wire. A transform has one per port, anything else one per side. */
   const ends = useMemo(() => {
     const plain = new Set(
-      cards.filter((card) => card.role === "data" || card.look !== undefined).map((card) => card.id),
+      cards.filter((card) => card.role === "dataset" || card.look !== undefined).map((card) => card.id),
     );
     return (edge: CanvasEdge) => ({
       from: plain.has(edge.source) ? OUT : edge.port,

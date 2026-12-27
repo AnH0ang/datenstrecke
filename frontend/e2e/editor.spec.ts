@@ -2,9 +2,9 @@ import { expect, type Page, test } from "@playwright/test";
 
 import { branch, PROJECT } from "./project";
 
-/** The card of a data node or of a transform. */
+/** The card of a dataset or of a transform. */
 const card = (page: Page, name: string) => page.locator(`.react-flow__node[data-id="${name}"]`);
-/** A wire between a data node and a transform. Its id ends with the port of the transform. */
+/** A wire between a dataset and a transform. Its id ends with the port of the transform. */
 const edge = (page: Page, source: string, target: string) =>
   page.locator(`.react-flow__edge[data-id^="${source}>${target}:"]`);
 
@@ -17,16 +17,16 @@ test("add, connect, delete, undo, save and build", async ({ page, request }) => 
   await branch(request, "editor");
   await open(page, "editor");
 
-  // Add a transform that reads nothing yet. It comes with the data node that it writes, and the check says
+  // Add a transform that reads nothing yet. It comes with the dataset that it writes, and the check says
   // that its input is missing.
   await page.getByRole("toolbar", { name: "Canvas" }).getByRole("button", { name: "Add", exact: true }).click();
   await page.getByRole("menuitem", { name: /^query/ }).click();
   await expect(card(page, "prepare").locator("[data-role=transform]")).toBeVisible();
-  await expect(card(page, "prepared").locator("[data-role=data]")).toBeVisible();
+  await expect(card(page, "prepared").locator("[data-role=dataset]")).toBeVisible();
   await expect(edge(page, "prepare", "prepared")).toHaveCount(1);
   await expect(page.getByRole("button", { name: /problem/ })).toBeVisible();
 
-  // Connect it by dragging from the data node activity onto the transform. The wire goes to its free input
+  // Connect it by dragging from the dataset activity onto the transform. The wire goes to its free input
   // port. A port takes the pointer only while a wire is dragged, so the drop is on the card.
   await page.getByRole("button", { name: "Fit the graph" }).click();
   await page.waitForTimeout(400);
@@ -51,7 +51,7 @@ test("add, connect, delete, undo, save and build", async ({ page, request }) => 
   await page.getByRole("dialog").getByRole("button", { name: "Save" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
 
-  // Build it. The plan lists the step with what it writes, and the result shows on the data node.
+  // Build it. The plan lists the step with what it writes, and the result shows on the dataset.
   await card(page, "prepare").click({ button: "right" });
   await page
     .getByRole("menuitem", { name: /^Build/ })
@@ -61,14 +61,14 @@ test("add, connect, delete, undo, save and build", async ({ page, request }) => 
   await expect(dialog.getByRole("cell", { name: /^prepare\s*writes prepared$/ })).toBeVisible();
   await dialog.getByRole("button", { name: /^Build \d+ steps?$/ }).click();
   // A card shows its state only when it is large enough. Its label has the state at every zoom.
-  await expect(card(page, "prepared").locator("[data-role=data]")).toHaveAttribute("aria-label", /Built/, {
+  await expect(card(page, "prepared").locator("[data-role=dataset]")).toHaveAttribute("aria-label", /Built/, {
     timeout: 60_000,
   });
 });
 
 test("the query builder adds steps from a column and shows their rows", async ({ page, request }) => {
   await branch(request, "builder");
-  // The query builder edits a transform: the one that writes the data node features.
+  // The query builder edits a transform: the one that writes the dataset features.
   await page.goto(`/projects/${PROJECT}/edit/join_features?env=builder`);
   await page.getByRole("button", { name: "Steps for n_events" }).click();
   await page.getByRole("menuitem", { name: "Filter rows" }).click();
@@ -102,10 +102,10 @@ test("the graph and the text stay in step", async ({ page, request }) => {
   await expect(page.getByText(/Syntax error on line/)).toBeVisible();
   await expect(card(page, "features")).toBeVisible();
   // The file ends with its transforms, so this is one more of them. It is written on one line, so that the
-  // indentation of the editor plays no part. The data node that it writes needs no entry.
+  // indentation of the editor plays no part. The dataset that it writes needs no entry.
   await page.keyboard.insertText(": {type: query, inputs: {data: features}, outputs: {data: features_twice}, ops: []}");
   await expect(card(page, "twice").locator("[data-role=transform]")).toBeVisible();
-  await expect(card(page, "features_twice").locator("[data-role=data]")).toBeVisible();
+  await expect(card(page, "features_twice").locator("[data-role=dataset]")).toBeVisible();
   await expect(edge(page, "features", "twice")).toHaveCount(1);
   await expect(edge(page, "twice", "features_twice")).toHaveCount(1);
 });
@@ -121,7 +121,7 @@ test("main is read-only and leads to a branch", async ({ page }) => {
   await expect(page.getByText("main is read-only")).toHaveCount(0);
 });
 
-test("the command bar finds data nodes, transforms and pages by their words", async ({ page }) => {
+test("the command bar finds datasets, transforms and pages by their words", async ({ page }) => {
   await open(page, "prod");
   await page.keyboard.press("ControlOrMeta+k");
   await page.keyboard.type("feat");

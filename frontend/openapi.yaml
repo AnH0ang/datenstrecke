@@ -41,7 +41,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/GateTemporalOutput'
+                $ref: '#/components/schemas/GateMlflowOutput'
           description: ''
   /gates/notebook:
     get:
@@ -1419,7 +1419,7 @@ paths:
   /projects/{project}/nodes:
     get:
       operationId: node_list
-      description: What an environment holds for every data node and transform. Whether
+      description: What an environment holds for every dataset and transform. Whether
         it is stale comes from the check.
       parameters:
       - in: query
@@ -1448,7 +1448,7 @@ paths:
   /projects/{project}/nodes/{node}:
     get:
       operationId: node_get
-      description: 'One data node: its current snapshot with statistics, its history,
+      description: 'One dataset: its current snapshot with statistics, its history,
         its checks and its lineage.'
       parameters:
       - in: query
@@ -1718,7 +1718,7 @@ paths:
     post:
       operationId: preview_create
       description: |-
-        Rows of a data node, or of what a transform would write, as an Arrow stream.
+        Rows of a dataset, or of what a transform would write, as an Arrow stream.
 
         The header `X-Preview` holds what is known about them.
       parameters:
@@ -1809,7 +1809,7 @@ paths:
         name: node
         schema:
           type: string
-        description: A transform or a data node
+        description: A transform or a dataset
       - in: path
         name: project
         schema:
@@ -2566,7 +2566,8 @@ paths:
   /schema/check.json:
     get:
       operationId: check_schema_get
-      description: The JSON Schema of the file format. It is the same for everybody.
+      description: The JSON Schema of a part of the file format. It is the same for
+        everybody.
       tags:
       - flows
       security:
@@ -2583,7 +2584,8 @@ paths:
   /schema/connection.json:
     get:
       operationId: connection_schema_get
-      description: The JSON Schema of the file format. It is the same for everybody.
+      description: The JSON Schema of a part of the file format. It is the same for
+        everybody.
       tags:
       - flows
       security:
@@ -2600,7 +2602,8 @@ paths:
   /schema/flow.json:
     get:
       operationId: flow_schema_get
-      description: The JSON Schema of the file format. It is the same for everybody.
+      description: The JSON Schema of a part of the file format. It is the same for
+        everybody.
       tags:
       - flows
       security:
@@ -2617,7 +2620,8 @@ paths:
   /schema/manifest.json:
     get:
       operationId: manifest_schema_get
-      description: The JSON Schema of the file format. It is the same for everybody.
+      description: The JSON Schema of a part of the file format. It is the same for
+        everybody.
       tags:
       - flows
       security:
@@ -3318,7 +3322,7 @@ components:
             type: object
             additionalProperties:
               type: string
-          description: Data node, then column to type
+          description: Dataset, then column to type
         ops:
           type: object
           additionalProperties:
@@ -3332,7 +3336,7 @@ components:
           type: object
           additionalProperties:
             $ref: '#/components/schemas/StepState'
-          description: By transform, or by data node for one that is read
+          description: By transform, or by dataset for one that is read
       required:
       - diagnostics
       - ops
@@ -3707,14 +3711,14 @@ components:
       properties:
         node:
           type: string
-          description: A transform, or a data node that is read from its connection
+          description: A transform, or a dataset that is read from its connection
         type:
           type: string
         outputs:
           type: array
           items:
             type: string
-          description: The data nodes of the step
+          description: The datasets of the step
         action:
           $ref: '#/components/schemas/Action'
         reason:
@@ -3909,6 +3913,13 @@ components:
       required:
       - commit
       - files
+    GateMlflowOutput:
+      type: object
+      properties:
+        allowed:
+          type: boolean
+      required:
+      - allowed
     GateNotebookOutput:
       type: object
       properties:
@@ -3948,10 +3959,10 @@ components:
           type: string
         type:
           type: string
-          description: Of the transform, or of what writes the data node
+          description: Of the transform, or of what writes the dataset
         kind:
           type: string
-          description: 'Of a data node: dataset, model or evaluation'
+          description: 'Of a dataset: table, model or evaluation'
         description:
           type: string
         group:
@@ -3961,8 +3972,7 @@ components:
           type: array
           items:
             type: string
-          description: What a transform reads, or the transform that writes a data
-            node
+          description: What a transform reads, or the transform that writes a dataset
         columns:
           type: object
           additionalProperties:
@@ -4372,7 +4382,7 @@ components:
           type: string
         type:
           type: string
-          description: Type of a transform, or kind of a data node
+          description: Type of a transform, or kind of a dataset
         status:
           $ref: '#/components/schemas/ChangeStatus'
       required:
@@ -4407,17 +4417,17 @@ components:
           type: array
           items:
             type: string
-          description: Data nodes it comes from
+          description: Datasets it comes from
         downstream:
           type: array
           items:
             type: string
-          description: Data nodes that come from it
+          description: Datasets that come from it
         place:
           allOf:
           - $ref: '#/components/schemas/Place'
           nullable: true
-          description: Where an external data node lives
+          description: Where an external dataset lives
         report:
           nullable: true
       required:
@@ -4450,15 +4460,15 @@ components:
           type: string
         type:
           type: string
-          description: Of the transform, or of what writes the data node
+          description: Of the transform, or of what writes the dataset
         kind:
           type: string
-          description: 'Of a data node: dataset, model or evaluation'
+          description: 'Of a dataset: table, model or evaluation'
         description:
           type: string
         transform:
           type: string
-          description: 'Of a data node: the transform that writes it'
+          description: 'Of a dataset: the transform that writes it'
         outputs:
           type: array
           items:
@@ -4466,7 +4476,7 @@ components:
           description: 'Of a transform: what it writes'
         connection:
           type: string
-          description: Of an external data node
+          description: Of an external dataset
         snapshot:
           allOf:
           - $ref: '#/components/schemas/Snapshot'
@@ -4784,7 +4794,7 @@ components:
           description: How a transform writes it
         written:
           type: boolean
-          description: False for a data node that is only read
+          description: False for a dataset that is only read
       required:
       - connection
       - mode
@@ -4838,14 +4848,14 @@ components:
       properties:
         node:
           type: string
-          description: A transform, or a data node that is read from its connection
+          description: A transform, or a dataset that is read from its connection
         type:
           type: string
         outputs:
           type: array
           items:
             type: string
-          description: The data nodes of the step
+          description: The datasets of the step
         action:
           $ref: '#/components/schemas/Action'
         reason:
@@ -4951,7 +4961,7 @@ components:
         node:
           type: string
           minLength: 1
-          description: A data node or a transform
+          description: A dataset or a transform
         output:
           type: string
           default: ''
@@ -5347,7 +5357,7 @@ components:
       - deleted
     RoleEnum:
       enum:
-      - data
+      - dataset
       - transform
       type: string
     RoleListOutput:
@@ -6001,14 +6011,10 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/StepParam'
-        returns:
-          type: string
-          nullable: true
         ports:
           type: object
           additionalProperties:
             type: string
-          nullable: true
           description: Output port to the kind it gives
       required:
       - description
@@ -6018,7 +6024,6 @@ components:
       - line
       - params
       - ports
-      - returns
     StepListOutput:
       type: object
       properties:

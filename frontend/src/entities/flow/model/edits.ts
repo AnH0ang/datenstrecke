@@ -19,7 +19,7 @@ import {
 import { DATA } from "./ports";
 import { keyOf, type Path, textEdit, textWrite, valueCreate, valueMerge } from "./yaml";
 
-type Section = "data" | "transforms";
+type Section = "datasets" | "transforms";
 
 function change(files: Files, file: string, edit: (document: Document) => void): Files {
   const text = textEdit(files[file] ?? EMPTY_FLOW, edit);
@@ -40,7 +40,7 @@ function valueSet(document: Document, path: Path, value: unknown) {
   if (after !== before) document.setIn(path, after);
 }
 
-const sectionOf = (node: FlowNode): Section => (node.role === "data" ? "data" : "transforms");
+const sectionOf = (node: FlowNode): Section => (node.role === "dataset" ? "datasets" : "transforms");
 const inputsOf = (node: FlowNode) => (node.value.inputs ?? {}) as Record<string, string>;
 const outputsOf = (node: FlowNode) => (node.value.outputs ?? {}) as Record<string, string>;
 
@@ -48,8 +48,8 @@ const outputsOf = (node: FlowNode) => (node.value.outputs ?? {}) as Record<strin
 function entryPush(document: Document, section: Section, pair: Pair) {
   if (!isMap(document.get(section, true))) {
     const fresh = new YAMLMap();
-    // Data nodes stand above the transforms that use them.
-    if (section === "data" && isMap(document.contents)) {
+    // Datasets stand above the transforms that use them.
+    if (section === "datasets" && isMap(document.contents)) {
       const at = document.contents.items.findIndex((item) => keyOf(item) === "transforms");
       document.contents.items.splice(
         at < 0 ? document.contents.items.length : at,
@@ -74,41 +74,41 @@ function entryAdd(files: Files, file: string, section: Section, name: string, va
   });
 }
 
-/** Takes the entry of a node away. A data node without an entry has none, and is gone when nothing writes it. */
+/** Takes the entry of a node away. A dataset without an entry has none, and is gone when nothing writes it. */
 function entryDelete(files: Files, node: FlowNode): Files {
   if (!node.declared) return files;
   return change(files, node.file, (document) => {
     document.deleteIn([sectionOf(node), node.name]);
     const left = document.get(sectionOf(node), true);
-    if (node.role === "data" && isMap(left) && left.items.length === 0) document.delete("data");
+    if (node.role === "dataset" && isMap(left) && left.items.length === 0) document.delete("datasets");
   });
 }
 
 /**
- * Set one field of a data node or of a transform, or remove it with undefined.
- * A data node gets its entry with its first setting and loses it with its last one.
+ * Set one field of a dataset or of a transform, or remove it with undefined.
+ * A dataset gets its entry with its first setting and loses it with its last one.
  */
 export function nodeSet(files: Files, name: string, path: Path, value: unknown): Files {
   const node = graphDerive(files).byName[name];
   if (!node) return files;
-  if (node.role === "data" && !node.declared) {
+  if (node.role === "dataset" && !node.declared) {
     if (value === undefined) return files;
     const [key = "", ...rest] = path;
     const inner = rest.reduceRight<unknown>((result, part) => ({ [part]: result }), value);
-    return entryAdd(files, node.file, "data", name, { [key]: inner });
+    return entryAdd(files, node.file, "datasets", name, { [key]: inner });
   }
   const next = change(files, node.file, (document) => valueSet(document, [sectionOf(node), name, ...path], value));
   const after = graphDerive(next).byName[name];
-  const empty = after?.role === "data" && after.declared && after.writer && Object.keys(after.value).length === 0;
+  const empty = after?.role === "dataset" && after.declared && after.writer && Object.keys(after.value).length === 0;
   return empty && after ? entryDelete(next, after) : next;
 }
 
 export const transformAdd = (files: Files, file: string, name: string, value: Value) =>
   entryAdd(files, file, "transforms", name, value);
-export const dataAdd = (files: Files, file: string, name: string, value: Value) =>
-  entryAdd(files, file, "data", name, value);
+export const datasetAdd = (files: Files, file: string, name: string, value: Value) =>
+  entryAdd(files, file, "datasets", name, value);
 
-/** What goes with the nodes when they are deleted: a transform takes what it writes, a data node its transform. */
+/** What goes with the nodes when they are deleted: a transform takes what it writes, a dataset its transform. */
 export function deletionOf(graph: FlowGraph, names: string[]): string[] {
   const gone = new Set<string>();
   for (const name of names) {
@@ -117,7 +117,7 @@ export function deletionOf(graph: FlowGraph, names: string[]): string[] {
     gone.add(name);
     if (node.role === "transform") for (const slot of node.outputs) if (slot.data) gone.add(slot.data);
     const writer = node.writer ? graph.byName[node.writer.name] : undefined;
-    // A part of a split leaves with its fraction. Any other data node is all that its transform is there for.
+    // A part of a split leaves with its fraction. Any other dataset is all that its transform is there for.
     if (writer && (writer.type !== "split" || writer.outputs.every((slot) => !slot.data || names.includes(slot.data))))
       for (const other of deletionOf(graph, [writer.name])) gone.add(other);
   }
@@ -155,13 +155,13 @@ export function nodeRename(files: Files, from: string, to: string): Files {
   let result = files;
   for (const file of Object.keys(files).filter(isFlow)) {
     const places: Path[] = [];
-    if (renamed.role === "data") {
+    if (renamed.role === "dataset") {
       for (const node of graph.nodes.filter((item) => item.file === file)) {
-        if (node.role === "data")
+        if (node.role === "dataset")
           places.push(
             ...namingsOf(node.value)
               .filter((item) => item.data === from)
-              .map((item) => ["data", node.name, ...item.path]),
+              .map((item) => ["datasets", node.name, ...item.path]),
           );
         for (const [side, wired] of [
           ["inputs", inputsOf(node)],
@@ -204,7 +204,7 @@ export function portRename(files: Files, transform: string, from: string, to: st
 }
 
 /**
- * Let a transform read a data node. Without a port, the data node takes the first free port of its kind,
+ * Let a transform read a dataset. Without a port, the dataset takes the first free port of its kind,
  * or a new port with its own name where the transform takes more. `+` asks for a new port.
  */
 export function edgeAdd(files: Files, data: string, transform: string, port?: string | null): Files {
@@ -267,7 +267,7 @@ function transformTemplate(type: TransformType, table: string): Value {
 }
 
 /**
- * A new transform together with the data nodes it writes. `from` is the data node it reads first,
+ * A new transform together with the datasets it writes. `from` is the dataset it reads first,
  * which goes to the port of its kind. Returns the files and the name of the transform.
  */
 export function transformCreate(
@@ -277,7 +277,7 @@ export function transformCreate(
   from = "",
 ): { files: Files; name: string } {
   const graph = graphDerive(files);
-  const source = graph.byName[from]?.role === "data" ? graph.byName[from] : undefined;
+  const source = graph.byName[from]?.role === "dataset" ? graph.byName[from] : undefined;
   const taken = allNames(files);
   const words = WORDS[type];
   const stem = source?.name ?? "";
@@ -288,24 +288,24 @@ export function transformCreate(
   const open = type === "sql" || type === "python";
   const port = source?.kind === "model" ? "model" : open ? source?.name : DATA;
   const fits =
-    source && port && (source.kind === "dataset" || type === "predict" || type === "evaluate" || type === "python");
+    source && port && (source.kind === "table" || type === "predict" || type === "evaluate" || type === "python");
   const inputs = fits ? { [port]: source.name } : {};
   const value = { type, inputs, outputs, ...transformTemplate(type, open && fits ? port : "t") };
   return { files: transformAdd(files, file, name, value), name };
 }
 
-/** A new data node that is read from a connection. Returns the files and its name. */
-export function dataCreate(
+/** A new dataset that is read from a connection. Returns the files and its name. */
+export function datasetCreate(
   files: Files,
   file: string,
   value: Value = { connection: "project", path: "" },
   wanted = "data",
 ) {
   const name = nameFree(wanted, allNames(files));
-  return { files: dataAdd(files, file, name, value), name };
+  return { files: datasetAdd(files, file, name, value), name };
 }
 
-/** Put a new transform between a data node and the transform that reads it. */
+/** Put a new transform between a dataset and the transform that reads it. */
 export function transformInsert(
   files: Files,
   type: TransformType,
@@ -331,17 +331,17 @@ export function nodesCopy(files: Files, names: string[]): string {
   const written = transforms.flatMap((node) =>
     node.outputs.flatMap((slot) => (byName[slot.data] ? [byName[slot.data] as FlowNode] : [])),
   );
-  const data = [...new Set([...picked.filter((node) => node.role === "data"), ...written])].filter(
+  const data = [...new Set([...picked.filter((node) => node.role === "dataset"), ...written])].filter(
     (node) => node.declared,
   );
   return textWrite({
-    ...(data.length ? { data: Object.fromEntries(data.map((node) => [node.name, node.value])) } : {}),
+    ...(data.length ? { datasets: Object.fromEntries(data.map((node) => [node.name, node.value])) } : {}),
     ...(transforms.length ? { transforms: Object.fromEntries(transforms.map((node) => [node.name, node.value])) } : {}),
   });
 }
 
 /**
- * Add copied nodes under free names. A pasted transform writes new data nodes, because a data node has one
+ * Add copied nodes under free names. A pasted transform writes new datasets, because a dataset has one
  * transform that writes it. What the pasted transforms read from each other follows the new names.
  */
 export function nodesPaste(files: Files, file: string, text: string): { files: Files; names: string[] } {
@@ -350,7 +350,7 @@ export function nodesPaste(files: Files, file: string, text: string): { files: F
     string,
     Value
   >;
-  const data = (typeof clip.data === "object" && clip.data ? clip.data : {}) as Record<string, Value>;
+  const data = (typeof clip.datasets === "object" && clip.datasets ? clip.datasets : {}) as Record<string, Value>;
   const taken = allNames(files);
   const names: Record<string, string> = {};
   const fresh = (name: string) => (names[name] ??= nameFree(name, [...taken, ...Object.values(names)]));
@@ -359,9 +359,9 @@ export function nodesPaste(files: Files, file: string, text: string): { files: F
   const pasted: string[] = [];
   let result = files;
   for (const [name, value] of Object.entries(data)) {
-    // A data node that nothing in the clipboard writes is pasted only when it is read from a connection.
+    // A dataset that nothing in the clipboard writes is pasted only when it is read from a connection.
     if (!(name in names) && !value.connection) continue;
-    result = dataAdd(result, file, fresh(name), structuredClone(value));
+    result = datasetAdd(result, file, fresh(name), structuredClone(value));
     if (!Object.values(transforms).some((item) => Object.values((item.outputs ?? {}) as object).includes(name)))
       pasted.push(fresh(name));
   }
@@ -401,7 +401,7 @@ export function nodesMove(files: Files, names: string[], file: string): Files {
       const entries = document.get(section, true) as YAMLMap;
       moved = entries.items.find((item) => keyOf(item) === name);
       entries.items = entries.items.filter((item) => item !== moved);
-      if (section === "data" && entries.items.length === 0) document.delete("data");
+      if (section === "datasets" && entries.items.length === 0) document.delete("datasets");
     });
     result = change(result, file, (document) => moved && entryPush(document, section, moved));
   }

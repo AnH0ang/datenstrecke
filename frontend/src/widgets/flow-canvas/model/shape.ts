@@ -4,10 +4,11 @@ import type { CanvasCard, CanvasEdge } from "./types";
 
 type Shape = Pick<CanvasCard, "role" | "type" | "inputs" | "outputs" | "more" | "written">;
 
-/** What makes a card a data node or a transform: its role, its icon, and for a transform its ports. */
+/** What makes a card a dataset or a transform: its role, its icon, and for a transform its ports. */
 export function cardShape(node: FlowNode, graph: FlowGraph): Shape {
-  if (node.role === "data") return { role: "data", type: node.kind || "dataset", written: node.writer !== undefined };
-  const wired = (data: string) => graph.byName[data]?.role === "data";
+  if (node.role === "dataset")
+    return { role: "dataset", type: node.kind || "table", written: node.writer !== undefined };
+  const wired = (data: string) => graph.byName[data]?.role === "dataset";
   return {
     role: "transform",
     type: node.type,
@@ -31,7 +32,7 @@ export function cardShape(node: FlowNode, graph: FlowGraph): Shape {
 export const cardEdges = (graph: FlowGraph): CanvasEdge[] =>
   graph.edges.map((edge) => ({
     ...edge,
-    kind: graph.byName[edge.side === "in" ? edge.source : edge.target]?.kind || "dataset",
+    kind: graph.byName[edge.side === "in" ? edge.source : edge.target]?.kind || "table",
   }));
 
 /**

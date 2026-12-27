@@ -101,7 +101,7 @@ test("adding a node moves none of the others", async () => {
 });
 
 test("a new node that reads another new node sits behind it", async () => {
-  // A new transform f comes with the data node g that it writes.
+  // A new transform f comes with the dataset g that it writes.
   const elk = new ELK();
   const { positions: before } = await layout(elk, graph);
   const more = {

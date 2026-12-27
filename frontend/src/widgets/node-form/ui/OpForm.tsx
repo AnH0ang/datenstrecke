@@ -34,7 +34,7 @@ type Props = {
   /** Diagnostics of the step, with `field` relative to it. */
   errors: Diagnostic[];
   variables: string[];
-  /** The inputs of the transform: port to data node. A join reads one of them. */
+  /** The inputs of the transform: port to dataset. A join reads one of them. */
   ports: Record<string, string>;
   /** Makes a dataset an input of the transform and returns its port. */
   onWire: (data: string) => string;

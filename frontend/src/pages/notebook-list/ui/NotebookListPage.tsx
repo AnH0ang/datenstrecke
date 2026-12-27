@@ -192,7 +192,7 @@ export function NotebookListPage() {
                   options={[
                     { value: "", label: "Empty" },
                     ...(nodes?.nodes ?? [])
-                      .filter((node) => node.role === "data" && node.kind === "dataset" && node.snapshot)
+                      .filter((node) => node.role === "dataset" && node.kind === "table" && node.snapshot)
                       .map((node) => ({ value: node.node })),
                   ]}
                   placeholder="Empty"

@@ -72,7 +72,7 @@ export function TriggersPage() {
     <Page>
       <PageHeader
         title="Triggers"
-        description="Schedules that build data nodes in prod. A build with nothing stale does nothing and records no run."
+        description="Schedules that build datasets in prod. A build with nothing stale does nothing and records no run."
         actions={create}
       />
       <Loaded query={triggers}>
@@ -222,7 +222,7 @@ export function TriggersPage() {
       <TriggerSheet
         draft={draft}
         targets={(graph?.nodes ?? [])
-          .filter((node) => node.role === "data")
+          .filter((node) => node.role === "dataset")
           .map((node) => ({ name: node.node, kind: node.kind }))}
         onClose={() => setDraft(null)}
       />

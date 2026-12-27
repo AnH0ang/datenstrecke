@@ -23,7 +23,7 @@ import { Label } from "@/shared/ui/label";
 import { Switch } from "@/shared/ui/switch";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
 
-/** `targets` are data nodes, transforms or flow files. Without any, everything that is stale is built. */
+/** `targets` are datasets, transforms or flow files. Without any, everything that is stale is built. */
 export type BuildRequest = { targets: string[]; title?: string };
 
 const summary = (steps: PlanStep[]) => {
@@ -151,7 +151,7 @@ function Plan({ request, onClose }: { request: BuildRequest; onClose: () => void
                   <TableRow key={step.node} className={step.settled ? "text-muted-foreground" : ""}>
                     <TableCell>
                       <span className="flex items-center gap-2">
-                        <NodeTile type={isRead(step) ? "dataset" : step.type} className="size-6" />
+                        <NodeTile type={isRead(step) ? "table" : step.type} className="size-6" />
                         <span className="min-w-0">
                           <span className="block font-mono text-[13px]">{step.node}</span>
                           <span className="block text-xs whitespace-normal text-muted-foreground">

@@ -113,16 +113,16 @@ export function RunListPage() {
             <SelectItem value="trigger">Started by a trigger</SelectItem>
           </SelectContent>
         </Select>
-        {/* A run matches a transform that it ran, and a data node that one of its steps wrote or read. */}
+        {/* A run matches a transform that it ran, and a dataset that one of its steps wrote or read. */}
         <Combobox
           className="w-64"
           value={search.node ?? ""}
           onChange={(node) => set({ node })}
           options={(nodes?.nodes ?? []).map((node) => ({
             value: node.node,
-            hint: node.role === "data" ? node.kind : `${node.type} transform`,
+            hint: node.role === "dataset" ? node.kind : `${node.type} transform`,
           }))}
-          placeholder="Any transform or data node"
+          placeholder="Any transform or dataset"
         />
         {filtered && (
           <Button variant="ghost" onClick={() => set({ status: undefined, starter: undefined, node: undefined })}>
@@ -150,7 +150,7 @@ export function RunListPage() {
                 action={!filtered && <BuildButton label="Plan and build" />}
               >
                 {!filtered &&
-                  "A build brings data nodes up to date. Its plan shows which steps run, and why, before anything starts."}
+                  "A build brings datasets up to date. Its plan shows which steps run, and why, before anything starts."}
               </EmptyState>
             );
           }

@@ -436,8 +436,8 @@ function SqlEditor({ node, locked }: { node: FlowNode; locked: string | undefine
   const written = node.outputs.map((slot) => slot.data);
   const others = graphDerive(files).nodes.filter(
     (other) =>
-      other.role === "data" &&
-      other.kind === "dataset" &&
+      other.role === "dataset" &&
+      other.kind === "table" &&
       !written.includes(other.name) &&
       !inputs.some(([, data]) => data === other.name),
   );

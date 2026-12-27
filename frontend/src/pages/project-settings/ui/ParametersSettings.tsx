@@ -38,7 +38,7 @@ export function ParametersSettings() {
   const [deleting, setDeleting] = useState<string | null>(null);
   const params = (manifest.value.params ?? {}) as Record<string, Value>;
   const environments = (manifest.value.environments ?? {}) as Record<string, { params?: Value }>;
-  /** The data nodes and transforms whose settings name the parameter. */
+  /** The datasets and transforms whose settings name the parameter. */
   const users = (name: string) =>
     graphDerive(files)
       .nodes.filter((node) => JSON.stringify(node.value).includes(`\${params.${name}}`))
@@ -243,7 +243,7 @@ export function ParametersSettings() {
         title={`Delete the parameter ${deleting ?? ""}?`}
         description={
           deleting && users(deleting).length
-            ? `These data nodes and transforms use it and will have an error: ${users(deleting).join(", ")}`
+            ? `These datasets and transforms use it and will have an error: ${users(deleting).join(", ")}`
             : "No open flow uses it."
         }
         action="Delete"

@@ -35,7 +35,7 @@ const snap = (value: number) => Math.round(value / GRID) * GRID;
 /** Room inside a group: for its title above, and around its members. */
 const ROOM = { top: 44, left: 16, bottom: 16, right: 16 };
 
-// Two cells of the canvas grid between layers and between neighbours. A flow alternates between data nodes and
+// Two cells of the canvas grid between layers and between neighbours. A flow alternates between datasets and
 // transforms, so it has twice the layers of its steps: every node sits as far towards its inputs as it can,
 // which puts what a transform writes right behind it.
 const fresh = {

@@ -49,14 +49,14 @@ type Props = {
   checks: Value[];
   onChange: (checks: Value[]) => void;
   columns: ColumnInfo[];
-  /** What the data node holds. A model and an evaluation are checked by their metrics. */
+  /** What the dataset holds. A model and an evaluation are checked by their metrics. */
   kind: string;
   errors: Diagnostic[];
   variables: string[];
   disabled?: boolean | undefined;
 };
 
-/** The checks of a data node. This is the only place where they are edited. */
+/** The checks of a dataset. This is the only place where they are edited. */
 export function CheckEditor({ checks, onChange, columns, kind, errors, variables, disabled }: Props) {
   const graph = useFlowGraph();
   const measured = kind === "model" || kind === "evaluation";
