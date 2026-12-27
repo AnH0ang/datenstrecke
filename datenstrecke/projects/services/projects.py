@@ -8,6 +8,7 @@ from django.db import transaction
 
 from datenstrecke.access.models import Role, RoleBinding
 from datenstrecke.access.services import binding_set
+from datenstrecke.assistant.services.language_models import ollama_connect
 from datenstrecke.common.services import model_update
 from datenstrecke.connections.services import connection_set
 from datenstrecke.engine.documents import document_dump, document_load
@@ -52,6 +53,7 @@ def project_create(
     binding_set(role=Role.objects.get(name="admin"), project=project, environments=everywhere, actor=None, user=actor)
     account = service_account_create(project=project, name="trigger")
     binding_set(role=Role.objects.get(name="trigger"), project=project, environments=prod, actor=None, user=account)
+    ollama_connect(project=project)
     logger.info("project created", project=slug, template=template, cloned=bool(remote_url))
     return project
 

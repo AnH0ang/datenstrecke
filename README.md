@@ -38,6 +38,8 @@ just dev       # the whole stack, with live reload
 
 `just dev` prints the address of the Studio. Sign in with `DATENSTRECKE_ADMIN_EMAIL` and `DATENSTRECKE_ADMIN_PASSWORD` from `.env`, create a project from the churn example, and click **Build**. The [quickstart](https://anh0ang.github.io/datenstrecke/quickstart/) goes on from there.
 
+`just dev --ollama` also runs [Qwen3.5 2B](https://ollama.com/library/qwen3.5) in a container, so that you can try the assistant without a provider. The first start downloads 4.5 GB. See [A local model for the assistant](CONTRIBUTING.md#a-local-model-for-the-assistant).
+
 To try the engine without a server, you only need [uv](https://docs.astral.sh/uv/):
 
 ```bash

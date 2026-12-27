@@ -11,7 +11,7 @@
 | `datenstrecke/*` | The Django apps, after the [HackSoft Django Styleguide](https://github.com/HackSoftware/Django-Styleguide). See [Django apps](#django-apps) |
 | `config` | Settings of the server |
 | `frontend` | The Studio, in Feature-Sliced Design with shadcn/ui in the style of [neobrutalism.dev](https://www.neobrutalism.dev). What a person fills in and sends is a [TanStack Form](https://tanstack.com/form), with the hook, the fields and the checks from `src/shared/form` |
-| `docker`, `docker-compose.yml` | The deployment, from the images of a release, with one folder per container in `docker`. `docker-compose.dev.yml` builds the images from the checkout, adds live reload, and keeps the dependencies in volumes, where each container installs what is missing when it starts |
+| `docker`, `docker-compose.yml` | The deployment, from the images of a release, with one folder per container in `docker`. `docker-compose.dev.yml` builds the images from the checkout, adds live reload, and keeps the dependencies in volumes, where each container installs what is missing when it starts. `docker-compose.ollama.yml` adds a language model to it, only for `just dev --ollama` |
 | `examples/churn` | The golden project. Tests build it, and it is a template in the Studio |
 | `examples/bikeshare` | The template that uses every feature. A test fails when a type or a field of the engine is missing in it |
 | `docs` | The user documentation, built with Zensical. `docs/README.md` says how to preview it and how its screenshots are taken |
@@ -82,6 +82,7 @@ Where the project differs on purpose:
 
 | Recipe | What it does |
 | --- | --- |
+| `just dev` | Runs the whole stack with live reload. `just dev --ollama` adds [a local model](#a-local-model-for-the-assistant). Options for Compose go behind two dashes, such as `just dev -- --no-build` |
 | `just sync` | Installs the dependencies from the lockfiles and generates the typed client. Run it after a pull |
 | `just upgrade` | Updates both lockfiles and installs from them |
 | `just format` | Formats both halves and sorts the imports of Python |
@@ -96,6 +97,16 @@ Where the project differs on purpose:
 | `just screenshots` | Takes the screenshots of the documentation again, from the running stack. It creates the projects `churn` and `playground` |
 | `just down` | Stops the stack. The volumes stay |
 | `just reset` | Stops the stack and deletes its volumes, with every project in them. The next start downloads the dependencies again |
+
+### A local model for the assistant
+
+`just dev --ollama` adds [Ollama](https://ollama.com) with Qwen3.5 2B to the stack, from `docker-compose.ollama.yml`. Every project, old or new, gets it as the model `ollama`, which may see rows because they stay on your machine.
+
+- The first start downloads 4.5 GB. The Studio does not wait for the model, and `docker logs -f <project>-ollama-model-1` shows how far it is. Until then, the assistant answers that there is no such model.
+- While it answers, and for five minutes after that, the model needs 3 GB of the memory of Docker. With too little, everything in the stack becomes slow.
+- It runs on the processor, also on a Mac, where containers can't use the graphics card. The first answer takes about half a minute.
+- It is good enough to try the assistant, and not to judge it. It explains flows and makes small changes, and gets lost in larger ones.
+- Without the flag, the next `just dev` removes the containers and keeps the download. Projects keep the model too, and it gives no answer then. Delete it under **Settings** > **Assistant** if it is in the way.
 
 ## Release
 

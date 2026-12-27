@@ -8,6 +8,7 @@ export PORTLESS_PORT := env("PORTLESS_PORT", "1355")
 # The name in .env goes first, because the volumes belong to it.
 project := env("COMPOSE_PROJECT_NAME", lowercase(file_name(justfile_directory())))
 compose := "portless compose -p " + project + " -f docker-compose.yml -f docker-compose.dev.yml"
+ollama := "-f docker-compose.ollama.yml"
 
 # List available recipes
 default:
@@ -38,9 +39,10 @@ upgrade: && sync
 # --- dev ----------------------------------------------------------------
 
 # Run the app with hot reload
+[arg("with", long="ollama", value=ollama, help="Also run a small language model for the assistant")]
 [group('dev')]
-dev *args: welcome
-    {{ compose }} up --build --watch --remove-orphans "$@"
+dev with="" *args: welcome
+    {{ compose }} {{ with }} up --build --watch --remove-orphans "${@:2}"
 
 [private]
 welcome:
@@ -70,7 +72,7 @@ welcome:
 # Stop the app
 [group('dev')]
 down *args:
-    {{ compose }} down --remove-orphans "$@"
+    {{ compose }} {{ ollama }} down --remove-orphans "$@"
 
 # Stop the app and delete its volumes
 [group('dev')]
