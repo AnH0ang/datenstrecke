@@ -75,6 +75,9 @@ class LocalProject:
             values = {key: secret_fill(item) for key, item in value.items()}
             if values.get("type") == "local":
                 values["root"] = str(self.root / values["root"])
+            elif str(values.get("url", "")).startswith("sqlite:///"):
+                # Three slashes lead to a path in the project folder, and four to one from the root of the disk.
+                values["url"] = f"sqlite:///{self.root / values['url'].removeprefix('sqlite:///')}"
             try:
                 found[name] = BaseConnection.parse(values)
             except ValidationError as error:

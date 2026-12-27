@@ -1,0 +1,116 @@
+---
+title: "Example projects"
+description: "Two projects with demo data to start from: churn, which is small, and bikeshare, which uses every feature of the engine."
+---
+
+datenstrecke comes with two example projects. Both create their own demo data, so you can build them right away, and you can change every part of them.
+
+| Example | Use it to | Size |
+| --- | --- | --- |
+| **Churn** (`churn`) | Learn how a project works. The [quickstart](quickstart.md) walks through it. | 2 flows, 8 transforms, 1 model |
+| **Bike share** (`bikeshare`) | See a larger project, or look up how to write something. | 4 flows, 34 transforms, 4 models |
+
+To create one in the Studio, click **New project** on the **Projects** page, select **Example**, and choose one under **Which example**. On a laptop, name it as the template:
+
+```bash
+uv run datenstrecke init ../bikeshare --template bikeshare
+```
+
+The rest of this page is a tour of the bike share example.
+
+## What the project does
+
+A city runs a bike share with 24 stations and 300 bikes. The project answers three questions, and each one has a flow of its own that reads what the first flow cleans:
+
+```mermaid
+flowchart LR
+  sources["<b>sources</b><br>Cleans the raw data of every system"]
+  demand["<b>demand</b><br>How many trips start at each station next week?"]
+  maintenance["<b>maintenance</b><br>Which bikes will break down soon?"]
+  triage["<b>triage</b><br>How urgent is an open repair ticket?"]
+  sources --> demand
+  sources --> maintenance
+  sources --> triage
+```
+
+| Flow | Model | Writes |
+| --- | --- | --- |
+| `demand` | A regression, tuned and compared with a simple rule | A forecast as Parquet, a growing Delta table, and a report as CSV |
+| `maintenance` | A classifier with two classes, trained by a Python function | Work orders into a database, after a person approves them |
+| `triage` | A classifier with three classes, trained again whenever there are new tickets | The open tickets with their priority as JSON |
+
+## Build it
+
+A build of everything takes less than a minute. On a branch, it runs to its end.
+
+In `prod`, the step `plan_workshop` waits, because the dataset `work_orders` has an `approval` check. Approve it in the inbox, or on the command line:
+
+```bash
+uv run datenstrecke build --env prod --approve work_orders
+```
+
+The demo data ends on the day before you create the project. Some days later, the `freshness` check of `trips` starts to warn that no new trips arrived. That's what the check is for, and it doesn't stop a build.
+
+## Find a feature
+
+### Data in and out
+
+| Feature | Where to look |
+| --- | --- |
+| Many Parquet files as one table | `trips_app` in `sources` |
+| CSV with options, and a parameter in a path | `archive_file` in `sources` |
+| Arrow, NDJSON, and JSON files | `weather_wide`, `ticket_reports`, and `holidays` in `sources` |
+| A database table that is read once, and a query that is read once a day | `stations` and `bikes` in `sources` |
+| An uploaded file | `holidays` in `sources` |
+| A file for each day | `demand_forecast` in `demand` |
+| A Delta table that is merged by key | `demand_history` in `demand` |
+| Rows that are appended to a database table | `work_orders` in `maintenance` |
+
+### Transforms
+
+| Feature | Where to look |
+| --- | --- |
+| Bring an old export into shape: `rename`, `cast`, `with_columns` | `adapt_archive` in `sources` |
+| Combine two systems without counting twice: `concat`, `unique`, `drop_nulls` | `combine_trips` in `sources` |
+| Turn columns into rows and fill gaps: `unpivot`, `fill_null`, `sort` | `tidy_weather` in `sources` |
+| Find the last measurement before an event: `join_asof` | `add_weather` in `sources` |
+| Keep the rows that another table knows, and add the days without any: `join` with `semi` and `left` | `fill_days` in `demand` |
+| Rank the first ten: `group_by`, `sort`, `limit` | `rank_stations` in `demand` |
+| Turn a list into columns: `explode`, `pivot` | `count_faults` in `maintenance` |
+| One SQL statement over several tables | `describe_bikes` in `maintenance` |
+| Python code in the flow | `label_breakdowns` in `maintenance` |
+| A Python function with several results | `separate_trips` in `sources` |
+| A Python function that reads the context of the run | `plan_ahead` in `demand` |
+| Copy a dataset to another place | `publish_history` in `demand` |
+
+### Models
+
+| Feature | Where to look |
+| --- | --- |
+| A search for parameters, measured on a dataset of its own | `train_demand` in `demand` |
+| Cross-validation, and training with a Python function | `train_breakdown` in `maintenance` |
+| A holdout, and a model that is trained again by itself | `train_priority` in `triage` |
+| A Python function that returns a model, and one that compares two models | `fit_baseline` and `compare_models` in `demand` |
+| Three parts, and parts that keep the rows of a bike together | `split_demand` in `demand` and `split_bikes` in `maintenance` |
+
+### Checks and operation
+
+| Feature | Where to look |
+| --- | --- |
+| Most checks on one dataset, some of which only warn | `trips` in `sources` |
+| A schema that others rely on | `demand_forecast` in `demand` |
+| Bounds for the metrics of a model | `demand_evaluation` and `demand_model` in `demand` |
+| Drift against the training data | `bike_risks` in `maintenance` |
+| An approval | `work_orders` in `maintenance` |
+| Parameters of every type, with other values in `prod` and on branches | `datenstrecke.yaml` |
+| A trigger with parameters of its own | `saturday_workshop` in `datenstrecke.yaml` |
+| Tests with several inputs, several outputs, and lists | `tests/` |
+| A notebook that reads datasets and a model | `notebooks/explore_demand.py` |
+
+The example leaves out what needs an account, such as the [connections](reference/connections.md) to S3, Google Cloud Storage, and Azure. To try one, change where the connection `warehouse` leads. The flows stay as they are.
+
+## Related pages
+
+- See [Quickstart in the Studio](quickstart.md) and [Quickstart on a laptop](quickstart-cli.md) to build the churn example step by step.
+- See [Projects](concepts/projects.md) for the files of a project.
+- See the [transform reference](reference/transforms.md) for every field.

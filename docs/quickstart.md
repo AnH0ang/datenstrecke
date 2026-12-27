@@ -53,7 +53,7 @@ Install the following tools:
 ## Create the example project
 
 1. On the **Projects** page, click **New project**.
-1. Under **Start from**, keep **Example** selected.
+1. Select **Example**, and keep **Churn** selected under **Which example**.
 1. In the **Key** field, enter `churn`.
 
     The key is part of every address of the project and can't change later.
@@ -61,7 +61,7 @@ Install the following tools:
 1. Optional: In the **Description** field, enter what the project is for.
 1. Click **Create project**.
 
-![The New project dialog with the Example template selected and the key churn entered](images/new-project.png)
+![The New project dialog with Example and Churn selected and the key churn entered](images/new-project.png)
 
 The Studio creates the project and opens its flow on a new branch named `first-steps`.
 The `main` branch is read-only, so every project opens on a branch where you can start to work.
@@ -104,3 +104,4 @@ The button in the plan now reads **Everything is current**, because no definitio
 - See [Edit a flow](build/edit-flows.md) to change the example on the canvas.
 - See [Review and publish a branch](operate/publish.md) to bring your branch to production.
 - See [Quickstart on a laptop](quickstart-cli.md) to build the same project without a server.
+- See [Example projects](examples.md) for a larger example that uses every feature.

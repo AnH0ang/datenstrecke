@@ -89,7 +89,7 @@ export function ProjectListPage() {
           if (!all.length) {
             return (
               <EmptyState icon={FolderKanbanIcon} title="No projects yet" action={create}>
-                Start with the example. It trains a churn model on demo data, and every part of it can be changed.
+                Start with the churn example. It trains a model on demo data, and every part of it can be changed.
               </EmptyState>
             );
           }

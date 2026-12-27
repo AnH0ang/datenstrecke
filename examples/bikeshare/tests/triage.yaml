@@ -1,0 +1,4 @@
+an_open_ticket_has_no_priority:
+  transform: describe_tickets
+  inputs: {tickets: fixtures/tickets.json, bikes: fixtures/bikes.csv}
+  expect: {data: fixtures/ticket_features.csv}

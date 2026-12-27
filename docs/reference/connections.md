@@ -68,6 +68,8 @@ crm:
 
 A dataset is read from a database with `table` or `query`, and a transform writes one with `table`. A table name has up to three parts, such as `schema.table`.
 
+The address of a SQLite file is `sqlite:///` and its path. In `connections.yaml`, a relative path starts at the project folder.
+
 The drivers for PostgreSQL and SQLite come with datenstrecke. For another database, add its driver to the [Python environment](../concepts/projects.md#the-python-environment) of the project. If a driver is missing, the error names the package.
 
 ## local

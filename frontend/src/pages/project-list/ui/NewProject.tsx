@@ -1,25 +1,44 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { cn } from "cn";
-import { FileIcon, GitBranchIcon, type LucideIcon, UsersIcon } from "lucide-react";
+import { FileIcon, FlaskConicalIcon, GitBranchIcon, type LucideIcon } from "lucide-react";
 import { useState } from "react";
 
-import { branchCreate, errorText, projectCreateMutation, projectListQueryKey } from "@/shared/api";
+import { branchCreate, errorText, projectCreateMutation, projectListQueryKey, type Template } from "@/shared/api";
 import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
-import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/shared/ui/field";
+import {
+  Field,
+  FieldContent,
+  FieldDescription,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+  FieldLegend,
+  FieldSet,
+} from "@/shared/ui/field";
 import { Input } from "@/shared/ui/input";
+import { RadioGroup, RadioGroupItem } from "@/shared/ui/radio-group";
 
-const WAYS: { key: "churn" | "empty" | "git"; icon: LucideIcon; title: string; hint: string }[] = [
-  { key: "churn", icon: UsersIcon, title: "Example", hint: "Churn features, a model and scores, with demo data" },
-  { key: "empty", icon: FileIcon, title: "Empty", hint: "Start with an upload or a connection" },
+type Way = "example" | "empty" | "git";
+type Example = Exclude<Template, "empty">;
+
+const WAYS: { key: Way; icon: LucideIcon; title: string; hint: string }[] = [
   { key: "git", icon: GitBranchIcon, title: "Git repository", hint: "Import flows that already exist" },
+  { key: "empty", icon: FileIcon, title: "Empty", hint: "Start with an upload or a connection" },
+  { key: "example", icon: FlaskConicalIcon, title: "Example", hint: "Ready to build, with demo data" },
+];
+
+const EXAMPLES: { key: Example; title: string; hint: string }[] = [
+  { key: "churn", title: "Churn", hint: "Two flows with features, a model and scores. A good first project." },
+  { key: "bikeshare", title: "Bike share", hint: "Four flows and four models that use every feature." },
 ];
 
 export function NewProject({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const client = useQueryClient();
   const navigate = useNavigate();
-  const [way, setWay] = useState<"churn" | "empty" | "git">("churn");
+  const [way, setWay] = useState<Way>("git");
+  const [example, setExample] = useState<Example>("churn");
   const [slug, setSlug] = useState("");
   const [description, setDescription] = useState("");
   const [url, setUrl] = useState("");
@@ -41,7 +60,7 @@ export function NewProject({ open, onOpenChange }: { open: boolean; onOpenChange
   });
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
         <form
           className="grid gap-6"
           onSubmit={(event) => {
@@ -50,7 +69,9 @@ export function NewProject({ open, onOpenChange }: { open: boolean; onOpenChange
               body: {
                 slug,
                 description,
-                ...(way === "git" ? { remote_url: url, remote_token: token } : { template: way }),
+                ...(way === "git"
+                  ? { remote_url: url, remote_token: token }
+                  : { template: way === "example" ? example : way }),
               },
             });
           }}
@@ -69,7 +90,7 @@ export function NewProject({ open, onOpenChange }: { open: boolean; onOpenChange
                   aria-checked={way === key}
                   onClick={() => setWay(key)}
                   className={cn(
-                    "space-y-1 rounded-lg border p-3 text-left text-sm",
+                    "flex flex-col items-start gap-1 rounded-lg border p-3 text-left text-sm",
                     way === key ? "on-main shadow-sm" : "bg-card hover:bg-accent",
                   )}
                 >
@@ -79,6 +100,24 @@ export function NewProject({ open, onOpenChange }: { open: boolean; onOpenChange
                 </button>
               ))}
             </div>
+            {way === "example" && (
+              <FieldSet>
+                <FieldLegend variant="label" className="font-bold">
+                  Which example
+                </FieldLegend>
+                <RadioGroup value={example} onValueChange={(value) => setExample(value as Example)}>
+                  {EXAMPLES.map(({ key, title, hint }) => (
+                    <Field key={key} orientation="horizontal">
+                      <RadioGroupItem id={`example-${key}`} value={key} />
+                      <FieldContent>
+                        <FieldLabel htmlFor={`example-${key}`}>{title}</FieldLabel>
+                        <FieldDescription>{hint}</FieldDescription>
+                      </FieldContent>
+                    </Field>
+                  ))}
+                </RadioGroup>
+              </FieldSet>
+            )}
             <Field data-invalid={create.isError}>
               <FieldLabel htmlFor="slug">Key</FieldLabel>
               <Input
@@ -89,7 +128,7 @@ export function NewProject({ open, onOpenChange }: { open: boolean; onOpenChange
                 value={slug}
                 onChange={(event) => setSlug(event.target.value)}
                 className="font-mono"
-                placeholder="churn"
+                placeholder={example}
               />
               {create.isError ? (
                 <FieldError>{errorText(create.error)}</FieldError>

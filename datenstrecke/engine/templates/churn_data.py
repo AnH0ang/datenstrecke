@@ -1,44 +1,9 @@
-"""Starting points for a project. The example project of the repository is one of them."""
+"""The demo data of the churn example."""
 
-import re
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
 import polars as pl
-
-from datenstrecke.engine.errors import DefinitionError
-
-TEMPLATES = {"empty": "An empty project", "churn": "Customer churn: features, a model, an evaluation and scores"}
-REPOSITORY = Path(__file__).parents[2]
-
-
-def template_files(template: str, name: str, source: str = str(REPOSITORY)) -> dict[str, str]:
-    """The files of a new project. `source` is where the project's lockfile finds datenstrecke."""
-    if template not in TEMPLATES:
-        raise DefinitionError(f"No template {template}. Use one of: {', '.join(TEMPLATES)}")
-    packaged = Path(__file__).parent / "template_files"
-    folder = packaged if packaged.exists() else REPOSITORY / "examples" / "churn"
-    left_out = {"data", ".venv", ".datenstrecke", "__pycache__", ".DS_Store"}
-    files = {
-        path.relative_to(folder).as_posix(): path.read_text()
-        for path in sorted(folder.rglob("*"))
-        if path.is_file() and not left_out & set(path.relative_to(folder).parts)
-    }
-    if template == "empty":
-        files = {path: files[path] for path in ("pyproject.toml", "uv.lock", ".gitignore") if path in files}
-        files["datenstrecke.yaml"] = f'version: 2\nproject: {name}\ndescription: ""\n'
-    else:
-        files["datenstrecke.yaml"] = files["datenstrecke.yaml"].replace("project: churn", f"project: {name}")
-    for path in ("pyproject.toml", "uv.lock"):
-        text = files[path].replace('name = "churn"', f'name = "{name}"')
-        files[path] = re.sub(r'(path|editable) = "\.\./\.\./?"', lambda found: f'{found[1]} = "{source}"', text)
-    return files
-
-
-def template_seed(template: str, folder: Path) -> None:
-    """Demo data for the templates that read some."""
-    if template == "churn":
-        churn_seed(folder / "lake")
 
 
 def churn_seed(folder: Path, customers: int = 5_000, seed: int = 7) -> None:

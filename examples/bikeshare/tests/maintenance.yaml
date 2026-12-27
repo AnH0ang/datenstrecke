@@ -1,0 +1,9 @@
+faults_become_columns:
+  transform: count_faults
+  inputs: {data: fixtures/tickets.json}   # JSON, because a CSV file holds no lists
+  expect: {data: fixtures/bike_faults.csv}
+
+a_ticket_labels_the_period_before_it:
+  transform: label_breakdowns
+  inputs: {bikes: fixtures/bike_periods.csv, faults: fixtures/bike_faults.csv}
+  expect: {data: fixtures/bike_periods_labelled.csv}

@@ -1,0 +1,3 @@
+trip_id,bike_id,from_station,to_station,started_at,rider,minutes
+2,7,108,100,2026-06-01T06:30:00,casual,-9
+3,8,108,108,2026-06-01T06:30:00,casual,1441

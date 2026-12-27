@@ -97,18 +97,20 @@ def remote(url: str, token: str, path: str, body: dict[str, Any] | None = None) 
 @app.command()
 def init(
     name: Annotated[str, typer.Argument(help="Folder and project name")],
-    template: Annotated[str, typer.Option(help="empty or churn")] = "empty",
+    template: Annotated[str, typer.Option(help="empty, churn or bikeshare")] = "empty",
 ) -> None:
     """Create a project skeleton."""
-    from datenstrecke.engine.templates import template_files, template_seed
+    from datenstrecke.engine.templates import template_get
 
     folder = Path(name)
     if folder.exists() and any(folder.iterdir()):
         raise refused(f"{folder} is not empty")
-    for path, text in template_files(template, folder.name).items():
+    chosen = template_get(template)
+    for path, text in chosen.files(folder.name).items():
         (folder / path).parent.mkdir(parents=True, exist_ok=True)
         (folder / path).write_text(text)
-    template_seed(template, folder / "data")
+    # The connection `project` is the folder `data` itself on a laptop.
+    chosen.seed(folder / "data", folder / "data")
     typer.echo(f"Created {folder}. Next: cd {folder} && datenstrecke build")
 
 

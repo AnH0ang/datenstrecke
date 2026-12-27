@@ -12,6 +12,7 @@
 | `frontend` | The Studio, in Feature-Sliced Design with shadcn/ui in the style of [neobrutalism.dev](https://www.neobrutalism.dev) |
 | `docker`, `docker-compose.yml` | The deployment, from the images of a release, with one folder per container in `docker`. `docker-compose.dev.yml` builds the images from the checkout and adds live reload |
 | `examples/churn` | The golden project. Tests build it, and it is a template in the Studio |
+| `examples/bikeshare` | The template that uses every feature. A test fails when a type or a field of the engine is missing in it |
 | `docs` | The user documentation, built with Zensical. `docs/README.md` says how to preview it and how its screenshots are taken |
 
 Adding a transform type, an op, a check or a connection means adding one file to the matching folder of the engine, with one class in it. The class registers itself, and its form in the Studio, its JSON Schema and its completion in the editor follow from its fields:
@@ -25,6 +26,10 @@ Adding a transform type, an op, a check or a connection means adding one file to
 | Any other connection | `connections` | `BaseConnection` | How it reads, writes and lists |
 
 A file format is an entry in the list of `connections/formats.py`.
+
+Then use the addition in `examples/bikeshare`, where people look up how something is written. `test_bikeshare.py` names what is missing.
+
+A template is a class in `templates`, with its files in `examples`. Name it in `templates/__init__.py`, in `config/settings/rest.py` and in the Studio's `NewProject.tsx`.
 
 A transform type also needs its ports, its icon and its starting values in the Studio: `frontend/src/entities/flow/model/ports.ts`, `ui/NodeIcon.tsx` and `transformTemplate` in `model/edits.ts`.
 

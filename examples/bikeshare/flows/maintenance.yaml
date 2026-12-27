@@ -1,0 +1,152 @@
+description: Which bikes will break down soon, and which of them go to the workshop first.
+
+datasets:
+  bike_periods:
+    description: |
+      One row per bike and period of `period_days`. Period 0 is the newest one.
+      Nobody knows yet what follows on it, so it has no label: the model learns from the others and scores this one.
+    checks:
+      - unique: [bike_id, period]
+
+  bikes_now:
+    stored: false
+
+  breakdown_evaluation:
+    checks:
+      - metric: {name: roc_auc, min: 0.6}
+
+  bike_risks:
+    checks:
+      - unique: [bike_id]
+      # Trips follow the season, so only what should not change is compared with the training data.
+      - drift: {against: breakdown_model, max_psi: 0.2, columns: [model, drive_faults, other_faults]}
+        severity: warn
+
+  work_orders:
+    description: New rows for a table of the fleet database. In `prod`, a person approves them
+      first.
+    connection: fleet
+    table: work_orders
+    mode: append
+    checks:
+      - row_count: {max: 100}
+      - approval: prod
+
+transforms:
+  number_periods:
+    type: python
+    inputs: {trips: trips_with_weather, tickets: tickets}
+    outputs: {trips: trips_numbered, tickets: tickets_numbered}
+    function: steps.maintenance:number_periods
+    params: {days: "${params.period_days}"}
+
+  count_use:
+    type: query
+    inputs: {data: trips_numbered}
+    outputs: {data: bike_use}
+    ops:
+      - group_by:
+          by: [bike_id, period]
+          agg:
+            trips: COUNT(*)
+            minutes: SUM(minutes)
+            wet_trips: COUNT(*) FILTER (WHERE rain_mm > 0)
+
+  count_faults:
+    type: query
+    description: Turns the list of faults of each ticket into one column per fault.
+    inputs: {data: tickets_numbered}
+    outputs: {data: bike_faults}
+    ops:
+      - explode: [faults]
+      - pivot:
+          on: faults
+          on_columns: [brake, chain, tyre, light]
+          index: [bike_id, period]
+          values: ticket_id
+          aggregate: len
+
+  describe_bikes:
+    type: sql
+    inputs: {used: bike_use, bikes: bikes, faults: bike_faults}
+    outputs: {data: bike_periods_unlabelled}
+    query: |
+      SELECT
+        used.bike_id,
+        used.period,
+        bikes.model,
+        DATEDIFF('day', CAST(bikes.in_service_since AS DATE), ${run.date}) - ${params.period_days} * used.period AS age_days,
+        used.trips,
+        used.minutes,
+        used.wet_trips,
+        COALESCE(faults.brake, 0) + COALESCE(faults.chain, 0) AS drive_faults,
+        COALESCE(faults.tyre, 0) + COALESCE(faults.light, 0) AS other_faults
+      FROM used
+      JOIN bikes ON used.bike_id = bikes.bike_id
+      LEFT JOIN faults ON used.bike_id = faults.bike_id AND used.period = faults.period
+
+  label_breakdowns:
+    type: python
+    description: Code that stands in the flow itself.
+    inputs: {bikes: bike_periods_unlabelled, faults: bike_faults}
+    outputs: {data: bike_periods}
+    code: |
+      import polars as pl
+
+
+      def label_breakdowns(bikes: pl.LazyFrame, faults: pl.LazyFrame) -> pl.LazyFrame:
+          """Whether a bike has a ticket in the period that follows."""
+          followed = faults.select("bike_id", pl.col("period") + 1, pl.lit(True).alias("breaks"))
+          label = pl.when(pl.col("period") > 0).then(pl.col("breaks").fill_null(False))
+          return bikes.join(followed, on=["bike_id", "period"], how="left").with_columns(label.alias("breaks"))
+
+  split_bikes:
+    type: split
+    description: All periods of a bike land in the same part, so the test has only bikes that the
+      model never saw.
+    inputs: {data: bike_periods}
+    outputs: {train: breakdown_train, test: breakdown_test}
+    into: {train: 0.75, test: 0.25}
+    by: [bike_id]
+    seed: 5
+
+  train_breakdown:
+    type: train_python
+    inputs: {data: breakdown_train}
+    outputs: {model: breakdown_model}
+    target: breaks
+    features: [model, age_days, trips, minutes, wet_trips, drive_faults, other_faults]
+    function: steps.maintenance:fit_breakdown
+    task: classification
+    params: {depth: 3}
+    validation: {folds: 4}
+    metric: average_precision
+
+  evaluate_breakdown:
+    type: evaluate
+    inputs: {model: breakdown_model, data: breakdown_test}
+    outputs: {evaluation: breakdown_evaluation}
+
+  select_newest:
+    type: query
+    inputs: {data: bike_periods}
+    outputs: {data: bikes_now}
+    ops:
+      - filter: period = 0
+      - drop: [breaks]
+
+  score_bikes:
+    type: predict
+    inputs: {model: breakdown_model, data: bikes_now}
+    outputs: {data: bike_risks}
+
+  plan_workshop:
+    type: python
+    description: Picks the bikes with the highest risk, as many as the workshop takes.
+    inputs: {risks: bike_risks}
+    outputs: {data: work_orders}
+    retries: 0   # this appends to a table, so a second attempt could add the rows twice
+    function: steps.maintenance:plan_workshop
+    params:
+      slots: ${params.workshop_slots}
+      threshold: ${params.risk_threshold}

@@ -16,6 +16,7 @@ nav = [
       "index.md",
       "quickstart.md",
       "quickstart-cli.md",
+      "examples.md",
     ] },
     { "Concepts" = [
       "concepts/projects.md",

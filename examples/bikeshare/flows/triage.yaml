@@ -1,0 +1,64 @@
+description: How urgent the open tickets are. A model with three classes, learned from the tickets
+  that mechanics judged.
+
+datasets:
+  ticket_features:
+    description: Tickets that nobody has judged yet have no priority.
+    columns:
+      priority: What a mechanic decided, `low`, `normal` or `urgent`
+
+  priority_model:
+    checks:
+      - metric: {name: accuracy, min: 0.6}
+
+  tickets_open:
+    stored: false
+
+  ticket_priorities:
+    connection: warehouse
+    path: triage/open_tickets.json
+    checks:
+      - accepted_values: {prediction: [low, normal, urgent]}
+
+transforms:
+  describe_tickets:
+    type: sql
+    inputs: {tickets: tickets, bikes: bikes}
+    outputs: {data: ticket_features}
+    query: |
+      SELECT
+        tickets.ticket_id,
+        tickets.bike_id,
+        tickets.opened_at,
+        bikes.model,
+        ARRAY_LENGTH(tickets.faults) AS n_faults,
+        ARRAY_CONTAINS(tickets.faults, 'brake') AS brake,
+        ARRAY_CONTAINS(tickets.faults, 'chain') AS chain,
+        tickets.priority
+      FROM tickets
+      JOIN bikes ON tickets.bike_id = bikes.bike_id
+
+  train_priority:
+    type: train
+    description: Small enough to learn again with every build that has new tickets.
+    inputs: {data: ticket_features}
+    outputs: {model: priority_model}
+    rebuild: auto
+    target: priority
+    features: [model, n_faults, brake, chain]
+    estimator: sklearn.linear_model.LogisticRegression
+    validation: {holdout: 0.25}
+    metric: accuracy
+
+  select_open:
+    type: query
+    inputs: {data: ticket_features}
+    outputs: {data: tickets_open}
+    ops:
+      - filter: priority IS NULL
+      - drop: [priority]
+
+  judge_tickets:
+    type: predict
+    inputs: {model: priority_model, data: tickets_open}
+    outputs: {data: ticket_priorities}

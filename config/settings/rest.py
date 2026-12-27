@@ -52,6 +52,6 @@ SPECTACULAR_SETTINGS = {
         "InboxKind": ["approval", "run", "check"],
         "PrincipalKind": ["person", "service", "group"],
         "Action": ["build", "reuse", "inline", "keep"],
-        "Template": ["empty", "churn"],
+        "Template": ["empty", "churn", "bikeshare"],
     },
 }

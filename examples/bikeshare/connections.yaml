@@ -1,0 +1,5 @@
+# Bindings for local runs. The server has its own and does not read this file.
+# The connection `project` needs none: it is the folder `data` here, and the uploaded files on the server.
+lake: {type: local, root: data/lake}
+warehouse: {type: local, root: data/warehouse}
+fleet: {type: database, url: "sqlite:///data/fleet/dev.db"}

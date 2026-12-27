@@ -1,0 +1,174 @@
+description: The raw data of every system, cleaned and brought into one shape.
+
+datasets:
+  trips_app:
+    description: Trips from the app, one file per month.
+    connection: lake
+    path: trips/*.parquet
+
+  archive_file:
+    description: The last export of the system before the app. Every column is read as text.
+    group: archive
+    connection: lake
+    path: archive/trips_${params.archive_export}.csv
+    options: {separator: ";", infer_schema: false}
+
+  archive_trips:
+    group: archive
+    stored: false
+
+  trips_combined:
+    description: Trips of both systems. A week that both have recorded counts once.
+    stored: false
+
+  trips:
+    description: Every trip that can be true. **Start here** to look at the data.
+    columns:
+      trip_id: Counted across both systems
+      minutes: From the start to the return
+      rider: "`member` with a subscription, `casual` without one"
+    checks:
+      - unique: [trip_id]
+      - not_null: [bike_id, from_station, to_station, started_at]
+      - accepted_values: {rider: [member, casual]}
+      - expr: minutes BETWEEN 1 AND 1440
+      - row_count: {min: 1000}
+      - freshness: {column: started_at, max_age: 3d}
+        severity: warn
+      - drift: {against: previous, max_psi: 0.1, columns: [minutes, rider]}
+        severity: warn
+
+  trips_rejected:
+    description: Trips that ended before they started, because a clock was wrong.
+    checks:
+      - row_count: {max: 1000}
+        severity: warn
+
+  weather_wide:
+    description: One column of temperatures per district.
+    group: weather
+    connection: lake
+    path: weather/hourly.arrow
+    format: ipc
+
+  weather:
+    description: One row per district and measurement.
+    group: weather
+    checks:
+      - unique: [district, measured_at]
+      - not_null: [temperature]
+
+  stations:
+    connection: fleet
+    table: stations
+    refresh: never   # stations hardly change. Force a build when they do
+    checks:
+      - unique: [station_id]
+      - accepted_values: {district: [centre, north, south]}
+
+  bikes:
+    description: The bikes that are in service.
+    connection: fleet
+    query: SELECT bike_id, model, in_service_since FROM bikes WHERE retired = 0
+    refresh: 1d
+
+  holidays:
+    description: An uploaded file. It keeps a snapshot, because only a snapshot can have checks.
+    connection: project
+    path: holidays.json
+    stored: true
+    checks:
+      - unique: [day]
+
+  ticket_reports:
+    description: Repair tickets as the app sends them, some of them twice. A ticket has a list of
+      faults.
+    connection: lake
+    path: tickets.ndjson
+
+transforms:
+  adapt_archive:
+    type: query
+    description: Gives the old export the names and the types of the app.
+    group: archive
+    inputs: {data: archive_file}
+    outputs: {data: archive_trips}
+    ops:
+      - filter: ${params.include_archive}
+      - rename:
+          TripNo: trip_id
+          Bike: bike_id
+          From: from_station
+          To: to_station
+          Start: started_at
+          Minutes: minutes
+          Tariff: rider
+      - cast: {trip_id: Int64, bike_id: Int64, from_station: Int64, to_station: Int64, minutes:
+            Int64}
+      - with_columns:
+          started_at: CAST(started_at AS TIMESTAMP)
+          rider: CASE rider WHEN 'PASS' THEN 'member' ELSE 'casual' END
+
+  combine_trips:
+    type: query
+    inputs: {data: trips_app, archive: archive_trips}
+    outputs: {data: trips_combined}
+    ops:
+      - concat: {with: [archive], how: diagonal}
+      - filter: started_at >= ${params.history_start} AND started_at <= ${params.known_until}
+      - drop_nulls: [bike_id]   # first, so that a trip without its bike does not hide the complete one
+      - unique: {by: [trip_id], keep: first}
+      - with_columns:
+          minutes: COALESCE(minutes, DATEDIFF('minute', started_at, ended_at))
+      - drop: [ended_at]
+
+  separate_trips:
+    type: python
+    description: One function with two results. Each result is a dataset of its own.
+    inputs: {trips: trips_combined}
+    outputs: {valid: trips, rejected: trips_rejected}
+    function: steps.quality:separate
+    params: {longest: 1440}
+
+  tidy_weather:
+    type: query
+    group: weather
+    inputs: {data: weather_wide}
+    outputs: {data: weather}
+    ops:
+      - unpivot:
+          on: [centre, north, south]
+          index: [measured_at, rain_mm]
+          variable_name: district
+          value_name: temperature
+      - sort: [district, measured_at]
+      - fill_null: {columns: [temperature], strategy: forward}
+
+  add_weather:
+    type: query
+    description: Adds the last measurement before each trip, in the district where it started.
+    group: weather
+    inputs: {data: trips, stations: stations, weather: weather}
+    outputs: {data: trips_with_weather}
+    ops:
+      - join: {with: stations, left_on: [from_station], right_on: [station_id]}
+      - join: {with: stations, left_on: [to_station], right_on: [station_id], suffix: _to}
+      - with_columns:
+          measured_at: started_at
+      - join_asof:
+          with: weather
+          on: measured_at
+          by: [district]
+          strategy: backward
+          tolerance: 6h
+      - select: [trip_id, bike_id, district, district_to, started_at, minutes, rider, temperature,
+              rain_mm]
+
+  clean_tickets:
+    type: query
+    inputs: {data: ticket_reports}
+    outputs: {data: tickets}
+    ops:
+      - unique: {by: [ticket_id], keep: first}
+      - with_columns:
+          opened_at: CAST(opened_at AS TIMESTAMP)
