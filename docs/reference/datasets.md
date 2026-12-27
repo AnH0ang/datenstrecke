@@ -35,7 +35,7 @@ A dataset and a transform can't have the same name, and a name is used only once
 | `values` | mapping | | The rows themselves, for a small table. See [Typed tables](#typed-tables). |
 | `connection` | string | | The [connection](../manage/connections.md) that the dataset lives in, which makes it external. |
 | `path` | string | | A file. To read, also a folder or a pattern such as `events/*.parquet`. |
-| `table` | string | | A database table. |
+| `table` | string | | A table of a database, or of an Iceberg catalog as `namespace.name`. |
 | `query` | string | | To read: a query that runs in the database. |
 | `format` | string | | The [file format](file-formats.md). Inferred from the file extension if you leave it out. |
 | `options` | mapping | | Arguments for the Polars reader or writer, such as `separator` for CSV. |
@@ -71,7 +71,7 @@ A dataset without a `connection` is a snapshot in the store. Whether a dataset k
 | Written by a transform to a connection | Always. The snapshot is what is written to the connection. |
 | Read from files | No. The files are scanned in place. To keep a copy, set `stored: true`. |
 | Typed in | No. To run checks on it, set `stored: true`. |
-| Read from a database | Yes, so that every transform of a build sees the same rows. With `stored: false`, each transform that reads it runs the read itself. |
+| Read from a database or an Iceberg catalog | Yes, so that every transform of a build sees the same rows. With `stored: false`, each transform that reads it runs the read itself. |
 
 A dataset with `stored: false` is computed as a part of the transforms that read it.
 It can't have checks, because a check runs on a snapshot.
@@ -126,6 +126,8 @@ datasets:
 
 A dataset that is read from files is stale when a file that matches the path is added, removed, or changed in size or modification time.
 
+A dataset that is read from an Iceberg catalog is stale when its table has a new snapshot or other columns.
+
 A dataset that is read from a database is read once per build. Because datenstrecke can't see whether a table changed, `refresh` decides:
 
 | Value | The dataset is stale |
@@ -163,7 +165,7 @@ The `mode` field says what happens to data that is already there. The modes depe
 | Place | Modes |
 | --- | --- |
 | A file | `replace` |
-| A Delta table | `replace`, `append`, and `merge`. A merge updates the rows with a matching key and inserts the others. |
+| A Delta table, or a table of an Iceberg catalog | `replace`, `append`, and `merge`. A merge updates the rows with a matching key and inserts the others. |
 | A database table | `replace` and `append` |
 
 With `append` or `merge`, the place holds more than the rows of the last build, and a snapshot holds one build.

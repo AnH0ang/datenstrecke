@@ -3,6 +3,7 @@ from typing import ClassVar, Literal
 
 from pydantic import Field
 
+from datenstrecke.engine.connections.fields import Multiline
 from datenstrecke.engine.connections.files import BaseFileConnection
 from datenstrecke.engine.connections.formats import Storage
 
@@ -13,7 +14,7 @@ class Gcs(BaseFileConnection):
     secrets: ClassVar[tuple[str, ...]] = ("service_account_key",)
     type: Literal["gcs"] = "gcs"
     bucket: str = Field(description="Bucket, with an optional prefix")
-    service_account_key: str = Field(default="", description="The JSON key. Empty uses the machine's credentials")
+    service_account_key: Multiline = Field(default="", description="The JSON key. Empty uses the machine's credentials")
 
     def base(self) -> str:
         return f"gs://{self.bucket}"

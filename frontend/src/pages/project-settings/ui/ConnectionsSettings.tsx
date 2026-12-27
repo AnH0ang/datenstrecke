@@ -36,13 +36,9 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Sheet, SheetContent } from "@/shared/ui/sheet";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
 
+import { placeOf } from "../model/connection-types";
 import { type ConnectionDraft, ConnectionForm, type Shapes, type Side, UNBOUND } from "./ConnectionForm";
 
-const placeOf = (binding: BindingView | undefined) => {
-  if (!binding) return null;
-  const config = binding.config as Record<string, string>;
-  return config.bucket ?? config.container ?? config.url ?? (config.root ?? "").split("/").slice(-2).join("/");
-};
 const sideOf = (binding: BindingView | undefined): Side =>
   binding
     ? {
@@ -149,7 +145,7 @@ export function ConnectionsSettings() {
                                   <Badge variant="outline" className="font-normal">
                                     {binding.type}
                                   </Badge>
-                                  <span className="max-w-48 truncate font-mono text-xs">{placeOf(binding)}</span>
+                                  <span className="max-w-48 truncate font-mono text-xs">{placeOf(binding.config)}</span>
                                 </span>
                                 {binding.tested_at && (
                                   <span
@@ -213,7 +209,7 @@ export function ConnectionsSettings() {
             </Card>
           ) : (
             <EmptyState icon={PlugIcon} title="No connections yet" action={add}>
-              Connect a bucket or a database. Uploaded files need no connection.
+              Connect a bucket, a database or a warehouse. Uploaded files need no connection.
             </EmptyState>
           )
         }

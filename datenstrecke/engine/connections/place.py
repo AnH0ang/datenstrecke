@@ -13,7 +13,7 @@ class Place(BaseSpec):
 
     connection: str | None = Field(default=None, description="The connection it lives in, which makes it external")
     path: str | None = Field(default=None, description="A file, or to read a pattern such as events/*.parquet")
-    table: str | None = Field(default=None, description="A database table")
+    table: str | None = Field(default=None, description="A table of a database, or of an Iceberg catalog")
     query: str | None = Field(default=None, description="To read: a query that runs in the database")
     format: FormatName | None = Field(default=None, description="Inferred from the file extension when omitted")
     options: dict[str, Any] = Field(default={}, description="Arguments for the Polars reader or writer")

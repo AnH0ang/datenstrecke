@@ -26,7 +26,15 @@ ml = [
 notebooks = ["marimo>=0.26"]
 xgboost = ["xgboost>=3.5"]
 catboost = ["catboost>=1.2.10"]
-lakes = ["deltalake>=1.7"]
+lakes = ["deltalake>=1.7", "polars[iceberg]>=2.2"]
+# the drivers of the connection types that need one
+bigquery = ["google-cloud-bigquery[bqstorage]>=3.47"]
+databricks = ["databricks-sql-connector[pyarrow]>=4.11"]
+mysql = ["pymysql[rsa]>=1.2"]
+oracle = ["oracledb>=26.2"]
+snowflake = ["adbc-driver-snowflake>=1.11", "pyarrow>=22"]
+sqlserver = ["pymssql>=2.5"]
+databases = ["datenstrecke[bigquery,databricks,mysql,oracle,snowflake,sqlserver]"]
 cloud = ["adlfs", "gcsfs", "s3fs"]
 # the MCP server, a client of the API server
 mcp = ["mcp>=2.4"]
@@ -97,7 +105,8 @@ ignore = ["RUF001", "RUF012"]
 
 [tool.pytest.ini_options]
 testpaths = ["datenstrecke"]
-addopts = "-n 4 --dist loadgroup --ds config.django.test"
+addopts = "-n 4 --dist loadgroup --ds config.django.test -m 'not servers'"
+markers = ["servers: starts databases and an Iceberg catalog in Docker, from images of several GB"]
 filterwarnings = ["ignore::DeprecationWarning", "ignore::FutureWarning"]
 
 [tool.pyrefly]

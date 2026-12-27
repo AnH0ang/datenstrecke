@@ -47,3 +47,16 @@ def test_bad_connections_are_refused(shop):
         connection_set(project=shop, name="x", description="", bindings={"dev": {"type": "s3"}})
     with pytest.raises(ApplicationError, match="built in"):
         connection_set(project=shop, name="project", description="", bindings={})
+
+
+def test_a_database_keeps_its_secrets_apart_and_numbers_come_as_text(shop):
+    given = {"type": "snowflake", "account": "acme-one", "database": "SHOP", "user": "etl", "private_key": "PEM"}
+    server = {"type": "mysql", "host": "db", "port": "3307", "database": "shop", "user": "etl", "password": "hush"}
+    connection = connection_set(project=shop, name="crm", description="", bindings={"prod": given, "dev": server})
+    prod, dev = connection.bindings.get(kind="prod"), connection.bindings.get(kind="dev")
+    assert (prod.secrets, "private_key" in prod.config) == ({"private_key": "PEM"}, False)
+    assert (dev.secrets, dev.config["port"]) == ({"password": "hush"}, "3307")
+    with pytest.raises(ApplicationError, match="port"):
+        connection_set(project=shop, name="crm", description="", bindings={"dev": {**server, "port": "x"}})
+    with pytest.raises(ApplicationError, match="encryption"):
+        connection_set(project=shop, name="crm", description="", bindings={"dev": {**server, "encryption": "maybe"}})

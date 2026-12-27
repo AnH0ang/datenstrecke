@@ -13,7 +13,7 @@ The format follows from the file extension. To choose it yourself, or for a form
 | `ndjson` | `.ndjson`, `.jsonl` | Yes | Yes | One JSON document per line. |
 | `ipc` | `.arrow`, `.ipc`, `.feather` | Yes | Yes | The Arrow IPC format. |
 | `delta` | None | Yes | Yes | A Delta table. Set `format: delta`. Supports the modes `append` and `merge`. |
-| `iceberg` | None | Yes | Yes | An Iceberg table. Set `format: iceberg`. |
+| `iceberg` | None | Yes | No | One version of an Iceberg table, from its metadata file. Set `format: iceberg`. To write a table, or to read its newest version, use an [`iceberg` connection](connections.md#iceberg). |
 | `lance` | `.lance` | Yes | No | |
 | `lines` | `.txt`, `.log` | Yes | No | One row per line of text. |
 | `json` | `.json` | Yes | Yes | Read into memory as a whole. |

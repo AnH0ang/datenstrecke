@@ -29,10 +29,11 @@ class Format:
 
     name: str
     suffixes: tuple[str, ...] = ()
+    read_only: bool = False
 
     @property
     def writable(self) -> bool:
-        return hasattr(pl.LazyFrame, f"sink_{self.name}")
+        return not self.read_only and hasattr(pl.LazyFrame, f"sink_{self.name}")
 
     def scan(self, path: str, options: Options, storage: Storage) -> pl.LazyFrame:
         return getattr(pl, f"scan_{self.name}")(path, storage_options=storage.polars, **options)
@@ -63,7 +64,8 @@ FORMATS = [
     Format("ndjson", (".ndjson", ".jsonl")),
     Format("ipc", (".arrow", ".ipc", ".feather")),
     Format("delta"),
-    Format("iceberg"),
+    # Only a catalog can say which files are the table after a write. That is the connection `iceberg`.
+    Format("iceberg", read_only=True),
     Format("lance", (".lance",)),
     Format("lines", (".txt", ".log")),
     WholeFormat("json", (".json",)),

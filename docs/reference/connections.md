@@ -1,6 +1,6 @@
 ---
 title: "Connections"
-description: "The fields of every connection type: s3, gcs, azure, database, and local."
+description: "The fields of every connection type: buckets, databases, warehouses, Iceberg catalogs, and folders."
 ---
 
 A connection has a type and the fields of that type.
@@ -50,9 +50,133 @@ Azure Blob Storage and Azure Data Lake Storage.
 | `account_name` | No | Required. The name of the storage account. |
 | `account_key` | Yes | The key of the storage account. Empty uses the credentials of the machine. |
 
-## database
+## Databases
 
-Any database that Polars has a driver for.
+A dataset is read from a database with `table` or `query`, and a transform writes one with `table`. A table name has up to three parts, such as `schema.table`.
+Filters and the choice of columns run in the database, so a build reads only what it needs.
+
+Each type below needs a driver. New projects have all of them. In an older project, an error names the package that is missing: add it to the [Python environment](../concepts/projects.md#the-python-environment) of the project.
+
+| Type | Package |
+| --- | --- |
+| `mysql` | `pymysql[rsa]` |
+| `sqlserver` | `pymssql` |
+| `oracle` | `oracledb` |
+| `snowflake` | `adbc-driver-snowflake` |
+| `bigquery` | `google-cloud-bigquery[bqstorage]` |
+| `databricks` | `databricks-sql-connector[pyarrow]` |
+| `database` | None for PostgreSQL and SQLite |
+
+### mysql
+
+MySQL, MariaDB, or a service that speaks their protocol.
+
+```yaml title="connections.yaml"
+shop:
+  type: mysql
+  host: db.example.com
+  database: shop
+  user: reader
+  password: env:SHOP_PASSWORD
+  encryption: verified
+```
+
+| Field | Secret | Description |
+| --- | --- | --- |
+| `host` | No | Required. The address of the server. |
+| `port` | No | The port. The default is `3306`. |
+| `database` | No | Required. The database. |
+| `user` | No | Required. The user. |
+| `password` | Yes | The password of the user. |
+| `encryption` | No | `preferred` encrypts when the server can, and is the default. `required` always encrypts. `verified` also checks the certificate of the server. |
+
+### sqlserver
+
+Microsoft SQL Server, or Azure SQL.
+
+| Field | Secret | Description |
+| --- | --- | --- |
+| `host` | No | Required. The address of the server, such as `server.database.windows.net`. |
+| `port` | No | The port. The default is `1433`. |
+| `database` | No | Required. The database. |
+| `user` | No | Required. The user. |
+| `password` | Yes | The password of the user. |
+| `encryption` | No | `preferred` encrypts when the server can, and is the default. `required` always encrypts. The certificate of the server is not checked. |
+
+### oracle
+
+Oracle Database. The driver needs no client of Oracle.
+
+| Field | Secret | Description |
+| --- | --- | --- |
+| `host` | No | Required. The address of the server. |
+| `port` | No | The port. The default is `1521`. |
+| `service_name` | No | Required. The service of the database, such as `FREEPDB1`. |
+| `user` | No | Required. The user. |
+| `password` | Yes | The password of the user. |
+| `encryption` | No | `none` is the default. `verified` uses TLS and checks the certificate of the server. |
+
+### snowflake
+
+```yaml title="connections.yaml"
+sales:
+  type: snowflake
+  account: myorg-account123
+  database: ANALYTICS
+  warehouse: LOADING
+  user: DATENSTRECKE
+  private_key: env:SNOWFLAKE_KEY
+```
+
+| Field | Secret | Description |
+| --- | --- | --- |
+| `account` | No | Required. The account identifier, such as `myorg-account123`. |
+| `database` | No | Required. The database. |
+| `warehouse` | No | The warehouse that runs the queries. Empty uses the default of the user. |
+| `role` | No | The role. Empty uses the default of the user. |
+| `user` | No | Required. The user. |
+| `password` | Yes | A password, or a programmatic access token. |
+| `private_key` | Yes | In the place of a password: the private key of the user, in PEM format (PKCS 8). |
+| `private_key_passphrase` | Yes | Only for a private key that is encrypted. |
+
+### bigquery
+
+| Field | Secret | Description |
+| --- | --- | --- |
+| `project` | No | Required. The project that runs and pays for the queries. A table that names no other project is in it. |
+| `location` | No | The location of the queries, such as `EU`. Empty takes the one of the tables that are read. |
+| `service_account_key` | Yes | The JSON key of a service account. Empty uses the credentials of the machine. |
+
+A table name needs its dataset, as in `sales.orders`. A table of another project has three parts, such as `bigquery-public-data.samples.shakespeare`.
+Rows are written with a load job, so a table changes only when all of them have arrived.
+
+### databricks
+
+The tables of Unity Catalog, through a SQL warehouse.
+
+```yaml title="connections.yaml"
+gold:
+  type: databricks
+  host: dbc-a1b2345c-d6e7.cloud.databricks.com
+  http_path: /sql/1.0/warehouses/a1b234c567d8e9fa
+  catalog: main
+  token: env:DATABRICKS_TOKEN
+  volume: main.default.staging
+```
+
+| Field | Secret | Description |
+| --- | --- | --- |
+| `host` | No | Required. The address of the workspace, without `https://`. |
+| `http_path` | No | Required. The HTTP path of the SQL warehouse, from its connection details. |
+| `catalog` | No | Required. The catalog of the tables that name no other one. |
+| `token` | Yes | An access token of a user or a service principal. |
+| `volume` | No | Only to write: a volume of Unity Catalog, such as `main.default.staging`. |
+
+To write a table, the rows are uploaded to the volume as a file, copied into the table, and the file is removed. The user needs the right to write files to the volume.
+
+### database
+
+PostgreSQL, SQLite, or another database that Polars has a driver for.
 
 ```yaml title="connections.yaml"
 crm:
@@ -66,11 +190,63 @@ crm:
 | `url` | No | Required. The address of the database, such as `postgresql://user@host:5432/name`, without the password. |
 | `password` | Yes | The password of the user. |
 
-A dataset is read from a database with `table` or `query`, and a transform writes one with `table`. A table name has up to three parts, such as `schema.table`.
-
 The address of a SQLite file is `sqlite:///` and its path. In `connections.yaml`, a relative path starts at the project folder.
 
 The drivers for PostgreSQL and SQLite come with datenstrecke. For another database, add its driver to the [Python environment](../concepts/projects.md#the-python-environment) of the project. If a driver is missing, the error names the package.
+
+### What a database can't hold
+
+| Database | What changes |
+| --- | --- |
+| MySQL, SQL Server, Oracle | `NaN` becomes an empty value. A column with lists or structs is an error. |
+| MySQL | `true` and `false` are read back as `1` and `0`. A point in time loses its time zone and is written in UTC. |
+| Oracle | A date is read back as midnight of its day. An empty text and empty bytes become empty values. |
+| Oracle, Snowflake | A name in lower case is written in upper case, so that it needs no quotes in SQL. It's read back in upper case. |
+
+MySQL and Oracle can't undo a change to a table. If replacing a table fails halfway there, it stays empty until the next build writes it.
+
+## iceberg
+
+The tables of an Apache Iceberg catalog: any catalog with a REST interface, such as Polaris, Lakekeeper, Nessie, or Unity Catalog, and AWS Glue and Amazon S3 Tables.
+
+```yaml title="connections.yaml"
+lakehouse:
+  type: iceberg
+  uri: https://polaris.example.com/api/catalog
+  warehouse: analytics
+  credential: env:POLARIS_CREDENTIAL
+  scope: PRINCIPAL_ROLE:ALL
+```
+
+| Field | Secret | Description |
+| --- | --- | --- |
+| `uri` | No | Required. The address of the catalog. |
+| `warehouse` | No | The warehouse in the catalog. |
+| `credential` | Yes | The ID and the secret of a client, as `ID:SECRET`. |
+| `token` | Yes | A bearer token, in the place of a credential. |
+| `scope` | No | What the credential asks for, such as `PRINCIPAL_ROLE:ALL` for Polaris. |
+| `token_url` | No | Where the credential gets its token. Empty asks the catalog. |
+| `region` | No | The region of the bucket. |
+| `endpoint_url` | No | The address of the store. Only for stores other than AWS. |
+| `access_key_id` | No | The access key of the bucket. Empty uses the credentials of the machine. |
+| `secret_access_key` | Yes | The secret key that belongs to the access key. |
+
+Most catalogs hand out access to their storage, and the last four fields stay empty. Fill them in for a catalog that doesn't.
+
+A dataset names a table as `namespace.name`:
+
+```yaml
+datasets:
+  orders:
+    connection: lakehouse
+    table: shop.orders
+```
+
+- **Changes:** the catalog knows when a table changed. The dataset is stale only then, and `refresh` has no effect.
+- **Writing:** all modes work: `replace`, `append`, and `merge`. A table that doesn't exist is created, with its namespace. `replace` keeps the history of the table, and gives it the columns of the new rows.
+- **Older snapshots:** to read one, set `options: {snapshot_id: ID}`.
+
+**AWS:** for the catalog of AWS Glue, the `uri` is `https://glue.REGION.amazonaws.com/iceberg` and the `warehouse` is the ID of your account. For S3 Tables, the `uri` is `https://s3tables.REGION.amazonaws.com/iceberg` and the `warehouse` is the ARN of the table bucket. Requests to both are signed, which needs the package `boto3` in the Python environment of the project.
 
 ## local
 
