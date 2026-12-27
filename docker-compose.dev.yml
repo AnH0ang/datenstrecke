@@ -58,3 +58,7 @@ services:
 
   migrate:
     environment: *development
+
+  temporal:
+    environment:
+      LOG_LEVEL: warn   # at info, every start logs some 30 lines for each of the 512 history shards
