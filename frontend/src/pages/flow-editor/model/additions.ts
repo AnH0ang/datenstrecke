@@ -24,6 +24,10 @@ const ABOUT: Record<Addition, { family: Family; words: string[] }> = {
   python: { family: "rows", words: ["code", "function", "script", "polars", "custom"] },
   split: { family: "rows", words: ["train", "test", "validation", "holdout", "sample", "partition"] },
   train: { family: "models", words: ["learn", "classification", "regression", "machine learning"] },
+  train_auto: {
+    family: "models",
+    words: ["learn", "classification", "regression", "machine learning", "automl", "leaderboard", "ensemble", "tune"],
+  },
   train_python: { family: "models", words: ["learn", "classification", "regression", "machine learning", "custom"] },
   predict: { family: "models", words: ["inference", "apply", "forecast"] },
   evaluate: { family: "models", words: ["metrics", "accuracy", "test", "compare"] },
@@ -32,7 +36,7 @@ const ABOUT: Record<Addition, { family: Family; words: string[] }> = {
 
 /** The transforms that can read a dataset of each kind. */
 const READERS: Record<string, TransformType[]> = {
-  table: ["query", "sql", "python", "split", "train", "train_python", "predict", "evaluate", "sync"],
+  table: ["query", "sql", "python", "split", "train", "train_auto", "train_python", "predict", "evaluate", "sync"],
   model: ["predict", "evaluate", "python"],
   evaluation: ["python"],
 };

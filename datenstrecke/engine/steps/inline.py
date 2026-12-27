@@ -15,7 +15,7 @@ INLINE = "<code>"
 
 def inline_describe(code: str) -> StepFunction | None:
     """The function that the transform runs: the last one with type hints. The ones above it are its helpers."""
-    found = [step for step in steps_read(code, "", INLINE) if not step.trains]
+    found = [step for step in steps_read(code, "", INLINE) if step.ports and not step.trains]
     # It has no module, so messages call it by its name alone.
     return found[-1].model_copy(update={"function": found[-1].function.removeprefix(":")}) if found else None
 

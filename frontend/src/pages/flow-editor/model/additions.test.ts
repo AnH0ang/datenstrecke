@@ -44,7 +44,8 @@ test("every choice is in one family", () => {
 });
 
 test("a text finds a choice by its name first, and by what it is for", () => {
-  expect(additionsFind(EVERYTHING, "train").slice(0, 2)).toEqual(["train", "train_python"]);
+  expect(additionsFind(EVERYTHING, "train").slice(0, 3)).toEqual(["train", "train_auto", "train_python"]);
+  expect(additionsFind(EVERYTHING, "automl")).toEqual(["train_auto"]);
   expect(additionsFind(EVERYTHING, "join")).toEqual(["query", "sql"]);
   expect(additionsFind(EVERYTHING, "csv")).toEqual(["dataset"]);
   expect(additionsFind(["predict", "evaluate"], "join")).toEqual([]);

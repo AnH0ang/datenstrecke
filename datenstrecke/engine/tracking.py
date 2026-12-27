@@ -3,21 +3,17 @@
 import logging
 import os
 import warnings
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 import polars as pl
-from pydantic import BaseModel
 
 from datenstrecke.engine.dtypes import type_parse
+from datenstrecke.engine.learning.contest import Trial
 from datenstrecke.engine.learning.model import Model, ModelManifest
 from datenstrecke.engine.steps.loading import modules_entered
-
-
-class Trial(BaseModel):
-    params: dict[str, Any]
-    value: float
 
 
 @dataclass(frozen=True)
@@ -34,6 +30,8 @@ class Tracker:
     def connect(self) -> Any:
         os.environ.setdefault("MLFLOW_DISABLE_AGENT_HINT", "1")
         os.environ.setdefault("MLFLOW_ENABLE_PROGRESS_BAR", "false")
+        # Two lines for each trial would drown what the log says about them.
+        os.environ.setdefault("MLFLOW_SUPPRESS_PRINTING_URL_TO_STDOUT", "true")
         warnings.filterwarnings("ignore", module=r"mlflow\..*")
         import mlflow
 
@@ -43,7 +41,12 @@ class Tracker:
         mlflow.set_tracking_uri(self.uri)
         if self.workspace:
             if self.workspace not in {item.name for item in mlflow.list_workspaces()}:
-                mlflow.create_workspace(self.workspace)
+                try:
+                    mlflow.create_workspace(self.workspace)
+                except mlflow.MlflowException as error:
+                    # Another step of the same run was faster.
+                    if error.error_code != "RESOURCE_ALREADY_EXISTS":
+                        raise
             mlflow.set_workspace(self.workspace)
         return mlflow
 
@@ -55,7 +58,9 @@ class Tracker:
         frame: pl.DataFrame,
         tags: dict[str, str],
         metric: str = "",
-        trials: list[Trial] | None = None,
+        minimize: bool = False,
+        trials: Sequence[Trial] = (),
+        folds: Sequence[dict[str, float]] = (),
     ) -> ModelManifest:
         """A run with parameters, metrics, trials and data, and a new version of the registered model."""
         mlflow = self.connect()
@@ -75,9 +80,11 @@ class Tracker:
             mlflow.log_metrics(model.metrics)
             data = mlflow.data.from_polars(frame, source=trained_on, name=dataset, digest=fingerprint)
             mlflow.log_input(data, context="training")
-            for number, trial in enumerate(trials or []):
+            for number, fold in enumerate(folds if len(folds) > 1 else ()):
+                mlflow.log_metrics({f"fold_{name}": value for name, value in fold.items()}, step=number)
+            for number, trial in enumerate(trials):
                 with mlflow.start_run(experiment_id=experiment, run_name=f"trial-{number}", nested=True):
-                    mlflow.log_params(trial.params)
+                    mlflow.log_params({"candidate": trial.candidate, **trial.params})
                     mlflow.log_metric("objective", trial.value)
             logged = flavor.log_model(
                 model.estimator,
@@ -100,6 +107,9 @@ class Tracker:
             added={column: str(dtype) for column, dtype in model.added().items()},
             trained_on=trained_on,
             metric=metric,
+            minimize=minimize,
+            interval=model.interval,
+            recipe=model.recipe,
             lock=tags.get("datenstrecke.lock", ""),
         )
 
@@ -115,6 +125,8 @@ class Tracker:
             metrics=metrics,
             params=manifest.params,
             schema=manifest.schema_,
+            interval=manifest.interval,
+            recipe=manifest.recipe,
         )
 
     def evaluation_log(

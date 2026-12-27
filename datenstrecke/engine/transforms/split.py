@@ -7,6 +7,7 @@ from pydantic import Field
 
 from datenstrecke.engine.dataset import Name
 from datenstrecke.engine.expressions import Context, Frames
+from datenstrecke.engine.family import unset
 from datenstrecke.engine.steps.function import StepFunction
 from datenstrecke.engine.transforms.base import BaseLazyTransform
 from datenstrecke.engine.transforms.ports import DATA, Signature
@@ -20,6 +21,9 @@ class Split(BaseLazyTransform):
     type: Literal["split"] = "split"
     into: Annotated[dict[Name, float], Field(min_length=2, description="Part, which is an output port, to fraction")]
     by: list[str] = Field(default=[], description="Rows with the same key land in the same part on every build")
+    order: str | None = Field(
+        default=None, exclude_if=unset, description="A column with the time. The first part gets the oldest rows"
+    )
     seed: int = Field(default=0, description="Changes the assignment")
 
     def signature(self, functions: Mapping[str, StepFunction]) -> Signature:
@@ -27,15 +31,21 @@ class Split(BaseLazyTransform):
 
     def problems(self) -> list[tuple[str, str]]:
         total = sum(self.into.values())
-        return [] if abs(total - 1) < 1e-9 else [("into", f"The fractions sum to {total:g}, not to 1")]
+        found = [] if abs(total - 1) < 1e-9 else [("into", f"The fractions sum to {total:g}, not to 1")]
+        both = [("order", "Give one of `by` or `order`")] if self.by and self.order else []
+        return [*found, *both]
 
     def compile(self, inputs: Frames, context: Context) -> Frames:
         frame, keys, place = inputs[DATA], self.by, pl.col("__place")
         if not keys:
             frame, keys = frame.with_row_index("__row"), ["__row"]
-        # The keys are named here, so that a missing column fails before the hash runs.
-        key = pl.struct(pl.col(name).cast(pl.String) for name in keys)
-        placed = frame.with_columns(key.map_batches(self.places, return_dtype=pl.Float64).alias("__place"))
+        if self.order:
+            # Rows of the same moment have the same place, so they stay together.
+            placed = frame.with_columns(((pl.col(self.order).rank("min") - 1) / pl.len()).fill_null(0).alias("__place"))
+        else:
+            # The keys are named here, so that a missing column fails before the hash runs.
+            key = pl.struct(pl.col(name).cast(pl.String) for name in keys)
+            placed = frame.with_columns(key.map_batches(self.places, return_dtype=pl.Float64).alias("__place"))
         parts, start = {}, 0.0
         for index, (name, fraction) in enumerate(self.into.items()):
             end = 1.0 if index == len(self.into) - 1 else start + fraction

@@ -25,7 +25,7 @@ Adding a transform type, an op, a check or a connection means adding one file to
 | An object store | `connections` | `BaseFileConnection` | Its address and its credentials |
 | Any other connection | `connections` | `BaseConnection` | How it reads, writes and lists |
 
-A file format is an entry in the list of `connections/formats.py`.
+A file format is an entry in the list of `connections/formats.py`. An algorithm that the form offers and that `train_auto` compares is an entry in the list of `learning/algorithms.py`.
 
 Then use the addition in `examples/bikeshare`, where people look up how something is written. `test_bikeshare.py` names what is missing.
 

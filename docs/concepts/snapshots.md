@@ -93,7 +93,7 @@ Because pointers are separate from snapshots, the following operations copy no d
 A build with no targets brings every stale dataset up to date, with two exceptions:
 
 - A transform with `rebuild: explicit` runs only when you name it, or one of its outputs, as a target.
-- A `train` or `train_python` transform runs only when you name it, or its model, as a target, unless you set `rebuild: auto`.
+- A `train`, `train_auto`, or `train_python` transform runs only when you name it, or its model, as a target, unless you set `rebuild: auto`.
 
 In both cases, the transform still runs if one of its datasets has no snapshot at all and another target needs it.
 

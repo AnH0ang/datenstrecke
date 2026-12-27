@@ -64,7 +64,7 @@ Three ideas carry the rest of this documentation:
 
 -   :lucide-brain-circuit:{ .lg .middle } **[Train models](models/train.md)**
 
-    Fit, evaluate, and version scikit-learn compatible models.
+    Compare algorithms, evaluate the best one, and keep its versions.
 
 -   :lucide-play:{ .lg .middle } **[Run and publish](operate/builds.md)**
 

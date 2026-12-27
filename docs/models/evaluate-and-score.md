@@ -31,13 +31,25 @@ transforms:
 The evaluation holds one row per metric. It also records what the **Evaluation** tab of the model page shows:
 
 - For a classifier with two classes: the ROC curve, the precision and recall curve, and the calibration curve.
-- For a classifier: the confusion matrix, for up to 20 classes.
+- For a classifier: the confusion matrix, for up to 20 classes, and the precision, recall, and F1 score of each class.
 - For a regressor: actual and predicted values.
 - For estimators that expose it: the importance of the 20 most important features.
 
 ![The Evaluation tab of a model page with the metrics of the evaluation, a ROC curve, and a calibration curve](../images/model-evaluation.png)
 
 Evaluate on rows that the model didn't learn from. In the churn example, the `split_customers` transform keeps 20% of the customers out of the training data for this purpose, in the dataset `churn_test`.
+
+The evaluation computes the [usual metrics](train.md#metrics) for the task of the model. To measure with [functions of your own](train.md#use-a-metric-of-your-own) as well, name them in `metrics`:
+
+```yaml
+evaluate_churn:
+  type: evaluate
+  inputs: {model: churn_model, data: churn_test}
+  outputs: {evaluation: evaluation}
+  metrics: [steps.metrics:saved, steps.metrics:missed]
+```
+
+If the model was trained with a metric of your own, name the function here too. Otherwise the model page has nothing to compare it with.
 
 ## Gate a model with a metric
 
@@ -75,7 +87,7 @@ A `predict` transform keeps the columns of its input `data` and adds the followi
 
 | Model | Added columns |
 | --- | --- |
-| A regressor | `prediction` |
+| A regressor | `prediction`, and with an [`interval`](train.md#add-a-range-to-each-prediction) also `prediction_low` and `prediction_high` |
 | A classifier with two classes | `prediction` and `probability`, the probability of the second class |
 | A classifier with more classes | `prediction` and one `probability_CLASS` column per class |
 

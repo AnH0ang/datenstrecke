@@ -76,6 +76,10 @@ def step_of(function: Callable, reference: str) -> StepFunction:
         raise DefinitionError(f"{reference} needs type hints for its inputs and its result: {hints}", field="function")
     if step.trains:
         raise DefinitionError(f"{reference} fits an estimator. Run it with a train_python transform", field="function")
+    if step.measures:
+        raise DefinitionError(
+            f"{reference} measures a model. Name it in the metric of a train transform", field="function"
+        )
     return step
 
 
@@ -85,4 +89,13 @@ def trainer_of(function: Callable, reference: str) -> StepFunction:
     if step is None or not step.trains or not step.labels or [*step.inputs.values()] != ["eager"]:
         hints = "a pl.DataFrame for the features, a pl.Series for the labels, and BaseEstimator as its result"
         raise DefinitionError(f"{reference} needs type hints to train a model: {hints}", field="function")
+    return step
+
+
+def measure_of(function: Callable, reference: str) -> StepFunction:
+    """The description of a function that measures a model."""
+    step = function_describe(function)
+    if step is None or not step.measures:
+        hints = "one pl.DataFrame for the rows with their prediction, and float or datenstrecke.Loss as its result"
+        raise DefinitionError(f"{reference} needs type hints to measure a model: {hints}", field="metric")
     return step

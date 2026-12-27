@@ -16,7 +16,11 @@ def add_history(days: pl.LazyFrame, holidays: pl.LazyFrame) -> pl.LazyFrame:
     for name, week in weeks.items():
         before = days.select("station_id", pl.col("day").dt.offset_by(f"{week}w"), pl.col("trips").alias(name))
         found = found.join(before, on=["station_id", "day"], how="left")
-    return found.with_columns(pl.mean_horizontal(*weeks).alias("trips_usual")).drop(list(weeks)[1:])
+    # A day counts half as much as one that is half a year younger.
+    age = (pl.col("day").max() - pl.col("day")).dt.total_days()
+    return found.with_columns(
+        pl.mean_horizontal(*weeks).alias("trips_usual"), (0.5 ** (age / 180)).alias("recency")
+    ).drop(list(weeks)[1:])
 
 
 def plan_ahead(days: pl.DataFrame, holidays: pl.LazyFrame, ctx: Context, *, horizon: int) -> pl.DataFrame:

@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useParams } from "@tanstack/react-router";
 import { cn } from "cn";
-import { BrainCircuitIcon, ExternalLinkIcon, WorkflowIcon } from "lucide-react";
+import { BrainCircuitIcon, CodeIcon, ExternalLinkIcon, WorkflowIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -31,7 +31,11 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/sha
 import { Checkbox } from "@/shared/ui/checkbox";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/tabs";
-import { Curves, Importance, type Report } from "@/widgets/evaluation-report";
+import { Classes, type ClassScore, Curves, Importance, type Report } from "@/widgets/evaluation-report";
+
+import { short } from "../model/search";
+import { TrainingCode } from "./TrainingCode";
+import { TrainingTab } from "./TrainingTab";
 
 export function ModelDetailPage() {
   const { node = "" } = useParams({ strict: false }) as { node?: string };
@@ -61,7 +65,11 @@ export function ModelDetailPage() {
   );
 }
 
-const LOWER = new Set(["log_loss", "rmse", "mae"]);
+/** What a version is made of: the class of its estimator, the function that fitted it, or how many it combines. */
+function madeOf({ estimators }: Version): string {
+  if (estimators.length > 1) return `${estimators.length} estimators together`;
+  return estimators[0]?.split(/[.:]/).at(-1) ?? "–";
+}
 
 const broken = (version: Version) =>
   version.checks.some((check) => check.status === "failed" && check.severity === "error");
@@ -74,6 +82,7 @@ function Detail({ node, versions }: { node: string; versions: Version[] }) {
   const [picked, setPicked] = useState<string | null>(null);
   const [compared, setCompared] = useState<string[]>([]);
   const [moving, setMoving] = useState<Version | null>(null);
+  const [reading, setReading] = useState(false);
   const shown = versions.find((version) => version.snapshot.fingerprint === picked) ?? current ?? versions[0];
   const move = useMutation({
     ...modelPointerMoveMutation(),
@@ -165,6 +174,7 @@ function Detail({ node, versions }: { node: string; versions: Version[] }) {
       <Tabs defaultValue="versions" className="gap-6">
         <TabsList variant="line" className="max-w-full justify-start overflow-x-auto overflow-y-hidden">
           <TabsTrigger value="versions">Versions</TabsTrigger>
+          <TabsTrigger value="training">Training</TabsTrigger>
           <TabsTrigger value="evaluation">Evaluation</TabsTrigger>
           <TabsTrigger value="compare">
             Compare {pair.length === 2 && <span className="text-xs text-muted-foreground">2</span>}
@@ -178,6 +188,7 @@ function Detail({ node, versions }: { node: string; versions: Version[] }) {
                   <TableHead className="w-10" aria-label="Compare" />
                   <TableHead>Version</TableHead>
                   <TableHead>Used in</TableHead>
+                  <TableHead>Estimator</TableHead>
                   <TableHead className="text-right font-mono text-[13px]">{main}</TableHead>
                   <TableHead>Trained</TableHead>
                   <TableHead className="w-28" />
@@ -211,6 +222,9 @@ function Detail({ node, versions }: { node: string; versions: Version[] }) {
                           ))}
                           {broken(version) && <StatusBadge tone="destructive">Check failed</StatusBadge>}
                         </span>
+                      </TableCell>
+                      <TableCell className="max-w-48 truncate text-muted-foreground" title={madeOf(version)}>
+                        {madeOf(version)}
                       </TableCell>
                       <TableCell className="text-right tabular-nums">{metric(version.metrics[main])}</TableCell>
                       <TableCell className="text-muted-foreground">
@@ -253,7 +267,8 @@ function Detail({ node, versions }: { node: string; versions: Version[] }) {
                     "Its fingerprint": <span className="font-mono text-[13px]">{shown.trained_on.split("@")[1]}</span>,
                     Commit: <span className="font-mono text-[13px]">{shortHash(shown.snapshot.commit) || "–"}</span>,
                     Lockfile: <span className="font-mono text-[13px]">{shown.lock || "–"}</span>,
-                    ...Object.fromEntries(Object.entries(shown.params).map(([name, value]) => [name, String(value)])),
+                    Estimator: <span className="font-mono text-[13px]">{madeOf(shown)}</span>,
+                    ...Object.fromEntries(Object.entries(shown.params).map(([name, value]) => [name, short(value)])),
                   }}
                 />
                 <div className="flex flex-wrap gap-1">
@@ -263,6 +278,11 @@ function Detail({ node, versions }: { node: string; versions: Version[] }) {
                     </Badge>
                   ))}
                 </div>
+                {shown.estimators.length > 0 && (
+                  <Button variant="outline" size="sm" className="w-full" onClick={() => setReading(true)}>
+                    <CodeIcon /> Training code
+                  </Button>
+                )}
               </CardContent>
             </Card>
             {shown.checks.length > 0 && (
@@ -276,6 +296,9 @@ function Detail({ node, versions }: { node: string; versions: Version[] }) {
               </Card>
             )}
           </div>
+        </TabsContent>
+        <TabsContent value="training">
+          <TrainingTab node={node} version={shown} />
         </TabsContent>
         <TabsContent value="evaluation" className="space-y-4">
           {evaluation?.report ? (
@@ -297,6 +320,7 @@ function Detail({ node, versions }: { node: string; versions: Version[] }) {
                 </CardContent>
               </Card>
               <Curves report={evaluation.report as Report} />
+              {classesOf(evaluation.report).length > 0 && <Classes classes={classesOf(evaluation.report)} />}
             </>
           ) : (
             <EmptyState icon={BrainCircuitIcon} title={`Version ${shown.version} has no evaluation`}>
@@ -315,6 +339,7 @@ function Detail({ node, versions }: { node: string; versions: Version[] }) {
           )}
         </TabsContent>
       </Tabs>
+      <TrainingCode key={shown.version} node={node} version={shown} open={reading} onOpenChange={setReading} />
       <Confirm
         open={moving !== null}
         onOpenChange={() => setMoving(null)}
@@ -330,6 +355,9 @@ function Detail({ node, versions }: { node: string; versions: Version[] }) {
   );
 }
 
+/** An evaluation from before the scores per class were kept has none. */
+const classesOf = (report: unknown) => (report as { classes?: ClassScore[] }).classes ?? [];
+
 function Compare({ a, b }: { a: Version; b: Version }) {
   const [older, newer] = Number(a.version) < Number(b.version) ? [a, b] : [b, a];
   const metrics = [...new Set([...Object.keys(older.metrics), ...Object.keys(newer.metrics)])];
@@ -338,6 +366,7 @@ function Compare({ a, b }: { a: Version; b: Version }) {
     ["Training data", older.trained_on, newer.trained_on],
     ["Commit", shortHash(older.snapshot.commit), shortHash(newer.snapshot.commit)],
     ["Lockfile", older.lock, newer.lock],
+    ["Estimator", madeOf(older), madeOf(newer)],
     ["Features", older.features.join(", "), newer.features.join(", ")],
     ...params.map((name): [string, string, string] => [
       name,
@@ -359,7 +388,7 @@ function Compare({ a, b }: { a: Version; b: Version }) {
         <TableBody>
           {metrics.map((name) => {
             const change = (newer.metrics[name] ?? 0) - (older.metrics[name] ?? 0);
-            const good = LOWER.has(name) ? change < 0 : change > 0;
+            const good = newer.minimized.includes(name) ? change < 0 : change > 0;
             return (
               <TableRow key={name}>
                 <TableCell className="font-mono text-[13px]">{name}</TableCell>

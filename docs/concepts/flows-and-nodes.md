@@ -67,7 +67,7 @@ A dataset has a kind, which follows from what writes it:
 | Kind | Holds | Comes from |
 | --- | --- | --- |
 | `table` | Rows. | A transform that gives rows, or a connection. |
-| `model` | A fitted model. Each snapshot is a version. | A `train` or `train_python` transform, or a Python function that returns a model. |
+| `model` | A fitted model. Each snapshot is a version. | A `train`, `train_auto`, or `train_python` transform, or a Python function that returns a model. |
 | `evaluation` | The metrics of a model on labeled rows. | An `evaluate` transform. |
 
 Naming a dataset in the `outputs` of a transform is enough to create it.
@@ -105,6 +105,7 @@ Every transform has a `type`, `inputs`, and `outputs`. The Studio offers the sam
 | `python` | Runs a Python function, which you write in the transform or in a file of the project. | The arguments of the function | The results of the function |
 | `split` | Divides rows into named parts, such as `train` and `test`. | `data` | One for each part |
 | `train` | Fits a scikit-learn compatible model. | `data`, and optionally `validation` | `model` |
+| `train_auto` | Compares several algorithms and fits the best one. | `data`, and optionally `validation` | `model` |
 | `train_python` | Fits a model with a Python function of the project. | `data`, and optionally `validation` | `model` |
 | `predict` | Scores rows with a model. | `model` and `data` | `data` |
 | `evaluate` | Measures a model on labeled rows. | `model` and `data` | `evaluation` |
@@ -147,7 +148,7 @@ None of them is part of the fingerprint, so editing one doesn't cause a rebuild.
 | `timeout` | | The longest run time, such as `30m`. |
 | `retries` | `2` | Extra attempts after an infrastructure failure. |
 
-A `train` or `train_python` transform behaves as if `rebuild` were `explicit` unless you set `rebuild: auto`, because training is expensive and a new model version is a decision.
+A `train`, `train_auto`, or `train_python` transform behaves as if `rebuild` were `explicit` unless you set `rebuild: auto`, because training is expensive and a new model version is a decision.
 
 The same holds for the `description`, the `columns`, the `group`, and the `checks` of a dataset. See [Check your data](../build/checks.md) and the [dataset reference](../reference/datasets.md).
 

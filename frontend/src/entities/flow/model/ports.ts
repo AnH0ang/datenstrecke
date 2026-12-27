@@ -32,6 +32,7 @@ const SIGNATURES: Record<string, Signature> = {
   sql: { inputs: {}, outputs: rows, more: { kind: "table", required: false } },
   split: { inputs: { [DATA]: table }, outputs: null, more: null },
   train: training,
+  train_auto: training,
   train_python: training,
   predict: { inputs: { model, [DATA]: table }, outputs: rows, more: null },
   evaluate: { inputs: { model, [DATA]: table }, outputs: { evaluation: "evaluation" }, more: null },
