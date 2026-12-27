@@ -1,12 +1,21 @@
 """What an agent does to change a flow, against the real API."""
 
+import polars as pl
 import pytest
 from mcp.server.mcpserver.exceptions import ToolError
 
 from datenstrecke.mcp.tools import flows
 from datenstrecke.mcp.tools.branches import branch_create, branch_publish, branch_update, change_get, merge_request_set
 from datenstrecke.mcp.tools.files import FileEdit, commit_create, file_get, file_list
-from datenstrecke.mcp.tools.flows import check_run, graph_get, plan_create, preview_create, schema_get
+from datenstrecke.mcp.tools.flows import (
+    Sample,
+    check_run,
+    graph_get,
+    plan_create,
+    preview_create,
+    profile_run,
+    schema_get,
+)
 from datenstrecke.mcp.tools.projects import project_get
 
 FLOW = "flows/main.yaml"
@@ -42,6 +51,10 @@ def test_an_edit_is_tried_saved_and_published(api, inline):
     preview = preview_create(api, "sum_up", "averages", files={FLOW: text})
     assert (list(preview["columns"]), preview["sampled"]) == (["kind", "amount", "n"], True)
     assert sorted(preview["rows"]) == [["a", 2.0, 2], ["b", 2.0, 1]]
+    only_b = preview_create(
+        api, "sum_up", "averages", files={FLOW: text}, sample=Sample(kind="filter", by="kind = 'b'")
+    )
+    assert only_b["rows"] == [["b", 2.0, 1]]
 
     edit = FileEdit(path=FLOW, content=text, base_hash=file["hash"])
     commit = commit_create(api, "averages", [edit], "Average the amounts")
@@ -59,6 +72,16 @@ def test_an_edit_is_tried_saved_and_published(api, inline):
     branch_publish(api, "averages")
     assert "AVG(amount)" in file_get(api, FLOW)["content"]
     assert branch_update(api, "work")["commit"]
+
+
+def test_a_profile_suggests_the_next_steps(api, shop, inline):
+    pl.DataFrame({"kind": [" a", "b "], "amount": ["1", "2"], "id": [1, 2]}).write_parquet(
+        shop.data_folder / "files/orders.parquet"
+    )
+    profile = profile_run(api, "orders", "work")
+    ops = [suggestion["op"] for column in profile["columns"] for suggestion in column.get("suggestions", [])]
+    assert profile["rows"] == 2
+    assert {"cast": {"amount": "Int64"}} in ops
 
 
 def test_a_file_that_is_stored_differently_comes_back(api):

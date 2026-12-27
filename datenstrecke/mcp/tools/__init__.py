@@ -3,13 +3,13 @@
 A tool is a function: its docstring and its arguments are all that an agent knows about it.
 
 Left out on purpose: deciding approvals, which wait for a person, and everything about members, tokens, secrets and
-the deletion of projects.
+the deletion of projects. There is no tool for charts either, because query_run gives the same numbers.
 """
 
 from collections.abc import Callable
 from typing import Any
 
-from datenstrecke.mcp.tools import branches, datasets, files, flows, models, projects, runs
+from datenstrecke.mcp.tools import branches, datasets, explorations, files, flows, models, projects, runs
 
 type Tool = Callable[..., Any]
 
@@ -20,12 +20,19 @@ READ: list[Tool] = [
     flows.schema_get,
     flows.graph_get,
     flows.plan_create,
+    flows.test_run,
     branches.change_get,
     datasets.dataset_list,
     datasets.dataset_get,
     datasets.connection_list,
     datasets.connection_browse,
+    explorations.row_list,
+    explorations.query_run,
+    explorations.profile_get,
+    explorations.relation_list,
     models.model_get,
+    models.model_training_get,
+    models.model_code_get,
     runs.run_list,
     runs.run_get,
     runs.log_get,
@@ -37,10 +44,11 @@ WRITE: list[Tool] = [
     branches.branch_create,
     branches.branch_update,
     branches.merge_request_set,
-    # These three change nothing either, but they run the Python code of the project, also code that is only tried out.
+    models.model_notebook_create,
+    # These three change nothing either, but they also run Python code that is only tried out and in no commit yet.
     flows.check_run,
     flows.preview_create,
-    flows.test_run,
+    flows.profile_run,
 ]
 """What they do stays on a branch, and git can undo it."""
 

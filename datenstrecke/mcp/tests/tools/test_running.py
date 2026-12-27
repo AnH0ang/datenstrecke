@@ -9,8 +9,15 @@ from mcp.server.mcpserver.exceptions import ToolError
 from datenstrecke.integrations import temporal
 from datenstrecke.mcp.tools import runs
 from datenstrecke.mcp.tools.datasets import connection_browse, connection_list, dataset_get, dataset_list
+from datenstrecke.mcp.tools.files import file_get
 from datenstrecke.mcp.tools.flows import preview_create
-from datenstrecke.mcp.tools.models import model_get, model_pointer_move
+from datenstrecke.mcp.tools.models import (
+    model_code_get,
+    model_get,
+    model_notebook_create,
+    model_pointer_move,
+    model_training_get,
+)
 from datenstrecke.mcp.tools.runs import log_get, run_cancel, run_create, run_get, run_list
 from datenstrecke.registry.tests.factories import ModelFactory
 from datenstrecke.runs.models import Run
@@ -77,18 +84,47 @@ def test_connections_are_listed_and_browsed(api, inline):
     assert [entry["path"] for entry in connection_browse(api, "files", "work")["entries"]] == ["orders.parquet"]
 
 
-def test_a_version_of_a_model_is_made_current(api, shop):
+@pytest.fixture
+def snapshot(shop):
+    """A version of a model that was chosen from two candidates."""
+    members = [{"name": "knn", "estimator": "sklearn.neighbors.KNeighborsClassifier", "params": {"n_neighbors": 7}}]
     model = {
-        "version": "3", "run_id": "r1", "task": "binary", "target": "churned", "features": ["age"], "params": {},
-        "metric": "auc", "trained_on": "train@f0", "lock": "abc",
+        "uri": "models:/m/3", "version": "3", "run_id": "r1", "task": "classification", "target": "churned",
+        "features": ["age"], "schema_": {"age": "Int64"}, "params": {}, "metric": "auc", "trained_on": "train@f0",
+        "lock": "abc", "recipe": {"target": "churned", "features": ["age"], "members": members},
     }  # fmt: skip
-    report = {"importance": [["age", 0.6]]}
-    manifest = {"metrics": {"auc": 0.9}, "model": model, "output": None, "report": report}
-    snapshot = ModelFactory(project=shop, manifest=manifest)
+    candidate = {"ensemble": None, "members": members, "folds": [], "trials": 12, "seconds": 1.5}
+    report = {
+        "importance": [["age", 0.6]],
+        "leaderboard": [
+            {**candidate, "name": name, "metrics": {"auc": auc}} for name, auc in (("knn", 0.9), ("tree", 0.7))
+        ],
+        "trials": [{"candidate": "knn", "params": {"n_neighbors": n}, "value": n / 100} for n in range(1, 13)],
+    }
+    return ModelFactory(
+        project=shop, manifest={"metrics": {"auc": 0.9}, "model": model, "output": None, "report": report}
+    )
+
+
+def test_a_version_of_a_model_is_made_current(api, snapshot):
     version = model_get(api, snapshot.node)["versions"][0]
-    assert (version["fingerprint"], version["metrics"], version["importance"]) == (
-        snapshot.fingerprint, {"auc": 0.9}, [["age", 0.6]],
+    assert (version["fingerprint"], version["metrics"]) == (snapshot.fingerprint, {"auc": 0.9})
+    assert (version["importance"], version["estimators"]) == (
+        [["age", 0.6]], ["sklearn.neighbors.KNeighborsClassifier"],
     )  # fmt: skip
     assert "environments" not in version
     model_pointer_move(api, snapshot.node, version["fingerprint"], "main")
     assert model_get(api, snapshot.node)["versions"][0]["environments"] == ["prod"]
+
+
+def test_the_training_of_a_version_is_shown_and_saved(api, snapshot):
+    training = model_training_get(api, snapshot.node, snapshot.fingerprint)
+    assert [(entry["name"], entry["metrics"]) for entry in training["leaderboard"]] == [
+        ("knn", {"auc": 0.9}), ("tree", {"auc": 0.7}),
+    ]  # fmt: skip
+    assert (training["metric"], training["minimize"], training["trials"]) == ("auc", False, 12)
+    assert [trial["params"]["n_neighbors"] for trial in training["best_trials"]] == list(range(12, 2, -1))
+    code = model_code_get(api, snapshot.node, snapshot.fingerprint)["code"]
+    assert "n_neighbors=7" in code
+    path = model_notebook_create(api, snapshot.node, snapshot.fingerprint, "work", "churn_again")["path"]
+    assert file_get(api, path, "work")["content"] == code

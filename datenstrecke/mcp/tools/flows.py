@@ -1,13 +1,23 @@
-import io
-import json
 from typing import Annotated, Any, Literal
 
-import polars as pl
 from mcp.server.mcpserver.exceptions import ToolError
-from pydantic import Field
+from pydantic import BaseModel, Field
 
-from datenstrecke.mcp.answers import picked
+from datenstrecke.mcp.answers import STATISTICS, picked, rows_read
 from datenstrecke.mcp.arguments import MAIN, Branch, Params, RunDate, Server, Targets, Texts, environment_of
+
+
+class Sample(BaseModel):
+    kind: Literal["first", "last", "random", "key", "filter"] = "first"
+    by: str = Field(
+        default="", description="For key: the column whose values stay complete, for joins and groups. For filter: SQL"
+    )
+
+
+Node = Annotated[str, Field(description="A dataset, or a query, sql or python transform")]
+Output = Annotated[str, Field(description="For a transform with several outputs: the port to show")]
+Ops = Annotated[int | None, Field(ge=0, description="For a query transform: stop after this many ops")]
+Rows = Annotated[Sample, Field(description="Which 100,000 rows of each input to read")]
 
 
 def schema_get(
@@ -17,8 +27,8 @@ def schema_get(
 ) -> dict[str, Any]:
     """The JSON Schema of a flow file, of the manifest datenstrecke.yaml, or of the checks of a dataset.
 
-    Without parts it gives an overview, in which each part has its description or its fields. Read the parts you
-    need before you write them. A `$ref` in a part names another part.
+    Without parts it gives an overview, in which each part has its description or the fields that it needs. Read the
+    parts you need before you write them. A `$ref` in a part names another part.
     """
     schema = api.ask("GET", "schema", f"{subject}.json").json()
     known = schema.pop("$defs")
@@ -26,7 +36,7 @@ def schema_get(
         raise ToolError(f"No part {', '.join(sorted(unknown))}. There are {', '.join(known)}")
     if parts:
         return {name: known[name] for name in parts}
-    overview = {name: part.get("description") or ", ".join(part.get("properties", {})) for name, part in known.items()}
+    overview = {name: part.get("description") or ", ".join(part.get("required", [])) for name, part in known.items()}
     return {**schema, "parts": overview}
 
 
@@ -50,11 +60,12 @@ def check_run(api: Server, branch: Branch, files: Texts = {}) -> dict[str, Any]:
 
 def preview_create(
     api: Server,
-    node: Annotated[str, Field(description="A dataset, or a query, sql or python transform")],
+    node: Node,
     branch: Branch,
     files: Texts = {},
-    output: Annotated[str, Field(description="For a transform with several outputs: the port to show")] = "",
-    ops: Annotated[int | None, Field(ge=0, description="For a query transform: stop after this many ops")] = None,
+    output: Output = "",
+    ops: Ops = None,
+    sample: Rows = Sample(),
     violations: Annotated[
         int | None, Field(ge=0, description="Show the rows that break a check of the dataset, by its index from 0")
     ] = None,
@@ -63,26 +74,49 @@ def preview_create(
 ) -> dict[str, Any]:
     """The first rows of a dataset, or of what a transform would write, without a build.
 
-    When `sampled` is true, the rows were computed from the first 100,000 rows of each input, so sums and counts in
-    them can differ from those of a build.
+    When `sampled` is true, the rows were computed from 100,000 rows of each input, so sums and counts in them can
+    differ from those of a build.
     """
     body = {
         "node": node,
         "overrides": files,
         "output": output,
         "ops": ops,
+        "sample": sample.model_dump(),
         "violations": violations,
         "rows": rows,
         "params": params,
     }
     query = {"env": environment_of(branch)}
     response = api.ask("POST", "projects", api.project, "preview", query=query, body=body)
-    frame = pl.read_ipc_stream(io.BytesIO(response.content))
-    return {
-        **picked(json.loads(response.headers["X-Preview"]), "sampled", "total", "outputs", "output"),
-        "columns": {name: str(dtype) for name, dtype in frame.schema.items()},
-        "rows": [list(row.values()) for row in json.loads(frame.write_json())],
+    return rows_read(response, "sampled", "total", "outputs", "output")
+
+
+def profile_run(
+    api: Server,
+    node: Node,
+    branch: Branch,
+    files: Texts = {},
+    output: Output = "",
+    ops: Ops = None,
+    sample: Rows = Sample(),
+    params: Params = {},
+) -> dict[str, Any]:
+    """Statistics of the columns of a preview, and suggestions for the next ops, each with what was found in the column.
+
+    Use it while you write a query transform. The `op` of a suggestion can go into its `ops` as it is.
+    """
+    body = {
+        "node": node,
+        "overrides": files,
+        "output": output,
+        "ops": ops,
+        "sample": sample.model_dump(),
+        "params": params,
     }
+    profile = api.post("profile", body=body, env=environment_of(branch))
+    columns = [picked(column, *STATISTICS, "suggestions") for column in profile["columns"]]
+    return {"rows": profile["rows"], "columns": columns}
 
 
 def plan_create(

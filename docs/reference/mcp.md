@@ -4,7 +4,7 @@ description: "Let an AI agent, such as Claude Code or Cursor, read, change, and 
 ---
 
 The [Model Context Protocol](https://modelcontextprotocol.io) (MCP) gives an AI agent tools to work with.
-`datenstrecke mcp` is an MCP server. With it, an agent can look at a project, try out and commit changes on a branch, build the branch, and find out why a build failed.
+`datenstrecke mcp` is an MCP server. With it, an agent can look at a project, answer questions about its data, try out and commit changes on a branch, build the branch, and find out why a build failed.
 
 The MCP server runs on your machine, and the client that you use the agent in starts it.
 It calls the [HTTP API](http-api.md) of your datenstrecke server with a token, so the agent can do what the scopes of the token allow, and everything that it changes is in the [audit log](../manage/audit-log.md).
@@ -74,7 +74,7 @@ Every token needs `project:read`. Add what the agent should do:
 | The agent should | Scopes |
 | --- | --- |
 | Look at flows, runs, datasets, and models, without seeing rows | `project:read`, `flow:read`, `run:read`, `dataset:read`, `model:read`, `connection:read` |
-| See rows | `dataset:preview` |
+| See rows and run SQL queries | `dataset:preview` |
 | Find files and tables in connections | `connection:use` |
 | Change flows on a branch | `flow:write` |
 | Change Python files and the code of `python` transforms | `code:write` |
@@ -85,7 +85,7 @@ Every token needs `project:read`. Add what the agent should do:
 
 !!! warning
 
-    What a tool answers goes to the provider of the AI model. With `dataset:preview`, that includes rows of your data. With `dataset:read`, it includes the smallest and the largest value of each column.
+    What a tool answers goes to the provider of the AI model. With `dataset:preview`, that includes rows of your data. With `dataset:read`, it includes statistics, such as the smallest and the largest value of each column.
 
 A token doesn't distinguish between environments, but a role does. To keep an agent away from `prod`, create a [service account](../manage/members.md#service-accounts), give it the `developer` role on branches only, and create the token for that account.
 
@@ -104,9 +104,22 @@ Read a project:
 | `connection_list`, `connection_browse` | Show the connections without their secrets, and the files and tables in them. |
 | `dataset_list`, `dataset_get` | Show what a branch holds: snapshots, statistics, checks, metrics, and lineage. |
 | `model_get` | Compares the versions of a model. |
+| `model_training_get`, `model_code_get` | Show how a version was trained: the candidates, the best trials, the metrics, and the code. |
 | `run_list`, `run_get`, `log_get` | Show runs, their steps, and their logs. |
 | `plan_create` | Shows what a build would do, and why. |
 | `change_get` | Shows the diff between a branch and `main`. |
+| `test_run` | Runs the [flow tests](../build/flow-tests.md). |
+
+[Explore the data](../operate/explore-data.md):
+
+| Tool | What it does |
+| --- | --- |
+| `row_list` | Shows the rows of a dataset, filtered and sorted. |
+| `query_run` | Runs an SQL query over all datasets of a branch. |
+| `profile_get` | Computes the statistics of a dataset that has no snapshot. |
+| `relation_list` | Shows how strongly the columns of a dataset go together. |
+
+There is no tool for charts, because `query_run` gives an agent the same numbers.
 
 Work on a branch:
 
@@ -115,8 +128,9 @@ Work on a branch:
 | `branch_create`, `branch_update` | Create a branch, and merge the newest `main` into it. |
 | `check_run` | Validates a branch, also with flow files that aren't saved yet. |
 | `preview_create` | Shows the first rows of a dataset or of what a transform would write, also with flow files that aren't saved yet. |
+| `profile_run` | Shows the statistics of a preview, and suggests the next [ops](ops.md) for it. |
 | `commit_create` | Saves files as one commit. |
-| `test_run` | Runs the [flow tests](../build/flow-tests.md). |
+| `model_notebook_create` | Saves the training code of a version of a model as a notebook. |
 | `merge_request_set` | Describes the change for its reviewer. |
 
 Change data or `prod`:

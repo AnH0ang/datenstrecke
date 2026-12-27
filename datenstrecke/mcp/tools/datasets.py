@@ -2,7 +2,7 @@ from typing import Annotated, Any
 
 from pydantic import Field
 
-from datenstrecke.mcp.answers import picked
+from datenstrecke.mcp.answers import STATISTICS, picked
 from datenstrecke.mcp.arguments import MAIN, Branch, Server, environment_of
 
 SNAPSHOT = ("fingerprint", "rows", "size", "commit", "run", "built_at")
@@ -25,16 +25,18 @@ def dataset_list(api: Server, branch: Branch = MAIN) -> dict[str, Any]:
 
 
 def dataset_get(api: Server, dataset: str, branch: Branch = MAIN) -> dict[str, Any]:
-    """One dataset: its columns with statistics, its checks, its lineage and its last ten snapshots."""
+    """One dataset: its columns with statistics, its checks, its lineage and its last ten snapshots.
+
+    `target` is the label of a model that is trained on it, directly or further down.
+    """
     found = api.get("nodes", dataset, env=environment_of(branch))
     state = found["state"]
-    columns = ("name", "type", "nulls", "distinct", "min", "max", "mean")
     return {
         **picked(state, "node", "flow", "type", "kind", "description", "transform", "metrics", "version"),
         **picked(state, "last_status", "last_error", "last_run"),
-        **picked(found, "described", "upstream", "downstream", "place"),
+        **picked(found, "described", "upstream", "downstream", "place", "target"),
         "checks": [picked(check, *CHECK) for check in state["checks"]],
-        "columns": [picked(column, *columns) for column in found["columns"]],
+        "columns": [picked(column, *STATISTICS) for column in found["columns"]],
         "history": [picked(snapshot, *SNAPSHOT) for snapshot in found["history"][:10]],
     }
 
