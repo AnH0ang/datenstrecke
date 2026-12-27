@@ -16,6 +16,7 @@ from datenstrecke.engine.formatting import document_format
 from datenstrecke.engine.ops import BaseOp
 from datenstrecke.engine.tests.conftest import DAY, Folder
 from datenstrecke.engine.transforms import BaseTransform
+from datenstrecke.engine.transforms.base_single import BaseSingleTransform
 
 pytestmark = pytest.mark.xdist_group("bikeshare")
 
@@ -40,7 +41,9 @@ def field_name(spec: type[BaseModel], field: str) -> str:
 
 def test_uses_every_feature(built_bikeshare: Folder) -> None:
     project, connections = built_bikeshare.project(), built_bikeshare.local().connections()
-    specs = list(specs_in([project.manifest, project.datasets, project.transforms, project.notes, connections]))
+    # A transform that is one op uses the op as well.
+    single = [item.steps() for item in project.transforms.values() if isinstance(item, BaseSingleTransform)]
+    specs = list(specs_in([project.manifest, project.datasets, project.transforms, project.notes, connections, single]))
     types = {type(spec) for spec in specs}
     families = (BaseTransform, BaseOp, BaseCheck, BaseConnection)
     unused = {member.__name__ for family in families for member in family.registry.values() if member not in types}

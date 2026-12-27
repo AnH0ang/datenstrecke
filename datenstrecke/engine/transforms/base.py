@@ -116,7 +116,9 @@ class BaseTransform(BaseTyped, ABC):
         """The transform as Polars code. The result is a valid Python step: its arguments are the input ports."""
         body = self.body(context)
         if not body:
-            raise DefinitionError(f"{name} is a {self.type} transform. Only query and sql transforms export to code")
+            raise DefinitionError(
+                f"{name} is a {self.type} transform. Only transforms of rows without code of their own export to code"
+            )
         arguments = ", ".join(f"{port}: pl.LazyFrame" for port in self.inputs)
         imports, results, returned = ["import polars as pl"], [], "pl.LazyFrame"
         if any("(ds." in line for line in body):

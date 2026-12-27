@@ -55,6 +55,8 @@ type Props = {
   outputs: Record<string, string>;
   /** Where values of a column are looked up. */
   sample: Step["sample"];
+  /** Whether it is a transform of its own. */
+  single?: boolean;
   disabled?: boolean | undefined;
 };
 
@@ -63,16 +65,16 @@ const mapping = (value: unknown): [string, unknown][] => Object.entries((value a
 
 /** The form of one step. Every change is an edit of its YAML. */
 export function OpForm({ op, onChange, errors, ...place }: Props) {
-  const { columns, variables, ports, onWire, outputs, sample, disabled = false } = place;
+  const { columns, variables, ports, onWire, outputs, sample, single = false, disabled = false } = place;
   return (
-    <StepProvider value={{ columns, variables, ports, onWire, outputs, sample, disabled }}>
+    <StepProvider value={{ columns, variables, ports, onWire, outputs, sample, single, disabled }}>
       <OpFields op={op} onChange={onChange} errors={errors} />
     </StepProvider>
   );
 }
 
 function OpFields({ op, onChange, errors }: Pick<Props, "op" | "onChange" | "errors">) {
-  const { columns, variables, ports, onWire, outputs, disabled } = useStep();
+  const { columns, variables, ports, onWire, outputs, single, disabled } = useStep();
   const key = opKey(op);
   const id = useId();
   const value = op[key];
@@ -346,15 +348,18 @@ function OpFields({ op, onChange, errors }: Pick<Props, "op" | "onChange" | "err
       const both = columns.filter((column) => other.some((item) => item.name === column.name));
       return (
         <>
-          <FieldRow id={id} label="Join with" errors={rest}>
-            <PortSelect
-              id={id}
-              value={textOf(inner.with)}
-              onChange={(next) => patch({ with: next })}
-              {...wiring}
-              {...shared}
-            />
-          </FieldRow>
+          {!single && (
+            <FieldRow id={id} label="Join with" errors={rest}>
+              <PortSelect
+                id={id}
+                value={textOf(inner.with)}
+                onChange={(next) => patch({ with: next })}
+                {...wiring}
+                {...shared}
+              />
+            </FieldRow>
+          )}
+          {single && <Mistakes errors={rest} />}
           <FieldRow label="Time or number to match on">
             <ColumnSelect value={textOf(inner.on)} onChange={(on) => patch({ on })} columns={both} {...shared} />
           </FieldRow>
@@ -386,18 +391,21 @@ function OpFields({ op, onChange, errors }: Pick<Props, "op" | "onChange" | "err
     },
     concat: () => (
       <>
-        <FieldRow label="Datasets to append" errors={rest}>
-          <Rows
-            entries={list(inner.with).map((name) => [name, null] as [string, null])}
-            onChange={(entries) => patch({ with: entries.map(([name]) => name) })}
-            add="Add a dataset"
-            fresh={() => ["", null]}
-            disabled={disabled}
-            row={([name], update) => (
-              <PortSelect value={name} onChange={(next) => update([next, null])} {...wiring} {...shared} />
-            )}
-          />
-        </FieldRow>
+        {!single && (
+          <FieldRow label="Datasets to append" errors={rest}>
+            <Rows
+              entries={list(inner.with).map((name) => [name, null] as [string, null])}
+              onChange={(entries) => patch({ with: entries.map(([name]) => name) })}
+              add="Add a dataset"
+              fresh={() => ["", null]}
+              disabled={disabled}
+              row={([name], update) => (
+                <PortSelect value={name} onChange={(next) => update([next, null])} {...wiring} {...shared} />
+              )}
+            />
+          </FieldRow>
+        )}
+        {single && <Mistakes errors={rest} />}
         <FieldRow
           label="Columns that differ"
           hint="Diagonal keeps all columns and fills with null. Relaxed finds a common type"
@@ -452,6 +460,14 @@ function OpFields({ op, onChange, errors }: Pick<Props, "op" | "onChange" | "err
   );
 }
 
+/** Errors that belong to no control of the form. */
+const Mistakes = ({ errors }: { errors: Diagnostic[] }) =>
+  errors.map((item) => (
+    <p key={item.message} className="text-sm text-destructive-ink" role="alert">
+      {item.message}
+    </p>
+  ));
+
 type JoinProps = {
   inner: Value;
   patch: (changes: Value) => void;
@@ -464,6 +480,7 @@ type JoinProps = {
 
 /** Suggests key columns whose names and types match on both sides. */
 function JoinForm({ inner, patch, columns, other, errors, wiring, disabled }: JoinProps) {
+  const { single } = useStep();
   const both = columns.filter((column) => other.some((item) => item.name === column.name));
   const matching = both.filter((column) =>
     other.some((item) => item.name === column.name && item.type === column.type),
@@ -475,15 +492,17 @@ function JoinForm({ inner, patch, columns, other, errors, wiring, disabled }: Jo
   const id = useId();
   return (
     <>
-      <FieldRow id={id} label="Join with" errors={errors.filter((item) => item.field.endsWith("with"))}>
-        <PortSelect
-          id={id}
-          value={textOf(inner.with)}
-          onChange={(next) => patch({ with: next })}
-          {...wiring}
-          disabled={disabled}
-        />
-      </FieldRow>
+      {!single && (
+        <FieldRow id={id} label="Join with" errors={errors.filter((item) => item.field.endsWith("with"))}>
+          <PortSelect
+            id={id}
+            value={textOf(inner.with)}
+            onChange={(next) => patch({ with: next })}
+            {...wiring}
+            disabled={disabled}
+          />
+        </FieldRow>
+      )}
       {how !== "cross" && !named && (
         <FieldRow
           label="Key columns"

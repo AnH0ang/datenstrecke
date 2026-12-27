@@ -3,7 +3,8 @@ import { textOf } from "@/shared/lib/text";
 
 import { type ColumnEdit, editsIn } from "./columns";
 import { type FlowGraph, type FlowNode, ordered, reach, type Value } from "./graph";
-import { DATA } from "./ports";
+import { DATA, isSingle, OTHER, SINGLES } from "./ports";
+import { singleOp } from "./single";
 import { sqlPasses, sqlRename, sqlTables } from "./sql";
 import type { Path } from "./yaml";
 
@@ -71,6 +72,7 @@ function transformCarry(
   const main = ports.get(DATA) ?? NONE;
   const note = (message: string) => found.notes.push({ node: node.name, message });
   const own = (names: Names) => found.edits.push(...editsIn(node, node.value, [], { names, made: false }));
+  if (isSingle(node.type)) return singleCarry(node, ports, known, found, aside);
   switch (node.type) {
     case "query":
       return queryCarry(node, ports, known, found, aside);
@@ -197,6 +199,33 @@ function queryCarry(
   return names;
 }
 
+/** A transform that is one op. Its settings are its own fields, and its other table has a port of its own. */
+function singleCarry(
+  node: FlowNode,
+  ports: Map<string, Names>,
+  known: Known,
+  found: Carried,
+  aside: Map<string, Names>,
+): Names {
+  const names = ports.get(DATA) ?? NONE;
+  const reads = (singleOp(node)[node.type] as Value | undefined)?.with;
+  // The rows that it leaves out keep the columns of the side that they come from.
+  for (const [setting, port] of Object.entries(SINGLES[node.type]?.spare ?? {}))
+    aside.set(port, setting === "unmatched_with" ? (ports.get(OTHER) ?? NONE) : names);
+  const step: Step = {
+    node,
+    found,
+    kind: node.type,
+    inner: reads === undefined ? node.value : { ...node.value, with: reads },
+    names,
+    ports,
+    path: [],
+    columns: known.ops[node.name]?.[0],
+    behind: (port) => known.schemas[node.inputs.find((slot) => slot.port === port)?.data ?? ""],
+  };
+  return opCarry(step, node.value, aside);
+}
+
 /** Changes one op. Returns the renamed columns that are there after it. */
 function opCarry(step: Step, value: unknown, aside: Map<string, Names>): Names {
   const { node, kind, inner, names, found, ports } = step;
@@ -215,7 +244,7 @@ function opCarry(step: Step, value: unknown, aside: Map<string, Names>): Names {
       if (kind === "transpose" ? name !== inner.names : list(inner.on).includes(name))
         found.notes.push({
           node: node.name,
-          message: `Step ${Number(step.path[1]) + 1} turns the name of the column into a value, so ${name} becomes ${to} in the rows`,
+          message: `${labelOf(step)} turns the name of the column into a value, so ${name} becomes ${to} in the rows`,
         });
   return new Map([...left(kind, value, inner, names), ...derived(kind, inner, names)]);
 }
@@ -253,7 +282,7 @@ type Step = {
   behind: (port: string) => Schema | undefined;
 };
 
-const labelOf = (step: Step) => `Step ${Number(step.path[1]) + 1} · ${step.kind}`;
+const labelOf = (step: Step) => (step.path.length ? `Step ${Number(step.path[1]) + 1} · ${step.kind}` : step.kind);
 const placeOf = (step: Step) => ({ node: step.node.name, file: step.node.file, label: labelOf(step) });
 const keyEdit = (step: Step, name: string, to: string): ColumnEdit => ({
   ...placeOf(step),
@@ -310,7 +339,7 @@ function joinCarry(step: Step): Names {
       before: shown(mine, theirs),
       after: shown(here, there),
       path: ["transforms", step.node.name, ...step.path],
-      value: { with: inner.with, ...keys, ...Object.fromEntries(rest) },
+      value: { ...(step.path.length ? { with: inner.with } : {}), ...keys, ...Object.fromEntries(rest) },
     });
   }
   if (how === "semi" || how === "anti") return names;

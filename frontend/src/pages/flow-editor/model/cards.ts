@@ -1,11 +1,12 @@
 import type { FlowGraph, FlowNode } from "@/entities/flow";
-import { flowName, reach } from "@/entities/flow";
+import { flowName, isSingle, reach, singleOp } from "@/entities/flow";
 import { executionTone } from "@/entities/run";
 import type { CheckRunOutput, Diagnostic, NodeState, RunGetOutput } from "@/shared/api";
 import type { Tone } from "@/shared/kit";
 import { ago, plural, rows } from "@/shared/lib/format";
 import { textOf } from "@/shared/lib/text";
 import { type CanvasCard, type CanvasEdge, type CanvasNote, cardShape } from "@/widgets/flow-canvas";
+import { opSummary } from "@/widgets/node-form";
 
 import type { Folded } from "./folds";
 
@@ -154,7 +155,9 @@ function detailOf(node: FlowNode, state: NodeState | undefined): string {
               ? typeof value.code === "string"
                 ? plural(value.code.trimEnd().split("\n").length, "line")
                 : textOf(value.function).split(":").at(-1)
-              : "";
+              : isSingle(type)
+                ? opSummary(singleOp(node))
+                : "";
   return fact ? `${type} · ${textOf(fact)}` : type || "unknown type";
 }
 

@@ -81,7 +81,7 @@ export function AddPicker({
         autoFocus
       />
       {tabs.length > 0 && !typed && (
-        <div role="tablist" aria-label="Kinds of transforms" className="flex gap-1 border-b px-2 py-1.5">
+        <div role="tablist" aria-label="Kinds of transforms" className="flex flex-wrap gap-1 border-b px-2 py-1.5">
           {tabs.map((item, index) => (
             <button
               key={item.title}
@@ -153,7 +153,7 @@ export function AddButton({
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>{button}</PopoverTrigger>
-      <PopoverContent side="top" sideOffset={16} className="w-80 p-0" aria-label="Add to the flow">
+      <PopoverContent side="top" sideOffset={16} className="w-96 p-0" aria-label="Add to the flow">
         <AddPicker
           source={source}
           everything

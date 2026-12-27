@@ -9,12 +9,15 @@ from datenstrecke.engine.ops.join_near import Coordinates
 from datenstrecke.engine.ops.kit import Kit
 
 
-class AreaWith(BaseSpec):
-    with_: InputPort = Field(alias="with", description="The input with the areas, by its port")
+class AreaKeys(BaseSpec):
     at: Coordinates = Field(description="The columns of latitude and longitude here")
     area: OtherColumn = Field(description="The column there that holds polygons, as GeoJSON or WKT")
     how: Literal["left", "inner"] = Field(default="left", description="left also keeps rows without a match")
     suffix: str = "_right"
+
+
+class AreaWith(AreaKeys):
+    with_: InputPort = Field(alias="with", description="The input with the areas, by its port")
 
 
 class JoinArea(BaseBuiltOp):

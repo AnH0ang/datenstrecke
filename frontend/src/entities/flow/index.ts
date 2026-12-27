@@ -54,7 +54,8 @@ export {
   type TransformType,
   type Value,
 } from "./model/graph";
-export { DATA, type Functions, type Kind, outputsNamed, type Port } from "./model/ports";
+export { DATA, type Functions, type Kind, isSingle, OTHER, SINGLES, outputsNamed, type Port } from "./model/ports";
+export { singleField, singleOp, singleSet } from "./model/single";
 export { codeRead } from "./model/python";
 export { type Carried, columnCarry, columnRename, type Known } from "./model/carry";
 export { type ColumnRename, renamesFind, renamesMerge } from "./model/renames";

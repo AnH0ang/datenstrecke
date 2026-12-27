@@ -40,6 +40,25 @@ test.describe("canvas", () => {
     await shot("add-node", page.getByRole("option", { name: /^dataset/ }));
   });
 
+  test("a join as a node", async ({ page, shot }) => {
+    await page.getByRole("button", { name: "Add a transform after customers", exact: true }).click();
+    await page.getByRole("tab", { name: "Combine" }).click();
+    await page
+      .getByRole("option", { name: /^join\b/ })
+      .first()
+      .click();
+    await inspector(page).getByRole("combobox").filter({ hasText: "Choose a table" }).click();
+    await page
+      .getByRole("option", { name: /^activity\b/ })
+      .first()
+      .click();
+    await inspector(page).getByRole("button", { name: "customer_id", exact: true }).click();
+    await inspector(page).getByRole("switch", { name: "Send the ones from here to a dataset of their own" }).click();
+    await expect(page.getByRole("button", { name: "Check passed" })).toBeVisible();
+    await page.getByRole("button", { name: "Fit the graph" }).click();
+    await shot("join-node", inspector(page).getByText("customers_unmatched").first());
+  });
+
   test("typed table", async ({ page, shot }) => {
     await page.evaluate(() => {
       const data = new DataTransfer();

@@ -2,6 +2,7 @@
 import { type Document, isMap, isScalar } from "yaml";
 
 import type { Files, FlowGraph, FlowNode, Value } from "./graph";
+import { isSingle } from "./ports";
 import { sqlRename } from "./sql";
 import { keyOf, type Path, textEdit, valueCreate, valueMerge } from "./yaml";
 
@@ -88,6 +89,7 @@ const IN_OP: Record<string, Record<string, Rule>> = {
   replace: { columns: {}, to: OTHER },
   round: { columns: {} },
   scale: { columns: {} },
+  sort: { order: { text: "sql" } },
   split_column: { by: OTHER },
   top: { order: { text: "sql" } },
   transpose: { columns: OTHER },
@@ -175,7 +177,8 @@ export function editsIn(node: FlowNode, value: unknown, path: Path, look: Look):
 }
 
 /** The op whose fields stand under a path. */
-const opOf = (_: FlowNode, inner: Path): string => (inner[0] === "ops" && inner.length === 3 ? String(inner[2]) : "");
+const opOf = (node: FlowNode, inner: Path): string =>
+  inner[0] === "ops" && inner.length === 3 ? String(inner[2]) : !inner.length && isSingle(node.type) ? node.type : "";
 
 function ruleOf(node: FlowNode, key: string, inner: Path): Rule {
   const own = IN_OP[opOf(node, inner)]?.[key];

@@ -28,6 +28,15 @@ datasets:
   reports_unknown_bikes:
     description: The number in the message belongs to no bike of the fleet.
 
+  reports_near:
+    stored: false
+
+  reports_named:
+    stored: false
+
+  reports_placed:
+    stored: false
+
   reports:
     description: One row per report, with its station, its zone and how urgent it is.
     checks:
@@ -83,44 +92,61 @@ transforms:
       - mask: {columns: [phone], first: 7, last: 2, character: x}
       - drop: [reporter]
 
-  locate_reports:
-    type: query
-    description: Finds the station twice, by the distance and by the name that somebody typed.
-    inputs: {data: reports_anonymous, stations: stations, zones: zones_file, bikes: bikes}
-    outputs: {data: reports_located, unknown: reports_unknown_bikes, quiet: bikes_without_reports}
-    ops:
-      - join_near:
-          with: stations
-          at: [latitude, longitude]
-          to: [latitude, longitude]
-          within: 2
-          unit: km
-          keep: nearest
-          how: left
-          into: station_km
-          suffix: _station
-      - join_fuzzy:
-          with: stations
-          on: place
-          to: name
-          by: [district]   # only a station of the same district can be meant
-          threshold: 0.4
-          keep: best
-          how: left
-          into: name_similarity
-          suffix: _typed
-      - join_area: {with: zones, at: [latitude, longitude], area: shape, how: left, suffix: _zone}
-      - distance: {from: [latitude, longitude], to: [50.05, 8.65], unit: km, into: centre_km}
-      - join: {with: bikes, on: [bike_id], how: inner, unmatched: unknown, unmatched_with: quiet}
-      - select: [report_id, received, sent_by, bike_id, model, in_service_since, trouble, station_id,
-          name, name_typed, name_similarity, district, zone, station_km, centre_km, waited_minutes,
-              rating_speed_known, sent_photos]
+  find_station:
+    type: join_near
+    description: The station that is closest to the place of the report.
+    inputs: {data: reports_anonymous, other: stations}
+    outputs: {data: reports_near}
+    at: [latitude, longitude]
+    to: [latitude, longitude]
+    within: 2
+    unit: km
+    keep: nearest
+    how: left
+    into: station_km
+    suffix: _station
+
+  match_name:
+    type: join_fuzzy
+    description: The station whose name is most like the one that somebody typed.
+    inputs: {data: reports_near, other: stations}
+    outputs: {data: reports_named}
+    on: place
+    to: name
+    by: [district]   # only a station of the same district can be meant
+    threshold: 0.4
+    keep: best
+    how: left
+    into: name_similarity
+    suffix: _typed
+
+  find_zone:
+    type: join_area
+    inputs: {data: reports_named, other: zones_file}
+    outputs: {data: reports_placed}
+    at: [latitude, longitude]
+    area: shape
+    how: left
+    suffix: _zone
+
+  add_bikes:
+    type: join
+    description: What has no match on either side goes to a dataset of its own.
+    inputs: {data: reports_placed, other: bikes}
+    outputs: {data: reports_located, unmatched: reports_unknown_bikes, unmatched_other:
+        bikes_without_reports}
+    on: [bike_id]
+    how: inner
 
   judge_reports:
     type: query
     inputs: {data: reports_located}
     outputs: {data: reports}
     ops:
+      - distance: {from: [latitude, longitude], to: [50.05, 8.65], unit: km, into: centre_km}
+      - select: [report_id, received, sent_by, bike_id, model, in_service_since, trouble, station_id,
+          name, name_typed, name_similarity, district, zone, station_km, centre_km, waited_minutes,
+              rating_speed_known, sent_photos]
       - parse_dates: {columns: [in_service_since], formats: ["%Y-%m-%d"], to: date}
       - date_diff: {from: in_service_since, to: received, unit: month, into: bike_months}
       - date_parts: {column: received, parts: [weekday, weekend, hour], prefix: received_}
@@ -152,15 +178,13 @@ transforms:
           otherwise: low
 
   count_urgencies:
-    type: query
+    type: pivot   # without on_columns, so it finds the urgencies in the data
     inputs: {data: reports}
     outputs: {data: reports_by_urgency}
-    ops:
-      - pivot:   # without on_columns, so it finds the urgencies in the data
-          on: urgency
-          index: [district]
-          values: [report_id, waited_minutes]
-          aggregate: [len, mean]
+    on: urgency
+    index: [district]
+    values: [report_id, waited_minutes]
+    aggregate: [len, mean]
 
   turn_figures:
     type: query
@@ -171,12 +195,26 @@ transforms:
       - transpose: {names: district, columns: [centre, north, south], into: figure}
 
   newest_reports:
-    type: query
+    type: top
     description: The three newest reports of each district.
     inputs: {data: reports}
     outputs: {data: reports_newest}
-    ops:
-      - top: {rows: 3, by: [district], order: [received DESC]}
+    rows: 3
+    by: [district]
+    order: [received DESC]
+
+  pick_urgent:
+    type: filter
+    inputs: {data: reports}
+    outputs: {data: reports_urgent, rest: reports_later}
+    where: urgency = 'high'
+
+  queue_urgent:
+    type: sort
+    description: The order in which somebody drives out.
+    inputs: {data: reports_urgent}
+    outputs: {data: reports_queue}
+    order: [waited_minutes DESC, received]
 
   draw_reports:
     type: query

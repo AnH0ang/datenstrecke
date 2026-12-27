@@ -17,6 +17,9 @@ datasets:
     group: archive
     stored: false
 
+  trips_stacked:
+    stored: false
+
   trips_combined:
     description: Trips of both systems. A week that both have recorded counts once.
     stored: false
@@ -43,6 +46,13 @@ datasets:
     checks:
       - row_count: {max: 1000}
         severity: warn
+
+  trips_located:
+    group: weather
+    stored: false
+
+  tickets_once:
+    stored: false
 
   weather_wide:
     description: One column of temperatures per district.
@@ -109,12 +119,18 @@ transforms:
           started_at: CAST(started_at AS TIMESTAMP)
           rider: CASE rider WHEN 'PASS' THEN 'member' ELSE 'casual' END
 
+  stack_trips:
+    type: concat
+    description: The rows of both systems below each other. Any other input is appended.
+    inputs: {data: trips_app, archive: archive_trips}
+    outputs: {data: trips_stacked}
+    how: diagonal
+
   combine_trips:
     type: query
-    inputs: {data: trips_app, archive: archive_trips}
+    inputs: {data: trips_stacked}
     outputs: {data: trips_combined}
     ops:
-      - concat: {with: [archive], how: diagonal}
       - filter: started_at >= ${params.history_start} AND started_at <= ${params.known_until}
       - drop_nulls: [bike_id]   # first, so that a trip without its bike does not hide the complete one
       - unique: {by: [trip_id], keep: first}
@@ -144,31 +160,40 @@ transforms:
       - sort: [district, measured_at]
       - fill_null: {columns: [temperature], strategy: forward}
 
-  add_weather:
+  locate_trips:
     type: query
-    description: Adds the last measurement before each trip, in the district where it started.
     group: weather
-    inputs: {data: trips, stations: stations, weather: weather}
-    outputs: {data: trips_with_weather}
+    inputs: {data: trips, stations: stations}
+    outputs: {data: trips_located}
     ops:
       - join: {with: stations, left_on: [from_station], right_on: [station_id]}
       - join: {with: stations, left_on: [to_station], right_on: [station_id], suffix: _to}
       - with_columns:
           measured_at: started_at
-      - join_asof:
-          with: weather
-          on: measured_at
-          by: [district]
-          strategy: backward
-          tolerance: 6h
-      - select: [trip_id, bike_id, district, district_to, started_at, minutes, rider, temperature,
-              rain_mm]
+      - select: [trip_id, bike_id, district, district_to, started_at, minutes, rider, measured_at]
+
+  add_weather:
+    type: join_asof
+    description: Adds the last measurement before each trip, in the district where it started.
+    group: weather
+    inputs: {data: trips_located, other: weather}
+    outputs: {data: trips_with_weather}
+    on: measured_at
+    by: [district]
+    strategy: backward
+    tolerance: 6h
+
+  deduplicate_tickets:
+    type: unique
+    inputs: {data: ticket_reports}
+    outputs: {data: tickets_once}
+    by: [ticket_id]
+    keep: first
 
   clean_tickets:
     type: query
-    inputs: {data: ticket_reports}
+    inputs: {data: tickets_once}
     outputs: {data: tickets}
     ops:
-      - unique: {by: [ticket_id], keep: first}
       - with_columns:
           opened_at: CAST(opened_at AS TIMESTAMP)

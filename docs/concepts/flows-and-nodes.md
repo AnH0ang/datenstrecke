@@ -96,15 +96,19 @@ Use it for an intermediate result that is cheap to compute and that nobody looks
 
 ## Transforms
 
-Every transform has a `type`, `inputs`, and `outputs`. The Studio offers the same nine types when you add a transform, in the tabs **Rows**, **Models**, and **Connections**.
+Every transform has a `type`, `inputs`, and `outputs`. The Studio offers the same types when you add a transform, in the tabs **Steps and code**, **Rows**, **Combine**, **Reshape**, **Models**, and **Connections**.
 
-![The picker of the Add button on the canvas, with the tabs Suggested, Rows, Models, and Connections](../images/add-node.png)
+![The picker of the Add button on the canvas, with a tab for each family of transforms](../images/add-node.png)
 
 | Type | What it does | Inputs | Outputs |
 | --- | --- | --- | --- |
 | `query` | Transforms a table with an ordered list of [ops](../reference/ops.md), such as `filter`, `join`, and `group_by`. | `data`, and the tables that joins name | `data` |
 | `sql` | Transforms data with one Polars SQL statement. | One for each table of the statement | `data` |
 | `python` | Runs a Python function, which you write in the transform or in a file of the project. | The arguments of the function | The results of the function |
+| `filter`, `sort`, `top`, `sample`, `unique` | Choose or order rows. | `data` | `data`, and for a filter optionally `rest` |
+| `group_by`, `window`, `pivot` | Aggregate and reshape a table. | `data` | `data` |
+| `join`, `join_asof`, `join_fuzzy`, `join_near`, `join_area` | Join two tables by keys, by time, by similar texts, or by place. | `data` and `other` | `data`, and for a `join` optionally `unmatched` and `unmatched_other` |
+| `concat` | Appends the rows of other tables. | `data`, and any others | `data` |
 | `split` | Divides rows into named parts, such as `train` and `test`. | `data` | One for each part |
 | `train` | Fits a scikit-learn compatible model. | `data`, and optionally `validation` | `model` |
 | `train_auto` | Compares several algorithms and fits the best one. | `data`, and optionally `validation` | `model` |
@@ -114,6 +118,8 @@ Every transform has a `type`, `inputs`, and `outputs`. The Studio offers the sam
 | `sync` | Copies a table unchanged, to give it another place. | `data` | `data` |
 
 For every field of every type, see the [transform reference](../reference/transforms.md).
+
+Types such as `join` and `group_by` do the same as the op of that name in a `query` transform. See [Choose between a node and a step](../build/transform-data.md#choose-between-a-node-and-a-step).
 
 ## Ports
 
@@ -127,7 +133,7 @@ score_customers:
 ```
 
 Most ports are fixed by the type of the transform: a `predict` transform has the inputs `model` and `data` and the output `data`.
-A `query`, `sql`, or `python` transform also takes inputs with ports that you name.
+A `query`, `concat`, `sql`, or `python` transform also takes inputs with ports that you name.
 
 Nothing else in a transform names a dataset. Ops, SQL statements, and function arguments refer to ports:
 the `join` op of `join_features` joins `with: activity`, which is the port `activity` of that transform.

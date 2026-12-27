@@ -60,67 +60,71 @@ export function WindowForm({ inner, patch, errors }: Props) {
         />
       </FieldRow>
       <FieldRow label="New columns" errors={errors}>
-        <Rows<Term>
-          entries={entries}
-          onChange={(next) => patch({ add: toMapping(next) })}
-          add="Add a column"
-          fresh={() => [`column_${entries.length + 1}`, { function: "row_number" }]}
-          disabled={disabled}
-          row={([name, term], update) => {
-            const known = FUNCTIONS[term.function];
-            return (
-              <div className="grid flex-1 grid-cols-2 gap-2 sm:grid-cols-[1fr_1.4fr_1fr_auto]">
-                <TextInput
-                  value={name}
-                  onCommit={(next) => update([next, term])}
-                  aria-label="Name of the new column"
-                  disabled={disabled}
-                />
-                <Choice
-                  value={term.function}
-                  options={Object.entries(FUNCTIONS).map(([value, { label }]) => ({ value, label }))}
-                  onChange={(next) => {
-                    const chosen = FUNCTIONS[next];
-                    const column = term.column ?? numbers[0]?.name ?? "";
-                    update([
-                      name,
-                      {
-                        function: next,
-                        ...(chosen?.column ? { column } : {}),
-                        ...(next.startsWith("moving_") ? { rows: term.rows ?? 7 } : {}),
-                      },
-                    ]);
-                  }}
-                  disabled={disabled}
-                />
-                {known?.column ? (
-                  <ColumnSelect
-                    value={textOf(term.column)}
-                    onChange={(column) => update([name, { ...term, column }])}
-                    columns={ANY_TYPE.has(term.function) ? columns : numbers}
+        <div className="@container">
+          <Rows<Term>
+            entries={entries}
+            onChange={(next) => patch({ add: toMapping(next) })}
+            add="Add a column"
+            fresh={() => [`column_${entries.length + 1}`, { function: "row_number" }]}
+            disabled={disabled}
+            row={([name, term], update) => {
+              const known = FUNCTIONS[term.function];
+              return (
+                <div className="grid flex-1 grid-cols-2 gap-2 @lg:grid-cols-[1fr_1.4fr_1fr_auto]">
+                  <TextInput
+                    value={name}
+                    onCommit={(next) => update([next, term])}
+                    aria-label="Name of the new column"
                     disabled={disabled}
                   />
-                ) : (
-                  <span />
-                )}
-                {known?.rows ? (
-                  <label className="flex items-center gap-2 text-sm whitespace-nowrap">
-                    <TextInput
-                      type="number"
-                      className="w-18"
-                      value={valueShow(term.rows ?? 1)}
-                      onCommit={(next) => update([name, { ...term, rows: Math.max(1, Math.round(Number(next) || 1)) }])}
+                  <Choice
+                    value={term.function}
+                    options={Object.entries(FUNCTIONS).map(([value, { label }]) => ({ value, label }))}
+                    onChange={(next) => {
+                      const chosen = FUNCTIONS[next];
+                      const column = term.column ?? numbers[0]?.name ?? "";
+                      update([
+                        name,
+                        {
+                          function: next,
+                          ...(chosen?.column ? { column } : {}),
+                          ...(next.startsWith("moving_") ? { rows: term.rows ?? 7 } : {}),
+                        },
+                      ]);
+                    }}
+                    disabled={disabled}
+                  />
+                  {known?.column ? (
+                    <ColumnSelect
+                      value={textOf(term.column)}
+                      onChange={(column) => update([name, { ...term, column }])}
+                      columns={ANY_TYPE.has(term.function) ? columns : numbers}
                       disabled={disabled}
                     />
-                    {known.rows}
-                  </label>
-                ) : (
-                  <span />
-                )}
-              </div>
-            );
-          }}
-        />
+                  ) : (
+                    <span />
+                  )}
+                  {known?.rows ? (
+                    <label className="flex items-center gap-2 text-sm whitespace-nowrap">
+                      <TextInput
+                        type="number"
+                        className="w-18"
+                        value={valueShow(term.rows ?? 1)}
+                        onCommit={(next) =>
+                          update([name, { ...term, rows: Math.max(1, Math.round(Number(next) || 1)) }])
+                        }
+                        disabled={disabled}
+                      />
+                      {known.rows}
+                    </label>
+                  ) : (
+                    <span />
+                  )}
+                </div>
+              );
+            }}
+          />
+        </div>
       </FieldRow>
     </>
   );

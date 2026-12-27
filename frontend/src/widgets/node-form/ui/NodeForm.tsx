@@ -10,9 +10,9 @@ import {
   DATA,
   edgeAdd,
   edgeDelete,
-  fileParse,
+  isSingle,
   type FlowNode,
-  MANIFEST,
+  SINGLES,
   nameFree,
   nodeRename,
   nodeSet,
@@ -46,6 +46,7 @@ import { type FieldProps, TRAINING, useSteps } from "../model/field";
 import { nodeSchema, optionsOf, resolved, useFlowSchema } from "../model/schema";
 import { UNSET, VALUES } from "../model/words";
 import { FieldRow } from "./FieldRow";
+import { SingleForm } from "./SingleForm";
 import { TableEditor } from "./TableEditor";
 import {
   Choice,
@@ -67,7 +68,7 @@ const HIDDEN = new Set(["type", "description", "inputs", "outputs", "ops", "code
 const MULTILINE = new Set(["query"]);
 const NAME = /^[a-z][a-z0-9_]*$/;
 /** The transforms whose results can be read through, without a snapshot of their own. */
-const LAZY = new Set(["query", "sql", "python", "split", "predict", "sync"]);
+const LAZY = new Set(["query", "sql", "python", "split", "predict", "sync", ...Object.keys(SINGLES)]);
 
 /** Stands in a list of values for a setting that is not there. */
 const NOTHING = "-";
@@ -90,13 +91,6 @@ const LABELS: Record<string, string> = {
 };
 const labelOf = (name: string) => LABELS[name] ?? (name.charAt(0).toUpperCase() + name.slice(1)).replaceAll("_", " ");
 const list = (value: unknown): string[] => (Array.isArray(value) ? value.map(String) : []);
-
-/** Names that an expression may use as ${…}. */
-export function useVariables(): string[] {
-  const manifest = useFlowDocument((state) => state.files[MANIFEST] ?? "");
-  const params = (fileParse(manifest).value.params ?? {}) as Value;
-  return ["run.date", ...Object.keys(params).map((name) => `params.${name}`)];
-}
 
 function PathField({ node, value, set, disabled, invalid, id }: FieldProps) {
   const { project, query, env } = useEnvironment();
@@ -644,7 +638,11 @@ function TransformForm({ node, errors, disabled, children }: Props) {
   const set = (name: string) => (value: unknown) =>
     edit((files) => nodeSet(files, node.name, [name], value), `${node.name}.${name}`);
   const own = (name: string) => errors.filter((item) => item.field === name || item.field.startsWith(`${name}.`));
-  const shown = Object.keys(schema.properties).filter((name) => !HIDDEN.has(name) && !(name === "function" && inline));
+  /** A transform that is one op has the form of the op. */
+  const single = isSingle(node.type);
+  const shown = single
+    ? []
+    : Object.keys(schema.properties).filter((name) => !HIDDEN.has(name) && !(name === "function" && inline));
   const field = (name: string) => {
     const inner = resolved(schema.properties?.[name] ?? {}, definitions);
     const found = own(name);
@@ -693,6 +691,7 @@ function TransformForm({ node, errors, disabled, children }: Props) {
     <FieldGroup className="gap-5">
       <Description node={node} set={set("description")} disabled={disabled} />
       <Wiring node={node} errors={errors} disabled={disabled} />
+      {single && <SingleForm node={node} errors={errors} disabled={disabled} />}
       {first.map(field)}
       {children}
       {rest.map(field)}

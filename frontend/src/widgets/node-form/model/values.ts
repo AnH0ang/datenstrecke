@@ -31,7 +31,7 @@ export function useColumnValues(column: string, rows = 50): { values: Found[]; i
       });
       return (await gridRead(rowsFound as Blob)).rows;
     },
-    enabled: column !== "" && !allowed("dataset:preview"),
+    enabled: column !== "" && sample.node !== "" && !allowed("dataset:preview"),
     staleTime: 300_000,
     retry: false,
   });

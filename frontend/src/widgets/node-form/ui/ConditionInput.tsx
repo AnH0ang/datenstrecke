@@ -86,7 +86,7 @@ export function ConditionInput({ value, onChange, lead = "Where", id, invalid }:
   const typeOf = (name: string) => columns.find((item) => item.name === name)?.type ?? "";
 
   return (
-    <div className="w-full space-y-2" id={id}>
+    <div className="@container w-full space-y-2" id={id}>
       {terms.map((term, index) => {
         const type = typeOf(term.column);
         const wanted = takes(term.operator);
@@ -97,7 +97,7 @@ export function ConditionInput({ value, onChange, lead = "Where", id, invalid }:
             key={index}
             role="group"
             aria-label={`Condition ${index + 1}`}
-            className="flex flex-wrap items-start gap-2 sm:flex-nowrap"
+            className="flex flex-wrap items-start gap-2 @lg:flex-nowrap"
           >
             {index === 1 ? (
               <Choice

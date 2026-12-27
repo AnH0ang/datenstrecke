@@ -4,6 +4,7 @@ import { Combobox } from "@/shared/kit";
 import { count } from "@/shared/lib/format";
 
 import { type Operand, operandOf } from "../model/condition";
+import { isLike } from "../model/context";
 import { useStep } from "../model/step";
 import { useColumnValues } from "../model/values";
 import { Choice, ColumnsSelect } from "./inputs";
@@ -51,7 +52,7 @@ export function ValueInput({
         ...values.map((item) => ({ value: item.value, hint: count(item.count) })),
         ...variables.map((name) => ({ value: `\${${name}}`, hint: "variable" })),
         ...columns
-          .filter((item) => item.name !== column)
+          .filter((item) => item.name !== column && isLike(item.type, type))
           .map((item) => ({ value: prefix + item.name, label: item.name, hint: "column" })),
       ]}
       disabled={disabled}

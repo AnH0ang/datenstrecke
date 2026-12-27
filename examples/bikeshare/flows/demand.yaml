@@ -165,6 +165,26 @@ transforms:
     inputs: {model: demand_model, data: days_ahead}
     outputs: {data: demand_forecast}
 
+  smooth_demand:
+    type: window
+    description: The mean of the last seven days, and the change since the week before.
+    inputs: {data: station_days}
+    outputs: {data: station_trends}
+    by: [station_id]
+    order: [day]
+    add:
+      trips_7: {function: moving_mean, column: trips, rows: 7}
+      since_last_week: {function: difference, column: trips, rows: 7}
+
+  sample_days:
+    type: sample
+    description: A few days of each district, to try something out on.
+    inputs: {data: station_days}
+    outputs: {data: station_days_sample}
+    rows: 200
+    by: [district]
+    seed: 7
+
   publish_history:
     type: sync
     inputs: {data: station_days}

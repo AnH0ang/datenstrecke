@@ -39,7 +39,8 @@ def graph_diagnostics(project: Project) -> Iterator[Diagnostic]:
 
 
 def outputs_check(project: Project, name: str) -> Iterator[Diagnostic]:
-    transform, gives = project.transforms[name], project.signatures[name].outputs
+    transform, signature = project.transforms[name], project.signatures[name]
+    gives = signature.outputs
     for field_name, message in transform.problems():
         yield project.diagnostic(name, message, field_name)
     for port, dataset in transform.outputs.items():
@@ -50,7 +51,8 @@ def outputs_check(project: Project, name: str) -> Iterator[Diagnostic]:
             message = f"{dataset} is already written by {project.origins[dataset][0]}"
             yield project.diagnostic(name, message, at, code="duplicate")
         if gives is not None and port not in gives:
-            message = f"A {transform.type} transform has no output {port}. It gives: {', '.join(gives) or 'none'}"
+            known = ", ".join(dict.fromkeys([*gives, *signature.spare])) or "none"
+            message = f"A {transform.type} transform has no output {port}. It gives: {known}"
             yield project.diagnostic(name, message, at)
     for port in gives or {}:
         if port not in transform.outputs:

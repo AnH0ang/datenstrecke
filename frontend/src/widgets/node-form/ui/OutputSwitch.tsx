@@ -19,7 +19,7 @@ export function OutputSwitch({
   start: string;
   onChange: (port: string | undefined) => void;
 }) {
-  const { outputs, disabled } = useStep();
+  const { outputs, single, disabled } = useStep();
   const id = useId();
   const taken = [DATA, ...Object.keys(outputs)];
   return (
@@ -35,14 +35,18 @@ export function OutputSwitch({
       </div>
       {port && (
         <div className="flex flex-wrap items-center gap-2 pl-12 text-sm text-muted-foreground">
-          through the output
-          <TextInput
-            className="w-36"
-            value={port}
-            onCommit={(next) => /^[a-z][a-z0-9_]*$/.test(next) && !taken.includes(next) && onChange(next)}
-            aria-label="Name of the output"
-            disabled={disabled}
-          />
+          {!single && (
+            <>
+              through the output
+              <TextInput
+                className="w-36"
+                value={port}
+                onCommit={(next) => /^[a-z][a-z0-9_]*$/.test(next) && !taken.includes(next) && onChange(next)}
+                aria-label="Name of the output"
+                disabled={disabled}
+              />
+            </>
+          )}
           {outputs[port] && (
             <>
               into the dataset <span className="font-mono text-[13px] text-foreground">{outputs[port]}</span>

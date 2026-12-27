@@ -1,11 +1,26 @@
 ---
 title: "Transform data"
-description: "Build a query transform op by op in the query builder, or write one SQL statement in a sql transform."
+description: "Join, group, or filter with a node of its own, build a query op by op in the query builder, or write one SQL statement."
 ---
 
 Most transformations need no code.
-A `query` transform applies an ordered list of ops to a dataset. A `sql` transform runs one Polars SQL statement over one or more datasets.
-Both compile to a lazy Polars plan, so the engine reads only the columns and rows that the result needs.
+A `query` transform applies an ordered list of ops to a dataset. For the ops that work on whole tables, such as `join` and `group_by`, there is also a transform that does only that. A `sql` transform runs one Polars SQL statement over one or more datasets.
+All of them compile to a lazy Polars plan, so the engine reads only the columns and rows that the result needs.
+
+## Choose between a node and a step
+
+The following ops are steps in the query builder and also nodes on the canvas: `filter`, `sort`, `top`, `sample`, `unique`, `group_by`, `window`, `pivot`, `join`, `join_asof`, `join_fuzzy`, `join_near`, `join_area`, and `concat`.
+Both have the same form and give the same rows. Choose by what you want to see:
+
+- **A node of its own** shows on the canvas what happens to the data, and its result is a dataset that you can open, check, and use in several places. It suits the large moves of a flow, such as joining two sources.
+- **A step in a query** keeps a chain of small changes together in one place, with the rows after each step. It suits cleaning and computing columns.
+
+To add a node, click the plus on the edge of a dataset and choose the type, such as **join** under **Combine**.
+The inspector shows its settings. To see its rows while you edit, click **Open it with its rows**.
+
+![A join on the canvas with two inputs, and its form in the inspector: the key columns, the rows to keep, and a switch for the rows without a match](../images/join-node.png)
+
+Each node keeps a snapshot of its result. For an intermediate result that nobody looks at, turn off **Keep a snapshot** on its dataset, and nothing is stored twice.
 
 ## Build a query in the query builder
 
@@ -66,18 +81,18 @@ To go back to the flow, click **Done**. Your ops are part of the unsaved edits o
 
 ## The ops
 
-The query builder offers 44 ops, in groups. Each one is an entry in the `ops` list of the transform.
+The query builder offers 44 ops, in groups. Each one is an entry in the `ops` list of the transform. The ones with a ◆ are also [nodes of their own](#choose-between-a-node-and-a-step).
 
 ### Rows
 
 | Name in the Studio | Op | What it does |
 | --- | --- | --- |
-| **Filter rows** | [`filter`](../reference/ops.md#filter) | Keeps the rows that meet a condition. |
-| **Sort** | [`sort`](../reference/ops.md#sort) | Orders the rows. |
-| **Top rows of each group** | [`top`](../reference/ops.md#top) | Keeps the largest, newest, or first rows of each group. |
+| **Filter rows** | [`filter`](../reference/ops.md#filter) ◆ | Keeps the rows that meet a condition. |
+| **Sort** | [`sort`](../reference/ops.md#sort) ◆ | Orders the rows. |
+| **Top rows of each group** | [`top`](../reference/ops.md#top) ◆ | Keeps the largest, newest, or first rows of each group. |
 | **Limit rows** | [`limit`](../reference/ops.md#limit) | Keeps the first rows. |
-| **Random sample** | [`sample`](../reference/ops.md#sample) | Keeps some rows, or as many of each group. |
-| **Remove duplicates** | [`unique`](../reference/ops.md#unique) | Keeps one row per key, and can count the copies. |
+| **Random sample** | [`sample`](../reference/ops.md#sample) ◆ | Keeps some rows, or as many of each group. |
+| **Remove duplicates** | [`unique`](../reference/ops.md#unique) ◆ | Keeps one row per key, and can count the copies. |
 | **Drop rows with nulls** | [`drop_nulls`](../reference/ops.md#drop_nulls) | Removes rows that miss a value. |
 
 ### Columns
@@ -87,7 +102,7 @@ The query builder offers 44 ops, in groups. Each one is an entry in the `ops` li
 | **Add columns** | [`with_columns`](../reference/ops.md#with_columns) | Computes new columns or replaces existing ones. |
 | **If, then, else** | [`case`](../reference/ops.md#case) | Gives each row the value of the first condition that is true. |
 | **Map values** | [`map_values`](../reference/ops.md#map_values) | Replaces the values of a column by new ones. |
-| **Window** | [`window`](../reference/ops.md#window) | Computes ranks, earlier rows, and running and moving values. |
+| **Window** | [`window`](../reference/ops.md#window) ◆ | Computes ranks, earlier rows, and running and moving values. |
 | **Same for many columns** | [`across`](../reference/ops.md#across) | Computes one expression for many columns. |
 | **Fill nulls** | [`fill_null`](../reference/ops.md#fill_null) | Replaces missing values. |
 | **Keep columns** | [`select`](../reference/ops.md#select) | Chooses columns and their order. |
@@ -130,19 +145,19 @@ The query builder offers 44 ops, in groups. Each one is an entry in the `ops` li
 
 | Name in the Studio | Op | What it does |
 | --- | --- | --- |
-| **Join** | [`join`](../reference/ops.md#join) | Adds the columns of another input. |
-| **Join the nearest in time** | [`join_asof`](../reference/ops.md#join_asof) | Joins the nearest earlier or later row. |
-| **Join similar texts** | [`join_fuzzy`](../reference/ops.md#join_fuzzy) | Joins names that are written alike. |
-| **Join places nearby** | [`join_near`](../reference/ops.md#join_near) | Joins the nearest place, or all within a distance. |
-| **Join the area around** | [`join_area`](../reference/ops.md#join_area) | Finds the polygon that each place lies in. |
-| **Append rows** | [`concat`](../reference/ops.md#concat) | Adds the rows of other inputs. |
+| **Join** | [`join`](../reference/ops.md#join) ◆ | Adds the columns of another input. |
+| **Join the nearest in time** | [`join_asof`](../reference/ops.md#join_asof) ◆ | Joins the nearest earlier or later row. |
+| **Join similar texts** | [`join_fuzzy`](../reference/ops.md#join_fuzzy) ◆ | Joins names that are written alike. |
+| **Join places nearby** | [`join_near`](../reference/ops.md#join_near) ◆ | Joins the nearest place, or all within a distance. |
+| **Join the area around** | [`join_area`](../reference/ops.md#join_area) ◆ | Finds the polygon that each place lies in. |
+| **Append rows** | [`concat`](../reference/ops.md#concat) ◆ | Adds the rows of other inputs. |
 
 ### Reshape
 
 | Name in the Studio | Op | What it does |
 | --- | --- | --- |
-| **Group and aggregate** | [`group_by`](../reference/ops.md#group_by) | Gives one row per group. |
-| **Pivot** | [`pivot`](../reference/ops.md#pivot) | Turns the values of a column into columns. |
+| **Group and aggregate** | [`group_by`](../reference/ops.md#group_by) ◆ | Gives one row per group. |
+| **Pivot** | [`pivot`](../reference/ops.md#pivot) ◆ | Turns the values of a column into columns. |
 | **Unpivot** | [`unpivot`](../reference/ops.md#unpivot) | Turns columns into rows. |
 | **Transpose** | [`transpose`](../reference/ops.md#transpose) | Swaps rows and columns. |
 | **Explode lists** | [`explode`](../reference/ops.md#explode) | Gives one row per list item. |
@@ -228,7 +243,7 @@ In the Studio, select the transform and click **Open the SQL editor** in the ins
 
 ## Export a transform as Polars code
 
-To continue a `query` or `sql` transform in Python, export it.
+To continue a transform in Python, export it. That works for `query` and `sql` transforms, and for the ones that are a single op.
 In the Studio, the **Code** tab of the inspector shows the transform as a Python function that you can paste into a `python` transform.
 On the command line, run the following command:
 

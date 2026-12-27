@@ -18,6 +18,8 @@ import {
   edgeAdd,
   type FlowNode,
   graphDerive,
+  isSingle,
+  nodeLabel,
   nameFree,
   opsSet,
   useCheck,
@@ -46,6 +48,7 @@ import { CodeEditor, SourceEditor } from "@/widgets/code-editor";
 import { PreviewPane, type Trial, usePreview } from "@/widgets/data-table";
 import {
   type ColumnInfo,
+  NodeForm,
   OP_GROUPS,
   OpForm,
   opKey,
@@ -70,7 +73,7 @@ export function NodeEditorPage() {
   if (key !== wanted) return <Skeleton className="m-4 h-96" />;
   const back = { to: "/projects/$project", params: { project }, search: { env, node: name } } as const;
   const text = node?.type === "sql" || (node?.type === "python" && node.value.code !== undefined);
-  if (!node || node.role !== "transform" || (node.type !== "query" && !text)) {
+  if (!node || node.role !== "transform" || (node.type !== "query" && !text && !isSingle(node.type))) {
     return (
       <Page>
         <EmptyState
@@ -102,10 +105,61 @@ export function NodeEditorPage() {
       </HeaderActions>
       {node.type === "query" ? (
         <QueryBuilder node={node} locked={locked} />
+      ) : isSingle(node.type) ? (
+        <SingleEditor node={node} locked={locked} />
       ) : (
         <TextEditor node={node} locked={locked} />
       )}
     </>
+  );
+}
+
+/** The editor of a transform that is one op: its form, with the rows that it reads and writes below it. */
+function SingleEditor({ node, locked }: { node: FlowNode; locked: string | undefined }) {
+  const check = useCheck();
+  const [side, setSide] = useState<"before" | "after">("after");
+  const errors = (check.data?.diagnostics ?? []).filter((item) => item.node === node.name);
+  const source = node.inputs.find((slot) => slot.port === DATA)?.data;
+  return (
+    <ResizablePanelGroup orientation="vertical" className="h-full">
+      <ResizablePanel id="form" defaultSize="55" minSize={120}>
+        <div className="h-full overflow-auto p-6">
+          <div className="mx-auto max-w-3xl space-y-5">
+            <div>
+              <h1 className="font-mono text-lg font-extrabold">{node.name}</h1>
+              <p className="text-sm text-muted-foreground">
+                {node.type} · {nodeLabel(node.type)}
+              </p>
+            </div>
+            <NodeForm node={node} errors={errors} disabled={Boolean(locked)} />
+          </div>
+        </div>
+      </ResizablePanel>
+      <ResizableHandle />
+      <ResizablePanel id="data" minSize={120}>
+        {source ? (
+          <PreviewPane
+            key={side}
+            className="h-full"
+            request={side === "before" ? { node: source, rows: 200 } : { node: node.name, rows: 200 }}
+            actions={
+              <ToggleGroup
+                type="single"
+                size="sm"
+                variant="outline"
+                value={side}
+                onValueChange={(value) => value && setSide(value as "before" | "after")}
+              >
+                <ToggleGroupItem value="before">Before</ToggleGroupItem>
+                <ToggleGroupItem value="after">After</ToggleGroupItem>
+              </ToggleGroup>
+            }
+          />
+        ) : (
+          <p className="p-6 text-center text-sm text-muted-foreground">Choose a dataset for the input data first</p>
+        )}
+      </ResizablePanel>
+    </ResizablePanelGroup>
   );
 }
 

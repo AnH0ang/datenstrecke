@@ -8,8 +8,7 @@ from datenstrecke.engine.ops.fields import Column, InputPort, NewColumn, OtherCo
 from datenstrecke.engine.ops.kit import Kit
 
 
-class FuzzyWith(BaseSpec):
-    with_: InputPort = Field(alias="with", description="The input to join, by its port")
+class FuzzyKeys(BaseSpec):
     on: Column = Field(description="The text here")
     to: OtherColumn = Field(description="The text there")
     by: list[Column] = Field(default=[], description="Columns that must be equal on both sides")
@@ -20,6 +19,10 @@ class FuzzyWith(BaseSpec):
     how: Literal["left", "inner"] = Field(default="left", description="left also keeps rows without a match")
     into: NewColumn = Field(default="similarity", description="The column that gets the similarity")
     suffix: str = "_right"
+
+
+class FuzzyWith(FuzzyKeys):
+    with_: InputPort = Field(alias="with", description="The input to join, by its port")
 
 
 class JoinFuzzy(BaseBuiltOp):

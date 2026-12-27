@@ -42,7 +42,9 @@ class BaseFamily(BaseSpec, ABC):
 
     @classmethod
     def __pydantic_init_subclass__(cls, **kwargs: Any) -> None:
-        if hasattr(cls, "registry") and "registry" not in vars(cls) and not isabstract(cls):
+        # A class that names ABC is only there to derive from, also when it leaves nothing open.
+        derived = isabstract(cls) or ABC in cls.__bases__
+        if hasattr(cls, "registry") and "registry" not in vars(cls) and not derived:
             cls.registry[cls.tag()] = cls
 
     @classmethod

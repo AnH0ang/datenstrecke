@@ -14,3 +14,6 @@ export function useColumnsOf() {
 
 export const isNumber = (type: string) => /^(U?Int|Float|Decimal)/.test(type);
 export const isTime = (type: string) => /^(Date|Datetime|Time)/.test(type);
+/** Whether values of two types can be compared. A type that is not known fits any other. */
+export const isLike = (one: string, other: string) =>
+  !one || !other || one === other || (isNumber(one) && isNumber(other)) || (isTime(one) && isTime(other));

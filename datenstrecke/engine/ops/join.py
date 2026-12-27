@@ -8,13 +8,16 @@ from datenstrecke.engine.ops.fields import OutputPort
 from datenstrecke.engine.ops.kit import Kit
 
 
-class JoinWith(BaseSpec):
-    with_: str = Field(alias="with", description="The input to join, by its port")
+class JoinKeys(BaseSpec):
     on: list[str] = Field(default=[], description="Key columns with the same name on both sides")
     left_on: list[str] = []
     right_on: list[str] = []
     how: Literal["inner", "left", "right", "full", "semi", "anti", "cross"] = "inner"
     suffix: str = "_right"
+
+
+class JoinWith(JoinKeys):
+    with_: str = Field(alias="with", description="The input to join, by its port")
     unmatched: OutputPort | None = Field(
         default=None, exclude_if=unset, description="An output that gets the rows from here without a match"
     )

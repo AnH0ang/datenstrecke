@@ -10,8 +10,7 @@ from datenstrecke.engine.ops.kit import Kit
 Coordinates = Annotated[list[Column], Field(min_length=2, max_length=2)]
 
 
-class NearWith(BaseSpec):
-    with_: InputPort = Field(alias="with", description="The input to join, by its port")
+class NearKeys(BaseSpec):
     at: Coordinates = Field(description="The columns of latitude and longitude here")
     to: Annotated[list[OtherColumn], Field(min_length=2, max_length=2)] = Field(
         description="The columns of latitude and longitude there"
@@ -24,6 +23,10 @@ class NearWith(BaseSpec):
     how: Literal["left", "inner"] = Field(default="left", description="left also keeps rows without a match")
     into: NewColumn = Field(default="distance", description="The column that gets the distance")
     suffix: str = "_right"
+
+
+class NearWith(NearKeys):
+    with_: InputPort = Field(alias="with", description="The input to join, by its port")
 
 
 class JoinNear(BaseBuiltOp):

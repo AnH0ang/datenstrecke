@@ -78,8 +78,10 @@ test("the port of a dataset adds a transform, with a click or with a wire that i
   // A click offers a few choices. A text searches all of them, also by what they are for.
   await port("features").click();
   await expect(picker.getByRole("option")).toHaveCount(4);
-  await page.keyboard.type("join");
-  await expect(picker.getByRole("option")).toHaveText([/^query/, /^sql/]);
+  await page.keyboard.type("duplicates");
+  await expect(picker.getByRole("option")).toHaveText([/^unique/]);
+  await picker.getByRole("combobox").fill("prepare");
+  await expect(picker.getByRole("option")).toHaveText([/^query/]);
   await page.keyboard.press("Enter");
   await expect(edge(page, "features", "prepare_features")).toHaveCount(1);
   await expect(edge(page, "prepare_features", "features_prepared")).toHaveCount(1);
@@ -175,6 +177,37 @@ test("the query builder adds steps from a column and shows their rows", async ({
     await page.mouse.wheel(0, 60);
     await expect(page.getByText("- filter: n_events > 30")).toBeVisible({ timeout: 500 });
   }).toPass({ timeout: 15_000 });
+});
+
+test("a join is a node of its own, with the form of the step", async ({ page, request }) => {
+  await branch(request, "node");
+  await open(page, "node");
+  const inspector = page.getByRole("complementary", { name: "Inspector" });
+  await page.getByRole("button", { name: "Add a transform after customers", exact: true }).click();
+  await page.getByRole("dialog", { name: "Add a transform" }).getByRole("tab", { name: "Combine" }).click();
+  await page
+    .getByRole("option", { name: /^join\b/ })
+    .first()
+    .click();
+  await expect(edge(page, "customers", "join_customers")).toHaveCount(1);
+
+  // Its second table is an input like any other. Then the form knows which keys fit.
+  await inspector.getByRole("combobox").filter({ hasText: "Choose a table" }).click();
+  await page
+    .getByRole("option", { name: /^activity\b/ })
+    .first()
+    .click();
+  await expect(edge(page, "activity", "join_customers")).toHaveCount(1);
+  await inspector.getByRole("button", { name: "customer_id", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Check passed" })).toBeVisible();
+  await inspector.getByRole("switch", { name: "Send the ones from here to a dataset of their own" }).click();
+  await expect(edge(page, "join_customers", "customers_unmatched")).toHaveCount(1);
+
+  // The full editor shows the rows of each output.
+  await inspector.getByRole("link", { name: "Open it with its rows" }).click();
+  await expect(page.getByText(/^Sample/)).toBeVisible();
+  await page.getByRole("radio", { name: "unmatched" }).click();
+  await expect(page.getByRole("columnheader", { name: /customer_id/ })).toBeVisible();
 });
 
 test("a filter sends the other rows to a dataset of their own", async ({ page, request }) => {

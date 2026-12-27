@@ -119,6 +119,8 @@ type FieldProps = {
   invalid: boolean;
 };
 
+const rank = (name: string) => (name === "with" ? 0 : name === "suffix" ? 2 : 1);
+
 /** The definition of one op: the only one that has its key and nothing else. */
 function opSchema(key: string, definitions: Definitions): Schema | undefined {
   const found = Object.values(definitions).find(
@@ -347,7 +349,7 @@ type Props = {
 /** The form of an op as the engine describes it, so that a new op needs none of its own. */
 export function SchemaForm({ op, inner, patch, errors }: Props) {
   const { data: root } = useFlowSchema();
-  const { disabled } = useStep();
+  const { single, disabled } = useStep();
   const base = useId();
   if (!root) return <Skeleton className="h-40" />;
   const definitions = root.$defs ?? {};
@@ -357,9 +359,9 @@ export function SchemaForm({ op, inner, patch, errors }: Props) {
   const choice = ONE_OF[op];
   const chosen = choice && Object.keys(choice.fields).find((name) => inner[name] !== undefined && inner[name] !== null);
   const fields = Object.entries(schema.properties)
-    .filter(([name]) => !choice || !(name in choice.fields))
-    // Few people need a suffix, so it comes last.
-    .toSorted(([one], [other]) => Number(one === "suffix") - Number(other === "suffix"));
+    .filter(([name]) => (!choice || !(name in choice.fields)) && !(single && name === "with"))
+    // First what is joined, and last the suffix, which few people need.
+    .toSorted(([one], [other]) => rank(one) - rank(other));
   const own = (name: string) =>
     errors.filter((item) => item.field === `${op}.${name}` || item.field.startsWith(`${op}.${name}.`));
   const placed = new Set([...fields.map(([name]) => name), chosen ?? ""].flatMap(own));
@@ -407,9 +409,9 @@ export function SchemaForm({ op, inner, patch, errors }: Props) {
             {/* The choice stands after the column that it is about, or first when there is none. */}
             {choice && index === 0 && (
               <FieldRow label={choice.label} errors={chosen ? own(chosen) : []}>
-                <div className="flex items-start gap-2">
+                <div className="flex flex-wrap items-start gap-2">
                   <Choice
-                    className="w-64 shrink-0"
+                    className="w-64"
                     value={chosen ?? ""}
                     options={Object.entries(choice.fields).map(([value, { label }]) => ({ value, label }))}
                     onChange={(next) =>
@@ -422,7 +424,9 @@ export function SchemaForm({ op, inner, patch, errors }: Props) {
                     }
                     disabled={disabled}
                   />
-                  {chosen && schema.properties?.[chosen] && control(chosen, schema.properties[chosen])}
+                  {chosen && schema.properties?.[chosen] && (
+                    <div className="min-w-32 flex-1">{control(chosen, schema.properties[chosen])}</div>
+                  )}
                 </div>
               </FieldRow>
             )}

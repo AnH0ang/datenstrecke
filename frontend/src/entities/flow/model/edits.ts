@@ -17,7 +17,7 @@ import {
   type TransformType,
   type Value,
 } from "./graph";
-import { DATA, type Kind, outputsNamed } from "./ports";
+import { DATA, isSingle, type Kind, outputsNamed } from "./ports";
 import { argumentAdd, codeRead, codeTemplate } from "./python";
 import { keyOf, type Path, textEdit, textWrite, valueCreate, valueMerge } from "./yaml";
 
@@ -156,7 +156,8 @@ export function deletionOf(graph: FlowGraph, names: string[]): string[] {
     const writer = node.writer ? graph.byName[node.writer.name] : undefined;
     // A part of a split leaves with its fraction, and rows that an op leaves out with the field that names them.
     // Any other dataset is all that its transform is there for.
-    const part = writer?.type === "split" || (writer?.type === "query" && node.writer?.port !== DATA);
+    const aside = writer && (writer.type === "query" || isSingle(writer.type)) && node.writer?.port !== DATA;
+    const part = writer?.type === "split" || aside;
     if (writer && (!part || writer.outputs.every((slot) => !slot.data || names.includes(slot.data))))
       for (const other of deletionOf(graph, [writer.name])) gone.add(other);
   }
@@ -175,6 +176,9 @@ export function nodesDelete(files: Files, names: string[]): Files {
     if (writer?.type === "query") {
       const ops = (graphDerive(result).byName[writer.name]?.value.ops ?? []) as Value[];
       result = opsSet(result, writer.name, outputDrop(ops, port));
+    } else if (writer && isSingle(writer.type)) {
+      const { [port]: _, ...left } = outputsOf(writer);
+      result = nodeSet(result, writer.name, ["outputs"], left);
     } else if (writer) {
       const without = <T>(wired: Record<string, T>) =>
         Object.fromEntries(Object.entries(wired).filter(([key]) => key !== port));
@@ -332,6 +336,20 @@ const WORDS: Record<TransformType, { verb: string; outputs: Record<string, strin
   predict: { verb: "score", outputs: { [DATA]: "scored" } },
   evaluate: { verb: "evaluate", outputs: { evaluation: "evaluation" } },
   sync: { verb: "copy", outputs: { [DATA]: "copy" } },
+  filter: { verb: "filter", outputs: { [DATA]: "filtered" } },
+  sort: { verb: "sort", outputs: { [DATA]: "sorted" } },
+  top: { verb: "rank", outputs: { [DATA]: "top" } },
+  sample: { verb: "sample", outputs: { [DATA]: "sample" } },
+  unique: { verb: "deduplicate", outputs: { [DATA]: "distinct" } },
+  group_by: { verb: "group", outputs: { [DATA]: "grouped" } },
+  window: { verb: "window", outputs: { [DATA]: "windowed" } },
+  pivot: { verb: "pivot", outputs: { [DATA]: "pivoted" } },
+  join: { verb: "join", outputs: { [DATA]: "joined" } },
+  join_asof: { verb: "align", outputs: { [DATA]: "aligned" } },
+  join_fuzzy: { verb: "match", outputs: { [DATA]: "matched" } },
+  join_near: { verb: "locate", outputs: { [DATA]: "nearby" } },
+  join_area: { verb: "place", outputs: { [DATA]: "placed" } },
+  concat: { verb: "append", outputs: { [DATA]: "combined" } },
 };
 
 /** The settings a new transform starts with. Empty ones are required and the form points at them. */
@@ -351,6 +369,32 @@ function transformTemplate(type: TransformType, name: string, input?: { port: st
       return { target: "", preset: "quick" };
     case "train_python":
       return { target: "", function: "" };
+    case "filter":
+      return { where: "" };
+    case "sort":
+      return { order: [] };
+    case "top":
+      return { rows: 3, order: [] };
+    case "sample":
+      return { rows: 1000 };
+    case "group_by":
+      return { by: [], agg: { rows: "COUNT(*)" } };
+    case "window":
+      return { add: { row: { function: "row_number" } } };
+    case "pivot":
+      return { on: "", index: [], values: "", aggregate: "first" };
+    case "join":
+      return { on: [], how: "left" };
+    case "join_asof":
+      return { on: "", strategy: "backward" };
+    case "join_fuzzy":
+      return { on: "", to: "" };
+    case "join_near":
+      return { at: ["", ""], to: ["", ""], within: 1 };
+    case "join_area":
+      return { at: ["", ""], area: "" };
+    case "concat":
+      return { how: "vertical" };
     default:
       return {};
   }

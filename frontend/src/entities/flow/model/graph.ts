@@ -14,7 +14,21 @@ export type TransformType =
   | "train_python"
   | "predict"
   | "evaluate"
-  | "sync";
+  | "sync"
+  | "filter"
+  | "sort"
+  | "top"
+  | "sample"
+  | "unique"
+  | "group_by"
+  | "window"
+  | "pivot"
+  | "join"
+  | "join_asof"
+  | "join_fuzzy"
+  | "join_near"
+  | "join_area"
+  | "concat";
 export type Role = "dataset" | "transform";
 export type Files = Record<string, string>;
 export type Value = Record<string, unknown>;
@@ -74,6 +88,20 @@ export type NoteColor = (typeof NOTE_COLORS)[number];
 export const MANIFEST = "datenstrecke.yaml";
 export const TRANSFORM_TYPES: TransformType[] = [
   "query",
+  "filter",
+  "sort",
+  "top",
+  "sample",
+  "unique",
+  "group_by",
+  "window",
+  "pivot",
+  "join",
+  "join_asof",
+  "join_fuzzy",
+  "join_near",
+  "join_area",
+  "concat",
   "sql",
   "python",
   "split",
