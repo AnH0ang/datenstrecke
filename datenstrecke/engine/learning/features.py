@@ -6,6 +6,9 @@ import polars as pl
 
 from datenstrecke.engine.errors import DefinitionError, column_missing
 
+RARE = 0.01
+"""A text value in fewer than this share of the rows gets no column of its own."""
+
 
 def treatment(name: str, dtype: pl.DataType) -> Literal["numeric", "text"]:
     if dtype.is_numeric() or dtype in (pl.Boolean, pl.Null):
@@ -35,3 +38,9 @@ def matrix(frame: pl.DataFrame, features: list[str]) -> pl.DataFrame:
     numeric = [name for name in features if treatment(name, frame.schema[name]) == "numeric"]
     text = [name for name in features if name not in numeric]
     return frame.select(features).with_columns(pl.col(numeric).cast(pl.Float64), pl.col(text).cast(pl.String))
+
+
+def features_lost(rows: pl.DataFrame, features: list[str]) -> list[str]:
+    """The text features without a single frequent value. Their one-hot encoding is the same for every row."""
+    text = [name for name in features if treatment(name, rows.schema[name]) == "text"]
+    return [name for name in text if not (rows[name].value_counts()["count"] >= RARE * rows.height).any()]

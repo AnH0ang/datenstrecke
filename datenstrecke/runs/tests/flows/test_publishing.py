@@ -33,6 +33,28 @@ def test_publishing_refuses_what_fails_in_prod(shop, owner, inline):
         branch_publish(project=shop, branch="work", build=False, actor=owner)
 
 
+def test_publishing_refuses_a_branch_whose_flow_tests_fail(shop, owner, inline):
+    case = "sums:\n  transform: sum_up\n  inputs: {data: in.csv}\n  expect: {data: out.csv}\n"
+    files = [
+        FileWrite("tests/main.yaml", case),
+        FileWrite("tests/in.csv", "id,kind,amount\n1,a,1.0\n2,a,2.0\n"),
+        FileWrite("tests/out.csv", "kind,amount\na,4.0\n"),
+    ]
+    commit_create(project=shop, branch="work", message="Test", files=files, actor=owner)
+    before = repositories.commit_get("shop", "main")
+    with pytest.raises(ApplicationError, match=r"1 of 1 flow tests fail\. sums: ") as refused:
+        branch_publish(project=shop, branch="work", build=True, actor=owner)
+    assert refused.value.code == "tests_failed"
+    assert repositories.commit_get("shop", "main") == before
+    assert not Run.objects.exists()
+
+    hashes = {file.path: file.hash for file in repositories.file_list("shop", "work")}
+    right = [FileWrite("tests/out.csv", "kind,amount\na,3.0\n", hashes["tests/out.csv"])]
+    commit_create(project=shop, branch="work", message="Expect the sum", files=right, actor=owner)
+    commit, _ = branch_publish(project=shop, branch="work", build=False, actor=owner)
+    assert commit
+
+
 def test_a_trigger_with_nothing_to_do_records_no_run(shop, owner, inline):
     test_publishing_checks_prod_and_syncs_triggers(shop, owner, inline)
     Run.objects.all().delete()

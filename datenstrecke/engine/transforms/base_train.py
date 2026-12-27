@@ -1,3 +1,4 @@
+import logging
 from abc import ABC, abstractmethod
 from typing import Any, ClassVar, Self
 
@@ -8,7 +9,7 @@ from datenstrecke.engine.dataset import Kind
 from datenstrecke.engine.errors import StepError
 from datenstrecke.engine.expressions import Context
 from datenstrecke.engine.learning.estimators import Task
-from datenstrecke.engine.learning.features import features_choose
+from datenstrecke.engine.learning.features import RARE, features_choose
 from datenstrecke.engine.learning.metrics import model_measure
 from datenstrecke.engine.learning.model import Model, ModelSpec
 from datenstrecke.engine.learning.report import Report, importance_compute
@@ -19,6 +20,9 @@ from datenstrecke.engine.transforms.ports import DATA, Port
 
 MODEL = "model"
 VALIDATION = "validation"
+
+type Part = tuple[pl.DataFrame, pl.DataFrame]
+"""The rows that a model learns from, and the rows that measure it."""
 
 
 class BaseTrain(BaseTransform, ABC):
@@ -68,6 +72,10 @@ class BaseTrain(BaseTransform, ABC):
     def fit(self, rows: pl.DataFrame, features: list[str], params: dict[str, Any], context: Context) -> Model:
         """A model that learned from these rows. Each of them has a label."""
 
+    def unused(self, rows: pl.DataFrame, features: list[str]) -> list[str]:
+        """The features that this way of fitting can learn nothing from."""
+        return []
+
     def check(self, trial: Trial) -> dict[str, pl.LazyFrame | ModelSpec]:
         for frame in trial.frames.values():
             features_choose(frame.collect_schema(), self.target, self.features, self.exclude)
@@ -87,31 +95,47 @@ class BaseTrain(BaseTransform, ABC):
         rows = rows.filter(pl.col(self.target).is_not_null())
         if rows.is_empty():
             raise StepError(f"No row has a value in {self.target}")
+        for name in self.unused(rows, features):
+            logging.getLogger("datenstrecke").warning(
+                f"The model learns nothing from {name}: each of its values is in fewer than {RARE:.0%} of the rows. "
+                "Turn it into categories or numbers in a query transform, or exclude it"
+            )
         params, trials = execution.context.resolve(self.params), []
         metric = self.metric or ("roc_auc" if self.learns() == "classification" else "rmse")
         if self.tune:
+            learned, _ = self.parts(rows, execution)[0]
+            inner = self.divide(learned)
             best, trials = self.tune.search(
-                lambda chosen: self.measure(rows, features, {**params, **chosen}, execution), metric, self.seed
+                lambda chosen: self.measure(inner, features, {**params, **chosen}, execution.context), metric, self.seed
             )
             params = {**params, **best}
         # The version that is kept learns from every row. Its metrics come from rows it did not see.
         model = self.fit(rows, features, params, execution.context)
-        model.metrics = self.measure(rows, features, params, execution)
+        model.metrics = self.measure(self.parts(rows, execution), features, params, execution.context)
         manifest = execution.tracker.model_log(
             name=self.outputs[MODEL], model=model, frame=rows, tags=execution.tags, metric=metric, trials=trials
         )
         report = Report(importance=importance_compute(model))
         return {MODEL: Outcome(model=manifest, metrics=model.metrics, report=report)}
 
-    def measure(
-        self, rows: pl.DataFrame, features: list[str], params: dict[str, Any], execution: Execution
-    ) -> dict[str, float]:
-        """The metrics on rows that the model did not learn from. Folds give the mean of each metric."""
+    def parts(self, rows: pl.DataFrame, execution: Execution) -> list[Part]:
+        """What gives the metrics of a version."""
         if VALIDATION in execution.frames:
-            parts = [(rows, execution.frames[VALIDATION].filter(pl.col(self.target).is_not_null()).collect())]
-        else:
-            validation = self.validation or Validation(holdout=0.2)
-            divided = validation.divide(rows.get_column(self.target), self.learns(), self.seed)
-            parts = [(rows[rest], rows[held]) for rest, held in divided]
-        found = [model_measure(self.fit(rest, features, params, execution.context), held) for rest, held in parts]
+            return [(rows, execution.frames[VALIDATION].filter(pl.col(self.target).is_not_null()).collect())]
+        parts = self.divide(rows)
+        # The best of many trials is also the luckiest one, so the rows that chose it cannot measure it. With folds,
+        # one is kept away from the search, because a search for each of them would take that many times as long.
+        return parts[:1] if self.tune else parts
+
+    def divide(self, rows: pl.DataFrame) -> list[Part]:
+        """Rows to learn from and rows to measure on, once for a holdout and once per fold."""
+        validation = self.validation or Validation(holdout=0.2)
+        divided = validation.divide(rows.get_column(self.target), self.learns(), self.seed)
+        return [(rows[rest], rows[held]) for rest, held in divided]
+
+    def measure(
+        self, parts: list[Part], features: list[str], params: dict[str, Any], context: Context
+    ) -> dict[str, float]:
+        """The metrics on rows that the model did not learn from. Several parts give the mean of each metric."""
+        found = [model_measure(self.fit(rest, features, params, context), held) for rest, held in parts]
         return {name: sum(metrics[name] for metrics in found) / len(found) for name in found[0]}

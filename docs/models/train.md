@@ -73,6 +73,8 @@ You don't have to encode features by hand. The `train` transform prepares each f
 The preparation is fitted with the estimator and stored inside the model, so scoring prepares the rows in the same way.
 A column of another type, such as a date, causes an error that names the column. Turn it into a number or a category in a `query` transform, or exclude it.
 
+Free text and identifiers have no frequent value, so the model learns nothing from them. The log of the transform then warns and names the column. Turn it into categories or numbers in a `query` transform, or exclude it.
+
 ## Choose how the model is validated
 
 The metrics of a version come from rows that the model didn't learn from. You decide which rows:
@@ -117,7 +119,17 @@ train_churn:
       boosting_type: {choice: [gbdt, dart]}
 ```
 
-Each trial measures one combination with the validation that you chose. The search optimizes the `metric` of the transform and stops after `trials` trials or after `timeout`, whichever comes first. The best combination is merged into `params` for the final fit.
+The search optimizes the `metric` of the transform and stops after `trials` trials or after `timeout`, whichever comes first. The best combination is merged into `params` for the final fit.
+
+The best of many trials is partly a lucky one, so its own score is too good. The rows that give the metrics of the version are therefore kept away from the search:
+
+| Setting | Gives the metrics | Compares the trials |
+| --- | --- | --- |
+| `validation: {holdout: 0.2}` | The held-out share | The same share again, taken from the rest |
+| `validation: {folds: 5}` | One of the folds, instead of the average of all | Cross-validation with 5 folds on the rest |
+| A dataset on the input `validation` | That dataset | A fifth of the training rows |
+
+Because one fold alone gives a less certain number, measure a tuned model on a test dataset as well, with an [`evaluate` transform](evaluate-and-score.md#evaluate-a-model).
 
 ## Metrics
 

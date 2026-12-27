@@ -1,11 +1,15 @@
 """Training beyond the example: search, folds, regression, several classes and models from Python code."""
 
+import json
 import sys
 
 import polars as pl
 import pytest
+from sklearn.linear_model import LogisticRegression
 
 from datenstrecke.engine.executor import plan_run
+from datenstrecke.engine.learning.features import features_lost
+from datenstrecke.engine.learning.fitting import model_fit
 from datenstrecke.engine.steps.loading import ENTERED, modules_forget
 from datenstrecke.engine.store import Manifest
 from datenstrecke.engine.tests.conftest import Folder
@@ -140,6 +144,21 @@ def fit(lab: pl.DataFrame, *, strategy: str = "prior") -> Model:
     assert lab.build(["p"])["score"] == "built"
 
 
+def test_text_without_a_frequent_value_is_lost() -> None:
+    rows = pl.DataFrame(
+        {
+            "note": [f"order {i} is late" for i in range(300)],
+            "plan": ["free", "basic", "pro"] * 100,
+            "x": [float(i) for i in range(300)],
+            "ok": [i % 2 == 0 for i in range(300)],
+        }
+    )
+    assert features_lost(rows, ["note", "plan", "x"]) == ["note"]
+    model = model_fit(LogisticRegression(), rows, "ok", ["note", "plan", "x"], {})
+    names = model.estimator[:-1].get_feature_names_out().tolist()
+    assert names == ["x", "note_infrequent_sklearn", "plan_basic", "plan_free", "plan_pro"]
+
+
 @pytest.mark.parametrize(
     ("change", "message"),
     [
@@ -245,6 +264,77 @@ def test_a_search_gives_a_function_its_parameters(lab: Folder) -> None:
     manifest = train(lab, custom("threshold", f"target: ok, metric: accuracy, {space}"))
     assert manifest.model
     assert manifest.model.params == {"at": 20}
+
+
+WITNESS = """\
+import json
+from pathlib import Path
+
+import numpy as np
+import polars as pl
+from sklearn.base import BaseEstimator, ClassifierMixin
+
+SEEN = Path(__file__).parents[1] / "seen.jsonl"
+
+
+class Witness(ClassifierMixin, BaseEstimator):
+    def __init__(self, at: int = 0) -> None:
+        self.at = at
+
+    def note(self, does, rows):
+        with SEEN.open("a") as file:
+            file.write(json.dumps([does, rows["x"].to_list()]) + "\\n")
+
+    def fit(self, rows, labels):
+        self.note("fit", rows)
+        self.classes_ = np.unique(labels.to_numpy())
+        return self
+
+    def predict(self, rows):
+        self.note("predict", rows)
+        return self.classes_[(rows["x"].to_numpy() % 10 > self.at).astype(int)]
+
+
+def watch(rows: pl.DataFrame, labels: pl.Series, *, at: int) -> BaseEstimator:
+    return Witness(at).fit(rows, labels)
+"""
+
+
+@pytest.mark.parametrize(
+    ("inputs", "validation", "measured"),
+    [
+        ("{data: lab}", "validation: {holdout: 0.25}", 75),
+        ("{data: lab}", "validation: {folds: 3}", 100),
+        ("{data: lab, validation: later}", "", 50),
+    ],
+    ids=["holdout", "folds", "dataset"],
+)
+def test_a_search_never_sees_the_rows_that_give_the_metrics(
+    lab: Folder, inputs: str, validation: str, measured: int
+) -> None:
+    lab.write("steps/witness.py", WITNESS)
+    rows = pl.DataFrame({"x": range(350)}).with_columns(ok=pl.col("x") % 2 == 0)
+    rows.head(300).write_parquet(lab.root / "data/lab.parquet")
+    rows.tail(50).write_parquet(lab.root / "data/later.parquet")
+    lab.write("flows/later.yaml", "datasets:\n  later: {connection: files, path: later.parquet}\n")
+    train(lab, f"""\
+  fit:
+    type: train_python
+    inputs: {inputs}
+    outputs: {{model: m}}
+    target: ok
+    function: steps.witness:watch
+    metric: accuracy
+    tune: {{trials: 4, space: {{at: {{int: [1, 9]}}}}}}
+    {validation}
+""")  # fmt: skip
+    seen = [json.loads(line) for line in (lab.root / "seen.jsonl").read_text().splitlines()]
+    # The version that is kept learns from every row. Before it comes the search, and after it the metrics.
+    kept = next(place for place, (does, xs) in enumerate(seen) if does == "fit" and len(xs) == 300)
+    searched = {x for _, xs in seen[:kept] for x in xs}
+    (_, last), *more = [event for event in seen[kept + 1 :] if event[0] == "predict"]
+    assert (len(last), more) == (measured, [])
+    assert not searched & set(last)
 
 
 def test_a_function_fits_a_regression(lab: Folder) -> None:

@@ -11,7 +11,7 @@ from datenstrecke.runs.services.publishing import branch_publish
 
 
 class BranchPublishApi(BaseApi):
-    """Merge a branch into `main`, after its check passes with the connections of `prod`."""
+    """Merge a branch into `main`, after its flow tests and its check with the connections of `prod` pass."""
 
     scope = Scope.FLOW_PUBLISH
 
