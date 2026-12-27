@@ -32,3 +32,12 @@ def test_a_failure_in_prod_stays_until_a_run_succeeds(owner):
     assert [(item.kind, item.run, item.node) for item in inbox_list(user=owner)] == [("check", failed, "sum_up")]
     RunFactory(**values, status=Run.Status.SUCCEEDED, finished_at=now)
     assert inbox_list(user=owner) == []
+
+
+def test_failures_in_prod_need_a_role_in_prod(roles):
+    failed = RunFactory(environment="prod", status=Run.Status.FAILED, finished_at=timezone.now())
+    dev, prod = UserFactory(), UserFactory()
+    BindingFactory(user=dev, project=failed.project, environments="dev")
+    BindingFactory(user=prod, project=failed.project, environments="prod")
+    assert inbox_list(user=dev) == []
+    assert [item.run for item in inbox_list(user=prod)] == [failed]

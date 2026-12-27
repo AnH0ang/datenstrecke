@@ -77,7 +77,7 @@ def executions_latest(*, project: Project, environment: str) -> dict[str, NodeEx
     done = NodeExecution.objects.filter(run__project=project, run__environment=environment).exclude(
         status__in=NodeExecution.IDLE
     )
-    return {item.node: item for item in done.select_related("run").order_by("node", "-created_at").distinct("node")}
+    return {item.node: item for item in done.order_by("node", "-created_at").distinct("node")}
 
 
 def node_state_list(*, project: Project, environment: str, definition: Definition | None = None) -> list[NodeState]:

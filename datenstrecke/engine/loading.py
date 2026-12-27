@@ -8,7 +8,7 @@ from pydantic_core import ErrorDetails
 
 from datenstrecke.engine.dataset import Dataset
 from datenstrecke.engine.diagnostic import Diagnostic
-from datenstrecke.engine.documents import DocumentError, document_load, place, plain
+from datenstrecke.engine.documents import DocumentError, document_read, place, plain
 from datenstrecke.engine.errors import suggest
 from datenstrecke.engine.flow import MANIFEST, Flow, Manifest, flow_files
 from datenstrecke.engine.project import Entry, Project
@@ -33,7 +33,7 @@ def project_load(files: Mapping[str, str], root: Path | None = None) -> Project:
         project.diagnostics.append(Diagnostic(message=f"The project has no {MANIFEST}", code="no_manifest"))
     for file in [*({MANIFEST} & files.keys()), *flow_files(files)]:
         try:
-            project.documents[file] = document_load(files[file])
+            project.documents[file] = document_read(files[file])
         except DocumentError as error:
             project.diagnostics.append(Diagnostic(message=error.message, file=file, line=error.line, code="syntax"))
             continue

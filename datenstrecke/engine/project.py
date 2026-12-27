@@ -33,6 +33,7 @@ class Project:
     entries: dict[str, Entry] = field(default_factory=dict)
     """Every name with an entry, also a broken one."""
     documents: dict[str, Any] = field(default_factory=dict)
+    """The parsed files. Other projects share them, so they are only read."""
     diagnostics: list[Diagnostic] = field(default_factory=list)
     root: Path | None = None
 

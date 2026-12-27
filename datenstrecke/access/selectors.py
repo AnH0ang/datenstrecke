@@ -13,20 +13,20 @@ from datenstrecke.users.models import User
 from datenstrecke.users.selectors import service_account_list, user_list
 
 
-def binding_list_for(*, user: User, project: str) -> QuerySet[RoleBinding]:
-    """Bindings on the instance and on the project, given to the user or to one of their groups."""
-    return RoleBinding.objects.filter(
-        Q(project=None) | Q(project__slug=project), Q(user=user) | Q(group__in=user.groups.all())
-    ).select_related("role")
-
-
-def scopes_held(*, user: User, project: str, environment: str) -> set[str]:
-    """Scope patterns for one environment. An empty environment stands for any."""
-    bindings = binding_list_for(user=user, project=project)
+def binding_list_for(*, user: User, environment: str) -> QuerySet[RoleBinding]:
+    """Bindings given to the user or to one of their groups. An empty environment stands for any."""
+    bindings = RoleBinding.objects.filter(Q(user=user) | Q(group__in=user.groups.all())).select_related("role")
     if environment:
         kind = RoleBinding.Environments.PROD if environment == PROD else RoleBinding.Environments.DEV
         bindings = bindings.filter(environments__in=[RoleBinding.Environments.ALL, kind])
-    return {scope for binding in bindings for scope in binding.role.scopes}
+    return bindings
+
+
+def scopes_held(*, user: User, project: str, environment: str) -> set[str]:
+    """Scope patterns on the instance and on the project, for one environment."""
+    bindings = binding_list_for(user=user, environment=environment)
+    here = bindings.filter(Q(project=None) | Q(project__slug=project))
+    return {scope for binding in here for scope in binding.role.scopes}
 
 
 def scope_matches(*, scope: str, patterns: set[str] | list[str]) -> bool:
@@ -72,16 +72,22 @@ def scopes_by_kind(*, user: User, project: str) -> dict[str, list[str]]:
     return {kind: scopes_effective(user=user, project=project, environment=kind) for kind in ("prod", "dev")}
 
 
+def project_list_granted(
+    *, user: User, scope: str, environment: str = "", token: Token | None = None
+) -> QuerySet[Project]:
+    """The projects for which `scope_granted` says yes. The bindings are read once for all of them."""
+    projects = Project.objects.filter(id=token.project_id) if token else Project.objects.all()
+    if not user.is_active or (token and not scope_matches(scope=scope, patterns=token.scopes)):
+        return projects.none()
+    where = environment if scope in ENVIRONMENT_SCOPES else ""
+    bindings = binding_list_for(user=user, environment=where)
+    held = {binding.project_id for binding in bindings if scope_matches(scope=scope, patterns=binding.role.scopes)}
+    # A binding without a project is on the instance and counts in every project.
+    return projects if None in held else projects.filter(id__in=held)
+
+
 def project_list_readable(*, user: User, token: Token | None = None) -> QuerySet[Project]:
-    projects = Project.objects.all()
-    if token:
-        projects = projects.filter(id=token.project_id)
-    slugs = [
-        project.slug
-        for project in projects
-        if scope_granted(user=user, scope=Scope.PROJECT_READ, project=project.slug, environment="", token=token)
-    ]
-    return Project.objects.filter(slug__in=slugs)
+    return project_list_granted(user=user, scope=Scope.PROJECT_READ, token=token)
 
 
 def role_list(*, instance: bool = False) -> list[Role]:

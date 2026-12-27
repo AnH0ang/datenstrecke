@@ -1,12 +1,14 @@
 """YAML 1.2 in and out. Comments, key order and untouched lines survive a round trip."""
 
 import io
+from functools import lru_cache
 from typing import Any
 
 from ruamel.yaml import YAML
 from ruamel.yaml.comments import CommentedMap, CommentedSeq
 from ruamel.yaml.error import MarkedYAMLError
 from ruamel.yaml.events import AliasEvent, DocumentStartEvent, NodeEvent, ScalarEvent
+from ruamel.yaml.parser import RoundTripParser
 from ruamel.yaml.scalarstring import LiteralScalarString
 
 
@@ -15,6 +17,26 @@ class DocumentError(Exception):
         super().__init__(message)
         self.message = message
         self.line = line
+
+
+class StrictParser(RoundTripParser):
+    """Refuses anchors, aliases, merge keys and a second document while the text is loaded, which reads it only once."""
+
+    documents = 0
+
+    def get_event(self) -> Any:
+        event = super().get_event()
+        line = event.start_mark.line + 1
+        if isinstance(event, AliasEvent):
+            raise DocumentError("Aliases are not allowed. Write the value out", line)
+        if isinstance(event, NodeEvent) and event.anchor:
+            raise DocumentError("Anchors are not allowed. Write the value out", line)
+        if isinstance(event, ScalarEvent) and event.value == "<<" and not event.style:
+            raise DocumentError("Merge keys are not allowed. Write the values out", line)
+        self.documents += isinstance(event, DocumentStartEvent)
+        if self.documents > 1:
+            raise DocumentError("A file holds one document", line)
+        return event
 
 
 def yaml_new() -> YAML:
@@ -28,20 +50,10 @@ def yaml_new() -> YAML:
 
 def document_load(text: str) -> CommentedMap:
     """One YAML mapping. Anchors, aliases, merge keys and duplicate keys are errors."""
+    yaml = yaml_new()
+    yaml.Parser = StrictParser
     try:
-        documents = 0
-        for event in YAML().parse(text):
-            line = event.start_mark.line + 1
-            if isinstance(event, AliasEvent):
-                raise DocumentError("Aliases are not allowed. Write the value out", line)
-            if isinstance(event, NodeEvent) and event.anchor:
-                raise DocumentError("Anchors are not allowed. Write the value out", line)
-            if isinstance(event, ScalarEvent) and event.value == "<<" and not event.style:
-                raise DocumentError("Merge keys are not allowed. Write the values out", line)
-            documents += isinstance(event, DocumentStartEvent)
-            if documents > 1:
-                raise DocumentError("A file holds one document", line)
-        loaded = yaml_new().load(text)
+        loaded = yaml.load(text)
     except MarkedYAMLError as error:
         mark = error.problem_mark or error.context_mark
         raise DocumentError(str(error.problem or error).split("\n")[0], mark.line + 1 if mark else 1) from error
@@ -50,6 +62,12 @@ def document_load(text: str) -> CommentedMap:
     if not isinstance(loaded, CommentedMap):
         raise DocumentError("The file must be a mapping", 1)
     return loaded
+
+
+@lru_cache(maxsize=256)
+def document_read(text: str) -> CommentedMap:
+    """The same for a document that nobody changes. Most files are the same from one commit to the next."""
+    return document_load(text)
 
 
 def document_dump(document: CommentedMap) -> str:
