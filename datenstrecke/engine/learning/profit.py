@@ -5,7 +5,7 @@ from typing import Self
 from pydantic import Field, model_validator
 
 from datenstrecke.engine.family import BaseSpec
-from datenstrecke.engine.learning.judged import Judged
+from datenstrecke.engine.learning.answers import Answers
 
 
 class Profit(BaseSpec):
@@ -22,13 +22,13 @@ class Profit(BaseSpec):
             raise ValueError("Give at least one value that is not 0")
         return self
 
-    def average(self, judged: Judged) -> float:
+    def average(self, answers: Answers) -> float:
         """The profit per row."""
-        said = judged.predicted == judged.classes[1]
+        said = answers.predicted == answers.model.classes[1]
         found = {
-            "true_positive": said & judged.positive,
-            "false_positive": said & ~judged.positive,
-            "false_negative": ~said & judged.positive,
-            "true_negative": ~said & ~judged.positive,
+            "true_positive": said & answers.positive,
+            "false_positive": said & ~answers.positive,
+            "false_negative": ~said & answers.positive,
+            "true_negative": ~said & ~answers.positive,
         }
         return float(sum(rows.mean() * getattr(self, name) for name, rows in found.items()))

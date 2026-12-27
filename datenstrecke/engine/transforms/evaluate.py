@@ -1,4 +1,5 @@
 import logging
+from collections.abc import Mapping
 from typing import ClassVar, Literal
 
 import polars as pl
@@ -6,13 +7,17 @@ from pydantic import Field
 
 from datenstrecke.engine.dataset import Kind
 from datenstrecke.engine.errors import DefinitionError, StepError, column_missing
+from datenstrecke.engine.expressions import Context
+from datenstrecke.engine.family import unset
+from datenstrecke.engine.hashing import digest
+from datenstrecke.engine.learning.answers import Answers
 from datenstrecke.engine.learning.fairness import Fairness
-from datenstrecke.engine.learning.judged import Judged
-from datenstrecke.engine.learning.metrics import metrics_compute
+from datenstrecke.engine.learning.judge import Judge
 from datenstrecke.engine.learning.model import ModelSpec
 from datenstrecke.engine.learning.profit import Profit
 from datenstrecke.engine.learning.report import Questions, model_report
 from datenstrecke.engine.learning.thresholds import Threshold, threshold_resolve
+from datenstrecke.engine.steps.code import code_hash
 from datenstrecke.engine.transforms.base import BaseTransform, Execution, Outcome, Trial
 from datenstrecke.engine.transforms.ports import DATA, Port
 
@@ -26,6 +31,11 @@ class Evaluate(BaseTransform):
     gives: ClassVar[dict[str, Kind]] = {EVALUATION: "evaluation"}
 
     type: Literal["evaluate"] = "evaluate"
+    metrics: list[str] = Field(
+        default=[],
+        exclude_if=unset,
+        description="Functions of the project that measure the model as well, such as steps.metrics:profit",
+    )
     threshold: Threshold = None
     profit: Profit | None = Field(
         default=None, description="What right and wrong predictions are worth. Gives the metric profit, per row"
@@ -35,6 +45,13 @@ class Evaluate(BaseTransform):
     explain: bool = Field(
         default=True, description="Importance, effects and dependence. They take thousands of predictions"
     )
+
+    def code_hash(self, files: Mapping[str, str]) -> str:
+        hashes = [code_hash(files, reference) for reference in self.metrics]
+        return digest("".join(hashes)) if hashes else ""
+
+    def judge(self, context: Context) -> Judge:
+        return Judge.load(context.root, "", self.metrics)
 
     def check(self, trial: Trial) -> dict[str, pl.LazyFrame | ModelSpec]:
         model, schema = trial.models.get("model"), trial.frames[DATA].collect_schema()
@@ -47,6 +64,10 @@ class Evaluate(BaseTransform):
                 if name not in schema:
                     raise DefinitionError(column_missing(name, schema.names()), field=place)
         threshold_resolve(self.threshold, trial.context)
+        self.judge(trial.context)
+        if self.profit and any(reference.endswith(":profit") for reference in self.metrics):
+            message = "The field `profit` gives a metric with the same name as this function. Rename the function"
+            raise DefinitionError(message, field="metrics")
         for name in ("threshold", "profit"):
             if model and model.added and "probability" not in model.added and getattr(self, name) is not None:
                 message = f"A {name} needs a model with two classes that gives probabilities"
@@ -59,21 +80,20 @@ class Evaluate(BaseTransform):
         if frame.is_empty():
             raise StepError(f"No row has a value in {model.target}")
         threshold = threshold_resolve(self.threshold, execution.context)
-        judged = Judged.of(model, frame, threshold)
-        metrics = metrics_compute(judged)
+        answers, judge = Answers.of(model, frame, threshold), self.judge(execution.context)
+        metrics = judge.measure(answers)
         if self.profit:
-            if not judged.binary:
+            if not answers.binary:
                 raise StepError("A profit needs a model with two classes")
-            metrics["profit"] = self.profit.average(judged)
+            metrics["profit"] = self.profit.average(answers)
         questions = Questions(threshold, self.profit, self.groups, self.fairness, self.explain)
-        report = model_report(model, frame, judged, metrics, questions)
+        report = model_report(answers, frame, judge, metrics, questions)
         # A check can hold a model back that treats groups differently.
         for compared in report.fairness:
             if "demographic_parity" in compared.measures:
                 metrics[f"parity_{compared.column}"] = compared.measures["demographic_parity"]
         for found in report.warnings:
             logging.getLogger("datenstrecke").warning(found.message)
-        scored = model.predict(frame, threshold)
-        execution.tracker.evaluation_log(model.manifest, self.outputs[EVALUATION], metrics, scored)
+        execution.tracker.evaluation_log(model.manifest, self.outputs[EVALUATION], metrics, answers.rows)
         table = pl.LazyFrame({"metric": list(metrics), "value": list(metrics.values())})
         return {EVALUATION: Outcome(table, metrics=metrics, report=report)}

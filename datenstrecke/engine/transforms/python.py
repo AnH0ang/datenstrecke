@@ -74,7 +74,7 @@ class Python(BaseLazyTransform):
 
     def signature(self, functions: Mapping[str, StepFunction]) -> Signature:
         step = functions.get(self.function) if self.function else inline_describe(self.code or "")
-        if step is None or step.trains:
+        if step is None or step.trains or step.measures:
             return Signature({}, None, Port(None, required=False))
         inputs = {name: Port("model" if hint == "model" else "table") for name, hint in step.inputs.items()}
         return Signature(inputs, step.ports)

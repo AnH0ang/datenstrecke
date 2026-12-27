@@ -1,17 +1,20 @@
 import { cn } from "cn";
+import { CodeIcon } from "lucide-react";
 
 import { useEnvironment } from "@/entities/environment";
 import { CheckList } from "@/entities/run";
 import type { Version } from "@/shared/api";
 import { ActionButton, Ago, Facts, StatusBadge } from "@/shared/kit";
 import { metric, shortHash } from "@/shared/lib/format";
-import { textOf } from "@/shared/lib/text";
 import { Badge } from "@/shared/ui/badge";
+import { Button } from "@/shared/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
 import { Checkbox } from "@/shared/ui/checkbox";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
 import { LearningCurve, MOST_LINES, Warnings } from "@/widgets/evaluation-report";
 
+import { madeOf } from "../model/estimators";
+import { short } from "../model/search";
 import { NoteCard } from "./NoteCard";
 
 export const broken = (version: Version) =>
@@ -26,10 +29,13 @@ type Props = {
   onShow: (version: Version) => void;
   onCompare: (fingerprints: string[]) => void;
   onMove: (version: Version) => void;
+  /** Show the code that trains the selected version. */
+  onRead: () => void;
 };
 
 /** Every version of the model, and what is known about the one that is selected. */
-export function VersionsTab({ node, versions, shown, current, compared, onShow, onCompare, onMove }: Props) {
+export function VersionsTab(props: Props) {
+  const { node, versions, shown, current, compared, onShow, onCompare, onMove, onRead } = props;
   const { allowed } = useEnvironment();
   const main = Object.keys(shown.metrics)[0] ?? "";
   const forward = (version: Version) => !current || Number(version.version) > Number(current.version);
@@ -43,6 +49,7 @@ export function VersionsTab({ node, versions, shown, current, compared, onShow, 
                 <TableHead className="w-10" aria-label="Compare" />
                 <TableHead>Version</TableHead>
                 <TableHead>Used in</TableHead>
+                <TableHead>Estimator</TableHead>
                 <TableHead className="text-right font-mono text-[13px]">{main}</TableHead>
                 <TableHead>Trained</TableHead>
                 <TableHead className="w-28" />
@@ -82,6 +89,9 @@ export function VersionsTab({ node, versions, shown, current, compared, onShow, 
                         ))}
                       </span>
                     </TableCell>
+                    <TableCell className="max-w-48 truncate text-muted-foreground" title={madeOf(version)}>
+                      {madeOf(version)}
+                    </TableCell>
                     <TableCell className="text-right tabular-nums">{metric(version.metrics[main])}</TableCell>
                     <TableCell className="text-muted-foreground">
                       <Ago at={version.snapshot.built_at} />
@@ -107,7 +117,9 @@ export function VersionsTab({ node, versions, shown, current, compared, onShow, 
           </Table>
         </Card>
         {shown.warnings.length > 0 && <Warnings items={shown.warnings} />}
-        {shown.learning.length > 1 && <LearningCurve stages={shown.learning} metric={main} />}
+        {shown.learning.length > 1 && (
+          <LearningCurve stages={shown.learning} metric={main} minimize={shown.minimized.includes(main)} />
+        )}
       </div>
       <div className="space-y-6">
         <Card className="gap-4 py-5">
@@ -126,9 +138,8 @@ export function VersionsTab({ node, versions, shown, current, compared, onShow, 
                 "Its fingerprint": <span className="font-mono text-[13px]">{shown.trained_on.split("@")[1]}</span>,
                 Commit: <span className="font-mono text-[13px]">{shortHash(shown.snapshot.commit) || "–"}</span>,
                 Lockfile: <span className="font-mono text-[13px]">{shown.lock || "–"}</span>,
-                ...Object.fromEntries(
-                  Object.entries(shown.params).map(([name, value]) => [name, textOf(value, JSON.stringify(value))]),
-                ),
+                Estimator: <span className="font-mono text-[13px]">{madeOf(shown)}</span>,
+                ...Object.fromEntries(Object.entries(shown.params).map(([name, value]) => [name, short(value)])),
               }}
             />
             <div className="flex flex-wrap gap-1">
@@ -138,6 +149,11 @@ export function VersionsTab({ node, versions, shown, current, compared, onShow, 
                 </Badge>
               ))}
             </div>
+            {shown.estimators.length > 0 && (
+              <Button variant="outline" size="sm" className="w-full" onClick={onRead}>
+                <CodeIcon /> Training code
+              </Button>
+            )}
           </CardContent>
         </Card>
         <NoteCard key={shown.snapshot.fingerprint} node={node} version={shown} />

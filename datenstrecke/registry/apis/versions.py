@@ -58,6 +58,12 @@ class ModelGetApi(BaseApi):
                     child=serializers.ListField(child=serializers.JSONField()),
                     help_text="Pairs of a feature and its weight",
                 ),
+                "estimators": serializers.ListField(
+                    child=serializers.CharField(), help_text="Import paths. Several for an ensemble"
+                ),
+                "minimized": serializers.ListField(
+                    child=serializers.CharField(), help_text="The metrics of which less is better"
+                ),
                 "learning": inline_serializer(
                     many=True,
                     help_text="The metrics after a part of the rows, when a learning curve was asked for",
@@ -112,6 +118,9 @@ class ModelGetApi(BaseApi):
                         "fingerprint": serializers.CharField(),
                         "built_at": serializers.DateTimeField(),
                         "metrics": serializers.DictField(child=serializers.FloatField()),
+                        "minimized": serializers.ListField(
+                            child=serializers.CharField(), help_text="The metrics of which less is better"
+                        ),
                     },
                 ),
             },

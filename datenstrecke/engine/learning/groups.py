@@ -1,10 +1,12 @@
 """The metrics of a model for each value of a column."""
 
+import warnings
+
 import polars as pl
 from pydantic import BaseModel
 
-from datenstrecke.engine.learning.judged import Judged
-from datenstrecke.engine.learning.metrics import metrics_compute
+from datenstrecke.engine.learning.answers import Answers
+from datenstrecke.engine.learning.metrics import metrics_measure
 from datenstrecke.engine.learning.numbers import rounded, shown
 
 MOST = 20
@@ -45,13 +47,16 @@ def groups_count(column: pl.Series, named: pl.Series) -> list[tuple[str, int]]:
     return list(ordered.select("group", "len").iter_rows())
 
 
-def groups_measure(judged: Judged, frame: pl.DataFrame, columns: list[str]) -> list[Grouping]:
+def groups_measure(answers: Answers, frame: pl.DataFrame, columns: list[str]) -> list[Grouping]:
     found = []
     for name in columns:
         named = groups_name(frame[name])
         groups = []
         for value, rows in groups_count(frame[name], named):
-            measured = metrics_compute(judged.part((named == value).to_numpy()))
+            with warnings.catch_warnings():
+                # A small group often lacks a class, and scikit-learn would say so for each of them.
+                warnings.simplefilter("ignore")
+                measured = metrics_measure(answers.part(named == value))
             groups.append(Group(value=value, rows=rows, metrics={key: rounded(item) for key, item in measured.items()}))
         found.append(Grouping(column=name, groups=groups))
     return found

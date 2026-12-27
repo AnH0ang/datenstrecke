@@ -3,15 +3,15 @@ import { cn } from "cn";
 import { count, metric } from "@/shared/lib/format";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
 
-import { type Grouping, LOWER, type Report, signed } from "../model/report";
+import { type Grouping, type Report, signed } from "../model/report";
 import { Plot } from "./Plot";
 
 /** The metrics of each group beside those of all rows. */
 export function Groups({ item, report, metrics }: { item: Grouping; report: Report; metrics: Record<string, number> }) {
-  const main = report.metric;
-  const others = Object.keys(metrics).filter(
-    (name) => name !== main && item.groups.some((group) => name in group.metrics),
-  );
+  const known = Object.keys(metrics).filter((name) => item.groups.some((group) => name in group.metrics));
+  // A function of the project measures all rows only.
+  const main = known.includes(report.metric) ? report.metric : (known[0] ?? "");
+  const others = known.filter((name) => name !== main);
   const shown = [main, ...others.slice(0, 4)];
   const whole = metrics[main] ?? 0;
   return (
@@ -39,7 +39,7 @@ export function Groups({ item, report, metrics }: { item: Grouping; report: Repo
           {item.groups.map((group) => {
             const value = group.metrics[main];
             const change = value === undefined ? 0 : value - whole;
-            const worse = LOWER.has(main) ? change > 0 : change < 0;
+            const worse = report.minimized.includes(main) ? change > 0 : change < 0;
             return (
               <TableRow key={group.value}>
                 <TableCell className="max-w-56 truncate font-mono text-[13px]" title={group.value}>

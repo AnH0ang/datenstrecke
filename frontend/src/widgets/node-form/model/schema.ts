@@ -2,6 +2,22 @@ import { useQuery } from "@tanstack/react-query";
 
 import { flowSchemaGet } from "@/shared/api";
 
+/** What the engine offers for a field, with more than its bare value. */
+export type SchemaOption = {
+  value: string;
+  label: string;
+  hint: string;
+  /** Of an estimator or an algorithm: what it learns. */
+  task?: string;
+  /** Of an estimator: the arguments that are usually set, and the values that a search tries. */
+  params?: string[];
+  space?: Record<string, Record<string, unknown>>;
+  /** Of a preset: what it compares and how. */
+  algorithms?: string[];
+  trials?: number;
+  ensemble?: string | null;
+};
+
 export type Schema = {
   $ref?: string;
   type?: string;
@@ -17,6 +33,7 @@ export type Schema = {
   default?: unknown;
   description?: string;
   title?: string;
+  options?: (SchemaOption | string)[];
   $defs?: Record<string, Schema>;
 };
 
@@ -46,4 +63,15 @@ export function resolved(schema: Schema, definitions: Definitions): Schema {
 
 export function nodeSchema(type: string, definitions: Definitions): Schema | undefined {
   return Object.values(definitions).find((item) => item.properties?.type?.const === type);
+}
+
+/** The options of a field, as far as the engine describes them. */
+export const optionsOf = (schema: Schema | undefined): SchemaOption[] =>
+  (schema?.options ?? []).filter((item) => typeof item === "object");
+
+/** The names of the metrics that the engine computes. */
+export function useMetrics(): string[] {
+  const { data } = useFlowSchema();
+  const options = nodeSchema("train", data?.$defs ?? {})?.properties?.metric?.options ?? [];
+  return options.filter((item) => typeof item === "string");
 }

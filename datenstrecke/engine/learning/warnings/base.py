@@ -5,7 +5,7 @@ from typing import ClassVar
 import polars as pl
 from pydantic import BaseModel
 
-from datenstrecke.engine.learning.judged import Judged
+from datenstrecke.engine.learning.answers import Answers
 from datenstrecke.engine.learning.model import Model
 
 
@@ -13,10 +13,9 @@ from datenstrecke.engine.learning.model import Model
 class Subject:
     """What a warning looks at: a model, and the rows that measured it."""
 
-    model: Model
+    answers: Answers
     rows: pl.DataFrame
-    """The rows that give the metrics."""
-    judged: Judged
+    """The rows that give the metrics, without what the model says."""
     metric: str
     """The main metric."""
     metrics: dict[str, float]
@@ -26,6 +25,10 @@ class Subject:
     """Every row that the model learned from. An evaluation has only the sample of the model."""
     weights: dict[str, float] = field(default_factory=dict)
     """How much the model depends on each feature, as a share."""
+
+    @property
+    def model(self) -> Model:
+        return self.answers.model
 
 
 class Finding(BaseModel):

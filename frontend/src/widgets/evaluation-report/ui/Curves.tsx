@@ -196,14 +196,14 @@ export function NamePicker({
 
 /** The plots of one evaluation. With more than two classes, each class has curves against all others. */
 export function Curves({ report, threshold }: { report: Report; threshold?: number | undefined }) {
-  const classes = Object.keys(report.classes);
+  const classes = Object.keys(report.class_curves);
   const [picked, setPicked] = useState(classes.slice(0, MOST_LINES));
   const outcome = report.outcomes[0] ?? "";
   const mark = threshold === undefined ? undefined : { x: threshold, label: `threshold ${short(threshold)}` };
   // In the order of the classes, so that a class keeps its colour while others come and go.
   const shown = classes.filter((name) => picked.includes(name));
   const sets: Record<string, CurveSet> = classes.length
-    ? Object.fromEntries(shown.map((name) => [name, report.classes[name] ?? {}]))
+    ? Object.fromEntries(shown.map((name) => [name, report.class_curves[name] ?? {}]))
     : { [outcome]: report.curves };
   return (
     <div className="space-y-4">

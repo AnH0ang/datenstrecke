@@ -3,6 +3,7 @@
 from typing import Any
 
 from datenstrecke.core.exceptions import NotFoundError
+from datenstrecke.engine.learning.metrics import metrics_sort
 from datenstrecke.projects.models import Project
 from datenstrecke.registry.models import ModelCard
 from datenstrecke.registry.selectors.versions import Evaluation, Version, evaluation_get, model_version_list
@@ -63,6 +64,7 @@ def facts(project: Project, version: Version, card: ModelCard) -> list[tuple[str
         "Project": project.slug,
         "Predicts": f"{model['target']}, a {model['task']}",
         "Classes": ", ".join(version.classes),
+        "Made of": ", ".join(version.estimators),
         "Features": ", ".join(model["features"]),
         "Trained on": model["trained_on"],
         "Trained at": f"{snapshot.built_at:%Y-%m-%d %H:%M} UTC",
@@ -93,7 +95,7 @@ def evaluation_sections(project: Project, evaluation: Evaluation) -> list[str]:
         ]),
     )  # fmt: skip
     for grouping in report.get("groups", []):
-        shown = [report["metric"], *(name for name in grouping["groups"][0]["metrics"] if name != report["metric"])][:4]
+        shown = list(metrics_sort(grouping["groups"][0]["metrics"], report["metric"]))[:4]
         rows = [
             [item["value"], item["rows"], *(item["metrics"].get(name, "") for name in shown)]
             for item in grouping["groups"]

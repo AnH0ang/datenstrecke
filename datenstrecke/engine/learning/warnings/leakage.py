@@ -1,5 +1,8 @@
 from datenstrecke.engine.learning.warnings.base import BaseWarning, Subject
 
+PERFECT = frozenset({"roc_auc", "average_precision", "f1", "accuracy", "balanced_accuracy", "mcc", "r2"})
+"""The metrics that no honest model brings to 1."""
+
 
 class Leakage(BaseWarning):
     """A column that is only known once the answer is known makes a model look perfect and fail in use."""
@@ -9,7 +12,7 @@ class Leakage(BaseWarning):
     def find(self, subject: Subject) -> str | None:
         strongest = max(subject.weights, key=lambda name: subject.weights[name], default="")
         value = subject.metrics.get(subject.metric, 0)
-        if subject.metric in ("roc_auc", "average_precision", "f1", "accuracy", "r2") and value >= 0.995:
+        if subject.metric in PERFECT and value >= 0.995:
             hint = f", starting with {strongest}" if strongest else ""
             return (
                 f"{subject.metric} is {value:.3f}, which is too good for most data. "

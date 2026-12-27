@@ -1,14 +1,13 @@
-import { LOWER } from "../model/report";
 import { Lines } from "./Lines";
 import { Plot } from "./Plot";
 
 type Stage = { rows: number; learned: Record<string, number>; measured: Record<string, number> };
 
 /** Whether more rows would help: how the model does after a part of them. */
-export function LearningCurve({ stages, metric }: { stages: Stage[]; metric: string }) {
+export function LearningCurve({ stages, metric, minimize }: { stages: Stage[]; metric: string; minimize: boolean }) {
   const [last, before] = [stages.at(-1), stages.at(-2)];
   if (!last || !before || !(metric in last.measured)) return null;
-  const change = ((last.measured[metric] ?? 0) - (before.measured[metric] ?? 0)) * (LOWER.has(metric) ? -1 : 1);
+  const change = ((last.measured[metric] ?? 0) - (before.measured[metric] ?? 0)) * (minimize ? -1 : 1);
   const rising = change > 0.01 * Math.abs(last.measured[metric] ?? 1);
   return (
     <Plot

@@ -8,8 +8,8 @@ from pydantic import BaseModel, Field
 
 from datenstrecke.engine.errors import StepError
 from datenstrecke.engine.family import BaseSpec
+from datenstrecke.engine.learning.answers import Answers
 from datenstrecke.engine.learning.groups import groups_count, groups_name
-from datenstrecke.engine.learning.judged import Judged
 from datenstrecke.engine.learning.numbers import rounded
 
 FEWEST = 20
@@ -51,19 +51,20 @@ class Comparison(BaseModel):
     measures: dict[str, float]
 
 
-def fairness_compare(judged: Judged, frame: pl.DataFrame, spec: Fairness) -> list[Comparison]:
-    if spec.outcome is None and not judged.binary:
+def fairness_compare(answers: Answers, frame: pl.DataFrame, spec: Fairness) -> list[Comparison]:
+    classes = answers.model.classes
+    if spec.outcome is None and not answers.binary:
         raise StepError("Name the outcome of the fairness report: the model has more than two classes")
-    outcome = judged.classes[1] if spec.outcome is None else spec.outcome
-    if outcome not in judged.classes:
-        raise StepError(f"The model never predicts {outcome}. Its classes: {', '.join(map(str, judged.classes))}")
-    return [column_compare(judged, frame[name], outcome) for name in spec.columns]
+    outcome = classes[1] if spec.outcome is None else spec.outcome
+    if outcome not in classes:
+        raise StepError(f"The model never predicts {outcome}. Its classes: {', '.join(map(str, classes))}")
+    return [column_compare(answers, frame[name], outcome) for name in spec.columns]
 
 
-def column_compare(judged: Judged, column: pl.Series, outcome: Any) -> Comparison:
+def column_compare(answers: Answers, column: pl.Series, outcome: Any) -> Comparison:
     named, groups = groups_name(column), []
     for value, rows in groups_count(column, named):
-        part = judged.part((named == value).to_numpy())
+        part = answers.part(named == value)
         should, gets = part.truth == outcome, part.predicted == outcome
         groups.append(
             Treatment(

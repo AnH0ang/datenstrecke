@@ -35,6 +35,7 @@ The evaluation holds one row per metric. It also records what the **Evaluation**
 | A classifier with two classes | ROC curve, precision and recall, cumulative gain, lift, calibration, and the spread of the probabilities |
 | A classifier with more classes | The same curves for each class against all others, except the spread |
 | Any classifier with up to 20 classes | The confusion matrix |
+| Any classifier with up to 50 classes | The precision, recall, and F1 score of each class |
 | A regressor | Actual and predicted values, residuals, and the spread of the residuals |
 
 ![The Evaluation tab of a model page with the threshold slider, the metrics at this threshold, the confusion matrix, and the profit](../images/model-evaluation.png)
@@ -42,6 +43,18 @@ The evaluation holds one row per metric. It also records what the **Evaluation**
 Below the plots, **Where the model is wrong** divides the rows into parts and shows the share of wrong predictions in each. A dark part is one where the model needs better features or more rows.
 
 Evaluate on rows that the model didn't learn from. In the churn example, the `split_customers` transform keeps 20% of the customers out of the training data for this purpose, in the dataset `churn_test`.
+
+The evaluation computes the [usual metrics](train.md#metrics) for the task of the model. To measure with [functions of your own](train.md#use-a-metric-of-your-own) as well, name them in `metrics`:
+
+```yaml
+evaluate_churn:
+  type: evaluate
+  inputs: {model: churn_model, data: churn_test}
+  outputs: {evaluation: evaluation}
+  metrics: [steps.metrics:saved, steps.metrics:missed]
+```
+
+If the model was trained with a metric of your own, name the function here too. Otherwise the model page has nothing to compare it with.
 
 ### See the rows behind a number
 
@@ -54,7 +67,7 @@ You need the `dataset:preview` scope to see rows. They come from the snapshot th
 
 A classifier with two classes gives a probability. The threshold is the probability from which on it predicts the second class. It's 0.5 unless you say otherwise.
 
-1. On the **Evaluation** tab, move the slider under **Threshold**. The metrics and the confusion matrix follow.
+1. On the **Evaluation** tab, move the slider under **Threshold**. The metrics, the confusion matrix, and the scores of each class follow.
 1. To jump to a good place, click **Best f1**, **Best accuracy**, or **Highest profit**.
 1. On a branch, click **Use in the flow**. This sets the threshold in every `predict` and `evaluate` transform that reads the model, as unsaved changes.
 1. Save the flow.
@@ -105,7 +118,7 @@ evaluate_churn:
   groups: [country, plan]
 ```
 
-The columns don't have to be features. Numbers with many values are cut into quarters. Of a text with more than 20 values, the smaller groups are counted together.
+Each group gets the usual metrics, and functions of your own measure all rows only. The columns don't have to be features. Numbers with many values are cut into quarters. Of a text with more than 20 values, the smaller groups are counted together.
 
 ### Check that groups are treated alike
 
@@ -193,7 +206,7 @@ A `predict` transform keeps the columns of its input `data` and adds the followi
 
 | Model | Added columns |
 | --- | --- |
-| A regressor | `prediction` |
+| A regressor | `prediction`, and with an [`interval`](train.md#add-a-range-to-each-prediction) also `prediction_low` and `prediction_high` |
 | A classifier with two classes | `prediction` and `probability`, the probability of the second class |
 | A classifier with more classes | `prediction` and one `probability_CLASS` column per class |
 

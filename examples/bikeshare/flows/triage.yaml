@@ -7,9 +7,17 @@ datasets:
     columns:
       priority: What a mechanic decided, `low`, `normal` or `urgent`
 
+  tickets_judged:
+    stored: false
+
   priority_model:
     checks:
       - metric: {name: accuracy, min: 0.6}
+
+  priority_evaluation:
+    checks:
+      - metric: {name: balanced_accuracy, min: 0.4}
+        severity: warn
 
   tickets_open:
     stored: false
@@ -53,17 +61,43 @@ transforms:
       FROM tickets
       JOIN bikes ON tickets.bike_id = bikes.bike_id
 
-  train_priority:
-    type: train
-    description: Small enough to learn again with every build that has new tickets.
+  select_judged:
+    type: query
     inputs: {data: ticket_features}
+    outputs: {data: tickets_judged}
+    ops:
+      - filter: priority IS NOT NULL
+
+  split_tickets:
+    type: split
+    description: The newest tickets test the model, because it will only ever judge newer ones.
+    inputs: {data: tickets_judged}
+    outputs: {train: priority_train, test: priority_test}
+    into: {train: 0.8, test: 0.2}
+    order: opened_at
+
+  train_priority:
+    type: train_auto
+    description: Compares three algorithms and their average. Small enough to do so again with every
+      build that has new tickets.
+    inputs: {data: priority_train}
     outputs: {model: priority_model}
     rebuild: auto
     target: priority
     features: [model, n_faults, brake, chain]
-    estimator: sklearn.linear_model.LogisticRegression
-    validation: {holdout: 0.25}
+    task: classification
+    preset: best   # with a search and an ensemble, but only for the algorithms below
+    algorithms: [linear, decision_tree, random_forest]
+    ensemble: blend
+    tune: {trials: 4}
+    balance: weights
+    validation: {holdout: 0.25, order: opened_at}   # measured on what came later
     metric: accuracy
+
+  evaluate_priority:
+    type: evaluate
+    inputs: {model: priority_model, data: priority_test}
+    outputs: {evaluation: priority_evaluation}
 
   select_open:
     type: query

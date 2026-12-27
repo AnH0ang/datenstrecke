@@ -2,10 +2,11 @@
 
 import polars as pl
 
-from datenstrecke.engine.learning.fitting import model_fit
+from datenstrecke.engine.learning.answers import Answers
+from datenstrecke.engine.learning.fitting import recipe_fit
 from datenstrecke.engine.learning.inputs import sample_take
-from datenstrecke.engine.learning.judged import Judged
 from datenstrecke.engine.learning.model import Model
+from datenstrecke.engine.learning.recipe import Member, Recipe
 from datenstrecke.engine.learning.trees import Tree, tree_read
 
 WRONG = "__wrong"
@@ -13,14 +14,16 @@ MOST = 50_000
 """More rows make the tree slower and not better, because it has eight leaves at most."""
 
 
-def mistakes_find(model: Model, judged: Judged, frame: pl.DataFrame) -> Tree | None:
+def mistakes_find(answers: Answers, frame: pl.DataFrame) -> Tree | None:
     """Segments of the rows with the share of wrong predictions, or for a regression with the average error."""
-    from sklearn.tree import DecisionTreeClassifier, DecisionTreeRegressor
-
-    marked = sample_take(frame.with_columns(pl.Series(WRONG, judged.wrong)), MOST)
+    model = answers.model
+    marked = sample_take(frame.with_columns(pl.Series(WRONG, answers.wrong)), MOST)
     if marked[WRONG].n_unique() < 2:
         return None
-    kind = DecisionTreeRegressor if judged.task == "regression" else DecisionTreeClassifier
+    kind = "Regressor" if model.task == "regression" else "Classifier"
     # A segment of a few rows would only repeat the chance.
-    estimator = kind(max_depth=3, min_samples_leaf=max(marked.height // 50, 10), random_state=0)
-    return tree_read(model_fit(estimator, marked, WRONG, model.features, {}))
+    params = {"max_depth": 3, "min_samples_leaf": max(marked.height // 50, 10), "random_state": 0}
+    member = Member(name="mistakes", estimator=f"sklearn.tree.DecisionTree{kind}", params=params)
+    recipe = Recipe(target=WRONG, features=model.features, members=[member])
+    schema = {name: str(marked.schema[name]) for name in model.features}
+    return tree_read(Model(recipe_fit(recipe, marked, model.task), model.features, WRONG, schema=schema))

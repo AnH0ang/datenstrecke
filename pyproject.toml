@@ -25,6 +25,7 @@ ml = [
 ]
 notebooks = ["marimo>=0.26"]
 xgboost = ["xgboost>=3.5"]
+catboost = ["catboost>=1.2.10"]
 lakes = ["deltalake>=1.7"]
 cloud = ["adlfs", "gcsfs", "s3fs"]
 # the API server and the Temporal workers

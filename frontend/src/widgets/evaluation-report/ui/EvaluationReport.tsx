@@ -5,7 +5,8 @@ import { useEnvironment } from "@/entities/environment";
 import { ActionButton } from "@/shared/kit";
 
 import type { Profit, Report } from "../model/report";
-import { NOTHING } from "../model/threshold";
+import { classesAt, countsOf, NOTHING } from "../model/threshold";
+import { Classes } from "./Classes";
 import { type Cell, Confusion } from "./Confusion";
 import { Curves } from "./Curves";
 import { Fairness } from "./Fairness";
@@ -34,6 +35,9 @@ export function EvaluationReport({ node, fingerprint, report, metrics, threshold
   const [wanted, setWanted] = useState<Wanted | null>(null);
   const blocked = allowed("dataset:preview");
   const binary = report.thresholds.length > 0;
+  const now = report.thresholds.find(([at]) => at === threshold);
+  // Another threshold changes them, as it changes the confusion matrix.
+  const classes = now ? classesAt(countsOf(now), report.confusion?.labels ?? []) : report.classes;
   const pick = (cell: Cell) => setWanted({ ...cell, ...(binary ? { threshold } : {}) });
   return (
     <div className="space-y-4">
@@ -60,6 +64,7 @@ export function EvaluationReport({ node, fingerprint, report, metrics, threshold
         )
       )}
       <Curves report={report} threshold={binary ? threshold : undefined} />
+      {classes.length > 0 && <Classes classes={classes} />}
       {report.groups.map((item) => (
         <Groups key={item.column} item={item} report={report} metrics={metrics} />
       ))}

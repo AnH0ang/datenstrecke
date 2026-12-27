@@ -119,7 +119,7 @@ Passes when a metric of a model meets a bound. It belongs to a model or to an ev
 
 | Field | Description |
 | --- | --- |
-| `name` | Required. The metric, such as `roc_auc` or `rmse`. An evaluation can also have `profit` and `parity_COLUMN`. |
+| `name` | Required. The metric, such as `roc_auc` or `rmse`, or the name of a [function of the project](../models/train.md#use-a-metric-of-your-own) that measures the model. An evaluation can also have `profit` and `parity_COLUMN`. |
 | `min` | The smallest allowed value. |
 | `max` | The largest allowed value. |
 | `min_delta` | The smallest allowed change against the current snapshot of the dataset. With `0`, a new version must be at least as good. |

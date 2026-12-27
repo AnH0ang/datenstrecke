@@ -26,6 +26,8 @@ import type { RowValues } from "@/widgets/evaluation-report";
 import { CardTab } from "./CardTab";
 import { CompareTab } from "./CompareTab";
 import { EvaluationTab } from "./EvaluationTab";
+import { TrainingCode } from "./TrainingCode";
+import { TrainingTab } from "./TrainingTab";
 import { TreesTab } from "./TreesTab";
 import { broken, VersionsTab } from "./VersionsTab";
 import { WhatIfTab } from "./WhatIfTab";
@@ -68,6 +70,7 @@ function Detail({ node, versions, card }: DetailProps) {
   const [picked, setPicked] = useState<string | null>(null);
   const [compared, setCompared] = useState<string[]>([]);
   const [moving, setMoving] = useState<Version | null>(null);
+  const [reading, setReading] = useState(false);
   const [tab, setTab] = useState("versions");
   /** The row that the what-if form starts with. Without one it is a usual row. */
   const [start, setStart] = useState<RowValues | null>(null);
@@ -168,6 +171,7 @@ function Detail({ node, versions, card }: DetailProps) {
       <Tabs value={tab} onValueChange={setTab} className="gap-6">
         <TabsList variant="line" className="max-w-full justify-start overflow-x-auto overflow-y-hidden">
           <TabsTrigger value="versions">Versions</TabsTrigger>
+          <TabsTrigger value="training">Training</TabsTrigger>
           <TabsTrigger value="evaluation">Evaluation</TabsTrigger>
           <TabsTrigger value="explanations">Explanations</TabsTrigger>
           <TabsTrigger value="what-if">What if</TabsTrigger>
@@ -187,7 +191,11 @@ function Detail({ node, versions, card }: DetailProps) {
             onShow={show}
             onCompare={setCompared}
             onMove={setMoving}
+            onRead={() => setReading(true)}
           />
+        </TabsContent>
+        <TabsContent value="training">
+          <TrainingTab node={node} version={shown} />
         </TabsContent>
         <TabsContent value="evaluation">
           <EvaluationTab key={shown.snapshot.fingerprint} node={node} version={shown} part="measured" onTry={trying} />
@@ -213,6 +221,7 @@ function Detail({ node, versions, card }: DetailProps) {
           <CardTab node={node} version={shown} card={card} />
         </TabsContent>
       </Tabs>
+      <TrainingCode key={shown.version} node={node} version={shown} open={reading} onOpenChange={setReading} />
       <Confirm
         open={moving !== null}
         onOpenChange={() => setMoving(null)}

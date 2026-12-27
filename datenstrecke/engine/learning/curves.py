@@ -2,7 +2,7 @@
 
 from typing import Any
 
-from datenstrecke.engine.learning.judged import Judged
+from datenstrecke.engine.learning.answers import Answers
 from datenstrecke.engine.learning.numbers import curve
 
 type Curves = dict[str, list[list[float]]]
@@ -35,26 +35,26 @@ def curves_compute(positive: Any, scores: Any) -> Curves:
     }
 
 
-def curves_regression(judged: Judged) -> Curves:
+def curves_regression(answers: Answers) -> Curves:
     """What a regression says beside the truth, and how its errors are spread."""
     import numpy
 
-    residuals = judged.truth - judged.predicted
+    residuals = answers.truth - answers.predicted
     counts, edges = numpy.histogram(residuals, BINS)
     return {
-        "actual_predicted": curve(judged.truth, judged.predicted, points=300),
-        "residuals": curve(judged.predicted, residuals, points=300),
+        "actual_predicted": curve(answers.truth, answers.predicted, points=300),
+        "residuals": curve(answers.predicted, residuals, points=300),
         "residual_density": curve((edges[1:] + edges[:-1]) / 2, counts / len(residuals)),
     }
 
 
-def curves_classes(judged: Judged) -> dict[str, Curves]:
+def curves_classes(answers: Answers) -> dict[str, Curves]:
     """The curves of each class against all others. A class without a row, or with every row, has none."""
-    if judged.scores is None:
+    if answers.scores is None:
         return {}
-    places = {label: judged.truth == label for label in judged.classes}
+    places = {label: answers.truth == label for label in answers.model.classes}
     return {
-        str(label): curves_compute(positive, judged.scores[:, index])
+        str(label): curves_compute(positive, answers.scores[:, index])
         for index, (label, positive) in enumerate(places.items())
         if 0 < positive.sum() < len(positive)
     }

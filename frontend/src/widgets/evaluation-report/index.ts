@@ -1,4 +1,5 @@
-export { LOWER, LINES, MOST_LINES, percent, type Report, reportRead, short, signed, type Tree } from "./model/report";
+export { LINES, MOST_LINES, percent, type Report, reportRead, short, signed, type Tree } from "./model/report";
+export { Classes } from "./ui/Classes";
 export { NamePicker, PLOTS } from "./ui/Curves";
 export { DependencePlot } from "./ui/DependencePlot";
 export { Effects } from "./ui/Effects";

@@ -3,7 +3,7 @@ title: "Manage model versions"
 description: "See the versions of a model, compare up to four of them, write notes and a model card, and promote or roll back the version that an environment uses."
 ---
 
-Every build of a `train` or `train_python` transform is a version of its model.
+Every build of a `train`, `train_auto`, or `train_python` transform is a version of its model.
 An environment uses one version at a time, the current one, and every transform of the environment that reads the model gets it.
 The **Models** page is where you see the versions and decide which one is current.
 
@@ -16,7 +16,7 @@ The **Models** page is where you see the versions and decide which one is curren
 
 The cards at the top show the main metric of the current version, measured during training and by the `evaluate` transforms of the flow, the state of its checks, and the number of versions.
 
-The **Versions** tab lists every version with its metric, the time of its training, and the environments that use it. Select a version to see what it was trained from:
+The **Versions** tab lists every version with its estimator, its metric, the time of its training, and the environments that use it. Select a version to see what it was trained from:
 
 - The training data and its fingerprint
 - The commit of the project
@@ -24,6 +24,27 @@ The **Versions** tab lists every version with its metric, the time of its traini
 - The parameters of the estimator and the feature columns
 
 With this record, you can tell exactly which data and which code led to a version.
+
+## See how a version came about
+
+Select a version on the **Versions** tab, and then click the **Training** tab. It shows what applies to the version:
+
+- The [leaderboard](train-auto.md#read-the-leaderboard) of the algorithms that competed
+- What the [search for hyperparameters](train.md#search-for-hyperparameters) tried
+- Each metric with its spread over the folds
+- For a classifier, how well each class was found
+
+## Get the training code
+
+You can take a version as the start for your own experiments:
+
+1. On the **Versions** tab, select a version.
+1. On the right, click **Training code**.
+1. Copy the code, or enter a name and click **Add to the notebooks**.
+
+The code is a [marimo notebook](../build/notebooks.md) that prepares the features, fits the model, and measures it, all with plain scikit-learn. It uses the parameters that the search found, so it fits the same model as long as the training data is the same.
+
+To add a notebook, you need a branch other than `main` and the scope `code:write`. On the command line, [`datenstrecke export`](../reference/cli.md#export) prints the code of the current version.
 
 ## Compare versions
 

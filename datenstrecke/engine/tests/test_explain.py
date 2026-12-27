@@ -3,30 +3,26 @@
 import numpy
 import polars as pl
 import pytest
-from sklearn.ensemble import (
-    ExtraTreesClassifier,
-    GradientBoostingRegressor,
-    HistGradientBoostingClassifier,
-    RandomForestRegressor,
-)
-from sklearn.linear_model import LinearRegression, LogisticRegression
-from sklearn.tree import DecisionTreeClassifier, DecisionTreeRegressor
+from sklearn.dummy import DummyClassifier
 
 from datenstrecke.engine.checks import BaseCheck, Subject
+from datenstrecke.engine.errors import StepError
 from datenstrecke.engine.expressions import Context
+from datenstrecke.engine.learning.answers import Answers
 from datenstrecke.engine.learning.counterfactuals import Search
 from datenstrecke.engine.learning.effects import dependence_compute, effects_compute
 from datenstrecke.engine.learning.fairness import Fairness, fairness_compare, ratio
 from datenstrecke.engine.learning.features import matrix
-from datenstrecke.engine.learning.fitting import model_fit
+from datenstrecke.engine.learning.fitting import recipe_fit
 from datenstrecke.engine.learning.groups import groups_count, groups_name
 from datenstrecke.engine.learning.importance import importance_permuted
-from datenstrecke.engine.learning.judged import Judged
-from datenstrecke.engine.learning.metrics import metrics_compute
+from datenstrecke.engine.learning.judge import Judge
+from datenstrecke.engine.learning.metrics import metrics_measure
 from datenstrecke.engine.learning.model import Model
 from datenstrecke.engine.learning.profit import Profit
 from datenstrecke.engine.learning.reasons import reasons_give
-from datenstrecke.engine.learning.report import Questions, model_report
+from datenstrecke.engine.learning.recipe import Member, Recipe
+from datenstrecke.engine.learning.report import Questions, Report, model_report
 from datenstrecke.engine.learning.shapley import contributions
 from datenstrecke.engine.learning.thresholds import thresholds_count
 from datenstrecke.engine.learning.trees import tree_read, trees_count
@@ -53,15 +49,36 @@ ROWS = pl.DataFrame(
 FEATURES = ["spend", "age", "plan", "noise"]
 
 
-def fitted(estimator: object, target: str) -> Model:
-    model = model_fit(estimator, ROWS, target, FEATURES, {})
-    model.sample = ROWS
-    return model
+TREE = "sklearn.tree.DecisionTreeClassifier"
+LOGISTIC = "sklearn.linear_model.LogisticRegression"
+FOREST = "sklearn.ensemble.RandomForestClassifier"
+LINEAR = "sklearn.linear_model.LinearRegression"
 
 
-LEAVES = fitted(DecisionTreeClassifier(max_depth=4, random_state=0), "leaves")
-LEVEL = fitted(DecisionTreeClassifier(max_depth=4, random_state=0), "level")
-VALUE = fitted(LinearRegression(), "value")
+def fitted(
+    estimator: str, target: str, features: list[str] = FEATURES, rows: pl.DataFrame = ROWS, **params: object
+) -> Model:
+    return combined([Member(name="one", estimator=estimator, params=params)], target, features, rows)
+
+
+def combined(
+    members: list[Member], target: str, features: list[str] = FEATURES, rows: pl.DataFrame = ROWS, **more: object
+) -> Model:
+    recipe = Recipe.model_validate({"target": target, "features": features, "members": members, **more})
+    estimator = recipe_fit(recipe, rows, "regression" if target == "value" else "classification")
+    schema = {name: str(rows.schema[name]) for name in features}
+    return Model(estimator, features, target, schema=schema, sample=rows)
+
+
+LEAVES = fitted(TREE, "leaves", max_depth=4, random_state=0)
+LEVEL = fitted(TREE, "level", max_depth=4, random_state=0)
+VALUE = fitted(LINEAR, "value")
+
+
+def said(truth: list[bool], predicted: list[bool]) -> Answers:
+    """Some predictions, whatever made them."""
+    model = Model(DummyClassifier().fit([[0], [0]], [False, True]), [], "truth")
+    return Answers(model, pl.DataFrame({"truth": truth, "prediction": predicted}))
 
 
 @pytest.mark.parametrize("model", [LEAVES, LEVEL, VALUE], ids=["two classes", "three classes", "a number"])
@@ -89,11 +106,14 @@ def test_reasons_name_what_moved_a_row() -> None:
 
 
 def test_the_loss_and_the_effect_find_the_features_that_matter() -> None:
-    losses = importance_permuted(LEAVES, ROWS, "roc_auc")
+    losses = importance_permuted(LEAVES, ROWS, Judge("roc_auc"))
     assert [item.feature for item in losses[:2]] == ["spend", "plan"]
     assert losses[-1].loss == pytest.approx(0, abs=1e-3)
     # Of an error, more is worse, and the feature that matters still comes first.
-    assert importance_permuted(VALUE, ROWS, "rmse")[0].feature == "spend"
+    assert importance_permuted(VALUE, ROWS, Judge("rmse"))[0].feature == "spend"
+    # A function of the project says itself whether less of it is better.
+    own = Judge("missed", {"missed": lambda rows: (rows["leaves"] & ~rows["prediction"]).mean()}, frozenset({"missed"}))
+    assert [item.feature for item in importance_permuted(LEAVES, ROWS, own)[:2]] == ["spend", "plan"]
     effects = effects_compute(LEAVES, ROWS.head(50))
     assert effects[0].feature == "spend"
     assert len(effects[0].points) == 50
@@ -110,20 +130,19 @@ def test_dependence_follows_the_feature() -> None:
 
 
 def test_the_counts_at_a_threshold_give_its_metrics() -> None:
-    noisy = fitted(LogisticRegression(C=0.0001), "leaves")
-    counts = {row[0]: row[1:] for row in thresholds_count(Judged.of(noisy, ROWS), 0.415)}
+    noisy = fitted(LOGISTIC, "leaves", C=0.0001)
+    counts = {row[0]: row[1:] for row in thresholds_count(Answers.of(noisy, ROWS), 0.415)}
     assert len(counts) == 100
     for at in (0.3, 0.415, 0.6):
         tp, fp, fn, tn = counts[at]
         assert tp + fp + fn + tn == 400
-        assert (tp + tn) / 400 == metrics_compute(Judged.of(noisy, ROWS, at))["accuracy"]
+        assert (tp + tn) / 400 == metrics_measure(Answers.of(noisy, ROWS, at))["accuracy"]
 
 
 def test_profit_is_an_average_per_row() -> None:
-    judged = Judged("classification", [False, True], *(numpy.array(x) for x in ([1, 1, 0, 0], [1, 0, 1, 0])), None)
-    judged = Judged(judged.task, judged.classes, judged.truth == 1, judged.predicted == 1, None)
+    answers = said([True, True, False, False], [True, False, True, False])
     profit = Profit(true_positive=100, false_positive=-10, false_negative=-50, true_negative=2)
-    assert profit.average(judged) == pytest.approx((100 - 10 - 50 + 2) / 4)
+    assert profit.average(answers) == pytest.approx((100 - 10 - 50 + 2) / 4)
     with pytest.raises(ValueError, match="at least one value"):
         Profit()
 
@@ -140,11 +159,10 @@ def test_groups_cut_numbers_and_count_small_ones_together() -> None:
 
 
 def test_fairness_divides_the_lowest_rate_by_the_highest() -> None:
-    truth = numpy.array([True, True, False, False] * 20)
-    predicted = numpy.array([True, True, False, False] * 10 + [True, False, False, False] * 10)
-    judged = Judged("classification", [False, True], truth, predicted, None)
+    predicted = [True, True, False, False] * 10 + [True, False, False, False] * 10
+    answers = said([True, True, False, False] * 20, predicted)
     frame = pl.DataFrame({"sex": ["m"] * 40 + ["f"] * 40})
-    (found,) = fairness_compare(judged, frame, Fairness(columns=["sex"]))
+    (found,) = fairness_compare(answers, frame, Fairness(columns=["sex"]))
     assert {group.value: (group.selected, group.found, group.right) for group in found.groups} == {
         "m": (0.5, 1, 1), "f": (0.25, 0.5, 1),
     }  # fmt: skip
@@ -157,20 +175,23 @@ def test_tiny_rates_are_alike() -> None:
     assert (ratio([0.0, 0.01]), ratio([0.0, 0.5]), ratio([0.4, None, 0.5]), ratio([0.4])) == (1, 0, 0.8, None)
 
 
+def reported(model: Model) -> Report:
+    answers = Answers.of(model, ROWS)
+    return model_report(answers, ROWS, Judge(""), metrics_measure(answers), Questions(explain=False))
+
+
 def test_every_class_of_several_has_its_curves() -> None:
-    judged = Judged.of(LEVEL, ROWS)
-    report = model_report(LEVEL, ROWS, judged, metrics_compute(judged), Questions(explain=False))
-    assert (report.curves, list(report.classes)) == ({}, ["low", "mid", "top"])
-    assert set(report.classes["low"]) == {"roc", "precision_recall", "calibration", "gain", "lift", "density"}
+    report = reported(LEVEL)
+    assert (report.curves, list(report.class_curves)) == ({}, ["low", "mid", "top"])
+    assert [score.label for score in report.classes] == ["low", "mid", "top"]
+    assert set(report.class_curves["low"]) == {"roc", "precision_recall", "calibration", "gain", "lift", "density"}
     # The cumulative gain ends when every row is taken, and the lift ends at chance.
-    assert (report.classes["low"]["gain"][-1], report.classes["low"]["lift"][-1]) == ([1, 1], [1, 1])
+    assert (report.class_curves["low"]["gain"][-1], report.class_curves["low"]["lift"][-1]) == ([1, 1], [1, 1])
     assert (report.thresholds, report.losses) == ([], [])
 
 
 def test_mistakes_are_found_where_the_model_is_blind() -> None:
-    blind = model_fit(DecisionTreeClassifier(max_depth=1), ROWS, "leaves", ["spend", "plan"], {})
-    judged = Judged.of(blind, ROWS)
-    report = model_report(blind, ROWS, judged, metrics_compute(judged), Questions(explain=False))
+    report = reported(fitted(TREE, "leaves", ["spend", "plan"], max_depth=1))
     assert report.mistakes
     worst = max(report.mistakes.nodes, key=lambda node: node.value or 0)
     path, place = [], report.mistakes.nodes.index(worst)
@@ -182,18 +203,17 @@ def test_mistakes_are_found_where_the_model_is_blind() -> None:
 
 
 @pytest.mark.parametrize(
-    ("estimator", "target", "total", "unit"),
+    ("estimator", "params", "target", "total", "unit"),
     [
-        (DecisionTreeRegressor(max_depth=2), "value", 1, "value"),
-        (ExtraTreesClassifier(3, max_depth=2), "level", 3, "share"),
-        (RandomForestRegressor(4, max_depth=2), "value", 4, "value"),
-        (GradientBoostingRegressor(n_estimators=5, max_depth=2), "value", 5, "score"),
-        (HistGradientBoostingClassifier(max_iter=3, max_leaf_nodes=4), "level", 9, "score"),
+        ("tree.DecisionTreeRegressor", {"max_depth": 2}, "value", 1, "value"),
+        ("ensemble.ExtraTreesClassifier", {"n_estimators": 3, "max_depth": 2}, "level", 3, "share"),
+        ("ensemble.RandomForestRegressor", {"n_estimators": 4, "max_depth": 2}, "value", 4, "value"),
+        ("ensemble.GradientBoostingRegressor", {"n_estimators": 5, "max_depth": 2}, "value", 5, "score"),
+        ("ensemble.HistGradientBoostingClassifier", {"max_iter": 3, "max_leaf_nodes": 4}, "level", 9, "score"),
     ],
-    ids=lambda value: type(value).__name__ if hasattr(value, "fit") else None,
 )
-def test_the_trees_of_scikit_learn(estimator: object, target: str, total: int, unit: str) -> None:
-    model = fitted(estimator, target)
+def test_the_trees_of_scikit_learn(estimator: str, params: dict, target: str, total: int, unit: str) -> None:
+    model = fitted(f"sklearn.{estimator}", target, **params)
     tree = tree_read(model, total - 1)
     assert (trees_count(model), tree.total, tree.unit) == (total, total, unit)
     root, first, *_ = tree.nodes
@@ -203,12 +223,39 @@ def test_the_trees_of_scikit_learn(estimator: object, target: str, total: int, u
 
 
 def test_the_trees_of_lightgbm() -> None:
-    lightgbm = pytest.importorskip("lightgbm")
-    model = fitted(lightgbm.LGBMClassifier(n_estimators=4, num_leaves=5, verbosity=-1), "level")
+    pytest.importorskip("lightgbm")
+    model = fitted("lightgbm.LGBMClassifier", "level", n_estimators=4, num_leaves=5, verbosity=-1)
     tree = tree_read(model, 5, depth=2)
     assert (tree.total, tree.nodes[0].rows) == (12, 400)
     assert max(sum(1 for _ in ancestors(tree.nodes, place)) for place in range(len(tree.nodes))) == 2
     assert any(not node.leaf for node in tree.nodes[1:])
+
+
+def test_the_trees_of_xgboost() -> None:
+    pytest.importorskip("xgboost")
+    # A blend of one gives its classes their names back, and the trees are inside of it.
+    model = fitted("xgboost.XGBClassifier", "leaves", n_estimators=4, max_depth=2)
+    tree = tree_read(model, 3)
+    assert (tree.total, tree.number, tree.unit) == (4, 3, "score")
+    root, first, *_ = tree.nodes
+    assert (root.rows, root.rule, first.rule) == (None, "", tree.nodes[1].rule)
+    assert all(node.value is not None for node in tree.nodes if node.leaf)
+    assert {node.rule.split(" ")[0] for node in tree.nodes[1:]} <= set(FEATURES)
+
+
+def test_the_trees_of_an_ensemble_are_counted_from_one_member_to_the_next() -> None:
+    members = [
+        Member(name="linear", estimator=LOGISTIC),
+        Member(name="small", estimator=TREE, params={"max_depth": 1}),
+        Member(name="forest", estimator=FOREST, params={"n_estimators": 3, "max_depth": 2}),
+    ]
+    for ensemble in ("blend", "stack"):
+        model = combined(members, "leaves", ensemble=ensemble)
+        assert trees_count(model) == 4
+        assert (len(tree_read(model, 0).nodes), tree_read(model, 0).number) == (3, 0)
+        assert (len(tree_read(model, 3).nodes) > 3, tree_read(model, 3).number) == (True, 3)
+        with pytest.raises(StepError, match="no tree 5"):
+            tree_read(model, 4)
 
 
 def ancestors(nodes: list, place: int):  # type: ignore[no-untyped-def]
@@ -219,13 +266,13 @@ def ancestors(nodes: list, place: int):  # type: ignore[no-untyped-def]
 
 def test_rules_speak_of_the_columns_of_the_table() -> None:
     rows = ROWS.with_columns(vip=pl.col("age") > 70)
-    model = model_fit(DecisionTreeClassifier(), rows, "vip", ["plan"], {})
+    model = fitted(TREE, "vip", ["plan"], rows)
     assert {node.rule for node in tree_read(model).nodes[1:3]} <= {
         f"plan is {no}{name}" for name in ("free", "basic", "pro") for no in ("", "not ")
     }
-    twin = model_fit(DecisionTreeClassifier(), rows, "leaves", ["vip"], {})
+    twin = fitted(TREE, "leaves", ["vip"], rows)
     assert [node.rule for node in tree_read(twin).nodes[1:]] == ["vip is false", "vip is true"]
-    assert trees_count(fitted(LogisticRegression(), "leaves")) == 0
+    assert trees_count(fitted(LOGISTIC, "leaves")) == 0
 
 
 def test_a_counterfactual_changes_as_little_as_possible() -> None:
@@ -244,8 +291,8 @@ def test_a_counterfactual_changes_as_little_as_possible() -> None:
 
 
 def examined(model: Model, rows: pl.DataFrame, metric: str, **values: object) -> dict[str, str]:
-    judged = Judged.of(model, rows)
-    subject = Examined(model, rows, judged, metric, metrics_compute(judged), **values)  # type: ignore[arg-type]
+    answers = Answers.of(model, rows)
+    subject = Examined(answers, rows, metric, metrics_measure(answers), **values)  # type: ignore[arg-type]
     return {found.code: found.message for found in warnings_find(subject)}
 
 
@@ -254,7 +301,7 @@ def test_warnings_after_training() -> None:
     assert set(found) == {"few_rows", "leakage"}
     assert "Only 50 rows" in found["few_rows"]
     keyed = ROWS.with_row_index("id").with_columns(id=pl.col("id").cast(pl.Int64), one=pl.lit(1.0))
-    guess = model_fit(LogisticRegression(), keyed, "leaves", ["id", "one", "noise"], {})
+    guess = fitted(LOGISTIC, "leaves", ["id", "one", "noise"], keyed)
     found = examined(guess, keyed, "f1", learned=keyed, before={"f1": 0.9})
     assert {"overfitting", "unused_features", "no_skill"} <= set(found)
     assert (

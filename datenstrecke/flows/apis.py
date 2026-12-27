@@ -290,6 +290,9 @@ class StepListApi(BaseApi):
                 "trains": serializers.BooleanField(
                     help_text="Whether it fits an estimator for a train_python transform, and is no python step"
                 ),
+                "measures": serializers.BooleanField(
+                    help_text="Whether it measures a model, as the metric of a transform, and is no python step"
+                ),
             },
         )
 

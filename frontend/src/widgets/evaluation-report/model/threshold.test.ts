@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { bestAt, countsOf, isWorth, metricsAt, NOTHING, pickedAt, profitAt } from "./threshold";
+import { bestAt, classesAt, countsOf, isWorth, metricsAt, NOTHING, pickedAt, profitAt } from "./threshold";
 
 const rows = (
   [
@@ -20,6 +20,15 @@ describe("a threshold", () => {
     expect(found.f1).toBeCloseTo(0.72);
     expect(found.accuracy).toBeCloseTo(0.93);
     expect(pickedAt(rows[1]!)).toBeCloseTo(0.15);
+  });
+
+  it("says how well each of the two classes is found", () => {
+    const [no, yes] = classesAt(rows[1]!, ["False", "True"]);
+    expect(yes).toMatchObject({ label: "True", rows: 10 });
+    expect(yes!.recall).toBeCloseTo(0.9);
+    expect(no).toMatchObject({ label: "False", rows: 90 });
+    expect(no!.precision).toBeCloseTo(84 / 85);
+    expect(no!.recall).toBeCloseTo(84 / 90);
   });
 
   it("divides by nothing without a problem", () => {

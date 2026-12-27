@@ -4,7 +4,7 @@ import polars as pl
 from pydantic import Field
 
 from datenstrecke.engine.errors import StepError
-from datenstrecke.engine.learning.judged import Judged
+from datenstrecke.engine.learning.answers import Answers
 from datenstrecke.engine.learning.model import Model
 from datenstrecke.engine.learning.numbers import rounded
 from datenstrecke.engine.learning.reasons import reasons_give
@@ -30,12 +30,12 @@ class ShowRows(BaseQuestion):
             raise StepError(f"This snapshot of {self.node} is not there any more")
         model, frame = self.inputs(workspace, manifest)
         frame = frame.filter(pl.col(model.target).is_not_null())
-        judged = Judged.of(model, frame, self.threshold)
-        found = pl.DataFrame({"actual": judged.truth, "predicted": judged.predicted, "place": range(frame.height)})
+        answers = Answers.of(model, frame, self.threshold)
+        found = pl.DataFrame({"actual": answers.truth, "predicted": answers.predicted, "place": range(frame.height)})
         for name, wanted in {"actual": self.actual, "predicted": self.predicted}.items():
             if wanted is not None:
                 found = found.filter(pl.Series([str(value) == wanted for value in found[name]], dtype=pl.Boolean))
-        found = found.with_columns(pl.Series("off", self.off(judged)[found["place"].to_numpy()], dtype=pl.Float64))
+        found = found.with_columns(pl.Series("off", self.off(answers)[found["place"].to_numpy()], dtype=pl.Float64))
         chosen = found.sort("off", descending=True).head(self.limit)
         rows = frame[chosen["place"]]
         reasons = [] if model.sample is None or rows.is_empty() else reasons_give(model, rows, 3).to_list()
@@ -58,15 +58,15 @@ class ShowRows(BaseQuestion):
             ],
         }
 
-    def off(self, judged: Judged) -> Any:
+    def off(self, answers: Answers) -> Any:
         """How far a prediction is from the truth: the error, or the probability that the true class did not get."""
         import numpy
 
-        if judged.scores is None:
-            return judged.wrong.astype(float)
-        places = {label: place for place, label in enumerate(judged.classes)}
-        truth = numpy.array([places.get(value, 0) for value in judged.truth.tolist()])
-        return 1 - judged.scores[numpy.arange(len(truth)), truth]
+        if answers.scores is None:
+            return answers.wrong.astype(float)
+        places = {label: place for place, label in enumerate(answers.model.classes)}
+        truth = numpy.array([places.get(value, 0) for value in answers.truth.tolist()])
+        return 1 - answers.scores[numpy.arange(len(truth)), truth]
 
     def inputs(self, workspace: Workspace, manifest: Manifest) -> tuple[Model, pl.DataFrame]:
         """The very version and the very rows that were measured."""

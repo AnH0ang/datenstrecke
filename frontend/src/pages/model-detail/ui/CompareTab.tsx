@@ -11,16 +11,21 @@ import { textOf } from "@/shared/lib/text";
 import { Card } from "@/shared/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
-import { LINES, Lines, LOWER, MOST_LINES, Plot, PLOTS, reportRead } from "@/widgets/evaluation-report";
+import { LINES, Lines, MOST_LINES, Plot, PLOTS, reportRead } from "@/widgets/evaluation-report";
 
 import { bestOf } from "../model/compare";
+import { madeOf } from "../model/estimators";
+
+type Measured = { metrics: Record<string, number>; minimized: string[] } | undefined;
 
 /** Values of every version in one row, and with two versions the change between them. */
-function MetricRow({ name, values, change }: { name: string; values: (number | undefined)[]; change: boolean }) {
-  const best = bestOf(name, values);
+function MetricRow({ name, measured, change }: { name: string; measured: Measured[]; change: boolean }) {
+  const values = measured.map((item) => item?.metrics[name]);
+  const minimize = measured.some((item) => item?.minimized.includes(name));
+  const best = bestOf(values, minimize);
   const [older, newer] = values;
   const moved = (newer ?? 0) - (older ?? 0);
-  const good = LOWER.has(name) ? moved < 0 : moved > 0;
+  const good = minimize ? moved < 0 : moved > 0;
   return (
     <TableRow>
       <TableCell className="font-mono text-[13px]">{name}</TableCell>
@@ -64,14 +69,14 @@ function Overlay({ versions }: { versions: Version[] }) {
     })),
   });
   const reports = found.map((item) => reportRead(item.data?.report));
-  const classes = [...new Set(reports.flatMap((report) => Object.keys(report.classes)))];
+  const classes = [...new Set(reports.flatMap((report) => Object.keys(report.class_curves)))];
   const [picked, setPicked] = useState("");
   const chosen = classes.includes(picked) ? picked : classes[0];
   const nodes = new Set(measured.map(({ evaluation }) => evaluation.node));
   const plots = Object.entries(PLOTS).flatMap(([name, plot]) => {
     const curves = Object.fromEntries(
       reports.flatMap((report, index) => {
-        const points = (chosen ? report.classes[chosen] : report.curves)?.[name];
+        const points = (chosen ? report.class_curves[chosen] : report.curves)?.[name];
         return points?.length ? [[`version ${measured[index]?.version ?? ""}`, points]] : [];
       }),
     );
@@ -133,6 +138,7 @@ export function CompareTab({ versions }: { versions: Version[] }) {
     ["Training data", (version) => version.trained_on],
     ["Commit", (version) => shortHash(version.snapshot.commit)],
     ["Lockfile", (version) => version.lock],
+    ["Estimator", madeOf],
     ["Features", (version) => version.features.join(", ")],
     ...names((version) => version.params).map((name): [string, (version: Version) => string] => [
       name,
@@ -172,19 +178,14 @@ export function CompareTab({ versions }: { versions: Version[] }) {
           <TableBody>
             {heading("While it was trained, on rows it did not learn from")}
             {names((version) => version.metrics).map((name) => (
-              <MetricRow
-                key={name}
-                name={name}
-                values={ordered.map((version) => version.metrics[name])}
-                change={pair}
-              />
+              <MetricRow key={name} name={name} measured={ordered} change={pair} />
             ))}
             {evaluated.length > 0 && heading("In its newest evaluation")}
             {evaluated.map((name) => (
               <MetricRow
                 key={name}
                 name={name}
-                values={ordered.map((version) => version.evaluations[0]?.metrics[name])}
+                measured={ordered.map((version) => version.evaluations[0])}
                 change={pair}
               />
             ))}

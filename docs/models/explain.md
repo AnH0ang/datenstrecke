@@ -54,7 +54,7 @@ You need the `dataset:preview` scope for this search, because its values come fr
 
 ## Look at the trees
 
-For a model that is made of trees, the **Trees** tab draws them one at a time. It reads the decision trees, forests, and gradient boosting of scikit-learn, and the trees of LightGBM and XGBoost.
+For a model that is made of trees, the **Trees** tab draws them one at a time. It reads the decision trees, forests, and gradient boosting of scikit-learn, and the trees of LightGBM and XGBoost, but not those of CatBoost. Of an [ensemble](train-auto.md), it shows the trees of all members, one member after the other.
 
 A single decision tree explains itself. Of a model with hundreds of trees, each one shows only a small part of what the model does, so start with the plots above.
 

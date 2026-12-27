@@ -35,6 +35,10 @@ const ABOUT: Record<Addition, { family: Family; words: string[] }> = {
   python: { family: "rows", words: ["code", "function", "script", "polars", "custom"] },
   split: { family: "rows", words: ["train", "test", "validation", "holdout", "sample", "partition"] },
   train: { family: "models", words: ["learn", "classification", "regression", "machine learning"] },
+  train_auto: {
+    family: "models",
+    words: ["learn", "classification", "regression", "machine learning", "automl", "leaderboard", "ensemble", "tune"],
+  },
   train_python: { family: "models", words: ["learn", "classification", "regression", "machine learning", "custom"] },
   predict: { family: "models", words: ["inference", "apply", "forecast"] },
   evaluate: { family: "models", words: ["metrics", "accuracy", "test", "compare"] },
@@ -43,7 +47,7 @@ const ABOUT: Record<Addition, { family: Family; words: string[] }> = {
 
 /** The transforms that can read a dataset of each kind. */
 const READERS: Record<string, TransformType[]> = {
-  table: ["query", "sql", "python", "split", "train", "train_python", "predict", "evaluate", "sync"],
+  table: ["query", "sql", "python", "split", "train", "train_auto", "train_python", "predict", "evaluate", "sync"],
   model: ["predict", "evaluate", "python"],
   evaluation: ["python"],
 };
@@ -66,7 +70,7 @@ const USUAL: Record<Place, Partial<Record<Addition, number>>> = {
   nothing: { dataset: 60, table: 15, query: 10, sql: 8, python: 7 },
   source: { query: 55, sql: 20, python: 15, split: 6, sync: 4 },
   table: { query: 40, split: 14, train: 12, sql: 12, python: 10, predict: 6, sync: 6 },
-  learn: { train: 65, train_python: 20, query: 10, python: 5 },
+  learn: { train: 50, train_python: 20, train_auto: 15, query: 10, python: 5 },
   measure: { evaluate: 60, predict: 25, python: 10, query: 5 },
   scored: { query: 40, sync: 30, evaluate: 12, sql: 10, python: 8 },
   model: { predict: 50, evaluate: 45, python: 5 },

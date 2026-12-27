@@ -39,13 +39,18 @@ export type Comparison = {
   measures: Record<string, number>;
 };
 export type Warning = { code: string; message: string };
+export type ClassScore = { label: string; precision: number; recall: number; f1: number; rows: number };
 
 export type Report = {
   rows: number;
   metric: string;
+  /** The metrics of which less is better. */
+  minimized: string[];
   outcomes: string[];
   curves: Curves;
-  classes: Record<string, Curves>;
+  /** With more than two classes: the curves of each against all others. */
+  class_curves: Record<string, Curves>;
+  classes: ClassScore[];
   confusion: { labels: string[]; counts: number[][] } | null;
   threshold: number | null;
   /** Threshold, true positives, false positives, false negatives and true negatives. */
@@ -64,9 +69,11 @@ export type Report = {
 const EMPTY: Report = {
   rows: 0,
   metric: "",
+  minimized: [],
   outcomes: [],
   curves: {},
-  classes: {},
+  class_curves: {},
+  classes: [],
   confusion: null,
   threshold: null,
   thresholds: [],
@@ -83,9 +90,6 @@ const EMPTY: Report = {
 
 /** A report from an older version of the engine lacks what was added since. */
 export const reportRead = (value: unknown): Report => ({ ...EMPTY, ...(value as Partial<Report> | null) });
-
-/** The metrics of which less is better. */
-export const LOWER = new Set(["log_loss", "rmse", "mae"]);
 
 /**
  * Colours of lines that lie over each other. Yellow is left out, because it looks like orange to many people,

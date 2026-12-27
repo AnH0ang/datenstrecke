@@ -7,7 +7,7 @@ from pydantic import Field
 
 from datenstrecke.engine.errors import DefinitionError
 from datenstrecke.engine.expressions import Context
-from datenstrecke.engine.learning.judged import Judged
+from datenstrecke.engine.learning.answers import Answers
 
 Threshold = Annotated[
     Annotated[float, Field(gt=0, lt=1)] | Annotated[str, Field(pattern=r"^\$\{[^}]+\}$")] | None,
@@ -23,15 +23,15 @@ def threshold_resolve(threshold: float | str | None, context: Context) -> float 
     return value
 
 
-def thresholds_count(judged: Judged, used: float) -> list[list[float]]:
+def thresholds_count(answers: Answers, used: float) -> list[list[float]]:
     """The true positives, false positives, false negatives and true negatives at each threshold.
 
     From these the Studio computes every metric and every cost while somebody moves the slider.
     """
-    if judged.scores is None or not judged.binary:
+    if answers.scores is None or not answers.binary:
         return []
     grid = sorted({*(step / 100 for step in range(1, 100)), used})
-    rows = pl.DataFrame({"score": judged.scores[:, 1], "positive": judged.positive})
+    rows = pl.DataFrame({"score": answers.scores[:, 1], "positive": answers.positive})
     counted = rows.select(
         pl.struct(
             tp=(pl.col("positive") & (pl.col("score") >= at)).sum(),

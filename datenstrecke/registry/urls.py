@@ -8,6 +8,7 @@ from datenstrecke.registry.apis.questions import (
     ModelScoreApi,
     ModelTreeGetApi,
 )
+from datenstrecke.registry.apis.training import ModelCodeGetApi, ModelNotebookCreateApi, ModelTrainingGetApi
 from datenstrecke.registry.apis.versions import ModelGetApi, ModelPointerMoveApi
 
 MODEL = "projects/<slug:project>/models/<slug:node>"
@@ -16,6 +17,9 @@ EVALUATION = "projects/<slug:project>/evaluations/<slug:node>/<slug:fingerprint>
 
 urlpatterns = [
     path(MODEL, ModelGetApi.as_view(), name="model-get"),
+    path(f"{MODEL}/training", ModelTrainingGetApi.as_view(), name="model-training-get"),
+    path(f"{MODEL}/code", ModelCodeGetApi.as_view(), name="model-code-get"),
+    path(f"{MODEL}/notebook", ModelNotebookCreateApi.as_view(), name="model-notebook-create"),
     path(f"{MODEL}/pointer", ModelPointerMoveApi.as_view(), name="model-pointer-move"),
     path(f"{MODEL}/card", ModelCardSetApi.as_view(), name="model-card-set"),
     path(f"{VERSION}/card", ModelCardExportApi.as_view(), name="model-card-export"),

@@ -123,6 +123,12 @@ Prints a `query` or `sql` transform as Polars code. The arguments of the functio
 datenstrecke export TRANSFORM
 ```
 
+For the name of a model, it prints the [training code](../models/versions.md#get-the-training-code) of the current version, as a marimo notebook:
+
+```bash
+datenstrecke export churn_model > notebooks/train_churn_model.py
+```
+
 ## test
 
 Runs the flow tests in `tests/*.yaml` against their fixtures. See [Test a flow](../build/flow-tests.md).

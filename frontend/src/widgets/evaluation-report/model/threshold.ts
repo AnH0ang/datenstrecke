@@ -1,5 +1,5 @@
 /** What a classifier with two classes does at a threshold, from the counts that its evaluation recorded. */
-import type { Profit, Report } from "./report";
+import type { ClassScore, Profit, Report } from "./report";
 
 export type Counts = { at: number; tp: number; fp: number; fn: number; tn: number };
 
@@ -22,6 +22,18 @@ export function metricsAt({ tp, fp, fn, tn }: Counts): Record<string, number> {
     f1: share(2 * precision * recall, precision + recall),
     accuracy: share(tp + tn, tp + fp + fn + tn),
   };
+}
+
+/** How well each of the two classes is found. For the first one, the counts change their roles. */
+export function classesAt({ tp, fp, fn, tn, at }: Counts, labels: string[]): ClassScore[] {
+  const sides = [
+    { at, tp: tn, fp: fn, fn: fp, tn: tp },
+    { at, tp, fp, fn, tn },
+  ];
+  return sides.map((counts, index) => {
+    const { precision = 0, recall = 0, f1 = 0 } = metricsAt(counts);
+    return { label: labels[index] ?? "", precision, recall, f1, rows: counts.tp + counts.fn };
+  });
 }
 
 /** The share of the rows that the model picks, such as the customers to call. */

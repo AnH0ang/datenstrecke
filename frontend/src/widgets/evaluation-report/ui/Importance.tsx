@@ -1,4 +1,4 @@
-import { LOWER, percent, type Report, short } from "../model/report";
+import { percent, type Report, short } from "../model/report";
 import { Plot } from "./Plot";
 
 type Row = { name: string; value: number; spread?: number };
@@ -53,8 +53,8 @@ export const Losses = ({ report }: { report: Report }) => (
     hint={
       <>
         How much <span className="font-mono text-[0.93em]">{report.metric}</span>{" "}
-        {LOWER.has(report.metric) ? "grows" : "falls"} when the values of a feature are shuffled. The thin line is the
-        spread over five tries
+        {report.minimized.includes(report.metric) ? "grows" : "falls"} when the values of a feature are shuffled. The
+        thin line is the spread over five tries
       </>
     }
   >

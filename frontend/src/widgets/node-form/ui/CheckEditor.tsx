@@ -9,7 +9,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 
 import { useFlowGraph } from "@/entities/flow";
 import { type ColumnInfo, isTime } from "../model/context";
-import { METRICS } from "../model/words";
+import { useMetrics } from "../model/schema";
 import {
   Choice,
   ColumnSelect,
@@ -64,6 +64,7 @@ type Props = {
 /** The checks of a dataset. This is the only place where they are edited. */
 export function CheckEditor({ checks, onChange, columns, kind, errors, variables, disabled }: Props) {
   const graph = useFlowGraph();
+  const metrics = useMetrics();
   const measured = kind === "model" || kind === "evaluation";
   const offered = Object.entries(TYPES).filter(([key, item]) =>
     measured ? item.models || key === "approval" : !item.models,
@@ -237,8 +238,8 @@ export function CheckEditor({ checks, onChange, columns, kind, errors, variables
             <Combobox
               free
               value={textOf(inner.name)}
-              // An evaluation has more, such as parity_gender from its fairness report.
-              options={METRICS.map((name) => ({ value: name }))}
+              // An evaluation can have more, such as parity_gender from its fairness report.
+              options={[...metrics, ...(kind === "evaluation" ? ["profit"] : [])].map((name) => ({ value: name }))}
               onChange={(name) => set({ ...inner, name })}
               {...shared}
             />

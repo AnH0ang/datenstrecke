@@ -4,6 +4,7 @@ from typing import Any
 
 from datenstrecke.engine.dtypes import type_parse
 from datenstrecke.engine.errors import StepError
+from datenstrecke.engine.learning.ensemble import members_of
 from datenstrecke.engine.learning.features import treatment
 from datenstrecke.engine.learning.model import Model
 from datenstrecke.engine.learning.numbers import rounded, shown
@@ -15,27 +16,39 @@ def reader_find(estimator: Any) -> BaseTreeReader | None:
     return next((found for kind in BaseTreeReader.__subclasses__() if (found := kind()).matches(estimator)), None)
 
 
-def estimator_final(model: Model) -> Any:
-    return model.estimator[-1] if hasattr(model.estimator, "steps") else model.estimator
+def estimator_final(member: Any) -> Any:
+    return member[-1] if hasattr(member, "steps") else member
 
 
-def trees_count(model: Model) -> int:
-    """0 for a model that is not made of trees."""
-    estimator = estimator_final(model)
+def trees_counted(member: Any) -> int:
+    estimator = estimator_final(member)
     reader = reader_find(estimator)
     return reader.count(estimator) if reader else 0
 
 
+def trees_count(model: Model) -> int:
+    """The trees of every member of an ensemble together. 0 for a model that is not made of trees."""
+    return sum(trees_counted(member) for member in members_of(model.estimator))
+
+
 def tree_read(model: Model, number: int = 0, depth: int = 5) -> Tree:
-    """One tree of a model, down to a depth."""
-    estimator = estimator_final(model)
-    reader = reader_find(estimator)
-    if reader is None:
-        raise StepError(f"{type(estimator).__name__} is not made of trees")
-    total = reader.count(estimator)
+    """One tree of a model, down to a depth. The trees of an ensemble are counted from one member to the next."""
+    total = trees_count(model)
+    if not total:
+        raise StepError(f"{type(estimator_final(model.estimator)).__name__} is not made of trees")
     if not 0 <= number < total:
         raise StepError(f"The model has {total} trees, so there is no tree {number + 1}")
-    nodes, names = reader.nodes(estimator, number), columns_prepared(model)
+    members, place = members_of(model.estimator), number
+    while place >= (count := trees_counted(members[0])):
+        members, place = members[1:], place - count
+    return member_read(model, members[0], place, depth).model_copy(update={"number": number, "total": total})
+
+
+def member_read(model: Model, member: Any, number: int, depth: int) -> Tree:
+    estimator = estimator_final(member)
+    reader = reader_find(estimator)
+    assert reader
+    nodes, names = reader.nodes(estimator, number), columns_prepared(model, member)
     branches: list[Branch] = []
 
     def walk(place: int, parent: int | None, rule: str, left: int) -> None:
@@ -56,15 +69,15 @@ def tree_read(model: Model, number: int = 0, depth: int = 5) -> Tree:
             walk(node.right, here, rule_write(model, name, node, below=False), left - 1)
 
     walk(0, None, "", depth)
-    return Tree(nodes=branches, number=number, total=total, unit=reader.unit)
+    return Tree(nodes=branches, number=number, total=reader.count(estimator), unit=reader.unit)
 
 
-def columns_prepared(model: Model) -> list[str]:
+def columns_prepared(model: Model, member: Any) -> list[str]:
     """The names of the columns that reach the estimator. Empty when a step of the pipeline does not say them."""
-    if not hasattr(model.estimator, "steps") or len(model.estimator) == 1:
+    if not hasattr(member, "steps") or len(member) == 1:
         return model.features
     try:
-        return [str(name) for name in model.estimator[:-1].get_feature_names_out()]
+        return [str(name) for name in member[:-1].get_feature_names_out()]
     except AttributeError:
         return []
 

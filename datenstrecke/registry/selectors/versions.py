@@ -6,9 +6,10 @@ from typing import Any
 from django.db.models import F
 
 from datenstrecke.common.utils import get_object
+from datenstrecke.engine.learning.metrics import MINIMIZED, metrics_sort
 from datenstrecke.projects.models import PROD, Project
 from datenstrecke.registry.models import ModelNote
-from datenstrecke.runs.models import CheckResult, Pointer, Snapshot, metrics_sorted
+from datenstrecke.runs.models import CheckResult, Pointer, Snapshot
 
 
 @dataclass(frozen=True)
@@ -19,6 +20,7 @@ class Evaluation:
     fingerprint: str
     built_at: datetime
     metrics: dict[str, float]
+    minimized: list[str]
 
 
 @dataclass(frozen=True)
@@ -53,6 +55,19 @@ class Version:
         return self.snapshot.manifest["model"].get("lock", "")
 
     @property
+    def estimators(self) -> list[str]:
+        """What the model is made of. Empty for a version from before this was recorded."""
+        recipe = self.snapshot.manifest["model"].get("recipe")
+        return [member["estimator"] for member in recipe["members"]] if recipe else []
+
+    @property
+    def minimized(self) -> list[str]:
+        """The metrics of which less is better."""
+        model = self.snapshot.manifest["model"]
+        own = {model["metric"]} if model.get("minimize") else set()
+        return [name for name in self.snapshot.metrics if name in MINIMIZED | own]
+
+    @property
     def inputs(self) -> list[dict[str, Any]]:
         """The features as a form needs them. An older version knows only their types."""
         model = self.snapshot.manifest["model"]
@@ -83,12 +98,19 @@ def model_version_list(*, project: Project, node: str) -> list[Version]:
         used.setdefault(pointer.fingerprint, []).append(pointer.environment)
     # Everything but the reports, which are many times larger than all the rest.
     evaluations = built.filter(kind=Snapshot.Kind.EVALUATION).values_list(
-        "node", "fingerprint", "built_at", F("manifest__metrics"), F("manifest__parts__inputs")
+        "node",
+        "fingerprint",
+        "built_at",
+        F("manifest__metrics"),
+        F("manifest__report__minimized"),
+        F("manifest__parts__inputs"),
     )
     measured: dict[str, list[Evaluation]] = {}
-    for name, own, built_at, metrics, inputs in evaluations:
+    for name, own, built_at, metrics, minimized, inputs in evaluations:
+        # An evaluation from before this was recorded has the usual metrics only.
+        less = [item for item in metrics if item in MINIMIZED] if minimized is None else minimized
         for fingerprint in inputs.values():
-            found = Evaluation(name, own, built_at, metrics_sorted(metrics))
+            found = Evaluation(name, own, built_at, metrics_sort(metrics), less)
             measured.setdefault(fingerprint, []).append(found)
     results: dict[str, dict[str, CheckResult]] = {}
     for check in CheckResult.objects.filter(project=project, node=node).order_by("created_at"):
