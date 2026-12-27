@@ -8,6 +8,11 @@ def test_only_true_and_false_are_booleans() -> None:
     assert plain(document_load("on: yes\nno: NO\nreal: true\n")) == {"on": "yes", "no": "NO", "real": True}
 
 
+def test_plain_values_have_no_type_of_ruamel() -> None:
+    values = plain(document_load('quoted: "a"\nblock: |\n  a\nhex: 0x1F\nfloat: 1.50\n'))
+    assert [type(value) for value in values.values()] == [str, str, int, float]
+
+
 @pytest.mark.parametrize(
     ("text", "message", "line"),
     [

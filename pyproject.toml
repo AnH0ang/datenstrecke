@@ -67,6 +67,7 @@ dev = [
   "pytest-xdist>=3.8",
   "ruff>=0.17",
   "testcontainers>=4.16",
+  "types-django-filter>=26.2",
 ]
 docs = ["zensical>=0.1.8"]
 

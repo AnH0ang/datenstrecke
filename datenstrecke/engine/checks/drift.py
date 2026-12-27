@@ -39,9 +39,11 @@ def psi(reference: pl.LazyFrame, frame: pl.LazyFrame, column: str) -> float:
     """Population stability index. Nulls are a bucket of their own, and so is every new category."""
     bucket = pl.col(column).cast(pl.String)
     if reference.collect_schema()[column].is_numeric():
-        deciles = reference.select(pl.col(column).quantile(tenth / 10).alias(str(tenth)) for tenth in range(1, 10))
+        # NaN counts as null, or it would land in the highest bucket.
+        number = pl.col(column).cast(pl.Float64).fill_nan(None)
+        deciles = reference.select(number.quantile(tenth / 10).alias(str(tenth)) for tenth in range(1, 10))
         breaks = sorted({value for value in deciles.collect().row(0) if value is not None})
-        bucket = pl.col(column).cast(pl.Float64).cut(breaks).cast(pl.String)
+        bucket = number.bin_intervals(breaks, labels=False, right_closed=True)
     before, after = (
         side.group_by(bucket.alias("bucket")).agg((pl.len() / side.select(pl.len()).collect().item()).alias(name))
         for side, name in ((reference, "before"), (frame, "after"))
