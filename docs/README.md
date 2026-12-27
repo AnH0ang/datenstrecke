@@ -35,7 +35,35 @@ Create a Markdown file with a `title` and a `description` at the top, and add it
 
 ## Publish
 
-`.github/workflows/docs.yaml` builds the site for every pull request that changes it. On `main`, it then publishes the site to GitHub Pages at <https://anh0ang.github.io/datenstrecke/>. For the first deployment, open **Settings** > **Pages** of the repository and set **Source** to **GitHub Actions**. The site is public, even while the repository is private.
+The site at <https://anh0ang.github.io/datenstrecke/> has one version per release. Readers choose it in the menu next to the name of the site, and stay on the same page if the version has it.
+
+| Address | What it shows | When it changes |
+| --- | --- | --- |
+| `/v1.2.0/` | The documentation of the tag `v1.2.0` | Never |
+| `/latest/` | The newest release. The site opens with it | With every release |
+| `/dev/` | `main` | With every merge that changes the documentation |
+
+Link to a page under `/latest/` from outside the documentation, such as from the README.
+
+`.github/workflows/docs.yaml` builds the site for every pull request that changes it, and publishes `main` and the tags. It uses [Zensical's fork of mike](https://zensical.org/docs/compatibility/mkdocs/mike/), which keeps the built pages of all versions in the branch `gh-pages`. Never edit that branch by hand.
+
+To publish the documentation of a tag again, start the workflow with it:
+
+```bash
+gh workflow run docs.yaml --field tag=v1.2.0
+```
+
+This works for releases after `v0.2.0`. The older ones don't have mike yet, and were added by hand.
+
+GitHub Pages allows 1 GB per site, and a version takes about 20 MB. To remove an old one, delete it from the branch, and then publish the rest:
+
+```bash
+git fetch origin gh-pages
+just mike delete --push v0.1.0
+gh workflow run docs.yaml
+```
+
+For the first deployment, open **Settings** > **Pages** of the repository and set **Source** to **GitHub Actions**. The site is public, even while the repository is private.
 
 If the repository gets another name, or the site a domain of its own, change `site_url` in `zensical.toml`.
 

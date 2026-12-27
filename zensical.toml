@@ -135,6 +135,12 @@ accent = "custom"
 toggle.icon = "lucide/moon"
 toggle.name = "Follow the system"
 
+# The menu of the versions, next to the name of the site. Its entries come from versions.json, which mike writes.
+[project.extra.version]
+provider = "mike"
+default = "latest"
+alias = true
+
 [[project.extra.social]]
 icon = "fontawesome/brands/github"
 link = "https://github.com/AnH0ang/datenstrecke"

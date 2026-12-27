@@ -1,4 +1,5 @@
 name: Docs
+# A push to main publishes the version dev. The Release workflow starts it with the tag of a new release.
 on:
   push:
     branches: [main]
@@ -6,6 +7,9 @@ on:
   pull_request:
     paths: [docs/**, zensical.toml, pyproject.toml, uv.lock, justfile, .github/workflows/docs.yaml]
   workflow_dispatch:
+    inputs:
+      tag:
+        description: The tag of a release to publish as a version. Empty publishes main as dev.
 
 permissions:
   contents: read
@@ -17,30 +21,54 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag }}
       - uses: jdx/mise-action@v5
         with:
           install_args: just python uv
       - run: just docs-build
-      - uses: actions/upload-pages-artifact@v5
-        if: github.ref == 'refs/heads/main'
-        with:
-          path: site
 
-  deploy:
+  # The branch gh-pages holds the built pages of every version, and GitHub Pages gets all of it each time.
+  publish:
     needs: build
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     permissions:
+      contents: write # pushes to gh-pages
       pages: write
       id-token: write
     environment:
       name: github-pages
       url: ${{ steps.pages.outputs.page_url }}
-    # A deployment that has started is finished, so that the site is never half published.
+    # One after the other, and none is dropped, because each one adds a version of its own.
     concurrency:
       group: pages
-      cancel-in-progress: false
+      queue: max
     steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag }}
+      - uses: jdx/mise-action@v5
+        with:
+          install_args: just python uv
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch --depth=1 origin gh-pages
+      # The site opens with latest, which only the newest release gets.
+      - run: |
+          if [ -n "$TAG" ] && [ "$TAG" = "$(gh release view --json tagName --jq .tagName)" ]; then
+            just mike deploy --push --update-aliases "$TAG" latest
+          else
+            just mike deploy --push "${TAG:-dev}"
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+      - run: git worktree add "$RUNNER_TEMP/pages" gh-pages
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: ${{ runner.temp }}/pages
       - uses: actions/deploy-pages@v5
         id: pages

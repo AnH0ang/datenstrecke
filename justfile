@@ -160,17 +160,22 @@ e2e *args:
 
 # --- docs ---------------------------------------------------------------
 
-zensical := "uv run --locked --only-group docs zensical"
+docs_run := "uv run --locked --only-group docs"
 
 # Preview the documentation with live reload
 [group('docs')]
 docs *args:
-    {{ zensical }} serve "$@"
+    {{ docs_run }} zensical serve "$@"
 
 # Build the documentation to site, and fail on a broken link
 [group('docs')]
 docs-build:
-    {{ zensical }} build --clean --strict
+    {{ docs_run }} zensical build --clean --strict
+
+# Manage the published versions of the documentation, such as mike list
+[group('docs')]
+mike *args:
+    {{ docs_run }} mike "$@"
 
 # Take the screenshots of the documentation again, from the running app
 [group('docs')]

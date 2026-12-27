@@ -21,3 +21,10 @@
 .md-typeset table:not([class]) td:first-child code {
   white-space: nowrap;
 }
+
+/* On a phone, the name of the site needs the room of the word "latest" next to the version. */
+@media screen and (max-width: 44.984375em) {
+  .md-version__current .md-version__alias {
+    display: none;
+  }
+}

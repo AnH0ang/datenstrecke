@@ -69,7 +69,11 @@ dev = [
   "testcontainers>=4.16",
   "types-django-filter>=26.2",
 ]
-docs = ["zensical>=0.1.8"]
+docs = ["mike", "zensical>=0.1.8"]
+
+[tool.uv.sources]
+# Zensical's fork of mike publishes the versions of the documentation. It is only on GitHub.
+mike = { url = "https://github.com/squidfunk/mike/releases/download/2.2.0%2Bzensical-0.1.2/mike-2.2.0%2Bzensical.0.1.2-py3-none-any.whl" }
 
 [build-system]
 requires = ["hatchling"]

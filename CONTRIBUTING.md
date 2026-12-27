@@ -88,6 +88,7 @@ Where the project differs on purpose:
 | `just db-makemigrations` | Writes the migrations after a model changed. `just db-migrate` applies them in the container |
 | `just manage <command>` | Runs a `manage.py` command in the container |
 | `just docs` | Previews the documentation at `http://localhost:8000/datenstrecke/`. `just docs-build` builds it and finds broken links |
+| `just mike list` | Lists the published versions of the documentation. `docs/README.md` says how to remove one |
 | `just screenshots` | Takes the screenshots of the documentation again, from the running stack. It creates the projects `churn` and `playground` |
 | `just down` | Stops the stack. The volumes stay |
 | `just reset` | Stops the stack and deletes its volumes, with every project in them. The next start downloads the dependencies again |
@@ -101,6 +102,7 @@ Where the project differs on purpose:
 3. To run the checks on it, click **Approve workflows to run**. GitHub asks for that because a workflow opened the pull request.
 4. Merge it. The workflow then tags `main` as `vX.Y.Z` and publishes the release on GitHub with its changelog.
 5. It also starts `.github/workflows/images.yaml` on the new tag. That builds the images `datenstrecke-server` and `datenstrecke-frontend` for amd64 and arm64, and pushes them to `ghcr.io/anh0ang` as `vX.Y.Z` and `latest`, which is what `docker-compose.yml` runs. If a build fails, re-run its failed jobs soon: until then, `latest` can mix two releases.
+6. It starts `.github/workflows/docs.yaml` too, which adds the documentation of the tag as a version and makes it `latest`.
 
 | Title | Version before 1.0 | Version from 1.0 on |
 | --- | --- | --- |

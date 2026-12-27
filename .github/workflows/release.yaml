@@ -16,16 +16,18 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
-      actions: write # starts the workflow of the images
+      actions: write # starts the workflows of the images and of the documentation
       contents: write # pushes the branch of the pull request, tags and publishes the release
       issues: write # creates the labels that mark a release as pending or done
       pull-requests: write
     steps:
       - uses: googleapis/release-please-action@v5
         id: release
-      # GitHub starts no workflow for a tag that a workflow pushed, so this one starts it.
+      # GitHub starts no workflow for a tag that a workflow pushed, so this one starts them.
       - if: steps.release.outputs.release_created
-        run: gh workflow run images.yaml --ref "$TAG"
+        run: |
+          gh workflow run images.yaml --ref "$TAG"
+          gh workflow run docs.yaml --ref main --field tag="$TAG"
         env:
           GH_REPO: ${{ github.repository }}
           GH_TOKEN: ${{ github.token }}

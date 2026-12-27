@@ -4,8 +4,8 @@
   <p>Build Polars pipelines and machine learning models from files, in the browser or on a laptop.</p>
   <p>
     <a href="https://anh0ang.github.io/datenstrecke/">Documentation</a> ·
-    <a href="https://anh0ang.github.io/datenstrecke/quickstart/">Quickstart</a> ·
-    <a href="https://anh0ang.github.io/datenstrecke/self-hosting/docker-compose/">Self-hosting</a>
+    <a href="https://anh0ang.github.io/datenstrecke/latest/quickstart/">Quickstart</a> ·
+    <a href="https://anh0ang.github.io/datenstrecke/latest/self-hosting/docker-compose/">Self-hosting</a>
   </p>
 </div>
 
@@ -21,7 +21,7 @@
 - **Safe to publish**: checks stop bad data, approvals wait for a person, and a branch shows its diff and the plan for production before it is merged.
 - **Runs that last**: schedules, retries and runs that survive a restart, on [Temporal](https://temporal.io).
 - **Made for teams**: roles per environment, service accounts and an audit log.
-- **Ready for AI agents**: an [MCP server](https://anh0ang.github.io/datenstrecke/reference/mcp/) lets an agent work on a branch, with only the scopes that you give it.
+- **Ready for AI agents**: an [MCP server](https://anh0ang.github.io/datenstrecke/latest/reference/mcp/) lets an agent work on a branch, with only the scopes that you give it.
 - **No server needed**: the engine builds the same project on a laptop, from the command line.
 
 ## Getting started
@@ -35,7 +35,7 @@ just install   # the dependencies, and .env with random secrets
 just dev       # the whole stack, with live reload
 ```
 
-`just dev` prints the address of the Studio. Sign in with `DATENSTRECKE_ADMIN_EMAIL` and `DATENSTRECKE_ADMIN_PASSWORD` from `.env`, create a project from the churn example, and click **Build**. The [quickstart](https://anh0ang.github.io/datenstrecke/quickstart/) goes on from there.
+`just dev` prints the address of the Studio. Sign in with `DATENSTRECKE_ADMIN_EMAIL` and `DATENSTRECKE_ADMIN_PASSWORD` from `.env`, create a project from the churn example, and click **Build**. The [quickstart](https://anh0ang.github.io/datenstrecke/latest/quickstart/) goes on from there.
 
 To try the engine without a server, you only need [uv](https://docs.astral.sh/uv/):
 
@@ -44,7 +44,7 @@ uv run datenstrecke init ../churn --template churn
 cd ../churn && uv run datenstrecke build
 ```
 
-To run datenstrecke on a server of your own, see [Deploy with Docker Compose](https://anh0ang.github.io/datenstrecke/self-hosting/docker-compose/).
+To run datenstrecke on a server of your own, see [Deploy with Docker Compose](https://anh0ang.github.io/datenstrecke/latest/self-hosting/docker-compose/).
 
 ## Contributing
 
