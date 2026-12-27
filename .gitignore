@@ -5,6 +5,7 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 .datenstrecke/
+catboost_info/
 .DS_Store
 node_modules/
 dist/
