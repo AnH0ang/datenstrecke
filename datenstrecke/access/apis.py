@@ -1,13 +1,9 @@
 import json
-from typing import Any
 
-from django.contrib.auth.models import Group
 from django.http import StreamingHttpResponse
 from django.shortcuts import get_object_or_404
 from drf_spectacular.types import OpenApiTypes
-from drf_spectacular.utils import OpenApiParameter
 from rest_framework import serializers
-from rest_framework.request import Request
 from rest_framework.response import Response
 
 from datenstrecke.access.models import Role, RoleBinding
@@ -15,47 +11,44 @@ from datenstrecke.access.scopes import ENVIRONMENT_SCOPES, INSTANCE_SCOPES, Scop
 from datenstrecke.access.selectors import (
     audit_list,
     binding_list,
-    role_is_instance,
+    principal_list,
     role_list,
-    scopes_effective,
+    scopes_by_kind,
 )
-from datenstrecke.access.services import binding_delete, binding_set, role_delete, role_set
-from datenstrecke.api.base import Api
-from datenstrecke.api.pagination import Pagination
-from datenstrecke.authentication.services import sign_up_open
+from datenstrecke.access.services import binding_delete, binding_set, principal_ensure, role_delete, role_set
+from datenstrecke.api.base import BaseApi
+from datenstrecke.api.pagination import Pagination, get_paginated_response
+from datenstrecke.api.request import Request
+from datenstrecke.api.utils import inline_serializer
 from datenstrecke.core.exceptions import ApplicationError
-from datenstrecke.projects.models import Project
 from datenstrecke.projects.selectors import project_get
 from datenstrecke.users.models import User
-from datenstrecke.users.selectors import service_account_list, user_list
-from datenstrecke.users.services import user_create
 
 
-class RoleSerializer(serializers.Serializer):
-    id = serializers.UUIDField()
-    name = serializers.CharField()
-    description = serializers.CharField()
-    scopes = serializers.ListField(child=serializers.CharField())
-    preset = serializers.BooleanField()
-    instance = serializers.SerializerMethodField()
-
-    def get_instance(self, role: Role) -> bool:
-        return role_is_instance(role)
-
-
-class ScopeSerializer(serializers.Serializer):
-    scope = serializers.CharField()
-    description = serializers.CharField()
-    per_environment = serializers.BooleanField()
-    instance_only = serializers.BooleanField()
-
-
-class RoleListApi(Api):
+class RoleListApi(BaseApi):
     """Every role and every scope. Signing in is enough, because roles are no secret."""
 
     class OutputSerializer(serializers.Serializer):
-        roles = RoleSerializer(many=True)
-        scopes = ScopeSerializer(many=True)
+        roles = inline_serializer(
+            many=True,
+            fields={
+                "id": serializers.UUIDField(),
+                "name": serializers.CharField(),
+                "description": serializers.CharField(),
+                "scopes": serializers.ListField(child=serializers.CharField()),
+                "preset": serializers.BooleanField(),
+                "instance": serializers.BooleanField(),
+            },
+        )
+        scopes = inline_serializer(
+            many=True,
+            fields={
+                "scope": serializers.CharField(),
+                "description": serializers.CharField(),
+                "per_environment": serializers.BooleanField(),
+                "instance_only": serializers.BooleanField(),
+            },
+        )
 
     def get(self, request: Request) -> Response:
         scopes = [
@@ -67,42 +60,61 @@ class RoleListApi(Api):
             }
             for scope in Scope
         ]
-        return self.answer({"roles": role_list(instance=True), "scopes": scopes})
+        data = self.OutputSerializer({"roles": role_list(instance=True), "scopes": scopes}).data
+        return Response(data)
 
 
-class RoleInput(serializers.Serializer):
-    name = serializers.SlugField(max_length=64)
-    description = serializers.CharField(max_length=200, allow_blank=True, default="")
-    scopes = serializers.ListField(child=serializers.CharField(), allow_empty=False)
-
-
-class RoleCreateApi(Api):
+class RoleCreateApi(BaseApi):
     scope = Scope.ROLE_WRITE
 
-    class InputSerializer(RoleInput):
-        pass
+    class InputSerializer(serializers.Serializer):
+        name = serializers.SlugField(max_length=64)
+        description = serializers.CharField(max_length=200, allow_blank=True, default="")
+        scopes = serializers.ListField(child=serializers.CharField(), allow_empty=False)
 
-    class OutputSerializer(RoleSerializer):
-        pass
+    class OutputSerializer(serializers.Serializer):
+        id = serializers.UUIDField()
+        name = serializers.CharField()
+        description = serializers.CharField()
+        scopes = serializers.ListField(child=serializers.CharField())
+        preset = serializers.BooleanField()
+        instance = serializers.BooleanField()
 
     def post(self, request: Request) -> Response:
-        return self.answer(role_set(actor=self.user, **self.read(request)))
+        serializer = self.InputSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        role = role_set(actor=request.user, **serializer.validated_data)
+        data = self.OutputSerializer(role).data
+        return Response(data)
 
 
-class RoleUpdateApi(Api):
+class RoleUpdateApi(BaseApi):
     scope = Scope.ROLE_WRITE
 
-    class InputSerializer(RoleInput):
-        pass
+    class InputSerializer(serializers.Serializer):
+        name = serializers.SlugField(max_length=64)
+        description = serializers.CharField(max_length=200, allow_blank=True, default="")
+        scopes = serializers.ListField(child=serializers.CharField(), allow_empty=False)
 
-    class OutputSerializer(RoleSerializer):
-        pass
+    class OutputSerializer(serializers.Serializer):
+        id = serializers.UUIDField()
+        name = serializers.CharField()
+        description = serializers.CharField()
+        scopes = serializers.ListField(child=serializers.CharField())
+        preset = serializers.BooleanField()
+        instance = serializers.BooleanField()
 
     def post(self, request: Request, role: str) -> Response:
-        return self.answer(role_set(actor=self.user, role=get_object_or_404(Role, id=role), **self.read(request)))
+        serializer = self.InputSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        updated = role_set(actor=request.user, role=get_object_or_404(Role, id=role), **serializer.validated_data)
+        data = self.OutputSerializer(updated).data
+        return Response(data)
 
 
-class RoleDeleteApi(Api):
+class RoleDeleteApi(BaseApi):
     scope = Scope.ROLE_WRITE
 
     class OutputSerializer(serializers.Serializer):
@@ -110,116 +122,95 @@ class RoleDeleteApi(Api):
 
     def post(self, request: Request, role: str) -> Response:
         role_delete(role=get_object_or_404(Role, id=role))
-        return self.answer({"deleted": True})
+        data = self.OutputSerializer({"deleted": True}).data
+        return Response(data)
 
 
-class BindingSerializer(serializers.Serializer):
-    id = serializers.UUIDField()
-    role = serializers.CharField(source="role.name")
-    role_id = serializers.UUIDField(source="role.id")
-    environments = serializers.CharField()
-    kind = serializers.SerializerMethodField()
-    principal_id = serializers.SerializerMethodField()
-    name = serializers.SerializerMethodField()
-    email = serializers.SerializerMethodField()
-    created_at = serializers.DateTimeField()
-
-    def get_kind(self, binding: RoleBinding) -> str:
-        return binding.user.kind if binding.user else "group"
-
-    def get_principal_id(self, binding: RoleBinding) -> str:
-        return str(binding.user_id or binding.group_id)
-
-    def get_name(self, binding: RoleBinding) -> str:
-        return binding.user.label if binding.user else binding.group.name if binding.group else ""
-
-    def get_email(self, binding: RoleBinding) -> str:
-        return binding.user.email if binding.user else ""
-
-
-class PrincipalSerializer(serializers.Serializer):
-    id = serializers.CharField()
-    kind = serializers.CharField()
-    name = serializers.CharField()
-    email = serializers.CharField()
-
-
-class MemberOutput(serializers.Serializer):
-    bindings = BindingSerializer(many=True)
-    principals = PrincipalSerializer(many=True)
-    roles = RoleSerializer(many=True)
-
-
-class MemberInput(serializers.Serializer):
-    kind = serializers.ChoiceField(choices=["person", "service", "group"])
-    principal = serializers.CharField(help_text="An id, or the e-mail address of a person or the name of a group")
-    role = serializers.UUIDField()
-    environments = serializers.ChoiceField(choices=RoleBinding.Environments.choices, default="all")
-
-
-def principals_of(project: Project | None) -> list[dict[str, str]]:
-    people = [{"id": str(user.id), "kind": "person", "name": user.label, "email": user.email} for user in user_list()]
-    groups = [{"id": str(group.id), "kind": "group", "name": group.name, "email": ""} for group in Group.objects.all()]
-    services = service_account_list(project=project) if project else []
-    return [
-        *people,
-        *groups,
-        *({"id": str(user.id), "kind": "service", "name": user.label, "email": ""} for user in services),
-    ]
-
-
-def principal_find(kind: str, principal: str, project: Project | None) -> dict[str, Any]:
-    """An existing principal, or a person or group that has not signed in yet."""
-    if kind == "group":
-        if principal.isdigit():
-            return {"group": get_object_or_404(Group, id=principal)}
-        return {"group": Group.objects.get_or_create(name=principal)[0]}
-    if "@" in principal:
-        found = User.objects.filter(email=principal.lower(), kind=User.Kind.PERSON).first()
-        if found is None and sign_up_open():
-            # An account without a password would only keep this person from signing up.
-            raise ApplicationError(f"{principal} has no account. Ask them to sign up first", code="unknown_person")
-        return {"user": found or user_create(email=principal)}
-    owner = {"project": project} if kind == "service" else {}
-    return {"user": get_object_or_404(User, id=principal, kind=kind, **owner)}
-
-
-class MemberListApi(Api):
+class MemberListApi(BaseApi):
     scope = Scope.MEMBER_READ
 
-    class OutputSerializer(MemberOutput):
-        pass
+    class OutputSerializer(serializers.Serializer):
+        bindings = inline_serializer(
+            many=True,
+            fields={
+                "id": serializers.UUIDField(),
+                "role": serializers.CharField(source="role.name"),
+                "role_id": serializers.UUIDField(source="role.id"),
+                "environments": serializers.CharField(),
+                "kind": serializers.CharField(),
+                "principal_id": serializers.CharField(),
+                "name": serializers.CharField(),
+                "email": serializers.CharField(),
+                "created_at": serializers.DateTimeField(),
+            },
+        )
+        principals = inline_serializer(
+            many=True,
+            fields={
+                "id": serializers.CharField(),
+                "kind": serializers.CharField(),
+                "name": serializers.CharField(),
+                "email": serializers.CharField(),
+            },
+        )
+        roles = inline_serializer(
+            many=True,
+            fields={
+                "id": serializers.UUIDField(),
+                "name": serializers.CharField(),
+                "description": serializers.CharField(),
+                "scopes": serializers.ListField(child=serializers.CharField()),
+                "preset": serializers.BooleanField(),
+                "instance": serializers.BooleanField(),
+            },
+        )
 
     def get(self, request: Request, project: str) -> Response:
         found = project_get(slug=project)
         values = {
             "bindings": binding_list(project=found),
-            "principals": principals_of(found),
+            "principals": principal_list(project=found),
             "roles": role_list(),
         }
-        return self.answer(values)
+        data = self.OutputSerializer(values).data
+        return Response(data)
 
 
-class MemberCreateApi(Api):
+class MemberCreateApi(BaseApi):
     scope = Scope.MEMBER_WRITE
 
-    class InputSerializer(MemberInput):
-        pass
+    class InputSerializer(serializers.Serializer):
+        kind = serializers.ChoiceField(choices=["person", "service", "group"])
+        principal = serializers.CharField(help_text="An id, or the e-mail address of a person or the name of a group")
+        role = serializers.UUIDField()
+        environments = serializers.ChoiceField(choices=RoleBinding.Environments.choices, default="all")
 
-    class OutputSerializer(BindingSerializer):
-        pass
+    class OutputSerializer(serializers.Serializer):
+        id = serializers.UUIDField()
+        role = serializers.CharField(source="role.name")
+        role_id = serializers.UUIDField(source="role.id")
+        environments = serializers.CharField()
+        kind = serializers.CharField()
+        principal_id = serializers.CharField()
+        name = serializers.CharField()
+        email = serializers.CharField()
+        created_at = serializers.DateTimeField()
 
     def post(self, request: Request, project: str) -> Response:
-        values, found = self.read(request), project_get(slug=project)
+        serializer = self.InputSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        values, found = serializer.validated_data, project_get(slug=project)
         role = get_object_or_404(Role, id=values["role"])
-        if role_is_instance(role):
+        if role.instance:
             raise ApplicationError(f"{role.name} is a role of the instance", code="instance_role")
-        who = principal_find(values["kind"], values["principal"], found)
-        binding = binding_set(role=role, project=found, environments=values["environments"], actor=self.user, **who)
-        return self.answer(binding)
+        who = principal_ensure(kind=values["kind"], principal=values["principal"], project=found)
+        binding = binding_set(role=role, project=found, environments=values["environments"], actor=request.user, **who)
+        data = self.OutputSerializer(binding).data
+        return Response(data)
 
 
-class MemberDeleteApi(Api):
+class MemberDeleteApi(BaseApi):
     scope = Scope.MEMBER_WRITE
 
     class OutputSerializer(serializers.Serializer):
@@ -228,42 +219,92 @@ class MemberDeleteApi(Api):
     def post(self, request: Request, project: str, binding: str) -> Response:
         found = get_object_or_404(RoleBinding.objects.exclude(role__name="trigger"), id=binding, project__slug=project)
         binding_delete(binding=found)
-        return self.answer({"deleted": True})
+        data = self.OutputSerializer({"deleted": True}).data
+        return Response(data)
 
 
-class InstanceMemberListApi(Api):
+class InstanceMemberListApi(BaseApi):
     scope = Scope.INSTANCE_ADMIN
 
-    class OutputSerializer(MemberOutput):
-        pass
+    class OutputSerializer(serializers.Serializer):
+        bindings = inline_serializer(
+            many=True,
+            fields={
+                "id": serializers.UUIDField(),
+                "role": serializers.CharField(source="role.name"),
+                "role_id": serializers.UUIDField(source="role.id"),
+                "environments": serializers.CharField(),
+                "kind": serializers.CharField(),
+                "principal_id": serializers.CharField(),
+                "name": serializers.CharField(),
+                "email": serializers.CharField(),
+                "created_at": serializers.DateTimeField(),
+            },
+        )
+        principals = inline_serializer(
+            many=True,
+            fields={
+                "id": serializers.CharField(),
+                "kind": serializers.CharField(),
+                "name": serializers.CharField(),
+                "email": serializers.CharField(),
+            },
+        )
+        roles = inline_serializer(
+            many=True,
+            fields={
+                "id": serializers.UUIDField(),
+                "name": serializers.CharField(),
+                "description": serializers.CharField(),
+                "scopes": serializers.ListField(child=serializers.CharField()),
+                "preset": serializers.BooleanField(),
+                "instance": serializers.BooleanField(),
+            },
+        )
 
     def get(self, request: Request) -> Response:
         values = {
             "bindings": binding_list(project=None),
-            "principals": principals_of(None),
+            "principals": principal_list(project=None),
             "roles": role_list(instance=True),
         }
-        return self.answer(values)
+        data = self.OutputSerializer(values).data
+        return Response(data)
 
 
-class InstanceMemberCreateApi(Api):
+class InstanceMemberCreateApi(BaseApi):
     scope = Scope.INSTANCE_ADMIN
 
-    class InputSerializer(MemberInput):
-        pass
+    class InputSerializer(serializers.Serializer):
+        kind = serializers.ChoiceField(choices=["person", "service", "group"])
+        principal = serializers.CharField(help_text="An id, or the e-mail address of a person or the name of a group")
+        role = serializers.UUIDField()
+        environments = serializers.ChoiceField(choices=RoleBinding.Environments.choices, default="all")
 
-    class OutputSerializer(BindingSerializer):
-        pass
+    class OutputSerializer(serializers.Serializer):
+        id = serializers.UUIDField()
+        role = serializers.CharField(source="role.name")
+        role_id = serializers.UUIDField(source="role.id")
+        environments = serializers.CharField()
+        kind = serializers.CharField()
+        principal_id = serializers.CharField()
+        name = serializers.CharField()
+        email = serializers.CharField()
+        created_at = serializers.DateTimeField()
 
     def post(self, request: Request) -> Response:
-        values = self.read(request)
-        who = principal_find(values["kind"], values["principal"], None)
+        serializer = self.InputSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        values = serializer.validated_data
+        who = principal_ensure(kind=values["kind"], principal=values["principal"], project=None)
         role = get_object_or_404(Role, id=values["role"])
-        binding = binding_set(role=role, project=None, environments=values["environments"], actor=self.user, **who)
-        return self.answer(binding)
+        binding = binding_set(role=role, project=None, environments=values["environments"], actor=request.user, **who)
+        data = self.OutputSerializer(binding).data
+        return Response(data)
 
 
-class InstanceMemberDeleteApi(Api):
+class InstanceMemberDeleteApi(BaseApi):
     scope = Scope.INSTANCE_ADMIN
 
     class OutputSerializer(serializers.Serializer):
@@ -271,104 +312,138 @@ class InstanceMemberDeleteApi(Api):
 
     def post(self, request: Request, binding: str) -> Response:
         binding_delete(binding=get_object_or_404(RoleBinding, id=binding, project=None))
-        return self.answer({"deleted": True})
+        data = self.OutputSerializer({"deleted": True}).data
+        return Response(data)
 
 
-class ScopeOutput(serializers.Serializer):
-    prod = serializers.ListField(child=serializers.CharField())
-    dev = serializers.ListField(child=serializers.CharField())
-
-
-class ScopeListApi(Api):
+class ScopeListApi(BaseApi):
     """What the caller may do in a project. The Studio disables the rest and names the missing scope."""
 
-    class OutputSerializer(ScopeOutput):
-        pass
+    class OutputSerializer(serializers.Serializer):
+        prod = serializers.ListField(child=serializers.CharField())
+        dev = serializers.ListField(child=serializers.CharField())
 
     def get(self, request: Request, project: str) -> Response:
-        return self.answer(scopes_both(self.user, project))
+        scopes = scopes_by_kind(user=request.user, project=project)
+        data = self.OutputSerializer(scopes).data
+        return Response(data)
 
 
-class PrincipalScopeListApi(Api):
+class PrincipalScopeListApi(BaseApi):
     scope = Scope.MEMBER_READ
 
-    class OutputSerializer(ScopeOutput):
-        pass
+    class OutputSerializer(serializers.Serializer):
+        prod = serializers.ListField(child=serializers.CharField())
+        dev = serializers.ListField(child=serializers.CharField())
 
     def get(self, request: Request, project: str, principal: str) -> Response:
-        return self.answer(scopes_both(get_object_or_404(User, id=principal), project))
+        scopes = scopes_by_kind(user=get_object_or_404(User, id=principal), project=project)
+        data = self.OutputSerializer(scopes).data
+        return Response(data)
 
 
-def scopes_both(user: User, project: str) -> dict[str, list[str]]:
-    return {
-        "prod": scopes_effective(user=user, project=project, environment="prod"),
-        "dev": scopes_effective(user=user, project=project, environment="dev"),
-    }
-
-
-class AuditSerializer(serializers.Serializer):
-    id = serializers.IntegerField()
-    created_at = serializers.DateTimeField()
-    principal = serializers.CharField()
-    token = serializers.CharField()
-    operation = serializers.CharField()
-    scope = serializers.CharField()
-    project = serializers.CharField()
-    environment = serializers.CharField()
-    target = serializers.CharField()
-    outcome = serializers.CharField()
-
-
-SEARCH = OpenApiParameter("search", str, description="Part of a principal, an operation or a target")
-
-
-class AuditListApi(Api):
+class AuditListApi(BaseApi):
     scope = Scope.AUDIT_READ
     pagination_class = Pagination
-    parameters = [SEARCH]
 
-    class OutputSerializer(AuditSerializer):
-        pass
+    class FilterSerializer(serializers.Serializer):
+        search = serializers.CharField(
+            default="", allow_blank=True, help_text="Part of a principal, an operation or a target"
+        )
+
+    class OutputSerializer(serializers.Serializer):
+        id = serializers.IntegerField()
+        created_at = serializers.DateTimeField()
+        principal = serializers.CharField()
+        token = serializers.CharField()
+        operation = serializers.CharField()
+        scope = serializers.CharField()
+        project = serializers.CharField()
+        environment = serializers.CharField()
+        target = serializers.CharField()
+        outcome = serializers.CharField()
 
     def get(self, request: Request, project: str) -> Response:
-        return self.page(audit_list(project=project, search=request.query_params.get("search", "")))
+        filters_serializer = self.FilterSerializer(data=request.query_params)
+        filters_serializer.is_valid(raise_exception=True)
+
+        return get_paginated_response(
+            pagination_class=self.pagination_class,
+            serializer_class=self.OutputSerializer,
+            queryset=audit_list(project=project, **filters_serializer.validated_data),
+            request=request,
+            view=self,
+        )
 
 
-class InstanceAuditListApi(Api):
+class InstanceAuditListApi(BaseApi):
     scope = Scope.INSTANCE_ADMIN
     pagination_class = Pagination
-    parameters = [SEARCH]
 
-    class OutputSerializer(AuditSerializer):
-        pass
+    class FilterSerializer(serializers.Serializer):
+        search = serializers.CharField(
+            default="", allow_blank=True, help_text="Part of a principal, an operation or a target"
+        )
+
+    class OutputSerializer(serializers.Serializer):
+        id = serializers.IntegerField()
+        created_at = serializers.DateTimeField()
+        principal = serializers.CharField()
+        token = serializers.CharField()
+        operation = serializers.CharField()
+        scope = serializers.CharField()
+        project = serializers.CharField()
+        environment = serializers.CharField()
+        target = serializers.CharField()
+        outcome = serializers.CharField()
 
     def get(self, request: Request) -> Response:
-        return self.page(audit_list(search=request.query_params.get("search", "")))
+        filters_serializer = self.FilterSerializer(data=request.query_params)
+        filters_serializer.is_valid(raise_exception=True)
+
+        return get_paginated_response(
+            pagination_class=self.pagination_class,
+            serializer_class=self.OutputSerializer,
+            queryset=audit_list(**filters_serializer.validated_data),
+            request=request,
+            view=self,
+        )
 
 
-class AuditExportApi(Api):
+class AuditExportApi(BaseApi):
     """The log of a project as JSON lines."""
 
     scope = Scope.AUDIT_READ
     audited = True
-    OutputSerializer = {(200, "application/x-ndjson"): OpenApiTypes.STR}
+    responses = {(200, "application/x-ndjson"): OpenApiTypes.STR}
+
+    class OutputSerializer(serializers.Serializer):
+        """One line."""
+
+        id = serializers.IntegerField()
+        created_at = serializers.DateTimeField()
+        principal = serializers.CharField()
+        token = serializers.CharField()
+        operation = serializers.CharField()
+        scope = serializers.CharField()
+        project = serializers.CharField()
+        environment = serializers.CharField()
+        target = serializers.CharField()
+        outcome = serializers.CharField()
 
     def get(self, request: Request, project: str) -> StreamingHttpResponse:
         entries = audit_list(project=project).order_by("id").iterator(chunk_size=500)
-        lines = (json.dumps(AuditSerializer(entry).data) + "\n" for entry in entries)
+        lines = (json.dumps(self.OutputSerializer(entry).data) + "\n" for entry in entries)
         response = StreamingHttpResponse(lines, content_type="application/x-ndjson")
         response["Content-Disposition"] = f'attachment; filename="{project}-audit.jsonl"'
         return response
 
 
-class GateOutput(serializers.Serializer):
-    allowed = serializers.BooleanField()
-
-
-class GateMlflowApi(Api):
+class GateMlflowApi(BaseApi):
     """Caddy asks before each request to the MLflow UI, which shows the experiments of every project."""
 
-    OutputSerializer = GateOutput
+    class OutputSerializer(serializers.Serializer):
+        allowed = serializers.BooleanField()
 
     def scopes_needed(self, request: Request) -> list[Scope]:
         return [Scope.MODEL_READ]
@@ -377,9 +452,11 @@ class GateMlflowApi(Api):
         return Response({"allowed": True})
 
 
-class GateTemporalApi(Api):
+class GateTemporalApi(BaseApi):
     scope = Scope.INSTANCE_ADMIN
-    OutputSerializer = GateOutput
+
+    class OutputSerializer(serializers.Serializer):
+        allowed = serializers.BooleanField()
 
     def get(self, request: Request) -> Response:
         return Response({"allowed": True})

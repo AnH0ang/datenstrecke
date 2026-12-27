@@ -1,4 +1,4 @@
-/** Small controls that the forms of data nodes, transforms and ops are made of. */
+/** Small controls that the forms of datasets, transforms and ops are made of. */
 import { cn } from "cn";
 import { PlusIcon, XIcon } from "lucide-react";
 import { type KeyboardEvent, type ReactNode, useId, useMemo, useRef, useState } from "react";
@@ -19,25 +19,25 @@ import { textOf } from "@/shared/lib/text";
 
 type Common = { disabled?: boolean | undefined; invalid?: boolean | undefined; id?: string | undefined };
 
-/** A data node of the project, of the kind that the place asks for. */
+/** A dataset of the project, of the kind that the place asks for. */
 export function DataSelect({
   value,
   onChange,
   kind,
   except = [],
-  placeholder = "Choose a data node",
+  placeholder = "Choose a dataset",
   ...common
 }: Common & {
   value: string;
   onChange: (value: string) => void;
   kind?: Kind | null | undefined;
-  /** Data nodes that cannot be chosen, such as the ones that the transform itself writes. */
+  /** Datasets that cannot be chosen, such as the ones that the transform itself writes. */
   except?: string[] | undefined;
   placeholder?: string;
 }) {
   const graph = useFlowGraph();
   const options = graph.nodes
-    .filter((node) => node.role === "data" && !except.includes(node.name) && (!kind || node.kind === kind))
+    .filter((node) => node.role === "dataset" && !except.includes(node.name) && (!kind || node.kind === kind))
     .map((node) => ({
       value: node.name,
       hint: node.writer ? `from ${node.writer.name}` : textOf(node.value.connection, node.kind),
@@ -47,7 +47,7 @@ export function DataSelect({
 }
 
 /**
- * An input of the transform, chosen by the dataset that it reads. An op names a port, never a data node,
+ * An input of the transform, chosen by the dataset that it reads. An op names a port, never a dataset,
  * so a dataset that is not an input yet becomes one first.
  */
 export function PortSelect({
@@ -60,16 +60,16 @@ export function PortSelect({
 }: Common & {
   value: string;
   onChange: (port: string) => void;
-  /** The inputs of the transform: port to data node. */
+  /** The inputs of the transform: port to dataset. */
   ports: Record<string, string>;
-  /** Makes a data node an input and returns its port. */
+  /** Makes a dataset an input and returns its port. */
   onWire: (data: string) => string;
   except?: string[] | undefined;
 }) {
   return (
     <DataSelect
       value={ports[value] ?? value}
-      kind="dataset"
+      kind="table"
       except={except}
       placeholder="Choose a dataset"
       onChange={(data) => {

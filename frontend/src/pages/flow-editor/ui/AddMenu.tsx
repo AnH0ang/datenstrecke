@@ -12,8 +12,8 @@ import {
 } from "@/shared/ui/dropdown-menu";
 
 type Point = { x: number; y: number };
-/** What can be added to a flow: a data node that is read from a connection, or a transform. */
-export type Addition = TransformType | "data";
+/** What can be added to a flow: a dataset that is read from a connection, or a transform. */
+export type Addition = TransformType | "dataset";
 
 const Transforms = ({ types, onPick }: { types: TransformType[]; onPick: (choice: Addition) => void }) =>
   types.map((type) => (
@@ -26,13 +26,13 @@ const Transforms = ({ types, onPick }: { types: TransformType[]; onPick: (choice
     </DropdownMenuItem>
   ));
 
-const Data = ({ onPick }: { onPick: (choice: Addition) => void }) => (
-  <DropdownMenuItem onSelect={() => onPick("data")}>
+const Dataset = ({ onPick }: { onPick: (choice: Addition) => void }) => (
+  <DropdownMenuItem onSelect={() => onPick("dataset")}>
     <span className="on-bright inline-flex size-7 shrink-0 items-center justify-center rounded-sm border bg-pop-lime">
       <PlugIcon className="size-4 text-foreground" />
     </span>
     <span>
-      <span className="block font-mono text-[13px] font-bold">data</span>
+      <span className="block font-mono text-[13px] font-bold">dataset</span>
       <span className="block text-xs text-muted-foreground">Read files or a table from a connection</span>
     </span>
   </DropdownMenuItem>
@@ -47,8 +47,8 @@ export const AddMenu = ({ children, onPick }: { children: ReactNode; onPick: (ch
   <DropdownMenu>
     <DropdownMenuTrigger asChild>{children}</DropdownMenuTrigger>
     <DropdownMenuContent className="max-h-[70vh] w-64 overflow-auto" align="center" side="top">
-      <Heading>Data</Heading>
-      <Data onPick={onPick} />
+      <Heading>Datasets</Heading>
+      <Dataset onPick={onPick} />
       <DropdownMenuSeparator />
       <Heading>Transforms</Heading>
       <Transforms types={TRANSFORM_TYPES} onPick={onPick} />
@@ -56,7 +56,7 @@ export const AddMenu = ({ children, onPick }: { children: ReactNode; onPick: (ch
   </DropdownMenu>
 );
 
-/** The same menu where the pointer let go of a wire. After a data node it offers the transforms that can read it. */
+/** The same menu where the pointer let go of a wire. After a dataset it offers the transforms that can read it. */
 export const AddMenuAt = ({
   at,
   types,
@@ -77,7 +77,7 @@ export const AddMenuAt = ({
     </DropdownMenuTrigger>
     <DropdownMenuContent className="max-h-[70vh] w-64 overflow-auto" align="start">
       <Heading>{title}</Heading>
-      {!types && <Data onPick={onPick} />}
+      {!types && <Dataset onPick={onPick} />}
       <Transforms types={types ?? TRANSFORM_TYPES} onPick={onPick} />
     </DropdownMenuContent>
   </DropdownMenu>

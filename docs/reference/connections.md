@@ -8,7 +8,7 @@ On the server, you enter the fields in the Studio under **Settings** > **Connect
 
 The fields marked as secret are stored encrypted on the server and are never shown again. In `connections.yaml`, write a secret as `env:NAME` to read it from the environment variable `NAME`.
 
-The `path` of a data node is relative to the root of its connection and must stay inside it. A path that starts with `/` or contains `..` is an error.
+The `path` of a dataset is relative to the root of its connection and must stay inside it. A path that starts with `/` or contains `..` is an error.
 
 ## s3
 
@@ -66,7 +66,7 @@ crm:
 | `url` | No | Required. The address of the database, such as `postgresql://user@host:5432/name`, without the password. |
 | `password` | Yes | The password of the user. |
 
-A data node is read from a database with `table` or `query`, and a transform writes one with `table`. A table name has up to three parts, such as `schema.table`.
+A dataset is read from a database with `table` or `query`, and a transform writes one with `table`. A table name has up to three parts, such as `schema.table`.
 
 The drivers for PostgreSQL and SQLite come with datenstrecke. For another database, add its driver to the [Python environment](../concepts/projects.md#the-python-environment) of the project. If a driver is missing, the error names the package.
 
@@ -89,4 +89,4 @@ On the server, it holds the files that you upload. On a laptop, it's the `data` 
 
 - See [Connections](../manage/connections.md) to add a connection in the Studio.
 - See [File formats](file-formats.md) for what a file connection reads and writes.
-- See the [data node reference](data-nodes.md#external-data-nodes) for how a data node uses a connection.
+- See the [dataset reference](datasets.md#external-datasets) for how a dataset uses a connection.

@@ -4,7 +4,7 @@ from django.conf import settings
 from django.core.management.base import BaseCommand
 
 from datenstrecke.access.services import instance_admin_ensure, roles_setup
-from datenstrecke.runs.services import pools_setup
+from datenstrecke.runs.services.pools import pools_setup
 from datenstrecke.users.models import User
 from datenstrecke.users.services import user_create
 

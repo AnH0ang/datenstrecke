@@ -1,4 +1,9 @@
-from datenstrecke.engine.connections import azure, database, gcs, local, s3
-from datenstrecke.engine.connections.base import Connection, Entry, Target
+"""The connection types, one per file."""
 
-__all__ = ["Connection", "Entry", "Target", "azure", "database", "gcs", "local", "s3"]
+from datenstrecke.engine.connections.base import BaseConnection, Entry
+from datenstrecke.engine.connections.place import Place
+from datenstrecke.engine.family import members_load
+
+__all__ = ["BaseConnection", "Entry", "Place"]
+
+members_load(__name__, __path__)

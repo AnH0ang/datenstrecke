@@ -6,55 +6,30 @@ from typing import Annotated, Any
 import polars as pl
 from pydantic import AfterValidator
 
-SIMPLE = {
-    name: getattr(pl, name)
-    for name in [
-        "Int8",
-        "Int16",
-        "Int32",
-        "Int64",
-        "Int128",
-        "UInt8",
-        "UInt16",
-        "UInt32",
-        "UInt64",
-        "Float32",
-        "Float64",
-        "Boolean",
-        "String",
-        "Binary",
-        "Date",
-        "Time",
-        "Datetime",
-        "Duration",
-        "Categorical",
-        "Null",
-        "Object",
-    ]
-}
-PARAMETRIC = {**SIMPLE, "Decimal": pl.Decimal, "List": pl.List, "Array": pl.Array, "Enum": pl.Enum}
+TYPES = {name: value for name, value in vars(pl).items() if isinstance(value, type) and issubclass(value, pl.DataType)}
 
 
 def type_build(node: ast.expr) -> Any:
-    if isinstance(node, ast.Name) and node.id in PARAMETRIC:
-        return PARAMETRIC[node.id]
-    if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id in PARAMETRIC:
-        args = [type_build(arg) for arg in node.args]
-        return PARAMETRIC[node.func.id](*args, **{k.arg: type_build(k.value) for k in node.keywords if k.arg})
-    return ast.literal_eval(node)
+    match node:
+        case ast.Name(id=name):
+            return TYPES[name]
+        case ast.Call(func=ast.Name(id=name), args=args, keywords=keywords):
+            named = {keyword.arg: type_build(keyword.value) for keyword in keywords if keyword.arg}
+            return TYPES[name](*map(type_build, args), **named)
+        case _:
+            return ast.literal_eval(node)
 
 
 def type_parse(text: str) -> pl.DataType:
     """`Int64`, `List(String)` or `Datetime(time_unit='us', time_zone='UTC')` as a Polars type."""
     try:
         built = type_build(ast.parse(text, mode="eval").body)
-    except (SyntaxError, ValueError, TypeError) as error:
+        found = built() if isinstance(built, type) else built
+    except (SyntaxError, ValueError, TypeError, KeyError) as error:
         raise ValueError(f"Unknown Polars type: {text}") from error
-    if isinstance(built, type) and issubclass(built, pl.DataType):
-        return built()
-    if not isinstance(built, pl.DataType):
+    if not isinstance(found, pl.DataType):
         raise ValueError(f"Unknown Polars type: {text}")
-    return built
+    return found
 
 
 def type_check(text: str) -> str:

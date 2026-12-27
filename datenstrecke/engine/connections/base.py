@@ -4,22 +4,8 @@ from typing import Any, ClassVar, Literal
 import polars as pl
 from pydantic import BaseModel
 
-from datenstrecke.engine.family import Family
-
-
-class Target(BaseModel):
-    """A place inside a connection, with its variables already filled in."""
-
-    path: str | None = None
-    table: str | None = None
-    query: str | None = None
-    format: str | None = None
-    options: dict[str, Any] = {}
-    mode: Literal["replace", "append", "merge"] = "replace"
-    keys: list[str] = []
-
-    def label(self) -> str:
-        return self.path or self.table or "query"
+from datenstrecke.engine.connections.place import Place
+from datenstrecke.engine.family import BaseTyped
 
 
 class Entry(BaseModel):
@@ -29,35 +15,26 @@ class Entry(BaseModel):
     size: int | None = None
 
 
-class Connection(Family, ABC):
-    """A named external store or database. Secrets are fields that never leave the server."""
+class BaseConnection(BaseTyped, ABC):
+    """A named external store or database."""
 
-    registry: ClassVar[dict[str, type[Family]]] = {}
+    registry: ClassVar[dict[str, Any]] = {}
     secrets: ClassVar[tuple[str, ...]] = ()
-    kind: ClassVar[Literal["files", "database"]] = "files"
-    type: str
-
-    @classmethod
-    def tag(cls) -> str:
-        return cls.model_fields["type"].default
-
-    @staticmethod
-    def tag_of(value: Any) -> str | None:
-        return value.get("type") if isinstance(value, dict) else getattr(value, "type", None)
+    """Fields that never leave the server."""
 
     @abstractmethod
     def identity(self) -> str:
-        """Where it points, without secrets. Part of the fingerprint of sources and sinks."""
+        """Where it points, without secrets. Part of the fingerprint of what reads from it."""
 
     @abstractmethod
-    def scan(self, target: Target) -> pl.LazyFrame: ...
+    def scan(self, place: Place) -> pl.LazyFrame: ...
 
     @abstractmethod
-    def sink(self, frame: pl.LazyFrame, target: Target) -> None: ...
+    def sink(self, frame: pl.LazyFrame, place: Place) -> None: ...
 
     @abstractmethod
-    def state(self, target: Target) -> str:
-        """Changes when the data at the target changes."""
+    def state(self, place: Place) -> str:
+        """Changes when the data at the place changes."""
 
     @abstractmethod
     def browse(self, prefix: str = "") -> list[Entry]: ...

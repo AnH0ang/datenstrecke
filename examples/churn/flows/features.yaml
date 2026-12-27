@@ -1,6 +1,6 @@
 description: One row per customer, ready for training and scoring.
 
-data:
+datasets:
   customers:
     connection: lake
     path: crm/customers.parquet

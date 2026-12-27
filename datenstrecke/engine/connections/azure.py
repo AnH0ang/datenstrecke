@@ -1,11 +1,12 @@
-from typing import Any, ClassVar, Literal
+from typing import ClassVar, Literal
 
 from pydantic import Field
 
-from datenstrecke.engine.connections.files import FileConnection
+from datenstrecke.engine.connections.files import BaseFileConnection, given
+from datenstrecke.engine.connections.formats import Storage
 
 
-class Azure(FileConnection):
+class Azure(BaseFileConnection):
     """Azure Blob Storage and Data Lake Storage."""
 
     secrets: ClassVar[tuple[str, ...]] = ("account_key",)
@@ -20,8 +21,6 @@ class Azure(FileConnection):
     def identity(self) -> str:
         return f"{self.account_name}|{self.base()}"
 
-    def storage(self) -> dict[str, Any]:
-        options = {"account_name": self.account_name}
-        if self.account_key:
-            options["account_key"] = self.account_key
-        return {"polars": options, "fsspec": options}
+    def storage(self) -> Storage:
+        options = given(account_name=self.account_name, account_key=self.account_key)
+        return Storage(options, options)

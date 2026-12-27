@@ -1,15 +1,12 @@
-import polars as pl
+from typing import Any
+
 from pydantic import Field
 
-from datenstrecke.engine.expressions import Context, Frames
-from datenstrecke.engine.ops.base import Columns, Op
+from datenstrecke.engine.ops.base import BaseOp, Columns
 
 
-class Select(Op):
+class Select(BaseOp):
     select: Columns = Field(description="Columns to keep, in order")
 
-    def apply(self, frame: pl.LazyFrame, frames: Frames, context: Context) -> pl.LazyFrame:
-        return frame.select(self.select)
-
-    def export(self, context: Context) -> str:
-        return f"select({self.select!r})"
+    def arguments(self) -> tuple[list[Any], dict[str, Any]]:
+        return [self.select], {}

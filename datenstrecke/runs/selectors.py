@@ -1,23 +1,26 @@
 from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
+from importlib.metadata import version
 from typing import Any
 
-from django.db.models import Count, OuterRef, Q, QuerySet, Subquery
+from django.conf import settings
+from django.db.models import Count, OuterRef, Q, QuerySet, Subquery, Sum
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 
 from datenstrecke.access.scopes import Scope
 from datenstrecke.access.selectors import projects_readable, scope_granted
+from datenstrecke.connections.selectors import connection_resolve
 from datenstrecke.core.exceptions import ApplicationError
+from datenstrecke.engine.flow import Trigger
+from datenstrecke.engine.plan import Plan
 from datenstrecke.engine.project import Project as Definition
-from datenstrecke.engine.store import metrics_order
 from datenstrecke.integrations import temporal
 from datenstrecke.integrations.store import log_read, store_open
 from datenstrecke.projects.models import MAIN, PROD, Project, branch_of
 from datenstrecke.projects.selectors import definition_get
 from datenstrecke.runs.models import Approval, CheckResult, NodeExecution, Pointer, Pool, Run, Snapshot
-from datenstrecke.runs.services import schedule_id
 from datenstrecke.users.models import User
 
 
@@ -32,7 +35,7 @@ def run_list(
     elif starter == "person":
         runs = runs.filter(trigger="")
     if node:
-        # A transform by its name, a data node by the step that writes it.
+        # A transform by its name, a dataset by the step that writes it.
         runs = runs.filter(Q(nodes__node=node) | Q(nodes__outputs__contains=[node])).distinct()
     if trigger:
         runs = runs.filter(trigger=trigger)
@@ -60,6 +63,31 @@ def log_list(*, run: Run, node: str, after: int) -> tuple[str, int]:
     return log_read(store_open(run.project.slug), str(run.id), node, after)
 
 
+def pointers_get(*, project: Project, environment: str) -> dict[str, str]:
+    """Dataset to the fingerprint of its current snapshot."""
+    return dict(Pointer.objects.filter(project=project, environment=environment).values_list("node", "fingerprint"))
+
+
+def payload_get(
+    *, project: Project, environment: str, commit: str, **values: Any
+) -> tuple[dict[str, Any], dict[str, str]]:
+    """The payload of a runtime task and the secrets that go beside it."""
+    bindings, secrets = connection_resolve(project=project, environment=environment)
+    payload = {
+        "project": project.slug,
+        "store": settings.DATENSTRECKE_STORE,
+        "environment": environment,
+        "connections": bindings,
+        "current": pointers_get(project=project, environment=environment),
+        "tracking_uri": settings.MLFLOW_TRACKING_URI,
+        "workspace": project.slug,
+        "commit": commit,
+        "run_date": timezone.localdate().isoformat(),
+        **values,
+    }
+    return payload, secrets
+
+
 def snapshot_current(*, project: Project, environment: str, node: str) -> Snapshot | None:
     pointer = Pointer.objects.select_related("snapshot").filter(project=project, environment=environment, node=node)
     found = pointer.first()
@@ -68,27 +96,26 @@ def snapshot_current(*, project: Project, environment: str, node: str) -> Snapsh
 
 @dataclass(frozen=True)
 class NodeState:
-    """What an environment knows about a data node or a transform, without looking at its sources."""
+    """What an environment knows about a dataset or a transform, without looking at its sources."""
 
     node: str
     role: str
-    """`data` or `transform`."""
+    """`dataset` or `transform`."""
     flow: str
     type: str
-    """The type of the transform, or of what writes the data node. `input` for a data node that is read."""
+    """The type of the transform, or of what writes the dataset. `input` for a dataset that is read."""
     kind: str
-    """Of a data node: dataset, model or evaluation."""
+    """Of a dataset: table, model or evaluation."""
     description: str
     transform: str = ""
-    """Of a data node: the transform that writes it."""
+    """Of a dataset: the transform that writes it."""
     outputs: list[str] = field(default_factory=list)
-    """Of a transform: the data nodes it writes."""
+    """Of a transform: the datasets it writes."""
     connection: str = ""
-    """Of an external data node: the connection it lives in."""
+    """Of an external dataset: the connection it lives in."""
     snapshot: Snapshot | None = None
     checks: list[CheckResult] = field(default_factory=list)
     last: NodeExecution | None = None
-    history: int = 0
 
     @property
     def check_status(self) -> str:
@@ -100,9 +127,40 @@ class NodeState:
             return "waiting"
         return "warned" if any(check.status == "failed" for check in self.checks) else "passed"
 
+    @property
+    def columns(self) -> list[str]:
+        output = self.snapshot.manifest.get("output") if self.snapshot else None
+        return [column["name"] for column in output["columns"]] if output else []
+
+    @property
+    def metrics(self) -> dict[str, float]:
+        return self.snapshot.metrics if self.snapshot else {}
+
+    @property
+    def version(self) -> str:
+        """Of a model."""
+        model = self.snapshot.manifest["model"] if self.snapshot else None
+        return model["version"] if model else ""
+
+    @property
+    def last_status(self) -> str:
+        return self.last.status if self.last else ""
+
+    @property
+    def last_error(self) -> str:
+        return self.last.error if self.last else ""
+
+    @property
+    def last_run(self) -> str:
+        return str(self.last.run_id) if self.last else ""
+
+    @property
+    def last_duration(self) -> float | None:
+        return self.last.duration if self.last else None
+
 
 def checks_latest(*, project: Project, environment: str, node: str = "") -> dict[str, list[CheckResult]]:
-    """The results of the newest run of every data node."""
+    """The results of the newest run of every dataset."""
     results = CheckResult.objects.filter(project=project, environment=environment)
     if node:
         results = results.filter(node=node)
@@ -121,11 +179,6 @@ def executions_latest(*, project: Project, environment: str) -> dict[str, NodeEx
     return {item.node: item for item in done.select_related("run").order_by("node", "-created_at").distinct("node")}
 
 
-def metrics_of(snapshot: Snapshot) -> dict[str, float]:
-    """The metrics of a snapshot, the main one first."""
-    return metrics_order(snapshot.manifest["metrics"], (snapshot.manifest["model"] or {}).get("metric", ""))
-
-
 def node_state_list(*, project: Project, environment: str, definition: Definition | None = None) -> list[NodeState]:
     definition = definition or definition_get(project=project, ref=branch_of(environment))
     pointers = {
@@ -135,31 +188,31 @@ def node_state_list(*, project: Project, environment: str, definition: Definitio
     checks = checks_latest(project=project, environment=environment)
     last = executions_latest(project=project, environment=environment)
     states = []
-    for name, data in definition.data.items():
+    for name, dataset in definition.datasets.items():
         snapshot, step = pointers.get(name), definition.step_of(name)
         states.append(
             NodeState(
                 node=name,
-                role="data",
+                role="dataset",
                 flow=definition.file_of(name),
                 type=definition.type_of(step),
                 kind=snapshot.kind if snapshot else definition.kinds[name],
-                description=data.description,
+                description=dataset.description,
                 transform=step if step != name else "",
-                connection=data.connection or "",
+                connection=dataset.connection or "",
                 snapshot=snapshot,
                 checks=checks.get(name, []),
                 last=last.get(step),
             )
         )
-    for name, section in definition.sections.items():
-        if section == "transforms":
+    for name, entry in definition.entries.items():
+        if entry.section == "transforms":
             transform = definition.transforms.get(name)
             states.append(
                 NodeState(
                     node=name,
                     role="transform",
-                    flow=definition.file_of(name),
+                    flow=entry.file,
                     type=transform.type if transform else "",
                     kind="",
                     description=transform.description if transform else "",
@@ -189,6 +242,17 @@ def check_history(*, project: Project, environment: str, node: str = "", days: i
     return (results.filter(node=node) if node else results).order_by("created_at")
 
 
+def schedule_id(project: Project, name: str = "") -> str:
+    """How the schedule of a trigger is called in Temporal. Without a name, the prefix of all of them."""
+    return f"trigger:{project.slug}:{name}"
+
+
+def triggers_get(*, project: Project) -> dict[str, Trigger]:
+    """The triggers in the manifest on `main`."""
+    manifest = definition_get(project=project, ref=MAIN).manifest
+    return manifest.triggers if manifest else {}
+
+
 @dataclass(frozen=True)
 class TriggerView:
     name: str
@@ -203,8 +267,8 @@ class TriggerView:
 
 def trigger_list(*, project: Project) -> tuple[list[TriggerView], bool]:
     """Triggers on `main`, and whether their schedules could be read."""
-    manifest = definition_get(project=project, ref=MAIN).manifest
-    if manifest is None or not manifest.triggers:
+    triggers = triggers_get(project=project)
+    if not triggers:
         return [], True
     paused = set(project.trigger_states.filter(paused=True).values_list("name", flat=True))
     try:
@@ -212,7 +276,7 @@ def trigger_list(*, project: Project) -> tuple[list[TriggerView], bool]:
     except ApplicationError:
         following, online = {}, False
     views = []
-    for name, trigger in manifest.triggers.items():
+    for name, trigger in triggers.items():
         last = Run.objects.filter(project=project, environment=PROD, trigger=name).order_by("-created_at").first()
         views.append(
             TriggerView(
@@ -309,14 +373,14 @@ def storage_used(*, project: Project, environment: str) -> int:
 
 
 def pool_list() -> list[dict[str, Any]]:
+    running = NodeExecution.objects.filter(status="running", run__status="running").select_related("run")
+    busy = [Plan.model_validate(item.run.plan).step(item.node).pool for item in running]
     found = []
     for pool in Pool.objects.order_by("name"):
         try:
             workers, online = temporal.pool_workers(pool.name), True
         except ApplicationError:
             workers, online = [], False
-        running = NodeExecution.objects.filter(status="running", run__status="running").select_related("run")
-        steps = [item for item in running if pool_of(item) == pool.name]
         found.append(
             {
                 "id": pool.id,
@@ -324,12 +388,18 @@ def pool_list() -> list[dict[str, Any]]:
                 "description": pool.description,
                 "reachable": online,
                 "workers": workers,
-                "running": len(steps),
+                "running": busy.count(pool.name),
             }
         )
     return found
 
 
-def pool_of(execution: NodeExecution) -> str:
-    steps = (execution.run.plan or {}).get("steps", [])
-    return next((step["pool"] for step in steps if step["node"] == execution.node), "default")
+def system_get() -> dict[str, Any]:
+    """The version of the installation and what it holds."""
+    return {
+        "version": version("datenstrecke"),
+        "store": settings.DATENSTRECKE_STORE.split("@")[-1],
+        "snapshots": Snapshot.objects.count(),
+        "bytes": Snapshot.objects.aggregate(bytes=Sum("size", default=0))["bytes"],
+        "runs": Run.objects.count(),
+    }

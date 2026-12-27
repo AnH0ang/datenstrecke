@@ -15,7 +15,7 @@ import {
 
 import type { Kind } from "../model/ports";
 
-/** Transform types and the kinds of data nodes share one table: a name is one or the other. */
+/** Transform types and the kinds of datasets share one table: a name is one or the other. */
 const ICONS: Record<string, LucideIcon> = {
   query: WorkflowIcon,
   sql: CodeIcon,
@@ -25,7 +25,7 @@ const ICONS: Record<string, LucideIcon> = {
   predict: SparklesIcon,
   evaluate: GaugeIcon,
   sync: CopyIcon,
-  dataset: Table2Icon,
+  table: Table2Icon,
   model: BrainCircuitIcon,
   evaluation: GaugeIcon,
 };
@@ -39,19 +39,19 @@ const LABELS: Record<string, string> = {
   predict: "Score rows with a model",
   evaluate: "Measure a model",
   sync: "Copy to another place",
-  dataset: "Rows",
+  table: "Rows",
   model: "A fitted model",
   evaluation: "Metrics of a model",
 };
 
-/** A data node carries the colour of its kind. A transform is neutral, so that the data stands out. */
+/** A dataset carries the colour of its kind. A transform is neutral, so that the data stands out. */
 const COLORS: Record<string, string> = {
-  dataset: "var(--pop-lime)",
+  table: "var(--pop-lime)",
   model: "var(--pop-pink)",
   evaluation: "var(--pop-orange)",
 };
 
-export const KINDS: Kind[] = ["dataset", "model", "evaluation"];
+export const KINDS: Kind[] = ["table", "model", "evaluation"];
 export const nodeColor = (type: string) => COLORS[type] ?? "var(--secondary-background)";
 export const nodeLabel = (type: string) => LABELS[type] ?? type;
 

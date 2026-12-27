@@ -27,7 +27,7 @@ export const rowsOf = (card: CanvasCard) => Math.max(card.inputs?.length ?? 0, c
 
 export function sizeOf(card: CanvasCard): Size {
   if (card.look === "stub") return STUB_SIZE;
-  if (card.role === "data" || card.look === "box") return DATA_SIZE;
+  if (card.role === "dataset" || card.look === "box") return DATA_SIZE;
   return { width: TRANSFORM_WIDTH, height: hasRows(card) ? HEAD + rowsOf(card) * ROW + FOOT : HEAD + FOOT };
 }
 
@@ -38,7 +38,7 @@ export function sizeOf(card: CanvasCard): Size {
 export function handlesOf(card: CanvasCard, vertical: boolean): { inputs: LayoutPort[]; outputs: LayoutPort[] } {
   const { width, height } = sizeOf(card);
   const side = vertical ? width : height;
-  if (card.role === "data" || card.look !== undefined)
+  if (card.role === "dataset" || card.look !== undefined)
     return { inputs: [{ id: IN, at: side / 2 }], outputs: [{ id: OUT, at: side / 2 }] };
   const spread = (ports: CanvasPort[]): LayoutPort[] =>
     ports.map((port, index) => ({

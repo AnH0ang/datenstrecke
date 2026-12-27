@@ -1,43 +1,8 @@
-from datenstrecke.engine.ops import (
-    cast,
-    concat,
-    drop,
-    drop_nulls,
-    explode,
-    fill_null,
-    filter,
-    group_by,
-    join,
-    join_asof,
-    limit,
-    pivot,
-    rename,
-    select,
-    sort,
-    unique,
-    unpivot,
-    with_columns,
-)
-from datenstrecke.engine.ops.base import Op
+"""The ops of a query transform, one per file. An op is one class, and its single field is its key in YAML."""
 
-__all__ = [
-    "Op",
-    "cast",
-    "concat",
-    "drop",
-    "drop_nulls",
-    "explode",
-    "fill_null",
-    "filter",
-    "group_by",
-    "join",
-    "join_asof",
-    "limit",
-    "pivot",
-    "rename",
-    "select",
-    "sort",
-    "unique",
-    "unpivot",
-    "with_columns",
-]
+from datenstrecke.engine.family import members_load
+from datenstrecke.engine.ops.base import BaseOp
+
+__all__ = ["BaseOp"]
+
+members_load(__name__, __path__)

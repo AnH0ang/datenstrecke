@@ -29,7 +29,7 @@ export function ModelListPage() {
       />
       <Loaded query={nodes}>
         {({ nodes: all }) => {
-          const models = all.filter((node) => node.role === "data" && node.kind === "model");
+          const models = all.filter((node) => node.role === "dataset" && node.kind === "model");
           if (!models.length)
             return (
               <EmptyState icon={BrainCircuitIcon} title="No models yet">

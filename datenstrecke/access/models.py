@@ -5,6 +5,7 @@ from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models import Q
 
+from datenstrecke.access.scopes import INSTANCE_SCOPES
 from datenstrecke.common.models import BaseModel
 from datenstrecke.projects.models import Project
 from datenstrecke.users.models import User
@@ -20,6 +21,11 @@ class Role(BaseModel):
 
     def __str__(self) -> str:
         return self.name
+
+    @property
+    def instance(self) -> bool:
+        """Whether it holds a scope that only exists on the instance."""
+        return "*" in self.scopes or not INSTANCE_SCOPES.isdisjoint(self.scopes)
 
 
 class RoleBinding(BaseModel):
@@ -55,6 +61,22 @@ class RoleBinding(BaseModel):
     def clean(self) -> None:
         if (self.user is None) == (self.group is None):
             raise ValidationError("Bind a role to a user or to a group")
+
+    @property
+    def kind(self) -> str:
+        return self.user.kind if self.user else "group"
+
+    @property
+    def principal_id(self) -> str:
+        return str(self.user_id or self.group_id)
+
+    @property
+    def name(self) -> str:
+        return self.user.label if self.user else self.group.name if self.group else ""
+
+    @property
+    def email(self) -> str:
+        return self.user.email if self.user else ""
 
 
 class AuditEntry(models.Model):

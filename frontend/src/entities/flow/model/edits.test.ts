@@ -35,7 +35,7 @@ test("the graph follows from inputs and outputs", () => {
   const graph = graphDerive(files);
   const of = (role: string) => graph.nodes.filter((node) => node.role === role).map((node) => node.name);
   expect(of("transform")).toHaveLength(8);
-  expect(of("data").toSorted()).toEqual([
+  expect(of("dataset").toSorted()).toEqual([
     "activity",
     "churn_by_plan",
     "churn_model",
@@ -59,9 +59,9 @@ test("the graph follows from inputs and outputs", () => {
   ]);
 });
 
-test("a data node exists once an output names it, and knows what writes it", () => {
+test("a dataset exists once an output names it, and knows what writes it", () => {
   const { byName } = graphDerive(files);
-  expect(byName.churn_train).toMatchObject({ role: "data", kind: "dataset", declared: false, type: "split" });
+  expect(byName.churn_train).toMatchObject({ role: "dataset", kind: "table", declared: false, type: "split" });
   expect(byName.churn_train?.writer).toEqual({ name: "split_customers", port: "train" });
   expect(byName.churn_model).toMatchObject({ kind: "model", file: "flows/model.yaml" });
   expect(byName.evaluation).toMatchObject({ kind: "evaluation", declared: true });
@@ -76,17 +76,17 @@ test("a transform lists its ports, wired or not", () => {
     byName[name]![side].map((slot) => [slot.port, slot.kind, slot.data]);
   expect(ports("score_customers", "inputs")).toEqual([
     ["model", "model", "churn_model"],
-    ["data", "dataset", "features_binned"],
+    ["data", "table", "features_binned"],
   ]);
   expect(ports("train_churn", "inputs")).toEqual([
-    ["data", "dataset", "churn_train"],
-    ["validation", "dataset", ""],
+    ["data", "table", "churn_train"],
+    ["validation", "table", ""],
   ]);
   expect(ports("join_features", "inputs").map(([port]) => port)).toEqual(["data", "activity"]);
-  expect(byName.join_features?.more).toEqual({ kind: "dataset", required: false });
+  expect(byName.join_features?.more).toEqual({ kind: "table", required: false });
   expect(ports("split_customers", "outputs")).toEqual([
-    ["train", "dataset", "churn_train"],
-    ["test", "dataset", "churn_test"],
+    ["train", "table", "churn_train"],
+    ["test", "table", "churn_test"],
   ]);
 });
 
@@ -96,7 +96,7 @@ test("a python transform takes and gives what its function says", () => {
   };
   const node = graphDerive(files, {}, functions).byName.bin_recency!;
   expect(node.inputs.map((slot) => [slot.port, slot.kind, slot.required, slot.data])).toEqual([
-    ["features", "dataset", true, "features"],
+    ["features", "table", true, "features"],
     ["old", "model", true, ""],
   ]);
   expect(node.outputs.map((slot) => slot.port)).toEqual(["model", "data"]);
@@ -149,7 +149,7 @@ describe("edits change only their own lines", () => {
   });
 
   test("lines that no edit touches keep their spacing", () => {
-    const text = `transforms:\n  a: # first\n    type: sync     # wide\n    inputs:   {data: b}\n    outputs: { data: c }\n\n\ndata:\n  b:\n    connection:  files\n    path: "x.csv"   # quoted\n`;
+    const text = `transforms:\n  a: # first\n    type: sync     # wide\n    inputs:   {data: b}\n    outputs: { data: c }\n\n\ndatasets:\n  b:\n    connection:  files\n    path: "x.csv"   # quoted\n`;
     const after = edits.nodeSet({ "flows/f.yaml": text }, "a", ["inputs", "data"], "d")["flows/f.yaml"];
     expect(after).toBe(text.replace("inputs:   {data: b}", "inputs: {data: d}"));
   });
@@ -167,7 +167,7 @@ describe("edits change only their own lines", () => {
     expect(diff(files, after).added).toEqual([`spend: ${long}`]);
   });
 
-  test("a data node gets its entry with its first setting and loses it with its last", () => {
+  test("a dataset gets its entry with its first setting and loses it with its last", () => {
     const described = edits.nodeSet(files, "churn_train", ["description"], "Four fifths");
     expect(diff(files, described)).toEqual({ removed: [], added: ["churn_train:", "description: Four fifths"] });
     expect(described["flows/model.yaml"]).toContain("path: ml/churn_scores.parquet\n\n  churn_train:\n    description");
@@ -195,7 +195,7 @@ describe("edits change only their own lines", () => {
       ],
     });
     expect(after["flows/model.yaml"]).toContain("outputs: {data: churn_scores}\n\n  prepare_churn_scores:\n");
-    expect(graphDerive(after).byName.churn_scores_prepared).toMatchObject({ role: "data", kind: "dataset" });
+    expect(graphDerive(after).byName.churn_scores_prepared).toMatchObject({ role: "dataset", kind: "table" });
   });
 
   test("a new transform takes a model on the port for models", () => {
@@ -211,14 +211,14 @@ describe("edits change only their own lines", () => {
     });
   });
 
-  test("a data node that is read from a connection is added above the transforms", () => {
+  test("a dataset that is read from a connection is added above the transforms", () => {
     const text = "transforms:\n  a: {type: sync, inputs: {}, outputs: {data: c}}\n";
-    const { files: after, name } = edits.dataCreate({ "flows/f.yaml": text }, "flows/f.yaml");
+    const { files: after, name } = edits.datasetCreate({ "flows/f.yaml": text }, "flows/f.yaml");
     expect(name).toBe("data");
-    expect(after["flows/f.yaml"]).toBe(`data:\n  data:\n    connection: project\n    path: ""\n${text}`);
+    expect(after["flows/f.yaml"]).toBe(`datasets:\n  data:\n    connection: project\n    path: ""\n${text}`);
   });
 
-  test("a transform is deleted with what it writes, and a data node with its transform", () => {
+  test("a transform is deleted with what it writes, and a dataset with its transform", () => {
     const after = edits.nodesDelete(files, ["rate_by_plan"]);
     expect(diff(files, after).added).toEqual([]);
     expect(graphDerive(after).byName.churn_by_plan).toBeUndefined();
@@ -241,7 +241,7 @@ describe("edits change only their own lines", () => {
     ]);
   });
 
-  test("rename a data node in every file", () => {
+  test("rename a dataset in every file", () => {
     const after = edits.nodeRename(files, "features_binned", "binned");
     expect(diff(files, after)).toEqual({
       removed: [
@@ -251,7 +251,7 @@ describe("edits change only their own lines", () => {
       ],
       added: ["inputs: {data: binned}", "inputs: {model: churn_model, data: binned}", "outputs: {data: binned}"],
     });
-    // A join reads a port, not a data node, so it keeps its name.
+    // A join reads a port, not a dataset, so it keeps its name.
     const joined = edits.nodeRename(files, "activity", "usage");
     expect(joined["flows/features.yaml"]).toContain("inputs: {data: customers, activity: usage}");
     expect(joined["flows/features.yaml"]).toContain("join: {with: activity, on: [customer_id], how: left}");
@@ -273,7 +273,7 @@ describe("edits change only their own lines", () => {
 });
 
 describe("wires", () => {
-  test("a data node goes to the port that fits", () => {
+  test("a dataset goes to the port that fits", () => {
     const graph = graphDerive(files);
     expect(portFor(graph, "churn_model", "evaluate_churn")).toBe("model");
     expect(portFor(graph, "churn_test", "train_churn")).toBe("validation");
@@ -300,7 +300,7 @@ describe("wires", () => {
     expect(connectionProblem(graph, "churn_scores", "summarize_activity")).toBe("This would close a cycle");
     expect(connectionProblem(graph, "churn_model", "split_customers")).toBe("A split transform takes no model");
     expect(connectionProblem(graph, "features", "score_customers", "model")).toBe(
-      "The input model takes a model, and features is a dataset",
+      "The input model takes a model, and features is a table",
     );
     expect(connectionProblem(graph, "features", "customers")).toMatch(/read by a transform/);
     expect(connectionProblem(graph, "join_features", "churn_by_plan")).toMatch(/outputs/);
@@ -323,7 +323,7 @@ describe("wires", () => {
   });
 });
 
-test("a pasted transform writes new data nodes and reads what was copied with it", () => {
+test("a pasted transform writes new datasets and reads what was copied with it", () => {
   const text = edits.nodesCopy(files, ["split_customers", "train_churn", "evaluation"]);
   const { files: after, names } = edits.nodesPaste(files, "flows/model.yaml", text);
   expect(names.toSorted()).toEqual(["split_customers_2", "train_churn_2"]);
@@ -336,7 +336,7 @@ test("a pasted transform writes new data nodes and reads what was copied with it
     inputs: { data: "churn_train_2" },
     outputs: { model: "churn_model_2" },
   });
-  // A data node that nothing in the clipboard writes is not pasted, because it would have no transform.
+  // A dataset that nothing in the clipboard writes is not pasted, because it would have no transform.
   expect(graph.byName.evaluation_2).toBeUndefined();
   expect(
     graphDerive(edits.nodesPaste(files, "flows/model.yaml", edits.nodesCopy(files, ["customers"])).files).byName
@@ -354,7 +354,7 @@ test("a transform moves to a new file with the entries of what it writes", () =>
     "flows/out.yaml",
   ]);
   expect(graph.nodes).toHaveLength(19);
-  expect(after["flows/out.yaml"]).toMatch(/^data:\n {2}churn_scores:[\s\S]*\ntransforms:\n {2}score_customers:/);
+  expect(after["flows/out.yaml"]).toMatch(/^datasets:\n {2}churn_scores:[\s\S]*\ntransforms:\n {2}score_customers:/);
 });
 
 test("a moved entry takes its comments along", () => {

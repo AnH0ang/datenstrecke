@@ -63,10 +63,10 @@ def shop(server: Path, owner: "User") -> "Project":
 
     from datenstrecke.connections.services import connection_set
     from datenstrecke.projects import repositories
-    from datenstrecke.projects.services import branch_create, data_folder, project_create
+    from datenstrecke.projects.services import branch_create, project_create
 
     project = project_create(slug="shop", actor=owner)
-    folder = data_folder(project) / "files"
+    folder = project.data_folder / "files"
     folder.mkdir(parents=True)
     pl.DataFrame({"id": [1, 2, 3], "kind": ["a", "b", "a"], "amount": [1.0, 2.0, 3.0]}).write_parquet(
         folder / "orders.parquet"
@@ -79,7 +79,7 @@ def shop(server: Path, owner: "User") -> "Project":
 
 
 FLOW = """\
-data:
+datasets:
   orders:
     connection: files
     path: orders.parquet
@@ -114,7 +114,7 @@ def inline(monkeypatch: pytest.MonkeyPatch, server: Path) -> Callable[[str], str
     """Temporal replaced by plain calls. The engine still runs in a subprocess, as on a worker."""
     from datenstrecke.flows import services as flows
     from datenstrecke.integrations import runtime, temporal
-    from datenstrecke.runs import services
+    from datenstrecke.runs.services import nodes, runs
 
     schedules: dict[str, dict[str, Any]] = {}
     monkeypatch.setattr(runtime, "environment_ensure", lambda checkout, beat=None: Path(sys.executable))
@@ -133,14 +133,14 @@ def inline(monkeypatch: pytest.MonkeyPatch, server: Path) -> Callable[[str], str
     def walk(run_id: str) -> str:
         """What the workflow does, one step after the other."""
         outcomes: dict[str, str] = {}
-        for step in services.run_plan(run_id=run_id, beat=lambda: None):
+        for step in runs.run_plan(run_id=run_id, beat=lambda: None):
             if all(outcomes[need] == "good" for need in step.needs):
-                outcomes[step.node] = services.node_execute(run_id=run_id, node=step.node, beat=lambda: None)
+                outcomes[step.node] = nodes.node_execute(run_id=run_id, node=step.node, beat=lambda: None)
             else:
                 outcomes[step.node] = "skipped"
         if "waiting" in outcomes.values():
             return "waiting"
-        return services.run_finish(run_id=run_id, cancelled=False)
+        return runs.run_finish(run_id=run_id, cancelled=False)
 
     walk.schedules = schedules  # type: ignore[attr-defined]
     return walk

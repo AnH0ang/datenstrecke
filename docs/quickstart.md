@@ -68,11 +68,11 @@ The `main` branch is read-only, so every project opens on a branch where you can
 
 ## Build the flow
 
-The canvas shows two flows, `features` and `model`. Each one holds data nodes, which are the results, and transforms, which make them. Nothing is built yet, so the data nodes that the transforms write are stale: they have no snapshot that matches their definition.
+The canvas shows two flows, `features` and `model`. Each one holds datasets, which are the results, and transforms, which make them. Nothing is built yet, so the datasets that the transforms write are stale: they have no snapshot that matches their definition.
 
 1. Click **Build**.
 
-    The Studio shows the plan before anything runs. Each line names a step, what happens to it, and why. A step is a transform with the data nodes that it writes.
+    The Studio shows the plan before anything runs. Each line names a step, what happens to it, and why. A step is a transform with the datasets that it writes.
 
     ![The plan dialog, which lists the steps of the build with the action build and the reason never built](images/build-plan.png)
 

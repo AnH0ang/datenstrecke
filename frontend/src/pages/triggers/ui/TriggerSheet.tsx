@@ -13,7 +13,7 @@ import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetT
 import { ToggleGroup, ToggleGroupItem } from "@/shared/ui/toggle-group";
 
 export type Draft = { name: string; cron: string; timezone: string; build: string[]; params: Record<string, string> };
-/** A data node that a trigger can build. */
+/** A dataset that a trigger can build. */
 export type Target = { name: string; kind: string };
 
 export function inWords(cron: string): string | null {
@@ -32,7 +32,7 @@ export function TriggerSheet({
   onClose,
 }: {
   draft: Draft | null;
-  /** The data nodes of the branch. Empty while they are not known. */
+  /** The datasets of the branch. Empty while they are not known. */
   targets: Target[];
   onClose: () => void;
 }) {
@@ -46,11 +46,11 @@ export function TriggerSheet({
   const words = inWords(value.cron);
   const triggers = (manifest.value.triggers ?? {}) as Record<string, unknown>;
   const taken = fresh && value.name in triggers;
-  // A trigger names data nodes. The transforms that write them run as far as they are stale.
+  // A trigger names datasets. The transforms that write them run as far as they are stale.
   const known: Target[] = targets.length
     ? targets
     : graphDerive(files)
-        .nodes.filter((node) => node.role === "data")
+        .nodes.filter((node) => node.role === "dataset")
         .map((node) => ({ name: node.name, kind: node.kind }));
   return (
     <Sheet open={draft !== null} onOpenChange={(open) => !open && onClose()}>
@@ -128,7 +128,7 @@ export function TriggerSheet({
               />
             </Field>
             <Field>
-              <FieldLabel>Data nodes to build</FieldLabel>
+              <FieldLabel>Datasets to build</FieldLabel>
               <div className="flex flex-wrap gap-1.5">
                 {value.build.map((name) => (
                   <Badge key={name} variant="secondary" className="gap-1 font-mono font-normal">
@@ -149,10 +149,10 @@ export function TriggerSheet({
                 options={known
                   .filter((target) => !value.build.includes(target.name))
                   .map((target) => ({ value: target.name, hint: target.kind }))}
-                placeholder="Add a data node"
+                placeholder="Add a dataset"
               />
               <FieldDescription>
-                Every data node they come from is brought up to date as well. A model is retrained only when it is named
+                Every dataset they come from is brought up to date as well. A model is retrained only when it is named
                 here.
               </FieldDescription>
             </Field>

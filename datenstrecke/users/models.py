@@ -34,3 +34,12 @@ class User(AbstractUser):
         if self.kind == self.Kind.SERVICE:
             return self.first_name
         return self.get_full_name() or self.email or self.username
+
+    @property
+    def group_names(self) -> list[str]:
+        return list(self.groups.values_list("name", flat=True))
+
+    @property
+    def built_in(self) -> bool:
+        """Whether it is the account that triggers run as, which every project has."""
+        return self.username.endswith("+trigger")

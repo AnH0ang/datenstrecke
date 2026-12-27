@@ -3,9 +3,9 @@ title: "Transforms"
 description: "Every field and every port of every transform type: query, sql, python, split, train, predict, evaluate, and sync."
 ---
 
-A transform is an entry under `transforms` in a flow file. It reads data nodes and writes data nodes.
+A transform is an entry under `transforms` in a flow file. It reads datasets and writes datasets.
 Its `type` field decides which ports and which other fields it has.
-A field that a transform type doesn't know is an error. For a type or a data node that doesn't exist, the check suggests the closest match. For a port that a type doesn't have, it lists the ports of the type.
+A field that a transform type doesn't know is an error. For a type or a dataset that doesn't exist, the check suggests the closest match. For a port that a type doesn't have, it lists the ports of the type.
 
 ## Common fields
 
@@ -16,8 +16,8 @@ Every transform accepts the following fields.
 | `type` | string | | Required. The transform type. |
 | `description` | string | | Markdown, shown on the canvas and found by the search. |
 | `group` | string | | Draws a frame around the nodes that share the value. |
-| `inputs` | mapping | | Maps each input port to the data node that it reads. |
-| `outputs` | mapping | | Required. Maps each output port to the data node that it writes. At least one entry. |
+| `inputs` | mapping | | Maps each input port to the dataset that it reads. |
+| `outputs` | mapping | | Required. Maps each output port to the dataset that it writes. At least one entry. |
 | `rebuild` | `auto` or `explicit` | | `explicit` runs the transform only when it, or one of its outputs, is a build target. |
 | `pool` | string | `default` | The worker pool that runs the transform. |
 | `timeout` | duration | | The longest run time, such as `30m`. |
@@ -29,8 +29,8 @@ A duration is a whole number with a unit: `s`, `m`, `h`, `d`, or `w`. Examples: 
 
 ## Ports
 
-The keys of `inputs` and `outputs` are the ports of the transform, and the values are names of data nodes.
-Nothing else in a transform names a data node: ops, SQL statements, and function arguments refer to ports.
+The keys of `inputs` and `outputs` are the ports of the transform, and the values are names of datasets.
+Nothing else in a transform names a dataset: ops, SQL statements, and function arguments refer to ports.
 
 | Type | Input ports | Output ports |
 | --- | --- | --- |
@@ -45,14 +45,14 @@ Nothing else in a transform names a data node: ops, SQL statements, and function
 
 The following rules hold for every type:
 
-- Every output port needs a data node, and every required input port too.
-- An input port takes one kind: a dataset, or a model for the `model` inputs and for function arguments with the type `Model`.
-- A data node is written by one transform only. Naming it in `outputs` creates it, so it needs no entry under `data`.
-- A transform can't read a data node that is written with the mode `append` or `merge`. See [Write to a connection](data-nodes.md#write-to-a-connection).
+- Every output port needs a dataset, and every required input port too.
+- An input port takes one kind: a table, or a model for the `model` inputs and for function arguments with the type `Model`.
+- A dataset is written by one transform only. Naming it in `outputs` creates it, so it needs no entry under `datasets`.
+- A transform can't read a dataset that is written with the mode `append` or `merge`. See [Write to a connection](datasets.md#write-to-a-connection).
 
 ## query
 
-Transforms a dataset with an ordered list of ops.
+Transforms a table with an ordered list of ops.
 
 ```yaml
 join_features:
@@ -66,9 +66,9 @@ join_features:
 
 | Port | Kind | Description |
 | --- | --- | --- |
-| Input `data` | Dataset | Required. The dataset that the ops start from. |
-| Other inputs | Dataset | The datasets that `join`, `join_asof`, and `concat` ops refer to in `with`. You choose the port names. |
-| Output `data` | Dataset | The result of the last op. |
+| Input `data` | Table | Required. The dataset that the ops start from. |
+| Other inputs | Table | The datasets that `join`, `join_asof`, and `concat` ops refer to in `with`. You choose the port names. |
+| Output `data` | Table | The result of the last op. |
 
 | Field | Type | Description |
 | --- | --- | --- |
@@ -91,8 +91,8 @@ rate_by_plan:
 
 | Port | Kind | Description |
 | --- | --- | --- |
-| Inputs | Dataset | At least one. Each port is a table name in the statement. |
-| Output `data` | Dataset | The result of the statement. |
+| Inputs | Table | At least one. Each port is a table name in the statement. |
+| Output `data` | Table | The result of the statement. |
 
 | Field | Type | Description |
 | --- | --- | --- |
@@ -113,8 +113,8 @@ bin_recency:
 
 | Port | Kind | Description |
 | --- | --- | --- |
-| Inputs | Dataset or model | One for each argument of the function with the type `pl.LazyFrame`, `pl.DataFrame`, or `Model`. The port is the name of the argument. |
-| Outputs | Dataset or model | A function that returns one result has one port: `data` for a frame, `model` for a `Model`. A function that returns a `TypedDict` has one port for each field. |
+| Inputs | Table or model | One for each argument of the function with the type `pl.LazyFrame`, `pl.DataFrame`, or `Model`. The port is the name of the argument. |
+| Outputs | Table or model | A function that returns one result has one port: `data` for a frame, `model` for a `Model`. A function that returns a `TypedDict` has one port for each field. |
 
 | Field | Type | Description |
 | --- | --- | --- |
@@ -137,8 +137,8 @@ split_customers:
 
 | Port | Kind | Description |
 | --- | --- | --- |
-| Input `data` | Dataset | Required. The dataset to divide. |
-| Outputs | Dataset | One for each part in `into`. The port is the name of the part. |
+| Input `data` | Table | Required. The dataset to divide. |
+| Outputs | Table | One for each part in `into`. The port is the name of the part. |
 
 | Field | Type | Default | Description |
 | --- | --- | --- | --- |
@@ -166,8 +166,8 @@ train_churn:
 
 | Port | Kind | Description |
 | --- | --- | --- |
-| Input `data` | Dataset | Required. The training dataset. |
-| Input `validation` | Dataset | Optional. A dataset that measures the model, in the place of the `validation` field. |
+| Input `data` | Table | Required. The training dataset. |
+| Input `validation` | Table | Optional. A dataset that measures the model, in the place of the `validation` field. |
 | Output `model` | Model | The fitted model. Each build is a version. |
 
 | Field | Type | Default | Description |
@@ -217,8 +217,8 @@ score_customers:
 | Port | Kind | Description |
 | --- | --- | --- |
 | Input `model` | Model | Required. The model to use. |
-| Input `data` | Dataset | Required. The rows to score. |
-| Output `data` | Dataset | The rows with the prediction. |
+| Input `data` | Table | Required. The rows to score. |
+| Output `data` | Table | The rows with the prediction. |
 
 A `predict` transform has no fields of its own.
 
@@ -236,17 +236,17 @@ evaluate_churn:
 | Port | Kind | Description |
 | --- | --- | --- |
 | Input `model` | Model | Required. The model to measure. |
-| Input `data` | Dataset | Required. Rows with the true label. |
+| Input `data` | Table | Required. Rows with the true label. |
 | Output `evaluation` | Evaluation | The metrics, as a table with the columns `metric` and `value`, and the curves of the model page. |
 
 An `evaluate` transform has no fields of its own.
 
 ## sync
 
-Copies a dataset unchanged. Use it to give a dataset another place, such as a file in a connection.
+Copies a table unchanged. Use it to give a dataset another place, such as a file in a connection.
 
 ```yaml
-data:
+datasets:
   features_export:
     connection: warehouse
     path: exports/features.parquet
@@ -260,13 +260,13 @@ transforms:
 
 | Port | Kind | Description |
 | --- | --- | --- |
-| Input `data` | Dataset | Required. The dataset to copy. |
-| Output `data` | Dataset | The same rows. |
+| Input `data` | Table | Required. The dataset to copy. |
+| Output `data` | Table | The same rows. |
 
 A `sync` transform has no fields of its own.
 
 ## Related pages
 
-- See the [data node reference](data-nodes.md) for what a transform reads and writes.
+- See the [dataset reference](datasets.md) for what a transform reads and writes.
 - See the [op reference](ops.md) for the ops of a `query` transform.
-- See [Flows and nodes](../concepts/flows-and-nodes.md) for how data nodes and transforms form a flow.
+- See [Flows and nodes](../concepts/flows-and-nodes.md) for how datasets and transforms form a flow.

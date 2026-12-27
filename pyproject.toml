@@ -8,6 +8,7 @@ requires-python = ">=3.12"
 dependencies = [
   "adbc-driver-postgresql>=1.13.0",
   "fsspec>=2026.9",
+  "httpx>=0.28",
   "polars[database]>=2.2",
   "pydantic>=2.14",
   "ruamel-yaml>=0.19",

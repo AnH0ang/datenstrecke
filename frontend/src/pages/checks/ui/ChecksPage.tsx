@@ -34,7 +34,7 @@ export function ChecksPage() {
         description={
           <>
             Every check in <span className="font-mono">{env}</span> with its current result. Failing checks come first.
-            A check belongs to a data node and is edited there.
+            A check belongs to a dataset and is edited there.
           </>
         }
       />
@@ -43,7 +43,7 @@ export function ChecksPage() {
           if (!current.length && !history.length) {
             return (
               <EmptyState icon={CircleCheckBigIcon} title="No check has run yet">
-                Add checks to data nodes in the flow. They must pass before a new snapshot becomes current.
+                Add checks to datasets in the flow. They must pass before a new snapshot becomes current.
               </EmptyState>
             );
           }
@@ -79,7 +79,7 @@ export function ChecksPage() {
                   value={node}
                   onChange={setNode}
                   options={[...new Set(current.map((check) => check.node))].map((name) => ({ value: name }))}
-                  placeholder="Any data node"
+                  placeholder="Any dataset"
                 />
                 <Select value={days} onValueChange={setDays}>
                   <SelectTrigger className="ml-auto w-36" aria-label="Time range">
@@ -97,7 +97,7 @@ export function ChecksPage() {
                   <TableHeader>
                     <TableRow>
                       <TableHead>Check</TableHead>
-                      <TableHead>Data node</TableHead>
+                      <TableHead>Dataset</TableHead>
                       <TableHead>Result</TableHead>
                       <TableHead>History</TableHead>
                       <TableHead>Last run</TableHead>

@@ -1,9 +1,11 @@
 """The engine. It imports nothing from Django."""
 
-from datenstrecke.engine import checks, connections, ops, transforms
-from datenstrecke.engine.family import plugins_load
+from importlib.metadata import entry_points
 
-for group in ("transforms", "ops", "checks", "connections"):
-    plugins_load(f"datenstrecke.{group}")
+from datenstrecke.engine import checks, connections, ops, transforms
+
+for family in ("transforms", "ops", "checks", "connections"):
+    for plugin in entry_points(group=f"datenstrecke.{family}"):
+        plugin.load()
 
 __all__ = ["checks", "connections", "ops", "transforms"]

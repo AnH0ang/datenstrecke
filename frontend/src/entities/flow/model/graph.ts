@@ -5,14 +5,14 @@ import { textOf } from "@/shared/lib/text";
 import { type Functions, type Kind, type Port, signatureOf } from "./ports";
 
 export type TransformType = "query" | "sql" | "python" | "split" | "train" | "predict" | "evaluate" | "sync";
-export type Role = "data" | "transform";
+export type Role = "dataset" | "transform";
 export type Files = Record<string, string>;
 export type Value = Record<string, unknown>;
 
-/** A port of a transform as the canvas shows it: wired to a data node, or still open. */
+/** A port of a transform as the canvas shows it: wired to a dataset, or still open. */
 export type Slot = Port & {
   port: string;
-  /** The data node it is wired to. Empty for a port that waits for one. */
+  /** The dataset it is wired to. Empty for a port that waits for one. */
   data: string;
   /** Whether the type of the transform names the port. A port that it does not name can be renamed. */
   fixed: boolean;
@@ -22,17 +22,17 @@ export type FlowNode = {
   name: string;
   role: Role;
   file: string;
-  /** Of a transform: its type. Of a data node: the type of what writes it, or `input`. */
+  /** Of a transform: its type. Of a dataset: the type of what writes it, or `input`. */
   type: string;
-  /** Of a data node: what it holds. A transform has none. */
+  /** Of a dataset: what it holds. A transform has none. */
   kind: Kind | "";
-  /** The entry in the file. A data node that only an output names has an empty one. */
+  /** The entry in the file. A dataset that only an output names has an empty one. */
   value: Value;
   /** Whether the file has an entry for it. */
   declared: boolean;
-  /** Of a data node: the transform that writes it and the port it comes from. */
+  /** Of a dataset: the transform that writes it and the port it comes from. */
   writer?: { name: string; port: string };
-  /** Of a data node: whether it lives in a connection. */
+  /** Of a dataset: whether it lives in a connection. */
   external: boolean;
   /** Of a transform: its input and output ports, wired or not. */
   inputs: Slot[];
@@ -41,7 +41,7 @@ export type FlowNode = {
   more: Port | null;
 };
 
-/** One wire: from a data node into a port of a transform, or from a port of a transform to a data node. */
+/** One wire: from a dataset into a port of a transform, or from a port of a transform to a dataset. */
 export type FlowEdge = { source: string; target: string; port: string; side: "in" | "out" };
 export type FlowGraph = {
   nodes: FlowNode[];
@@ -106,7 +106,7 @@ export function mentionsOf(value: Value): { port: string; path: (string | number
   });
 }
 
-/** The data nodes that the checks of a data node compare with. A rename follows them. */
+/** The datasets that the checks of a dataset compare with. A rename follows them. */
 export function namingsOf(value: Value): { data: string; path: (string | number)[] }[] {
   if (!Array.isArray(value.checks)) return [];
   return value.checks.flatMap((check: unknown, index) => {
@@ -134,7 +134,7 @@ function slots(wired: Record<string, string>, known: Record<string, Port> | null
 }
 
 /**
- * Data nodes, transforms and wires of every flow file. A data node exists as soon as an output names it.
+ * Datasets, transforms and wires of every flow file. A dataset exists as soon as an output names it.
  * A file that cannot be read stands in with its text from `valid`. `functions` are the Python functions of the
  * project, which say what a python transform takes and gives.
  */
@@ -176,7 +176,7 @@ export function graphDerive(files: Files, valid: Files = {}, functions: Function
         more: signature.more,
       });
     }
-    for (const [name, raw] of Object.entries(isObject(value.data) ? value.data : {}))
+    for (const [name, raw] of Object.entries(isObject(value.datasets) ? value.datasets : {}))
       entries.push({ file, name, value: isObject(raw) ? raw : {} });
   }
   const writers = new Map<string, { name: string; port: string; kind: Kind; file: string; type: string }>();
@@ -186,20 +186,20 @@ export function graphDerive(files: Files, valid: Files = {}, functions: Function
         writers.set(slot.data, {
           name: node.name,
           port: slot.port,
-          kind: slot.kind ?? "dataset",
+          kind: slot.kind ?? "table",
           file: node.file,
           type: node.type,
         });
     }
   }
-  const data = (name: string, file: string, value: Value, declared: boolean) => {
+  const dataset = (name: string, file: string, value: Value, declared: boolean) => {
     const writer = writers.get(name);
     add({
       name,
-      role: "data",
+      role: "dataset",
       file,
       type: writer?.type ?? "input",
-      kind: writer?.kind ?? "dataset",
+      kind: writer?.kind ?? "table",
       value,
       declared,
       ...(writer ? { writer: { name: writer.name, port: writer.port } } : {}),
@@ -209,11 +209,11 @@ export function graphDerive(files: Files, valid: Files = {}, functions: Function
       more: null,
     });
   };
-  for (const { file, name, value } of entries) if (!graph.byName[name]) data(name, file, value, true);
-  for (const [name, writer] of writers) if (!graph.byName[name]) data(name, writer.file, {}, false);
+  for (const { file, name, value } of entries) if (!graph.byName[name]) dataset(name, file, value, true);
+  for (const [name, writer] of writers) if (!graph.byName[name]) dataset(name, writer.file, {}, false);
   for (const node of graph.nodes) {
     for (const slot of node.inputs)
-      if (graph.byName[slot.data]?.role === "data")
+      if (graph.byName[slot.data]?.role === "dataset")
         graph.edges.push({ source: slot.data, target: node.name, port: slot.port, side: "in" });
     for (const slot of node.outputs)
       if (graph.byName[slot.data]?.writer?.name === node.name && graph.byName[slot.data]?.writer?.port === slot.port)
@@ -238,10 +238,10 @@ export function reach(graph: FlowGraph, name: string, side: "upstream" | "downst
   return found;
 }
 
-/** The port of a transform that a data node goes to when it is dropped on the transform, not on a port. */
+/** The port of a transform that a dataset goes to when it is dropped on the transform, not on a port. */
 export function portFor(graph: FlowGraph, data: string, transform: string): string | null {
   const [from, to] = [graph.byName[data], graph.byName[transform]];
-  if (!from || !to || from.role !== "data" || to.role !== "transform") return null;
+  if (!from || !to || from.role !== "dataset" || to.role !== "transform") return null;
   const fits = (slot: Slot) => !slot.kind || slot.kind === from.kind;
   const free = to.inputs.find((slot) => slot.fixed && !slot.data && fits(slot));
   if (free) return free.port;
@@ -261,7 +261,7 @@ export function connectionProblem(
   if (source === target) return "A node cannot read itself";
   if (from.role === "transform")
     return `${to.name} is written by ${to.writer?.name ?? "nothing"}. A transform names what it writes in its outputs`;
-  if (to.role === "data") return "A data node is read by a transform. Add one between the two";
+  if (to.role === "dataset") return "A dataset is read by a transform. Add one between the two";
   if (from.value.mode === "append" || from.value.mode === "merge")
     return `${from.name} is written with mode ${textOf(from.value.mode)}, so it cannot be read`;
   const wanted = port ?? portFor(graph, source, target);

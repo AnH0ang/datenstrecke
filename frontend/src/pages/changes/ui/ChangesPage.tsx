@@ -50,12 +50,12 @@ import { type CanvasCard, cardEdges, cardShape, FlowCanvas } from "@/widgets/flo
 const TONE = { added: "success", changed: "warning", removed: "destructive" } as const;
 const TINT = { added: "var(--success)", changed: "var(--warning)", removed: "var(--destructive)" } as const;
 
-/** "2 data nodes and 1 transform" */
+/** "2 datasets and 1 transform" */
 function counted(nodes: ChangeGetOutput["nodes"]): string {
-  const data = nodes.filter((node) => node.role === "data").length;
+  const data = nodes.filter((node) => node.role === "dataset").length;
   const transforms = nodes.length - data;
-  const parts = [data ? plural(data, "data node") : "", transforms ? plural(transforms, "transform") : ""];
-  return parts.filter(Boolean).join(" and ") || "No data nodes or transforms";
+  const parts = [data ? plural(data, "dataset") : "", transforms ? plural(transforms, "transform") : ""];
+  return parts.filter(Boolean).join(" and ") || "No datasets or transforms";
 }
 
 export function ChangesPage() {
@@ -147,7 +147,7 @@ function Changes({ change }: { change: ChangeGetOutput }) {
   const shown = change.files.find((item) => item.path === file) ?? change.files[0];
   const actions = (name: string) => plan.data?.steps.filter((step) => step.action === name) ?? [];
   const reused = actions("reuse").filter((step) => !step.settled);
-  /** What the steps write: a plan is made of steps, and what it leaves behind are data nodes. */
+  /** What the steps write: a plan is made of steps, and what it leaves behind are datasets. */
   const written = (steps: typeof reused) => steps.flatMap((step) => step.outputs);
   const blocked =
     prod("flow:publish") ??
@@ -256,7 +256,7 @@ function Changes({ change }: { change: ChangeGetOutput }) {
                         key={node.node}
                         variant="outline"
                         className="gap-1.5 font-normal"
-                        title={node.role === "data" ? `Data node, ${node.type}` : `Transform, ${node.type}`}
+                        title={node.role === "dataset" ? `Dataset, ${node.type}` : `Transform, ${node.type}`}
                       >
                         <NodeIcon type={node.type} className="size-3" />
                         <span className="font-mono">{node.node}</span>
@@ -439,7 +439,7 @@ function Changes({ change }: { change: ChangeGetOutput }) {
         open={confirming}
         onOpenChange={setConfirming}
         title={`Publish ${branch} to prod?`}
-        description={`${counted(change.nodes)} ${change.nodes.length === 1 ? "changes" : "change"} in main. ${build ? `prod then builds ${plural(written(actions("build")).length, "data node")}.` : "prod changes with its next build."}${broken.length ? ` ${plural(broken.length, "flow test")} still fail.` : ""}`}
+        description={`${counted(change.nodes)} ${change.nodes.length === 1 ? "changes" : "change"} in main. ${build ? `prod then builds ${plural(written(actions("build")).length, "dataset")}.` : "prod changes with its next build."}${broken.length ? ` ${plural(broken.length, "flow test")} still fail.` : ""}`}
         action="Publish"
         onConfirm={() => {
           void describe()
@@ -476,13 +476,13 @@ const Gate = ({ state, title, children }: { state: "good" | "bad" | "open"; titl
   </div>
 );
 
-/** One action of the plan, with the data nodes it is taken on. */
+/** One action of the plan, with the datasets it is taken on. */
 const PlanLine = ({ label, data, hint }: { label: string; data: string[]; hint?: string }) =>
   data.length > 0 && (
     <div>
       <div className="flex justify-between">
         <span className="text-muted-foreground">{label}</span>
-        <span className="tabular-nums">{plural(data.length, "data node")}</span>
+        <span className="tabular-nums">{plural(data.length, "dataset")}</span>
       </div>
       <div className="font-mono text-xs wrap-break-word">{data.join(", ")}</div>
       {hint && <div className="text-xs text-muted-foreground">{hint}</div>}
@@ -531,7 +531,7 @@ function Conflicts({
   );
 }
 
-/** Added, changed and removed data nodes and transforms on one graph. The rest is dimmed. */
+/** Added, changed and removed datasets and transforms on one graph. The rest is dimmed. */
 function DiffGraph({ change }: { change: ChangeGetOutput }) {
   const { path, branch } = useEnvironment();
   const { data } = useQuery(flowFileListOptions({ path, query: { ref: branch } }));
@@ -556,7 +556,7 @@ function DiffGraph({ change }: { change: ChangeGetOutput }) {
       id: node.name,
       title: node.name,
       ...cardShape(node, graph),
-      detail: node.role === "data" ? node.kind || "dataset" : node.type,
+      detail: node.role === "dataset" ? node.kind || "table" : node.type,
       state: state ?? "unchanged",
       tone: state ? TONE[state] : "neutral",
       reason: state ? `${state} on ${branch}` : "The same as on main",

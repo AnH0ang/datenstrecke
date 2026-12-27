@@ -1,4 +1,3 @@
-import hashlib
 import json
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
@@ -8,7 +7,10 @@ import polars as pl
 from pydantic import BaseModel
 
 from datenstrecke.engine.expressions import Context
-from datenstrecke.engine.family import Family
+from datenstrecke.engine.family import BaseKeyed
+from datenstrecke.engine.hashing import digest
+
+type Status = Literal["passed", "failed", "waiting"]
 
 
 @dataclass(frozen=True)
@@ -16,49 +18,47 @@ class Subject:
     """What a check looks at: the new snapshot and, where it compares, a reference."""
 
     frame: pl.LazyFrame
-    schema: pl.Schema
     context: Context
     metrics: dict[str, float] = field(default_factory=dict)
     current_metrics: dict[str, float] = field(default_factory=dict)
     references: dict[str, pl.LazyFrame] = field(default_factory=dict)
+    approved: bool = False
 
 
 @dataclass(frozen=True)
 class Verdict:
-    passed: bool
+    status: Status
     detail: str = ""
     value: float | None = None
+
+    @classmethod
+    def of(cls, passed: bool, detail: str = "", value: float | None = None) -> "Verdict":
+        return cls("passed" if passed else "failed", detail, value)
 
 
 class CheckResult(BaseModel):
     node: str = ""
-    """The data node that was checked."""
+    """The dataset that was checked."""
     key: str
     index: int
     type: str
     label: str
     severity: Literal["error", "warn"]
-    status: Literal["passed", "failed", "waiting"]
+    status: Status
     detail: str = ""
     value: float | None = None
 
+    @property
+    def blocks(self) -> bool:
+        return self.status == "failed" and self.severity == "error"
 
-class Check(Family, ABC):
-    """An assertion on a new snapshot. Its first field is its key in YAML."""
 
-    registry: ClassVar[dict[str, type[Family]]] = {}
+class BaseCheck(BaseKeyed, ABC):
+    """An assertion on a new snapshot."""
+
+    registry: ClassVar[dict[str, Any]] = {}
+    shared: ClassVar[set[str]] = {"severity"}
     severity: Literal["error", "warn"] = "error"
-
-    @classmethod
-    def tag(cls) -> str:
-        name, field = next(item for item in cls.model_fields.items() if item[0] != "severity")
-        return field.alias or name
-
-    @staticmethod
-    def tag_of(value: Any) -> str | None:
-        if isinstance(value, dict):
-            return next((key for key in value if key != "severity"), None)
-        return value.tag() if isinstance(value, Check) else None
 
     def label(self) -> str:
         value = self.model_dump(mode="json", by_alias=True, exclude_defaults=True, exclude={"severity"}).get(self.tag())
@@ -66,22 +66,20 @@ class Check(Family, ABC):
 
     def key(self, context: Context, salt: str = "") -> str:
         """Identifies a result. A changed bound, variable or reference makes a new key."""
-        definition = json.dumps(
-            context.resolve(self.model_dump(mode="json", by_alias=True)), sort_keys=True, default=str
-        )
-        return hashlib.blake2b(f"{definition}|{salt}".encode(), digest_size=8).hexdigest()
+        definition = context.resolve(self.model_dump(mode="json", by_alias=True))
+        return digest(f"{json.dumps(definition, sort_keys=True, default=str)}|{salt}")
 
     def reference(self) -> str | None:
-        """What the check compares with: a data node, or `previous` for the snapshot before."""
+        """What the check compares with: a dataset, or `previous` for the snapshot before."""
         return None
 
-    def computed(self, context: Context) -> str | None:
-        """A boolean SQL expression per row that the aggregation needs."""
-        return None
+    def rule(self, context: Context) -> str:
+        """A boolean SQL expression per row. The aggregation finds it as the column `computed`."""
+        return ""
 
-    @abstractmethod
     def aggregate(self, computed: str) -> dict[str, pl.Expr]:
-        """Expressions for the one aggregation that all checks of a node share."""
+        """Expressions for the one aggregation that all checks of a dataset share."""
+        return {}
 
     @abstractmethod
     def verdict(self, values: dict[str, Any], subject: Subject) -> Verdict: ...

@@ -1,20 +1,20 @@
 from typing import TYPE_CHECKING
 
 from rest_framework.permissions import BasePermission
-from rest_framework.request import Request
 
 from datenstrecke.access.selectors import scope_granted
+from datenstrecke.api.request import Request
 from datenstrecke.authentication.models import Token
 from datenstrecke.users.models import User
 
 if TYPE_CHECKING:
-    from datenstrecke.api.base import Api
+    from datenstrecke.api.base import BaseApi
 
 
 class HasScope(BasePermission):
     """The one place where a request is authorized."""
 
-    def has_permission(self, request: Request, view: "Api") -> bool:  # type: ignore[override]
+    def has_permission(self, request: Request, view: "BaseApi") -> bool:  # type: ignore[override]
         if view.public:
             return True
         user, token = request.user, request.auth

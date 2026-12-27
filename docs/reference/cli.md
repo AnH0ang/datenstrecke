@@ -49,7 +49,7 @@ The command prints one line per problem with its file and line, and exits with c
 If there's none, it prints what it checked:
 
 ```text
-ok     11 data nodes and 8 transforms in 2 flows
+ok     11 datasets and 8 transforms in 2 flows
 ```
 
 ## plan
@@ -62,10 +62,10 @@ datenstrecke plan [TARGETS] [--force]
 
 | Argument or option | Description |
 | --- | --- |
-| `TARGETS` | Data nodes. A transform also works and stands for its outputs, and so does a flow, which is named by its file name, such as `model` or `flows/model.yaml`. Without targets, the plan covers everything that isn't rebuilt only on request. |
+| `TARGETS` | Datasets. A transform also works and stands for its outputs, and so does a flow, which is named by its file name, such as `model` or `flows/model.yaml`. Without targets, the plan covers everything that isn't rebuilt only on request. |
 | `--force` | Plans to build the targets even if they're current. |
 
-The command prints one line per step: a transform with the data nodes that it writes, or the read of a data node from its connection. Each line shows the action, the transform or the data node that is read, the fingerprint, and the reason:
+The command prints one line per step: a transform with the datasets that it writes, or the read of a dataset from its connection. Each line shows the action, the transform or the dataset that is read, the fingerprint, and the reason:
 
 ```text
   inline customers          62d312967632  read in place
@@ -78,17 +78,17 @@ See [Snapshots and builds](../concepts/snapshots.md#the-plan).
 
 ## build
 
-Brings data nodes up to date, on this machine or on a server.
+Brings datasets up to date, on this machine or on a server.
 
 ```bash
-datenstrecke build [TARGETS] [--force] [--approve DATA_NODE] [--remote]
+datenstrecke build [TARGETS] [--force] [--approve DATASET] [--remote]
 ```
 
 | Argument or option | Description |
 | --- | --- |
-| `TARGETS` | Data nodes, transforms, or flows, as for `plan`. |
+| `TARGETS` | Datasets, transforms, or flows, as for `plan`. |
 | `--force` | Builds the targets even if they're current. |
-| `--approve DATA_NODE` | Approves a data node that waits for a person. You can repeat the option. |
+| `--approve DATASET` | Approves a dataset that waits for a person. You can repeat the option. |
 | `--remote` | Starts the build on the server instead, in the environment that `--env` names, and prints the ID of the run. |
 | `--url URL` | The address of the server. Defaults to `DATENSTRECKE_URL`. |
 | `--token TOKEN` | A token. Defaults to `DATENSTRECKE_TOKEN`. |
@@ -105,12 +105,12 @@ A local build prints one line per step and each failing check under its step. It
 Prints the first rows of a dataset, without building it.
 
 ```bash
-datenstrecke preview DATA_NODE [--rows ROWS]
+datenstrecke preview DATASET [--rows ROWS]
 ```
 
 | Argument or option | Default | Description |
 | --- | --- | --- |
-| `DATA_NODE` | | The data node. |
+| `DATASET` | | The dataset. |
 | `--rows ROWS` | `10` | The number of rows to print. |
 
 What the preview reads is cut at 100,000 rows, so a preview of a large flow is fast but can differ from the build.
@@ -135,7 +135,7 @@ The command exits with code 1 if a test fails.
 
 ## fmt
 
-Rewrites the manifest and the flow files in the canonical style: fixed indentation, common fields first, and one blank line between data nodes and between transforms. Comments stay.
+Rewrites the manifest and the flow files in the canonical style: fixed indentation, common fields first, and one blank line between datasets and between transforms. Comments stay.
 
 ```bash
 datenstrecke fmt [--check]
@@ -189,7 +189,7 @@ The command sends the text files of the folder, except what's in `.git`, `.venv`
 | Code | Meaning |
 | --- | --- |
 | `0` | Success. |
-| `1` | A step, a check, or a test failed, or a data node waits for an approval. Also: `fmt --check` found a file to change. |
+| `1` | A step, a check, or a test failed, or a dataset waits for an approval. Also: `fmt --check` found a file to change. |
 | `2` | The project is invalid, or the command can't run as given. |
 
 ## Local state
@@ -199,7 +199,7 @@ A project folder keeps its state in `.datenstrecke`, which belongs in `.gitignor
 | Path | Holds |
 | --- | --- |
 | `.datenstrecke/store` | The snapshots. |
-| `.datenstrecke/pointers` | The current snapshot of each data node, per environment. |
+| `.datenstrecke/pointers` | The current snapshot of each dataset, per environment. |
 | `.datenstrecke/mlflow` | The models and their versions. |
 
 To start over, delete the folder. The next build computes everything again.

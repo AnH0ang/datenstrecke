@@ -1,11 +1,12 @@
-from typing import Any, ClassVar, Literal
+from typing import ClassVar, Literal
 
 from pydantic import Field
 
-from datenstrecke.engine.connections.files import FileConnection
+from datenstrecke.engine.connections.files import BaseFileConnection, given
+from datenstrecke.engine.connections.formats import Storage
 
 
-class S3(FileConnection):
+class S3(BaseFileConnection):
     """Amazon S3, or any store that speaks its protocol."""
 
     secrets: ClassVar[tuple[str, ...]] = ("secret_access_key",)
@@ -22,17 +23,18 @@ class S3(FileConnection):
     def identity(self) -> str:
         return f"{self.endpoint_url}|{self.base()}"
 
-    def storage(self) -> dict[str, Any]:
-        polars = {
-            "aws_access_key_id": self.access_key_id,
-            "aws_secret_access_key": self.secret_access_key,
-            "aws_region": self.region,
-            "aws_endpoint_url": self.endpoint_url,
-        }
-        client = {"region_name": self.region, "endpoint_url": self.endpoint_url}
-        files = {"key": self.access_key_id, "secret": self.secret_access_key}
-        given = {key: value for key, value in files.items() if value}
-        return {
-            "polars": {key: value for key, value in polars.items() if value},
-            "fsspec": {**given, "client_kwargs": {key: value for key, value in client.items() if value}},
-        }
+    def storage(self) -> Storage:
+        return Storage(
+            # None, unlike an empty mapping, makes Polars look for the credentials of the machine.
+            polars=given(
+                aws_access_key_id=self.access_key_id,
+                aws_secret_access_key=self.secret_access_key,
+                aws_region=self.region,
+                aws_endpoint_url=self.endpoint_url,
+            )
+            or None,
+            fsspec={
+                **given(key=self.access_key_id, secret=self.secret_access_key),
+                "client_kwargs": given(region_name=self.region, endpoint_url=self.endpoint_url),
+            },
+        )

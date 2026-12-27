@@ -52,11 +52,11 @@ Because both use the same engine, a build on a laptop and a build on the server 
 
 1. A person, a trigger, or the command line asks the API for a build.
 1. The API records a run and starts a workflow in Temporal.
-1. A worker plans the run: it loads the project at the commit of the run, computes the fingerprint of each step, and compares it with the snapshots that exist. A step is a transform with the data nodes that it writes, or the read of a data node from its connection.
+1. A worker plans the run: it loads the project at the commit of the run, computes the fingerprint of each step, and compares it with the snapshots that exist. A step is a transform with the datasets that it writes, or the read of a dataset from its connection.
 1. For each step that must run, Temporal gives a task to a worker of the pool that the transform names. Steps that don't depend on each other run at the same time.
-1. The worker runs the step in a subprocess, in the Python environment that the lockfile of the project describes. It writes the snapshots to the store and runs the checks of the data nodes.
-1. If the checks pass, the worker writes the data nodes that live in a connection there, and the pointers of the environment move to the new snapshots.
-1. If a data node waits for an approval, the workflow waits with it, for as long as it takes.
+1. The worker runs the step in a subprocess, in the Python environment that the lockfile of the project describes. It writes the snapshots to the store and runs the checks of the datasets.
+1. If the checks pass, the worker writes the datasets that live in a connection there, and the pointers of the environment move to the new snapshots.
+1. If a dataset waits for an approval, the workflow waits with it, for as long as it takes.
 
 If a worker stops in the middle of a step, Temporal gives the task to another worker. If two runs need the same snapshot, the second one waits for the first and reuses its result.
 

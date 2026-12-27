@@ -7,8 +7,6 @@ from datenstrecke.projects import repositories
 from datenstrecke.projects.models import Project
 from datenstrecke.users.models import User
 
-ADDRESS = re.compile(r"^/notebooks/([0-9a-f-]{36})(/|\?|$)")
-
 
 def notebook_list(*, project: Project, ref: str) -> list[repositories.File]:
     files = repositories.file_list(project.slug, ref)
@@ -23,7 +21,7 @@ def notebook_session_list(*, project: Project, environment: str) -> QuerySet[Not
 
 def notebook_session_at(*, uri: str, user: User) -> NotebookSession | None:
     """The running session behind an address, if it belongs to the user."""
-    found = ADDRESS.match(uri)
+    found = re.match(r"/notebooks/([0-9a-f-]{36})(/|\?|$)", uri)
     if not found:
         return None
     return (

@@ -3,11 +3,11 @@ from typing import Any
 import polars as pl
 from pydantic import Field, NonNegativeInt, model_validator
 
-from datenstrecke.engine.checks.base import Check, Subject, Verdict
-from datenstrecke.engine.family import Strict
+from datenstrecke.engine.checks.base import BaseCheck, Subject, Verdict
+from datenstrecke.engine.family import BaseSpec
 
 
-class Bounds(Strict):
+class Bounds(BaseSpec):
     min: NonNegativeInt | None = None
     max: NonNegativeInt | None = None
 
@@ -18,16 +18,16 @@ class Bounds(Strict):
         return self
 
 
-class RowCount(Check):
+class RowCount(BaseCheck):
     row_count: Bounds = Field(description="The row count is within bounds")
 
     def aggregate(self, computed: str) -> dict[str, pl.Expr]:
         return {"rows": pl.len()}
 
     def verdict(self, values: dict[str, Any], subject: Subject) -> Verdict:
-        rows, bounds = int(values["rows"]), self.row_count
+        rows, bounds = values["rows"], self.row_count
         if bounds.min is not None and rows < bounds.min:
-            return Verdict(False, f"{rows:,} rows, expected at least {bounds.min:,}", float(rows))
+            return Verdict("failed", f"{rows:,} rows, expected at least {bounds.min:,}", rows)
         if bounds.max is not None and rows > bounds.max:
-            return Verdict(False, f"{rows:,} rows, expected at most {bounds.max:,}", float(rows))
-        return Verdict(True, f"{rows:,} rows", float(rows))
+            return Verdict("failed", f"{rows:,} rows, expected at most {bounds.max:,}", rows)
+        return Verdict("passed", f"{rows:,} rows", rows)

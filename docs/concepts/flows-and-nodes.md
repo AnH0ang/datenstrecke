@@ -1,12 +1,12 @@
 ---
 title: "Flows and nodes"
-description: "A flow is a graph of data nodes and transforms. Learn what each one is, how ports connect them, and how a flow file is written."
+description: "A flow is a graph of datasets and transforms. Learn what each one is, how ports connect them, and how a flow file is written."
 ---
 
 A flow is a YAML file in the `flows/` folder. It holds two kinds of nodes:
 
-- A **data node** is a named result: a dataset, a model, or an evaluation.
-- A **transform** reads data nodes and writes data nodes.
+- A **dataset** is a named result: a table, a model, or an evaluation.
+- A **transform** reads datasets and writes datasets.
 
 A transform names what it reads and what it writes, and the graph follows from that.
 
@@ -17,7 +17,7 @@ The following flow reads two datasets from a connection, aggregates one of them,
 ```yaml title="flows/features.yaml"
 description: One row per customer, ready for training and scoring.
 
-data:
+datasets:
   customers:
     connection: lake
     path: crm/customers.parquet
@@ -54,41 +54,41 @@ transforms:
       - join: {with: activity, on: [customer_id], how: left}
 ```
 
-A flow file has three top-level fields: `description`, `data`, and `transforms`.
-The key of each entry under `data` and `transforms` is the name of the node. A name uses lowercase letters, digits, and underscores, and starts with a letter.
-Data nodes and transforms share their names, so a data node and a transform can't have the same one.
+A flow file has three top-level fields: `description`, `datasets`, and `transforms`.
+The key of each entry under `datasets` and `transforms` is the name of the node. A name uses lowercase letters, digits, and underscores, and starts with a letter.
+Datasets and transforms share one set of names, so a dataset and a transform can't have the same one.
 
 The `summarize_activity` transform reads `events` and writes `activity`. The `join_features` transform reads `customers` and `activity` and writes `features`. Nothing else connects them.
 
-## Data nodes
+## Datasets
 
-A data node has a kind, which follows from what writes it:
+A dataset has a kind, which follows from what writes it:
 
 | Kind | Holds | Comes from |
 | --- | --- | --- |
-| `dataset` | Rows. | A transform that gives rows, or a connection. |
+| `table` | Rows. | A transform that gives rows, or a connection. |
 | `model` | A fitted model. Each snapshot is a version. | A `train` transform, or a Python function that returns a model. |
 | `evaluation` | The metrics of a model on labeled rows. | An `evaluate` transform. |
 
-Naming a data node in the `outputs` of a transform is enough to create it.
-It needs an entry under `data` only when it has settings: a `description`, descriptions of its `columns`, a `group`, `checks`, `stored`, or a place in a connection.
+Naming a dataset in the `outputs` of a transform is enough to create it.
+It needs an entry under `datasets` only when it has settings: a `description`, descriptions of its `columns`, a `group`, `checks`, `stored`, or a place in a connection.
 In the example, `activity` has an entry for its description, and `features` for its check.
 
-### Where a data node lives
+### Where a dataset lives
 
-Without a `connection`, a data node is a snapshot in the store of datenstrecke.
+Without a `connection`, a dataset is a snapshot in the store of datenstrecke.
 With a `connection` and one of `path`, `table`, or `query`, it's external: it lives in a bucket, a database, or a folder.
 
-| An external data node that | Is |
+| An external dataset that | Is |
 | --- | --- |
 | No transform writes | Read from the connection. Files are scanned in place, and a database is read once per build. |
 | A transform writes | First stored as a snapshot and checked, and only then written to the connection. |
 
-In the example, `customers` and `events` are read from the `lake` connection. For a data node that a transform writes to a connection, see [Evaluate and score](../models/evaluate-and-score.md#score-rows).
+In the example, `customers` and `events` are read from the `lake` connection. For a dataset that a transform writes to a connection, see [Evaluate and score](../models/evaluate-and-score.md#score-rows).
 
-### Data nodes without a snapshot
+### Datasets without a snapshot
 
-To keep no snapshot of a dataset, set `stored: false` on it.
+To keep no snapshot of a table, set `stored: false` on it.
 The transforms that read it then read through it: its logic runs as a part of theirs.
 Use it for an intermediate result that is cheap to compute and that nobody looks at.
 
@@ -96,24 +96,24 @@ Use it for an intermediate result that is cheap to compute and that nobody looks
 
 Every transform has a `type`, `inputs`, and `outputs`. The Studio shows the same eight types in its add menu.
 
-![The add menu on the canvas with its two groups, Data and Transforms](../images/add-node.png)
+![The add menu on the canvas with its two groups, Datasets and Transforms](../images/add-node.png)
 
 | Type | What it does | Inputs | Outputs |
 | --- | --- | --- | --- |
-| `query` | Transforms a dataset with an ordered list of [ops](../reference/ops.md), such as `filter`, `join`, and `group_by`. | `data`, and the datasets that joins name | `data` |
+| `query` | Transforms a table with an ordered list of [ops](../reference/ops.md), such as `filter`, `join`, and `group_by`. | `data`, and the tables that joins name | `data` |
 | `sql` | Transforms data with one Polars SQL statement. | One for each table of the statement | `data` |
 | `python` | Runs a Python function of the project. | The arguments of the function | The results of the function |
 | `split` | Divides rows into named parts, such as `train` and `test`. | `data` | One for each part |
 | `train` | Fits a scikit-learn compatible model. | `data`, and optionally `validation` | `model` |
 | `predict` | Scores rows with a model. | `model` and `data` | `data` |
 | `evaluate` | Measures a model on labeled rows. | `model` and `data` | `evaluation` |
-| `sync` | Copies a dataset unchanged, to give it another place. | `data` | `data` |
+| `sync` | Copies a table unchanged, to give it another place. | `data` | `data` |
 
 For every field of every type, see the [transform reference](../reference/transforms.md).
 
 ## Ports
 
-The keys of `inputs` and `outputs` are ports. A port is the name under which a transform knows a data node, and each entry maps a port to a data node:
+The keys of `inputs` and `outputs` are ports. A port is the name under which a transform knows a dataset, and each entry maps a port to a dataset:
 
 ```yaml
 score_customers:
@@ -125,12 +125,12 @@ score_customers:
 Most ports are fixed by the type of the transform: a `predict` transform has the inputs `model` and `data` and the output `data`.
 A `query`, `sql`, or `python` transform also takes inputs with ports that you name.
 
-Nothing else in a transform names a data node. Ops, SQL statements, and function arguments refer to ports:
+Nothing else in a transform names a dataset. Ops, SQL statements, and function arguments refer to ports:
 the `join` op of `join_features` joins `with: activity`, which is the port `activity` of that transform.
 
-A data node is written by at most one transform, and any number of transforms can read it.
+A dataset is written by at most one transform, and any number of transforms can read it.
 
-The check that runs on every edit reports a data node that doesn't exist, a port that a transform doesn't have, a required input that is missing, and nodes that read each other in a cycle. It also checks the kind: the `model` input of a `predict` transform takes a model, and its `data` input takes a dataset.
+The check that runs on every edit reports a dataset that doesn't exist, a port that a transform doesn't have, a required input that is missing, and nodes that read each other in a cycle. It also checks the kind: the `model` input of a `predict` transform takes a model, and its `data` input takes a table.
 
 ## Settings that don't change the data
 
@@ -148,7 +148,7 @@ None of them is part of the fingerprint, so editing one doesn't cause a rebuild.
 
 A `train` transform behaves as if `rebuild` were `explicit` unless you set `rebuild: auto`, because training is expensive and a new model version is a decision.
 
-The same holds for the `description`, the `columns`, the `group`, and the `checks` of a data node. See [Check your data](../build/checks.md) and the [data node reference](../reference/data-nodes.md).
+The same holds for the `description`, the `columns`, the `group`, and the `checks` of a dataset. See [Check your data](../build/checks.md) and the [dataset reference](../reference/datasets.md).
 
 ## How the files are kept
 

@@ -1,21 +1,14 @@
-from datetime import timedelta
-
+from django.conf import settings
 from django.db.models import QuerySet
-from django.utils import timezone
 
 from datenstrecke.authentication.models import Token
-from datenstrecke.authentication.services import token_digest
 from datenstrecke.projects.models import Project
 from datenstrecke.users.models import User
 
 
-def token_get(*, secret: str) -> Token | None:
-    token = Token.objects.select_related("user", "project").filter(digest=token_digest(secret)).first()
-    if token is None or token.expired or not token.user.is_active:
-        return None
-    if token.last_used_at is None or token.last_used_at < timezone.now() - timedelta(minutes=1):
-        Token.objects.filter(id=token.id).update(last_used_at=timezone.now())
-    return token
+def sign_up_open() -> bool:
+    """A provider makes the accounts itself. Next to it, a form would let anybody take a colleague's address."""
+    return settings.DATENSTRECKE_PASSWORD_SIGN_IN and not settings.OIDC_SERVER_URL
 
 
 def token_list(*, user: User) -> QuerySet[Token]:

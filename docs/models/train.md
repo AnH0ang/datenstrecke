@@ -3,7 +3,7 @@ title: "Train a model"
 description: "Fit a scikit-learn compatible model with a train transform, choose how it's validated, and search for good hyperparameters."
 ---
 
-A `train` transform fits a model on a dataset and writes it to a data node.
+A `train` transform learns from one dataset and writes the fitted model to another.
 It works with any estimator that follows the scikit-learn interface, such as the estimators of scikit-learn, LightGBM, and XGBoost.
 Each build of the transform becomes a new version of the model, with its metrics, its parameters, and a record of the data that it learned from.
 
@@ -37,7 +37,7 @@ The `train_churn` transform reads the dataset `churn_train` on its input `data` 
 | Field | Description |
 | --- | --- |
 | `inputs` | `data` is the training dataset. `validation` is an optional dataset that measures the model. |
-| `outputs` | `model` is the data node that holds the model. |
+| `outputs` | `model` is the dataset that holds the model. |
 | `target` | The label column. Rows without a label are left out. |
 | `estimator` | The import path of the estimator class, such as `sklearn.linear_model.LogisticRegression`. |
 | `features` | The feature columns. If you leave it out, every column except the target is a feature. |

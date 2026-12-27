@@ -1,5 +1,6 @@
 """Starting points for a project. The example project of the repository is one of them."""
 
+import re
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
@@ -7,44 +8,30 @@ import polars as pl
 
 from datenstrecke.engine.errors import DefinitionError
 
-PACKAGED = Path(__file__).parent / "template_files"
-REPOSITORY = Path(__file__).parents[2]
-SOURCE = "../.."
 TEMPLATES = {"empty": "An empty project", "churn": "Customer churn: features, a model, an evaluation and scores"}
-LEFT_OUT = {"data", ".venv", ".datenstrecke", "__pycache__"}
-
-MANIFEST = """\
-version: 2
-project: {name}
-description: ""
-"""
+REPOSITORY = Path(__file__).parents[2]
 
 
-def template_folder() -> Path:
-    return PACKAGED if PACKAGED.exists() else REPOSITORY / "examples" / "churn"
-
-
-def template_files(template: str, name: str, source: str | None = None) -> dict[str, str]:
+def template_files(template: str, name: str, source: str = str(REPOSITORY)) -> dict[str, str]:
     """The files of a new project. `source` is where the project's lockfile finds datenstrecke."""
     if template not in TEMPLATES:
         raise DefinitionError(f"No template {template}. Use one of: {', '.join(TEMPLATES)}")
-    folder = template_folder()
+    packaged = Path(__file__).parent / "template_files"
+    folder = packaged if packaged.exists() else REPOSITORY / "examples" / "churn"
+    left_out = {"data", ".venv", ".datenstrecke", "__pycache__", ".DS_Store"}
     files = {
         path.relative_to(folder).as_posix(): path.read_text()
         for path in sorted(folder.rglob("*"))
-        if path.is_file() and not LEFT_OUT & set(path.relative_to(folder).parts) and path.name != ".DS_Store"
+        if path.is_file() and not left_out & set(path.relative_to(folder).parts)
     }
     if template == "empty":
-        kept = {path: text for path, text in files.items() if path in ("pyproject.toml", "uv.lock", ".gitignore")}
-        files = {"datenstrecke.yaml": MANIFEST.format(name=name), **kept}
+        files = {path: files[path] for path in ("pyproject.toml", "uv.lock", ".gitignore") if path in files}
+        files["datenstrecke.yaml"] = f'version: 2\nproject: {name}\ndescription: ""\n'
     else:
         files["datenstrecke.yaml"] = files["datenstrecke.yaml"].replace("project: churn", f"project: {name}")
-    place = source or str(REPOSITORY)
-    files["pyproject.toml"] = files["pyproject.toml"].replace('name = "churn"', f'name = "{name}"')
-    files["pyproject.toml"] = files["pyproject.toml"].replace(f'path = "{SOURCE}"', f'path = "{place}"')
-    files["uv.lock"] = files["uv.lock"].replace('name = "churn"', f'name = "{name}"')
-    files["uv.lock"] = files["uv.lock"].replace(f'editable = "{SOURCE}/"', f'editable = "{place}"')
-    files["uv.lock"] = files["uv.lock"].replace(f'editable = "{SOURCE}"', f'editable = "{place}"')
+    for path in ("pyproject.toml", "uv.lock"):
+        text = files[path].replace('name = "churn"', f'name = "{name}"')
+        files[path] = re.sub(r'(path|editable) = "\.\./\.\./?"', lambda found: f'{found[1]} = "{source}"', text)
     return files
 
 

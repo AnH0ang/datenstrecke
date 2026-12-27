@@ -35,7 +35,7 @@ type Input = {
 type Status = { state: string; tone: Tone; reason: string };
 type Known = Pick<Input, "check" | "states" | "run">;
 
-/** The step of a plan that brings a node up to date: the transform, or the read of a data node that has none. */
+/** The step of a plan that brings a node up to date: the transform, or the read of a dataset that has none. */
 const stepOf = (node: FlowNode) => (node.role === "transform" ? node.name : (node.writer?.name ?? node.name));
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
@@ -76,7 +76,7 @@ function transformStatus(node: FlowNode, { check, states, run }: Known): Status 
   return { state: "Up to date", tone: "success", reason: `What it writes is current.${took}` };
 }
 
-/** A data node says whether what it holds is current, and what its checks found. */
+/** A dataset says whether what it holds is current, and what its checks found. */
 function dataStatus(node: FlowNode, { check, states, run }: Known): Status {
   const name = stepOf(node);
   const execution = run?.nodes.find((item) => item.node === name);
@@ -117,10 +117,10 @@ export const statusOf = (node: FlowNode, known: Known): Status =>
 /** The second line of a card: one fact about what the node holds or does. */
 function detailOf(node: FlowNode, state: NodeState | undefined): string {
   const { value, type } = node;
-  if (node.role === "data") {
+  if (node.role === "dataset") {
     if (state?.version) return `${node.kind} · version ${state.version}`;
     const metric = Object.entries(state?.metrics ?? {})[0];
-    if (node.kind !== "dataset" && metric) return `${node.kind} · ${metric[0]} ${metric[1].toFixed(3)}`;
+    if (node.kind !== "table" && metric) return `${node.kind} · ${metric[0]} ${metric[1].toFixed(3)}`;
     if (node.external) return `${textOf(value.connection)} · ${textOf(value.path ?? value.table, "query")}`;
     const count = state?.snapshot?.rows;
     return count === null || count === undefined ? node.kind : `${node.kind} · ${rows(count)}`;
@@ -166,7 +166,7 @@ function tintOf(node: FlowNode, input: Input, legend: Map<string, string>): stri
     if (!legend.has(value)) legend.set(value, CHART[legend.size % CHART.length] ?? "");
     return legend.get(value);
   };
-  const data = node.role === "data";
+  const data = node.role === "dataset";
   switch (input.color) {
     case "checks":
       return (data && CHECK_TINT[state?.check_status ?? ""]) || "var(--muted)";
@@ -241,7 +241,7 @@ export function cardsBuild(input: Input): { cards: CanvasCard[]; edges: CanvasEd
       const stale = tones.filter((item) => item === "warning").length;
       cards.set(`box:${group}`, {
         id: `box:${group}`,
-        role: "data",
+        role: "dataset",
         title: group,
         type: "group",
         detail: plural(members.length, "node"),
@@ -261,7 +261,7 @@ export function cardsBuild(input: Input): { cards: CanvasCard[]; edges: CanvasEd
       ...statusOf(node, input),
       checks: CHECK_TONE[states[node.name]?.check_status ?? "none"],
       place: node.external ? textOf(node.value.connection) : undefined,
-      hollow: node.role === "data" && node.value.stored === false,
+      hollow: node.role === "dataset" && node.value.stored === false,
       group,
       dimmed: faded(node),
       error: error ? `${error.field ? `${error.field}: ` : ""}${error.message}` : undefined,
@@ -280,7 +280,7 @@ export function cardsBuild(input: Input): { cards: CanvasCard[]; edges: CanvasEd
         id: other.name,
         title: other.name,
         role: other.role,
-        type: other.role === "data" ? other.kind || "dataset" : other.type,
+        type: other.role === "dataset" ? other.kind || "table" : other.type,
         detail: `in ${flowName(other.file)}`,
         state: "In another flow",
         tone: "neutral",

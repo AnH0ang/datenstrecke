@@ -1,6 +1,6 @@
 ---
 title: "Edit a flow"
-description: "Add, connect, and change data nodes and transforms on the canvas, in forms, or as YAML, and save your edits as a commit."
+description: "Add, connect, and change datasets and transforms on the canvas, in forms, or as YAML, and save your edits as a commit."
 ---
 
 The **Flow** page is where you build.
@@ -19,7 +19,7 @@ To create one, click the branch switcher in the header, and then click **Create 
 The page has four areas:
 
 - **The header.** It holds the branch switcher, the flow selector, the result of the check, the switch between **Graph** and **YAML**, and the **Save**, **Publish**, and **Build** buttons.
-- **The canvas.** It shows the data nodes and the transforms of the project, and a line for each input and output of a transform. A frame groups the nodes of one flow.
+- **The canvas.** It shows the datasets and the transforms of the project, and a line for each input and output of a transform. A frame groups the nodes of one flow.
 - **The toolbar.** It floats at the bottom of the canvas and holds the add menu, undo and redo, the layout buttons, and the search field.
 - **The inspector.** It opens on the right when you select a node, and shows the node as a form.
 
@@ -31,7 +31,7 @@ The Studio checks the project after every edit, without reading data. The badge 
 
 The canvas shows two kinds of nodes, and they look different:
 
-- **A data node** is a square card. Its header has the color of its kind: dataset, model, or evaluation. The card shows the name, one fact, which is the number of rows, the version, or the main metric, and the state: fresh, stale, the result of the checks, or waiting for an approval. An external data node also shows its connection.
+- **A dataset** is a square card. Its header has the color of its kind: table, model, or evaluation. The card shows the name, one fact, which is the number of rows, the version, or the main metric, and the state: fresh, stale, the result of the checks, or waiting for an approval. An external dataset also shows its connection.
 - **A transform** is a smaller, rounder block in a neutral color. It shows its name, with its type as a caption.
 
 A transform lists its ports as rows, with the inputs on its left edge and the outputs on its right edge.
@@ -42,23 +42,23 @@ The line of a model is dashed, so you can tell it from the lines that carry rows
 
 When you zoom out, a node shows only its name, and from further away only the color of its state.
 
-## Add a data node or a transform
+## Add a dataset or a transform
 
 1. On the toolbar, open the add menu. It has two groups, **Data** and **Transforms**.
 1. Choose what to add, such as **query** under **Transforms**.
 
-    The Studio adds the node with a name of its own and opens it in the inspector. A new transform comes with the data node that it writes. If a data node is selected, the new transform reads it.
+    The Studio adds the node with a name of its own and opens it in the inspector. A new transform comes with the dataset that it writes. If a dataset is selected, the new transform reads it.
 
 1. In the inspector, fill in the form. Required fields are marked with an asterisk.
 
 ![The add menu with its two groups, Data and Transforms](../images/add-node.png)
 
-To go on from a data node, drag a line from it into empty space.
-A menu opens with the transforms that can read the data node. When you pick one, the Studio creates the transform together with its output data node.
+To go on from a dataset, drag a line from it into empty space.
+A menu opens with the transforms that can read the dataset. When you pick one, the Studio creates the transform together with its output dataset.
 
 To put a transform in front of an input, point to the line that leads into a transform, and then click the plus on it.
 
-To start from a file instead, drag a data file such as Parquet, CSV, or Excel onto the canvas. The Studio uploads the file and adds a data node that reads it.
+To start from a file instead, drag a data file such as Parquet, CSV, or Excel onto the canvas. The Studio uploads the file and adds a dataset that reads it.
 
 ## Change a node
 
@@ -67,7 +67,7 @@ To start from a file instead, drag a data file such as Parquet, CSV, or Excel on
 
     | Node | The inspector shows |
     | --- | --- |
-    | A data node | **Settings**, with the description, where it lives, and whether it keeps a snapshot. **Schema**, with a description for each column. **Checks**. See [Check your data](checks.md). |
+    | A dataset | **Settings**, with the description, where it lives, and whether it keeps a snapshot. **Schema**, with a description for each column. **Checks**. See [Check your data](checks.md). |
     | A transform | **Form**, with its inputs and outputs first, and then the settings of its type. For a `query` or `sql` transform, **Code** shows it as Polars code. |
 
     Both also have a **YAML** tab with the entry of the node in its file.
@@ -76,22 +76,22 @@ To start from a file instead, drag a data file such as Parquet, CSV, or Excel on
 
 1. To rename, duplicate, group, or delete the node, click the **Actions** button at the top of the inspector.
 
-Renaming a data node changes every input and output that names it.
-A transform and the data nodes that it writes belong together: deleting one deletes the other, and the dialog says what goes along.
+Renaming a dataset changes every input and output that names it.
+A transform and the datasets that it writes belong together: deleting one deletes the other, and the dialog says what goes along.
 
 ## Connect and disconnect nodes
 
 A line on the canvas is an entry in the `inputs` or the `outputs` of a transform.
 
-To connect a data node to a transform, drag a line from the data node to an input port of the transform.
+To connect a dataset to a transform, drag a line from the dataset to an input port of the transform.
 While you drag, the ports of another kind fade, so a dataset doesn't end up on a port that takes a model.
-You can also drop the line on the transform itself. The data node then goes to the first free port of its kind.
-On a `query` or `sql` transform whose `data` port is taken, it becomes a new input with a port named after the data node. To change the name of that port, use the inspector.
+You can also drop the line on the transform itself. The dataset then goes to the first free port of its kind.
+On a `query` or `sql` transform whose `data` port is taken, it becomes a new input with a port named after the dataset. To change the name of that port, use the inspector.
 
-The inspector of a transform lists the same inputs and outputs, so you can also choose the data nodes there.
+The inspector of a transform lists the same inputs and outputs, so you can also choose the datasets there.
 
-To disconnect a data node from a transform, click the line between them, and then click **Disconnect**. If the port is required, it stays on the transform, hollow, until it gets a new line.
-The line from a transform to a data node that it writes can't be removed on the canvas. To write another data node, change the name under **Outputs** in the inspector.
+To disconnect a dataset from a transform, click the line between them, and then click **Disconnect**. If the port is required, it stays on the transform, hollow, until it gets a new line.
+The line from a transform to a dataset that it writes can't be removed on the canvas. To write another dataset, change the name under **Outputs** in the inspector.
 
 ## Arrange the canvas
 
@@ -104,8 +104,8 @@ To go back to the computed layout, click **Tidy up** on the toolbar. To switch b
 
 ## Preview the rows of a dataset
 
-To see the first rows of a dataset before you build it, select its data node and press <kbd>P</kbd>. The **Preview** panel opens at the bottom of the canvas. With a transform selected, the panel shows the rows that the transform would write.
-The preview runs the transforms on a sample: at most 100,000 rows of each data node that they read.
+To see the first rows of a dataset before you build it, select it and press <kbd>P</kbd>. The **Preview** panel opens at the bottom of the canvas. With a transform selected, the panel shows the rows that the transform would write.
+The preview runs the transforms on a sample: at most 100,000 rows of each dataset that they read.
 
 ## Edit as YAML
 
@@ -151,4 +151,4 @@ While the canvas has the focus, the following single keys work:
 
 - See [Transform data](transform-data.md) to build a `query` transform in the query builder.
 - See [Plan and run a build](../operate/builds.md) to run what you edited.
-- See the [transform reference](../reference/transforms.md) and the [data node reference](../reference/data-nodes.md) for every field.
+- See the [transform reference](../reference/transforms.md) and the [dataset reference](../reference/datasets.md) for every field.

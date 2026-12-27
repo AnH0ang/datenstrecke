@@ -18,8 +18,8 @@ The **What changes** section has three views:
 
 | View | Shows |
 | --- | --- |
-| **Text** | The names of the changed data nodes and transforms, followed by the diff of each changed file. |
-| **Graph** | The changed data nodes and transforms on the graph of the project. |
+| **Text** | The names of the changed datasets and transforms, followed by the diff of each changed file. |
+| **Graph** | The changed datasets and transforms on the graph of the project. |
 | **Commits** | The commits of the branch that `main` doesn't have. To undo a commit, click **Revert** next to it. |
 
 The **Plan for prod** section lists the steps that the next build of `prod` runs after the merge, the steps whose snapshots it takes from the branch because their fingerprint is the same, and the steps that stay as they are.
@@ -28,7 +28,7 @@ The **Plan for prod** section lists the steps that the next build of `prod` runs
 
 The **Before publishing** section shows three conditions:
 
-- **The check passes with the settings of `prod`.** The branch is checked with the connections and the parameters of `prod`, without reading data. A data node that is read from a connection that has no binding in `prod` fails here. For a data node that a transform writes to such a connection, the check warns, and the build of `prod` fails when it gets there.
+- **The check passes with the settings of `prod`.** The branch is checked with the connections and the parameters of `prod`, without reading data. A dataset that is read from a connection that has no binding in `prod` fails here. For a dataset that a transform writes to such a connection, the check warns, and the build of `prod` fails when it gets there.
 - **The flow tests pass.** See [Test a flow](../build/flow-tests.md).
 - **The branch is up to date with `main`.** If `main` has newer commits, click **Update from main**. If both sides changed the same lines, the page shows the conflict. Keep what is right, remove the conflict markers, and click **Update with this**.
 

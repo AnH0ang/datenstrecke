@@ -4,24 +4,23 @@ import polars as pl
 from pydantic import Field
 
 from datenstrecke.engine.expressions import Context, Frames
-from datenstrecke.engine.family import Strict
-from datenstrecke.engine.ops.base import Columns, Op
+from datenstrecke.engine.family import BaseSpec
+from datenstrecke.engine.ops.base import BaseOp, Columns
 
 
-class ConcatWith(Strict):
+class ConcatWith(BaseSpec):
     with_: Columns = Field(alias="with", description="The inputs to append, by their ports")
     how: Literal["vertical", "vertical_relaxed", "diagonal", "diagonal_relaxed"] = "vertical"
 
 
-class Concat(Op):
+class Concat(BaseOp):
     concat: ConcatWith = Field(description="Appends the rows of other inputs")
 
-    def references(self) -> list[str]:
-        return list(self.concat.with_)
+    def ports(self) -> list[str]:
+        return self.concat.with_
 
     def apply(self, frame: pl.LazyFrame, frames: Frames, context: Context) -> pl.LazyFrame:
-        return pl.concat([frame, *(frames[name] for name in self.concat.with_)], how=self.concat.how)
+        return pl.concat([frame, *(frames[port] for port in self.concat.with_)], how=self.concat.how)
 
     def export(self, context: Context) -> str:
-        others = ", ".join(self.concat.with_)
-        return f"pipe(lambda lf: pl.concat([lf, {others}], how={self.concat.how!r}))"
+        return f"pipe(lambda lf: pl.concat([lf, {', '.join(self.concat.with_)}], how={self.concat.how!r}))"

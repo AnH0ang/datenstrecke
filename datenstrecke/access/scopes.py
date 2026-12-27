@@ -68,24 +68,28 @@ ANALYST = [
     Scope.DATASET_PREVIEW,
     Scope.CONNECTION_USE,
 ]
-DEVELOPER = [*ANALYST, Scope.CODE_WRITE, Scope.NOTEBOOK_RUN, Scope.DATASET_EXPORT]
-OPERATOR = [
-    *VIEWER,
-    Scope.FLOW_PUBLISH,
-    Scope.FLOW_RUN,
-    Scope.RUN_CANCEL,
-    Scope.RUN_APPROVE,
-    Scope.MODEL_PROMOTE,
-    Scope.TRIGGER_WRITE,
-    Scope.DATASET_PREVIEW,
-    Scope.CONNECTION_USE,
-]
 
 PRESET_ROLES: dict[str, tuple[str, list[str]]] = {
-    "viewer": ("Sees everything but rows and secrets", list(VIEWER)),
-    "analyst": ("Builds flows without code", list(ANALYST)),
-    "developer": ("Writes code and notebooks as well", list(DEVELOPER)),
-    "operator": ("Publishes, approves and keeps prod healthy", list(OPERATOR)),
+    "viewer": ("Sees everything but rows and secrets", [*VIEWER]),
+    "analyst": ("Builds flows without code", [*ANALYST]),
+    "developer": (
+        "Writes code and notebooks as well",
+        [*ANALYST, Scope.CODE_WRITE, Scope.NOTEBOOK_RUN, Scope.DATASET_EXPORT],
+    ),
+    "operator": (
+        "Publishes, approves and keeps prod healthy",
+        [
+            *VIEWER,
+            Scope.FLOW_PUBLISH,
+            Scope.FLOW_RUN,
+            Scope.RUN_CANCEL,
+            Scope.RUN_APPROVE,
+            Scope.MODEL_PROMOTE,
+            Scope.TRIGGER_WRITE,
+            Scope.DATASET_PREVIEW,
+            Scope.CONNECTION_USE,
+        ],
+    ),
     "admin": ("Every scope of a project", [scope for scope in Scope if scope not in INSTANCE_SCOPES]),
     "project-creator": ("Creates projects", [Scope.PROJECT_CREATE]),
     "instance-admin": ("Every scope on the instance and in every project", ["*"]),

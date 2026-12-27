@@ -239,8 +239,8 @@ const PortName = ({ slot }: { slot: Slot }) => (
 );
 
 /**
- * The inputs and outputs of a transform: each port with the data node on it. These two lists are the only
- * places where a transform names data nodes, so every wire on the canvas is one row here.
+ * The inputs and outputs of a transform: each port with the dataset on it. These two lists are the only
+ * places where a transform names datasets, so every wire on the canvas is one row here.
  */
 function Wiring({ node, errors, disabled }: { node: FlowNode; errors: Diagnostic[]; disabled?: boolean | undefined }) {
   const edit = useFlowDocument((state) => state.edit);
@@ -250,7 +250,7 @@ function Wiring({ node, errors, disabled }: { node: FlowNode; errors: Diagnostic
   const wire = (port: string, data: string) =>
     edit((files) => edgeAdd(files, data, node.name, port), `${node.name}.inputs`);
   const unwire = (port: string) => edit((files) => edgeDelete(files, node.name, port), `${node.name}.inputs`);
-  /** A new name for what a port writes. The data node keeps its settings and everything that reads it follows. */
+  /** A new name for what a port writes. The dataset keeps its settings and everything that reads it follows. */
   const write = (slot: Slot, name: string) => {
     if (!NAME.test(name) || graph.byName[name]) return;
     edit(
@@ -290,7 +290,7 @@ function Wiring({ node, errors, disabled }: { node: FlowNode; errors: Diagnostic
                 onChange={(data) => wire(slot.port, data)}
                 kind={slot.kind}
                 except={written}
-                placeholder={slot.required ? `Choose a ${slot.kind ?? "data node"}` : "None"}
+                placeholder={slot.required ? `Choose a ${slot.kind ?? "dataset"}` : "None"}
                 invalid={slot.required && !slot.data}
                 disabled={disabled}
               />
@@ -315,7 +315,7 @@ function Wiring({ node, errors, disabled }: { node: FlowNode; errors: Diagnostic
       </FieldRow>
       <FieldRow
         label="Outputs"
-        hint="The data nodes it writes. A name that is new here is a new data node"
+        hint="The datasets it writes. A name that is new here is a new dataset"
         errors={own("outputs")}
       >
         <div className="space-y-2">
@@ -325,8 +325,8 @@ function Wiring({ node, errors, disabled }: { node: FlowNode; errors: Diagnostic
               <TextInput
                 value={slot.data}
                 onCommit={(next) => write(slot, next)}
-                placeholder="Name of the data node"
-                aria-label={`Data node of the output ${slot.port}`}
+                placeholder="Name of the dataset"
+                aria-label={`Dataset of the output ${slot.port}`}
                 invalid={!slot.data}
                 disabled={disabled}
               />
@@ -387,7 +387,7 @@ function MappingField({ node, name, value, set, disabled }: FieldProps) {
   );
 }
 
-/** The parts of a split. Each part is an output port, so a part that comes or goes takes its data node along. */
+/** The parts of a split. Each part is an output port, so a part that comes or goes takes its dataset along. */
 function PartsField({ node, value, disabled }: FieldProps) {
   const edit = useFlowDocument((state) => state.edit);
   const graph = useFlowGraph();
@@ -398,7 +398,7 @@ function PartsField({ node, value, disabled }: FieldProps) {
     const taken = [...graph.nodes.map((item) => item.name), ...Object.values(outputs)];
     const wired: Record<string, string> = {};
     next.forEach(([part], index) => {
-      // A part that only got another name keeps the data node at its place.
+      // A part that only got another name keeps the dataset at its place.
       const before = entries[index]?.[0];
       const kept =
         outputs[part] ??
@@ -669,9 +669,9 @@ type Props = {
   children?: ReactNode;
 };
 
-/** The form of a data node or of a transform. `children` stand after the fields that a transform needs. */
+/** The form of a dataset or of a transform. `children` stand after the fields that a transform needs. */
 export function NodeForm(props: Props) {
-  return props.node.role === "data" ? <DataForm {...props} /> : <TransformForm {...props} />;
+  return props.node.role === "dataset" ? <DatasetForm {...props} /> : <TransformForm {...props} />;
 }
 
 function Description({
@@ -689,7 +689,7 @@ function Description({
         id={`${node.name}-description`}
         value={textOf(node.value.description)}
         onCommit={(next) => set(next || undefined)}
-        placeholder={node.role === "data" ? "What these rows are" : "What this transform does"}
+        placeholder={node.role === "dataset" ? "What these rows are" : "What this transform does"}
         className="font-sans text-sm md:text-sm"
         disabled={disabled}
       />
@@ -839,19 +839,19 @@ function TransformForm({ node, errors, disabled, children }: Props) {
   );
 }
 
-/** The fields that say where an external data node lives. Removing the connection removes them all. */
+/** The fields that say where an external dataset lives. Removing the connection removes them all. */
 const PLACE = ["connection", "path", "table", "query", "format", "options", "refresh", "mode", "keys"];
 
 /**
- * The form of a data node: what it is, and where it lives. In the store it needs nothing more.
+ * The form of a dataset: what it is, and where it lives. In the store it needs nothing more.
  * In a connection it is read from there when no transform writes it, and written there otherwise.
  */
-function DataForm({ node, errors, disabled }: Props) {
+function DatasetForm({ node, errors, disabled }: Props) {
   const { data: root } = useFlowSchema();
   const edit = useFlowDocument((state) => state.edit);
   const columns = useColumnsOf()(node.name);
   const definitions = root?.$defs ?? {};
-  const schema = definitions.Data?.properties ?? {};
+  const schema = definitions.Dataset?.properties ?? {};
   const set = (name: string) => (value: unknown) =>
     edit((files) => nodeSet(files, node.name, [name], value), `${node.name}.${name}`);
   const own = (name: string) => errors.filter((item) => item.field === name || item.field.startsWith(`${name}.`));
