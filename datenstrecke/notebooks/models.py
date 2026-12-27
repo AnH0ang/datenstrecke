@@ -27,3 +27,7 @@ class NotebookSession(BaseModel):
     commit = models.CharField(max_length=40, blank=True)
     seen_at = models.DateTimeField(null=True)
     ended_at = models.DateTimeField(null=True)
+
+    @property
+    def url(self) -> str:
+        return f"/notebooks/{self.id}/"

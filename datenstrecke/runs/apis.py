@@ -16,17 +16,14 @@ from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.engine.store import Manifest
 from datenstrecke.flows.selectors import lineage_get
 from datenstrecke.integrations.store import store_open
-from datenstrecke.projects.apis import LastRunSerializer
 from datenstrecke.projects.models import PROD, branch_of
 from datenstrecke.projects.selectors import definition_get, project_get
-from datenstrecke.runs.models import NodeExecution, Pool, Run, Snapshot
+from datenstrecke.runs.models import NodeExecution, Pool, Run
 from datenstrecke.runs.selectors import (
-    NodeState,
     check_history,
     durations_usual,
     inbox_list,
     log_list,
-    metrics_of,
     node_state_list,
     pool_list,
     run_get,
@@ -43,56 +40,6 @@ from datenstrecke.runs.services.runs import run_cancel, run_create
 from datenstrecke.runs.services.triggers import trigger_pause, trigger_run
 
 
-class BaseRunSerializer(serializers.Serializer):
-    id = serializers.UUIDField()
-    environment = serializers.CharField()
-    commit = serializers.CharField()
-    targets = serializers.ListField(child=serializers.CharField())
-    params = serializers.DictField()
-    run_date = serializers.DateField()
-    force = serializers.BooleanField()
-    status = serializers.ChoiceField(choices=Run.Status.choices)
-    error = serializers.CharField(allow_blank=True)
-    trigger = serializers.CharField(allow_blank=True)
-    starter = serializers.CharField(source="created_by.label")
-    created_at = serializers.DateTimeField()
-    started_at = serializers.DateTimeField(allow_null=True)
-    finished_at = serializers.DateTimeField(allow_null=True)
-    duration = serializers.FloatField(allow_null=True)
-
-
-class CheckResultSerializer(serializers.Serializer):
-    node = serializers.CharField()
-    index = serializers.IntegerField()
-    type = serializers.CharField()
-    label = serializers.CharField()
-    severity = serializers.ChoiceField(choices=["error", "warn"])
-    status = serializers.ChoiceField(choices=["passed", "failed", "waiting"])
-    detail = serializers.CharField(allow_blank=True)
-    value = serializers.FloatField(allow_null=True)
-    fingerprint = serializers.CharField()
-    run = serializers.UUIDField(source="run_id", allow_null=True)
-    created_at = serializers.DateTimeField()
-
-
-class ExecutionSerializer(serializers.Serializer):
-    node = serializers.CharField(help_text="A transform, or a dataset that is read from its connection")
-    type = serializers.CharField()
-    outputs = serializers.ListField(child=serializers.CharField(), help_text="The datasets of the step")
-    action = serializers.ChoiceField(choices=["build", "reuse", "inline", "keep"])
-    reason = serializers.CharField(allow_blank=True)
-    fingerprint = serializers.CharField()
-    needs = serializers.ListField(child=serializers.CharField())
-    status = serializers.ChoiceField(choices=NodeExecution.Status.choices)
-    attempts = serializers.IntegerField()
-    rows = serializers.IntegerField(allow_null=True)
-    peak_memory = serializers.IntegerField(allow_null=True)
-    error = serializers.CharField(allow_blank=True)
-    started_at = serializers.DateTimeField(allow_null=True)
-    finished_at = serializers.DateTimeField(allow_null=True)
-    duration = serializers.FloatField(allow_null=True)
-
-
 class RunListApi(BaseApi):
     scope = Scope.RUN_READ
     pagination_class = Pagination
@@ -103,7 +50,22 @@ class RunListApi(BaseApi):
         OpenApiParameter("trigger", str),
     ]
 
-    class OutputSerializer(BaseRunSerializer):
+    class OutputSerializer(serializers.Serializer):
+        id = serializers.UUIDField()
+        environment = serializers.CharField()
+        commit = serializers.CharField()
+        targets = serializers.ListField(child=serializers.CharField())
+        params = serializers.DictField()
+        run_date = serializers.DateField()
+        force = serializers.BooleanField()
+        status = serializers.ChoiceField(choices=Run.Status.choices)
+        error = serializers.CharField(allow_blank=True)
+        trigger = serializers.CharField(allow_blank=True)
+        starter = serializers.CharField(source="created_by.label")
+        created_at = serializers.DateTimeField()
+        started_at = serializers.DateTimeField(allow_null=True)
+        finished_at = serializers.DateTimeField(allow_null=True)
+        duration = serializers.FloatField(allow_null=True)
         node_count = serializers.IntegerField()
         node_done = serializers.IntegerField()
 
@@ -124,8 +86,22 @@ class RunCreateApi(BaseApi):
         params = serializers.DictField(default=dict)
         run_date = serializers.DateField(allow_null=True, default=None)
 
-    class OutputSerializer(BaseRunSerializer):
-        pass
+    class OutputSerializer(serializers.Serializer):
+        id = serializers.UUIDField()
+        environment = serializers.CharField()
+        commit = serializers.CharField()
+        targets = serializers.ListField(child=serializers.CharField())
+        params = serializers.DictField()
+        run_date = serializers.DateField()
+        force = serializers.BooleanField()
+        status = serializers.ChoiceField(choices=Run.Status.choices)
+        error = serializers.CharField(allow_blank=True)
+        trigger = serializers.CharField(allow_blank=True)
+        starter = serializers.CharField(source="created_by.label")
+        created_at = serializers.DateTimeField()
+        started_at = serializers.DateTimeField(allow_null=True)
+        finished_at = serializers.DateTimeField(allow_null=True)
+        duration = serializers.FloatField(allow_null=True)
 
     def scopes_needed(self, request: Request) -> list[Scope]:
         # A build reads and writes with the credentials of the project's connections.
@@ -139,20 +115,62 @@ class RunCreateApi(BaseApi):
 class RunGetApi(BaseApi):
     scope = Scope.RUN_READ
 
-    class OutputSerializer(BaseRunSerializer):
+    class OutputSerializer(serializers.Serializer):
+        class NodeSerializer(serializers.Serializer):
+            node = serializers.CharField(help_text="A transform, or a dataset that is read from its connection")
+            type = serializers.CharField()
+            outputs = serializers.ListField(child=serializers.CharField(), help_text="The datasets of the step")
+            action = serializers.ChoiceField(choices=["build", "reuse", "inline", "keep"])
+            reason = serializers.CharField(allow_blank=True)
+            fingerprint = serializers.CharField()
+            needs = serializers.ListField(child=serializers.CharField())
+            status = serializers.ChoiceField(choices=NodeExecution.Status.choices)
+            attempts = serializers.IntegerField()
+            rows = serializers.IntegerField(allow_null=True)
+            peak_memory = serializers.IntegerField(allow_null=True)
+            error = serializers.CharField(allow_blank=True)
+            started_at = serializers.DateTimeField(allow_null=True)
+            finished_at = serializers.DateTimeField(allow_null=True)
+            duration = serializers.FloatField(allow_null=True)
+
+        class CheckSerializer(serializers.Serializer):
+            node = serializers.CharField()
+            index = serializers.IntegerField()
+            type = serializers.CharField()
+            label = serializers.CharField()
+            severity = serializers.ChoiceField(choices=["error", "warn"])
+            status = serializers.ChoiceField(choices=["passed", "failed", "waiting"])
+            detail = serializers.CharField(allow_blank=True)
+            value = serializers.FloatField(allow_null=True)
+            fingerprint = serializers.CharField()
+            run = serializers.UUIDField(source="run_id", allow_null=True)
+            created_at = serializers.DateTimeField()
+
         class ApprovalSerializer(serializers.Serializer):
             node = serializers.CharField()
             status = serializers.ChoiceField(choices=["waiting", "approved", "rejected", "expired"])
             comment = serializers.CharField(allow_blank=True)
-            decided_by = serializers.SerializerMethodField()
+            decided_by = serializers.CharField(source="decider")
             decided_at = serializers.DateTimeField(allow_null=True)
             created_at = serializers.DateTimeField()
 
-            def get_decided_by(self, approval: Any) -> str:
-                return approval.decided_by.label if approval.decided_by else ""
-
-        nodes = ExecutionSerializer(many=True)
-        checks = CheckResultSerializer(many=True, source="check_results")
+        id = serializers.UUIDField()
+        environment = serializers.CharField()
+        commit = serializers.CharField()
+        targets = serializers.ListField(child=serializers.CharField())
+        params = serializers.DictField()
+        run_date = serializers.DateField()
+        force = serializers.BooleanField()
+        status = serializers.ChoiceField(choices=Run.Status.choices)
+        error = serializers.CharField(allow_blank=True)
+        trigger = serializers.CharField(allow_blank=True)
+        starter = serializers.CharField(source="created_by.label")
+        created_at = serializers.DateTimeField()
+        started_at = serializers.DateTimeField(allow_null=True)
+        finished_at = serializers.DateTimeField(allow_null=True)
+        duration = serializers.FloatField(allow_null=True)
+        nodes = NodeSerializer(many=True)
+        checks = CheckSerializer(many=True, source="check_results")
         approvals = ApprovalSerializer(many=True)
         usual_durations = serializers.SerializerMethodField()
 
@@ -185,8 +203,22 @@ class LogListApi(BaseApi):
 class RunCancelApi(BaseApi):
     scope = Scope.RUN_CANCEL
 
-    class OutputSerializer(BaseRunSerializer):
-        pass
+    class OutputSerializer(serializers.Serializer):
+        id = serializers.UUIDField()
+        environment = serializers.CharField()
+        commit = serializers.CharField()
+        targets = serializers.ListField(child=serializers.CharField())
+        params = serializers.DictField()
+        run_date = serializers.DateField()
+        force = serializers.BooleanField()
+        status = serializers.ChoiceField(choices=Run.Status.choices)
+        error = serializers.CharField(allow_blank=True)
+        trigger = serializers.CharField(allow_blank=True)
+        starter = serializers.CharField(source="created_by.label")
+        created_at = serializers.DateTimeField()
+        started_at = serializers.DateTimeField(allow_null=True)
+        finished_at = serializers.DateTimeField(allow_null=True)
+        duration = serializers.FloatField(allow_null=True)
 
     def post(self, request: Request, project: str, run: str) -> Response:
         return self.answer(run_cancel(run=run_get(project=project_get(slug=project), environment=self.env, run=run)))
@@ -212,7 +244,7 @@ class InboxListApi(BaseApi):
     """Approvals that wait for the caller, and what is broken in `prod`."""
 
     class OutputSerializer(serializers.Serializer):
-        class InboxItemSerializer(serializers.Serializer):
+        class ItemSerializer(serializers.Serializer):
             kind = serializers.ChoiceField(choices=["approval", "run", "check"])
             project = serializers.CharField()
             environment = serializers.CharField()
@@ -222,7 +254,7 @@ class InboxListApi(BaseApi):
             created_at = serializers.DateTimeField()
             can_decide = serializers.BooleanField()
 
-        items = InboxItemSerializer(many=True)
+        items = ItemSerializer(many=True)
 
     def get(self, request: Request) -> Response:
         return self.answer({"items": inbox_list(user=self.user)})
@@ -250,73 +282,58 @@ class BranchPublishApi(BaseApi):
         return self.answer({"commit": commit, "run": run.id if run else None})
 
 
-class SnapshotSerializer(serializers.Serializer):
-    fingerprint = serializers.CharField()
-    kind = serializers.CharField()
-    rows = serializers.IntegerField(allow_null=True)
-    size = serializers.IntegerField()
-    commit = serializers.CharField(allow_blank=True)
-    environment = serializers.CharField()
-    run = serializers.UUIDField(source="run_id", allow_null=True)
-    built_at = serializers.DateTimeField()
-    duration = serializers.SerializerMethodField()
-
-    def get_duration(self, snapshot: Snapshot) -> float:
-        return snapshot.manifest.get("duration", 0)
-
-
-class NodeStateSerializer(serializers.Serializer):
-    node = serializers.CharField()
-    role = serializers.ChoiceField(choices=ROLES)
-    flow = serializers.CharField()
-    type = serializers.CharField(allow_blank=True, help_text="Of the transform, or of what writes the dataset")
-    kind = serializers.CharField(allow_blank=True, help_text="Of a dataset: table, model or evaluation")
-    description = serializers.CharField(allow_blank=True)
-    transform = serializers.CharField(allow_blank=True, help_text="Of a dataset: the transform that writes it")
-    outputs = serializers.ListField(child=serializers.CharField(), help_text="Of a transform: what it writes")
-    connection = serializers.CharField(allow_blank=True, help_text="Of an external dataset")
-    snapshot = SnapshotSerializer(allow_null=True)
-    check_status = serializers.ChoiceField(choices=["none", "passed", "warned", "failed", "waiting"])
-    checks = CheckResultSerializer(many=True)
-    columns = serializers.SerializerMethodField()
-    metrics = serializers.SerializerMethodField()
-    version = serializers.SerializerMethodField()
-    last_status = serializers.SerializerMethodField()
-    last_error = serializers.SerializerMethodField()
-    last_run = serializers.SerializerMethodField()
-    last_duration = serializers.SerializerMethodField()
-
-    def get_columns(self, state: NodeState) -> list[str]:
-        output = state.snapshot.manifest.get("output") if state.snapshot else None
-        return [column["name"] for column in output["columns"]] if output else []
-
-    def get_metrics(self, state: NodeState) -> dict[str, float]:
-        return metrics_of(state.snapshot) if state.snapshot else {}
-
-    def get_version(self, state: NodeState) -> str:
-        model = state.snapshot.manifest["model"] if state.snapshot else None
-        return model["version"] if model else ""
-
-    def get_last_status(self, state: NodeState) -> str:
-        return state.last.status if state.last else ""
-
-    def get_last_error(self, state: NodeState) -> str:
-        return state.last.error if state.last else ""
-
-    def get_last_run(self, state: NodeState) -> str:
-        return str(state.last.run_id) if state.last else ""
-
-    def get_last_duration(self, state: NodeState) -> float | None:
-        return state.last.duration if state.last else None
-
-
 class NodeListApi(BaseApi):
     """What an environment holds for every dataset and transform. Whether it is stale comes from the check."""
 
     scope = Scope.DATASET_READ
 
     class OutputSerializer(serializers.Serializer):
-        nodes = NodeStateSerializer(many=True)
+        class NodeSerializer(serializers.Serializer):
+            class SnapshotSerializer(serializers.Serializer):
+                fingerprint = serializers.CharField()
+                kind = serializers.CharField()
+                rows = serializers.IntegerField(allow_null=True)
+                size = serializers.IntegerField()
+                commit = serializers.CharField(allow_blank=True)
+                environment = serializers.CharField()
+                run = serializers.UUIDField(source="run_id", allow_null=True)
+                built_at = serializers.DateTimeField()
+                duration = serializers.FloatField()
+
+            class CheckSerializer(serializers.Serializer):
+                node = serializers.CharField()
+                index = serializers.IntegerField()
+                type = serializers.CharField()
+                label = serializers.CharField()
+                severity = serializers.ChoiceField(choices=["error", "warn"])
+                status = serializers.ChoiceField(choices=["passed", "failed", "waiting"])
+                detail = serializers.CharField(allow_blank=True)
+                value = serializers.FloatField(allow_null=True)
+                fingerprint = serializers.CharField()
+                run = serializers.UUIDField(source="run_id", allow_null=True)
+                created_at = serializers.DateTimeField()
+
+            node = serializers.CharField()
+            role = serializers.ChoiceField(choices=ROLES)
+            flow = serializers.CharField()
+            type = serializers.CharField(allow_blank=True, help_text="Of the transform, or of what writes the dataset")
+            kind = serializers.CharField(allow_blank=True, help_text="Of a dataset: table, model or evaluation")
+            description = serializers.CharField(allow_blank=True)
+            transform = serializers.CharField(allow_blank=True, help_text="Of a dataset: the transform that writes it")
+            outputs = serializers.ListField(child=serializers.CharField(), help_text="Of a transform: what it writes")
+            connection = serializers.CharField(allow_blank=True, help_text="Of an external dataset")
+            snapshot = SnapshotSerializer(allow_null=True)
+            check_status = serializers.ChoiceField(choices=["none", "passed", "warned", "failed", "waiting"])
+            checks = CheckSerializer(many=True)
+            columns = serializers.ListField(child=serializers.CharField())
+            metrics = serializers.DictField(child=serializers.FloatField())
+            version = serializers.CharField(help_text="Of a model")
+            last_status = serializers.CharField()
+            last_error = serializers.CharField()
+            last_run = serializers.CharField()
+            last_duration = serializers.FloatField(allow_null=True)
+
+        nodes = NodeSerializer(many=True)
 
     def get(self, request: Request, project: str) -> Response:
         return self.answer({"nodes": node_state_list(project=project_get(slug=project), environment=self.env)})
@@ -328,6 +345,75 @@ class NodeGetApi(BaseApi):
     scope = Scope.DATASET_READ
 
     class OutputSerializer(serializers.Serializer):
+        class NodeSerializer(serializers.Serializer):
+            class SnapshotSerializer(serializers.Serializer):
+                fingerprint = serializers.CharField()
+                kind = serializers.CharField()
+                rows = serializers.IntegerField(allow_null=True)
+                size = serializers.IntegerField()
+                commit = serializers.CharField(allow_blank=True)
+                environment = serializers.CharField()
+                run = serializers.UUIDField(source="run_id", allow_null=True)
+                built_at = serializers.DateTimeField()
+                duration = serializers.FloatField()
+
+            class CheckSerializer(serializers.Serializer):
+                node = serializers.CharField()
+                index = serializers.IntegerField()
+                type = serializers.CharField()
+                label = serializers.CharField()
+                severity = serializers.ChoiceField(choices=["error", "warn"])
+                status = serializers.ChoiceField(choices=["passed", "failed", "waiting"])
+                detail = serializers.CharField(allow_blank=True)
+                value = serializers.FloatField(allow_null=True)
+                fingerprint = serializers.CharField()
+                run = serializers.UUIDField(source="run_id", allow_null=True)
+                created_at = serializers.DateTimeField()
+
+            node = serializers.CharField()
+            role = serializers.ChoiceField(choices=ROLES)
+            flow = serializers.CharField()
+            type = serializers.CharField(allow_blank=True, help_text="Of the transform, or of what writes the dataset")
+            kind = serializers.CharField(allow_blank=True, help_text="Of a dataset: table, model or evaluation")
+            description = serializers.CharField(allow_blank=True)
+            transform = serializers.CharField(allow_blank=True, help_text="Of a dataset: the transform that writes it")
+            outputs = serializers.ListField(child=serializers.CharField(), help_text="Of a transform: what it writes")
+            connection = serializers.CharField(allow_blank=True, help_text="Of an external dataset")
+            snapshot = SnapshotSerializer(allow_null=True)
+            check_status = serializers.ChoiceField(choices=["none", "passed", "warned", "failed", "waiting"])
+            checks = CheckSerializer(many=True)
+            columns = serializers.ListField(child=serializers.CharField())
+            metrics = serializers.DictField(child=serializers.FloatField())
+            version = serializers.CharField(help_text="Of a model")
+            last_status = serializers.CharField()
+            last_error = serializers.CharField()
+            last_run = serializers.CharField()
+            last_duration = serializers.FloatField(allow_null=True)
+
+        class SnapshotSerializer(serializers.Serializer):
+            fingerprint = serializers.CharField()
+            kind = serializers.CharField()
+            rows = serializers.IntegerField(allow_null=True)
+            size = serializers.IntegerField()
+            commit = serializers.CharField(allow_blank=True)
+            environment = serializers.CharField()
+            run = serializers.UUIDField(source="run_id", allow_null=True)
+            built_at = serializers.DateTimeField()
+            duration = serializers.FloatField()
+
+        class CheckSerializer(serializers.Serializer):
+            node = serializers.CharField()
+            index = serializers.IntegerField()
+            type = serializers.CharField()
+            label = serializers.CharField()
+            severity = serializers.ChoiceField(choices=["error", "warn"])
+            status = serializers.ChoiceField(choices=["passed", "failed", "waiting"])
+            detail = serializers.CharField(allow_blank=True)
+            value = serializers.FloatField(allow_null=True)
+            fingerprint = serializers.CharField()
+            run = serializers.UUIDField(source="run_id", allow_null=True)
+            created_at = serializers.DateTimeField()
+
         class ColumnSerializer(serializers.Serializer):
             class BinSerializer(serializers.Serializer):
                 label = serializers.CharField()
@@ -348,11 +434,11 @@ class NodeGetApi(BaseApi):
             mode = serializers.CharField(help_text="How a transform writes it")
             written = serializers.BooleanField(help_text="False for a dataset that is only read")
 
-        state = NodeStateSerializer()
+        state = NodeSerializer()
         columns = ColumnSerializer(many=True)
         described = serializers.DictField(child=serializers.CharField(), help_text="Descriptions of columns")
         history = SnapshotSerializer(many=True)
-        check_history = CheckResultSerializer(many=True)
+        check_history = CheckSerializer(many=True)
         upstream = serializers.ListField(child=serializers.CharField(), help_text="Datasets it comes from")
         downstream = serializers.ListField(child=serializers.CharField(), help_text="Datasets that come from it")
         place = PlaceSerializer(allow_null=True, help_text="Where an external dataset lives")
@@ -419,8 +505,21 @@ class CheckListApi(BaseApi):
     parameters = [OpenApiParameter("days", int, description="How far back the history goes. 30 when omitted")]
 
     class OutputSerializer(serializers.Serializer):
-        current = CheckResultSerializer(many=True)
-        history = CheckResultSerializer(many=True)
+        class CheckSerializer(serializers.Serializer):
+            node = serializers.CharField()
+            index = serializers.IntegerField()
+            type = serializers.CharField()
+            label = serializers.CharField()
+            severity = serializers.ChoiceField(choices=["error", "warn"])
+            status = serializers.ChoiceField(choices=["passed", "failed", "waiting"])
+            detail = serializers.CharField(allow_blank=True)
+            value = serializers.FloatField(allow_null=True)
+            fingerprint = serializers.CharField()
+            run = serializers.UUIDField(source="run_id", allow_null=True)
+            created_at = serializers.DateTimeField()
+
+        current = CheckSerializer(many=True)
+        history = CheckSerializer(many=True)
 
     def get(self, request: Request, project: str) -> Response:
         found, days = project_get(slug=project), request.query_params.get("days", "30")
@@ -434,6 +533,13 @@ class TriggerListApi(BaseApi):
 
     class OutputSerializer(serializers.Serializer):
         class TriggerSerializer(serializers.Serializer):
+            class LastRunSerializer(serializers.Serializer):
+                id = serializers.UUIDField()
+                status = serializers.CharField()
+                created_at = serializers.DateTimeField()
+                finished_at = serializers.DateTimeField(allow_null=True)
+                trigger = serializers.CharField()
+
             name = serializers.CharField()
             cron = serializers.CharField()
             timezone = serializers.CharField()
@@ -470,30 +576,43 @@ class TriggerRunApi(BaseApi):
 
     scope = Scope.FLOW_RUN
 
-    class OutputSerializer(BaseRunSerializer):
-        pass
+    class OutputSerializer(serializers.Serializer):
+        id = serializers.UUIDField()
+        environment = serializers.CharField()
+        commit = serializers.CharField()
+        targets = serializers.ListField(child=serializers.CharField())
+        params = serializers.DictField()
+        run_date = serializers.DateField()
+        force = serializers.BooleanField()
+        status = serializers.ChoiceField(choices=Run.Status.choices)
+        error = serializers.CharField(allow_blank=True)
+        trigger = serializers.CharField(allow_blank=True)
+        starter = serializers.CharField(source="created_by.label")
+        created_at = serializers.DateTimeField()
+        started_at = serializers.DateTimeField(allow_null=True)
+        finished_at = serializers.DateTimeField(allow_null=True)
+        duration = serializers.FloatField(allow_null=True)
 
     def post(self, request: Request, project: str, name: str) -> Response:
         return self.answer(trigger_run(project=project_get(slug=project), name=name, actor=self.user))
-
-
-class PoolSerializer(serializers.Serializer):
-    class WorkerSerializer(serializers.Serializer):
-        identity = serializers.CharField()
-        seen_at = serializers.CharField()
-
-    id = serializers.UUIDField()
-    name = serializers.CharField()
-    description = serializers.CharField(allow_blank=True)
-    reachable = serializers.BooleanField()
-    workers = WorkerSerializer(many=True)
-    running = serializers.IntegerField()
 
 
 class PoolListApi(BaseApi):
     """Pools with their workers. Every form with a pool field needs the names."""
 
     class OutputSerializer(serializers.Serializer):
+        class PoolSerializer(serializers.Serializer):
+            class WorkerSerializer(serializers.Serializer):
+                identity = serializers.CharField()
+                seen_at = serializers.CharField()
+
+            id = serializers.UUIDField()
+            name = serializers.CharField()
+            description = serializers.CharField(allow_blank=True)
+            reachable = serializers.BooleanField()
+            workers = WorkerSerializer(many=True)
+            running = serializers.IntegerField()
+
         pools = PoolSerializer(many=True)
 
     def get(self, request: Request) -> Response:

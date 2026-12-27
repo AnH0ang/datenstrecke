@@ -4,7 +4,7 @@ from django.contrib.auth.models import Group
 from django.db.models import Q, QuerySet
 
 from datenstrecke.access.models import AuditEntry, Role, RoleBinding
-from datenstrecke.access.scopes import ENVIRONMENT_SCOPES, INSTANCE_SCOPES, Scope
+from datenstrecke.access.scopes import ENVIRONMENT_SCOPES, Scope
 from datenstrecke.authentication.models import Token
 from datenstrecke.projects.models import Project
 from datenstrecke.users.models import User
@@ -68,11 +68,7 @@ def projects_readable(*, user: User, token: Token | None = None) -> QuerySet[Pro
 def role_list(*, instance: bool = False) -> list[Role]:
     """Roles that can be bound. Instance roles hold a scope that only exists there."""
     roles = Role.objects.exclude(name="trigger").order_by("-preset", "created_at")
-    return [role for role in roles if instance or not role_is_instance(role)]
-
-
-def role_is_instance(role: Role) -> bool:
-    return "*" in role.scopes or bool(set(role.scopes) & {str(scope) for scope in INSTANCE_SCOPES})
+    return [role for role in roles if instance or not role.instance]
 
 
 def binding_list(*, project: Project | None) -> QuerySet[RoleBinding]:

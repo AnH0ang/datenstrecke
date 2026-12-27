@@ -5,13 +5,23 @@ from django.shortcuts import get_object_or_404
 
 from datenstrecke.connections.models import Channel, Connection
 from datenstrecke.engine.payload import secret_name
-from datenstrecke.projects.models import PROD, Project
+from datenstrecke.projects.models import MAIN, PROD, Project
+from datenstrecke.projects.selectors import definition_get
 
 BUILT_IN = "project"
 
 
 def connection_list(*, project: Project) -> QuerySet[Connection]:
     return project.connections.prefetch_related("bindings").order_by("name")
+
+
+def connection_users(*, project: Project) -> dict[str, list[str]]:
+    """Connection to the datasets on `main` that live in it."""
+    found: dict[str, list[str]] = {}
+    for name, dataset in definition_get(project=project, ref=MAIN).datasets.items():
+        if dataset.connection:
+            found.setdefault(dataset.connection, []).append(name)
+    return found
 
 
 def connection_get(*, project: Project, name: str) -> Connection:

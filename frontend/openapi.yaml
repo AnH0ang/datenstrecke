@@ -2755,25 +2755,6 @@ paths:
           description: ''
 components:
   schemas:
-    Account:
-      type: object
-      properties:
-        id:
-          type: string
-          format: uuid
-        name:
-          type: string
-        built_in:
-          type: boolean
-          readOnly: true
-        created_at:
-          type: string
-          format: date-time
-      required:
-      - built_in
-      - created_at
-      - id
-      - name
     AccountCreateInputRequest:
       type: object
       properties:
@@ -2798,9 +2779,28 @@ components:
       type: object
       properties:
         user:
-          $ref: '#/components/schemas/SessionUser'
+          $ref: '#/components/schemas/AccountCreateUser'
       required:
       - user
+    AccountCreateUser:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+        name:
+          type: string
+        groups:
+          type: array
+          items:
+            type: string
+      required:
+      - email
+      - groups
+      - id
+      - name
     Action:
       enum:
       - build
@@ -2808,32 +2808,6 @@ components:
       - inline
       - keep
       type: string
-    Approval:
-      type: object
-      properties:
-        node:
-          type: string
-        status:
-          $ref: '#/components/schemas/ApprovalStatus'
-        comment:
-          type: string
-        decided_by:
-          type: string
-          readOnly: true
-        decided_at:
-          type: string
-          format: date-time
-          nullable: true
-        created_at:
-          type: string
-          format: date-time
-      required:
-      - comment
-      - created_at
-      - decided_at
-      - decided_by
-      - node
-      - status
     ApprovalDecideInputRequest:
       type: object
       properties:
@@ -2897,114 +2871,6 @@ components:
       - scope
       - target
       - token
-    Bin:
-      type: object
-      properties:
-        label:
-          type: string
-        count:
-          type: integer
-      required:
-      - count
-      - label
-    Binding:
-      type: object
-      properties:
-        id:
-          type: string
-          format: uuid
-        role:
-          type: string
-        role_id:
-          type: string
-          format: uuid
-        environments:
-          type: string
-        kind:
-          type: string
-          readOnly: true
-        principal_id:
-          type: string
-          readOnly: true
-        name:
-          type: string
-          readOnly: true
-        email:
-          type: string
-          readOnly: true
-        created_at:
-          type: string
-          format: date-time
-      required:
-      - created_at
-      - email
-      - environments
-      - id
-      - kind
-      - name
-      - principal_id
-      - role
-      - role_id
-    BindingView:
-      type: object
-      properties:
-        kind:
-          type: string
-        type:
-          type: string
-        config:
-          type: object
-          additionalProperties: {}
-        secrets:
-          type: array
-          items:
-            type: string
-          description: Names of the secrets that are set. Their values can never be
-            read back.
-          readOnly: true
-        tested_at:
-          type: string
-          format: date-time
-          nullable: true
-        test_error:
-          type: string
-      required:
-      - config
-      - kind
-      - secrets
-      - test_error
-      - tested_at
-      - type
-    Branch:
-      type: object
-      properties:
-        name:
-          type: string
-        environment:
-          type: string
-        protected:
-          type: boolean
-        commit:
-          $ref: '#/components/schemas/Commit'
-        ahead:
-          type: integer
-        behind:
-          type: integer
-        storage:
-          type: integer
-        last_built_at:
-          type: string
-          format: date-time
-          nullable: true
-      required:
-      - ahead
-      - behind
-      - commit
-      - environment
-      - last_built_at
-      - name
-      - protected
-      - storage
     BranchCreateInputRequest:
       type: object
       properties:
@@ -3044,13 +2910,68 @@ components:
           type: boolean
       required:
       - deleted
+    BranchListBranch:
+      type: object
+      properties:
+        name:
+          type: string
+        environment:
+          type: string
+        protected:
+          type: boolean
+        commit:
+          $ref: '#/components/schemas/BranchListBranchCommit'
+        ahead:
+          type: integer
+        behind:
+          type: integer
+        storage:
+          type: integer
+        last_built_at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - ahead
+      - behind
+      - commit
+      - environment
+      - last_built_at
+      - name
+      - protected
+      - storage
+    BranchListBranchCommit:
+      type: object
+      properties:
+        id:
+          type: string
+        message:
+          type: string
+        author:
+          type: string
+        email:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        parents:
+          type: array
+          items:
+            type: string
+      required:
+      - author
+      - created_at
+      - email
+      - id
+      - message
+      - parents
     BranchListOutput:
       type: object
       properties:
         branches:
           type: array
           items:
-            $ref: '#/components/schemas/Branch'
+            $ref: '#/components/schemas/BranchListBranch'
       required:
       - branches
     BranchPublishInputRequest:
@@ -3097,6 +3018,61 @@ components:
           type: string
       required:
       - commit
+    ChangeGetFile:
+      type: object
+      properties:
+        path:
+          type: string
+        status:
+          $ref: '#/components/schemas/ChangeStatus'
+        before:
+          type: string
+          nullable: true
+        after:
+          type: string
+          nullable: true
+      required:
+      - after
+      - before
+      - path
+      - status
+    ChangeGetMergeRequest:
+      type: object
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        author:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - author
+      - created_at
+      - description
+      - title
+    ChangeGetNode:
+      type: object
+      properties:
+        node:
+          type: string
+        role:
+          $ref: '#/components/schemas/RoleEnum'
+        flow:
+          type: string
+        type:
+          type: string
+          description: Type of a transform, or kind of a dataset
+        status:
+          $ref: '#/components/schemas/ChangeStatus'
+      required:
+      - flow
+      - node
+      - role
+      - status
+      - type
     ChangeGetOutput:
       type: object
       properties:
@@ -3113,18 +3089,18 @@ components:
         files:
           type: array
           items:
-            $ref: '#/components/schemas/FileChange'
+            $ref: '#/components/schemas/ChangeGetFile'
         nodes:
           type: array
           items:
-            $ref: '#/components/schemas/NodeChange'
+            $ref: '#/components/schemas/ChangeGetNode'
         conflicts:
           type: object
           additionalProperties:
             type: string
         request:
           allOf:
-          - $ref: '#/components/schemas/MergeRequest'
+          - $ref: '#/components/schemas/ChangeGetMergeRequest'
           nullable: true
       required:
       - ahead
@@ -3142,7 +3118,14 @@ components:
       - changed
       - removed
       type: string
-    Channel:
+    ChannelDeleteOutput:
+      type: object
+      properties:
+        deleted:
+          type: boolean
+      required:
+      - deleted
+    ChannelListChannel:
       type: object
       properties:
         name:
@@ -3163,20 +3146,13 @@ components:
       - send_error
       - sent_at
       - target
-    ChannelDeleteOutput:
-      type: object
-      properties:
-        deleted:
-          type: boolean
-      required:
-      - deleted
     ChannelListOutput:
       type: object
       properties:
         channels:
           type: array
           items:
-            $ref: '#/components/schemas/Channel'
+            $ref: '#/components/schemas/ChannelListChannel'
       required:
       - channels
     ChannelSetInputKindEnum:
@@ -3244,21 +3220,7 @@ components:
       - send_error
       - sent_at
       - target
-    CheckListOutput:
-      type: object
-      properties:
-        current:
-          type: array
-          items:
-            $ref: '#/components/schemas/CheckResult'
-        history:
-          type: array
-          items:
-            $ref: '#/components/schemas/CheckResult'
-      required:
-      - current
-      - history
-    CheckResult:
+    CheckListCheck:
       type: object
       properties:
         node:
@@ -3300,6 +3262,46 @@ components:
       - status
       - type
       - value
+    CheckListOutput:
+      type: object
+      properties:
+        current:
+          type: array
+          items:
+            $ref: '#/components/schemas/CheckListCheck'
+        history:
+          type: array
+          items:
+            $ref: '#/components/schemas/CheckListCheck'
+      required:
+      - current
+      - history
+    CheckRunDiagnostic:
+      type: object
+      properties:
+        severity:
+          $ref: '#/components/schemas/DiagnosticSeverity'
+        message:
+          type: string
+        file:
+          type: string
+        node:
+          type: string
+          nullable: true
+        field:
+          type: string
+        line:
+          type: integer
+        code:
+          type: string
+      required:
+      - code
+      - field
+      - file
+      - line
+      - message
+      - node
+      - severity
     CheckRunInputRequest:
       type: object
       description: Unsaved text of flows and of the manifest, by path.
@@ -3315,7 +3317,7 @@ components:
         diagnostics:
           type: array
           items:
-            $ref: '#/components/schemas/Diagnostic'
+            $ref: '#/components/schemas/CheckRunDiagnostic'
         schemas:
           type: object
           additionalProperties:
@@ -3335,13 +3337,37 @@ components:
         steps:
           type: object
           additionalProperties:
-            $ref: '#/components/schemas/StepState'
+            $ref: '#/components/schemas/CheckRunStep'
           description: By transform, or by dataset for one that is read
       required:
       - diagnostics
       - ops
       - schemas
       - steps
+    CheckRunStep:
+      type: object
+      properties:
+        type:
+          type: string
+        outputs:
+          type: array
+          items:
+            type: string
+        action:
+          $ref: '#/components/schemas/Action'
+        reason:
+          type: string
+        fingerprint:
+          type: string
+        settled:
+          type: boolean
+      required:
+      - action
+      - fingerprint
+      - outputs
+      - reason
+      - settled
+      - type
     CheckSeverity:
       enum:
       - error
@@ -3382,40 +3408,71 @@ components:
           type: string
       required:
       - code
-    Column:
+    CommitCreateFile:
       type: object
       properties:
-        name:
+        path:
           type: string
-        type:
+        hash:
           type: string
-        nulls:
-          type: integer
-        distinct:
-          type: integer
           nullable: true
-        min:
+        content:
+          type: string
           nullable: true
-        max:
+      required:
+      - content
+      - hash
+      - path
+    CommitCreateFileRequest:
+      type: object
+      properties:
+        path:
+          type: string
+          minLength: 1
+          maxLength: 300
+        content:
+          type: string
           nullable: true
-        mean:
-          type: number
-          format: double
+        base_hash:
+          type: string
           nullable: true
-        histogram:
+          minLength: 1
+      required:
+      - content
+      - path
+    CommitCreateInputRequest:
+      type: object
+      properties:
+        branch:
+          type: string
+          minLength: 1
+        message:
+          type: string
+          default: ''
+          maxLength: 2000
+        files:
           type: array
           items:
-            $ref: '#/components/schemas/Bin'
+            $ref: '#/components/schemas/CommitCreateFileRequest'
       required:
-      - distinct
-      - histogram
-      - max
-      - mean
-      - min
-      - name
-      - nulls
-      - type
-    Commit:
+      - branch
+      - files
+    CommitCreateOutput:
+      type: object
+      properties:
+        commit:
+          type: string
+        changed:
+          type: boolean
+        files:
+          type: array
+          items:
+            $ref: '#/components/schemas/CommitCreateFile'
+      required:
+      - changed
+      - commit
+      - files
+    CommitListCommit:
       type: object
       properties:
         id:
@@ -3440,45 +3497,13 @@ components:
       - id
       - message
       - parents
-    CommitCreateInputRequest:
-      type: object
-      properties:
-        branch:
-          type: string
-          minLength: 1
-        message:
-          type: string
-          default: ''
-          maxLength: 2000
-        files:
-          type: array
-          items:
-            $ref: '#/components/schemas/FileWriteRequest'
-      required:
-      - branch
-      - files
-    CommitCreateOutput:
-      type: object
-      properties:
-        commit:
-          type: string
-        changed:
-          type: boolean
-        files:
-          type: array
-          items:
-            $ref: '#/components/schemas/CommittedFile'
-      required:
-      - changed
-      - commit
-      - files
     CommitListOutput:
       type: object
       properties:
         commits:
           type: array
           items:
-            $ref: '#/components/schemas/Commit'
+            $ref: '#/components/schemas/CommitListCommit'
       required:
       - commits
     CommitRevertInputRequest:
@@ -3500,22 +3525,40 @@ components:
           type: string
       required:
       - commit
-    CommittedFile:
+    ConnectionBrowseEntry:
       type: object
       properties:
+        name:
+          type: string
         path:
           type: string
-        hash:
-          type: string
-          nullable: true
-        content:
-          type: string
+        kind:
+          $ref: '#/components/schemas/EntryKind'
+        size:
+          type: integer
           nullable: true
       required:
-      - content
-      - hash
+      - kind
+      - name
       - path
-    Connection:
+      - size
+    ConnectionBrowseOutput:
+      type: object
+      properties:
+        entries:
+          type: array
+          items:
+            $ref: '#/components/schemas/ConnectionBrowseEntry'
+      required:
+      - entries
+    ConnectionDeleteOutput:
+      type: object
+      properties:
+        deleted:
+          type: boolean
+      required:
+      - deleted
+    ConnectionListConnection:
       type: object
       properties:
         name:
@@ -3525,7 +3568,7 @@ components:
         bindings:
           type: array
           items:
-            $ref: '#/components/schemas/BindingView'
+            $ref: '#/components/schemas/ConnectionListConnectionBinding'
         used_by:
           type: array
           items:
@@ -3536,31 +3579,69 @@ components:
       - description
       - name
       - used_by
-    ConnectionBrowseOutput:
+    ConnectionListConnectionBinding:
       type: object
       properties:
-        entries:
+        kind:
+          type: string
+        type:
+          type: string
+        config:
+          type: object
+          additionalProperties: {}
+        secrets:
           type: array
           items:
-            $ref: '#/components/schemas/Entry'
+            type: string
+        tested_at:
+          type: string
+          format: date-time
+          nullable: true
+        test_error:
+          type: string
       required:
-      - entries
-    ConnectionDeleteOutput:
-      type: object
-      properties:
-        deleted:
-          type: boolean
-      required:
-      - deleted
+      - config
+      - kind
+      - secrets
+      - test_error
+      - tested_at
+      - type
     ConnectionListOutput:
       type: object
       properties:
         connections:
           type: array
           items:
-            $ref: '#/components/schemas/Connection'
+            $ref: '#/components/schemas/ConnectionListConnection'
       required:
       - connections
+    ConnectionSetBinding:
+      type: object
+      properties:
+        kind:
+          type: string
+        type:
+          type: string
+        config:
+          type: object
+          additionalProperties: {}
+        secrets:
+          type: array
+          items:
+            type: string
+        tested_at:
+          type: string
+          format: date-time
+          nullable: true
+        test_error:
+          type: string
+      required:
+      - config
+      - kind
+      - secrets
+      - test_error
+      - tested_at
+      - type
     ConnectionSetInputRequest:
       type: object
       properties:
@@ -3586,7 +3667,7 @@ components:
         bindings:
           type: array
           items:
-            $ref: '#/components/schemas/BindingView'
+            $ref: '#/components/schemas/ConnectionSetBinding'
         used_by:
           type: array
           items:
@@ -3622,54 +3703,11 @@ components:
       - entries
       - error
       - ok
-    Diagnostic:
-      type: object
-      properties:
-        severity:
-          $ref: '#/components/schemas/DiagnosticSeverity'
-        message:
-          type: string
-        file:
-          type: string
-        node:
-          type: string
-          nullable: true
-        field:
-          type: string
-        line:
-          type: integer
-        code:
-          type: string
-      required:
-      - code
-      - field
-      - file
-      - line
-      - message
-      - node
-      - severity
     DiagnosticSeverity:
       enum:
       - error
       - warning
       type: string
-    Entry:
-      type: object
-      properties:
-        name:
-          type: string
-        path:
-          type: string
-        kind:
-          $ref: '#/components/schemas/EntryKind'
-        size:
-          type: integer
-          nullable: true
-      required:
-      - kind
-      - name
-      - path
-      - size
     EntryKind:
       enum:
       - directory
@@ -3682,136 +3720,6 @@ components:
       - prod
       - dev
       type: string
-    Evaluation:
-      type: object
-      properties:
-        node:
-          type: string
-        fingerprint:
-          type: string
-        built_at:
-          type: string
-          format: date-time
-        metrics:
-          type: object
-          additionalProperties:
-            type: number
-            format: double
-          readOnly: true
-        report:
-          nullable: true
-      required:
-      - built_at
-      - fingerprint
-      - metrics
-      - node
-      - report
-    Execution:
-      type: object
-      properties:
-        node:
-          type: string
-          description: A transform, or a dataset that is read from its connection
-        type:
-          type: string
-        outputs:
-          type: array
-          items:
-            type: string
-          description: The datasets of the step
-        action:
-          $ref: '#/components/schemas/Action'
-        reason:
-          type: string
-        fingerprint:
-          type: string
-        needs:
-          type: array
-          items:
-            type: string
-        status:
-          $ref: '#/components/schemas/ExecutionStatusEnum'
-        attempts:
-          type: integer
-        rows:
-          type: integer
-          nullable: true
-        peak_memory:
-          type: integer
-          nullable: true
-        error:
-          type: string
-        started_at:
-          type: string
-          format: date-time
-          nullable: true
-        finished_at:
-          type: string
-          format: date-time
-          nullable: true
-        duration:
-          type: number
-          format: double
-          nullable: true
-      required:
-      - action
-      - attempts
-      - duration
-      - error
-      - fingerprint
-      - finished_at
-      - needs
-      - node
-      - outputs
-      - peak_memory
-      - reason
-      - rows
-      - started_at
-      - status
-      - type
-    ExecutionStatusEnum:
-      enum:
-      - queued
-      - running
-      - waiting
-      - built
-      - reused
-      - kept
-      - inlined
-      - failed
-      - skipped
-      type: string
-    File:
-      type: object
-      properties:
-        path:
-          type: string
-        hash:
-          type: string
-        size:
-          type: integer
-      required:
-      - hash
-      - path
-      - size
-    FileChange:
-      type: object
-      properties:
-        path:
-          type: string
-        status:
-          $ref: '#/components/schemas/ChangeStatus'
-        before:
-          type: string
-          nullable: true
-        after:
-          type: string
-          nullable: true
-      required:
-      - after
-      - before
-      - path
-      - status
     FileGetOutput:
       type: object
       properties:
@@ -3825,6 +3733,19 @@ components:
       - content
       - hash
       - path
+    FileListFile:
+      type: object
+      properties:
+        path:
+          type: string
+        hash:
+          type: string
+        size:
+          type: integer
+      required:
+      - hash
+      - path
+      - size
     FileListOutput:
       type: object
       properties:
@@ -3833,7 +3754,7 @@ components:
         files:
           type: array
           items:
-            $ref: '#/components/schemas/File'
+            $ref: '#/components/schemas/FileListFile'
       required:
       - commit
       - files
@@ -3871,24 +3792,7 @@ components:
       - base_hash
       - conflict
       - content
-    FileWriteRequest:
-      type: object
-      properties:
-        path:
-          type: string
-          minLength: 1
-          maxLength: 300
-        content:
-          type: string
-          nullable: true
-        base_hash:
-          type: string
-          nullable: true
-          minLength: 1
-      required:
-      - content
-      - path
-    FlowFile:
+    FlowFileListFile:
       type: object
       properties:
         path:
@@ -3909,7 +3813,7 @@ components:
         files:
           type: array
           items:
-            $ref: '#/components/schemas/FlowFile'
+            $ref: '#/components/schemas/FlowFileListFile'
       required:
       - commit
       - files
@@ -3934,21 +3838,33 @@ components:
           type: boolean
       required:
       - allowed
-    GraphGetOutput:
+    GraphGetDiagnostic:
       type: object
       properties:
-        nodes:
-          type: array
-          items:
-            $ref: '#/components/schemas/GraphNode'
-        diagnostics:
-          type: array
-          items:
-            $ref: '#/components/schemas/Diagnostic'
+        severity:
+          $ref: '#/components/schemas/DiagnosticSeverity'
+        message:
+          type: string
+        file:
+          type: string
+        node:
+          type: string
+          nullable: true
+        field:
+          type: string
+        line:
+          type: integer
+        code:
+          type: string
       required:
-      - diagnostics
-      - nodes
-    GraphNode:
+      - code
+      - field
+      - file
+      - line
+      - message
+      - node
+      - severity
+    GraphGetNode:
       type: object
       properties:
         node:
@@ -3987,27 +3903,49 @@ components:
       - node
       - role
       - type
-    Health:
+    GraphGetOutput:
       type: object
       properties:
-        last_run:
-          allOf:
-          - $ref: '#/components/schemas/LastRun'
-          nullable: true
-        failing_checks:
-          type: integer
-        waiting:
-          type: integer
+        nodes:
+          type: array
+          items:
+            $ref: '#/components/schemas/GraphGetNode'
+        diagnostics:
+          type: array
+          items:
+            $ref: '#/components/schemas/GraphGetDiagnostic'
       required:
-      - failing_checks
-      - last_run
-      - waiting
+      - diagnostics
+      - nodes
+    HealthGetLastRun:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        finished_at:
+          type: string
+          format: date-time
+          nullable: true
+        trigger:
+          type: string
+      required:
+      - created_at
+      - finished_at
+      - id
+      - status
+      - trigger
     HealthGetOutput:
       type: object
       properties:
         last_run:
           allOf:
-          - $ref: '#/components/schemas/LastRun'
+          - $ref: '#/components/schemas/HealthGetLastRun'
           nullable: true
         failing_checks:
           type: integer
@@ -4017,7 +3955,13 @@ components:
       - failing_checks
       - last_run
       - waiting
-    InboxItem:
+    InboxKind:
+      enum:
+      - approval
+      - run
+      - check
+      type: string
+    InboxListItem:
       type: object
       properties:
         kind:
@@ -4047,19 +3991,13 @@ components:
       - project
       - run
       - text
-    InboxKind:
-      enum:
-      - approval
-      - run
-      - check
-      type: string
     InboxListOutput:
       type: object
       properties:
         items:
           type: array
           items:
-            $ref: '#/components/schemas/InboxItem'
+            $ref: '#/components/schemas/InboxListItem'
       required:
       - items
     InstanceAuditListOutput:
@@ -4132,16 +4070,12 @@ components:
           type: string
         kind:
           type: string
-          readOnly: true
         principal_id:
           type: string
-          readOnly: true
         name:
           type: string
-          readOnly: true
         email:
           type: string
-          readOnly: true
         created_at:
           type: string
           format: date-time
@@ -4162,48 +4096,100 @@ components:
           type: boolean
       required:
       - deleted
+    InstanceMemberListBinding:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        role:
+          type: string
+        role_id:
+          type: string
+          format: uuid
+        environments:
+          type: string
+        kind:
+          type: string
+        principal_id:
+          type: string
+        name:
+          type: string
+        email:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - created_at
+      - email
+      - environments
+      - id
+      - kind
+      - name
+      - principal_id
+      - role
+      - role_id
     InstanceMemberListOutput:
       type: object
       properties:
         bindings:
           type: array
           items:
-            $ref: '#/components/schemas/Binding'
+            $ref: '#/components/schemas/InstanceMemberListBinding'
         principals:
           type: array
           items:
-            $ref: '#/components/schemas/Principal'
+            $ref: '#/components/schemas/InstanceMemberListPrincipal'
         roles:
           type: array
           items:
-            $ref: '#/components/schemas/Role'
+            $ref: '#/components/schemas/InstanceMemberListRole'
       required:
       - bindings
       - principals
       - roles
-    LastRun:
+    InstanceMemberListPrincipal:
+      type: object
+      properties:
+        id:
+          type: string
+        kind:
+          type: string
+        name:
+          type: string
+        email:
+          type: string
+      required:
+      - email
+      - id
+      - kind
+      - name
+    InstanceMemberListRole:
       type: object
       properties:
         id:
           type: string
           format: uuid
-        status:
+        name:
           type: string
-        created_at:
+        description:
           type: string
-          format: date-time
-        finished_at:
-          type: string
-          format: date-time
-          nullable: true
-        trigger:
-          type: string
+        scopes:
+          type: array
+          items:
+            type: string
+        preset:
+          type: boolean
+        instance:
+          type: boolean
       required:
-      - created_at
-      - finished_at
+      - description
       - id
-      - status
-      - trigger
+      - instance
+      - name
+      - preset
+      - scopes
     LogListOutput:
       type: object
       properties:
@@ -4249,16 +4235,12 @@ components:
           type: string
         kind:
           type: string
-          readOnly: true
         principal_id:
           type: string
-          readOnly: true
         name:
           type: string
-          readOnly: true
         email:
           type: string
-          readOnly: true
         created_at:
           type: string
           format: date-time
@@ -4279,42 +4261,100 @@ components:
           type: boolean
       required:
       - deleted
+    MemberListBinding:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        role:
+          type: string
+        role_id:
+          type: string
+          format: uuid
+        environments:
+          type: string
+        kind:
+          type: string
+        principal_id:
+          type: string
+        name:
+          type: string
+        email:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - created_at
+      - email
+      - environments
+      - id
+      - kind
+      - name
+      - principal_id
+      - role
+      - role_id
     MemberListOutput:
       type: object
       properties:
         bindings:
           type: array
           items:
-            $ref: '#/components/schemas/Binding'
+            $ref: '#/components/schemas/MemberListBinding'
         principals:
           type: array
           items:
-            $ref: '#/components/schemas/Principal'
+            $ref: '#/components/schemas/MemberListPrincipal'
         roles:
           type: array
           items:
-            $ref: '#/components/schemas/Role'
+            $ref: '#/components/schemas/MemberListRole'
       required:
       - bindings
       - principals
       - roles
-    MergeRequest:
+    MemberListPrincipal:
       type: object
       properties:
-        title:
+        id:
+          type: string
+        kind:
+          type: string
+        name:
+          type: string
+        email:
+          type: string
+      required:
+      - email
+      - id
+      - kind
+      - name
+    MemberListRole:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
           type: string
         description:
           type: string
-        author:
-          type: string
-        created_at:
-          type: string
-          format: date-time
+        scopes:
+          type: array
+          items:
+            type: string
+        preset:
+          type: boolean
+        instance:
+          type: boolean
       required:
-      - author
-      - created_at
       - description
-      - title
+      - id
+      - instance
+      - name
+      - preset
+      - scopes
     MergeRequestSetInputRequest:
       type: object
       properties:
@@ -4349,10 +4389,177 @@ components:
         versions:
           type: array
           items:
-            $ref: '#/components/schemas/Version'
+            $ref: '#/components/schemas/ModelGetVersion'
       required:
       - node
       - versions
+    ModelGetVersion:
+      type: object
+      properties:
+        version:
+          type: string
+        run_id:
+          type: string
+        task:
+          type: string
+        target:
+          type: string
+        features:
+          type: array
+          items:
+            type: string
+        params:
+          type: object
+          additionalProperties: {}
+        trained_on:
+          type: string
+        metrics:
+          type: object
+          additionalProperties:
+            type: number
+            format: double
+        importance:
+          type: array
+          items:
+            type: array
+            items:
+              oneOf:
+              - type: string
+              - type: number
+                format: double
+          readOnly: true
+        lock:
+          type: string
+        snapshot:
+          $ref: '#/components/schemas/ModelGetVersionSnapshot'
+        environments:
+          type: array
+          items:
+            type: string
+        checks:
+          type: array
+          items:
+            $ref: '#/components/schemas/ModelGetVersionCheck'
+        evaluations:
+          type: array
+          items:
+            $ref: '#/components/schemas/ModelGetVersionEvaluation'
+      required:
+      - checks
+      - environments
+      - evaluations
+      - features
+      - importance
+      - lock
+      - metrics
+      - params
+      - run_id
+      - snapshot
+      - target
+      - task
+      - trained_on
+      - version
+    ModelGetVersionCheck:
+      type: object
+      properties:
+        node:
+          type: string
+        index:
+          type: integer
+        type:
+          type: string
+        label:
+          type: string
+        severity:
+          $ref: '#/components/schemas/CheckSeverity'
+        status:
+          $ref: '#/components/schemas/CheckStatus'
+        detail:
+          type: string
+        value:
+          type: number
+          format: double
+          nullable: true
+        fingerprint:
+          type: string
+        run:
+          type: string
+          format: uuid
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - created_at
+      - detail
+      - fingerprint
+      - index
+      - label
+      - node
+      - run
+      - severity
+      - status
+      - type
+      - value
+    ModelGetVersionEvaluation:
+      type: object
+      properties:
+        node:
+          type: string
+        fingerprint:
+          type: string
+        built_at:
+          type: string
+          format: date-time
+        metrics:
+          type: object
+          additionalProperties:
+            type: number
+            format: double
+        report:
+          nullable: true
+      required:
+      - built_at
+      - fingerprint
+      - metrics
+      - node
+      - report
+    ModelGetVersionSnapshot:
+      type: object
+      properties:
+        fingerprint:
+          type: string
+        kind:
+          type: string
+        rows:
+          type: integer
+          nullable: true
+        size:
+          type: integer
+        commit:
+          type: string
+        environment:
+          type: string
+        run:
+          type: string
+          format: uuid
+          nullable: true
+        built_at:
+          type: string
+          format: date-time
+        duration:
+          type: number
+          format: double
+      required:
+      - built_at
+      - commit
+      - duration
+      - environment
+      - fingerprint
+      - kind
+      - rows
+      - run
+      - size
     ModelPointerMoveInputRequest:
       type: object
       properties:
@@ -4371,85 +4578,92 @@ components:
       required:
       - environment
       - fingerprint
-    NodeChange:
+    NodeGetCheck:
       type: object
       properties:
         node:
           type: string
-        role:
-          $ref: '#/components/schemas/RoleEnum'
-        flow:
+        index:
+          type: integer
+        type:
+          type: string
+        label:
+          type: string
+        severity:
+          $ref: '#/components/schemas/CheckSeverity'
+        status:
+          $ref: '#/components/schemas/CheckStatus'
+        detail:
+          type: string
+        value:
+          type: number
+          format: double
+          nullable: true
+        fingerprint:
+          type: string
+        run:
+          type: string
+          format: uuid
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - created_at
+      - detail
+      - fingerprint
+      - index
+      - label
+      - node
+      - run
+      - severity
+      - status
+      - type
+      - value
+    NodeGetColumn:
+      type: object
+      properties:
+        name:
           type: string
         type:
           type: string
-          description: Type of a transform, or kind of a dataset
-        status:
-          $ref: '#/components/schemas/ChangeStatus'
+        nulls:
+          type: integer
+        distinct:
+          type: integer
+          nullable: true
+        min:
+          nullable: true
+        max:
+          nullable: true
+        mean:
+          type: number
+          format: double
+          nullable: true
+        histogram:
+          type: array
+          items:
+            $ref: '#/components/schemas/NodeGetColumnBin'
       required:
-      - flow
-      - node
-      - role
-      - status
+      - distinct
+      - histogram
+      - max
+      - mean
+      - min
+      - name
+      - nulls
       - type
-    NodeGetOutput:
+    NodeGetColumnBin:
       type: object
       properties:
-        state:
-          $ref: '#/components/schemas/NodeState'
-        columns:
-          type: array
-          items:
-            $ref: '#/components/schemas/Column'
-        described:
-          type: object
-          additionalProperties:
-            type: string
-          description: Descriptions of columns
-        history:
-          type: array
-          items:
-            $ref: '#/components/schemas/Snapshot'
-        check_history:
-          type: array
-          items:
-            $ref: '#/components/schemas/CheckResult'
-        upstream:
-          type: array
-          items:
-            type: string
-          description: Datasets it comes from
-        downstream:
-          type: array
-          items:
-            type: string
-          description: Datasets that come from it
-        place:
-          allOf:
-          - $ref: '#/components/schemas/Place'
-          nullable: true
-          description: Where an external dataset lives
-        report:
-          nullable: true
+        label:
+          type: string
+        count:
+          type: integer
       required:
-      - check_history
-      - columns
-      - described
-      - downstream
-      - history
-      - place
-      - report
-      - state
-      - upstream
-    NodeListOutput:
-      type: object
-      properties:
-        nodes:
-          type: array
-          items:
-            $ref: '#/components/schemas/NodeState'
-      required:
-      - nodes
-    NodeState:
+      - count
+      - label
+    NodeGetNode:
       type: object
       properties:
         node:
@@ -4479,42 +4693,36 @@ components:
           description: Of an external dataset
         snapshot:
           allOf:
-          - $ref: '#/components/schemas/Snapshot'
+          - $ref: '#/components/schemas/NodeGetNodeSnapshot'
           nullable: true
         check_status:
           $ref: '#/components/schemas/CheckSummary'
         checks:
           type: array
           items:
-            $ref: '#/components/schemas/CheckResult'
+            $ref: '#/components/schemas/NodeGetNodeCheck'
         columns:
           type: array
           items:
             type: string
-          readOnly: true
         metrics:
           type: object
           additionalProperties:
             type: number
             format: double
-          readOnly: true
         version:
           type: string
-          readOnly: true
+          description: Of a model
         last_status:
           type: string
-          readOnly: true
         last_error:
           type: string
-          readOnly: true
         last_run:
           type: string
-          readOnly: true
         last_duration:
           type: number
           format: double
           nullable: true
-          readOnly: true
       required:
       - check_status
       - checks
@@ -4535,16 +4743,355 @@ components:
       - transform
       - type
       - version
-    Notebook:
+    NodeGetNodeCheck:
       type: object
       properties:
-        path:
+        node:
           type: string
+        index:
+          type: integer
+        type:
+          type: string
+        label:
+          type: string
+        severity:
+          $ref: '#/components/schemas/CheckSeverity'
+        status:
+          $ref: '#/components/schemas/CheckStatus'
+        detail:
+          type: string
+        value:
+          type: number
+          format: double
+          nullable: true
+        fingerprint:
+          type: string
+        run:
+          type: string
+          format: uuid
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - created_at
+      - detail
+      - fingerprint
+      - index
+      - label
+      - node
+      - run
+      - severity
+      - status
+      - type
+      - value
+    NodeGetNodeSnapshot:
+      type: object
+      properties:
+        fingerprint:
+          type: string
+        kind:
+          type: string
+        rows:
+          type: integer
+          nullable: true
         size:
           type: integer
+        commit:
+          type: string
+        environment:
+          type: string
+        run:
+          type: string
+          format: uuid
+          nullable: true
+        built_at:
+          type: string
+          format: date-time
+        duration:
+          type: number
+          format: double
       required:
-      - path
+      - built_at
+      - commit
+      - duration
+      - environment
+      - fingerprint
+      - kind
+      - rows
+      - run
       - size
+    NodeGetOutput:
+      type: object
+      properties:
+        state:
+          $ref: '#/components/schemas/NodeGetNode'
+        columns:
+          type: array
+          items:
+            $ref: '#/components/schemas/NodeGetColumn'
+        described:
+          type: object
+          additionalProperties:
+            type: string
+          description: Descriptions of columns
+        history:
+          type: array
+          items:
+            $ref: '#/components/schemas/NodeGetSnapshot'
+        check_history:
+          type: array
+          items:
+            $ref: '#/components/schemas/NodeGetCheck'
+        upstream:
+          type: array
+          items:
+            type: string
+          description: Datasets it comes from
+        downstream:
+          type: array
+          items:
+            type: string
+          description: Datasets that come from it
+        place:
+          allOf:
+          - $ref: '#/components/schemas/NodeGetPlace'
+          nullable: true
+          description: Where an external dataset lives
+        report:
+          nullable: true
+      required:
+      - check_history
+      - columns
+      - described
+      - downstream
+      - history
+      - place
+      - report
+      - state
+      - upstream
+    NodeGetPlace:
+      type: object
+      properties:
+        connection:
+          type: string
+        target:
+          type: string
+          description: The path, the table or `query`
+        mode:
+          type: string
+          description: How a transform writes it
+        written:
+          type: boolean
+          description: False for a dataset that is only read
+      required:
+      - connection
+      - mode
+      - target
+      - written
+    NodeGetSnapshot:
+      type: object
+      properties:
+        fingerprint:
+          type: string
+        kind:
+          type: string
+        rows:
+          type: integer
+          nullable: true
+        size:
+          type: integer
+        commit:
+          type: string
+        environment:
+          type: string
+        run:
+          type: string
+          format: uuid
+          nullable: true
+        built_at:
+          type: string
+          format: date-time
+        duration:
+          type: number
+          format: double
+      required:
+      - built_at
+      - commit
+      - duration
+      - environment
+      - fingerprint
+      - kind
+      - rows
+      - run
+      - size
+    NodeListNode:
+      type: object
+      properties:
+        node:
+          type: string
+        role:
+          $ref: '#/components/schemas/RoleEnum'
+        flow:
+          type: string
+        type:
+          type: string
+          description: Of the transform, or of what writes the dataset
+        kind:
+          type: string
+          description: 'Of a dataset: table, model or evaluation'
+        description:
+          type: string
+        transform:
+          type: string
+          description: 'Of a dataset: the transform that writes it'
+        outputs:
+          type: array
+          items:
+            type: string
+          description: 'Of a transform: what it writes'
+        connection:
+          type: string
+          description: Of an external dataset
+        snapshot:
+          allOf:
+          - $ref: '#/components/schemas/NodeListNodeSnapshot'
+          nullable: true
+        check_status:
+          $ref: '#/components/schemas/CheckSummary'
+        checks:
+          type: array
+          items:
+            $ref: '#/components/schemas/NodeListNodeCheck'
+        columns:
+          type: array
+          items:
+            type: string
+        metrics:
+          type: object
+          additionalProperties:
+            type: number
+            format: double
+        version:
+          type: string
+          description: Of a model
+        last_status:
+          type: string
+        last_error:
+          type: string
+        last_run:
+          type: string
+        last_duration:
+          type: number
+          format: double
+          nullable: true
+      required:
+      - check_status
+      - checks
+      - columns
+      - connection
+      - description
+      - flow
+      - kind
+      - last_duration
+      - last_error
+      - last_run
+      - last_status
+      - metrics
+      - node
+      - outputs
+      - role
+      - snapshot
+      - transform
+      - type
+      - version
+    NodeListNodeCheck:
+      type: object
+      properties:
+        node:
+          type: string
+        index:
+          type: integer
+        type:
+          type: string
+        label:
+          type: string
+        severity:
+          $ref: '#/components/schemas/CheckSeverity'
+        status:
+          $ref: '#/components/schemas/CheckStatus'
+        detail:
+          type: string
+        value:
+          type: number
+          format: double
+          nullable: true
+        fingerprint:
+          type: string
+        run:
+          type: string
+          format: uuid
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - created_at
+      - detail
+      - fingerprint
+      - index
+      - label
+      - node
+      - run
+      - severity
+      - status
+      - type
+      - value
+    NodeListNodeSnapshot:
+      type: object
+      properties:
+        fingerprint:
+          type: string
+        kind:
+          type: string
+        rows:
+          type: integer
+          nullable: true
+        size:
+          type: integer
+        commit:
+          type: string
+        environment:
+          type: string
+        run:
+          type: string
+          format: uuid
+          nullable: true
+        built_at:
+          type: string
+          format: date-time
+        duration:
+          type: number
+          format: double
+      required:
+      - built_at
+      - commit
+      - duration
+      - environment
+      - fingerprint
+      - kind
+      - rows
+      - run
+      - size
+    NodeListOutput:
+      type: object
+      properties:
+        nodes:
+          type: array
+          items:
+            $ref: '#/components/schemas/NodeListNode'
+      required:
+      - nodes
     NotebookCreateInputRequest:
       type: object
       properties:
@@ -4573,20 +5120,72 @@ components:
           type: string
       required:
       - path
+    NotebookListNotebook:
+      type: object
+      properties:
+        path:
+          type: string
+        size:
+          type: integer
+      required:
+      - path
+      - size
     NotebookListOutput:
       type: object
       properties:
         notebooks:
           type: array
           items:
-            $ref: '#/components/schemas/Notebook'
+            $ref: '#/components/schemas/NotebookListNotebook'
         sessions:
           type: array
           items:
-            $ref: '#/components/schemas/Session'
+            $ref: '#/components/schemas/NotebookListSession'
       required:
       - notebooks
       - sessions
+    NotebookListSession:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        path:
+          type: string
+        environment:
+          type: string
+        status:
+          $ref: '#/components/schemas/SessionStatus'
+        owner:
+          type: string
+        owner_id:
+          type: string
+          format: uuid
+        error:
+          type: string
+        commit:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        ended_at:
+          type: string
+          format: date-time
+          nullable: true
+        url:
+          type: string
+      required:
+      - commit
+      - created_at
+      - ended_at
+      - environment
+      - error
+      - id
+      - owner
+      - owner_id
+      - path
+      - status
+      - url
     NotebookSessionGetOutput:
       type: object
       properties:
@@ -4617,7 +5216,6 @@ components:
           nullable: true
         url:
           type: string
-          readOnly: true
       required:
       - commit
       - created_at
@@ -4668,7 +5266,6 @@ components:
           nullable: true
         url:
           type: string
-          readOnly: true
       required:
       - commit
       - created_at
@@ -4711,7 +5308,6 @@ components:
           nullable: true
         url:
           type: string
-          readOnly: true
       required:
       - commit
       - created_at
@@ -4781,25 +5377,6 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/RunListOutput'
-    Place:
-      type: object
-      properties:
-        connection:
-          type: string
-        target:
-          type: string
-          description: The path, the table or `query`
-        mode:
-          type: string
-          description: How a transform writes it
-        written:
-          type: boolean
-          description: False for a dataset that is only read
-      required:
-      - connection
-      - mode
-      - target
-      - written
     PlanCreateInputRequest:
       type: object
       properties:
@@ -4836,14 +5413,14 @@ components:
         steps:
           type: array
           items:
-            $ref: '#/components/schemas/PlanStep'
+            $ref: '#/components/schemas/PlanCreateStep'
       required:
       - environment
       - params
       - run_date
       - steps
       - targets
-    PlanStep:
+    PlanCreateStep:
       type: object
       properties:
         node:
@@ -4885,7 +5462,23 @@ components:
       - settled
       - type
       - usual_duration
-    Pool:
+    PoolDeleteOutput:
+      type: object
+      properties:
+        deleted:
+          type: boolean
+      required:
+      - deleted
+    PoolListOutput:
+      type: object
+      properties:
+        pools:
+          type: array
+          items:
+            $ref: '#/components/schemas/PoolListPool'
+      required:
+      - pools
+    PoolListPool:
       type: object
       properties:
         id:
@@ -4900,7 +5493,7 @@ components:
         workers:
           type: array
           items:
-            $ref: '#/components/schemas/Worker'
+            $ref: '#/components/schemas/PoolListPoolWorker'
         running:
           type: integer
       required:
@@ -4910,22 +5503,16 @@ components:
       - reachable
       - running
       - workers
-    PoolDeleteOutput:
+    PoolListPoolWorker:
       type: object
       properties:
-        deleted:
-          type: boolean
+        identity:
+          type: string
+        seen_at:
+          type: string
       required:
-      - deleted
-    PoolListOutput:
-      type: object
-      properties:
-        pools:
-          type: array
-          items:
-            $ref: '#/components/schemas/Pool'
-      required:
-      - pools
+      - identity
+      - seen_at
     PoolSetInputRequest:
       type: object
       properties:
@@ -4989,22 +5576,6 @@ components:
           additionalProperties: {}
       required:
       - node
-    Principal:
-      type: object
-      properties:
-        id:
-          type: string
-        kind:
-          type: string
-        name:
-          type: string
-        email:
-          type: string
-      required:
-      - email
-      - id
-      - kind
-      - name
     PrincipalKind:
       enum:
       - person
@@ -5144,10 +5715,10 @@ components:
         projects:
           type: array
           items:
-            $ref: '#/components/schemas/ProjectRow'
+            $ref: '#/components/schemas/ProjectListProject'
       required:
       - projects
-    ProjectRow:
+    ProjectListProject:
       type: object
       properties:
         id:
@@ -5174,7 +5745,7 @@ components:
           format: date-time
         health:
           allOf:
-          - $ref: '#/components/schemas/Health'
+          - $ref: '#/components/schemas/ProjectListProjectHealth'
           readOnly: true
       required:
       - created_at
@@ -5187,6 +5758,44 @@ components:
       - remote_synced_at
       - remote_url
       - slug
+    ProjectListProjectHealth:
+      type: object
+      properties:
+        last_run:
+          allOf:
+          - $ref: '#/components/schemas/ProjectListProjectHealthLastRun'
+          nullable: true
+        failing_checks:
+          type: integer
+        waiting:
+          type: integer
+      required:
+      - failing_checks
+      - last_run
+      - waiting
+    ProjectListProjectHealthLastRun:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        finished_at:
+          type: string
+          format: date-time
+          nullable: true
+        trigger:
+          type: string
+      required:
+      - created_at
+      - finished_at
+      - id
+      - status
+      - trigger
     ProjectSyncOutput:
       type: object
       properties:
@@ -5276,32 +5885,6 @@ components:
       - remote_synced_at
       - remote_url
       - slug
-    Role:
-      type: object
-      properties:
-        id:
-          type: string
-          format: uuid
-        name:
-          type: string
-        description:
-          type: string
-        scopes:
-          type: array
-          items:
-            type: string
-        preset:
-          type: boolean
-        instance:
-          type: boolean
-          readOnly: true
-      required:
-      - description
-      - id
-      - instance
-      - name
-      - preset
-      - scopes
     RoleCreateInputRequest:
       type: object
       properties:
@@ -5340,7 +5923,6 @@ components:
           type: boolean
         instance:
           type: boolean
-          readOnly: true
       required:
       - description
       - id
@@ -5366,14 +5948,55 @@ components:
         roles:
           type: array
           items:
-            $ref: '#/components/schemas/Role'
+            $ref: '#/components/schemas/RoleListRole'
         scopes:
           type: array
           items:
-            $ref: '#/components/schemas/Scope'
+            $ref: '#/components/schemas/RoleListScope'
       required:
       - roles
       - scopes
+    RoleListRole:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        description:
+          type: string
+        scopes:
+          type: array
+          items:
+            type: string
+        preset:
+          type: boolean
+        instance:
+          type: boolean
+      required:
+      - description
+      - id
+      - instance
+      - name
+      - preset
+      - scopes
+    RoleListScope:
+      type: object
+      properties:
+        scope:
+          type: string
+        description:
+          type: string
+        per_environment:
+          type: boolean
+        instance_only:
+          type: boolean
+      required:
+      - description
+      - instance_only
+      - per_environment
+      - scope
     RoleUpdateInputRequest:
       type: object
       properties:
@@ -5412,7 +6035,6 @@ components:
           type: boolean
         instance:
           type: boolean
-          readOnly: true
       required:
       - description
       - id
@@ -5566,6 +6188,148 @@ components:
       - status
       - targets
       - trigger
+    RunGetApproval:
+      type: object
+      properties:
+        node:
+          type: string
+        status:
+          $ref: '#/components/schemas/ApprovalStatus'
+        comment:
+          type: string
+        decided_by:
+          type: string
+        decided_at:
+          type: string
+          format: date-time
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - comment
+      - created_at
+      - decided_at
+      - decided_by
+      - node
+      - status
+    RunGetCheck:
+      type: object
+      properties:
+        node:
+          type: string
+        index:
+          type: integer
+        type:
+          type: string
+        label:
+          type: string
+        severity:
+          $ref: '#/components/schemas/CheckSeverity'
+        status:
+          $ref: '#/components/schemas/CheckStatus'
+        detail:
+          type: string
+        value:
+          type: number
+          format: double
+          nullable: true
+        fingerprint:
+          type: string
+        run:
+          type: string
+          format: uuid
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - created_at
+      - detail
+      - fingerprint
+      - index
+      - label
+      - node
+      - run
+      - severity
+      - status
+      - type
+      - value
+    RunGetNode:
+      type: object
+      properties:
+        node:
+          type: string
+          description: A transform, or a dataset that is read from its connection
+        type:
+          type: string
+        outputs:
+          type: array
+          items:
+            type: string
+          description: The datasets of the step
+        action:
+          $ref: '#/components/schemas/Action'
+        reason:
+          type: string
+        fingerprint:
+          type: string
+        needs:
+          type: array
+          items:
+            type: string
+        status:
+          $ref: '#/components/schemas/RunGetNodeStatusEnum'
+        attempts:
+          type: integer
+        rows:
+          type: integer
+          nullable: true
+        peak_memory:
+          type: integer
+          nullable: true
+        error:
+          type: string
+        started_at:
+          type: string
+          format: date-time
+          nullable: true
+        finished_at:
+          type: string
+          format: date-time
+          nullable: true
+        duration:
+          type: number
+          format: double
+          nullable: true
+      required:
+      - action
+      - attempts
+      - duration
+      - error
+      - fingerprint
+      - finished_at
+      - needs
+      - node
+      - outputs
+      - peak_memory
+      - reason
+      - rows
+      - started_at
+      - status
+      - type
+    RunGetNodeStatusEnum:
+      enum:
+      - queued
+      - running
+      - waiting
+      - built
+      - reused
+      - kept
+      - inlined
+      - failed
+      - skipped
+      type: string
     RunGetOutput:
       type: object
       properties:
@@ -5614,15 +6378,15 @@ components:
         nodes:
           type: array
           items:
-            $ref: '#/components/schemas/Execution'
+            $ref: '#/components/schemas/RunGetNode'
         checks:
           type: array
           items:
-            $ref: '#/components/schemas/CheckResult'
+            $ref: '#/components/schemas/RunGetCheck'
         approvals:
           type: array
           items:
-            $ref: '#/components/schemas/Approval'
+            $ref: '#/components/schemas/RunGetApproval'
         usual_durations:
           type: object
           additionalProperties:
@@ -5724,22 +6488,6 @@ components:
       - failed
       - cancelled
       type: string
-    Scope:
-      type: object
-      properties:
-        scope:
-          type: string
-        description:
-          type: string
-        per_environment:
-          type: boolean
-        instance_only:
-          type: boolean
-      required:
-      - description
-      - instance_only
-      - per_environment
-      - scope
     ScopeListOutput:
       type: object
       properties:
@@ -5781,351 +6529,39 @@ components:
           type: boolean
       required:
       - deleted
+    ServiceAccountListAccount:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        built_in:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - built_in
+      - created_at
+      - id
+      - name
     ServiceAccountListOutput:
       type: object
       properties:
         accounts:
           type: array
           items:
-            $ref: '#/components/schemas/Account'
+            $ref: '#/components/schemas/ServiceAccountListAccount'
         tokens:
           type: array
           items:
-            $ref: '#/components/schemas/Token'
+            $ref: '#/components/schemas/ServiceAccountListToken'
       required:
       - accounts
       - tokens
-    ServiceTokenCreateInputRequest:
-      type: object
-      properties:
-        name:
-          type: string
-          minLength: 1
-          maxLength: 64
-        scopes:
-          type: array
-          items:
-            type: string
-            minLength: 1
-        days:
-          type: integer
-          maximum: 365
-          minimum: 1
-          default: 90
-      required:
-      - name
-      - scopes
-    ServiceTokenCreateOutput:
-      type: object
-      properties:
-        token:
-          $ref: '#/components/schemas/Token'
-        secret:
-          type: string
-          description: Shown once
-      required:
-      - secret
-      - token
-    ServiceTokenRevokeOutput:
-      type: object
-      properties:
-        revoked:
-          type: boolean
-      required:
-      - revoked
-    Session:
-      type: object
-      properties:
-        id:
-          type: string
-          format: uuid
-        path:
-          type: string
-        environment:
-          type: string
-        status:
-          $ref: '#/components/schemas/SessionStatus'
-        owner:
-          type: string
-        owner_id:
-          type: string
-          format: uuid
-        error:
-          type: string
-        commit:
-          type: string
-        created_at:
-          type: string
-          format: date-time
-        ended_at:
-          type: string
-          format: date-time
-          nullable: true
-        url:
-          type: string
-          readOnly: true
-      required:
-      - commit
-      - created_at
-      - ended_at
-      - environment
-      - error
-      - id
-      - owner
-      - owner_id
-      - path
-      - status
-      - url
-    SessionCreateInputRequest:
-      type: object
-      properties:
-        email:
-          type: string
-          format: email
-          minLength: 1
-        password:
-          type: string
-          minLength: 1
-      required:
-      - email
-      - password
-    SessionCreateOutput:
-      type: object
-      properties:
-        user:
-          $ref: '#/components/schemas/SessionUser'
-      required:
-      - user
-    SessionDeleteOutput:
-      type: object
-      properties:
-        signed_out:
-          type: boolean
-      required:
-      - signed_out
-    SessionGetOutput:
-      type: object
-      properties:
-        user:
-          allOf:
-          - $ref: '#/components/schemas/SessionUser'
-          nullable: true
-        instance_scopes:
-          type: array
-          items:
-            type: string
-        password_sign_in:
-          type: boolean
-        sign_up:
-          type: boolean
-        provider:
-          type: string
-          nullable: true
-      required:
-      - instance_scopes
-      - password_sign_in
-      - provider
-      - sign_up
-      - user
-    SessionStatus:
-      enum:
-      - starting
-      - running
-      - stopped
-      - failed
-      type: string
-    SessionUser:
-      type: object
-      properties:
-        id:
-          type: string
-          format: uuid
-        email:
-          type: string
-        name:
-          type: string
-        groups:
-          type: array
-          items:
-            type: string
-          readOnly: true
-      required:
-      - email
-      - groups
-      - id
-      - name
-    Snapshot:
-      type: object
-      properties:
-        fingerprint:
-          type: string
-        kind:
-          type: string
-        rows:
-          type: integer
-          nullable: true
-        size:
-          type: integer
-        commit:
-          type: string
-        environment:
-          type: string
-        run:
-          type: string
-          format: uuid
-          nullable: true
-        built_at:
-          type: string
-          format: date-time
-        duration:
-          type: number
-          format: double
-          readOnly: true
-      required:
-      - built_at
-      - commit
-      - duration
-      - environment
-      - fingerprint
-      - kind
-      - rows
-      - run
-      - size
-    StepFunction:
-      type: object
-      properties:
-        function:
-          type: string
-        file:
-          type: string
-        line:
-          type: integer
-        description:
-          type: string
-        inputs:
-          type: object
-          additionalProperties:
-            type: string
-          description: Argument to what it takes
-        params:
-          type: array
-          items:
-            $ref: '#/components/schemas/StepParam'
-        ports:
-          type: object
-          additionalProperties:
-            type: string
-          description: Output port to the kind it gives
-      required:
-      - description
-      - file
-      - function
-      - inputs
-      - line
-      - params
-      - ports
-    StepListOutput:
-      type: object
-      properties:
-        steps:
-          type: array
-          items:
-            $ref: '#/components/schemas/StepFunction'
-      required:
-      - steps
-    StepParam:
-      type: object
-      properties:
-        name:
-          type: string
-        type:
-          type: string
-        required:
-          type: boolean
-        default:
-          nullable: true
-      required:
-      - default
-      - name
-      - required
-      - type
-    StepState:
-      type: object
-      properties:
-        type:
-          type: string
-        outputs:
-          type: array
-          items:
-            type: string
-        action:
-          $ref: '#/components/schemas/Action'
-        reason:
-          type: string
-        fingerprint:
-          type: string
-        settled:
-          type: boolean
-      required:
-      - action
-      - fingerprint
-      - outputs
-      - reason
-      - settled
-      - type
-    SystemGetOutput:
-      type: object
-      properties:
-        version:
-          type: string
-        store:
-          type: string
-        snapshots:
-          type: integer
-        bytes:
-          type: integer
-        runs:
-          type: integer
-      required:
-      - bytes
-      - runs
-      - snapshots
-      - store
-      - version
-    Template:
-      enum:
-      - empty
-      - churn
-      type: string
-    Test:
-      type: object
-      properties:
-        file:
-          type: string
-        name:
-          type: string
-        transform:
-          type: string
-        passed:
-          type: boolean
-        message:
-          type: string
-      required:
-      - file
-      - message
-      - name
-      - passed
-      - transform
-    TestRunOutput:
-      type: object
-      properties:
-        tests:
-          type: array
-          items:
-            $ref: '#/components/schemas/Test'
-      required:
-      - tests
-    Token:
+    ServiceAccountListToken:
       type: object
       properties:
         id:
@@ -6170,6 +6606,295 @@ components:
       - prefix
       - project
       - scopes
+    ServiceTokenCreateInputRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 64
+        scopes:
+          type: array
+          items:
+            type: string
+            minLength: 1
+        days:
+          type: integer
+          maximum: 365
+          minimum: 1
+          default: 90
+      required:
+      - name
+      - scopes
+    ServiceTokenCreateOutput:
+      type: object
+      properties:
+        token:
+          $ref: '#/components/schemas/ServiceTokenCreateToken'
+        secret:
+          type: string
+          description: Shown once
+      required:
+      - secret
+      - token
+    ServiceTokenCreateToken:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        prefix:
+          type: string
+        owner:
+          type: string
+        owner_id:
+          type: string
+          format: uuid
+        project:
+          type: string
+        scopes:
+          type: array
+          items:
+            type: string
+        created_at:
+          type: string
+          format: date-time
+        expires_at:
+          type: string
+          format: date-time
+        last_used_at:
+          type: string
+          format: date-time
+          nullable: true
+        expired:
+          type: boolean
+      required:
+      - created_at
+      - expired
+      - expires_at
+      - id
+      - last_used_at
+      - name
+      - owner
+      - owner_id
+      - prefix
+      - project
+      - scopes
+    ServiceTokenRevokeOutput:
+      type: object
+      properties:
+        revoked:
+          type: boolean
+      required:
+      - revoked
+    SessionCreateInputRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          minLength: 1
+        password:
+          type: string
+          minLength: 1
+      required:
+      - email
+      - password
+    SessionCreateOutput:
+      type: object
+      properties:
+        user:
+          $ref: '#/components/schemas/SessionCreateUser'
+      required:
+      - user
+    SessionCreateUser:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+        name:
+          type: string
+        groups:
+          type: array
+          items:
+            type: string
+      required:
+      - email
+      - groups
+      - id
+      - name
+    SessionDeleteOutput:
+      type: object
+      properties:
+        signed_out:
+          type: boolean
+      required:
+      - signed_out
+    SessionGetOutput:
+      type: object
+      properties:
+        user:
+          allOf:
+          - $ref: '#/components/schemas/SessionGetUser'
+          nullable: true
+        instance_scopes:
+          type: array
+          items:
+            type: string
+        password_sign_in:
+          type: boolean
+        sign_up:
+          type: boolean
+        provider:
+          type: string
+          nullable: true
+      required:
+      - instance_scopes
+      - password_sign_in
+      - provider
+      - sign_up
+      - user
+    SessionGetUser:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+        name:
+          type: string
+        groups:
+          type: array
+          items:
+            type: string
+      required:
+      - email
+      - groups
+      - id
+      - name
+    SessionStatus:
+      enum:
+      - starting
+      - running
+      - stopped
+      - failed
+      type: string
+    StepListOutput:
+      type: object
+      properties:
+        steps:
+          type: array
+          items:
+            $ref: '#/components/schemas/StepListStep'
+      required:
+      - steps
+    StepListStep:
+      type: object
+      properties:
+        function:
+          type: string
+        file:
+          type: string
+        line:
+          type: integer
+        description:
+          type: string
+        inputs:
+          type: object
+          additionalProperties:
+            type: string
+          description: Argument to what it takes
+        params:
+          type: array
+          items:
+            $ref: '#/components/schemas/StepListStepParam'
+        ports:
+          type: object
+          additionalProperties:
+            type: string
+          description: Output port to the kind it gives
+      required:
+      - description
+      - file
+      - function
+      - inputs
+      - line
+      - params
+      - ports
+    StepListStepParam:
+      type: object
+      properties:
+        name:
+          type: string
+        type:
+          type: string
+        required:
+          type: boolean
+        default:
+          nullable: true
+      required:
+      - default
+      - name
+      - required
+      - type
+    SystemGetOutput:
+      type: object
+      properties:
+        version:
+          type: string
+        store:
+          type: string
+        snapshots:
+          type: integer
+        bytes:
+          type: integer
+        runs:
+          type: integer
+      required:
+      - bytes
+      - runs
+      - snapshots
+      - store
+      - version
+    Template:
+      enum:
+      - empty
+      - churn
+      type: string
+    TestRunOutput:
+      type: object
+      properties:
+        tests:
+          type: array
+          items:
+            $ref: '#/components/schemas/TestRunTest'
+      required:
+      - tests
+    TestRunTest:
+      type: object
+      properties:
+        file:
+          type: string
+        name:
+          type: string
+        transform:
+          type: string
+        passed:
+          type: boolean
+        message:
+          type: string
+      required:
+      - file
+      - message
+      - name
+      - passed
+      - transform
     TokenCreateInputRequest:
       type: object
       properties:
@@ -6198,22 +6923,112 @@ components:
       type: object
       properties:
         token:
-          $ref: '#/components/schemas/Token'
+          $ref: '#/components/schemas/TokenCreateToken'
         secret:
           type: string
           description: Shown once
       required:
       - secret
       - token
+    TokenCreateToken:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        prefix:
+          type: string
+        owner:
+          type: string
+        owner_id:
+          type: string
+          format: uuid
+        project:
+          type: string
+        scopes:
+          type: array
+          items:
+            type: string
+        created_at:
+          type: string
+          format: date-time
+        expires_at:
+          type: string
+          format: date-time
+        last_used_at:
+          type: string
+          format: date-time
+          nullable: true
+        expired:
+          type: boolean
+      required:
+      - created_at
+      - expired
+      - expires_at
+      - id
+      - last_used_at
+      - name
+      - owner
+      - owner_id
+      - prefix
+      - project
+      - scopes
     TokenListOutput:
       type: object
       properties:
         tokens:
           type: array
           items:
-            $ref: '#/components/schemas/Token'
+            $ref: '#/components/schemas/TokenListToken'
       required:
       - tokens
+    TokenListToken:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        prefix:
+          type: string
+        owner:
+          type: string
+        owner_id:
+          type: string
+          format: uuid
+        project:
+          type: string
+        scopes:
+          type: array
+          items:
+            type: string
+        created_at:
+          type: string
+          format: date-time
+        expires_at:
+          type: string
+          format: date-time
+        last_used_at:
+          type: string
+          format: date-time
+          nullable: true
+        expired:
+          type: boolean
+      required:
+      - created_at
+      - expired
+      - expires_at
+      - id
+      - last_used_at
+      - name
+      - owner
+      - owner_id
+      - prefix
+      - project
+      - scopes
     TokenRevokeOutput:
       type: object
       properties:
@@ -6221,7 +7036,20 @@ components:
           type: boolean
       required:
       - revoked
-    Trigger:
+    TriggerListOutput:
+      type: object
+      properties:
+        triggers:
+          type: array
+          items:
+            $ref: '#/components/schemas/TriggerListTrigger'
+        online:
+          type: boolean
+          description: Whether the scheduler could be reached
+      required:
+      - online
+      - triggers
+    TriggerListTrigger:
       type: object
       properties:
         name:
@@ -6246,7 +7074,7 @@ components:
           nullable: true
         last_run:
           allOf:
-          - $ref: '#/components/schemas/LastRun'
+          - $ref: '#/components/schemas/TriggerListTriggerLastRun'
           nullable: true
       required:
       - build
@@ -6257,19 +7085,29 @@ components:
       - params
       - paused
       - timezone
-    TriggerListOutput:
+    TriggerListTriggerLastRun:
       type: object
       properties:
-        triggers:
-          type: array
-          items:
-            $ref: '#/components/schemas/Trigger'
-        online:
-          type: boolean
-          description: Whether the scheduler could be reached
+        id:
+          type: string
+          format: uuid
+        status:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        finished_at:
+          type: string
+          format: date-time
+          nullable: true
+        trigger:
+          type: string
       required:
-      - online
-      - triggers
+      - created_at
+      - finished_at
+      - id
+      - status
+      - trigger
     TriggerPauseInputRequest:
       type: object
       properties:
@@ -6348,16 +7186,6 @@ components:
       - status
       - targets
       - trigger
-    Upload:
-      type: object
-      properties:
-        name:
-          type: string
-        size:
-          type: integer
-      required:
-      - name
-      - size
     UploadCreateInputRequest:
       type: object
       properties:
@@ -6394,87 +7222,19 @@ components:
         files:
           type: array
           items:
-            $ref: '#/components/schemas/Upload'
+            $ref: '#/components/schemas/UploadListUpload'
       required:
       - files
-    Version:
+    UploadListUpload:
       type: object
       properties:
-        version:
+        name:
           type: string
-        run_id:
-          type: string
-        task:
-          type: string
-        target:
-          type: string
-        features:
-          type: array
-          items:
-            type: string
-        params:
-          type: object
-          additionalProperties: {}
-        trained_on:
-          type: string
-        metrics:
-          type: object
-          additionalProperties:
-            type: number
-            format: double
-          readOnly: true
-        importance:
-          type: array
-          items:
-            type: array
-            items:
-              oneOf:
-              - type: string
-              - type: number
-                format: double
-          readOnly: true
-        lock:
-          type: string
-          readOnly: true
-        snapshot:
-          $ref: '#/components/schemas/Snapshot'
-        environments:
-          type: array
-          items:
-            type: string
-        checks:
-          type: array
-          items:
-            $ref: '#/components/schemas/CheckResult'
-        evaluations:
-          type: array
-          items:
-            $ref: '#/components/schemas/Evaluation'
+        size:
+          type: integer
       required:
-      - checks
-      - environments
-      - evaluations
-      - features
-      - importance
-      - lock
-      - metrics
-      - params
-      - run_id
-      - snapshot
-      - target
-      - task
-      - trained_on
-      - version
-    Worker:
-      type: object
-      properties:
-        identity:
-          type: string
-        seen_at:
-          type: string
-      required:
-      - identity
-      - seen_at
+      - name
+      - size
   securitySchemes:
     session:
       type: apiKey

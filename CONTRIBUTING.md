@@ -7,7 +7,7 @@
 | Path | Holds |
 | --- | --- |
 | `datenstrecke/engine` | Compiler, check, planner, snapshot store and command line. It never imports the server |
-| `datenstrecke/*` | The Django apps, after the [HackSoft Django Styleguide](https://github.com/HackSoftware/Django-Styleguide): one endpoint per operation with its own nested serializers, services that write, selectors that read |
+| `datenstrecke/*` | The Django apps, after the [HackSoft Django Styleguide](https://github.com/HackSoftware/Django-Styleguide): one endpoint per operation with its own nested serializers, which are written out in full and never shared, services that write, selectors that read |
 | `config` | Settings of the server |
 | `frontend` | The Studio, in Feature-Sliced Design with shadcn/ui in the style of [neobrutalism.dev](https://www.neobrutalism.dev) |
 | `docker`, `docker-compose.yml` | The deployment, with one folder per container in `docker`. `docker-compose.dev.yml` adds live reload |

@@ -37,6 +37,11 @@ class Binding(BaseModel):
     class Meta:
         constraints = [models.UniqueConstraint(fields=["connection", "kind"], name="binding_kind")]
 
+    @property
+    def secret_names(self) -> list[str]:
+        """The secrets that are set. Their values can never be read back."""
+        return sorted(self.secrets)
+
 
 class Channel(BaseModel):
     """Where notifications go. The manifest refers to it by name."""

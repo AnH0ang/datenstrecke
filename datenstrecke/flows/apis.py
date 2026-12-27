@@ -19,28 +19,21 @@ from datenstrecke.runs.selectors import durations_usual
 ARROW = "application/vnd.apache.arrow.stream"
 
 
-class DiagnosticSerializer(serializers.Serializer):
-    severity = serializers.ChoiceField(choices=["error", "warning"])
-    message = serializers.CharField()
-    file = serializers.CharField(allow_blank=True)
-    node = serializers.CharField(allow_null=True)
-    field = serializers.CharField(allow_blank=True)
-    line = serializers.IntegerField()
-    code = serializers.CharField()
-
-
-class BaseOverridesInput(serializers.Serializer):
-    """Unsaved text of flows and of the manifest, by path."""
-
-    overrides = serializers.DictField(child=serializers.CharField(trim_whitespace=False), default=dict)
-
-
 class GraphGetApi(BaseApi):
     scope = Scope.FLOW_READ
     parameters = [REF]
 
     class OutputSerializer(serializers.Serializer):
-        class GraphNodeSerializer(serializers.Serializer):
+        class DiagnosticSerializer(serializers.Serializer):
+            severity = serializers.ChoiceField(choices=["error", "warning"])
+            message = serializers.CharField()
+            file = serializers.CharField(allow_blank=True)
+            node = serializers.CharField(allow_null=True)
+            field = serializers.CharField(allow_blank=True)
+            line = serializers.IntegerField()
+            code = serializers.CharField()
+
+        class NodeSerializer(serializers.Serializer):
             node = serializers.CharField()
             role = serializers.ChoiceField(choices=ROLES)
             flow = serializers.CharField()
@@ -54,7 +47,7 @@ class GraphGetApi(BaseApi):
             )
             columns = serializers.DictField(child=serializers.CharField())
 
-        nodes = GraphNodeSerializer(many=True)
+        nodes = NodeSerializer(many=True)
         diagnostics = DiagnosticSerializer(many=True)
 
     def get(self, request: Request, project: str) -> Response:
@@ -67,11 +60,22 @@ class CheckRunApi(BaseApi):
     scope = Scope.DATASET_READ
     audited = False
 
-    class InputSerializer(BaseOverridesInput):
-        pass
+    class InputSerializer(serializers.Serializer):
+        """Unsaved text of flows and of the manifest, by path."""
+
+        overrides = serializers.DictField(child=serializers.CharField(trim_whitespace=False), default=dict)
 
     class OutputSerializer(serializers.Serializer):
-        class StepStateSerializer(serializers.Serializer):
+        class DiagnosticSerializer(serializers.Serializer):
+            severity = serializers.ChoiceField(choices=["error", "warning"])
+            message = serializers.CharField()
+            file = serializers.CharField(allow_blank=True)
+            node = serializers.CharField(allow_null=True)
+            field = serializers.CharField(allow_blank=True)
+            line = serializers.IntegerField()
+            code = serializers.CharField()
+
+        class StepSerializer(serializers.Serializer):
             type = serializers.CharField()
             outputs = serializers.ListField(child=serializers.CharField())
             action = serializers.ChoiceField(choices=["build", "reuse", "inline", "keep"])
@@ -89,26 +93,13 @@ class CheckRunApi(BaseApi):
             help_text="Schemas before the first op and after each op of a query transform",
         )
         steps = serializers.DictField(
-            child=StepStateSerializer(), help_text="By transform, or by dataset for one that is read"
+            child=StepSerializer(), help_text="By transform, or by dataset for one that is read"
         )
 
     def post(self, request: Request, project: str) -> Response:
         overrides = overrides_check(self.read(request)["overrides"])
         found = project_get(slug=project)
         return self.answer(task_run(project=found, environment=self.env, task="inspect", overrides=overrides))
-
-
-class PlanStepSerializer(serializers.Serializer):
-    node = serializers.CharField(help_text="A transform, or a dataset that is read from its connection")
-    type = serializers.CharField()
-    outputs = serializers.ListField(child=serializers.CharField(), help_text="The datasets of the step")
-    action = serializers.ChoiceField(choices=["build", "reuse", "inline", "keep"])
-    reason = serializers.CharField()
-    fingerprint = serializers.CharField()
-    needs = serializers.ListField(child=serializers.CharField())
-    settled = serializers.BooleanField()
-    pool = serializers.CharField()
-    usual_duration = serializers.FloatField(allow_null=True)
 
 
 class PlanCreateApi(BaseApi):
@@ -125,11 +116,23 @@ class PlanCreateApi(BaseApi):
         run_date = serializers.DateField(allow_null=True, default=None)
 
     class OutputSerializer(serializers.Serializer):
+        class StepSerializer(serializers.Serializer):
+            node = serializers.CharField(help_text="A transform, or a dataset that is read from its connection")
+            type = serializers.CharField()
+            outputs = serializers.ListField(child=serializers.CharField(), help_text="The datasets of the step")
+            action = serializers.ChoiceField(choices=["build", "reuse", "inline", "keep"])
+            reason = serializers.CharField()
+            fingerprint = serializers.CharField()
+            needs = serializers.ListField(child=serializers.CharField())
+            settled = serializers.BooleanField()
+            pool = serializers.CharField()
+            usual_duration = serializers.FloatField(allow_null=True)
+
         environment = serializers.CharField()
         run_date = serializers.DateField()
         params = serializers.DictField()
         targets = serializers.ListField(child=serializers.CharField())
-        steps = PlanStepSerializer(many=True)
+        steps = StepSerializer(many=True)
 
     def post(self, request: Request, project: str) -> Response:
         values, found = self.read(request), project_get(slug=project)
@@ -152,7 +155,10 @@ class PreviewCreateApi(BaseApi):
     scope = Scope.DATASET_PREVIEW
     responses = {(200, ARROW): OpenApiTypes.BINARY}
 
-    class InputSerializer(BaseOverridesInput):
+    class InputSerializer(serializers.Serializer):
+        """Unsaved text of flows and of the manifest, by path."""
+
+        overrides = serializers.DictField(child=serializers.CharField(trim_whitespace=False), default=dict)
         node = serializers.CharField(help_text="A dataset or a transform")
         output = serializers.CharField(allow_blank=True, default="", help_text="For a transform: the output port")
         ops = serializers.IntegerField(allow_null=True, default=None, min_value=0)
@@ -183,7 +189,10 @@ class CodeGetApi(BaseApi):
     audited = False
     parameters = [OpenApiParameter("env", str, required=True)]
 
-    class InputSerializer(BaseOverridesInput):
+    class InputSerializer(serializers.Serializer):
+        """Unsaved text of flows and of the manifest, by path."""
+
+        overrides = serializers.DictField(child=serializers.CharField(trim_whitespace=False), default=dict)
         node = serializers.CharField()
 
     class OutputSerializer(serializers.Serializer):
@@ -207,8 +216,8 @@ class StepListApi(BaseApi):
     parameters = [REF]
 
     class OutputSerializer(serializers.Serializer):
-        class StepFunctionSerializer(serializers.Serializer):
-            class StepParamSerializer(serializers.Serializer):
+        class StepSerializer(serializers.Serializer):
+            class ParamSerializer(serializers.Serializer):
                 name = serializers.CharField()
                 type = serializers.CharField()
                 required = serializers.BooleanField()
@@ -219,10 +228,10 @@ class StepListApi(BaseApi):
             line = serializers.IntegerField()
             description = serializers.CharField(allow_blank=True)
             inputs = serializers.DictField(child=serializers.CharField(), help_text="Argument to what it takes")
-            params = StepParamSerializer(many=True)
+            params = ParamSerializer(many=True)
             ports = serializers.DictField(child=serializers.CharField(), help_text="Output port to the kind it gives")
 
-        steps = StepFunctionSerializer(many=True)
+        steps = StepSerializer(many=True)
 
     def get(self, request: Request, project: str) -> Response:
         definition = definition_get(project=project_get(slug=project), ref=ref_of(request))

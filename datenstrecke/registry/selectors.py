@@ -15,6 +15,15 @@ class Version:
     checks: list[CheckResult]
     evaluations: list[Snapshot]
 
+    @property
+    def importance(self) -> list[list[str | float]]:
+        report = self.snapshot.manifest.get("report")
+        return report["importance"] if report else []
+
+    @property
+    def lock(self) -> str:
+        return self.snapshot.manifest["model"].get("lock", "")
+
 
 def model_version_list(*, project: Project, node: str) -> list[Version]:
     snapshots = list(

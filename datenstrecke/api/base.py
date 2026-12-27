@@ -17,13 +17,23 @@ ROLES = ["dataset", "transform"]
 """The two classes of nodes in a flow."""
 
 
+def components_name(serializer: Any, name: str, prefix: str) -> None:
+    """Name a serializer in the schema after its operation, and what is nested in it: `RunGetOutput`, `RunGetCheck`."""
+    serializer.Meta = type("Meta", (), {"ref_name": name})
+    for inner in list(vars(serializer).values()):
+        if isinstance(inner, type) and issubclass(inner, serializers.BaseSerializer):
+            title = prefix + inner.__name__.removesuffix("Serializer")
+            components_name(inner, title, title)
+
+
 class BaseApi(APIView):
     """One operation. Its class name names it in the schema, the client and the audit log."""
 
-    # What it takes and gives is said by an `InputSerializer` and an `OutputSerializer` that are nested in it.
+    # What it takes and gives is said by an `InputSerializer` and an `OutputSerializer` that are nested in it. They are
+    # written out in every operation, so that a change of one operation never changes another.
     operation: str
     responses: Any = None
-    """For an answer that is not JSON: what the schema says in the place of an `OutputSerializer`."""
+    """For an answer that is not JSON: what the schema says in the place of the `OutputSerializer`."""
 
     scope: Scope | None = None
     """None means that signing in is enough. The operation then only touches what belongs to the caller."""
@@ -41,12 +51,12 @@ class BaseApi(APIView):
         input, output = getattr(cls, "InputSerializer", None), getattr(cls, "OutputSerializer", None)
         for serializer, suffix in ((input, "Input"), (output, "Output")):
             if serializer:
-                serializer.Meta = type("Meta", (), {"ref_name": title + suffix})
+                components_name(serializer, title + suffix, title)
         schema = extend_schema(
             operation_id=cls.operation,
             parameters=[*([ENV] if cls.scope in ENVIRONMENT_SCOPES else []), *cls.parameters],
             request=input,
-            responses=output(many=cls.pagination_class is not None) if output else cls.responses,
+            responses=cls.responses or (output and output(many=cls.pagination_class is not None)),
             tags=[cls.__module__.split(".")[1]],
         )
         extend_schema_view(**{method: schema for method in ("get", "post") if hasattr(cls, method)})(cls)

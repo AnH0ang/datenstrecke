@@ -14,7 +14,6 @@ from datenstrecke.access.selectors import projects_readable, scope_granted
 from datenstrecke.connections.selectors import connection_resolve
 from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.engine.flow import Trigger
-from datenstrecke.engine.learning.metrics import METRICS
 from datenstrecke.engine.plan import Plan
 from datenstrecke.engine.project import Project as Definition
 from datenstrecke.integrations import temporal
@@ -128,6 +127,37 @@ class NodeState:
             return "waiting"
         return "warned" if any(check.status == "failed" for check in self.checks) else "passed"
 
+    @property
+    def columns(self) -> list[str]:
+        output = self.snapshot.manifest.get("output") if self.snapshot else None
+        return [column["name"] for column in output["columns"]] if output else []
+
+    @property
+    def metrics(self) -> dict[str, float]:
+        return self.snapshot.metrics if self.snapshot else {}
+
+    @property
+    def version(self) -> str:
+        """Of a model."""
+        model = self.snapshot.manifest["model"] if self.snapshot else None
+        return model["version"] if model else ""
+
+    @property
+    def last_status(self) -> str:
+        return self.last.status if self.last else ""
+
+    @property
+    def last_error(self) -> str:
+        return self.last.error if self.last else ""
+
+    @property
+    def last_run(self) -> str:
+        return str(self.last.run_id) if self.last else ""
+
+    @property
+    def last_duration(self) -> float | None:
+        return self.last.duration if self.last else None
+
 
 def checks_latest(*, project: Project, environment: str, node: str = "") -> dict[str, list[CheckResult]]:
     """The results of the newest run of every dataset."""
@@ -147,13 +177,6 @@ def executions_latest(*, project: Project, environment: str) -> dict[str, NodeEx
         status__in=["kept", "inlined", "skipped", "reused"]
     )
     return {item.node: item for item in done.select_related("run").order_by("node", "-created_at").distinct("node")}
-
-
-def metrics_of(snapshot: Snapshot) -> dict[str, float]:
-    """The metrics of a snapshot, the main one first. A JSON column does not keep an order."""
-    metrics, main = snapshot.manifest["metrics"], (snapshot.manifest["model"] or {}).get("metric", "")
-    names = dict.fromkeys([main, *METRICS, *sorted(metrics)])
-    return {name: metrics[name] for name in names if name in metrics}
 
 
 def node_state_list(*, project: Project, environment: str, definition: Definition | None = None) -> list[NodeState]:

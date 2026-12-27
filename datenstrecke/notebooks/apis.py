@@ -12,28 +12,24 @@ from datenstrecke.projects.models import PROD, branch_of
 from datenstrecke.projects.selectors import project_get
 
 
-class SessionSerializer(serializers.Serializer):
-    id = serializers.UUIDField()
-    path = serializers.CharField()
-    environment = serializers.CharField()
-    status = serializers.ChoiceField(choices=NotebookSession.Status.choices)
-    owner = serializers.CharField(source="owner.label")
-    owner_id = serializers.UUIDField()
-    error = serializers.CharField(allow_blank=True)
-    commit = serializers.CharField(allow_blank=True)
-    created_at = serializers.DateTimeField()
-    ended_at = serializers.DateTimeField(allow_null=True)
-    url = serializers.SerializerMethodField()
-
-    def get_url(self, session: NotebookSession) -> str:
-        return f"/notebooks/{session.id}/"
-
-
 class NotebookListApi(BaseApi):
     scope = Scope.FLOW_READ
     parameters = [ENV]
 
     class OutputSerializer(serializers.Serializer):
+        class SessionSerializer(serializers.Serializer):
+            id = serializers.UUIDField()
+            path = serializers.CharField()
+            environment = serializers.CharField()
+            status = serializers.ChoiceField(choices=NotebookSession.Status.choices)
+            owner = serializers.CharField(source="owner.label")
+            owner_id = serializers.UUIDField()
+            error = serializers.CharField(allow_blank=True)
+            commit = serializers.CharField(allow_blank=True)
+            created_at = serializers.DateTimeField()
+            ended_at = serializers.DateTimeField(allow_null=True)
+            url = serializers.CharField()
+
         class NotebookSerializer(serializers.Serializer):
             path = serializers.CharField()
             size = serializers.IntegerField()
@@ -73,8 +69,18 @@ class NotebookSessionStartApi(BaseApi):
     class InputSerializer(serializers.Serializer):
         path = serializers.CharField()
 
-    class OutputSerializer(SessionSerializer):
-        pass
+    class OutputSerializer(serializers.Serializer):
+        id = serializers.UUIDField()
+        path = serializers.CharField()
+        environment = serializers.CharField()
+        status = serializers.ChoiceField(choices=NotebookSession.Status.choices)
+        owner = serializers.CharField(source="owner.label")
+        owner_id = serializers.UUIDField()
+        error = serializers.CharField(allow_blank=True)
+        commit = serializers.CharField(allow_blank=True)
+        created_at = serializers.DateTimeField()
+        ended_at = serializers.DateTimeField(allow_null=True)
+        url = serializers.CharField()
 
     def post(self, request: Request, project: str) -> Response:
         session = notebook_session_start(
@@ -86,8 +92,18 @@ class NotebookSessionStartApi(BaseApi):
 class NotebookSessionGetApi(BaseApi):
     scope = Scope.NOTEBOOK_RUN
 
-    class OutputSerializer(SessionSerializer):
-        pass
+    class OutputSerializer(serializers.Serializer):
+        id = serializers.UUIDField()
+        path = serializers.CharField()
+        environment = serializers.CharField()
+        status = serializers.ChoiceField(choices=NotebookSession.Status.choices)
+        owner = serializers.CharField(source="owner.label")
+        owner_id = serializers.UUIDField()
+        error = serializers.CharField(allow_blank=True)
+        commit = serializers.CharField(allow_blank=True)
+        created_at = serializers.DateTimeField()
+        ended_at = serializers.DateTimeField(allow_null=True)
+        url = serializers.CharField()
 
     def get(self, request: Request, project: str, session: str) -> Response:
         return self.answer(
@@ -98,8 +114,18 @@ class NotebookSessionGetApi(BaseApi):
 class NotebookSessionStopApi(BaseApi):
     scope = Scope.NOTEBOOK_RUN
 
-    class OutputSerializer(SessionSerializer):
-        pass
+    class OutputSerializer(serializers.Serializer):
+        id = serializers.UUIDField()
+        path = serializers.CharField()
+        environment = serializers.CharField()
+        status = serializers.ChoiceField(choices=NotebookSession.Status.choices)
+        owner = serializers.CharField(source="owner.label")
+        owner_id = serializers.UUIDField()
+        error = serializers.CharField(allow_blank=True)
+        commit = serializers.CharField(allow_blank=True)
+        created_at = serializers.DateTimeField()
+        ended_at = serializers.DateTimeField(allow_null=True)
+        url = serializers.CharField()
 
     def post(self, request: Request, project: str, session: str) -> Response:
         found = get_object_or_404(

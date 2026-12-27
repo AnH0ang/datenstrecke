@@ -5,6 +5,7 @@ from django.core.validators import RegexValidator
 from django.db import models
 
 from datenstrecke.common.models import BaseModel
+from datenstrecke.engine.learning.metrics import METRICS
 from datenstrecke.projects.models import Project
 from datenstrecke.users.models import User
 
@@ -112,6 +113,17 @@ class Snapshot(BaseModel):
     class Meta:
         constraints = [models.UniqueConstraint(fields=["project", "node", "fingerprint"], name="snapshot_key")]
 
+    @property
+    def duration(self) -> float:
+        return self.manifest.get("duration", 0)
+
+    @property
+    def metrics(self) -> dict[str, float]:
+        """The main metric first, then the usual ones. A JSON column does not keep an order."""
+        metrics, main = self.manifest["metrics"], (self.manifest["model"] or {}).get("metric", "")
+        names = dict.fromkeys([main, *METRICS, *sorted(metrics)])
+        return {name: metrics[name] for name in names if name in metrics}
+
 
 class CheckResult(BaseModel):
     """The result of one check on one snapshot of a dataset in one run."""
@@ -176,7 +188,7 @@ class Approval(BaseModel):
 
     @property
     def decider(self) -> str:
-        return self.decided_by.label if self.decided_by else "someone"
+        return self.decided_by.label if self.decided_by else ""
 
 
 class TriggerState(BaseModel):

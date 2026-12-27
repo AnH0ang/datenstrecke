@@ -39,43 +39,38 @@ def ref_of(request: Request) -> str:
     return request.query_params.get("ref") or MAIN
 
 
-class BaseProjectSerializer(serializers.Serializer):
-    id = serializers.UUIDField()
-    slug = serializers.CharField()
-    description = serializers.CharField()
-    remote_url = serializers.CharField()
-    remote_synced_at = serializers.DateTimeField(allow_null=True)
-    remote_error = serializers.CharField()
-    keep_snapshots = serializers.IntegerField()
-    keep_days = serializers.IntegerField()
-    created_at = serializers.DateTimeField()
-
-
-class LastRunSerializer(serializers.Serializer):
-    id = serializers.UUIDField()
-    status = serializers.CharField()
-    created_at = serializers.DateTimeField()
-    finished_at = serializers.DateTimeField(allow_null=True)
-    trigger = serializers.CharField()
-
-
-class HealthSerializer(serializers.Serializer):
-    last_run = LastRunSerializer(allow_null=True)
-    failing_checks = serializers.IntegerField()
-    waiting = serializers.IntegerField()
-
-
 class ProjectListApi(BaseApi):
     """The projects that the caller can see, each with the health of `prod`."""
 
     class OutputSerializer(serializers.Serializer):
-        class ProjectRowSerializer(BaseProjectSerializer):
+        class ProjectSerializer(serializers.Serializer):
+            class HealthSerializer(serializers.Serializer):
+                class LastRunSerializer(serializers.Serializer):
+                    id = serializers.UUIDField()
+                    status = serializers.CharField()
+                    created_at = serializers.DateTimeField()
+                    finished_at = serializers.DateTimeField(allow_null=True)
+                    trigger = serializers.CharField()
+
+                last_run = LastRunSerializer(allow_null=True)
+                failing_checks = serializers.IntegerField()
+                waiting = serializers.IntegerField()
+
+            id = serializers.UUIDField()
+            slug = serializers.CharField()
+            description = serializers.CharField()
+            remote_url = serializers.CharField()
+            remote_synced_at = serializers.DateTimeField(allow_null=True)
+            remote_error = serializers.CharField()
+            keep_snapshots = serializers.IntegerField()
+            keep_days = serializers.IntegerField()
+            created_at = serializers.DateTimeField()
             health = serializers.SerializerMethodField()
 
             def get_health(self, project: Project) -> HealthSerializer:
-                return HealthSerializer(project_health(project=project)).data  # type: ignore[return-value]
+                return self.HealthSerializer(project_health(project=project)).data  # type: ignore[return-value]
 
-        projects = ProjectRowSerializer(many=True)
+        projects = ProjectSerializer(many=True)
 
     def get(self, request: Request) -> Response:
         projects = projects_readable(user=self.user, token=self.token).order_by("slug")
@@ -92,8 +87,16 @@ class ProjectCreateApi(BaseApi):
         remote_url = serializers.CharField(max_length=500, allow_blank=True, default="")
         remote_token = serializers.CharField(max_length=1000, allow_blank=True, default="", write_only=True)
 
-    class OutputSerializer(BaseProjectSerializer):
-        pass
+    class OutputSerializer(serializers.Serializer):
+        id = serializers.UUIDField()
+        slug = serializers.CharField()
+        description = serializers.CharField()
+        remote_url = serializers.CharField()
+        remote_synced_at = serializers.DateTimeField(allow_null=True)
+        remote_error = serializers.CharField()
+        keep_snapshots = serializers.IntegerField()
+        keep_days = serializers.IntegerField()
+        created_at = serializers.DateTimeField()
 
     def post(self, request: Request) -> Response:
         return self.answer(project_create(actor=self.user, **self.read(request)))
@@ -102,8 +105,16 @@ class ProjectCreateApi(BaseApi):
 class ProjectGetApi(BaseApi):
     scope = Scope.PROJECT_READ
 
-    class OutputSerializer(BaseProjectSerializer):
-        pass
+    class OutputSerializer(serializers.Serializer):
+        id = serializers.UUIDField()
+        slug = serializers.CharField()
+        description = serializers.CharField()
+        remote_url = serializers.CharField()
+        remote_synced_at = serializers.DateTimeField(allow_null=True)
+        remote_error = serializers.CharField()
+        keep_snapshots = serializers.IntegerField()
+        keep_days = serializers.IntegerField()
+        created_at = serializers.DateTimeField()
 
     def get(self, request: Request, project: str) -> Response:
         return self.answer(project_get(slug=project))
@@ -112,8 +123,17 @@ class ProjectGetApi(BaseApi):
 class HealthGetApi(BaseApi):
     scope = Scope.RUN_READ
 
-    class OutputSerializer(HealthSerializer):
-        pass
+    class OutputSerializer(serializers.Serializer):
+        class LastRunSerializer(serializers.Serializer):
+            id = serializers.UUIDField()
+            status = serializers.CharField()
+            created_at = serializers.DateTimeField()
+            finished_at = serializers.DateTimeField(allow_null=True)
+            trigger = serializers.CharField()
+
+        last_run = LastRunSerializer(allow_null=True)
+        failing_checks = serializers.IntegerField()
+        waiting = serializers.IntegerField()
 
     def get(self, request: Request, project: str) -> Response:
         return self.answer(project_health(project=project_get(slug=project), environment=self.env))
@@ -128,8 +148,16 @@ class ProjectUpdateApi(BaseApi):
         keep_snapshots = serializers.IntegerField(min_value=1, max_value=1000, required=False)
         keep_days = serializers.IntegerField(min_value=0, max_value=3650, required=False)
 
-    class OutputSerializer(BaseProjectSerializer):
-        pass
+    class OutputSerializer(serializers.Serializer):
+        id = serializers.UUIDField()
+        slug = serializers.CharField()
+        description = serializers.CharField()
+        remote_url = serializers.CharField()
+        remote_synced_at = serializers.DateTimeField(allow_null=True)
+        remote_error = serializers.CharField()
+        keep_snapshots = serializers.IntegerField()
+        keep_days = serializers.IntegerField()
+        created_at = serializers.DateTimeField()
 
     def post(self, request: Request, project: str) -> Response:
         return self.answer(project_update(project=project_get(slug=project), values=dict(self.read(request))))
@@ -140,8 +168,16 @@ class ProjectSyncApi(BaseApi):
 
     scope = Scope.PROJECT_UPDATE
 
-    class OutputSerializer(BaseProjectSerializer):
-        pass
+    class OutputSerializer(serializers.Serializer):
+        id = serializers.UUIDField()
+        slug = serializers.CharField()
+        description = serializers.CharField()
+        remote_url = serializers.CharField()
+        remote_synced_at = serializers.DateTimeField(allow_null=True)
+        remote_error = serializers.CharField()
+        keep_snapshots = serializers.IntegerField()
+        keep_days = serializers.IntegerField()
+        created_at = serializers.DateTimeField()
 
     def post(self, request: Request, project: str) -> Response:
         found = project_get(slug=project)
@@ -165,20 +201,19 @@ class ProjectDeleteApi(BaseApi):
         return self.answer({"deleted": True})
 
 
-class CommitSerializer(serializers.Serializer):
-    id = serializers.CharField()
-    message = serializers.CharField()
-    author = serializers.CharField()
-    email = serializers.CharField()
-    created_at = serializers.DateTimeField()
-    parents = serializers.ListField(child=serializers.CharField())
-
-
 class BranchListApi(BaseApi):
     scope = Scope.FLOW_READ
 
     class OutputSerializer(serializers.Serializer):
         class BranchSerializer(serializers.Serializer):
+            class CommitSerializer(serializers.Serializer):
+                id = serializers.CharField()
+                message = serializers.CharField()
+                author = serializers.CharField()
+                email = serializers.CharField()
+                created_at = serializers.DateTimeField()
+                parents = serializers.ListField(child=serializers.CharField())
+
             name = serializers.CharField()
             environment = serializers.CharField()
             protected = serializers.BooleanField()
@@ -261,17 +296,16 @@ class BranchUpdateApi(BaseApi):
         )
 
 
-class FileSerializer(serializers.Serializer):
-    path = serializers.CharField()
-    hash = serializers.CharField()
-    size = serializers.IntegerField()
-
-
 class FileListApi(BaseApi):
     scope = Scope.FLOW_READ
     parameters = [REF]
 
     class OutputSerializer(serializers.Serializer):
+        class FileSerializer(serializers.Serializer):
+            path = serializers.CharField()
+            hash = serializers.CharField()
+            size = serializers.IntegerField()
+
         commit = serializers.CharField()
         files = FileSerializer(many=True)
 
@@ -288,13 +322,13 @@ class FlowFileListApi(BaseApi):
     parameters = [REF]
 
     class OutputSerializer(serializers.Serializer):
-        class FlowFileSerializer(serializers.Serializer):
+        class FileSerializer(serializers.Serializer):
             path = serializers.CharField()
             hash = serializers.CharField()
             content = serializers.CharField()
 
         commit = serializers.CharField()
-        files = FlowFileSerializer(many=True)
+        files = FileSerializer(many=True)
 
     def get(self, request: Request, project: str) -> Response:
         commit = repositories.commit_get(project, ref_of(request)).id
@@ -327,6 +361,14 @@ class CommitListApi(BaseApi):
     parameters = [REF]
 
     class OutputSerializer(serializers.Serializer):
+        class CommitSerializer(serializers.Serializer):
+            id = serializers.CharField()
+            message = serializers.CharField()
+            author = serializers.CharField()
+            email = serializers.CharField()
+            created_at = serializers.DateTimeField()
+            parents = serializers.ListField(child=serializers.CharField())
+
         commits = CommitSerializer(many=True)
 
     def get(self, request: Request, project: str) -> Response:
@@ -339,24 +381,24 @@ class CommitCreateApi(BaseApi):
     scope = Scope.FLOW_WRITE
 
     class InputSerializer(serializers.Serializer):
-        class FileWriteSerializer(serializers.Serializer):
+        class FileSerializer(serializers.Serializer):
             path = serializers.CharField(max_length=300)
             content = serializers.CharField(allow_blank=True, allow_null=True, trim_whitespace=False)
             base_hash = serializers.CharField(allow_null=True, default=None)
 
         branch = serializers.CharField()
         message = serializers.CharField(max_length=2000, allow_blank=True, default="")
-        files = FileWriteSerializer(many=True, allow_empty=False)
+        files = FileSerializer(many=True, allow_empty=False)
 
     class OutputSerializer(serializers.Serializer):
-        class CommittedFileSerializer(serializers.Serializer):
+        class FileSerializer(serializers.Serializer):
             path = serializers.CharField()
             hash = serializers.CharField(allow_null=True)
             content = serializers.CharField(allow_null=True)
 
         commit = serializers.CharField()
         changed = serializers.BooleanField()
-        files = CommittedFileSerializer(many=True)
+        files = FileSerializer(many=True)
 
     def scopes_needed(self, request: Request) -> list[Scope]:
         files = request.data.get("files", []) if isinstance(request.data, dict) else []
@@ -417,13 +459,13 @@ class ChangeGetApi(BaseApi):
     parameters = [BRANCH]
 
     class OutputSerializer(serializers.Serializer):
-        class FileChangeSerializer(serializers.Serializer):
+        class FileSerializer(serializers.Serializer):
             path = serializers.CharField()
             status = serializers.ChoiceField(choices=["added", "changed", "removed"])
             before = serializers.CharField(allow_null=True)
             after = serializers.CharField(allow_null=True)
 
-        class NodeChangeSerializer(serializers.Serializer):
+        class NodeSerializer(serializers.Serializer):
             node = serializers.CharField()
             role = serializers.ChoiceField(choices=ROLES)
             flow = serializers.CharField()
@@ -441,8 +483,8 @@ class ChangeGetApi(BaseApi):
         head = serializers.CharField()
         ahead = serializers.IntegerField()
         behind = serializers.IntegerField()
-        files = FileChangeSerializer(many=True)
-        nodes = NodeChangeSerializer(many=True)
+        files = FileSerializer(many=True)
+        nodes = NodeSerializer(many=True)
         conflicts = serializers.DictField(child=serializers.CharField())
         request = MergeRequestSerializer(allow_null=True)
 
