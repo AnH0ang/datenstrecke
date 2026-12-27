@@ -10,7 +10,7 @@ It uses the churn example, which comes with demo data.
 
 Install the following tools:
 
-- [Docker](https://docs.docker.com/get-docker/), with Docker Compose
+- [Docker](https://docs.docker.com/get-docker/), with Docker Compose 5.3 or newer
 - [mise](https://mise.jdx.dev), which installs the remaining tools at the pinned versions
 - [git](https://git-scm.com), to clone the repository
 

@@ -43,9 +43,9 @@ def trigger_list(*, project: Project) -> tuple[list[TriggerView], bool]:
         following, online = temporal.schedule_list(schedule_id(project=project)), True
     except ApplicationError:
         following, online = {}, False
+    runs = Run.objects.filter(project=project, environment=PROD).defer("plan").order_by("-created_at")
     views = []
     for name, trigger in triggers.items():
-        last = Run.objects.filter(project=project, environment=PROD, trigger=name).order_by("-created_at").first()
         views.append(
             TriggerView(
                 name=name,
@@ -55,7 +55,7 @@ def trigger_list(*, project: Project) -> tuple[list[TriggerView], bool]:
                 params={key: str(value) for key, value in trigger.params.items()},
                 paused=name in paused,
                 next_run_at=None if name in paused else following.get(schedule_id(project=project, name=name)),
-                last_run=last,
+                last_run=runs.filter(trigger=name).first(),
             )
         )
     return views, online

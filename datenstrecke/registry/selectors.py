@@ -25,7 +25,7 @@ class Version:
 
 
 def model_version_list(*, project: Project, node: str) -> list[Version]:
-    built = Snapshot.objects.filter(project=project).select_related("run").order_by("-built_at")
+    built = Snapshot.objects.filter(project=project).order_by("-built_at")
     snapshots = list(built.filter(node=node, kind=Snapshot.Kind.MODEL))
     pointers = Pointer.objects.filter(project=project, node=node)
     used: dict[str, list[str]] = {}

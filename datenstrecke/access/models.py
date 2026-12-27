@@ -33,6 +33,7 @@ class RoleBinding(BaseModel):
 
     user_id: uuid.UUID | None
     group_id: int | None
+    project_id: uuid.UUID | None
 
     class Environments(models.TextChoices):
         ALL = "all"

@@ -145,6 +145,8 @@ class Snapshot(BaseModel):
 class CheckResult(BaseModel):
     """The result of one check on one snapshot of a dataset in one run."""
 
+    run_id: uuid.UUID | None
+
     class Severity(models.TextChoices):
         ERROR = "error"
         WARN = "warn"

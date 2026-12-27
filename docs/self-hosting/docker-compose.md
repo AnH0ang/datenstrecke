@@ -14,7 +14,7 @@ One Compose file starts the Studio, the API, two workers, PostgreSQL, Temporal, 
 
 Make sure that you have the following:
 
-- A server with [Docker](https://docs.docker.com/engine/install/) and Docker Compose
+- A server with [Docker](https://docs.docker.com/engine/install/) and Docker Compose 5.3 or newer, which `docker compose version` shows
 - A hostname that points to the server, such as `datenstrecke.example.com`
 - Ports 80 and 443 of the server reachable from the internet, so that the proxy can get a certificate
 - Optional: An identity provider that speaks OpenID Connect
@@ -93,7 +93,7 @@ The first start creates the databases, runs the migrations, writes the preset ro
 | `postgres` | PostgreSQL. It holds the state of datenstrecke, Temporal, and MLflow in separate databases. |
 | `temporal`, `temporal-ui` | Temporal, which orchestrates runs and schedules, and its web interface. |
 | `mlflow` | MLflow, which tracks models and their versions. |
-| `migrate`, `temporal-setup`, `temporal-namespace` | One-off jobs that prepare the databases at each start. |
+| `migrate` | A one-off job at each start. It creates the namespace of Temporal, applies the database migrations, and writes the preset roles and pools. |
 
 The API and the workers log one JSON object per line. To follow them, run `docker compose logs -f api worker worker-interactive`.
 
@@ -140,6 +140,8 @@ Also back up the `.env` file, in a different place than the volumes.
 
 ## Update
 
+Update one release after another. Temporal supports an upgrade only from one minor version to the next, and a release can bring a new one.
+
 1. If `.env` sets `DATENSTRECKE_VERSION`, change it to the new release.
 
 1. Get the new Compose file:
@@ -154,10 +156,10 @@ Also back up the `.env` file, in a different place than the volumes.
     docker compose pull
     ```
 
-1. Restart the containers:
+1. Restart the containers, and remove those that the new Compose file no longer has:
 
     ```bash
-    docker compose up -d
+    docker compose up -d --remove-orphans
     ```
 
 1. Restart the proxy, because it reads its configuration from the repository only when it starts:
@@ -166,7 +168,7 @@ Also back up the `.env` file, in a different place than the volumes.
     docker compose restart proxy
     ```
 
-The `migrate` job applies database migrations before the API and the workers start. Workers get 40 seconds to hand over what they're doing before they stop, and a run goes on after its worker restarts.
+Before a new version of Temporal starts, a step of the `temporal` service updates its tables. The `migrate` job applies database migrations before the API and the workers start. Workers get 40 seconds to hand over what they're doing before they stop, and a run goes on after its worker restarts.
 
 ## Related pages
 
