@@ -31,6 +31,7 @@ export function ValueInput({
   if (type === "Boolean")
     return (
       <Choice
+        label="Value"
         value={value?.text ?? ""}
         options={["true", "false"]}
         onChange={(text) => onChange({ kind: "boolean", text })}
@@ -41,6 +42,7 @@ export function ValueInput({
   const prefix = "column:";
   return (
     <Combobox
+      label="Value"
       free
       value={value ? (value.kind === "column" ? prefix + value.text : value.text) : ""}
       onChange={(text) =>

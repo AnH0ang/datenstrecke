@@ -130,13 +130,13 @@ export function opsSet(files: Files, transform: string, ops: Value[]): Files {
 }
 
 /** The ops without the output that one of them names. */
-function outputDrop(ops: Value[], port: string): Value[] {
+export function outputDrop(ops: Value[], port: string): Value[] {
   const place = outputsNamed(ops).find((item) => item.port === port);
   if (!place) return ops;
   return ops.map((item, index) => {
     if (index !== place.index) return item;
     const { [place.field]: _, ...inner } = item[place.op] as Value;
-    return { [place.op]: place.op === "filter" ? inner.where : inner };
+    return { ...item, [place.op]: place.op === "filter" ? inner.where : inner };
   });
 }
 

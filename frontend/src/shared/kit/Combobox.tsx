@@ -20,6 +20,8 @@ type Props = {
   disabled?: boolean | undefined;
   invalid?: boolean | undefined;
   id?: string | undefined;
+  /** Its name, where no label of a field points to it. */
+  label?: string;
   className?: string;
   mono?: boolean;
 };
@@ -34,6 +36,7 @@ export function Combobox({
   disabled,
   invalid,
   id,
+  label,
   className,
   mono = true,
 }: Props) {
@@ -58,6 +61,7 @@ export function Combobox({
       <PopoverTrigger asChild>
         <Button
           id={id}
+          aria-label={label}
           type="button"
           variant="outline"
           role="combobox"

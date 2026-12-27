@@ -18,7 +18,8 @@ import { ConditionInput } from "./ConditionInput";
 import { DateFormats } from "./DateFormats";
 import { FieldRow } from "./FieldRow";
 import { FieldsInput } from "./FieldsInput";
-import { Choice, ColumnSelect, ColumnsSelect, ExpressionInput, PortSelect, TextInput, valueShow } from "./inputs";
+import { ExpressionInput } from "./ExpressionInput";
+import { Choice, ColumnSelect, ColumnsSelect, PortSelect, TextInput, valueShow } from "./inputs";
 import { OrderInput } from "./OrderInput";
 import { ValuesInput } from "./ValueInput";
 

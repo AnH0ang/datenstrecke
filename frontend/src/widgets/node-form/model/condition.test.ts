@@ -15,6 +15,7 @@ describe("conditions", () => {
     "STARTS_WITH(place, 'Old') OR ENDS_WITH(place, 'e') OR REGEXP_LIKE(place, '^[A-Z]')",
     "active = TRUE AND price > cost",
     "delta = -3",
+    "plan IS DISTINCT FROM 'basic' AND amount IS DISTINCT FROM 0",
     '"end" = 1',
   ])("keeps %s as it is", (sql) => {
     const read = conditionRead(sql);

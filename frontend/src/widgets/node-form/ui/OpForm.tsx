@@ -1,7 +1,7 @@
 import { ArrowUpIcon, SparklesIcon } from "lucide-react";
 import { type ReactNode, useId } from "react";
 
-import type { Value } from "@/entities/flow";
+import { opKey, type Value } from "@/entities/flow";
 import type { Diagnostic } from "@/shared/api";
 import { IconButton } from "@/shared/kit";
 import { Button } from "@/shared/ui/button";
@@ -10,20 +10,19 @@ import { Input } from "@/shared/ui/input";
 import { ToggleGroup, ToggleGroupItem } from "@/shared/ui/toggle-group";
 
 import { type ColumnInfo, useColumnsOf } from "../model/context";
-import { opKey } from "../model/ops";
 import { type Step, StepProvider, useStep } from "../model/step";
 import { useColumnValues } from "../model/values";
 import { TYPES } from "../model/words";
 import { CaseForm } from "./CaseForm";
 import { ColumnsPick } from "./ColumnsPick";
 import { ConditionInput } from "./ConditionInput";
+import { ExpressionInput } from "./ExpressionInput";
 import { ExtractForm } from "./ExtractForm";
 import { FieldRow } from "./FieldRow";
 import {
   Choice,
   ColumnSelect,
   ColumnsSelect,
-  ExpressionInput,
   PortSelect,
   Rows,
   TextInput,
@@ -83,7 +82,7 @@ function OpFields({ op, onChange, errors }: Pick<Props, "op" | "onChange" | "err
   /** The columns of the dataset behind a port. */
   const behind = (port: unknown) => columnsOf(typeof port === "string" ? ports[port] : undefined);
   const wiring = { ports, onWire, except: Object.values(outputs) };
-  const set = (next: unknown) => onChange({ [key]: next });
+  const set = (next: unknown) => onChange({ ...op, [key]: next });
   const patch = (changes: Value) => {
     const next = { ...inner, ...changes };
     set(Object.fromEntries(Object.entries(next).filter(([, item]) => item !== undefined)));

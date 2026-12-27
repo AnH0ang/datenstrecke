@@ -86,6 +86,8 @@ function Transform({ node }: { node: FlowNode }) {
           {ops.map((op, index) => (
             <li key={index}>
               {opTitle(op)}: <code>{opSummary(op)}</code>
+              {op.enabled === false && " (disabled)"}
+              {op.comment ? <p>{textOf(op.comment)}</p> : null}
               {computed(op).length > 0 && (
                 <ul>
                   {computed(op).map(([name, sql]) => (

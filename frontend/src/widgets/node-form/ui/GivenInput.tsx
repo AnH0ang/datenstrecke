@@ -1,7 +1,8 @@
 import { textOf } from "@/shared/lib/text";
 
 import { useStep } from "../model/step";
-import { Choice, ExpressionInput, TextInput, valueParse, valueShow } from "./inputs";
+import { ExpressionInput } from "./ExpressionInput";
+import { Choice, TextInput, valueParse, valueShow } from "./inputs";
 
 /** What a row gets: a fixed value, one that an expression computes, or none. */
 export function GivenInput({

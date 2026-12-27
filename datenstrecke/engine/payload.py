@@ -7,6 +7,7 @@ from pydantic import BaseModel
 
 from datenstrecke.engine.explorations import BaseExploration
 from datenstrecke.engine.plan import Plan
+from datenstrecke.engine.sample import Sample
 from datenstrecke.engine.store import Store
 from datenstrecke.engine.tracking import Tracker
 
@@ -22,6 +23,8 @@ class PreviewRequest(BaseModel):
     """For a query transform: how many ops to apply. None applies all."""
     rows: int = 1_000
     limit: int = 100_000
+    """How many rows to read of each input."""
+    sample: Sample = Sample()
     column: str = ""
     """A column whose most frequent values are wanted in the place of the rows."""
     violations: int | None = None
@@ -29,7 +32,7 @@ class PreviewRequest(BaseModel):
 
 
 class Payload(BaseModel):
-    task: Literal["node", "plan", "inspect", "preview", "explore", "browse", "test", "session"]
+    task: Literal["node", "plan", "inspect", "preview", "profile", "explore", "browse", "test", "session"]
     project: str
     checkout: str
     store: str

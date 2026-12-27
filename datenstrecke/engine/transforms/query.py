@@ -1,5 +1,5 @@
 from collections.abc import Iterator, Mapping
-from typing import ClassVar, Literal
+from typing import Any, ClassVar, Literal
 
 from pydantic import Field
 
@@ -23,6 +23,19 @@ class Query(BaseOpsTransform):
     def steps(self) -> dict[str, BaseOp]:
         return {f"ops.{index}.{op.tag()}": op for index, op in enumerate(self.ops)}
 
+    def definition(self) -> dict[str, Any]:
+        """A disabled op counts as little as a deleted one. What is only shown, such as a comment, never counts."""
+        # Unless it has an output, which is then empty.
+        kept = (op for op in self.ops if op.enabled or op.outputs())
+        ops = [
+            {
+                **op.model_dump(mode="json", by_alias=True, exclude=op.shared),
+                **({} if op.enabled else {"enabled": False}),
+            }
+            for op in kept
+        ]
+        return {**super().definition(), "ops": ops}
+
     def signature(self, functions: Mapping[str, StepFunction]) -> Signature:
         others = (port for _, port in self.outputs_named())
         return Signature(self.takes, dict.fromkeys([DATA, *others], "table"), self.more)
@@ -40,4 +53,5 @@ class Query(BaseOpsTransform):
         return found
 
     def mentions(self) -> list[tuple[str, str]]:
-        return [(f"{place}.with", port) for place, op in self.steps().items() for port in op.ports()]
+        read = ((place, op) for place, op in self.steps().items() if op.enabled or op.outputs())
+        return [(f"{place}.with", port) for place, op in read for port in op.ports()]

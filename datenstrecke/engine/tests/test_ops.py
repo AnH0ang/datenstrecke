@@ -456,7 +456,8 @@ def test_new_settings_leave_the_fingerprints_of_older_flows_alone() -> None:
         {"pivot": {"on": "k", "on_columns": ["a"], "index": ["t"], "values": "v", "aggregate": "first"}},
         {"filter": "v > 1"},
     ]
-    assert [BaseOp.parse(item).model_dump(mode="json", by_alias=True) for item in definitions] == definitions
+    ops = [BaseOp.parse(item) for item in definitions]
+    assert [op.model_dump(mode="json", by_alias=True, exclude=op.shared) for op in ops] == definitions
 
 
 def test_areas_are_geojson_or_wkt_and_can_have_holes() -> None:

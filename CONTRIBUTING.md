@@ -7,6 +7,7 @@
 | Path | Holds |
 | --- | --- |
 | `datenstrecke/engine` | Compiler, check, planner, snapshot store and command line. It never imports the server |
+| `datenstrecke/mcp` | The MCP server for AI agents, a client of the HTTP API. A tool is a function in `tools`, listed in `tools/__init__.py` by what it can change |
 | `datenstrecke/*` | The Django apps, after the [HackSoft Django Styleguide](https://github.com/HackSoftware/Django-Styleguide). See [Django apps](#django-apps) |
 | `config` | Settings of the server |
 | `frontend` | The Studio, in Feature-Sliced Design with shadcn/ui in the style of [neobrutalism.dev](https://www.neobrutalism.dev). What a person fills in and sends is a [TanStack Form](https://tanstack.com/form), with the hook, the fields and the checks from `src/shared/form` |
@@ -32,6 +33,8 @@ What the Studio asks about rows outside of a flow, such as a chart or a correlat
 The type of a field of an op decides its control in the Studio. The types in `ops/fields.py` and `ops/pick.py` tell a column from an expression, a condition or a port. An op also needs an entry in the menu: its title, its group and what a new one starts with, in `frontend/src/widgets/node-form/model/ops.ts`. A form of its own is only worth it for a builder, such as the one of `case`.
 
 What Polars lacks is a function in `functions`. Ops use it, the exported code calls it, and steps can import it from `datenstrecke`. It may not need a new library, because the engine runs with the lockfile of each project.
+
+A function that the Studio completes and explains in expressions is an entry in `frontend/src/widgets/node-form/model/functions.json`. A test of the engine runs its example and compares the result.
 
 Then use the addition in `examples/bikeshare`, where people look up how something is written. `test_bikeshare.py` names what is missing.
 

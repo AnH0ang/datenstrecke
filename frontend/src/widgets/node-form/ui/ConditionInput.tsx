@@ -17,7 +17,8 @@ import {
   valuesPut,
 } from "../model/condition";
 import { useStep } from "../model/step";
-import { Choice, ColumnSelect, ExpressionInput, TextInput } from "./inputs";
+import { ExpressionInput } from "./ExpressionInput";
+import { Choice, ColumnSelect, TextInput } from "./inputs";
 import { ValueInput, ValuesInput } from "./ValueInput";
 
 const EMPTY: Term = { column: "", operator: "eq", values: [] };
@@ -49,6 +50,7 @@ export function ConditionInput({ value, onChange, lead = "Where", id, invalid }:
       <div className="w-full space-y-2">
         <ExpressionInput
           id={id}
+          label="Condition"
           value={value}
           onChange={(text) => {
             // It stays a text while somebody types, also once rows could show it.
@@ -101,6 +103,7 @@ export function ConditionInput({ value, onChange, lead = "Where", id, invalid }:
           >
             {index === 1 ? (
               <Choice
+                label="And, or"
                 className="w-18 shrink-0"
                 value={condition.join}
                 options={[
@@ -117,6 +120,7 @@ export function ConditionInput({ value, onChange, lead = "Where", id, invalid }:
             )}
             <div className="min-w-32 flex-1">
               <ColumnSelect
+                label="Column"
                 value={term.column}
                 onChange={(column) => {
                   const next = typeOf(column);
@@ -129,6 +133,7 @@ export function ConditionInput({ value, onChange, lead = "Where", id, invalid }:
               />
             </div>
             <Choice
+              label="Operator"
               className="w-40 shrink-0"
               value={term.operator}
               options={operators.map((operator) => ({ value: operator, label: operatorLabel(operator, type) }))}

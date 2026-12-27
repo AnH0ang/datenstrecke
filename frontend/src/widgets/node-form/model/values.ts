@@ -18,9 +18,9 @@ export function useColumnValues(column: string, rows = 50): { values: Found[]; i
   const { sample } = useStep();
   const overrides = useOverrides();
   const { data, isFetching } = useQuery({
-    queryKey: ["values", path.project, query.env, sample.node, sample.ops, sample.key, column, rows],
+    queryKey: ["values", path.project, query.env, sample.node, sample.ops, sample.key, sample.request, column, rows],
     queryFn: async ({ signal }) => {
-      const body = { node: sample.node, ops: sample.ops, column, rows, overrides };
+      const body = { ...sample.request, node: sample.node, ops: sample.ops, column, rows, overrides };
       const { data: rowsFound } = await previewCreate({
         path,
         query,

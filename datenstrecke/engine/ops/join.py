@@ -35,6 +35,10 @@ class Join(BaseBuiltOp):
     def outputs(self) -> list[str]:
         return [port for port in (self.join.unmatched, self.join.unmatched_with) if port]
 
+    def shapes(self, kit: Kit) -> dict[str, Any]:
+        other = {port: kit.inputs[self.join.with_] for port in [self.join.unmatched_with] if port}
+        return {**super().shapes(kit), **other}
+
     def options(self) -> dict[str, Any]:
         join = self.join
         options: dict[str, Any] = {"how": join.how, "suffix": join.suffix, "maintain_order": "left"}

@@ -149,3 +149,22 @@ def test_the_most_frequent_values_of_a_column(shop: Folder) -> None:
     assert answer.rows == 2
     assert found.to_dict(as_series=False) == {"value": ["a", None], "count": [2, 1]}
     assert found.schema["value"] == pl.String
+
+
+def test_a_disabled_step_leaves_its_outputs_empty(shop: Folder) -> None:
+    shop.write("flows/main.yaml", SORT_ORDERS)
+    shop.build()
+    text = SORT_ORDERS.replace("rest: small}", "rest: small}\n        enabled: false")
+    shop.write(
+        "flows/main.yaml", text.replace("unmatched_with: idle}", "unmatched_with: idle}\n        enabled: false")
+    )
+    assert shop.check().diagnostics == []
+    assert shop.build()["sort_orders"] == "built"
+    found = {name: shop.frame(name).collect() for name in ("large", "small_orders", "orders_lost", "kinds_idle")}
+    assert [frame.height for frame in found.values()] == [4, 0, 0, 0]
+    assert found["small_orders"].schema == found["large"].schema
+    assert found["kinds_idle"].columns == ["kind", "label"]
+    workspace = shop.workspace()
+    code = workspace.project.transforms["sort_orders"].export("sort_orders", workspace.context)
+    assert "others['idle'] = kinds.clear()" in code.replace('"', "'")
+    assert "lf.join" not in code

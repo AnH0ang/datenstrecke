@@ -1,4 +1,4 @@
-import type { Value } from "@/entities/flow";
+import { opKey, type Value } from "@/entities/flow";
 import { textOf } from "@/shared/lib/text";
 
 import { type ColumnInfo, isNumber, isTime } from "./context";
@@ -280,7 +280,6 @@ export const OP_GROUPS: [string, [string, OpInfo][]][] = [...new Set(Object.valu
   (group) => [group, Object.entries(OPS).filter(([, info]) => info.group === group)],
 );
 
-export const opKey = (op: Value) => Object.keys(op)[0] ?? "";
 export const opTitle = (op: Value) => OPS[opKey(op)]?.title ?? opKey(op);
 
 const KINDS: Record<string, string> = { number: "numbers", text: "texts", time: "dates", boolean: "true or false" };

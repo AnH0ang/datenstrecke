@@ -5,6 +5,7 @@ export type Operand = { kind: ValueKind; text: string };
 export type Operator =
   | "eq"
   | "ne"
+  | "differs"
   | "gt"
   | "ge"
   | "lt"
@@ -122,6 +123,10 @@ class Reader {
       return { column, operator: COMPARED[sign.text] as Operator, values: [this.value()] };
     }
     if (this.next("word", "IS")) {
+      if (this.next("name", "DISTINCT")) {
+        this.need("word", "FROM");
+        return { column, operator: "differs", values: [this.value()] };
+      }
       const filled = this.next("word", "NOT") !== null;
       this.need("word", "NULL");
       return { column, operator: filled ? "filled" : "empty", values: [] };
@@ -217,6 +222,8 @@ function termWrite({ column, operator, values }: Term): string {
       return `${name} IS NULL`;
     case "filled":
       return `${name} IS NOT NULL`;
+    case "differs":
+      return `${name} IS DISTINCT FROM ${first}`;
     case "between":
       return `${name} BETWEEN ${first} AND ${second}`;
     case "in":
@@ -260,7 +267,7 @@ export function operandOf(text: string, type: string): Operand {
   return { kind: "text", text };
 }
 
-const ANY: Operator[] = ["eq", "ne", "in", "not_in"];
+const ANY: Operator[] = ["eq", "ne", "differs", "in", "not_in"];
 const NULLS: Operator[] = ["empty", "filled"];
 
 /** The operators that make sense for a type of column, in the order of the menu. */
@@ -278,6 +285,8 @@ export function operatorLabel(operator: Operator, type: string): string {
   const labels: Record<Operator, string> = {
     eq: "is",
     ne: "is not",
+    // Beside a missing value, nothing is unequal. This one keeps such rows.
+    differs: "is not, or is empty",
     in: "is one of",
     not_in: "is none of",
     gt: time ? "is after" : "is greater than",

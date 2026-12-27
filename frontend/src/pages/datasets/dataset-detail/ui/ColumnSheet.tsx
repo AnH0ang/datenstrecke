@@ -8,7 +8,7 @@ import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/shared/ui/sheet";
 
-import { Histogram } from "./Histogram";
+import { Histogram } from "@/widgets/data-table";
 import { valueText } from "./SchemaCard";
 
 type Props = {

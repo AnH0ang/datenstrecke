@@ -22,8 +22,8 @@ class BaseOpsTransform(BaseLazyTransform, ABC):
     def compile(self, inputs: Frames, context: Context) -> Frames:
         frame, others = inputs[DATA], {}
         for op in self.steps().values():
-            others |= op.others(Kit(frame, inputs, context))
-            frame = op.apply(frame, inputs, context)
+            others |= op.aside(Kit(frame, inputs, context))
+            frame = op.apply(frame, inputs, context) if op.enabled else frame
         return {DATA: frame, **others}
 
     def check(self, trial: Trial) -> dict[str, pl.LazyFrame | ModelSpec]:
@@ -31,13 +31,13 @@ class BaseOpsTransform(BaseLazyTransform, ABC):
         trial.stages.append(frame.collect_schema())
         for place, op in self.steps().items():
             try:
-                others |= op.others(Kit(frame, trial.frames, trial.context))
-                after = op.apply(frame, trial.frames, trial.context).collect().lazy()
+                others |= op.aside(Kit(frame, trial.frames, trial.context))
+                after = op.apply(frame, trial.frames, trial.context).collect().lazy() if op.enabled else frame
             except (PolarsError, DefinitionError) as error:
                 inside = self.expression_broken(op, frame, trial.context)
                 field = ".".join(filter(None, [place, inside]))
                 raise DefinitionError(message_of(error), field=field) from error
-            if not op.settled():
+            if op.enabled and not op.settled():
                 # Only the data tells the columns from here on.
                 return others
             frame = after
@@ -56,8 +56,10 @@ class BaseOpsTransform(BaseLazyTransform, ABC):
     def body(self, context: Context) -> list[str]:
         kit, lines = Kit.written(self.inputs, context), [f"    lf = {DATA}"]
         for op in self.steps().values():
-            lines += [f"    others[{port!r}] = {rows!r}" for port, rows in op.others(kit).items()]
-            lines.append(f"    lf = lf.{op.export(context)}")
+            lines += [f"    # {line}" for line in op.comment.splitlines() if op.enabled]
+            lines += [f"    others[{port!r}] = {rows!r}" for port, rows in op.aside(kit).items()]
+            if op.enabled:
+                lines.append(f"    lf = lf.{op.export(context)}")
         if set(self.outputs) == {DATA}:
             return [*lines, "    return lf"]
         return ["    others = {}", *lines, f'    return {{"{DATA}": lf, **others}}']

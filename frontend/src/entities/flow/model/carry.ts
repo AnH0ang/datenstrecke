@@ -2,7 +2,7 @@
 import { textOf } from "@/shared/lib/text";
 
 import { type ColumnEdit, editsIn } from "./columns";
-import { type FlowGraph, type FlowNode, ordered, reach, type Value } from "./graph";
+import { type FlowGraph, type FlowNode, opKey, ordered, reach, type Value } from "./graph";
 import { DATA, isSingle, OTHER, SINGLES } from "./ports";
 import { singleOp } from "./single";
 import { sqlPasses, sqlRename, sqlTables } from "./sql";
@@ -180,12 +180,14 @@ function queryCarry(
   const ops = Array.isArray(node.value.ops) ? (node.value.ops as Value[]) : [];
   let names = ports.get(DATA) ?? NONE;
   ops.forEach((op, index) => {
-    const [kind = ""] = Object.keys(op);
+    const kind = opKey(op);
+    // A step that is left out follows the new names as well, but what comes after it reads past it.
+    const off = op.enabled === false;
     const value = op[kind];
     const inner = (typeof value === "object" && value !== null && !Array.isArray(value) ? value : {}) as Value;
     const step: Step = {
       node,
-      found,
+      found: off ? { ...found, notes: [] } : found,
       kind,
       inner,
       names,
@@ -194,7 +196,8 @@ function queryCarry(
       columns: known.ops[node.name]?.[index],
       behind: (port) => known.schemas[node.inputs.find((slot) => slot.port === port)?.data ?? ""],
     };
-    names = opCarry(step, value, aside);
+    const after = opCarry(step, value, aside);
+    if (!off) names = after;
   });
   return names;
 }
@@ -420,7 +423,8 @@ export function columnRename(graph: FlowGraph, dataset: string, from: string, to
   const writer = graph.byName[node?.writer?.name ?? ""];
   if (writer?.type !== "query") return null;
   const ops = Array.isArray(writer.value.ops) ? (writer.value.ops as Value[]) : [];
-  const last = ops.at(-1)?.rename as Record<string, string> | undefined;
+  const end = ops.at(-1);
+  const last = (end?.enabled === false ? undefined : end?.rename) as Record<string, string> | undefined;
   const source = Object.entries(last ?? {}).find(([, name]) => name === from)?.[0] ?? from;
   const index = last ? ops.length - 1 : ops.length;
   const path = ["transforms", writer.name, "ops", index, ...(last ? ["rename"] : [])];

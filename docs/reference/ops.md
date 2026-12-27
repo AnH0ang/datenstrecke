@@ -15,6 +15,31 @@ ops:
 
 Fields that take an expression use Polars SQL. See [Expressions](expressions.md).
 
+## Fields that every op has
+
+Beside the key that names it, each op can have the following fields:
+
+```yaml
+ops:
+  - filter: amount > 0
+    comment: Refunds have a row of their own.
+    group: clean up
+  - drop_nulls: [customer_id]
+    color: yellow
+    group: clean up
+  - limit: 1000
+    enabled: false
+```
+
+| Field | Default | Description |
+| --- | --- | --- |
+| `enabled` | `true` | `false` leaves the op out, as if it weren't in the list. An output for the rows that it leaves out is then empty. The check still reports an op that isn't written correctly. |
+| `comment` | | What the op is for. The query builder and the exported code show it. |
+| `color` | | Marks the op in the query builder: `yellow`, `blue`, `green`, or `pink`. |
+| `group` | | A name. The query builder shows ops next to each other with the same group in one frame. |
+
+Only `enabled` changes the result. Editing any of the others rebuilds nothing.
+
 ## Choose columns by a rule
 
 A field for several columns takes a list of names. In the ops that are marked with **Columns or a rule** below, it also takes a rule, which finds the columns by their type or their name. A rule also reaches columns that are added later:

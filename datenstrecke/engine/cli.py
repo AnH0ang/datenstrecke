@@ -199,7 +199,7 @@ def preview(
     if dataset not in workspace.project.datasets:
         raise refused(f"No dataset {dataset}")
     planned = plan_create(workspace, [dataset]).fingerprints()
-    frame = workspace.under(planned, limit=100_000).frame(dataset)
+    frame = workspace.under(planned, limit=100_000, preview=True).frame(dataset)
     with pl.Config(tbl_rows=rows, tbl_cols=-1):
         typer.echo(frame.head(rows).collect())
 
@@ -286,6 +286,17 @@ def push(
     ]
     answer = remote(url, token, f"projects/{key}/commits", {"branch": branch, "message": message, "files": files})
     typer.echo(f"Committed {answer['commit'][:7]} to {branch}" if answer["changed"] else "Nothing to push")
+
+
+@app.command()
+def mcp(url: Url, token: Token) -> None:
+    """Serve the tools with which an AI agent works on a project of the server, on stdin and stdout."""
+    try:
+        from datenstrecke.mcp.api import Api
+        from datenstrecke.mcp.server import server_create
+    except ModuleNotFoundError as error:
+        raise refused(f"{error}. Install datenstrecke with the extra `mcp`") from error
+    server_create(Api(url, token)).run()
 
 
 def main() -> None:
