@@ -7,6 +7,7 @@
 | Path | Holds |
 | --- | --- |
 | `datenstrecke/engine` | Compiler, check, planner, snapshot store and command line. It never imports the server |
+| `datenstrecke/mcp` | The MCP server for AI agents, a client of the HTTP API. A tool is a function in `tools`, listed in `tools/__init__.py` by what it can change |
 | `datenstrecke/*` | The Django apps, after the [HackSoft Django Styleguide](https://github.com/HackSoftware/Django-Styleguide). See [Django apps](#django-apps) |
 | `config` | Settings of the server |
 | `frontend` | The Studio, in Feature-Sliced Design with shadcn/ui in the style of [neobrutalism.dev](https://www.neobrutalism.dev). What a person fills in and sends is a [TanStack Form](https://tanstack.com/form), with the hook, the fields and the checks from `src/shared/form` |

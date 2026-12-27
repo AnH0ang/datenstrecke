@@ -288,6 +288,17 @@ def push(
     typer.echo(f"Committed {answer['commit'][:7]} to {branch}" if answer["changed"] else "Nothing to push")
 
 
+@app.command()
+def mcp(url: Url, token: Token) -> None:
+    """Serve the tools with which an AI agent works on a project of the server, on stdin and stdout."""
+    try:
+        from datenstrecke.mcp.api import Api
+        from datenstrecke.mcp.server import server_create
+    except ModuleNotFoundError as error:
+        raise refused(f"{error}. Install datenstrecke with the extra `mcp`") from error
+    server_create(Api(url, token)).run()
+
+
 def main() -> None:
     try:
         app()

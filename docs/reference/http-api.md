@@ -156,3 +156,4 @@ An error answers with an HTTP status code of 400 or greater and a body that list
 
 - See [Tokens](../manage/tokens.md) to create a token.
 - See the [command-line reference](cli.md) for `push` and `build --remote`, which use this API.
+- See the [MCP server](mcp.md) to let an AI agent use this API.

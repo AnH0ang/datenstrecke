@@ -84,6 +84,7 @@ nav = [
       "reference/cli.md",
       "reference/python-api.md",
       "reference/http-api.md",
+      "reference/mcp.md",
     ] },
     { "Access" = [
       "reference/scopes.md",
