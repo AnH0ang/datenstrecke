@@ -16,7 +16,7 @@ from django.utils import timezone
 from datenstrecke.access.scopes import Scope
 from datenstrecke.access.selectors import scope_granted
 from datenstrecke.core.exceptions import ApplicationError
-from datenstrecke.engine.runtime import PAYLOAD
+from datenstrecke.engine.payload import PAYLOAD
 from datenstrecke.integrations import temporal
 from datenstrecke.integrations.runtime import environment_ensure, last_line, process_environment, process_kill
 from datenstrecke.notebooks.models import NotebookSession

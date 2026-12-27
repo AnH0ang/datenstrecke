@@ -4,13 +4,13 @@ from typing import Any
 
 import polars as pl
 
-from datenstrecke.engine.checks import Check, CheckResult, Subject
+from datenstrecke.engine.checks import BaseCheck, CheckResult, Subject
 from datenstrecke.engine.expressions import Context
 from datenstrecke.engine.store import Manifest
 from datenstrecke.engine.workspace import Workspace
 
 
-def checks_keyed(workspace: Workspace, dataset: str) -> dict[str, Check]:
+def checks_keyed(workspace: Workspace, dataset: str) -> dict[str, BaseCheck]:
     """The checks of a dataset by the key of their result, which changes with the snapshot they compare with."""
     # `previous` has no fingerprint in the pointers: such a check is judged once, when the snapshot is new.
     return {
@@ -70,7 +70,7 @@ def checks_run(workspace: Workspace, manifest: Manifest, *, approved: bool = Fal
     return results
 
 
-def reference_frames(workspace: Workspace, dataset: str, checks: dict[str, Check]) -> dict[str, pl.LazyFrame]:
+def reference_frames(workspace: Workspace, dataset: str, checks: dict[str, BaseCheck]) -> dict[str, pl.LazyFrame]:
     """The data that drift checks compare with: the rows a model learned from, a table, or the snapshot before."""
     found = {}
     for reference in filter(None, {check.reference() for check in checks.values()}):
@@ -83,7 +83,7 @@ def reference_frames(workspace: Workspace, dataset: str, checks: dict[str, Check
     return found
 
 
-def aggregate(frame: pl.LazyFrame, checks: dict[str, Check], context: Context) -> dict[str, dict[str, Any]]:
+def aggregate(frame: pl.LazyFrame, checks: dict[str, BaseCheck], context: Context) -> dict[str, dict[str, Any]]:
     """What each check needs to know, by its key."""
     rules = [f'({rule}) AS "__{key}"' for key, check in checks.items() if (rule := check.rule(context))]
     if rules:

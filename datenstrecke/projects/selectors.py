@@ -2,8 +2,8 @@ from dataclasses import dataclass, field
 
 from django.shortcuts import get_object_or_404
 
+from datenstrecke.engine.loading import project_load
 from datenstrecke.engine.project import Project as Definition
-from datenstrecke.engine.project import project_load
 from datenstrecke.projects import repositories
 from datenstrecke.projects.models import MAIN, MergeRequest, Project, branch_of
 

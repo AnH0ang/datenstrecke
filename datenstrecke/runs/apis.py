@@ -10,7 +10,7 @@ from rest_framework.response import Response
 
 from datenstrecke.access.scopes import Scope
 from datenstrecke.access.selectors import scope_granted
-from datenstrecke.api.base import ROLES, Api
+from datenstrecke.api.base import ROLES, BaseApi
 from datenstrecke.api.pagination import Pagination
 from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.engine.store import Manifest
@@ -43,7 +43,7 @@ from datenstrecke.runs.services.runs import run_cancel, run_create
 from datenstrecke.runs.services.triggers import trigger_pause, trigger_run
 
 
-class RunSerializer(serializers.Serializer):
+class BaseRunSerializer(serializers.Serializer):
     id = serializers.UUIDField()
     environment = serializers.CharField()
     commit = serializers.CharField()
@@ -93,7 +93,7 @@ class ExecutionSerializer(serializers.Serializer):
     duration = serializers.FloatField(allow_null=True)
 
 
-class RunListApi(Api):
+class RunListApi(BaseApi):
     scope = Scope.RUN_READ
     pagination_class = Pagination
     parameters = [
@@ -103,7 +103,7 @@ class RunListApi(Api):
         OpenApiParameter("trigger", str),
     ]
 
-    class OutputSerializer(RunSerializer):
+    class OutputSerializer(BaseRunSerializer):
         node_count = serializers.IntegerField()
         node_done = serializers.IntegerField()
 
@@ -112,7 +112,7 @@ class RunListApi(Api):
         return self.page(run_list(project=project_get(slug=project), environment=self.env, **filters))
 
 
-class RunCreateApi(Api):
+class RunCreateApi(BaseApi):
     scope = Scope.FLOW_RUN
 
     class InputSerializer(serializers.Serializer):
@@ -124,7 +124,7 @@ class RunCreateApi(Api):
         params = serializers.DictField(default=dict)
         run_date = serializers.DateField(allow_null=True, default=None)
 
-    class OutputSerializer(RunSerializer):
+    class OutputSerializer(BaseRunSerializer):
         pass
 
     def scopes_needed(self, request: Request) -> list[Scope]:
@@ -136,10 +136,10 @@ class RunCreateApi(Api):
         return self.answer(run)
 
 
-class RunGetApi(Api):
+class RunGetApi(BaseApi):
     scope = Scope.RUN_READ
 
-    class OutputSerializer(RunSerializer):
+    class OutputSerializer(BaseRunSerializer):
         class ApprovalSerializer(serializers.Serializer):
             node = serializers.CharField()
             status = serializers.ChoiceField(choices=["waiting", "approved", "rejected", "expired"])
@@ -163,7 +163,7 @@ class RunGetApi(Api):
         return self.answer(run_get(project=project_get(slug=project), environment=self.env, run=run))
 
 
-class LogListApi(Api):
+class LogListApi(BaseApi):
     """Log text of one step after a cursor."""
 
     scope = Scope.RUN_READ
@@ -182,17 +182,17 @@ class LogListApi(Api):
         return self.answer({"text": text, "cursor": cursor})
 
 
-class RunCancelApi(Api):
+class RunCancelApi(BaseApi):
     scope = Scope.RUN_CANCEL
 
-    class OutputSerializer(RunSerializer):
+    class OutputSerializer(BaseRunSerializer):
         pass
 
     def post(self, request: Request, project: str, run: str) -> Response:
         return self.answer(run_cancel(run=run_get(project=project_get(slug=project), environment=self.env, run=run)))
 
 
-class ApprovalDecideApi(Api):
+class ApprovalDecideApi(BaseApi):
     scope = Scope.RUN_APPROVE
 
     class InputSerializer(serializers.Serializer):
@@ -208,7 +208,7 @@ class ApprovalDecideApi(Api):
         return self.answer(approval_decide(run=found, node=node, actor=self.user, **self.read(request)))
 
 
-class InboxListApi(Api):
+class InboxListApi(BaseApi):
     """Approvals that wait for the caller, and what is broken in `prod`."""
 
     class OutputSerializer(serializers.Serializer):
@@ -228,7 +228,7 @@ class InboxListApi(Api):
         return self.answer({"items": inbox_list(user=self.user)})
 
 
-class BranchPublishApi(Api):
+class BranchPublishApi(BaseApi):
     """Merge a branch into `main`, after its check passes with the connections of `prod`."""
 
     scope = Scope.FLOW_PUBLISH
@@ -310,7 +310,7 @@ class NodeStateSerializer(serializers.Serializer):
         return state.last.duration if state.last else None
 
 
-class NodeListApi(Api):
+class NodeListApi(BaseApi):
     """What an environment holds for every dataset and transform. Whether it is stale comes from the check."""
 
     scope = Scope.DATASET_READ
@@ -322,7 +322,7 @@ class NodeListApi(Api):
         return self.answer({"nodes": node_state_list(project=project_get(slug=project), environment=self.env)})
 
 
-class NodeGetApi(Api):
+class NodeGetApi(BaseApi):
     """One dataset: its current snapshot with statistics, its history, its checks and its lineage."""
 
     scope = Scope.DATASET_READ
@@ -387,7 +387,7 @@ class NodeGetApi(Api):
         )
 
 
-class NodeExportApi(Api):
+class NodeExportApi(BaseApi):
     """Download the current snapshot of a dataset as Parquet."""
 
     scope = Scope.DATASET_EXPORT
@@ -412,7 +412,7 @@ class NodeExportApi(Api):
         return response
 
 
-class CheckListApi(Api):
+class CheckListApi(BaseApi):
     """The current result of every check, and the results of the last days."""
 
     scope = Scope.DATASET_READ
@@ -429,7 +429,7 @@ class CheckListApi(Api):
         return self.answer({"current": [check for state in states for check in state.checks], "history": history})
 
 
-class TriggerListApi(Api):
+class TriggerListApi(BaseApi):
     scope = Scope.FLOW_READ
 
     class OutputSerializer(serializers.Serializer):
@@ -451,7 +451,7 @@ class TriggerListApi(Api):
         return self.answer({"triggers": triggers, "online": online})
 
 
-class TriggerPauseApi(Api):
+class TriggerPauseApi(BaseApi):
     scope = Scope.TRIGGER_WRITE
 
     class InputSerializer(serializers.Serializer):
@@ -465,12 +465,12 @@ class TriggerPauseApi(Api):
         return self.answer(trigger_pause(project=project_get(slug=project), name=name, **self.read(request)))
 
 
-class TriggerRunApi(Api):
+class TriggerRunApi(BaseApi):
     """Start what a trigger starts, now and as the caller."""
 
     scope = Scope.FLOW_RUN
 
-    class OutputSerializer(RunSerializer):
+    class OutputSerializer(BaseRunSerializer):
         pass
 
     def post(self, request: Request, project: str, name: str) -> Response:
@@ -490,7 +490,7 @@ class PoolSerializer(serializers.Serializer):
     running = serializers.IntegerField()
 
 
-class PoolListApi(Api):
+class PoolListApi(BaseApi):
     """Pools with their workers. Every form with a pool field needs the names."""
 
     class OutputSerializer(serializers.Serializer):
@@ -500,7 +500,7 @@ class PoolListApi(Api):
         return self.answer({"pools": pool_list()})
 
 
-class PoolSetApi(Api):
+class PoolSetApi(BaseApi):
     scope = Scope.POOL_WRITE
 
     class InputSerializer(serializers.Serializer):
@@ -515,7 +515,7 @@ class PoolSetApi(Api):
         return self.answer(pool_set(**self.read(request)))
 
 
-class PoolDeleteApi(Api):
+class PoolDeleteApi(BaseApi):
     scope = Scope.POOL_WRITE
 
     class OutputSerializer(serializers.Serializer):
@@ -526,7 +526,7 @@ class PoolDeleteApi(Api):
         return self.answer({"deleted": True})
 
 
-class SystemGetApi(Api):
+class SystemGetApi(BaseApi):
     scope = Scope.INSTANCE_ADMIN
 
     class OutputSerializer(serializers.Serializer):

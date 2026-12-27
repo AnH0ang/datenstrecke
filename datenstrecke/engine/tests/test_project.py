@@ -162,7 +162,7 @@ def test_the_graph_follows_inputs_and_outputs() -> None:
 
 
 def test_the_old_format_says_what_changed() -> None:
-    from datenstrecke.engine.project import project_load
+    from datenstrecke.engine.loading import project_load
 
     project = project_load({"datenstrecke.yaml": "version: 1\nproject: shop\n", "flows/main.yaml": "nodes: {}\n"})
     assert [item.message for item in project.diagnostics] == [

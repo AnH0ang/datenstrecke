@@ -17,7 +17,7 @@ ROLES = ["dataset", "transform"]
 """The two classes of nodes in a flow."""
 
 
-class Api(APIView):
+class BaseApi(APIView):
     """One operation. Its class name names it in the schema, the client and the audit log."""
 
     # What it takes and gives is said by an `InputSerializer` and an `OutputSerializer` that are nested in it.

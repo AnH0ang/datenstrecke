@@ -3,8 +3,8 @@
 import polars as pl
 import pytest
 
-from datenstrecke.engine.connections.base import Place
 from datenstrecke.engine.connections.database import Database
+from datenstrecke.engine.connections.place import Place
 from datenstrecke.engine.errors import DefinitionError
 
 ORDERS = pl.LazyFrame({"id": [1, 2, 3], "amount": [1.5, 2.5, None]})

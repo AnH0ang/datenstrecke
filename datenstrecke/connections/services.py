@@ -14,8 +14,8 @@ from pydantic import ValidationError
 from datenstrecke.connections.models import Binding, Channel, Connection
 from datenstrecke.connections.selectors import BUILT_IN
 from datenstrecke.core.exceptions import ApplicationError
-from datenstrecke.engine.connections import Connection as ConnectionSpec
-from datenstrecke.engine.runtime import secret_name
+from datenstrecke.engine.connections import BaseConnection
+from datenstrecke.engine.payload import secret_name
 from datenstrecke.projects.models import Project
 
 logger = structlog.get_logger(__name__)
@@ -45,17 +45,17 @@ def connection_set(
 
 def binding_set(*, connection: Connection, kind: str, values: dict[str, Any]) -> Binding:
     type_name = values.pop("type", "")
-    if type_name not in ConnectionSpec.registry:
+    if type_name not in BaseConnection.registry:
         raise ApplicationError(f"Unknown connection type {type_name}", code="unknown_type")
     if type_name == "local":
         values["root"] = local_root(connection.project, str(values.get("root", "")))
-    secret_fields = ConnectionSpec.registry[type_name].secrets
+    secret_fields = BaseConnection.registry[type_name].secrets
     binding = connection.bindings.filter(kind=kind).first() or Binding(connection=connection, kind=kind)
     kept = dict(binding.secrets) if binding.type == type_name else {}
     given = {field: values.pop(field) for field in secret_fields if field in values}
     secrets = {**kept, **{field: value for field, value in given.items() if value}}
     try:
-        ConnectionSpec.parse({"type": type_name, **values, **secrets})
+        BaseConnection.parse({"type": type_name, **values, **secrets})
     except ValidationError as error:
         first = error.errors()[0]
         field = str(first["loc"][-1]) if first["loc"] else "type"

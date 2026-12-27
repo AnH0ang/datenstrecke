@@ -6,9 +6,9 @@ from datetime import date
 import polars as pl
 import pytest
 
-from datenstrecke.engine.checks import psi
-from datenstrecke.engine.documents import document_format
+from datenstrecke.engine.checks.drift import psi
 from datenstrecke.engine.flowtest import flow_tests_run
+from datenstrecke.engine.formatting import document_format
 from datenstrecke.engine.tests.conftest import Folder
 
 pytestmark = pytest.mark.xdist_group("example")

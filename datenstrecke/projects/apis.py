@@ -6,8 +6,8 @@ from rest_framework.response import Response
 
 from datenstrecke.access.scopes import Scope
 from datenstrecke.access.selectors import projects_readable, scope_granted
-from datenstrecke.api.base import ROLES, Api
-from datenstrecke.engine.project import MANIFEST, flow_files
+from datenstrecke.api.base import ROLES, BaseApi
+from datenstrecke.engine.flow import MANIFEST, flow_files
 from datenstrecke.engine.templates import TEMPLATES
 from datenstrecke.projects import repositories
 from datenstrecke.projects.models import MAIN, Project, environment_of
@@ -39,7 +39,7 @@ def ref_of(request: Request) -> str:
     return request.query_params.get("ref") or MAIN
 
 
-class ProjectSerializer(serializers.Serializer):
+class BaseProjectSerializer(serializers.Serializer):
     id = serializers.UUIDField()
     slug = serializers.CharField()
     description = serializers.CharField()
@@ -65,11 +65,11 @@ class HealthSerializer(serializers.Serializer):
     waiting = serializers.IntegerField()
 
 
-class ProjectListApi(Api):
+class ProjectListApi(BaseApi):
     """The projects that the caller can see, each with the health of `prod`."""
 
     class OutputSerializer(serializers.Serializer):
-        class ProjectRowSerializer(ProjectSerializer):
+        class ProjectRowSerializer(BaseProjectSerializer):
             health = serializers.SerializerMethodField()
 
             def get_health(self, project: Project) -> HealthSerializer:
@@ -82,7 +82,7 @@ class ProjectListApi(Api):
         return self.answer({"projects": projects})
 
 
-class ProjectCreateApi(Api):
+class ProjectCreateApi(BaseApi):
     scope = Scope.PROJECT_CREATE
 
     class InputSerializer(serializers.Serializer):
@@ -92,24 +92,24 @@ class ProjectCreateApi(Api):
         remote_url = serializers.CharField(max_length=500, allow_blank=True, default="")
         remote_token = serializers.CharField(max_length=1000, allow_blank=True, default="", write_only=True)
 
-    class OutputSerializer(ProjectSerializer):
+    class OutputSerializer(BaseProjectSerializer):
         pass
 
     def post(self, request: Request) -> Response:
         return self.answer(project_create(actor=self.user, **self.read(request)))
 
 
-class ProjectGetApi(Api):
+class ProjectGetApi(BaseApi):
     scope = Scope.PROJECT_READ
 
-    class OutputSerializer(ProjectSerializer):
+    class OutputSerializer(BaseProjectSerializer):
         pass
 
     def get(self, request: Request, project: str) -> Response:
         return self.answer(project_get(slug=project))
 
 
-class HealthGetApi(Api):
+class HealthGetApi(BaseApi):
     scope = Scope.RUN_READ
 
     class OutputSerializer(HealthSerializer):
@@ -119,7 +119,7 @@ class HealthGetApi(Api):
         return self.answer(project_health(project=project_get(slug=project), environment=self.env))
 
 
-class ProjectUpdateApi(Api):
+class ProjectUpdateApi(BaseApi):
     scope = Scope.PROJECT_UPDATE
 
     class InputSerializer(serializers.Serializer):
@@ -128,19 +128,19 @@ class ProjectUpdateApi(Api):
         keep_snapshots = serializers.IntegerField(min_value=1, max_value=1000, required=False)
         keep_days = serializers.IntegerField(min_value=0, max_value=3650, required=False)
 
-    class OutputSerializer(ProjectSerializer):
+    class OutputSerializer(BaseProjectSerializer):
         pass
 
     def post(self, request: Request, project: str) -> Response:
         return self.answer(project_update(project=project_get(slug=project), values=dict(self.read(request))))
 
 
-class ProjectSyncApi(Api):
+class ProjectSyncApi(BaseApi):
     """Push every branch to the connected git host."""
 
     scope = Scope.PROJECT_UPDATE
 
-    class OutputSerializer(ProjectSerializer):
+    class OutputSerializer(BaseProjectSerializer):
         pass
 
     def post(self, request: Request, project: str) -> Response:
@@ -149,7 +149,7 @@ class ProjectSyncApi(Api):
         return self.answer(found)
 
 
-class ProjectDeleteApi(Api):
+class ProjectDeleteApi(BaseApi):
     scope = Scope.PROJECT_DELETE
 
     class InputSerializer(serializers.Serializer):
@@ -174,7 +174,7 @@ class CommitSerializer(serializers.Serializer):
     parents = serializers.ListField(child=serializers.CharField())
 
 
-class BranchListApi(Api):
+class BranchListApi(BaseApi):
     scope = Scope.FLOW_READ
 
     class OutputSerializer(serializers.Serializer):
@@ -211,7 +211,7 @@ class BranchListApi(Api):
         return self.answer({"branches": rows})
 
 
-class BranchCreateApi(Api):
+class BranchCreateApi(BaseApi):
     scope = Scope.FLOW_WRITE
 
     class InputSerializer(serializers.Serializer):
@@ -229,7 +229,7 @@ class BranchCreateApi(Api):
         )
 
 
-class BranchDeleteApi(Api):
+class BranchDeleteApi(BaseApi):
     scope = Scope.FLOW_WRITE
 
     class InputSerializer(serializers.Serializer):
@@ -243,7 +243,7 @@ class BranchDeleteApi(Api):
         return self.answer({"deleted": True})
 
 
-class BranchUpdateApi(Api):
+class BranchUpdateApi(BaseApi):
     """Merge `main` into a branch, with the text of the files that had conflicts."""
 
     scope = Scope.FLOW_WRITE
@@ -267,7 +267,7 @@ class FileSerializer(serializers.Serializer):
     size = serializers.IntegerField()
 
 
-class FileListApi(Api):
+class FileListApi(BaseApi):
     scope = Scope.FLOW_READ
     parameters = [REF]
 
@@ -281,7 +281,7 @@ class FileListApi(Api):
         return self.answer({"commit": commit, "files": repositories.file_list(project, commit)})
 
 
-class FlowFileListApi(Api):
+class FlowFileListApi(BaseApi):
     """The text of every flow and of the manifest at once: what the editor opens."""
 
     scope = Scope.FLOW_READ
@@ -308,7 +308,7 @@ class FlowFileListApi(Api):
         return self.answer({"commit": commit, "files": files})
 
 
-class FileGetApi(Api):
+class FileGetApi(BaseApi):
     scope = Scope.FLOW_READ
     parameters = [REF]
 
@@ -322,7 +322,7 @@ class FileGetApi(Api):
         return self.answer({"path": path, "hash": digest, "content": content})
 
 
-class CommitListApi(Api):
+class CommitListApi(BaseApi):
     scope = Scope.FLOW_READ
     parameters = [REF]
 
@@ -333,7 +333,7 @@ class CommitListApi(Api):
         return self.answer({"commits": repositories.commit_list(project, ref_of(request))})
 
 
-class CommitCreateApi(Api):
+class CommitCreateApi(BaseApi):
     """Validate one or more files and commit them. Each file carries the hash it was based on."""
 
     scope = Scope.FLOW_WRITE
@@ -371,7 +371,7 @@ class CommitCreateApi(Api):
         return self.answer(commit_create(project=project_get(slug=project), files=files, actor=self.user, **values))
 
 
-class CommitRevertApi(Api):
+class CommitRevertApi(BaseApi):
     scope = Scope.FLOW_WRITE
 
     class InputSerializer(serializers.Serializer):
@@ -390,7 +390,7 @@ class CommitRevertApi(Api):
         return self.answer({"commit": commit_revert(project=project_get(slug=project), actor=self.user, **values)})
 
 
-class FileMergeApi(Api):
+class FileMergeApi(BaseApi):
     """Merge an edit that was based on an older version with the version on the branch."""
 
     scope = Scope.FLOW_READ
@@ -410,7 +410,7 @@ class FileMergeApi(Api):
         return self.answer(file_merge(project=project_get(slug=project), **self.read(request)))
 
 
-class ChangeGetApi(Api):
+class ChangeGetApi(BaseApi):
     """What a branch brings to `main`."""
 
     scope = Scope.FLOW_READ
@@ -453,7 +453,7 @@ class ChangeGetApi(Api):
         return self.answer(change_get(project=project_get(slug=project), branch=branch))
 
 
-class MergeRequestSetApi(Api):
+class MergeRequestSetApi(BaseApi):
     scope = Scope.FLOW_WRITE
 
     class InputSerializer(serializers.Serializer):
@@ -469,7 +469,7 @@ class MergeRequestSetApi(Api):
         return self.answer(merge_request_set(project=project_get(slug=project), actor=self.user, **self.read(request)))
 
 
-class UploadListApi(Api):
+class UploadListApi(BaseApi):
     """The files of the built-in `project` connection."""
 
     scope = Scope.CONNECTION_READ
@@ -487,7 +487,7 @@ class UploadListApi(Api):
         return self.answer({"files": [{"name": file.name, "size": file.stat().st_size} for file in files]})
 
 
-class UploadCreateApi(Api):
+class UploadCreateApi(BaseApi):
     scope = Scope.FLOW_WRITE
     parser_classes = [MultiPartParser]
 
@@ -501,7 +501,7 @@ class UploadCreateApi(Api):
         return self.answer({"name": upload_create(project=project_get(slug=project), **self.read(request))})
 
 
-class UploadDeleteApi(Api):
+class UploadDeleteApi(BaseApi):
     scope = Scope.CONNECTION_WRITE
 
     class InputSerializer(serializers.Serializer):

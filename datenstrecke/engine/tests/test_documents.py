@@ -1,6 +1,7 @@
 import pytest
 
-from datenstrecke.engine.documents import DocumentError, document_format, document_load, plain
+from datenstrecke.engine.documents import DocumentError, document_load, plain
+from datenstrecke.engine.formatting import document_format
 
 
 def test_only_true_and_false_are_booleans() -> None:

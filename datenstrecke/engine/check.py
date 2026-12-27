@@ -6,10 +6,10 @@ import polars as pl
 from polars.exceptions import PolarsError
 from pydantic import BaseModel
 
+from datenstrecke.engine.diagnostic import Diagnostic
 from datenstrecke.engine.errors import DefinitionError, StepError, message_of
-from datenstrecke.engine.learning import ModelSpec
-from datenstrecke.engine.project import Diagnostic
-from datenstrecke.engine.transforms import LazyTransform, Transform, Trial
+from datenstrecke.engine.learning.model import ModelSpec
+from datenstrecke.engine.transforms import BaseLazyTransform, BaseTransform, Trial
 from datenstrecke.engine.verify import aggregate
 from datenstrecke.engine.workspace import Workspace
 
@@ -67,11 +67,11 @@ class Checker:
             else:
                 self.transform_check(name, transform)
         except (PolarsError, DefinitionError, StepError, ValueError, ImportError, OSError) as error:
-            self.report(name, error, transform.blamed if isinstance(transform, LazyTransform) else "")
+            self.report(name, error, transform.blamed if isinstance(transform, BaseLazyTransform) else "")
             return False
         return True
 
-    def transform_check(self, name: str, transform: Transform) -> None:
+    def transform_check(self, name: str, transform: BaseTransform) -> None:
         """Ask the transform what it makes of empty tables. The last snapshot tells what only a build can know."""
         reads = {
             port: dataset

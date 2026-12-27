@@ -1,21 +1,20 @@
-"""Every connection that holds files. They share all behaviour, and differ in their address and credentials."""
+"""What every connection that holds files has in common. They differ in their address and credentials."""
 
-import json
 from abc import abstractmethod
 from pathlib import PurePosixPath
-from typing import Any, ClassVar, Literal
+from typing import Any
 
 import fsspec
 import polars as pl
-from pydantic import Field
 
-from datenstrecke.engine.connections.base import Connection, Entry, Place
+from datenstrecke.engine.connections.base import BaseConnection, Entry
 from datenstrecke.engine.connections.formats import Storage, format_of
+from datenstrecke.engine.connections.place import Place
 from datenstrecke.engine.errors import DefinitionError
 from datenstrecke.engine.hashing import digest
 
 
-class FileConnection(Connection):
+class BaseFileConnection(BaseConnection):
     @abstractmethod
     def base(self) -> str:
         """The URL or directory that paths are relative to."""
@@ -109,83 +108,3 @@ class FileConnection(Connection):
 def given(**options: Any) -> dict[str, Any]:
     """The options that have a value. The credentials of the machine stand in for the others."""
     return {name: value for name, value in options.items() if value}
-
-
-class Local(FileConnection):
-    """A directory visible to the workers."""
-
-    type: Literal["local"] = "local"
-    root: str = Field(description="The directory")
-
-    def base(self) -> str:
-        return self.root
-
-
-class S3(FileConnection):
-    """Amazon S3, or any store that speaks its protocol."""
-
-    secrets: ClassVar[tuple[str, ...]] = ("secret_access_key",)
-    type: Literal["s3"] = "s3"
-    bucket: str = Field(description="Bucket, with an optional prefix such as lake/raw")
-    region: str = ""
-    endpoint_url: str = Field(default="", description="Only for stores other than AWS")
-    access_key_id: str = Field(default="", description="Empty uses the credentials of the machine")
-    secret_access_key: str = ""
-
-    def base(self) -> str:
-        return f"s3://{self.bucket}"
-
-    def identity(self) -> str:
-        return f"{self.endpoint_url}|{self.base()}"
-
-    def storage(self) -> Storage:
-        return Storage(
-            # None, unlike an empty mapping, makes Polars look for the credentials of the machine.
-            polars=given(
-                aws_access_key_id=self.access_key_id,
-                aws_secret_access_key=self.secret_access_key,
-                aws_region=self.region,
-                aws_endpoint_url=self.endpoint_url,
-            )
-            or None,
-            fsspec={
-                **given(key=self.access_key_id, secret=self.secret_access_key),
-                "client_kwargs": given(region_name=self.region, endpoint_url=self.endpoint_url),
-            },
-        )
-
-
-class Gcs(FileConnection):
-    """Google Cloud Storage."""
-
-    secrets: ClassVar[tuple[str, ...]] = ("service_account_key",)
-    type: Literal["gcs"] = "gcs"
-    bucket: str = Field(description="Bucket, with an optional prefix")
-    service_account_key: str = Field(default="", description="The JSON key. Empty uses the machine's credentials")
-
-    def base(self) -> str:
-        return f"gs://{self.bucket}"
-
-    def storage(self) -> Storage:
-        key = self.service_account_key
-        return Storage({"google_service_account_key": key}, {"token": json.loads(key)}) if key else Storage()
-
-
-class Azure(FileConnection):
-    """Azure Blob Storage and Data Lake Storage."""
-
-    secrets: ClassVar[tuple[str, ...]] = ("account_key",)
-    type: Literal["azure"] = "azure"
-    container: str = Field(description="Container, with an optional prefix")
-    account_name: str
-    account_key: str = Field(default="", description="Empty uses the credentials of the machine")
-
-    def base(self) -> str:
-        return f"az://{self.container}"
-
-    def identity(self) -> str:
-        return f"{self.account_name}|{self.base()}"
-
-    def storage(self) -> Storage:
-        options = given(account_name=self.account_name, account_key=self.account_key)
-        return Storage(options, options)

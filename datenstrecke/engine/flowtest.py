@@ -11,12 +11,12 @@ from pydantic import BaseModel, Field, ValidationError
 from datenstrecke.engine.connections.formats import Storage, format_of
 from datenstrecke.engine.documents import DocumentError, document_load, plain
 from datenstrecke.engine.errors import DefinitionError, StepError
-from datenstrecke.engine.family import Strict
-from datenstrecke.engine.transforms import LazyTransform
+from datenstrecke.engine.family import BaseSpec
+from datenstrecke.engine.transforms import BaseLazyTransform
 from datenstrecke.engine.workspace import Workspace
 
 
-class Case(Strict):
+class Case(BaseSpec):
     """One entry of `tests/*.yaml`. Fixture paths are relative to `tests/`."""
 
     transform: str
@@ -41,7 +41,7 @@ def fixture(root: Path, path: str) -> pl.LazyFrame:
 
 def case_run(workspace: Workspace, root: Path, case: Case) -> None:
     transform = workspace.project.transforms.get(case.transform)
-    if not isinstance(transform, LazyTransform):
+    if not isinstance(transform, BaseLazyTransform):
         raise DefinitionError(f"{case.transform} is not a transform that works on rows alone")
     for port in transform.inputs:
         if port not in case.inputs:

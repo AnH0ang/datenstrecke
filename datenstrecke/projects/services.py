@@ -17,8 +17,10 @@ from datenstrecke.access.models import Role
 from datenstrecke.access.services import binding_set
 from datenstrecke.connections.services import connection_set
 from datenstrecke.core.exceptions import ApplicationError
-from datenstrecke.engine.documents import DocumentError, document_dump, document_format, document_load
-from datenstrecke.engine.project import MANIFEST, project_load
+from datenstrecke.engine.documents import DocumentError, document_dump, document_load
+from datenstrecke.engine.flow import MANIFEST
+from datenstrecke.engine.formatting import document_format
+from datenstrecke.engine.loading import project_load
 from datenstrecke.engine.templates import template_files, template_seed
 from datenstrecke.integrations.store import store_open
 from datenstrecke.projects import repositories

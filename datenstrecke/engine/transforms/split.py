@@ -7,11 +7,12 @@ from pydantic import Field
 
 from datenstrecke.engine.dataset import Name
 from datenstrecke.engine.expressions import Context, Frames
-from datenstrecke.engine.steps import StepFunction
-from datenstrecke.engine.transforms.base import DATA, LazyTransform, Signature
+from datenstrecke.engine.steps.function import StepFunction
+from datenstrecke.engine.transforms.base import BaseLazyTransform
+from datenstrecke.engine.transforms.ports import DATA, Signature
 
 
-class Split(LazyTransform):
+class Split(BaseLazyTransform):
     """Divides rows into named parts. Every part is an output port."""
 
     blamed: ClassVar[str] = "by"

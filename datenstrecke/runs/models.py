@@ -9,7 +9,7 @@ from datenstrecke.projects.models import Project
 from datenstrecke.users.models import User
 
 
-class Timed:
+class BaseTimed:
     """What starts and finishes."""
 
     started_at: datetime | None
@@ -22,7 +22,7 @@ class Timed:
         return (self.finished_at - self.started_at).total_seconds()
 
 
-class Run(Timed, BaseModel):
+class Run(BaseTimed, BaseModel):
     """One execution of a build plan."""
 
     class Status(models.TextChoices):
@@ -54,7 +54,7 @@ class Run(Timed, BaseModel):
         indexes = [models.Index(fields=["project", "environment", "-created_at"])]
 
 
-class NodeExecution(Timed, BaseModel):
+class NodeExecution(BaseTimed, BaseModel):
     """One step in one run: a transform with the datasets it writes, or a dataset that is read."""
 
     run_id: uuid.UUID

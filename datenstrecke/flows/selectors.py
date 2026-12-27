@@ -5,8 +5,8 @@ from django.utils import timezone
 from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.engine.errors import DefinitionError
 from datenstrecke.engine.expressions import Context
+from datenstrecke.engine.loading import project_load
 from datenstrecke.engine.project import Project as Definition
-from datenstrecke.engine.project import project_load
 from datenstrecke.projects.models import Project, branch_of
 from datenstrecke.projects.selectors import definition_get, node_role
 

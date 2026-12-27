@@ -5,7 +5,7 @@ from temporalio import activity
 from temporalio.exceptions import CancelledError
 
 from datenstrecke.projects.models import Project
-from datenstrecke.runs.services import approvals, runs, snapshots, triggers
+from datenstrecke.runs.services import approvals, nodes, runs, snapshots, triggers
 from datenstrecke.runs.services.runs import Step
 
 
@@ -23,12 +23,12 @@ def run_plan(run_id: str) -> list[Step]:
 
 @activity.defn
 def node_execute(run_id: str, node: str) -> str:
-    return runs.node_execute(run_id=run_id, node=node, beat=beat)
+    return nodes.node_execute(run_id=run_id, node=node, beat=beat)
 
 
 @activity.defn
 def node_fail(run_id: str, node: str, error: str) -> None:
-    runs.node_fail(run_id=run_id, node=node, error=error)
+    nodes.node_fail(run_id=run_id, node=node, error=error)
 
 
 @activity.defn

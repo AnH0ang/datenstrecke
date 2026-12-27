@@ -4,13 +4,16 @@ import polars as pl
 
 from datenstrecke.engine.dataset import Kind
 from datenstrecke.engine.errors import DefinitionError, StepError
-from datenstrecke.engine.learning import ModelSpec, model_measure, model_report
-from datenstrecke.engine.transforms.base import DATA, Execution, Outcome, Port, Transform, Trial
+from datenstrecke.engine.learning.metrics import model_measure
+from datenstrecke.engine.learning.model import ModelSpec
+from datenstrecke.engine.learning.report import model_report
+from datenstrecke.engine.transforms.base import BaseTransform, Execution, Outcome, Trial
+from datenstrecke.engine.transforms.ports import DATA, Port
 
 EVALUATION = "evaluation"
 
 
-class Evaluate(Transform):
+class Evaluate(BaseTransform):
     """Measures a model on labelled rows."""
 
     takes: ClassVar[dict[str, Port]] = {"model": Port("model"), DATA: Port()}

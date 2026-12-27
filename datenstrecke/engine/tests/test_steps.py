@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 
 from datenstrecke.engine.errors import DefinitionError
-from datenstrecke.engine.steps import step_load
+from datenstrecke.engine.steps.loading import step_load
 
 
 def project(root: Path, module: str, package: bool) -> Path:

@@ -7,9 +7,10 @@ import pytest
 
 from datenstrecke.engine.check import Checked, project_check
 from datenstrecke.engine.executor import plan_run
+from datenstrecke.engine.loading import project_load
 from datenstrecke.engine.local import LocalProject
 from datenstrecke.engine.plan import Plan, plan_create
-from datenstrecke.engine.project import Project, project_load
+from datenstrecke.engine.project import Project
 from datenstrecke.engine.templates import churn_seed
 from datenstrecke.engine.workspace import Workspace
 

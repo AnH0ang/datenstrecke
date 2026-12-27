@@ -11,7 +11,7 @@ import structlog
 from django.shortcuts import get_object_or_404
 
 from datenstrecke.core.exceptions import ApplicationError
-from datenstrecke.engine.project import MANIFEST, flow_files
+from datenstrecke.engine.flow import MANIFEST, flow_files
 from datenstrecke.integrations import temporal
 from datenstrecke.integrations.runtime import InfrastructureError, runtime_run
 from datenstrecke.integrations.store import preview_path, store_open

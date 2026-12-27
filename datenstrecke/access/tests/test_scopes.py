@@ -129,13 +129,13 @@ def test_every_operation_declares_who_may_call_it():
     """An endpoint without a scope must be in this list, on purpose."""
     from django.urls import get_resolver
 
-    from datenstrecke.api.base import Api
+    from datenstrecke.api.base import BaseApi
 
     def views(patterns):
         for pattern in patterns:
             if hasattr(pattern, "url_patterns"):
                 yield from views(pattern.url_patterns)
-            elif isinstance(getattr(pattern.callback, "cls", None), type) and issubclass(pattern.callback.cls, Api):
+            elif isinstance(getattr(pattern.callback, "cls", None), type) and issubclass(pattern.callback.cls, BaseApi):
                 yield pattern.callback.cls
 
     without = {view.__name__ for view in views(get_resolver().url_patterns) if view.scope is None}

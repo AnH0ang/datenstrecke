@@ -6,8 +6,8 @@ from typing import Annotated, Any, Literal, Self
 import polars as pl
 from pydantic import Field, StringConstraints, model_validator
 
-from datenstrecke.engine.checks import Check
-from datenstrecke.engine.connections import Connection, Place
+from datenstrecke.engine.checks import BaseCheck
+from datenstrecke.engine.connections import BaseConnection, Place
 from datenstrecke.engine.durations import duration_parse
 from datenstrecke.engine.errors import DefinitionError
 from datenstrecke.engine.expressions import Context
@@ -22,7 +22,7 @@ class Dataset(Place):
     description: str = Field(default="", description="Markdown, shown on the canvas and in search")
     columns: dict[str, str] = Field(default={}, description="Descriptions of columns")
     group: str | None = Field(default=None, description="Draws a frame around the nodes that share it")
-    checks: list[Check] = Field(default=[], description="Assertions on a new snapshot")
+    checks: list[BaseCheck] = Field(default=[], description="Assertions on a new snapshot")
     stored: bool | None = Field(default=None, description="false keeps no snapshot: what reads it reads through it")
 
     @model_validator(mode="after")
@@ -46,7 +46,7 @@ class Dataset(Place):
         """Where it lives. Part of the fingerprint of what reads or writes it."""
         return self.model_dump(mode="json", include=set(Place.model_fields))
 
-    def connected(self, context: Context) -> Connection:
+    def connected(self, context: Context) -> BaseConnection:
         if self.connection not in context.connections:
             message = f"Connection {self.connection} has no binding in {context.environment}"
             raise DefinitionError(message, field="connection", code="no_binding")

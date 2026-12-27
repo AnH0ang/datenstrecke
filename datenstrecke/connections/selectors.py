@@ -4,7 +4,7 @@ from django.db.models import QuerySet
 from django.shortcuts import get_object_or_404
 
 from datenstrecke.connections.models import Channel, Connection
-from datenstrecke.engine.runtime import secret_name
+from datenstrecke.engine.payload import secret_name
 from datenstrecke.projects.models import PROD, Project
 
 BUILT_IN = "project"

@@ -8,7 +8,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 
 from datenstrecke.access.scopes import Scope
-from datenstrecke.api.base import ROLES, Api
+from datenstrecke.api.base import ROLES, BaseApi
 from datenstrecke.engine.schemas import Subject, schema_of
 from datenstrecke.flows.selectors import code_get, graph_get
 from datenstrecke.flows.services import overrides_check, preview_start, task_run
@@ -29,13 +29,13 @@ class DiagnosticSerializer(serializers.Serializer):
     code = serializers.CharField()
 
 
-class Overrides(serializers.Serializer):
+class BaseOverridesInput(serializers.Serializer):
     """Unsaved text of flows and of the manifest, by path."""
 
     overrides = serializers.DictField(child=serializers.CharField(trim_whitespace=False), default=dict)
 
 
-class GraphGetApi(Api):
+class GraphGetApi(BaseApi):
     scope = Scope.FLOW_READ
     parameters = [REF]
 
@@ -61,13 +61,13 @@ class GraphGetApi(Api):
         return self.answer(graph_get(project=project_get(slug=project), ref=ref_of(request)))
 
 
-class CheckRunApi(Api):
+class CheckRunApi(BaseApi):
     """Diagnostics, derived schemas and the state of every step, for the files as they are being edited."""
 
     scope = Scope.DATASET_READ
     audited = False
 
-    class InputSerializer(Overrides):
+    class InputSerializer(BaseOverridesInput):
         pass
 
     class OutputSerializer(serializers.Serializer):
@@ -111,7 +111,7 @@ class PlanStepSerializer(serializers.Serializer):
     usual_duration = serializers.FloatField(allow_null=True)
 
 
-class PlanCreateApi(Api):
+class PlanCreateApi(BaseApi):
     """Plan a build without running it."""
 
     scope = Scope.RUN_READ
@@ -143,7 +143,7 @@ class PlanCreateApi(Api):
         return self.answer(plan)
 
 
-class PreviewCreateApi(Api):
+class PreviewCreateApi(BaseApi):
     """Rows of a dataset, or of what a transform would write, as an Arrow stream.
 
     The header `X-Preview` holds what is known about them.
@@ -152,7 +152,7 @@ class PreviewCreateApi(Api):
     scope = Scope.DATASET_PREVIEW
     responses = {(200, ARROW): OpenApiTypes.BINARY}
 
-    class InputSerializer(Overrides):
+    class InputSerializer(BaseOverridesInput):
         node = serializers.CharField(help_text="A dataset or a transform")
         output = serializers.CharField(allow_blank=True, default="", help_text="For a transform: the output port")
         ops = serializers.IntegerField(allow_null=True, default=None, min_value=0)
@@ -176,14 +176,14 @@ class PreviewCreateApi(Api):
         return response
 
 
-class CodeGetApi(Api):
+class CodeGetApi(BaseApi):
     """A query or sql transform as Polars code."""
 
     scope = Scope.FLOW_READ
     audited = False
     parameters = [OpenApiParameter("env", str, required=True)]
 
-    class InputSerializer(Overrides):
+    class InputSerializer(BaseOverridesInput):
         node = serializers.CharField()
 
     class OutputSerializer(serializers.Serializer):
@@ -200,7 +200,7 @@ class CodeGetApi(Api):
         return self.answer({"code": code})
 
 
-class StepListApi(Api):
+class StepListApi(BaseApi):
     """The Python functions that a transform can run, read from their source text."""
 
     scope = Scope.FLOW_READ
@@ -229,7 +229,7 @@ class StepListApi(Api):
         return self.answer({"steps": definition.functions.values()})
 
 
-class TestRunApi(Api):
+class TestRunApi(BaseApi):
     """Run the flow tests of a branch against their fixtures."""
 
     __test__ = False
@@ -250,7 +250,7 @@ class TestRunApi(Api):
         return self.answer(task_run(project=project_get(slug=project), environment=self.env, task="test"))
 
 
-class SchemaApi(Api):
+class BaseSchemaApi(BaseApi):
     """The JSON Schema of a part of the file format. It is the same for everybody."""
 
     public = True
@@ -261,17 +261,17 @@ class SchemaApi(Api):
         return Response(schema_of(self.subject), headers={"Cache-Control": "public, max-age=300"})
 
 
-class FlowSchemaGetApi(SchemaApi):
+class FlowSchemaGetApi(BaseSchemaApi):
     subject = "flow"
 
 
-class ManifestSchemaGetApi(SchemaApi):
+class ManifestSchemaGetApi(BaseSchemaApi):
     subject = "manifest"
 
 
-class ConnectionSchemaGetApi(SchemaApi):
+class ConnectionSchemaGetApi(BaseSchemaApi):
     subject = "connection"
 
 
-class CheckSchemaGetApi(SchemaApi):
+class CheckSchemaGetApi(BaseSchemaApi):
     subject = "check"

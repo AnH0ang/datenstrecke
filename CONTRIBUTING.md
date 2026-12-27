@@ -14,15 +14,17 @@
 | `examples/churn` | The golden project. Tests build it, and it is a template in the Studio |
 | `docs` | The user documentation, built with Zensical. `docs/README.md` says how to preview it and how its screenshots are taken |
 
-Adding a transform type, an op, a check or a connection means adding one class to the engine. It registers itself, and its form in the Studio, its JSON Schema and its completion in the editor follow from its fields:
+Adding a transform type, an op, a check or a connection means adding one file to the matching folder of the engine, with one class in it. The class registers itself, and its form in the Studio, its JSON Schema and its completion in the editor follow from its fields:
 
-| To add | Write a class in | It says |
-| --- | --- | --- |
-| A transform type | A module of `datenstrecke/engine/transforms`, named in its `__init__.py` | Its ports, how its outputs come about, what the static check can tell, and how it reads as code |
-| An op | `datenstrecke/engine/ops.py` | The arguments of the Polars method that has its name, or how it is applied and exported |
-| A check | `datenstrecke/engine/checks.py` | What it aggregates, and its verdict |
-| An object store | `datenstrecke/engine/connections/files.py` | Its address and its credentials |
-| A file format | `datenstrecke/engine/connections/formats.py` | Its file extensions. This one is an entry in a list |
+| To add | Folder in `datenstrecke/engine` | Derive from | The class says |
+| --- | --- | --- | --- |
+| A transform type | `transforms` | `BaseLazyTransform` for one that is only a plan, otherwise `BaseTransform` | Its ports, how its outputs come about, what the static check can tell, and how it reads as code |
+| An op | `ops` | `BaseOp` | The arguments of the Polars method that has its name, or how it is applied and exported |
+| A check | `checks` | `BaseCheck` | What it aggregates, and its verdict |
+| An object store | `connections` | `BaseFileConnection` | Its address and its credentials |
+| Any other connection | `connections` | `BaseConnection` | How it reads, writes and lists |
+
+A file format is an entry in the list of `connections/formats.py`.
 
 A transform type also needs its ports, its icon and its starting values in the Studio: `frontend/src/entities/flow/model/ports.ts`, `ui/NodeIcon.tsx` and `transformTemplate` in `model/edits.ts`.
 

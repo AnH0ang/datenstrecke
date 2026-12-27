@@ -7,11 +7,11 @@ import polars as pl
 
 from datenstrecke.engine.errors import StepError
 from datenstrecke.engine.expressions import Context, Frames
-from datenstrecke.engine.learning import Model
+from datenstrecke.engine.learning.model import Model
 from datenstrecke.engine.project import Project
 from datenstrecke.engine.store import Manifest, Store
 from datenstrecke.engine.tracking import Tracker
-from datenstrecke.engine.transforms import LazyTransform
+from datenstrecke.engine.transforms import BaseLazyTransform
 
 
 @dataclass(frozen=True)
@@ -48,14 +48,14 @@ class Workspace:
             return self.cut(self.project.datasets[dataset].scan(self.context))
         name, port = self.project.origins[dataset]
         transform = self.project.transforms[name]
-        if not isinstance(transform, LazyTransform):
+        if not isinstance(transform, BaseLazyTransform):
             raise StepError(f"{dataset} has not been built yet")
         return self.compile(name, transform)[port]
 
     def cut(self, frame: pl.LazyFrame) -> pl.LazyFrame:
         return frame if self.limit is None else frame.head(self.limit)
 
-    def compile(self, name: str, transform: LazyTransform) -> Frames:
+    def compile(self, name: str, transform: BaseLazyTransform) -> Frames:
         """The plans of a transform's outputs, by port."""
         return transform.compile(*self.inputs(name))
 

@@ -11,7 +11,8 @@ from pydantic import BaseModel, BeforeValidator, Field
 from datenstrecke.engine.checks import CheckResult
 from datenstrecke.engine.dataset import Kind
 from datenstrecke.engine.errors import StepError
-from datenstrecke.engine.learning import ModelManifest, Report
+from datenstrecke.engine.learning.model import ModelManifest
+from datenstrecke.engine.learning.report import Report
 from datenstrecke.engine.statistics import ColumnStats, statistics
 
 

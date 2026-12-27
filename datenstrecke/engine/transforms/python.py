@@ -6,12 +6,16 @@ from pydantic import Field
 
 from datenstrecke.engine.errors import DefinitionError, StepError
 from datenstrecke.engine.expressions import Context, Frames
-from datenstrecke.engine.learning import Model, ModelSpec
-from datenstrecke.engine.steps import RunContext, StepFunction, code_hash, step_load, step_of
-from datenstrecke.engine.transforms.base import Execution, LazyTransform, Outcome, Port, Signature, Trial
+from datenstrecke.engine.learning.model import Model, ModelSpec
+from datenstrecke.engine.steps.code import code_hash
+from datenstrecke.engine.steps.context import RunContext
+from datenstrecke.engine.steps.function import StepFunction
+from datenstrecke.engine.steps.loading import step_load, step_of
+from datenstrecke.engine.transforms.base import BaseLazyTransform, Execution, Outcome, Trial
+from datenstrecke.engine.transforms.ports import Port, Signature
 
 
-class Python(LazyTransform):
+class Python(BaseLazyTransform):
     """Runs a Python function of the project. Its arguments are the input ports, its results the output ports."""
 
     takes: ClassVar[dict[str, Port]] = {}

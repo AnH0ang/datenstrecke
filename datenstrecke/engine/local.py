@@ -9,13 +9,15 @@ from typing import Any
 
 from pydantic import ValidationError
 
-from datenstrecke.engine.connections import Connection
-from datenstrecke.engine.connections.files import Local
+from datenstrecke.engine.connections import BaseConnection
+from datenstrecke.engine.connections.local import Local
 from datenstrecke.engine.documents import document_load, plain
 from datenstrecke.engine.errors import DefinitionError
 from datenstrecke.engine.expressions import Context
-from datenstrecke.engine.project import MANIFEST, Project, files_read, project_load
-from datenstrecke.engine.steps import modules_forget
+from datenstrecke.engine.flow import MANIFEST
+from datenstrecke.engine.loading import files_read, project_load
+from datenstrecke.engine.project import Project
+from datenstrecke.engine.steps.loading import modules_forget
 from datenstrecke.engine.store import Store
 from datenstrecke.engine.tracking import Tracker
 from datenstrecke.engine.workspace import Workspace
@@ -64,17 +66,17 @@ class LocalProject:
         )
         return Workspace(project, context, self.store(), self.tracker(), self.current())
 
-    def connections(self) -> dict[str, Connection]:
+    def connections(self) -> dict[str, BaseConnection]:
         """The bindings for local runs. The server has its own and does not read this file."""
         file = self.root / BINDINGS
         given = plain(document_load(file.read_text())) if file.exists() else {}
-        found: dict[str, Connection] = {"project": Local(root=str(self.root / "data"))}
+        found: dict[str, BaseConnection] = {"project": Local(root=str(self.root / "data"))}
         for name, value in given.items():
             values = {key: secret_fill(item) for key, item in value.items()}
             if values.get("type") == "local":
                 values["root"] = str(self.root / values["root"])
             try:
-                found[name] = Connection.parse(values)
+                found[name] = BaseConnection.parse(values)
             except ValidationError as error:
                 raise DefinitionError(f"{BINDINGS}: {name}: {error.errors()[0]['msg']}") from error
         return found

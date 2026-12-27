@@ -3,7 +3,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 
 from datenstrecke.access.scopes import Scope
-from datenstrecke.api.base import Api
+from datenstrecke.api.base import BaseApi
 from datenstrecke.projects.selectors import project_get
 from datenstrecke.registry.selectors import Version, model_version_get, model_version_list
 from datenstrecke.registry.services import model_pointer_move
@@ -12,7 +12,7 @@ from datenstrecke.runs.models import Snapshot
 from datenstrecke.runs.selectors import metrics_of
 
 
-class ModelGetApi(Api):
+class ModelGetApi(BaseApi):
     """Versions of a model with their metrics, evaluations and the environments that use them."""
 
     scope = Scope.MODEL_READ
@@ -61,7 +61,7 @@ class ModelGetApi(Api):
         return self.answer({"node": node, "versions": model_version_list(project=project_get(slug=project), node=node)})
 
 
-class ModelPointerMoveApi(Api):
+class ModelPointerMoveApi(BaseApi):
     """Make a version the current one in an environment, forward or back."""
 
     scope = Scope.MODEL_PROMOTE

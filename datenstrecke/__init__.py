@@ -5,8 +5,8 @@ from typing import TYPE_CHECKING, Any
 if TYPE_CHECKING:
     import polars as pl
 
-    from datenstrecke.engine.learning import Model
-    from datenstrecke.engine.steps import RunContext as Context
+    from datenstrecke.engine.learning.model import Model
+    from datenstrecke.engine.steps.context import RunContext as Context
 
 __all__ = ["Context", "Model", "dataset", "model"]
 
@@ -14,11 +14,11 @@ __all__ = ["Context", "Model", "dataset", "model"]
 def __getattr__(name: str) -> Any:
     # Loaded on first use, so that the server can import the package without the engine's ML parts.
     if name == "Model":
-        from datenstrecke.engine.learning import Model
+        from datenstrecke.engine.learning.model import Model
 
         return Model
     if name == "Context":
-        from datenstrecke.engine.steps import RunContext
+        from datenstrecke.engine.steps.context import RunContext
 
         return RunContext
     raise AttributeError(f"module 'datenstrecke' has no attribute {name!r}")

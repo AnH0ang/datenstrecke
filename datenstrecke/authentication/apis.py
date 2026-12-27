@@ -12,7 +12,7 @@ from rest_framework.throttling import SimpleRateThrottle
 
 from datenstrecke.access.scopes import Scope
 from datenstrecke.access.selectors import scopes_effective
-from datenstrecke.api.base import Api
+from datenstrecke.api.base import BaseApi
 from datenstrecke.authentication.models import Token
 from datenstrecke.authentication.selectors import sign_up_open, token_list, token_list_services
 from datenstrecke.authentication.services import token_create, token_revoke
@@ -33,7 +33,7 @@ class SessionUserSerializer(serializers.Serializer):
         return list(user.groups.values_list("name", flat=True))
 
 
-class SessionGetApi(Api):
+class SessionGetApi(BaseApi):
     """Who is signed in, and how a person can sign in."""
 
     public = True
@@ -69,7 +69,7 @@ class ClientThrottle(SimpleRateThrottle):
         return f"client:{self.get_ident(request)}"
 
 
-class SessionCreateApi(Api):
+class SessionCreateApi(BaseApi):
     """Sign in with a password, where the installation allows it."""
 
     public = True
@@ -93,7 +93,7 @@ class SessionCreateApi(Api):
         return self.answer({"user": user})
 
 
-class AccountCreateApi(Api):
+class AccountCreateApi(BaseApi):
     """Sign up and in with a password. The account sees no project until somebody gives it a role."""
 
     public = True
@@ -117,7 +117,7 @@ class AccountCreateApi(Api):
         return self.answer({"user": user})
 
 
-class SessionDeleteApi(Api):
+class SessionDeleteApi(BaseApi):
     class OutputSerializer(serializers.Serializer):
         signed_out = serializers.BooleanField()
 
@@ -140,13 +140,13 @@ class TokenSerializer(serializers.Serializer):
     expired = serializers.BooleanField()
 
 
-class TokenInput(serializers.Serializer):
+class BaseTokenInput(serializers.Serializer):
     name = serializers.CharField(max_length=64)
     scopes = serializers.ListField(child=serializers.CharField(), allow_empty=False)
     days = serializers.IntegerField(min_value=1, max_value=365, default=90)
 
 
-class TokenListApi(Api):
+class TokenListApi(BaseApi):
     """The personal tokens of the caller."""
 
     class OutputSerializer(serializers.Serializer):
@@ -156,8 +156,8 @@ class TokenListApi(Api):
         return self.answer({"tokens": token_list(user=self.user)})
 
 
-class TokenCreateApi(Api):
-    class InputSerializer(TokenInput):
+class TokenCreateApi(BaseApi):
+    class InputSerializer(BaseTokenInput):
         project = serializers.CharField()
 
     class OutputSerializer(serializers.Serializer):
@@ -173,7 +173,7 @@ class TokenCreateApi(Api):
         return self.answer({"token": token, "secret": secret})
 
 
-class TokenRevokeApi(Api):
+class TokenRevokeApi(BaseApi):
     class OutputSerializer(serializers.Serializer):
         revoked = serializers.BooleanField()
 
@@ -182,7 +182,7 @@ class TokenRevokeApi(Api):
         return self.answer({"revoked": True})
 
 
-class ServiceAccountListApi(Api):
+class ServiceAccountListApi(BaseApi):
     scope = Scope.MEMBER_READ
 
     class OutputSerializer(serializers.Serializer):
@@ -204,7 +204,7 @@ class ServiceAccountListApi(Api):
         return self.answer({"accounts": accounts, "tokens": token_list_services(project=found)})
 
 
-class ServiceAccountCreateApi(Api):
+class ServiceAccountCreateApi(BaseApi):
     scope = Scope.TOKEN_WRITE
 
     class InputSerializer(serializers.Serializer):
@@ -218,7 +218,7 @@ class ServiceAccountCreateApi(Api):
         return self.answer(service_account_create(project=project_get(slug=project), **self.read(request)))
 
 
-class ServiceAccountDeleteApi(Api):
+class ServiceAccountDeleteApi(BaseApi):
     scope = Scope.TOKEN_WRITE
 
     class OutputSerializer(serializers.Serializer):
@@ -232,10 +232,10 @@ class ServiceAccountDeleteApi(Api):
         return self.answer({"deleted": True})
 
 
-class ServiceTokenCreateApi(Api):
+class ServiceTokenCreateApi(BaseApi):
     scope = Scope.TOKEN_WRITE
 
-    class InputSerializer(TokenInput):
+    class InputSerializer(BaseTokenInput):
         pass
 
     class OutputSerializer(serializers.Serializer):
@@ -248,7 +248,7 @@ class ServiceTokenCreateApi(Api):
         return self.answer({"token": token, "secret": secret})
 
 
-class ServiceTokenRevokeApi(Api):
+class ServiceTokenRevokeApi(BaseApi):
     scope = Scope.TOKEN_WRITE
 
     class OutputSerializer(serializers.Serializer):

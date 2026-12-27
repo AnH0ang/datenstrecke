@@ -10,32 +10,12 @@ from datenstrecke.engine.dataset import Kind, Name
 from datenstrecke.engine.durations import Duration
 from datenstrecke.engine.errors import DefinitionError
 from datenstrecke.engine.expressions import Context, Frames
-from datenstrecke.engine.family import Typed
-from datenstrecke.engine.learning import ModelManifest, ModelSpec, Report
-from datenstrecke.engine.steps import StepFunction
+from datenstrecke.engine.family import BaseTyped
+from datenstrecke.engine.learning.model import ModelManifest, ModelSpec
+from datenstrecke.engine.learning.report import Report
+from datenstrecke.engine.steps.function import StepFunction
 from datenstrecke.engine.tracking import Tracker
-
-DATA = "data"
-"""The port of the main table, on both sides."""
-
-
-@dataclass(frozen=True)
-class Port:
-    """An input of a transform. A kind of None takes what the code asks for."""
-
-    kind: Kind | None = "table"
-    required: bool = True
-
-
-@dataclass(frozen=True)
-class Signature:
-    """The ports of a transform, as far as its definition tells."""
-
-    inputs: dict[str, Port]
-    outputs: dict[str, Kind] | None
-    """None means that only the code knows."""
-    more: Port | None = None
-    """What an input with another name must be. None means that no other input may be named."""
+from datenstrecke.engine.transforms.ports import DATA, Port, Signature
 
 
 @dataclass(frozen=True)
@@ -72,7 +52,7 @@ class Outcome:
     report: Report | None = None
 
 
-class Transform(Typed, ABC):
+class BaseTransform(BaseTyped, ABC):
     """One transform type: its YAML shape and its behaviour. It reads datasets and writes datasets."""
 
     registry: ClassVar[dict[str, Any]] = {}
@@ -138,7 +118,7 @@ class Transform(Typed, ABC):
         return []
 
 
-class LazyTransform(Transform, ABC):
+class BaseLazyTransform(BaseTransform, ABC):
     """A transform that is only a plan. What reads its outputs can read through it."""
 
     blamed: ClassVar[str] = ""

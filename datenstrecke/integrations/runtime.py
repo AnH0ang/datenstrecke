@@ -17,7 +17,7 @@ import structlog
 from django.conf import settings
 
 from datenstrecke.core.exceptions import ApplicationError
-from datenstrecke.engine.runtime import PAYLOAD
+from datenstrecke.engine.payload import PAYLOAD
 
 logger = structlog.get_logger(__name__)
 

@@ -6,26 +6,22 @@ from pydantic import Field, PositiveInt, model_validator
 from datenstrecke.engine.dataset import Kind
 from datenstrecke.engine.durations import Duration, duration_parse
 from datenstrecke.engine.errors import DefinitionError, StepError, suggest
-from datenstrecke.engine.family import Strict
-from datenstrecke.engine.learning import (
-    ModelSpec,
-    Report,
-    estimator_build,
-    estimator_class,
-    features_choose,
-    importance_compute,
-    model_fit,
-    model_measure,
-    task_of,
-)
+from datenstrecke.engine.family import BaseSpec
+from datenstrecke.engine.learning.estimators import estimator_build, estimator_class, task_of
+from datenstrecke.engine.learning.features import features_choose
+from datenstrecke.engine.learning.fitting import model_fit
+from datenstrecke.engine.learning.metrics import model_measure
+from datenstrecke.engine.learning.model import ModelSpec
+from datenstrecke.engine.learning.report import Report, importance_compute
 from datenstrecke.engine.tracking import Trial as SearchTrial
-from datenstrecke.engine.transforms.base import DATA, Execution, Outcome, Port, Transform, Trial
+from datenstrecke.engine.transforms.base import BaseTransform, Execution, Outcome, Trial
+from datenstrecke.engine.transforms.ports import DATA, Port
 
 MODEL = "model"
 VALIDATION = "validation"
 
 
-class Validation(Strict):
+class Validation(BaseSpec):
     """How the metrics of a version are measured, when no dataset is wired to the input `validation`."""
 
     holdout: Annotated[float, Field(gt=0, lt=1)] | None = None
@@ -38,7 +34,7 @@ class Validation(Strict):
         return self
 
 
-class Space(Strict):
+class Space(BaseSpec):
     """The values that one parameter may take in a search."""
 
     whole: tuple[int, int] | None = Field(default=None, alias="int")
@@ -60,13 +56,13 @@ class Space(Strict):
         return trial.suggest_categorical(name, self.choice)
 
 
-class Tune(Strict):
+class Tune(BaseSpec):
     trials: PositiveInt = 20
     timeout: Duration | None = None
     space: Annotated[dict[str, Space], Field(min_length=1)]
 
 
-class Train(Transform):
+class Train(BaseTransform):
     """Fits a model on the input `data`. A table on the input `validation` measures it."""
 
     takes: ClassVar[dict[str, Port]] = {DATA: Port(), VALIDATION: Port(required=False)}

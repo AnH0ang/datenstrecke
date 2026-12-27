@@ -14,7 +14,7 @@ from datenstrecke.access.selectors import projects_readable, scope_granted
 from datenstrecke.connections.selectors import connection_resolve
 from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.engine.flow import Trigger
-from datenstrecke.engine.learning import METRICS
+from datenstrecke.engine.learning.metrics import METRICS
 from datenstrecke.engine.plan import Plan
 from datenstrecke.engine.project import Project as Definition
 from datenstrecke.integrations import temporal

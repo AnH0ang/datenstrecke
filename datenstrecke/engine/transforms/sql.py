@@ -4,10 +4,11 @@ import polars as pl
 from pydantic import Field
 
 from datenstrecke.engine.expressions import Context, Frames
-from datenstrecke.engine.transforms.base import DATA, LazyTransform, Port
+from datenstrecke.engine.transforms.base import BaseLazyTransform
+from datenstrecke.engine.transforms.ports import DATA, Port
 
 
-class Sql(LazyTransform):
+class Sql(BaseLazyTransform):
     """Transforms data with one Polars SQL statement. Every input is a table, named by its port."""
 
     takes: ClassVar[dict[str, Port]] = {}

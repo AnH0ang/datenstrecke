@@ -3,8 +3,8 @@
 from functools import cache
 from typing import Any, Literal
 
-from datenstrecke.engine.checks import Check
-from datenstrecke.engine.connections import Connection
+from datenstrecke.engine.checks import BaseCheck
+from datenstrecke.engine.connections import BaseConnection
 from datenstrecke.engine.flow import Flow, Manifest
 
 type Subject = Literal["flow", "manifest", "connection", "check"]
@@ -18,10 +18,10 @@ def schema_of(subject: Subject) -> dict[str, Any]:
         case "manifest":
             schema = Manifest.model_json_schema()
         case "check":
-            schema = Check.adapter().json_schema()
+            schema = BaseCheck.adapter().json_schema()
         case "connection":
-            schema = Connection.adapter().json_schema()
-            for member in Connection.registry.values():
+            schema = BaseConnection.adapter().json_schema()
+            for member in BaseConnection.registry.values():
                 for name in member.secrets:
                     schema["$defs"][member.__name__]["properties"][name]["writeOnly"] = True
     dialect = "https://json-schema.org/draft/2020-12/schema"

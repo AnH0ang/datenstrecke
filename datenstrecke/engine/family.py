@@ -5,19 +5,22 @@ the editor follow from its fields. A package adds members through the entry poin
 """
 
 from abc import ABC, abstractmethod
+from collections.abc import Iterable
 from functools import cache
+from importlib import import_module
 from inspect import isabstract
+from pkgutil import iter_modules
 from typing import Annotated, Any, ClassVar, Self
 
 from pydantic import BaseModel, ConfigDict, GetCoreSchemaHandler, TypeAdapter
 from pydantic_core import CoreSchema, core_schema
 
 
-class Strict(BaseModel):
+class BaseSpec(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
 
-class Family(Strict, ABC):
+class BaseFamily(BaseSpec, ABC):
     """The class that holds a registry is the family. Every concrete class below it is a member."""
 
     registry: ClassVar[dict[str, Any]]
@@ -56,7 +59,7 @@ class Family(Strict, ABC):
         return cls.adapter().validate_python(value)
 
 
-class Typed(Family):
+class BaseTyped(BaseFamily):
     """Selected by the field `type`, as in `{type: query, …}`."""
 
     type: str
@@ -70,7 +73,7 @@ class Typed(Family):
         return value.get("type") if isinstance(value, dict) else getattr(value, "type", None)
 
 
-class Keyed(Family):
+class BaseKeyed(BaseFamily):
     """Selected by the key that only this member has, as in `{limit: 5}`."""
 
     shared: ClassVar[set[str]] = set()
@@ -85,3 +88,9 @@ class Keyed(Family):
         if isinstance(value, dict):
             return next((key for key in value if key not in cls.shared), None)
         return value.tag() if isinstance(value, cls) else None
+
+
+def members_load(package: str, path: Iterable[str]) -> None:
+    """Import every module of a package, so that a new member is a new file and nothing else."""
+    for module in iter_modules(path):
+        import_module(f"{package}.{module.name}")

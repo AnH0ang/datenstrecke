@@ -5,11 +5,12 @@ import polars as pl
 from datenstrecke.engine.dtypes import type_parse
 from datenstrecke.engine.errors import DefinitionError
 from datenstrecke.engine.expressions import Context, Frames
-from datenstrecke.engine.learning import ModelSpec
-from datenstrecke.engine.transforms.base import DATA, LazyTransform, Port, Trial
+from datenstrecke.engine.learning.model import ModelSpec
+from datenstrecke.engine.transforms.base import BaseLazyTransform, Trial
+from datenstrecke.engine.transforms.ports import DATA, Port
 
 
-class Predict(LazyTransform):
+class Predict(BaseLazyTransform):
     """Scores rows with a model. Keeps the input columns and adds the prediction."""
 
     takes: ClassVar[dict[str, Port]] = {"model": Port("model"), DATA: Port()}

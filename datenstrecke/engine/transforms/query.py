@@ -6,18 +6,19 @@ from pydantic import Field
 
 from datenstrecke.engine.errors import DefinitionError, message_of
 from datenstrecke.engine.expressions import Context, Frames
-from datenstrecke.engine.learning import ModelSpec
-from datenstrecke.engine.ops import Op
-from datenstrecke.engine.transforms.base import DATA, LazyTransform, Port, Trial
+from datenstrecke.engine.learning.model import ModelSpec
+from datenstrecke.engine.ops import BaseOp
+from datenstrecke.engine.transforms.base import BaseLazyTransform, Trial
+from datenstrecke.engine.transforms.ports import DATA, Port
 
 
-class Query(LazyTransform):
+class Query(BaseLazyTransform):
     """Transforms a table with an ordered list of ops. Joins read the other inputs by their port."""
 
     more: ClassVar[Port | None] = Port(required=False)
 
     type: Literal["query"] = "query"
-    ops: list[Op] = Field(description="The steps, applied in order to the input `data`")
+    ops: list[BaseOp] = Field(description="The steps, applied in order to the input `data`")
 
     def mentions(self) -> list[tuple[str, str]]:
         return [(f"ops.{index}.{op.tag()}.with", port) for index, op in enumerate(self.ops) for port in op.ports()]
@@ -41,7 +42,7 @@ class Query(LazyTransform):
             trial.stages.append(frame.collect_schema())
         return {DATA: frame}
 
-    def place_of(self, op: Op, frame: pl.LazyFrame, context: Context) -> str:
+    def place_of(self, op: BaseOp, frame: pl.LazyFrame, context: Context) -> str:
         """The one expression of an op that fails, so that the error lands on its line."""
         for place, sql in op.expressions().items():
             try:

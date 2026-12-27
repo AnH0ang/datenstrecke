@@ -11,7 +11,7 @@ import polars as pl
 from pydantic import BaseModel
 
 from datenstrecke.engine.dtypes import type_parse
-from datenstrecke.engine.learning import Model, ModelManifest
+from datenstrecke.engine.learning.model import Model, ModelManifest
 
 
 class Trial(BaseModel):

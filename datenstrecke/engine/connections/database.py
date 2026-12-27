@@ -6,7 +6,8 @@ from typing import Any, ClassVar, Literal
 import polars as pl
 from pydantic import Field
 
-from datenstrecke.engine.connections.base import Connection, Entry, Place
+from datenstrecke.engine.connections.base import BaseConnection, Entry
+from datenstrecke.engine.connections.place import Place
 from datenstrecke.engine.errors import DefinitionError
 
 
@@ -22,7 +23,7 @@ def driver() -> Generator[None]:
         raise DefinitionError(f"{error}. {advice}", field="connection") from error
 
 
-class Database(Connection):
+class Database(BaseConnection):
     """Any database that Polars has a driver for."""
 
     secrets: ClassVar[tuple[str, ...]] = ("password",)

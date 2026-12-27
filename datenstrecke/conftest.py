@@ -114,7 +114,7 @@ def inline(monkeypatch: pytest.MonkeyPatch, server: Path) -> Callable[[str], str
     """Temporal replaced by plain calls. The engine still runs in a subprocess, as on a worker."""
     from datenstrecke.flows import services as flows
     from datenstrecke.integrations import runtime, temporal
-    from datenstrecke.runs.services import runs
+    from datenstrecke.runs.services import nodes, runs
 
     schedules: dict[str, dict[str, Any]] = {}
     monkeypatch.setattr(runtime, "environment_ensure", lambda checkout, beat=None: Path(sys.executable))
@@ -135,7 +135,7 @@ def inline(monkeypatch: pytest.MonkeyPatch, server: Path) -> Callable[[str], str
         outcomes: dict[str, str] = {}
         for step in runs.run_plan(run_id=run_id, beat=lambda: None):
             if all(outcomes[need] == "good" for need in step.needs):
-                outcomes[step.node] = runs.node_execute(run_id=run_id, node=step.node, beat=lambda: None)
+                outcomes[step.node] = nodes.node_execute(run_id=run_id, node=step.node, beat=lambda: None)
             else:
                 outcomes[step.node] = "skipped"
         if "waiting" in outcomes.values():

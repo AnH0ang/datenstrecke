@@ -4,7 +4,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 
 from datenstrecke.access.scopes import Scope
-from datenstrecke.api.base import ENV, Api
+from datenstrecke.api.base import ENV, BaseApi
 from datenstrecke.notebooks.models import NotebookSession
 from datenstrecke.notebooks.selectors import notebook_list, notebook_session_at, notebook_session_list
 from datenstrecke.notebooks.services import notebook_create, notebook_session_start, notebook_session_stop
@@ -29,7 +29,7 @@ class SessionSerializer(serializers.Serializer):
         return f"/notebooks/{session.id}/"
 
 
-class NotebookListApi(Api):
+class NotebookListApi(BaseApi):
     scope = Scope.FLOW_READ
     parameters = [ENV]
 
@@ -51,7 +51,7 @@ class NotebookListApi(Api):
         )
 
 
-class NotebookCreateApi(Api):
+class NotebookCreateApi(BaseApi):
     scope = Scope.CODE_WRITE
 
     class InputSerializer(serializers.Serializer):
@@ -67,7 +67,7 @@ class NotebookCreateApi(Api):
         return self.answer({"path": path})
 
 
-class NotebookSessionStartApi(Api):
+class NotebookSessionStartApi(BaseApi):
     scope = Scope.NOTEBOOK_RUN
 
     class InputSerializer(serializers.Serializer):
@@ -83,7 +83,7 @@ class NotebookSessionStartApi(Api):
         return self.answer(session)
 
 
-class NotebookSessionGetApi(Api):
+class NotebookSessionGetApi(BaseApi):
     scope = Scope.NOTEBOOK_RUN
 
     class OutputSerializer(SessionSerializer):
@@ -95,7 +95,7 @@ class NotebookSessionGetApi(Api):
         )
 
 
-class NotebookSessionStopApi(Api):
+class NotebookSessionStopApi(BaseApi):
     scope = Scope.NOTEBOOK_RUN
 
     class OutputSerializer(SessionSerializer):
@@ -108,7 +108,7 @@ class NotebookSessionStopApi(Api):
         return self.answer(notebook_session_stop(session=found))
 
 
-class GateNotebookApi(Api):
+class GateNotebookApi(BaseApi):
     """Caddy asks before each request to a session. The answer names the worker that hosts it."""
 
     class OutputSerializer(serializers.Serializer):

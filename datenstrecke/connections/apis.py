@@ -7,7 +7,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 
 from datenstrecke.access.scopes import Scope
-from datenstrecke.api.base import Api
+from datenstrecke.api.base import BaseApi
 from datenstrecke.connections.models import Binding, Channel, Connection
 from datenstrecke.connections.selectors import channel_list, connection_get, connection_list
 from datenstrecke.connections.services import (
@@ -48,7 +48,7 @@ class ConnectionSerializer(serializers.Serializer):
         return self.context.get("used", {}).get(connection.name, [])
 
 
-class ConnectionListApi(Api):
+class ConnectionListApi(BaseApi):
     scope = Scope.CONNECTION_READ
 
     class OutputSerializer(serializers.Serializer):
@@ -63,7 +63,7 @@ class ConnectionListApi(Api):
         return self.answer({"connections": connection_list(project=found)}, context={"used": used})
 
 
-class ConnectionSetApi(Api):
+class ConnectionSetApi(BaseApi):
     """Define a connection and its bindings. A secret that is left out keeps its value."""
 
     scope = Scope.CONNECTION_WRITE
@@ -85,7 +85,7 @@ class ConnectionSetApi(Api):
         return self.answer(connection)
 
 
-class ConnectionDeleteApi(Api):
+class ConnectionDeleteApi(BaseApi):
     scope = Scope.CONNECTION_WRITE
 
     class OutputSerializer(serializers.Serializer):
@@ -106,7 +106,7 @@ def environment_for(project: str, kind: str) -> str:
     return branches[0]
 
 
-class ConnectionTestApi(Api):
+class ConnectionTestApi(BaseApi):
     """List the root of a connection, from a worker."""
 
     scope = Scope.CONNECTION_WRITE
@@ -134,7 +134,7 @@ class ConnectionTestApi(Api):
         return self.answer({"ok": not error, "error": error, "entries": entries})
 
 
-class ConnectionBrowseApi(Api):
+class ConnectionBrowseApi(BaseApi):
     """Files and tables of a connection, for the source form."""
 
     scope = Scope.CONNECTION_USE
@@ -164,7 +164,7 @@ class ChannelSerializer(serializers.Serializer):
     send_error = serializers.CharField()
 
 
-class ChannelListApi(Api):
+class ChannelListApi(BaseApi):
     scope = Scope.CONNECTION_READ
 
     class OutputSerializer(serializers.Serializer):
@@ -174,7 +174,7 @@ class ChannelListApi(Api):
         return self.answer({"channels": channel_list(project=project_get(slug=project))})
 
 
-class ChannelSetApi(Api):
+class ChannelSetApi(BaseApi):
     scope = Scope.CONNECTION_WRITE
 
     class InputSerializer(serializers.Serializer):
@@ -189,7 +189,7 @@ class ChannelSetApi(Api):
         return self.answer(channel_set(project=project_get(slug=project), name=name, **self.read(request)))
 
 
-class ChannelDeleteApi(Api):
+class ChannelDeleteApi(BaseApi):
     scope = Scope.CONNECTION_WRITE
 
     class OutputSerializer(serializers.Serializer):
@@ -200,7 +200,7 @@ class ChannelDeleteApi(Api):
         return self.answer({"deleted": True})
 
 
-class ChannelTestApi(Api):
+class ChannelTestApi(BaseApi):
     scope = Scope.CONNECTION_WRITE
 
     class OutputSerializer(ChannelSerializer):
