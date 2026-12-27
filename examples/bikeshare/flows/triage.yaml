@@ -14,6 +14,20 @@ datasets:
   tickets_open:
     stored: false
 
+  repair_times:
+    description: What the workshop plans for each fault. It is typed in, because no system knows it.
+    values:
+      types: {fault: String, minutes: Int64}
+      rows:
+        - [brake, 20]
+        - [chain, 35]
+        - [tyre, 15]
+        - [light, 10]
+
+  repair_list:
+    connection: warehouse
+    path: triage/repair_minutes.csv
+
   ticket_priorities:
     connection: warehouse
     path: triage/open_tickets.json
@@ -62,3 +76,30 @@ transforms:
     type: predict
     inputs: {model: priority_model, data: tickets_open}
     outputs: {data: ticket_priorities}
+
+  add_up_repairs:
+    type: query
+    description: How long the workshop needs for each open ticket.
+    inputs: {data: tickets, times: repair_times}
+    outputs: {data: repair_minutes}
+    ops:
+      - filter: priority IS NULL
+      - explode: [faults]
+      - join: {with: times, left_on: [faults], right_on: [fault]}
+      - group_by:
+          by: [ticket_id]
+          agg:
+            minutes: SUM(minutes)
+
+  export_repairs:
+    type: sync
+    inputs: {data: repair_minutes}
+    outputs: {data: repair_list}
+    enabled: false   # until the workshop has a place for the file
+
+notes:
+  classes:
+    text: |
+      Three classes, so roc_auc does not fit here.
+      Accuracy is enough to see whether a new version is worse.
+    near: priority_model

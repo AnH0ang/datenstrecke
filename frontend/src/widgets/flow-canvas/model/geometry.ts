@@ -11,6 +11,33 @@ export const HEAD = 40;
 export const ROW = 20;
 export const FOOT = 20;
 
+export const NOTE_WIDTH = 240;
+/** The height of a line of a note, and how many characters fit on it. A few less than do, so that no text is cut off. */
+export const LINE = 20;
+const [FITTING, MOST_LINES] = [29, 14];
+
+/** The lines of a note, broken where the page is about to break them. */
+export const noteLines = (text: string): string[] =>
+  text
+    .trimEnd()
+    .split("\n")
+    .flatMap((paragraph) => {
+      const lines = [""];
+      for (const word of paragraph.split(" ")) {
+        const last = lines.at(-1)!;
+        if (last && last.length + 1 + word.length > FITTING) lines.push(word);
+        else lines[lines.length - 1] = last ? `${last} ${word}` : word;
+      }
+      // A word that is longer than a line, such as an address, goes over several.
+      return lines.flatMap((line) => line.match(new RegExp(`.{1,${FITTING}}`, "g")) ?? [""]);
+    });
+
+/** A note is as high as its text. A long one scrolls. */
+export const noteSize = (text: string): Size => ({
+  width: NOTE_WIDTH,
+  height: Math.min(Math.max(noteLines(text).length, 2), MOST_LINES) * LINE + LINE,
+});
+
 /** What the canvas hands over for a wire that ends on a transform itself, not on one of its ports. */
 export const BODY = "*";
 export const IN = "in";

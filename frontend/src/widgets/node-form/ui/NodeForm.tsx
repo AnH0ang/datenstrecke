@@ -18,6 +18,8 @@ import {
   nodeSet,
   portRename,
   type Slot,
+  tableOf,
+  tableWrite,
   useFlowDocument,
   useFlowGraph,
   type Value,
@@ -44,6 +46,7 @@ import { type ColumnInfo, useColumnsOf } from "../model/context";
 import { nodeSchema, resolved, type Schema, useFlowSchema } from "../model/schema";
 import { ESTIMATORS, METRICS } from "../model/words";
 import { FieldRow } from "./FieldRow";
+import { TableEditor } from "./TableEditor";
 import {
   Choice,
   ColumnSelect,
@@ -58,7 +61,7 @@ import {
 import { textOf } from "@/shared/lib/text";
 
 /** Fields that every transform accepts. They come last and folded, because defaults are right for most. */
-const COMMON = ["group", "rebuild", "pool", "timeout", "retries"];
+const COMMON = ["group", "rebuild", "enabled", "pool", "timeout", "retries"];
 const HIDDEN = new Set(["type", "description", "inputs", "outputs", "ops", "code", ...COMMON]);
 const MULTILINE = new Set(["query"]);
 const NAME = /^[a-z][a-z0-9_]*$/;
@@ -832,6 +835,19 @@ function TransformForm({ node, errors, disabled, children }: Props) {
           <AccordionTrigger className="py-2 text-muted-foreground">How it runs</AccordionTrigger>
           <AccordionContent>
             <FieldGroup className="gap-5 pt-2">
+              <FieldRow
+                id={`${node.name}-enabled`}
+                label="Part of a build"
+                hint="Off leaves it out of every build. What it wrote before stays, and what reads that goes on"
+                errors={own("enabled")}
+              >
+                <Switch
+                  id={`${node.name}-enabled`}
+                  checked={node.enabled}
+                  onCheckedChange={(on) => set("enabled")(on ? undefined : false)}
+                  disabled={disabled ?? false}
+                />
+              </FieldRow>
               <Group node={node} set={set("group")} errors={own("group")} disabled={disabled} />
               <FieldRow label="Pool" hint="The workers that run this transform" errors={own("pool")}>
                 <Combobox
@@ -929,26 +945,42 @@ function DatasetForm({ node, errors, disabled }: Props) {
         hint={
           written
             ? `${node.writer?.name} writes it. In a connection it is written there once its checks have passed`
-            : "No transform writes it, so it is read from a connection"
+            : "No transform writes it, so it is read from a connection, or its rows stand in the flow"
         }
         errors={own("")}
       >
         <Choice
-          value={node.external ? "connection" : "store"}
+          value={node.typed ? "flow" : node.external ? "connection" : "store"}
           options={[
             ...(written ? [{ value: "store", label: "In the store, as a snapshot" }] : []),
             { value: "connection", label: "In a connection" },
+            ...(written ? [] : [{ value: "flow", label: "In the flow, typed in" }]),
           ]}
           onChange={(next) =>
-            edit((files) =>
-              next === "store"
-                ? PLACE.reduce((result, name) => nodeSet(result, node.name, [name], undefined), files)
-                : nodeSet(nodeSet(files, node.name, ["connection"], "project"), node.name, ["path"], ""),
-            )
+            edit((files) => {
+              const away = [...PLACE, "values"].reduce(
+                (result, name) => nodeSet(result, node.name, [name], undefined),
+                files,
+              );
+              if (next === "store") return away;
+              if (next === "flow")
+                return nodeSet(away, node.name, ["values"], { types: { column_1: "String" }, rows: [] });
+              return nodeSet(nodeSet(away, node.name, ["connection"], "project"), node.name, ["path"], "");
+            })
           }
-          disabled={disabled || !written}
+          disabled={disabled}
         />
       </FieldRow>
+      {node.typed && (
+        <FieldRow label="Rows" errors={own("values")}>
+          <TableEditor
+            className="max-h-96"
+            table={tableOf(node.value.values)}
+            onChange={(table) => set("values")(tableWrite(table))}
+            disabled={disabled}
+          />
+        </FieldRow>
+      )}
       {node.external && (
         <>
           {control("connection", "Connection", true)}

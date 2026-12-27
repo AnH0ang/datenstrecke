@@ -26,7 +26,7 @@ import {
   useState,
 } from "react";
 
-import { nodeColor } from "@/entities/flow";
+import { nodeColor, type NoteColor } from "@/entities/flow";
 import { IconButton } from "@/shared/kit";
 import {
   type Direction,
@@ -38,21 +38,25 @@ import {
   type Point,
   type Positions,
   routeKey,
+  snap,
 } from "@/shared/lib/layout";
 
-import { type Box, boxAt, draftBox, landing, shiftInto, spotBehind } from "../model/draft";
-import { BODY, handlesOf, IN, OUT, sizeOf } from "../model/geometry";
+import { type Box, boxAt, boxNear, draftBox, landing, shiftInto, spotBehind } from "../model/draft";
+import { BODY, handlesOf, IN, noteSize, OUT, sizeOf } from "../model/geometry";
 import { follow, useMoved } from "../model/moved";
-import type { CanvasCard, CanvasDraft, CanvasEdge } from "../model/types";
+import type { CanvasCard, CanvasDraft, CanvasEdge, CanvasNote, Side } from "../model/types";
 import { PRESS } from "./AddPort";
 import { Card, type CardNode } from "./Card";
 import { Draft, type DraftNode } from "./Draft";
 import { Frame, type FrameNode } from "./Frame";
 import type { AnyNode } from "./nodes";
+import { Note, type NoteNode } from "./Note";
+import { pictureOf } from "./Picture";
 import { Pull } from "./Pull";
 import { Wire, type WireEdge } from "./Wire";
 
-const nodeTypes = { card: Card, draft: Draft, frame: Frame };
+const nodeTypes = { card: Card, draft: Draft, frame: Frame, note: Note };
+const NO_NOTES: CanvasNote[] = [];
 const edgeTypes = { wire: Wire };
 
 // Room for what floats on the canvas.
@@ -69,11 +73,18 @@ export type FlowCanvasHandle = {
   zoom: (step: number) => void;
   /** Bring a card that is about to appear into view. If its wire was let go at a point, it goes near that point. */
   expect: (id: string, from?: string, at?: Point) => void;
+  /** Put a card or a note at a point, as if somebody had dragged it there. */
+  put: (id: string, at: Point) => void;
+  /** Everything on the canvas as an SVG file. Empty while the layout is being computed. */
+  picture: () => string;
 };
 
 type Props = {
   cards: CanvasCard[];
   edges: CanvasEdge[];
+  notes?: CanvasNote[];
+  /** The note that was just added, which opens for writing. */
+  freshNote?: string | undefined;
   selected: string[];
   direction?: Direction;
   editable?: boolean;
@@ -89,8 +100,14 @@ type Props = {
   onSelect: (ids: string[]) => void;
   onOpen?: (id: string) => void;
   onMenu?: (id: string, at: Point) => void;
+  /** The empty canvas was clicked with the right button. `near` is the card next to the point. */
+  onPaneMenu?: (at: Point, place: Point, near: string | undefined) => void;
   onGroupToggle?: (group: string) => void;
   onGroupOpen?: (group: string) => void;
+  onGroupMenu?: (group: string, at: Point) => void;
+  onUnfold?: (id: string, side: Side) => void;
+  onNoteChange?: (id: string, change: { text?: string; color?: NoteColor }) => void;
+  onNoteDelete?: (id: string) => void;
   /** A wire from a dataset was let go on a transform. `port` is null when it was not let go on a port. */
   onConnect?: (data: string, transform: string, port: string | null) => void;
   /** The port of a dataset was clicked, or its wire was let go on the empty canvas, which then gives the place. */
@@ -157,6 +174,8 @@ function Canvas(props: Props) {
   const {
     cards,
     edges,
+    notes = NO_NOTES,
+    freshNote,
     selected,
     direction = "RIGHT",
     editable = false,
@@ -187,12 +206,15 @@ function Canvas(props: Props) {
   const graph = useMemo<LayoutGraph>(
     () => ({
       direction,
-      nodes: cards.map((card) => ({
-        id: card.id,
-        size: sizeOf(card),
-        group: card.group,
-        ...handlesOf(card, vertical),
-      })),
+      nodes: [
+        ...cards.map((card) => ({
+          id: card.id,
+          size: sizeOf(card),
+          group: card.group,
+          ...handlesOf(card, vertical),
+        })),
+        ...notes.map((note) => ({ id: note.id, size: noteSize(note.text), group: note.group, about: note.about })),
+      ],
       edges: [
         ...new Map(
           edges.map((edge) => [
@@ -202,7 +224,7 @@ function Canvas(props: Props) {
         ).values(),
       ],
     }),
-    [cards, edges, direction, vertical, ends],
+    [cards, edges, notes, direction, vertical, ends],
   );
   const layoutId = `${graphId}|${direction}`;
   const hint = useRef<Hint | null>(null);
@@ -225,9 +247,14 @@ function Canvas(props: Props) {
 
   const toggle = useCallback((group: string) => latest.current.onGroupToggle?.(group), []);
   const open = useCallback((group: string) => latest.current.onGroupOpen?.(group), []);
+  const groupMenu = useCallback((group: string, at: Point) => latest.current.onGroupMenu?.(group, at), []);
+  const unfold = useCallback((id: string, side: Side) => latest.current.onUnfold?.(id, side), []);
+  const noteChange = useCallback<NoteNode["data"]["onChange"]>((id, to) => latest.current.onNoteChange?.(id, to), []);
+  const noteDelete = useCallback((id: string) => latest.current.onNoteDelete?.(id), []);
   const add = useCallback((id: string) => latest.current.onConnectNew?.(id), []);
   const insert = useCallback((edge: CanvasEdge, at: Point) => latest.current.onInsert?.(edge, at), []);
   const groupsOpen = Boolean(props.onGroupOpen);
+  const groupsAct = Boolean(props.onGroupMenu);
 
   // Apart from the positions, so that a drag renders no card but the one that moves.
   const datas = useMemo(() => {
@@ -246,12 +273,13 @@ function Canvas(props: Props) {
           readable: card.role === "dataset" && !card.closed,
           last: !read.has(card.id),
           onAdd: add,
+          onUnfold: unfold,
         },
       ]),
     );
-  }, [cards, edges, editable, vertical, from, add]);
+  }, [cards, edges, editable, vertical, from, add, unfold]);
 
-  const placedNodes = useMemo<(CardNode | FrameNode)[]>(() => {
+  const placedNodes = useMemo<(CardNode | FrameNode | NoteNode)[]>(() => {
     if (!positions) return [];
     const shown: CardNode[] = cards.flatMap((card) => {
       const [position, data] = [moved[card.id] ?? positions[card.id], datas.get(card.id)];
@@ -261,16 +289,35 @@ function Canvas(props: Props) {
         { id: card.id, type: "card", position, ...size, measured: size, data, selected: selected.includes(card.id) },
       ];
     });
+    const remarks = notes.flatMap((note): NoteNode[] => {
+      const laid = positions[note.id];
+      if (!laid) return [];
+      // A note goes along with its card until it is moved itself.
+      const [card, now] = [positions[note.about ?? ""], moved[note.about ?? ""]];
+      const beside = card && now ? { x: laid.x + now.x - card.x, y: laid.y + now.y - card.y } : laid;
+      const size = noteSize(note.text);
+      return [
+        {
+          id: note.id,
+          type: "note",
+          position: moved[note.id] ?? beside,
+          ...size,
+          measured: size,
+          data: { note, editable, fresh: note.id === freshNote, onChange: noteChange, onDelete: noteDelete },
+          selectable: false,
+          focusable: false,
+        },
+      ];
+    });
     // A frame is drawn around where its members are now, so it follows a member that is dragged.
-    const members = new Map<string, CardNode[]>();
-    for (const node of shown) {
-      const group = node.data.card.group;
-      if (group) members.set(group, [...(members.get(group) ?? []), node]);
+    const members = new Map<string, Box[]>();
+    for (const node of [...shown, ...remarks]) {
+      const group = node.type === "card" ? node.data.card.group : node.data.note.group;
+      const box = { ...node.position, width: node.width ?? 0, height: node.height ?? 0 };
+      if (group) members.set(group, [...(members.get(group) ?? []), box]);
     }
     const frames: FrameNode[] = [...members].map(([group, inside]) => {
-      const { x, y, width, height } = frameAround(
-        inside.map((node) => ({ ...node.position, ...sizeOf(node.data.card) })),
-      );
+      const { x, y, width, height } = frameAround(inside);
       return {
         id: `frame:${group}`,
         type: "frame",
@@ -278,15 +325,41 @@ function Canvas(props: Props) {
         width,
         height,
         measured: { width, height },
-        data: { label: group, onToggle: toggle, onOpen: groupsOpen ? open : undefined },
+        data: {
+          label: group,
+          onToggle: toggle,
+          onOpen: groupsOpen ? open : undefined,
+          onMenu: groupsAct ? groupMenu : undefined,
+        },
         selectable: false,
         draggable: false,
         focusable: false,
         zIndex: -1,
       };
     });
-    return [...frames, ...shown.map((node) => ({ ...node, zIndex: 1 }))];
-  }, [cards, datas, positions, moved, selected, toggle, open, groupsOpen]);
+    // A note is on top of what it was dragged over. React Flow raises a selected card by a thousand.
+    return [
+      ...frames,
+      ...shown.map((node) => ({ ...node, zIndex: 1 })),
+      ...remarks.map((node) => ({ ...node, zIndex: 1002 })),
+    ];
+  }, [
+    cards,
+    notes,
+    freshNote,
+    editable,
+    datas,
+    positions,
+    moved,
+    selected,
+    toggle,
+    open,
+    groupsOpen,
+    groupMenu,
+    groupsAct,
+    noteChange,
+    noteDelete,
+  ]);
 
   const boxes = useMemo(
     () =>
@@ -356,7 +429,7 @@ function Canvas(props: Props) {
   }, [boxes, reveal]);
 
   const wires = useMemo<WireEdge[]>(() => {
-    const dimmed = new Set(cards.filter((card) => card.dimmed).map((card) => card.id));
+    const dimmed = new Set(cards.filter((card) => card.dimmed || card.disabled).map((card) => card.id));
     const real = new Set(cards.filter((card) => card.look === undefined).map((card) => card.id));
     // The layout knows a way for a wire as long as both of its cards are where the layout put them.
     const still = (id: string) => {
@@ -419,6 +492,8 @@ function Canvas(props: Props) {
       const [x, y] = laid && now ? [now.x - laid.x, now.y - laid.y] : [0, 0];
       hint.current = at ? { id, at: { x: at.x - x, y: at.y - y } } : null;
     },
+    put: (id, at) => move({ [id]: { x: snap(at.x), y: snap(at.y) } }, true),
+    picture: () => (placedNodes.length ? pictureOf(placedNodes, wires, vertical) : ""),
   }));
 
   const fitted = useRef("");
@@ -513,7 +588,16 @@ function Canvas(props: Props) {
       onNodeDoubleClick={(_, node) => node.type === "card" && props.onOpen?.(node.id)}
       onNodeContextMenu={(event, node) => {
         event.preventDefault();
-        if (node.type === "card") props.onMenu?.(node.id, { x: event.clientX, y: event.clientY });
+        const at = { x: event.clientX, y: event.clientY };
+        if (node.type === "card") props.onMenu?.(node.id, at);
+        else if (node.type === "frame") props.onGroupMenu?.(node.data.label, at);
+      }}
+      onPaneContextMenu={(event) => {
+        if (!props.onPaneMenu) return;
+        event.preventDefault();
+        const at = { x: event.clientX, y: event.clientY };
+        const place = flow.screenToFlowPosition(at);
+        props.onPaneMenu(at, place, boxNear(place, boxes)?.id);
       }}
       onEdgeClick={(_, edge) =>
         edge.id !== DRAFT &&
@@ -543,9 +627,13 @@ function Canvas(props: Props) {
           bgColor="var(--card)"
           maskColor="color-mix(in oklab, var(--muted) 70%, transparent)"
           nodeColor={(node: AnyNode) =>
-            node.type === "card" ? (node.data.card.tint ?? nodeColor(node.data.card.type)) : "transparent"
+            node.type === "card"
+              ? (node.data.card.tint ?? nodeColor(node.data.card.type))
+              : node.type === "note"
+                ? `var(--note-${node.data.note.color})`
+                : "transparent"
           }
-          nodeStrokeColor={(node) => (node.type === "card" ? "var(--border)" : "transparent")}
+          nodeStrokeColor={(node) => (node.type === "card" || node.type === "note" ? "var(--border)" : "transparent")}
           nodeStrokeWidth={6}
         />
       )}

@@ -25,6 +25,7 @@ The **State** column shows one of the following values:
 | **Stale** | Something changed. Point to the state to see the reason. |
 | **Never built** | The dataset has no snapshot in this environment. |
 | **Read in place** | A dataset that is read from files. The files are scanned where they are, so there's no snapshot. |
+| **Typed in** | A [typed table](../reference/datasets.md#typed-tables). Its rows stand in the flow file, so there's no snapshot. |
 
 To bring everything up to date, click **Build all**.
 

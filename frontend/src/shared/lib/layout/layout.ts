@@ -12,6 +12,8 @@ export type LayoutGraph = {
     group?: string | undefined;
     inputs?: LayoutPort[] | undefined;
     outputs?: LayoutPort[] | undefined;
+    /** A remark on this node. It has no wires and is placed right beside the node. */
+    about?: string | undefined;
   }[];
   /** `from` and `to` name the handles. Without them a wire takes the first of each side. */
   edges: { source: string; target: string; from?: string | undefined; to?: string | undefined }[];
@@ -56,6 +58,9 @@ const fresh = {
   "elk.layered.spacing.edgeNodeBetweenLayers": `${TURN}`,
   "elk.layered.layering.strategy": "LONGEST_PATH_SOURCE",
   "elk.padding": "[top=0,left=0,bottom=0,right=0]",
+  // A remark is closer to its node than any other card is.
+  "elk.spacing.commentNode": "20",
+  "elk.spacing.commentComment": "20",
 };
 
 // Seeded with the positions on screen, every phase keeps what is already placed.
@@ -120,12 +125,34 @@ export async function layout(elk: ELK, graph: LayoutGraph, previous?: Positions)
   const seed = previous && !groups.length && graph.nodes.some((node) => previous[node.id]) ? previous : undefined;
   const byId = new Map(graph.nodes.map((node) => [node.id, node]));
   const placed = seed && seedAll(graph, seed);
+  const down = graph.direction === "DOWN";
+  const remarks = graph.nodes.filter((node) => {
+    const about = byId.get(node.about ?? "");
+    return about && about.group === node.group;
+  });
+  const remarkPort = (id: string) => `${id}|about`;
   const leaf = (node: Node): ElkNode => ({
     id: node.id,
     ...node.size,
     ...(placed ? placed[node.id] : {}),
-    layoutOptions: { "elk.portConstraints": "FIXED_POS" },
-    ports: ports(node, graph.direction),
+    ...(remarks.includes(node)
+      ? { layoutOptions: { "elk.commentBox": "true" } }
+      : {
+          layoutOptions: { "elk.portConstraints": "FIXED_POS" },
+          ports: [
+            ...ports(node, graph.direction),
+            // ELK knows what a remark is about by a wire of its own, which nobody sees.
+            ...remarks
+              .filter((remark) => remark.about === node.id)
+              .map((remark) => ({
+                id: remarkPort(remark.id),
+                width: 0,
+                height: 0,
+                ...(down ? { x: 0, y: node.size.height / 2 } : { x: node.size.width / 2, y: 0 }),
+                layoutOptions: { "elk.port.side": down ? "WEST" : "NORTH" },
+              })),
+          ],
+        }),
   });
   // The way of a wire is read from the corner of the canvas, whichever groups it crosses.
   const options = { ...(seed ? seeded : fresh), "elk.direction": graph.direction, "elk.json.edgeCoords": "ROOT" };
@@ -145,7 +172,6 @@ export async function layout(elk: ELK, graph: LayoutGraph, previous?: Positions)
     edges: graph.edges.flatMap((edge, index) => {
       const [source, target] = [byId.get(edge.source), byId.get(edge.target)];
       if (!source || !target) return [];
-      const down = graph.direction === "DOWN";
       const pick = (ports: LayoutPort[], wanted: string | undefined) =>
         (ports.find((port) => port.id === wanted) ?? ports[0])?.id ?? "";
       const [from, to] = [pick(outputsOf(source, down), edge.from), pick(inputsOf(target, down), edge.to)];
@@ -153,6 +179,7 @@ export async function layout(elk: ELK, graph: LayoutGraph, previous?: Positions)
       return [{ id: `e${index}`, sources: [portOut(edge.source, from)], targets: [portIn(edge.target, to)] }];
     }),
   };
+  root.edges?.push(...remarks.map(({ id }) => ({ id: `about:${id}`, sources: [id], targets: [remarkPort(id)] })));
   const result = await elk.layout(root);
   const found: Positions = {};
   for (const child of result.children ?? []) {

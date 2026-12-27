@@ -5,8 +5,12 @@ import {
   CopyIcon,
   DatabaseIcon,
   ExternalLinkIcon,
+  EyeIcon,
+  EyeOffIcon,
   FileTextIcon,
   FolderInputIcon,
+  FoldHorizontalIcon,
+  KeyboardIcon,
   LockIcon,
   type LucideIcon,
   MoreHorizontalIcon,
@@ -14,15 +18,20 @@ import {
   PencilIcon,
   PlayIcon,
   PlusIcon,
+  PowerIcon,
+  PowerOffIcon,
   SaveIcon,
   SquarePenIcon,
+  StepForwardIcon,
+  StickyNoteIcon,
   Table2Icon,
   Trash2Icon,
   TriangleAlertIcon,
   UploadIcon,
   WorkflowIcon,
+  XIcon,
 } from "lucide-react";
-import { type DragEvent, Suspense, useMemo, useRef, useState } from "react";
+import { type DragEvent, Fragment, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { useEnvironment } from "@/entities/environment";
@@ -52,16 +61,22 @@ import { ToggleGroup, ToggleGroupItem } from "@/shared/ui/toggle-group";
 import { HeaderActions } from "@/widgets/app-shell";
 import { CodeEditor } from "@/widgets/code-editor";
 import { PreviewPane } from "@/widgets/data-table";
-import { FlowCanvas, type FlowCanvasHandle } from "@/widgets/flow-canvas";
+import { FlowCanvas, type FlowCanvasHandle, type Side } from "@/widgets/flow-canvas";
 
 import type { Addition } from "../model/additions";
-import { cardsBuild, type Color, COLORS, statusOf } from "../model/cards";
+import { cardsBuild, type Color, COLORS, groupsOf, membersOf, statusOf } from "../model/cards";
 import { useBranchChanges, useLiveRun, useNodeStates, useOpenDocument } from "../model/data";
+import { type Export, EXPORTS, exportSave } from "../model/export";
+import { type Fold, foldOf, foldsRead, foldsReveal } from "../model/folds";
+import { useRenames } from "../model/renames";
 import { useFlowSearch } from "../model/search";
 import { AddPicker } from "./AddPicker";
+import { documentOf } from "./FlowDocument";
 import { Inspector } from "./Inspector";
 import { NameDialog } from "./NameDialog";
+import { ReplaceDialog, type Replacing } from "./ReplaceDialog";
 import { SaveDialog } from "./SaveDialog";
+import { TableDialog, type Typing, typingNew } from "./TableDialog";
 import { Toolbar } from "./Toolbar";
 import { textOf } from "@/shared/lib/text";
 
@@ -69,6 +84,8 @@ type Point = { x: number; y: number };
 type Wire = { source: string; target: string; port: string };
 /** What is about to be added: a transform after a dataset, or before the input that a wire leads to. */
 type Pending = { from?: string; edge?: Wire; at?: Point };
+/** A menu at a point of the screen: of the selection, of a group, or of a place on the empty canvas. */
+type Menu = { at: Point; group?: string; place?: Point; near?: string | undefined };
 type Naming =
   | { kind: "rename"; node: string }
   | { kind: "group"; nodes: string[] }
@@ -117,6 +134,7 @@ function Editor() {
   const { newest, run } = useLiveRun();
   const changes = useBranchChanges(color === "changes");
   const [collapsed, setCollapsed] = useStored<string[]>(`collapsed:${project}`, []);
+  const [folds, setFolds] = useStored<Fold[]>(`folds:${project}`, []);
   const [vertical, setVertical] = useStored("flow-direction-down", false);
   const [inspector, setInspector] = useStored("inspector", true);
   const [drawer, setDrawer] = useState<"preview" | "problems" | null>(null);
@@ -124,12 +142,16 @@ function Editor() {
   const [branching, setBranching] = useState(false);
   const [build, setBuild] = useState<BuildRequest | null>(null);
   const [pending, setPending] = useState<Pending | null>(null);
-  const [menu, setMenu] = useState<Point | null>(null);
+  const [menu, setMenu] = useState<Menu | null>(null);
+  const [freshNote, setFreshNote] = useState<string>();
+  const [typing, setTyping] = useState<Typing | null>(null);
+  const [replacing, setReplacing] = useState<Replacing | null>(null);
   const [deleting, setDeleting] = useState<string[] | null>(null);
   const [cutting, setCutting] = useState<Wire | null>(null);
   const [naming, setNaming] = useState<Naming | null>(null);
 
-  const { cards, edges, legend } = useMemo(
+  const folded = useMemo(() => foldsRead(graph, folds, flow), [graph, folds, flow]);
+  const { cards, edges, notes, legend } = useMemo(
     () =>
       cardsBuild({
         graph,
@@ -141,10 +163,13 @@ function Editor() {
         filter: search.q ?? "",
         selected,
         collapsed,
+        folded,
         changes,
       }),
-    [graph, flow, check.data, states, run, color, search.q, selected, collapsed, changes],
+    [graph, flow, check.data, states, run, color, search.q, selected, collapsed, folded, changes],
   );
+  const { due, dismiss } = useRenames(graph, check.data, states);
+  const known = { schemas: check.data?.schemas ?? {}, ops: check.data?.ops ?? {} };
   const problems = [
     ...Object.entries(graph.broken).map(([file, item]) => ({
       severity: "error" as const,
@@ -164,6 +189,17 @@ function Editor() {
   const names = graph.nodes.map((item) => item.name);
   const writeTo = flow || node?.file || graph.flows[0]?.file || "flows/main.yaml";
 
+  // What was picked in the command bar or in a list of problems has to be on the canvas.
+  useEffect(() => {
+    if (!primary) return;
+    const kept = foldsReveal(graph, folds, primary);
+    if (kept.length < folds.length) setFolds(kept);
+    const open = collapsed.filter((group) => !membersOf(graph, flow, group).includes(primary));
+    if (open.length < collapsed.length) setCollapsed(open);
+    // Only another selection brings something back. To hide it again is up to the person.
+    // oxlint-disable-next-line react/exhaustive-deps
+  }, [primary]);
+
   const select = (ids: string[]) => {
     const boxes = ids.find((id) => id.startsWith("box:"));
     if (boxes) return setCollapsed(collapsed.filter((group) => group !== boxes.slice(4)));
@@ -174,6 +210,7 @@ function Editor() {
   };
   const open = (name: string) => {
     const target = graph.byName[name];
+    if (target?.typed && !locked) return setTyping({ node: name, table: flows.tableOf(target.value.values) });
     const own = target?.type === "python" && target.value.code !== undefined;
     if (target?.role === "transform" && (target.type === "query" || target.type === "sql" || own)) {
       return void navigate({ to: "/projects/$project/edit/$node", params: { project, node: name }, search: { env } });
@@ -189,6 +226,7 @@ function Editor() {
   const next = last && flows.isReadable(last) ? last : undefined;
   const reading = selected.length === 1 ? next : undefined;
   const add = (choice: Addition, given?: Pending) => {
+    if (choice === "table") return setTyping(typingNew());
     const created =
       choice === "dataset"
         ? flows.datasetCreate(files, writeTo)
@@ -201,7 +239,7 @@ function Editor() {
     edit(() => (functionOnly ? flows.codeSwitch(created.files, created.name, false) : created.files));
     set({ node: created.name });
     setExtra([]);
-    setInspector(true);
+    return setInspector(true);
   };
   const copy = () => {
     void navigator.clipboard.writeText(flows.nodesCopy(files, selected));
@@ -218,6 +256,53 @@ function Editor() {
     edit((before) => flows.nodesDelete(before, gone));
     setExtra([]);
     set({ node: undefined });
+  };
+  const tableSave = (name: string, table: flows.Table) => {
+    const values = flows.tableWrite(table);
+    edit((before) =>
+      graph.byName[name]
+        ? flows.nodeSet(before, name, ["values"], values)
+        : flows.datasetAdd(before, writeTo, name, { values }),
+    );
+    set({ node: name });
+  };
+  /** A note about a node, or about nothing in particular. A place counts for this browser only. */
+  const note = (near?: string, place?: Point) => {
+    // It belongs to the flow that is open, also when it is about a node of another one.
+    const file = flow || (graph.byName[near ?? ""]?.file ?? writeTo);
+    const created = flows.noteAdd(files, file, { text: "", near });
+    edit(() => created.files);
+    setFreshNote(created.id);
+    if (place) canvas.current?.put(created.id, place);
+  };
+  const fold = (name: string, side: Side) => {
+    const item = foldOf(name, side);
+    setFolds(folds.includes(item) ? folds.filter((other) => other !== item) : [...folds, item]);
+  };
+  const collapse = (groups: string[]) => {
+    // A group with the selection in it would open again at once.
+    if (primary && groups.some((group) => membersOf(graph, flow, group).includes(primary))) select([]);
+    setCollapsed([...new Set([...collapsed, ...groups])]);
+  };
+  const groups = groupsOf(graph, flow);
+  const closed = groups.filter((group) => collapsed.includes(group));
+  const expand = () => setCollapsed(collapsed.filter((group) => !groups.includes(group)));
+  /** Leaves out of a build what a build runs, or takes it in again when none of it is part of one. */
+  const switchOf = (names: string[]) => {
+    const steps = flows.transformsOf(graph, names);
+    const on = steps.length > 0 && steps.every((name) => !graph.byName[name]?.enabled);
+    return {
+      on,
+      blocked: locked ?? (steps.length ? undefined : "Nothing here runs in a build. Disable what reads it"),
+      run: () => edit((before) => flows.nodesEnable(before, steps, on)),
+    };
+  };
+  const exportAs = (kind: Export) => {
+    const picture = canvas.current?.picture();
+    if (!picture) return void toast.error("The canvas is still being drawn. Try again in a moment");
+    const name = `${project}-${flow ? flows.flowName(flow).replaceAll("/", "-") : "flows"}`;
+    const page = (svg: string) => documentOf({ project, env, flow, graph, check: check.data, states, picture: svg });
+    exportSave(kind, name, picture, page).catch((error: unknown) => toast.error(errorText(error)));
   };
   const upload = useMutation({
     ...uploadCreateMutation(),
@@ -245,6 +330,25 @@ function Editor() {
     for (const file of accepted) upload.mutate({ path, body: { file } });
     return undefined;
   };
+  // What was copied elsewhere: nodes as YAML, or the cells of a spreadsheet.
+  const pasted = (event: globalThis.ClipboardEvent) => {
+    const target = event.target;
+    const field =
+      target instanceof HTMLElement && target.closest("input,textarea,[contenteditable=true],.monaco-editor");
+    if (field || locked || document.querySelector("[role=dialog],[role=alertdialog],[role=menu]")) return;
+    const text = event.clipboardData?.getData("text/plain") ?? "";
+    if (flows.isTable(text)) {
+      event.preventDefault();
+      setTyping(typingNew(flows.tableRead(flows.cellsParse(text).slice(0, flows.MOST_ROWS + 1))));
+    } else if (text.trim()) void paste(text);
+  };
+  const onPaste = useRef(pasted);
+  onPaste.current = pasted;
+  useEffect(() => {
+    const listen = (event: globalThis.ClipboardEvent) => onPaste.current(event);
+    window.addEventListener("paste", listen);
+    return () => window.removeEventListener("paste", listen);
+  }, []);
   const move = (key: "left" | "right" | "up" | "down") => {
     if (!node) return select(names.slice(0, 1));
     const [side, other] = key === "left" ? (["target", "source"] as const) : (["source", "target"] as const);
@@ -258,6 +362,13 @@ function Editor() {
 
   const none = selected.length ? undefined : "Select a dataset or a transform first";
   const buildTargets = (targets: string[], title?: string) => setBuild({ targets, ...(title ? { title } : {}) });
+  /** A plus at the end of a target asks for everything that comes after it as well. */
+  const buildAfter = (names: string[], title = names.length > 3 ? plural(names.length, "node") : names.join(", ")) =>
+    buildTargets(
+      names.map((name) => `${name}+`),
+      `${title} and everything after ${names.length === 1 ? "it" : "them"}`,
+    );
+  const toggle = switchOf(selected);
   const canvasCommand = (command: Omit<Command, "where">): Command => ({ ...command, where: "canvas" });
   useCommands([
     {
@@ -293,6 +404,32 @@ function Editor() {
     },
     { id: "flow:new", title: "New flow", group: "Flow", run: () => setNaming({ kind: "flow" }), disabled: locked },
     { id: "add:dataset", title: "Add a dataset", group: "Flow", run: () => add("dataset"), disabled: locked },
+    { id: "add:table", title: "Type or paste a small table", group: "Flow", run: () => add("table"), disabled: locked },
+    canvasCommand({
+      id: "add:note",
+      title: "Add a note",
+      group: "Flow",
+      shortcut: "n",
+      keywords: ["comment", "annotation", "remark"],
+      run: () => note(primary),
+      disabled: locked ?? (graph.nodes.length ? undefined : "Start with a dataset"),
+    }),
+    canvasCommand({
+      id: "column:replace",
+      title: "Find and replace a column",
+      group: "Flow",
+      shortcut: "r",
+      keywords: ["rename"],
+      run: () => setReplacing({ kind: "find", column: "" }),
+      disabled: locked,
+    }),
+    ...(Object.keys(EXPORTS) as Export[]).map((kind) => ({
+      id: `export:${kind}`,
+      title: `Export as ${EXPORTS[kind].toLowerCase().replace(/\((.+)\)/, (_, name: string) => name.toUpperCase())}`,
+      group: "Flow",
+      run: () => exportAs(kind),
+      disabled: graph.nodes.length ? undefined : "Nothing on the canvas",
+    })),
     ...flows.TRANSFORM_TYPES.map((type) => ({
       id: `add:${type}`,
       title: `Add a ${type} transform`,
@@ -324,6 +461,54 @@ function Editor() {
       run: () => buildTargets(selected),
       disabled: none ?? allowed("run:read"),
     }),
+    canvasCommand({
+      id: "node:build-after",
+      title: "Build the selection and everything after it",
+      group: "Selection",
+      shortcut: "shift+b",
+      run: () => buildAfter(selected),
+      disabled: none ?? allowed("run:read"),
+    }),
+    canvasCommand({
+      id: "node:enable",
+      title: toggle.on ? "Enable the selection" : "Disable the selection",
+      group: "Selection",
+      shortcut: "d",
+      keywords: ["skip", "deactivate"],
+      run: toggle.run,
+      disabled: none ?? toggle.blocked,
+    }),
+    ...(["before", "after"] as const).map((side) =>
+      canvasCommand({
+        id: `view:hide-${side}`,
+        title: `${node && folds.includes(foldOf(node.name, side)) ? "Show" : "Hide"} what is ${side} the selection`,
+        group: "View",
+        shortcut: side === "before" ? "[" : "]",
+        run: () => node && fold(node.name, side),
+        disabled: none,
+      }),
+    ),
+    {
+      id: "view:show-all",
+      title: "Show everything that is hidden",
+      group: "View",
+      run: () => setFolds([]),
+      disabled: folded.hidden.size ? undefined : "Nothing is hidden",
+    },
+    {
+      id: "view:collapse",
+      title: "Collapse all groups",
+      group: "View",
+      run: () => collapse(groups),
+      disabled: groups.length > closed.length ? undefined : "No group is open",
+    },
+    {
+      id: "view:expand",
+      title: "Expand all groups",
+      group: "View",
+      run: expand,
+      disabled: closed.length ? undefined : "No group is collapsed",
+    },
     canvasCommand({
       id: "node:open",
       title: "Open the full editor",
@@ -447,9 +632,17 @@ function Editor() {
     </DropdownMenuItem>
   );
   const menuItems = (
-    <DropdownMenuContent align="start" className="w-56">
+    <DropdownMenuContent align="start" className="w-64">
       {entry(Table2Icon, "Preview", () => setDrawer("preview"), { keys: "P", blocked: allowed("dataset:preview") })}
       {entry(PlayIcon, "Build", () => buildTargets(selected), { keys: "B", blocked: allowed("run:read") })}
+      {entry(StepForwardIcon, "Build with everything after", () => buildAfter(selected), {
+        keys: "⇧B",
+        blocked: allowed("run:read"),
+      })}
+      {entry(toggle.on ? PowerIcon : PowerOffIcon, toggle.on ? "Enable" : "Disable", toggle.run, {
+        keys: "D",
+        blocked: toggle.blocked,
+      })}
       {node?.role === "transform" &&
         ["query", "sql", "python", "train_python"].includes(node.type) &&
         entry(SquarePenIcon, "Open the full editor", () => open(node.name), { keys: "↵" })}
@@ -460,6 +653,28 @@ function Editor() {
           </Link>
         </DropdownMenuItem>
       )}
+      <DropdownMenuSeparator />
+      {selected.length === 1 &&
+        node &&
+        (["before", "after"] as const).map((side) => {
+          const away = folds.includes(foldOf(node.name, side));
+          const nothing = !flows.reach(graph, node.name, side === "before" ? "upstream" : "downstream").size;
+          return (
+            <Fragment key={side}>
+              {entry(
+                away ? EyeIcon : EyeOffIcon,
+                `${away ? "Show" : "Hide"} what is ${side}`,
+                () => fold(node.name, side),
+                {
+                  keys: side === "before" ? "[" : "]",
+                  blocked: nothing ? `Nothing is ${side} it` : undefined,
+                },
+              )}
+            </Fragment>
+          );
+        })}
+      {selected.length === 1 &&
+        entry(StickyNoteIcon, "Add a note", () => note(primary), { keys: "N", blocked: locked })}
       <DropdownMenuSeparator />
       {selected.length === 1 &&
         node &&
@@ -484,6 +699,57 @@ function Editor() {
       {entry(Trash2Icon, "Delete", () => setDeleting(selected), { keys: "⌫", blocked: locked, danger: true })}
     </DropdownMenuContent>
   );
+  /** What can be done with a group, or with a flow where all of them are shown. */
+  const groupItems = (group: string) => {
+    const members = membersOf(graph, flow, group);
+    const all = switchOf(members);
+    const file = flow ? undefined : graph.flows.find((item) => flows.flowName(item.file) === group)?.file;
+    return (
+      <DropdownMenuContent align="start" className="w-64">
+        {collapsed.includes(group)
+          ? entry(FoldHorizontalIcon, "Expand", () => setCollapsed(collapsed.filter((item) => item !== group)))
+          : entry(FoldHorizontalIcon, "Collapse", () => collapse([group]))}
+        {file && entry(WorkflowIcon, "Open the flow", () => set({ flow: file, node: undefined }))}
+        <DropdownMenuSeparator />
+        {entry(PlayIcon, "Build", () => buildTargets(file ? [file] : members, group), { blocked: allowed("run:read") })}
+        {entry(StepForwardIcon, "Build with everything after", () => buildAfter(members, group), {
+          blocked: allowed("run:read"),
+        })}
+        {entry(all.on ? PowerIcon : PowerOffIcon, all.on ? "Enable" : "Disable", all.run, { blocked: all.blocked })}
+        {flow && (
+          <>
+            <DropdownMenuSeparator />
+            {entry(BoxSelectIcon, "Ungroup", () => edit((before) => flows.nodesGroup(before, members, undefined)), {
+              blocked: locked,
+            })}
+          </>
+        )}
+      </DropdownMenuContent>
+    );
+  };
+  const placeItems = ({ place, near }: Menu) => (
+    <DropdownMenuContent align="start" className="w-64">
+      {entry(StickyNoteIcon, near ? `Add a note beside ${near}` : "Add a note here", () => note(near, place), {
+        blocked: locked,
+      })}
+      {entry(
+        WorkflowIcon,
+        "Add a transform here",
+        () => setPending(next ? { from: next.name, at: place } : { at: place }),
+        {
+          blocked: locked,
+        },
+      )}
+      {entry(KeyboardIcon, "Type a small table", () => add("table"), { blocked: locked })}
+      <DropdownMenuSeparator />
+      {entry(FoldHorizontalIcon, "Collapse all groups", () => collapse(groups), {
+        blocked: groups.length > closed.length ? undefined : "No group is open",
+      })}
+      {entry(EyeIcon, "Show everything that is hidden", () => setFolds([]), {
+        blocked: folded.hidden.size ? undefined : "Nothing is hidden",
+      })}
+    </DropdownMenuContent>
+  );
   const nodeMenu = (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -502,26 +768,39 @@ function Editor() {
           locked={locked}
           onAdd={() => add("dataset")}
           onBranch={() => setBranching(true)}
+          onType={() => add("table")}
           onUpload={(file) => upload.mutate({ path, body: { file } })}
         />
       ) : (
         <FlowCanvas
           ref={canvas}
-          graphId={`${project}@${branch}|${flow}|${collapsed.join()}`}
+          graphId={`${project}@${branch}|${flow}|${collapsed.join()}|${folds.join()}`}
           positionsKey={`positions:${project}|${flow}`}
           cards={cards}
           edges={edges}
+          notes={notes}
+          freshNote={freshNote}
           selected={selected}
           direction={vertical ? "DOWN" : "RIGHT"}
           editable={!locked && !broken}
           onSelect={select}
           onOpen={open}
           onMenu={(id, at) => {
-            if (!graph.byName[id]) return;
+            if (id.startsWith("box:")) return setMenu({ at, group: id.slice(4) });
+            if (!graph.byName[id]) return undefined;
             if (!selected.includes(id)) select([id]);
-            setMenu(at);
+            return setMenu({ at });
           }}
-          onGroupToggle={(group) => setCollapsed([...collapsed, group])}
+          onPaneMenu={(at, place, near) => setMenu({ at, place, near: near && graph.byName[near] ? near : undefined })}
+          onGroupMenu={(group, at) => setMenu({ at, group })}
+          onGroupToggle={(group) => collapse([group])}
+          onUnfold={fold}
+          onNoteChange={(id, change) => {
+            // From now on it is a note like any other, which stays closed when the canvas is drawn anew.
+            setFreshNote(undefined);
+            edit((before) => flows.noteSet(before, id, change));
+          }}
+          onNoteDelete={(id) => edit((before) => flows.noteDelete(before, id))}
           {...(flow
             ? {}
             : {
@@ -565,6 +844,32 @@ function Editor() {
                   Syntax error on line {broken[1].line}. This is the last valid state
                 </span>
               </button>
+            ) : due && !locked ? (
+              <div className="flex items-center gap-3 rounded-lg border bg-popover px-3 py-1.5 text-sm shadow-xs">
+                <span>
+                  In <span className="font-mono text-[13px]">{due.dataset}</span>,{" "}
+                  <span className="font-mono text-[13px]">{due.from}</span> is now{" "}
+                  <span className="font-mono text-[13px]">{due.to}</span>. {plural(due.edits.length, "place")} after it{" "}
+                  {due.edits.length === 1 ? "has" : "have"} the old name
+                </span>
+                <Button
+                  size="xs"
+                  onClick={() =>
+                    setReplacing({
+                      kind: "carry",
+                      dataset: due.dataset,
+                      column: due.from,
+                      to: due.to,
+                      known: due.known,
+                    })
+                  }
+                >
+                  Update
+                </Button>
+                <IconButton label="Leave them as they are" size="icon-xs" onClick={() => dismiss(due)}>
+                  <XIcon />
+                </IconButton>
+              </div>
             ) : (
               locked && (
                 <div className="flex items-center gap-3 rounded-lg border bg-popover px-3 py-1.5 text-sm shadow-xs">
@@ -592,6 +897,11 @@ function Editor() {
                 </Link>
               )}
               {stale > 0 && <StatusBadge tone="warning">{stale} stale</StatusBadge>}
+              {folded.hidden.size > 0 && (
+                <button type="button" title="Show everything that is hidden" onClick={() => setFolds([])}>
+                  <StatusBadge tone="neutral">{folded.hidden.size} hidden</StatusBadge>
+                </button>
+              )}
             </div>
           }
           toolbar={
@@ -614,7 +924,16 @@ function Editor() {
                 vertical={vertical}
                 filter={search.q ?? ""}
                 searchRef={searchField}
+                groups={groups.length > closed.length}
+                collapsed={closed.length > 0}
+                hidden={folded.hidden.size}
                 onAdd={(type) => add(type)}
+                onNote={() => note(primary)}
+                onReplace={() => setReplacing({ kind: "find", column: "" })}
+                onCollapse={() => collapse(groups)}
+                onExpand={expand}
+                onUnhide={() => setFolds([])}
+                onExport={exportAs}
                 onUndo={undo}
                 onRedo={redo}
                 onTidy={() => canvas.current?.tidy()}
@@ -670,6 +989,7 @@ function Editor() {
       onTab={(tab) => set({ tab })}
       onClose={() => setInspector(false)}
       onRename={() => node && setNaming({ kind: "rename", node: node.name })}
+      onColumnRename={(column) => node && setReplacing({ kind: "rename", dataset: node.name, column })}
       menu={nodeMenu}
     />
   );
@@ -856,10 +1176,22 @@ function Editor() {
 
       <DropdownMenu open={menu !== null} onOpenChange={(next) => !next && setMenu(null)}>
         <DropdownMenuTrigger asChild>
-          <span className="fixed size-px" style={{ left: menu?.x ?? 0, top: menu?.y ?? 0 }} aria-hidden />
+          <span className="fixed size-px" style={{ left: menu?.at.x ?? 0, top: menu?.at.y ?? 0 }} aria-hidden />
         </DropdownMenuTrigger>
-        {menuItems}
+        {menu?.group ? groupItems(menu.group) : menu?.place ? placeItems(menu) : menuItems}
       </DropdownMenu>
+      <TableDialog typing={typing} taken={names} onClose={() => setTyping(null)} onSubmit={tableSave} />
+      <ReplaceDialog
+        replacing={replacing}
+        graph={graph}
+        flow={flow}
+        known={known}
+        onClose={() => setReplacing(null)}
+        onSubmit={(edits) => {
+          edit((before) => flows.editsApply(before, edits));
+          toast.success(`${plural(edits.length, "place")} changed`);
+        }}
+      />
       <BuildDialog request={build} onClose={() => setBuild(null)} />
       <SaveDialog open={saving} onOpenChange={setSaving} />
       <BranchCreate open={branching} onOpenChange={setBranching} />
@@ -1011,10 +1343,12 @@ function EmptyFlow({
   locked,
   onAdd,
   onBranch,
+  onType,
   onUpload,
 }: {
   locked: string | undefined;
   onAdd: () => void;
+  onType: () => void;
   onBranch: () => void;
   onUpload: (file: File) => void;
 }) {
@@ -1030,12 +1364,15 @@ function EmptyFlow({
             Create a branch to edit
           </Button>
         ) : (
-          <div className="flex gap-2">
+          <div className="flex flex-wrap justify-center gap-2">
             <Button size="sm" onClick={() => field.current?.click()}>
               <UploadIcon /> Upload a file
             </Button>
             <Button size="sm" variant="outline" onClick={onAdd}>
               <DatabaseIcon /> Read from a connection
+            </Button>
+            <Button size="sm" variant="outline" onClick={onType}>
+              <KeyboardIcon /> Type a small table
             </Button>
             <input
               ref={field}

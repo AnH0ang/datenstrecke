@@ -8,7 +8,7 @@ datenstrecke comes with two example projects. Both create their own demo data, s
 | Example | Use it to | Size |
 | --- | --- | --- |
 | **Churn** (`churn`) | Learn how a project works. The [quickstart](quickstart.md) walks through it. | 2 flows, 8 transforms, 1 model |
-| **Bike share** (`bikeshare`) | See a larger project, or look up how to write something. | 4 flows, 34 transforms, 4 models |
+| **Bike share** (`bikeshare`) | See a larger project, or look up how to write something. | 4 flows, 36 transforms, 4 models |
 
 To create one in the Studio, click **New project** on the **Projects** page, select **Example**, and choose one under **Which example**. On a laptop, name it as the template:
 
@@ -62,6 +62,7 @@ The demo data ends on the day before you create the project. Some days later, th
 | Arrow, NDJSON, and JSON files | `weather_wide`, `ticket_reports`, and `holidays` in `sources` |
 | A database table that is read once, and a query that is read once a day | `stations` and `bikes` in `sources` |
 | An uploaded file | `holidays` in `sources` |
+| A small table that is typed in | `repair_times` in `triage` |
 | A file for each day | `demand_forecast` in `demand` |
 | A Delta table that is merged by key | `demand_history` in `demand` |
 | Rows that are appended to a database table | `work_orders` in `maintenance` |
@@ -103,6 +104,8 @@ The demo data ends on the day before you create the project. Some days later, th
 | Drift against the training data | `bike_risks` in `maintenance` |
 | An approval | `work_orders` in `maintenance` |
 | Parameters of every type, with other values in `prod` and on branches | `datenstrecke.yaml` |
+| A transform that is left out of every build | `export_repairs` in `triage` |
+| Notes on the canvas | `weekdays` in `demand` and `classes` in `triage` |
 | A trigger with parameters of its own | `saturday_workshop` in `datenstrecke.yaml` |
 | Tests with several inputs, several outputs, and lists | `tests/` |
 | A notebook that reads datasets and a model | `notebooks/explore_demand.py` |

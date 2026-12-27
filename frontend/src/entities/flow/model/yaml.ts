@@ -90,15 +90,20 @@ export const keyOf = (pair: Pair) => String(isScalar(pair.key) ? pair.key.value 
 export function valueCreate(document: Document, value: unknown, path: Path): unknown {
   const node = document.createNode(value);
   const key = String(path.at(-1) ?? "");
+  // A typed table: its columns on one line, and a line for each row.
+  if (key === "values" && isMap(node) && isRecord(value))
+    for (const pair of node.items) pair.value = valueCreate(document, value[keyOf(pair)], [...path, keyOf(pair)]);
   const short = JSON.stringify(value)?.length < 80;
   if (isSeq(node) && Array.isArray(value) && value.length && value.every(plain) && short && key !== "sort")
     node.flow = true;
+  if (isSeq(node) && Array.isArray(value) && value.some(Array.isArray))
+    for (const item of node.items) if (isSeq(item)) item.flow = true;
   if (
     isMap(node) &&
     isRecord(value) &&
     Object.values(value).every(plain) &&
     short &&
-    ["params", "into", "options", "validation", "join", "inputs", "outputs"].includes(key)
+    ["params", "into", "options", "validation", "join", "inputs", "outputs", "types"].includes(key)
   )
     node.flow = true;
   return node;

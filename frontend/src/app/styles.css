@@ -67,6 +67,11 @@
   --pop-pink: #ff9ee6;
   --pop-orange: #ffb673;
   --pop-indigo: #aea4ff;
+  /* Notes on the canvas: pale paper, so that they stay behind the cards. They take dark text. */
+  --note-yellow: #fff2ad;
+  --note-blue: #cfe6ff;
+  --note-green: #d9f2cd;
+  --note-pink: #ffdcf1;
 }
 
 /* The navy half of the same site, with beige as the ink. */
@@ -189,6 +194,15 @@
 @utility on-main {
   @apply on-bright;
   background-color: var(--main);
+}
+
+/* What is switched off. */
+@utility hatched {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    color-mix(in oklab, var(--foreground) 14%, transparent) 0 2px,
+    transparent 2px 9px
+  );
 }
 
 /* The blue squared paper of overflow.sui.io. */
