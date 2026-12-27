@@ -10,7 +10,7 @@
 | `datenstrecke/*` | The Django apps, after the [HackSoft Django Styleguide](https://github.com/HackSoftware/Django-Styleguide). See [Django apps](#django-apps) |
 | `config` | Settings of the server |
 | `frontend` | The Studio, in Feature-Sliced Design with shadcn/ui in the style of [neobrutalism.dev](https://www.neobrutalism.dev). What a person fills in and sends is a [TanStack Form](https://tanstack.com/form), with the hook, the fields and the checks from `src/shared/form` |
-| `docker`, `docker-compose.yml` | The deployment, from the images of a release, with one folder per container in `docker`. `docker-compose.dev.yml` builds the images from the checkout and adds live reload |
+| `docker`, `docker-compose.yml` | The deployment, from the images of a release, with one folder per container in `docker`. `docker-compose.dev.yml` builds the images from the checkout and adds live reload. `docker-compose.e2e.yml` builds them for the [end-to-end tests](#end-to-end-tests) |
 | `examples/churn` | The golden project. Tests build it, and it is a template in the Studio |
 | `examples/bikeshare` | The template that uses every feature. A test fails when a type or a field of the engine is missing in it |
 | `docs` | The user documentation, built with Zensical. `docs/README.md` says how to preview it and how its screenshots are taken |
@@ -69,7 +69,7 @@ Where the project differs on purpose:
 | `just lint` | Lints both halves without fixing anything |
 | `just verify` | Everything that CI checks: formatting, lint, types and structure of both halves |
 | `just test` | Engine and server tests against a throwaway Postgres, and the unit tests of the Studio. `just test-backend` and `just test-frontend` run one half and take arguments |
-| `just e2e` | Playwright against the running stack. It creates and deletes the project `e2e-studio` |
+| `just e2e` | The [end-to-end tests](#end-to-end-tests), against a stack of their own. `just e2e-down` removes that stack |
 | `just gen-api-client` | Regenerates the OpenAPI schema and the typed client after an endpoint changed |
 | `just db-makemigrations` | Writes the migrations after a model changed. `just db-migrate` applies them in the container |
 | `just manage <command>` | Runs a `manage.py` command in the container |
@@ -77,6 +77,32 @@ Where the project differs on purpose:
 | `just screenshots` | Takes the screenshots of the documentation again, from the running stack. It creates the projects `churn` and `playground` |
 | `just down` | Stops the stack. The volumes stay |
 | `just reset` | Stops the stack and deletes its volumes, with every project in them |
+
+## End-to-end tests
+
+`just e2e` starts the production stack from images of the checkout, seeds it and runs Playwright against it. The stack has its own name, port and volumes, so it never touches the one of `just dev`. The first run on a machine needs the browser:
+
+```bash
+pnpm --dir frontend exec playwright install chromium
+```
+
+The stack stays up, so the next run starts at once. Arguments go to Playwright:
+
+| Command | What it does |
+| --- | --- |
+| `just e2e runs` | Runs the tests of `runs.spec.ts` |
+| `just e2e --ui` | Opens Playwright's own window, to step through a test |
+| `just e2e-stack logs api` | Runs any `docker compose` command on the stack |
+| `just e2e-down` | Removes the stack with everything in it. The next run seeds it again |
+
+To look around in it, open `https://localhost:8443` and sign in with an account from `frontend/e2e/accounts.ts`. The browser warns, because Caddy signs the certificate itself. Set `E2E_PORT` to run the stacks of two worktrees side by side.
+
+- **Sample project:** `setup.ts` creates the project `sample` from `examples/churn` and builds it once in `prod`. Tests only read it.
+- **A test that writes** takes the fixture `branch`, a branch of the sample project that no other test uses. A test that changes `main` or `prod` takes `project`, a project of its own. So tests run side by side, in any order, and again on the same stack.
+- **Prepare through the API, test through the Studio:** `api.ts` has helpers to commit, build and wait.
+- **Find things as a person does**, by role, label or text, and wait with `expect(…)`, never for a fixed time.
+
+CI runs the same recipe. If it fails, the artifact `e2e-report` has the report with a trace of each failed test, and the logs of the stack.
 
 ## Release
 

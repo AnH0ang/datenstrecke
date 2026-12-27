@@ -15,7 +15,7 @@ frontend/playwright-report/
 
 # Playwright
 frontend/e2e/.results/
-frontend/e2e/.state.json
+frontend/e2e/.state*
 frontend/screenshots/.results/
 frontend/screenshots/.state.json
 

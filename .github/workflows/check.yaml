@@ -30,3 +30,25 @@ jobs:
       - uses: jdx/mise-action@v5
       - run: just sync
       - run: just test
+
+  # The production stack from images of this commit, with the sample project in it.
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: jdx/mise-action@v5
+      - uses: docker/setup-compose-action@v2 # the runner's own is too old for pre_start
+      - run: pnpm --dir frontend install --frozen-lockfile
+      - run: pnpm --dir frontend exec playwright install --with-deps --only-shell chromium
+      - run: just e2e
+      - if: failure()
+        run: just e2e-stack logs --no-color > stack.log
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-report
+          path: |
+            frontend/playwright-report
+            stack.log
+          retention-days: 7

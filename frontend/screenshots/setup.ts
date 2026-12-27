@@ -1,6 +1,6 @@
 import { expect, test as setup } from "@playwright/test";
 
-import { post } from "../e2e/project";
+import { build, edit, get, post } from "../e2e/api";
 import { BRANCH, PROJECT, UNBUILT } from "./fixtures";
 
 const P = `/projects/${PROJECT}`;
@@ -17,68 +17,56 @@ setup("stage the projects", async ({ page }) => {
   await page.evaluate(() => localStorage.setItem("flow-direction-down", "true"));
   await page.context().storageState({ path: "screenshots/.state.json" });
 
-  const get = async (path: string, params = {}) => (await page.request.get(`/api/v1${path}`, { params })).json();
-  const send = async (path: string, data: unknown, query = {}) => {
-    const { status, body } = await post(page.request, path, data, query);
-    expect(status, `${path}: ${JSON.stringify(body)}`).toBeLessThan(300);
-    return body;
-  };
-  const edit = async (branch: string, path: string, message: string, before: string, after: string) => {
-    const { content, hash } = await get(`${P}/files/${path}`, { ref: branch });
-    expect(content).toContain(before);
-    const files = [{ path, content: content.replace(before, after), base_hash: hash }];
-    await send(`${P}/commits`, { branch, message, files });
-  };
-  const build = async () => {
-    const { id } = await send(`${P}/build`, {}, { env: BRANCH });
-    const status = async () => (await get(`${P}/runs/${id}`, { env: BRANCH })).status;
-    await expect.poll(status, { timeout: 600_000 }).not.toMatch(/queued|running/);
-    expect(await status()).toBe("succeeded");
-  };
+  const { request } = page;
+  const change = (branch: string, path: string, message: string, before: string, after: string) =>
+    edit(request, { project: PROJECT, branch, path, message, before, after });
+  const buildBranch = async () => expect((await build(request, PROJECT, BRANCH)).status).toBe("succeeded");
 
   // The unbuilt copy is created last, so the rest is there when it is.
-  const { projects } = await get("/projects");
+  const { projects } = await get(request, "/projects");
   if (projects.some((project: { slug: string }) => project.slug === UNBUILT)) return;
 
   // New scores wait for a person in prod.
-  await send("/projects/create", {
+  await post(request, "/projects/create", {
     slug: PROJECT,
     template: "churn",
     description: "Weekly churn scores for the retention team.",
   });
-  await send(`${P}/branches/create`, { name: "approval-gate", start: "main" });
-  await edit(
+  await post(request, `${P}/branches/create`, { name: "approval-gate", start: "main" });
+  await change(
     "approval-gate",
     "flows/model.yaml",
     "Ask for an approval before new scores reach prod",
     "    path: ml/churn_scores.parquet\n",
     "    path: ml/churn_scores.parquet\n    checks:\n      - approval: prod\n",
   );
-  await send(`${P}/merges`, { branch: "approval-gate" });
-  await send(`${P}/channels/ml-alerts`, { kind: "webhook", url: "https://hooks.example.com/ml-alerts" });
+  await post(request, `${P}/merges`, { branch: "approval-gate" });
+  await post(request, `${P}/channels/ml-alerts`, { kind: "webhook", url: "https://hooks.example.com/ml-alerts" });
 
   // The branch has two runs, and one commit to publish.
-  await send(`${P}/branches/create`, { name: BRANCH, start: "main" });
-  await build();
-  await edit(
+  await post(request, `${P}/branches/create`, { name: BRANCH, start: "main" });
+  await buildBranch();
+  await change(
     BRANCH,
     "flows/features.yaml",
     "List the largest plans first",
     "ORDER BY churn_rate DESC",
     "ORDER BY customers DESC",
   );
-  await build();
+  await buildBranch();
 
   // prod builds until the scores wait for their approval.
-  await send(`${P}/build`, {}, { env: "prod" });
+  await post(request, `${P}/build`, {}, { env: "prod" });
   await expect
-    .poll(async () => (await get("/inbox")).items.map((item: { kind: string }) => item.kind), { timeout: 600_000 })
+    .poll(async () => (await get(request, "/inbox")).items.map((item: { kind: string }) => item.kind), {
+      timeout: 600_000,
+    })
     .toEqual(["approval"]);
 
-  await send("/projects/create", {
+  await post(request, "/projects/create", {
     slug: UNBUILT,
     template: "churn",
     description: "A copy of the example to try things out.",
   });
-  await send(`/projects/${UNBUILT}/branches/create`, { name: BRANCH, start: "main" });
+  await post(request, `/projects/${UNBUILT}/branches/create`, { name: BRANCH, start: "main" });
 });

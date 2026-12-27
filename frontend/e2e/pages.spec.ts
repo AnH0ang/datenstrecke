@@ -1,8 +1,6 @@
-import { expect, test } from "@playwright/test";
+import { expect, SAMPLE, test } from "./fixtures";
 
-import { PROJECT } from "./project";
-
-const P = `/projects/${PROJECT}`;
+const P = `/projects/${SAMPLE}`;
 const PAGES = [
   ["/", "Projects"],
   ["/inbox", "Inbox"],
@@ -15,6 +13,7 @@ const PAGES = [
   [`${P}/datasets`, "Datasets"],
   [`${P}/datasets/features`, "features"],
   [`${P}/models`, "Models"],
+  [`${P}/models/churn_model`, "churn_model"],
   [`${P}/checks`, "Checks"],
   [`${P}/triggers`, "Triggers"],
   [`${P}/notebooks`, "Notebooks"],
@@ -29,30 +28,32 @@ const PAGES = [
   [`${P}/settings/audit`, "Audit log"],
 ] as const;
 
-for (const [width, height] of [
-  [1440, 900],
-  [1024, 768],
-  [390, 844],
-] as const) {
-  test(`every page fits ${width} pixels and logs no error`, async ({ page }) => {
+const SIZES = [
+  { width: 1440, height: 900 },
+  { width: 1024, height: 768 },
+  { width: 390, height: 844 },
+];
+
+for (const [path, title] of PAGES) {
+  test(`${path} fits every window and logs no error`, async ({ page }) => {
     const problems: string[] = [];
-    page.on("console", (message) => message.type() === "error" && problems.push(`${page.url()}: ${message.text()}`));
-    page.on("pageerror", (error) => problems.push(`${page.url()}: ${error.message}`));
-    await page.setViewportSize({ width, height });
-    for (const [path, title] of PAGES) {
-      await page.goto(path);
-      await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
-      await expect(page.locator("[aria-busy=true]")).toHaveCount(0);
-      const wider = await page.evaluate(() => {
-        const own = document.documentElement;
-        const bar = document.querySelector("header");
-        const main = bar?.nextElementSibling;
-        return [own, bar, main]
-          .filter((item) => item && item.scrollWidth > item.clientWidth + 1)
-          .map((item) => item?.tagName);
-      });
-      expect.soft(wider, `${path} is wider than the window`).toEqual([]);
+    page.on("console", (message) => message.type() === "error" && problems.push(message.text()));
+    page.on("pageerror", (error) => problems.push(error.message));
+    await page.goto(path);
+    await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
+    await expect(page.locator("[aria-busy=true]")).toHaveCount(0);
+    for (const size of SIZES) {
+      await page.setViewportSize(size);
+      await expect.poll(() => page.evaluate(tooWide), `too wide for ${size.width} pixels`).toEqual([]);
     }
     expect(problems).toEqual([]);
   });
+}
+
+/** What is wider than its place: the page, the bar at the top or what is below it. Runs in the browser. */
+function tooWide() {
+  const bar = document.querySelector("header");
+  return [document.documentElement, bar, bar?.nextElementSibling]
+    .filter((item) => item && item.scrollWidth > item.clientWidth + 1)
+    .map((item) => item?.tagName);
 }

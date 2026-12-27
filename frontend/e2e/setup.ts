@@ -1,20 +1,32 @@
 import { expect, test as setup } from "@playwright/test";
 
-import { post, PROJECT } from "./project";
+import { ADMIN, ADMIN_STATE, VIEWER, VIEWER_STATE } from "./accounts";
+import { build, get, post, send } from "./api";
+import { SAMPLE } from "./fixtures";
 
-setup("sign in and create a project", async ({ page }) => {
-  await page.goto("/sign-in");
-  await page.getByLabel("E-mail").fill(process.env.DATENSTRECKE_ADMIN_EMAIL ?? "");
-  await page.getByLabel("Password").fill(process.env.DATENSTRECKE_ADMIN_PASSWORD ?? "");
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Projects" })).toBeVisible();
-  // Left over from a run that was stopped.
-  await post(page.request, `/projects/${PROJECT}/delete`, { confirm: PROJECT });
-  const { status, body } = await post(page.request, "/projects/create", { slug: PROJECT, template: "churn" });
-  expect(status, JSON.stringify(body)).toBeLessThan(300);
-  // The first check of a new lockfile installs its Python environment. No test should wait for that.
-  setup.setTimeout(240_000);
-  const checked = await post(page.request, `/projects/${PROJECT}/check`, {}, { env: "prod" });
-  expect(checked.status, JSON.stringify(checked.body)).toBe(200);
-  await page.context().storageState({ path: "e2e/.state.json" });
+// The stack stays up between runs, so each step finds what an earlier run has left and goes on from there.
+setup("sign in and seed the sample project", async ({ request, playwright }) => {
+  setup.setTimeout(900_000);
+  await post(request, "/session/create", ADMIN);
+  await request.storageState({ path: ADMIN_STATE });
+
+  const viewer = await playwright.request.newContext();
+  const known = await send(viewer, "/session/create", VIEWER);
+  if (!known.ok()) await post(viewer, "/account/create", { name: "Viewer", ...VIEWER });
+  await viewer.storageState({ path: VIEWER_STATE });
+  await viewer.dispose();
+
+  const find = async () =>
+    (await get(request, "/projects")).projects.find((project: { slug: string }) => project.slug === SAMPLE);
+  if (!(await find())) await post(request, "/projects/create", { slug: SAMPLE, template: "churn" });
+
+  const { roles } = await get(request, "/roles");
+  const role = roles.find(({ name }: { name: string }) => name === "viewer").id;
+  await post(request, `/projects/${SAMPLE}/members/create`, { kind: "person", principal: VIEWER.email, role });
+
+  // The first build also installs the Python environment of the project. No test should wait for that.
+  if ((await find()).health.last_run?.status !== "succeeded") {
+    const run = await build(request, SAMPLE, "prod");
+    expect(run.status, JSON.stringify(run.nodes)).toBe("succeeded");
+  }
 });

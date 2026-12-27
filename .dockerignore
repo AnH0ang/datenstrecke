@@ -10,11 +10,13 @@
 **/node_modules
 **/dist
 examples/*/data
-frontend/e2e/.results
-frontend/e2e/.state.json
+frontend/e2e
 frontend/playwright-report
-frontend/screenshots/.results
-frontend/screenshots/.state.json
+frontend/playwright*.config.ts
+frontend/screenshots
+frontend/playwright-report
+frontend/playwright*.config.ts
+frontend/screenshots
 frontend/src/shared/api/generated
 frontend/test-results
 static

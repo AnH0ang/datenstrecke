@@ -1,6 +1,6 @@
-import { expect, type Page, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
 
-import { branch, PROJECT } from "./project";
+import { expect, SAMPLE, test, unique } from "./fixtures";
 
 /** The card of a dataset or of a transform. */
 const card = (page: Page, name: string) => page.locator(`.react-flow__node[data-id="${name}"]`);
@@ -8,14 +8,13 @@ const card = (page: Page, name: string) => page.locator(`.react-flow__node[data-
 const edge = (page: Page, source: string, target: string) =>
   page.locator(`.react-flow__edge[data-id^="${source}>${target}:"]`);
 
-async function open(page: Page, name: string, flow = "features") {
-  await page.goto(`/projects/${PROJECT}?env=${name}&flow=flows/${flow}.yaml`);
+async function open(page: Page, env: string) {
+  await page.goto(`/projects/${SAMPLE}?env=${env}&flow=flows/features.yaml`);
   await expect(card(page, "features")).toBeVisible();
 }
 
-test("add, connect, delete, undo, save and build", async ({ page, request }) => {
-  await branch(request, "editor");
-  await open(page, "editor");
+test("add, connect, delete, undo, save and build", async ({ page, branch }) => {
+  await open(page, branch);
 
   // Add a transform that reads nothing yet. It comes with the dataset that it writes, and the check says
   // that its input is missing.
@@ -29,7 +28,6 @@ test("add, connect, delete, undo, save and build", async ({ page, request }) => 
   // Connect it by dragging from the dataset activity onto the transform. The wire goes to its free input
   // port. A port takes the pointer only while a wire is dragged, so the drop is on the card.
   await page.getByRole("button", { name: "Fit the graph" }).click();
-  await page.waitForTimeout(400);
   await card(page, "activity").locator(".react-flow__handle.source").dragTo(card(page, "prepare"));
   await expect(edge(page, "activity", "prepare")).toHaveCount(1);
   await expect(page.getByRole("button", { name: "Check passed" })).toBeVisible();
@@ -66,10 +64,9 @@ test("add, connect, delete, undo, save and build", async ({ page, request }) => 
   });
 });
 
-test("the query builder adds steps from a column and shows their rows", async ({ page, request }) => {
-  await branch(request, "builder");
+test("the query builder adds steps from a column and shows their rows", async ({ page, branch }) => {
   // The query builder edits a transform: the one that writes the dataset features.
-  await page.goto(`/projects/${PROJECT}/edit/join_features?env=builder`);
+  await page.goto(`/projects/${SAMPLE}/edit/join_features?env=${branch}`);
   await page.getByRole("button", { name: "Steps for n_events" }).click();
   await page.getByRole("menuitem", { name: "Filter rows" }).click();
   const condition = page.getByRole("textbox", { name: "Condition" });
@@ -89,9 +86,8 @@ test("the query builder adds steps from a column and shows their rows", async ({
   }).toPass({ timeout: 15_000 });
 });
 
-test("the graph and the text stay in step", async ({ page, request }) => {
-  await branch(request, "text");
-  await open(page, "text");
+test("the graph and the text stay in step", async ({ page, branch }) => {
+  await open(page, branch);
   await page.getByRole("radio", { name: "YAML" }).click();
   await page.locator(".monaco-editor").first().click();
   // To the end of the file. The device of the tests is a Windows one, so the editor waits for Ctrl on a Mac too.
@@ -115,9 +111,10 @@ test("main is read-only and leads to a branch", async ({ page }) => {
   await expect(page.getByText("main is read-only")).toBeVisible();
   await expect(page.getByRole("button", { name: "Save" })).toHaveCount(0);
   await page.getByRole("button", { name: "Edit on a branch" }).click();
-  await page.getByLabel("Name").fill("from-main");
+  const name = unique("from-main");
+  await page.getByLabel("Name").fill(name);
   await page.getByRole("button", { name: "Create branch" }).click();
-  await expect(page).toHaveURL(/env=from-main/);
+  await expect(page).toHaveURL(new RegExp(`env=${name}`));
   await expect(page.getByText("main is read-only")).toHaveCount(0);
 });
 
@@ -134,9 +131,8 @@ test("the command bar finds datasets, transforms and pages by their words", asyn
   await expect(page).toHaveURL(/\/triggers\?env=prod/);
 });
 
-test("a click on a python transform opens its code, which runs before it is saved", async ({ page, request }) => {
-  await branch(request, "python");
-  await open(page, "python");
+test("a click on a python transform opens its code, which runs before it is saved", async ({ page, branch }) => {
+  await open(page, branch);
 
   // Add one after a dataset. It opens with a function that reads the dataset.
   await card(page, "features").click();
@@ -150,7 +146,6 @@ test("a click on a python transform opens its code, which runs before it is save
 
   // Another dataset on the transform is another argument of the function.
   await page.getByRole("button", { name: "Fit the graph" }).click();
-  await page.waitForTimeout(400);
   await card(page, "activity").locator(".react-flow__handle.source").dragTo(card(page, "run_features"));
   await expect(edge(page, "activity", "run_features")).toHaveCount(1);
   await card(page, "run_features").click();

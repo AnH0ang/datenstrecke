@@ -153,10 +153,24 @@ test-frontend *args:
 
 # --- e2e ----------------------------------------------------------------
 
-# Run e2e tests against the running app
+# Named after the folder, so that each worktree has a stack of its own. The secrets protect nothing.
+e2e-project := lowercase(file_name(justfile_directory())) + "-e2e"
+e2e-secrets := "DJANGO_SECRET_KEY=e2e POSTGRES_PASSWORD=e2e DATENSTRECKE_ENCRYPTION_KEYS=e2e"
+e2e-compose := e2e-secrets + " docker compose -p " + e2e-project + " -f docker-compose.yml -f docker-compose.e2e.yml"
+
+# Run e2e tests against a stack of their own, which stays up for the next run
 [group('e2e')]
-e2e *args:
+e2e *args: (e2e-stack "up" "--build" "--wait")
     pnpm --dir frontend e2e "$@"
+
+# Run a docker compose command on the e2e stack, such as logs or ps
+[group('e2e')]
+e2e-stack *args:
+    {{ e2e-compose }} "$@"
+
+# Remove the e2e stack and its volumes
+[group('e2e')]
+e2e-down: (e2e-stack "down" "--volumes")
 
 # --- docs ---------------------------------------------------------------
 
