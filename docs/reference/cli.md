@@ -5,7 +5,7 @@ description: "Every command of the datenstrecke command line with its arguments,
 
 The `datenstrecke` command works on a project folder.
 It needs no server: it reads the files, keeps snapshots and pointers in the `.datenstrecke` folder of the project, and tracks models there too.
-Two commands, `push` and `build --remote`, talk to a server.
+Three commands, `push`, `build --remote`, and `mcp`, talk to a server.
 
 ```bash
 datenstrecke COMMAND [ARGUMENTS] [OPTIONS]
@@ -176,12 +176,27 @@ datenstrecke push BRANCH [--message MESSAGE]
 
 The command sends the text files of the folder, except what's in `.git`, `.venv`, `.datenstrecke`, `node_modules`, and `__pycache__`. It prints the commit, or `Nothing to push` if the branch already has the same files.
 
+## mcp
+
+Runs the MCP server, with which an AI agent works on a project of a datenstrecke server. A client such as Claude Code starts this command and talks to it over standard input and output. See [MCP server](mcp.md).
+
+```bash
+datenstrecke mcp
+```
+
+| Option | Default | Description |
+| --- | --- | --- |
+| `--url URL` | `DATENSTRECKE_URL` | The address of the server. |
+| `--token TOKEN` | `DATENSTRECKE_TOKEN` | A token. It decides which project the agent works on, and what it may do. |
+
+The command needs the extra `mcp` of the package: `datenstrecke[mcp]`.
+
 ## Environment variables
 
 | Variable | Used by | Description |
 | --- | --- | --- |
-| `DATENSTRECKE_URL` | `push`, `build --remote` | The address of the server. |
-| `DATENSTRECKE_TOKEN` | `push`, `build --remote` | A token for the project. |
+| `DATENSTRECKE_URL` | `push`, `build --remote`, `mcp` | The address of the server. |
+| `DATENSTRECKE_TOKEN` | `push`, `build --remote`, `mcp` | A token for the project. |
 | `DATENSTRECKE_ENV` | Notebooks and scripts | The environment that `datenstrecke.dataset` and `datenstrecke.model` read. The default is `dev`. |
 
 ## Exit codes

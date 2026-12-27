@@ -25,7 +25,7 @@ install: && sync
 # Install dependencies from the lockfiles and generate the typed client
 [group('deps')]
 sync:
-    uv sync --extra ml --extra server --extra lakes --locked
+    uv sync --extra ml --extra server --extra lakes --extra mcp --locked
     pnpm --dir frontend install --frozen-lockfile
     pnpm --dir frontend api
 
