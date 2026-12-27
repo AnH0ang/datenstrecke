@@ -8,6 +8,7 @@ import { useEnvironment } from "@/entities/environment";
 import { changedFiles, fileParse, MANIFEST, NodeTile, useFlowDocument, type Value } from "@/entities/flow";
 import { isRead, stepEffect } from "@/entities/run";
 import { errorText, fileGetOptions, planCreate, type PlanStep, runCreateMutation, runListQueryKey } from "@/shared/api";
+import { useAppForm, useStore } from "@/shared/form";
 import { ActionButton, Loading } from "@/shared/kit";
 import { duration, plural } from "@/shared/lib/format";
 import { textOf } from "@/shared/lib/text";
@@ -17,8 +18,7 @@ import { Button } from "@/shared/ui/button";
 import { Checkbox } from "@/shared/ui/checkbox";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/shared/ui/collapsible";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
-import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/shared/ui/field";
-import { Input } from "@/shared/ui/input";
+import { Field, FieldGroup, FieldLabel } from "@/shared/ui/field";
 import { Label } from "@/shared/ui/label";
 import { Switch } from "@/shared/ui/switch";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
@@ -36,6 +36,10 @@ const summary = (steps: PlanStep[]) => {
   return parts.filter(Boolean).join(", ");
 };
 
+/** Parameters that were left empty keep their value. */
+const filled = (given: Record<string, string>) =>
+  Object.fromEntries(Object.entries(given).filter(([, value]) => value !== ""));
+
 /** The plan is always shown before a build. Each line is a step with what it writes, and has a reason. */
 export function BuildDialog({ request, onClose }: { request: BuildRequest | null; onClose: () => void }) {
   return (
@@ -51,10 +55,6 @@ function Plan({ request, onClose }: { request: BuildRequest; onClose: () => void
   const { path, query, env, branch, project, allowed } = useEnvironment();
   const client = useQueryClient();
   const navigate = useNavigate();
-  const [force, setForce] = useState(false);
-  const [day, setDay] = useState("");
-  const [given, setGiven] = useState<Record<string, string>>({});
-  const [include, setInclude] = useState<string[]>([]);
   const { key, base, files } = useFlowDocument();
   const unsaved = key === `${project}@${branch}` && changedFiles(base, files).length > 0;
 
@@ -63,7 +63,33 @@ function Plan({ request, onClose }: { request: BuildRequest; onClose: () => void
     () => Object.entries((fileParse(manifest.data?.content ?? "").value.params ?? {}) as Record<string, Value>),
     [manifest.data],
   );
-  const set = Object.fromEntries(Object.entries(given).filter(([, value]) => value !== ""));
+  const start = useMutation({
+    ...runCreateMutation(),
+    onSuccess: async (run) => {
+      await client.invalidateQueries({ queryKey: runListQueryKey({ path, query }) });
+      onClose();
+      toast.success("The build has started", {
+        action: {
+          label: "Open run",
+          onClick: () =>
+            void navigate({ to: "/projects/$project/runs/$run", params: { project, run: run.id }, search: { env } }),
+        },
+      });
+    },
+    onError: (error) => toast.error(errorText(error)),
+  });
+  const form = useAppForm({
+    defaultValues: { force: false, day: "", given: {} as Record<string, string>, include: [] as string[] },
+    onSubmit: ({ value: { force, day, given, include } }) =>
+      start.mutate({
+        path,
+        query,
+        body: { targets: request.targets, include, force, params: filled(given), run_date: day || null },
+      }),
+  });
+  // Every change is planned again at once, before anything is submitted.
+  const { force, day, given, include } = useStore(form.store, (state) => state.values);
+  const set = filled(given);
 
   // Kept steps that are ticked become targets. Without targets, the plan first says what "everything" is.
   const [everything, setEverything] = useState<string[]>([]);
@@ -87,21 +113,6 @@ function Plan({ request, onClose }: { request: BuildRequest; onClose: () => void
     gcTime: 0,
     retry: false,
     placeholderData: (previous) => previous,
-  });
-  const start = useMutation({
-    ...runCreateMutation(),
-    onSuccess: async (run) => {
-      await client.invalidateQueries({ queryKey: runListQueryKey({ path, query }) });
-      onClose();
-      toast.success("The build has started", {
-        action: {
-          label: "Open run",
-          onClick: () =>
-            void navigate({ to: "/projects/$project/runs/$run", params: { project, run: run.id }, search: { env } }),
-        },
-      });
-    },
-    onError: (error) => toast.error(errorText(error)),
   });
 
   const steps = plan.data?.steps ?? [];
@@ -184,7 +195,7 @@ function Plan({ request, onClose }: { request: BuildRequest; onClose: () => void
                   <Checkbox
                     checked={include.includes(node)}
                     onCheckedChange={(on) =>
-                      setInclude(on ? [...include, node] : include.filter((item) => item !== node))
+                      form.setFieldValue("include", on ? [...include, node] : include.filter((item) => item !== node))
                     }
                   />
                   Also run <span className="font-mono text-[13px]">{node}</span>
@@ -209,35 +220,46 @@ function Plan({ request, onClose }: { request: BuildRequest; onClose: () => void
           <CollapsibleContent>
             <FieldGroup className="gap-4 pt-3 pb-1">
               {params.map(([name, param]) => (
-                <Field key={name}>
-                  <FieldLabel htmlFor={`param-${name}`} className="font-mono text-[13px]">
-                    {name}
-                  </FieldLabel>
-                  <Input
-                    id={`param-${name}`}
-                    type={param.type === "date" ? "date" : "text"}
-                    value={given[name] ?? ""}
-                    placeholder={textOf(plan.data?.params[name] ?? param.default)}
-                    onChange={(event) => setGiven({ ...given, [name]: event.target.value })}
-                  />
-                  <FieldDescription>
-                    {textOf(param.description)} {plan.data && `Now ${textOf(plan.data.params[name])}.`}
-                  </FieldDescription>
-                </Field>
+                <form.AppField key={name} name={`given.${name}`}>
+                  {(field) => (
+                    <field.TextField
+                      id={`param-${name}`}
+                      label={<span className="font-mono text-[13px]">{name}</span>}
+                      description={
+                        <>
+                          {textOf(param.description)} {plan.data && `Now ${textOf(plan.data.params[name])}.`}
+                        </>
+                      }
+                      type={param.type === "date" ? "date" : "text"}
+                      placeholder={textOf(plan.data?.params[name] ?? param.default)}
+                    />
+                  )}
+                </form.AppField>
               ))}
-              <Field>
-                <FieldLabel htmlFor="run-date">Date of the run</FieldLabel>
-                <Input id="run-date" type="date" value={day} onChange={(event) => setDay(event.target.value)} />
-                <FieldDescription>
-                  The value of <code>{"${run.date}"}</code>. Today when empty.
-                </FieldDescription>
-              </Field>
-              <Field orientation="horizontal">
-                <Switch id="force" checked={force} onCheckedChange={setForce} />
-                <FieldLabel htmlFor="force" className="font-normal">
-                  Build the targets even if they are current
-                </FieldLabel>
-              </Field>
+              <form.AppField name="day">
+                {(field) => (
+                  <field.TextField
+                    id="run-date"
+                    label="Date of the run"
+                    description={
+                      <>
+                        The value of <code>{"${run.date}"}</code>. Today when empty.
+                      </>
+                    }
+                    type="date"
+                  />
+                )}
+              </form.AppField>
+              <form.Field name="force">
+                {(field) => (
+                  <Field orientation="horizontal">
+                    <Switch id="force" checked={field.state.value} onCheckedChange={field.handleChange} />
+                    <FieldLabel htmlFor="force" className="font-normal">
+                      Build the targets even if they are current
+                    </FieldLabel>
+                  </Field>
+                )}
+              </form.Field>
             </FieldGroup>
           </CollapsibleContent>
         </Collapsible>
@@ -252,13 +274,7 @@ function Plan({ request, onClose }: { request: BuildRequest; onClose: () => void
         <ActionButton
           blocked={blocked}
           disabled={!plan.data || plan.isError || plan.isFetching || !work.length || start.isPending}
-          onClick={() =>
-            start.mutate({
-              path,
-              query,
-              body: { targets: request.targets, include, force, params: set, run_date: day || null },
-            })
-          }
+          onClick={() => void form.handleSubmit()}
         >
           <PlayIcon />{" "}
           {plan.data && !work.length

@@ -1,14 +1,12 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
 import { toast } from "sonner";
 
 import { useEnvironment } from "@/entities/environment";
 import { branchCreateMutation, branchListQueryKey, errorText } from "@/shared/api";
+import { Form, useAppForm } from "@/shared/form";
 import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
-import { Field, FieldDescription, FieldError, FieldLabel } from "@/shared/ui/field";
-import { Input } from "@/shared/ui/input";
 
 type Props = {
   open: boolean;
@@ -23,28 +21,25 @@ export function BranchCreate({ open, onOpenChange, start = "main", suggestion = 
   const { project, path } = useEnvironment();
   const client = useQueryClient();
   const navigate = useNavigate();
-  const [name, setName] = useState(suggestion);
   const create = useMutation({
     ...branchCreateMutation(),
     onSuccess: async ({ name: created }) => {
       await client.invalidateQueries({ queryKey: branchListQueryKey({ path }) });
       onOpenChange(false);
-      setName("");
       toast.success(`Switched to the new branch ${created}`);
       if (onCreated) onCreated(created);
       else await navigate({ to: ".", params: { project }, search: (search: object) => ({ ...search, env: created }) });
     },
   });
+  const form = useAppForm({
+    defaultValues: { name: suggestion },
+    onSubmit: ({ value, formApi }) =>
+      create.mutate({ path, body: { name: value.name.trim(), start } }, { onSuccess: () => formApi.reset() }),
+  });
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
-        <form
-          className="grid gap-6"
-          onSubmit={(event) => {
-            event.preventDefault();
-            create.mutate({ path, body: { name: name.trim(), start } });
-          }}
-        >
+        <Form form={form} className="grid gap-6">
           <DialogHeader>
             <DialogTitle>Create a branch</DialogTitle>
             <DialogDescription>
@@ -52,31 +47,32 @@ export function BranchCreate({ open, onOpenChange, start = "main", suggestion = 
               there touches prod.
             </DialogDescription>
           </DialogHeader>
-          <Field data-invalid={create.isError}>
-            <FieldLabel htmlFor="branch-name">Name</FieldLabel>
-            <Input
-              id="branch-name"
-              autoFocus
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-              className="font-mono"
-              placeholder="recency-bins"
-            />
-            {create.isError ? (
-              <FieldError>{errorText(create.error)}</FieldError>
-            ) : (
-              <FieldDescription>Letters, digits, - _ . and /</FieldDescription>
+          <form.AppField name="name">
+            {(field) => (
+              <field.TextField
+                id="branch-name"
+                label="Name"
+                description="Letters, digits, - _ . and /"
+                error={create.isError ? errorText(create.error) : undefined}
+                autoFocus
+                className="font-mono"
+                placeholder="recency-bins"
+              />
             )}
-          </Field>
+          </form.AppField>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               Cancel
             </Button>
-            <Button type="submit" disabled={!name.trim() || create.isPending}>
-              Create branch
-            </Button>
+            <form.Subscribe selector={(state) => !state.values.name.trim()}>
+              {(empty) => (
+                <Button type="submit" disabled={empty || create.isPending}>
+                  Create branch
+                </Button>
+              )}
+            </form.Subscribe>
           </DialogFooter>
-        </form>
+        </Form>
       </DialogContent>
     </Dialog>
   );

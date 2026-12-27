@@ -1,9 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { CopyIcon } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import type { ReactNode } from "react";
 import { toast } from "sonner";
 
 import { roleListOptions, type Token } from "@/shared/api";
+import { Form, required, useAppForm } from "@/shared/form";
 import { Ago, StatusBadge } from "@/shared/kit";
 import { moment } from "@/shared/lib/format";
 import { Alert, AlertDescription, AlertTitle } from "@/shared/ui/alert";
@@ -45,20 +46,16 @@ export function TokenSheet({
   onSubmit,
 }: Props) {
   const { data } = useQuery(roleListOptions());
-  const [name, setName] = useState("");
-  const [days, setDays] = useState("90");
-  const [scopes, setScopes] = useState<string[]>([]);
+  const form = useAppForm({
+    defaultValues: { name: "", days: "90", scopes: [] as string[] },
+    onSubmit: ({ value: { name, days, scopes } }) =>
+      onSubmit({ name, scopes: scopes.filter((scope) => offered.includes(scope)), days: Number(days) }),
+  });
   const texts = Object.fromEntries((data?.scopes ?? []).map((item) => [item.scope, item.description]));
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent className="sm:max-w-120">
-        <form
-          className="flex h-full min-h-0 flex-col"
-          onSubmit={(event) => {
-            event.preventDefault();
-            onSubmit({ name, scopes: scopes.filter((scope) => offered.includes(scope)), days: Number(days) });
-          }}
-        >
+        <Form form={form} className="flex h-full min-h-0 flex-col">
           <SheetHeader>
             <SheetTitle>{title}</SheetTitle>
             <SheetDescription>For the command line and for CI. It is sent as a bearer token.</SheetDescription>
@@ -92,52 +89,54 @@ export function TokenSheet({
           ) : (
             <FieldGroup className="min-h-0 flex-1 overflow-auto px-4">
               {extra}
-              <Field>
-                <FieldLabel htmlFor="token-name">Name</FieldLabel>
-                <Input
-                  id="token-name"
-                  required
-                  maxLength={64}
-                  value={name}
-                  onChange={(event) => setName(event.target.value)}
-                  placeholder="CI on GitHub"
-                />
-              </Field>
-              <Field>
-                <FieldLabel>Expires after</FieldLabel>
-                <Select value={days} onValueChange={setDays}>
-                  <SelectTrigger aria-label="Expires after">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {[7, 30, 90, 180, 365].map((value) => (
-                      <SelectItem key={value} value={String(value)}>
-                        {value} days
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </Field>
-              <Field>
-                <FieldLabel>Scopes</FieldLabel>
-                <FieldDescription>Give only what the token needs.</FieldDescription>
-                <div className="space-y-2.5">
-                  {offered.map((scope) => (
-                    <Label key={scope} className="items-start font-normal">
-                      <Checkbox
-                        checked={scopes.includes(scope)}
-                        onCheckedChange={(on) =>
-                          setScopes(on ? [...scopes, scope] : scopes.filter((item) => item !== scope))
-                        }
-                      />
-                      <span>
-                        <span className="block font-mono text-[13px] leading-4">{scope}</span>
-                        <span className="text-xs text-muted-foreground">{texts[scope]}</span>
-                      </span>
-                    </Label>
-                  ))}
-                </div>
-              </Field>
+              <form.AppField name="name" validators={{ onSubmit: required }}>
+                {(field) => <field.TextField id="token-name" label="Name" maxLength={64} placeholder="CI on GitHub" />}
+              </form.AppField>
+              <form.Field name="days">
+                {(field) => (
+                  <Field>
+                    <FieldLabel>Expires after</FieldLabel>
+                    <Select value={field.state.value} onValueChange={field.handleChange}>
+                      <SelectTrigger aria-label="Expires after">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {[7, 30, 90, 180, 365].map((value) => (
+                          <SelectItem key={value} value={String(value)}>
+                            {value} days
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </Field>
+                )}
+              </form.Field>
+              <form.Field name="scopes">
+                {(field) => (
+                  <Field>
+                    <FieldLabel>Scopes</FieldLabel>
+                    <FieldDescription>Give only what the token needs.</FieldDescription>
+                    <div className="space-y-2.5">
+                      {offered.map((scope) => (
+                        <Label key={scope} className="items-start font-normal">
+                          <Checkbox
+                            checked={field.state.value.includes(scope)}
+                            onCheckedChange={(on) =>
+                              field.handleChange((chosen) =>
+                                on ? [...chosen, scope] : chosen.filter((item) => item !== scope),
+                              )
+                            }
+                          />
+                          <span>
+                            <span className="block font-mono text-[13px] leading-4">{scope}</span>
+                            <span className="text-xs text-muted-foreground">{texts[scope]}</span>
+                          </span>
+                        </Label>
+                      ))}
+                    </div>
+                  </Field>
+                )}
+              </form.Field>
             </FieldGroup>
           )}
           {error && <p className="px-4 text-sm text-destructive-ink">{error}</p>}
@@ -151,13 +150,17 @@ export function TokenSheet({
                 <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
                   Cancel
                 </Button>
-                <Button type="submit" disabled={!name || !scopes.length || pending || !ready}>
-                  Create token
-                </Button>
+                <form.Subscribe selector={({ values }) => !values.name || !values.scopes.length}>
+                  {(incomplete) => (
+                    <Button type="submit" disabled={incomplete || pending || !ready}>
+                      Create token
+                    </Button>
+                  )}
+                </form.Subscribe>
               </>
             )}
           </SheetFooter>
-        </form>
+        </Form>
       </SheetContent>
     </Sheet>
   );

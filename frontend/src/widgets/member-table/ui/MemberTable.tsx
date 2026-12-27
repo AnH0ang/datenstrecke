@@ -2,6 +2,7 @@ import { BotIcon, UsersIcon, UserIcon } from "lucide-react";
 import { useState } from "react";
 
 import type { Binding, MemberListOutput, PrincipalKind } from "@/shared/api";
+import { Form, useAppForm } from "@/shared/form";
 import { Combobox, Confirm, StatusBadge } from "@/shared/kit";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
@@ -46,8 +47,14 @@ export function MemberTable({
   onInspect,
 }: Props) {
   const [removing, setRemoving] = useState<Binding | null>(null);
-  const [value, setValue] = useState<NewBinding>({ kind: "person", principal: "", role: "", environments: "all" });
-  const role = data.roles.find((item) => item.id === value.role);
+  const form = useAppForm({
+    defaultValues: { kind: "person", principal: "", role: "", environments: "all" } as NewBinding,
+    onSubmit: ({ value, formApi }) =>
+      onAdd(value, () => {
+        setAdding(false);
+        formApi.setFieldValue("principal", "");
+      }),
+  });
   return (
     <>
       <Card className="overflow-hidden py-0">
@@ -126,88 +133,106 @@ export function MemberTable({
       </Card>
       <Sheet open={adding} onOpenChange={setAdding}>
         <SheetContent className="sm:max-w-120">
-          <form
-            className="flex h-full flex-col"
-            onSubmit={(event) => {
-              event.preventDefault();
-              onAdd(value, () => {
-                setAdding(false);
-                setValue({ ...value, principal: "" });
-              });
-            }}
-          >
+          <Form form={form} className="flex h-full flex-col">
             <SheetHeader>
               <SheetTitle>{instance ? "Give access to the instance" : "Add a member"}</SheetTitle>
               <SheetDescription>You can give only scopes that you hold yourself.</SheetDescription>
             </SheetHeader>
             <FieldGroup className="flex-1 overflow-auto px-4">
-              <Field>
-                <FieldLabel>Who</FieldLabel>
-                <ToggleGroup
-                  type="single"
-                  variant="outline"
-                  size="sm"
-                  value={value.kind}
-                  onValueChange={(kind) => kind && setValue({ ...value, kind: kind as PrincipalKind, principal: "" })}
-                >
-                  <ToggleGroupItem value="person">Person</ToggleGroupItem>
-                  <ToggleGroupItem value="group">Group</ToggleGroupItem>
-                  {!instance && <ToggleGroupItem value="service">Service account</ToggleGroupItem>}
-                </ToggleGroup>
-                <Combobox
-                  free={value.kind !== "service"}
-                  mono={false}
-                  value={value.principal}
-                  onChange={(principal) => setValue({ ...value, principal })}
-                  options={data.principals
-                    .filter((item) => item.kind === value.kind)
-                    .map((item) => ({ value: item.id, label: item.name, hint: item.email }))}
-                  placeholder="Choose…"
-                />
-                <FieldDescription>{HINTS[value.kind]}</FieldDescription>
-              </Field>
-              <Field>
-                <FieldLabel>Role</FieldLabel>
-                <Combobox
-                  value={value.role}
-                  onChange={(next) => setValue({ ...value, role: next })}
-                  options={data.roles.map((item) => ({ value: item.id, label: item.name, hint: item.description }))}
-                  placeholder="Choose a role"
-                />
-                {role && <FieldDescription className="font-mono text-xs">{role.scopes.join(", ")}</FieldDescription>}
-              </Field>
+              <form.Field name="kind" listeners={{ onChange: () => form.setFieldValue("principal", "") }}>
+                {({ state: { value: kind }, handleChange }) => (
+                  <Field>
+                    <FieldLabel>Who</FieldLabel>
+                    <ToggleGroup
+                      type="single"
+                      variant="outline"
+                      size="sm"
+                      value={kind}
+                      onValueChange={(next) => next && handleChange(next as PrincipalKind)}
+                    >
+                      <ToggleGroupItem value="person">Person</ToggleGroupItem>
+                      <ToggleGroupItem value="group">Group</ToggleGroupItem>
+                      {!instance && <ToggleGroupItem value="service">Service account</ToggleGroupItem>}
+                    </ToggleGroup>
+                    <form.Field name="principal">
+                      {(field) => (
+                        <Combobox
+                          free={kind !== "service"}
+                          mono={false}
+                          value={field.state.value}
+                          onChange={field.handleChange}
+                          options={data.principals
+                            .filter((item) => item.kind === kind)
+                            .map((item) => ({ value: item.id, label: item.name, hint: item.email }))}
+                          placeholder="Choose…"
+                        />
+                      )}
+                    </form.Field>
+                    <FieldDescription>{HINTS[kind]}</FieldDescription>
+                  </Field>
+                )}
+              </form.Field>
+              <form.Field name="role">
+                {(field) => {
+                  const role = data.roles.find((item) => item.id === field.state.value);
+                  return (
+                    <Field>
+                      <FieldLabel>Role</FieldLabel>
+                      <Combobox
+                        value={field.state.value}
+                        onChange={field.handleChange}
+                        options={data.roles.map((item) => ({
+                          value: item.id,
+                          label: item.name,
+                          hint: item.description,
+                        }))}
+                        placeholder="Choose a role"
+                      />
+                      {role && (
+                        <FieldDescription className="font-mono text-xs">{role.scopes.join(", ")}</FieldDescription>
+                      )}
+                    </Field>
+                  );
+                }}
+              </form.Field>
               {!instance && (
-                <Field>
-                  <FieldLabel>Environments</FieldLabel>
-                  <ToggleGroup
-                    type="single"
-                    variant="outline"
-                    size="sm"
-                    value={value.environments}
-                    onValueChange={(next) =>
-                      next && setValue({ ...value, environments: next as NewBinding["environments"] })
-                    }
-                  >
-                    <ToggleGroupItem value="all">All</ToggleGroupItem>
-                    <ToggleGroupItem value="prod">prod</ToggleGroupItem>
-                    <ToggleGroupItem value="dev">Branches</ToggleGroupItem>
-                  </ToggleGroup>
-                  <FieldDescription>
-                    developer on branches and viewer on prod gives a four-eyes rule: such a person builds anything on a
-                    branch, and somebody else publishes it.
-                  </FieldDescription>
-                </Field>
+                <form.Field name="environments">
+                  {(field) => (
+                    <Field>
+                      <FieldLabel>Environments</FieldLabel>
+                      <ToggleGroup
+                        type="single"
+                        variant="outline"
+                        size="sm"
+                        value={field.state.value}
+                        onValueChange={(next) => next && field.handleChange(next as NewBinding["environments"])}
+                      >
+                        <ToggleGroupItem value="all">All</ToggleGroupItem>
+                        <ToggleGroupItem value="prod">prod</ToggleGroupItem>
+                        <ToggleGroupItem value="dev">Branches</ToggleGroupItem>
+                      </ToggleGroup>
+                      <FieldDescription>
+                        developer on branches and viewer on prod gives a four-eyes rule: such a person builds anything
+                        on a branch, and somebody else publishes it.
+                      </FieldDescription>
+                    </Field>
+                  )}
+                </form.Field>
               )}
             </FieldGroup>
             <SheetFooter className="flex-row justify-end">
               <Button type="button" variant="outline" onClick={() => setAdding(false)}>
                 Cancel
               </Button>
-              <Button type="submit" disabled={!value.principal || !value.role || pending}>
-                Add
-              </Button>
+              <form.Subscribe selector={({ values }) => !values.principal || !values.role}>
+                {(incomplete) => (
+                  <Button type="submit" disabled={incomplete || pending}>
+                    Add
+                  </Button>
+                )}
+              </form.Subscribe>
             </SheetFooter>
-          </form>
+          </Form>
         </SheetContent>
       </Sheet>
       <Confirm

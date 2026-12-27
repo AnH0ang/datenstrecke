@@ -1,6 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { TriangleAlertIcon } from "lucide-react";
-import { useState } from "react";
 import { toast } from "sonner";
 
 import { useEnvironment } from "@/entities/environment";
@@ -14,25 +13,22 @@ import {
   fileMerge,
   flowFileListQueryKey,
 } from "@/shared/api";
+import { Form, useAppForm } from "@/shared/form";
 import { Alert, AlertDescription, AlertTitle } from "@/shared/ui/alert";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
-import { Field, FieldLabel } from "@/shared/ui/field";
-import { Input } from "@/shared/ui/input";
 
 /** Commits the edited files with a message. A newer commit on the branch offers a merge. */
 export function SaveDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const { path, branch } = useEnvironment();
   const client = useQueryClient();
   const { base, files, saved, edit } = useFlowDocument();
-  const [message, setMessage] = useState("");
   const changes = changedFiles(base, files);
   const save = useMutation({
     ...commitCreateMutation(),
     onSuccess: async (done) => {
       saved(done.commit, done.files);
-      setMessage("");
       onOpenChange(false);
       toast.success(`Saved to ${branch}`);
       await Promise.all([
@@ -40,6 +36,21 @@ export function SaveDialog({ open, onOpenChange }: { open: boolean; onOpenChange
         client.invalidateQueries({ queryKey: branchListQueryKey({ path }) }),
       ]);
     },
+  });
+  const form = useAppForm({
+    defaultValues: { message: "" },
+    onSubmit: ({ value, formApi }) =>
+      save.mutate(
+        {
+          path,
+          body: {
+            branch,
+            message: value.message.trim() || `Edit ${changes.map((file) => file.path.split("/").at(-1)).join(", ")}`,
+            files: changes,
+          },
+        },
+        { onSuccess: () => formApi.reset() },
+      ),
   });
   const stale = errorCode(save.error) === "stale_file";
   const merge = useMutation({
@@ -80,20 +91,7 @@ export function SaveDialog({ open, onOpenChange }: { open: boolean; onOpenChange
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
-        <form
-          className="grid gap-6"
-          onSubmit={(event) => {
-            event.preventDefault();
-            save.mutate({
-              path,
-              body: {
-                branch,
-                message: message.trim() || `Edit ${changes.map((file) => file.path.split("/").at(-1)).join(", ")}`,
-                files: changes,
-              },
-            });
-          }}
-        >
+        <Form form={form} className="grid gap-6">
           <DialogHeader>
             <DialogTitle>
               Save to <span className="font-mono">{branch}</span>
@@ -110,16 +108,9 @@ export function SaveDialog({ open, onOpenChange }: { open: boolean; onOpenChange
               </li>
             ))}
           </ul>
-          <Field>
-            <FieldLabel htmlFor="message">Message</FieldLabel>
-            <Input
-              id="message"
-              autoFocus
-              value={message}
-              onChange={(event) => setMessage(event.target.value)}
-              placeholder="What changes, and why"
-            />
-          </Field>
+          <form.AppField name="message">
+            {(field) => <field.TextField id="message" label="Message" autoFocus placeholder="What changes, and why" />}
+          </form.AppField>
           {save.isError && (
             <Alert variant={stale ? "default" : "destructive"}>
               <TriangleAlertIcon />
@@ -150,7 +141,7 @@ export function SaveDialog({ open, onOpenChange }: { open: boolean; onOpenChange
               Save
             </Button>
           </DialogFooter>
-        </form>
+        </Form>
       </DialogContent>
     </Dialog>
   );

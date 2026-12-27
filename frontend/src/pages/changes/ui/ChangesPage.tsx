@@ -31,6 +31,7 @@ import {
   planCreate,
   testRunMutation,
 } from "@/shared/api";
+import { useAppForm, useStore } from "@/shared/form";
 import { ActionButton, Ago, Confirm, EmptyState, Loaded, Page, PageHeader, StatusBadge } from "@/shared/kit";
 import { plural, shortHash } from "@/shared/lib/format";
 import { Alert, AlertDescription, AlertTitle } from "@/shared/ui/alert";
@@ -38,12 +39,10 @@ import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
 import { Checkbox } from "@/shared/ui/checkbox";
-import { Field, FieldGroup, FieldLabel } from "@/shared/ui/field";
-import { Input } from "@/shared/ui/input";
+import { FieldGroup } from "@/shared/ui/field";
 import { Label } from "@/shared/ui/label";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/tabs";
-import { Textarea } from "@/shared/ui/textarea";
 import { CodeEditor, DiffView } from "@/widgets/code-editor";
 import { type CanvasCard, cardEdges, cardShape, FlowCanvas } from "@/widgets/flow-canvas";
 
@@ -86,9 +85,6 @@ function Changes({ change }: { change: ChangeGetOutput }) {
   const navigate = useNavigate();
   const check = useCheck();
   const [file, setFile] = useState<string | null>(null);
-  const [title, setTitle] = useState(change.request?.title ?? "");
-  const [about, setAbout] = useState(change.request?.description ?? "");
-  const [build, setBuild] = useState(true);
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const failed = (error: unknown) => toast.error(errorText(error), { description: errorDetails(error).join("\n") });
@@ -126,11 +122,25 @@ function Changes({ change }: { change: ChangeGetOutput }) {
     },
     onError: failed,
   });
-  const describe = async () => {
+  const describe = async ({ title, about }: { title: string; about: string }) => {
     if (title.trim() && (title !== change.request?.title || about !== change.request.description)) {
       await mergeRequestSet({ path, body: { branch, title: title.trim(), description: about }, throwOnError: true });
     }
   };
+  // The description is saved whenever one of its fields is left, and the form is submitted to publish.
+  const form = useAppForm({
+    defaultValues: {
+      title: change.request?.title ?? "",
+      about: change.request?.description ?? "",
+      build: true,
+    },
+    onSubmit: async ({ value }) => {
+      await describe(value);
+      publish.mutate({ path, body: { branch, build: value.build && !prod("flow:run") } });
+    },
+  });
+  const keep = () => void describe(form.state.values).catch(failed);
+  const build = useStore(form.store, (state) => state.values.build);
   const remove = useMutation({
     ...branchDeleteMutation(),
     onSuccess: async () => {
@@ -312,26 +322,21 @@ function Changes({ change }: { change: ChangeGetOutput }) {
             </CardHeader>
             <CardContent className="px-5">
               <FieldGroup className="gap-4">
-                <Field>
-                  <FieldLabel htmlFor="mr-title">Title</FieldLabel>
-                  <Input
-                    id="mr-title"
-                    value={title}
-                    onChange={(event) => setTitle(event.target.value)}
-                    onBlur={() => void describe().catch(failed)}
-                    placeholder={`Publish ${branch}`}
-                  />
-                </Field>
-                <Field>
-                  <FieldLabel htmlFor="mr-about">Description</FieldLabel>
-                  <Textarea
-                    id="mr-about"
-                    value={about}
-                    onChange={(event) => setAbout(event.target.value)}
-                    onBlur={() => void describe().catch(failed)}
-                    placeholder="Why, and what to look at"
-                  />
-                </Field>
+                <form.AppField name="title">
+                  {(field) => (
+                    <field.TextField id="mr-title" label="Title" onBlur={keep} placeholder={`Publish ${branch}`} />
+                  )}
+                </form.AppField>
+                <form.AppField name="about">
+                  {(field) => (
+                    <field.TextAreaField
+                      id="mr-about"
+                      label="Description"
+                      onBlur={keep}
+                      placeholder="Why, and what to look at"
+                    />
+                  )}
+                </form.AppField>
               </FieldGroup>
             </CardContent>
           </Card>
@@ -415,14 +420,18 @@ function Changes({ change }: { change: ChangeGetOutput }) {
                   <PlanLine label="Keeps" data={written(actions("keep"))} />
                 </>
               )}
-              <Label className="pt-2 font-normal">
-                <Checkbox
-                  checked={build}
-                  disabled={Boolean(prod("flow:run"))}
-                  onCheckedChange={(on) => setBuild(on === true)}
-                />
-                Build prod right after publishing
-              </Label>
+              <form.Field name="build">
+                {(field) => (
+                  <Label className="pt-2 font-normal">
+                    <Checkbox
+                      checked={field.state.value}
+                      disabled={Boolean(prod("flow:run"))}
+                      onCheckedChange={(on) => field.handleChange(on === true)}
+                    />
+                    Build prod right after publishing
+                  </Label>
+                )}
+              </form.Field>
               <ActionButton
                 className="w-full"
                 blocked={blocked}
@@ -441,11 +450,7 @@ function Changes({ change }: { change: ChangeGetOutput }) {
         title={`Publish ${branch} to prod?`}
         description={`${counted(change.nodes)} ${change.nodes.length === 1 ? "changes" : "change"} in main. ${build ? `prod then builds ${plural(written(actions("build")).length, "dataset")}.` : "prod changes with its next build."}${broken.length ? ` ${plural(broken.length, "flow test")} still fail.` : ""}`}
         action="Publish"
-        onConfirm={() => {
-          void describe()
-            .then(() => publish.mutate({ path, body: { branch, build: build && !prod("flow:run") } }))
-            .catch(failed);
-        }}
+        onConfirm={() => void form.handleSubmit().catch(failed)}
       />
       <Confirm
         open={deleting}

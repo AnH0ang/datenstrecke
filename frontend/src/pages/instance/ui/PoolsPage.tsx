@@ -5,19 +5,22 @@ import { toast } from "sonner";
 
 import { useInstanceAllowed } from "@/entities/session";
 import { errorText, type Pool, poolDeleteMutation, poolListOptions, poolSetMutation } from "@/shared/api";
+import { every, Form, key, required, useAppForm } from "@/shared/form";
 import { ActionButton, Ago, Confirm, Loaded, Page, PageHeader, StatusBadge } from "@/shared/kit";
 import { plural } from "@/shared/lib/format";
 import { Button } from "@/shared/ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
-import { Field, FieldGroup, FieldLabel } from "@/shared/ui/field";
-import { Input } from "@/shared/ui/input";
+import { FieldGroup } from "@/shared/ui/field";
+
+type Draft = { name: string; description: string; known: boolean };
+const FRESH: Draft = { name: "", description: "", known: false };
 
 export function PoolsPage() {
   const allowed = useInstanceAllowed();
   const client = useQueryClient();
   const pools = useQuery({ ...poolListOptions(), refetchInterval: 10_000 });
-  const [draft, setDraft] = useState<{ name: string; description: string; known: boolean } | null>(null);
+  const [draft, setDraft] = useState<Draft | null>(null);
   const [deleting, setDeleting] = useState<Pool | null>(null);
   const settings = {
     onSuccess: () => {
@@ -35,7 +38,7 @@ export function PoolsPage() {
         title="Pools"
         description="A pool is a named group of workers. A transform chooses one, for example for more memory."
         actions={
-          <ActionButton blocked={blocked} onClick={() => setDraft({ name: "", description: "", known: false })}>
+          <ActionButton blocked={blocked} onClick={() => setDraft(FRESH)}>
             <PlusIcon /> New pool
           </ActionButton>
         }
@@ -99,47 +102,7 @@ export function PoolsPage() {
       </Loaded>
       <Dialog open={draft !== null} onOpenChange={(open) => !open && setDraft(null)}>
         <DialogContent>
-          <form
-            className="grid gap-6"
-            onSubmit={(event) => {
-              event.preventDefault();
-              if (draft) save.mutate({ body: { name: draft.name, description: draft.description } });
-            }}
-          >
-            <DialogHeader>
-              <DialogTitle>{draft?.known ? `Edit ${draft.name}` : "New pool"}</DialogTitle>
-              <DialogDescription>The pool works as soon as a worker with its name is running.</DialogDescription>
-            </DialogHeader>
-            <FieldGroup>
-              <Field>
-                <FieldLabel htmlFor="pool-name">Name</FieldLabel>
-                <Input
-                  id="pool-name"
-                  required
-                  disabled={draft?.known}
-                  pattern="[a-z][a-z0-9_\-]*"
-                  value={draft?.name ?? ""}
-                  onChange={(event) => draft && setDraft({ ...draft, name: event.target.value })}
-                  className="font-mono"
-                  placeholder="highmem"
-                />
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="pool-about">Description</FieldLabel>
-                <Input
-                  id="pool-about"
-                  value={draft?.description ?? ""}
-                  onChange={(event) => draft && setDraft({ ...draft, description: event.target.value })}
-                  placeholder="64 GB machines for wide joins"
-                />
-              </Field>
-            </FieldGroup>
-            <DialogFooter>
-              <Button type="submit" disabled={save.isPending}>
-                Save
-              </Button>
-            </DialogFooter>
-          </form>
+          <PoolForm draft={draft ?? FRESH} pending={save.isPending} onSubmit={(body) => save.mutate({ body })} />
         </DialogContent>
       </Dialog>
       <Confirm
@@ -152,5 +115,43 @@ export function PoolsPage() {
         onConfirm={() => deleting && remove.mutate({ path: { pool: deleting.id } })}
       />
     </Page>
+  );
+}
+
+/** It is there only while the dialog is open, so it starts with the draft every time. */
+function PoolForm({
+  draft: { known, ...pool },
+  pending,
+  onSubmit,
+}: {
+  draft: Draft;
+  pending: boolean;
+  onSubmit: (pool: Omit<Draft, "known">) => void;
+}) {
+  const form = useAppForm({ defaultValues: pool, onSubmit: ({ value }) => onSubmit(value) });
+  return (
+    <Form form={form} className="grid gap-6">
+      <DialogHeader>
+        <DialogTitle>{known ? `Edit ${pool.name}` : "New pool"}</DialogTitle>
+        <DialogDescription>The pool works as soon as a worker with its name is running.</DialogDescription>
+      </DialogHeader>
+      <FieldGroup>
+        <form.AppField name="name" validators={{ onSubmit: every(required, key) }}>
+          {(field) => (
+            <field.TextField id="pool-name" label="Name" disabled={known} className="font-mono" placeholder="highmem" />
+          )}
+        </form.AppField>
+        <form.AppField name="description">
+          {(field) => (
+            <field.TextField id="pool-about" label="Description" placeholder="64 GB machines for wide joins" />
+          )}
+        </form.AppField>
+      </FieldGroup>
+      <DialogFooter>
+        <Button type="submit" disabled={pending}>
+          Save
+        </Button>
+      </DialogFooter>
+    </Form>
   );
 }

@@ -14,12 +14,12 @@ import {
   notebookSessionStartMutation,
   notebookSessionStopMutation,
 } from "@/shared/api";
+import { every, Form, identifier, required, useAppForm } from "@/shared/form";
 import { ActionButton, Ago, Combobox, EmptyState, Loaded, Page, PageHeader, StatusBadge } from "@/shared/kit";
 import { Button } from "@/shared/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
-import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/shared/ui/field";
-import { Input } from "@/shared/ui/input";
+import { Field, FieldGroup, FieldLabel } from "@/shared/ui/field";
 import { Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@/shared/ui/item";
 
 export function NotebookListPage() {
@@ -31,8 +31,6 @@ export function NotebookListPage() {
   const notebooks = useQuery({ ...options, refetchInterval: 10_000 });
   const { data: nodes } = useQuery(nodeListOptions({ path, query }));
   const [creating, setCreating] = useState(false);
-  const [name, setName] = useState("");
-  const [dataset, setDataset] = useState("");
   const failed = (error: unknown) => toast.error(errorText(error));
   const open = (id: string) =>
     void navigate({ to: "/projects/$project/notebooks/$session", params: { project, session: id }, search: { env } });
@@ -49,10 +47,18 @@ export function NotebookListPage() {
     ...notebookCreateMutation(),
     onSuccess: ({ path: created }) => {
       setCreating(false);
-      setName("");
       void client.invalidateQueries({ queryKey: options.queryKey });
       start.mutate({ path, query, body: { path: created } });
     },
+  });
+  const form = useAppForm({
+    defaultValues: { name: "", dataset: "" },
+    onSubmit: ({ value, formApi }) =>
+      create.mutate(
+        { path, body: { branch, ...value } },
+        // The dataset stays for the next notebook.
+        { onSuccess: () => formApi.setFieldValue("name", "") },
+      ),
   });
   const add = (
     <ActionButton
@@ -152,13 +158,7 @@ export function NotebookListPage() {
       </Loaded>
       <Dialog open={creating} onOpenChange={setCreating}>
         <DialogContent>
-          <form
-            className="grid gap-6"
-            onSubmit={(event) => {
-              event.preventDefault();
-              create.mutate({ path, body: { branch, name, dataset } });
-            }}
-          >
+          <Form form={form} className="grid gap-6">
             <DialogHeader>
               <DialogTitle>New notebook</DialogTitle>
               <DialogDescription>
@@ -166,48 +166,51 @@ export function NotebookListPage() {
               </DialogDescription>
             </DialogHeader>
             <FieldGroup>
-              <Field data-invalid={create.isError}>
-                <FieldLabel htmlFor="notebook-name">Name</FieldLabel>
-                <Input
-                  id="notebook-name"
-                  autoFocus
-                  required
-                  pattern="[a-z][a-z0-9_]*"
-                  value={name}
-                  onChange={(event) => setName(event.target.value)}
-                  className="font-mono"
-                  placeholder="explore_features"
-                />
-                {create.isError ? (
-                  <FieldError>{errorText(create.error)}</FieldError>
-                ) : (
-                  <FieldDescription>Lower-case letters, digits and _</FieldDescription>
+              <form.AppField name="name" validators={{ onSubmit: every(required, identifier) }}>
+                {(field) => (
+                  <field.TextField
+                    id="notebook-name"
+                    label="Name"
+                    description="Lower-case letters, digits and _"
+                    error={create.isError ? errorText(create.error) : undefined}
+                    autoFocus
+                    className="font-mono"
+                    placeholder="explore_features"
+                  />
                 )}
-              </Field>
-              <Field>
-                <FieldLabel>Start with a dataset</FieldLabel>
-                <Combobox
-                  value={dataset}
-                  onChange={setDataset}
-                  options={[
-                    { value: "", label: "Empty" },
-                    ...(nodes?.nodes ?? [])
-                      .filter((node) => node.role === "dataset" && node.kind === "table" && node.snapshot)
-                      .map((node) => ({ value: node.node })),
-                  ]}
-                  placeholder="Empty"
-                />
-              </Field>
+              </form.AppField>
+              <form.Field name="dataset">
+                {(field) => (
+                  <Field>
+                    <FieldLabel>Start with a dataset</FieldLabel>
+                    <Combobox
+                      value={field.state.value}
+                      onChange={field.handleChange}
+                      options={[
+                        { value: "", label: "Empty" },
+                        ...(nodes?.nodes ?? [])
+                          .filter((node) => node.role === "dataset" && node.kind === "table" && node.snapshot)
+                          .map((node) => ({ value: node.node })),
+                      ]}
+                      placeholder="Empty"
+                    />
+                  </Field>
+                )}
+              </form.Field>
             </FieldGroup>
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setCreating(false)}>
                 Cancel
               </Button>
-              <Button type="submit" disabled={!name || create.isPending}>
-                Create and open
-              </Button>
+              <form.Subscribe selector={(state) => !state.values.name}>
+                {(empty) => (
+                  <Button type="submit" disabled={empty || create.isPending}>
+                    Create and open
+                  </Button>
+                )}
+              </form.Subscribe>
             </DialogFooter>
-          </form>
+          </Form>
         </DialogContent>
       </Dialog>
     </Page>
