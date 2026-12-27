@@ -1,5 +1,6 @@
 """Fingerprints, actions, reasons, checks and what a failure does to the steps after it."""
 
+import sqlite3
 from datetime import date
 from pathlib import Path
 
@@ -304,3 +305,21 @@ def test_a_snapshot_from_before_tables_had_this_name_is_read(built: Folder) -> N
     assert manifest
     assert manifest.kind == "table"
     assert not built.plan().work
+
+
+def test_a_source_that_keeps_a_snapshot_is_never_written_back(shop: Folder) -> None:
+    database = shop.root / "data/crm.db"
+    with sqlite3.connect(database) as people:
+        people.execute("CREATE TABLE people (id INTEGER PRIMARY KEY, name TEXT NOT NULL)")
+        people.execute("INSERT INTO people VALUES (1, 'Ada')")
+    crm = f"crm: {{type: database, url: 'sqlite:///{database}'}}\n"
+    shop.write("connections.yaml", f"files: {{type: local, root: data}}\n{crm}")
+    shop.write("flows/main.yaml", """\
+datasets:
+  people: {connection: crm, table: people}
+  names: {connection: crm, query: SELECT name FROM people}
+  kinds: {connection: files, path: kinds.csv, stored: true}
+""")  # fmt: skip
+    before = {path: path.stat().st_mtime_ns for path in (database, shop.root / "data/kinds.csv")}
+    assert shop.build() == dict.fromkeys(("people", "names", "kinds"), "built")
+    assert before == {path: path.stat().st_mtime_ns for path in before}

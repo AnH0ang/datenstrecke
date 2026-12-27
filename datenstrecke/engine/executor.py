@@ -120,7 +120,9 @@ def step_run(
             result.checks += checks_run(workspace, manifest, approved=dataset in approved)
         failed = [f"{check.node} {check.index}:{check.type}" for check in result.checks if check.blocks]
         waiting = any(check.status == "waiting" for check in result.checks)
-        for dataset, manifest in manifests.items() if not failed and not waiting else ():
+        # A dataset that is read from its connection keeps a snapshot at most. Its source is never written.
+        writes = step.node in workspace.project.transforms and not failed and not waiting
+        for dataset, manifest in manifests.items() if writes else ():
             spec = workspace.project.datasets[dataset]
             # A pointer that is there says that the place was written.
             if spec.external and (forced or workspace.current.get(dataset) != step.fingerprint):
