@@ -114,9 +114,10 @@ test("the query builder adds steps from a column and shows their rows", async ({
   await page.goto(`/projects/${PROJECT}/edit/join_features?env=builder`);
   await page.getByRole("button", { name: "Steps for n_events" }).click();
   await page.getByRole("menuitem", { name: "Filter rows" }).click();
-  const condition = page.getByRole("textbox", { name: "Condition" });
-  await condition.fill("n_events > 30");
-  await condition.press("Tab");
+  // It starts as n_events > 0, in a row of column, operator and value.
+  await page.getByRole("group", { name: "Condition 1" }).getByRole("combobox").last().click();
+  await page.getByPlaceholder("Search…").fill("30");
+  await page.getByPlaceholder("Search…").press("Enter");
   await expect(page.getByText("Step 4 ·")).toBeVisible();
   await expect(page.getByText(/^Sample/)).toBeVisible();
 
@@ -129,6 +130,25 @@ test("the query builder adds steps from a column and shows their rows", async ({
     await page.mouse.wheel(0, 60);
     await expect(page.getByText("- filter: n_events > 30")).toBeVisible({ timeout: 500 });
   }).toPass({ timeout: 15_000 });
+});
+
+test("a filter sends the other rows to a dataset of their own", async ({ page, request }) => {
+  await branch(request, "rest");
+  await page.goto(`/projects/${PROJECT}/edit/join_features?env=rest`);
+  await page.getByRole("button", { name: "Steps for n_events" }).click();
+  await page.getByRole("menuitem", { name: "Filter rows" }).click();
+  await page.getByRole("switch", { name: "Send the other rows to a dataset of their own" }).click();
+  await expect(page.getByText("into the dataset customers_rest")).toBeVisible();
+  await expect(page.getByRole("radio", { name: "rest" })).toBeVisible();
+
+  // The canvas shows it as another output of the transform, and deleting it there turns the switch off.
+  await page.getByRole("link", { name: "Done" }).click();
+  await expect(edge(page, "join_features", "customers_rest")).toHaveCount(1);
+  await card(page, "customers_rest").click();
+  await page.keyboard.press("Delete");
+  await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
+  await expect(card(page, "customers_rest")).toHaveCount(0);
+  await expect(card(page, "join_features")).toHaveCount(1);
 });
 
 test("the graph and the text stay in step", async ({ page, request }) => {

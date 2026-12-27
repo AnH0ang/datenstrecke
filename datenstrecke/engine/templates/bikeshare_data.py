@@ -8,6 +8,8 @@ from typing import Any
 
 import polars as pl
 
+from datenstrecke.engine.templates.bikeshare_reports import reports_write, station_place
+
 DISTRICTS = ("centre", "north", "south")
 FAULTS = ("brake", "chain", "tyre", "light")
 STATIONS = (
@@ -59,13 +61,17 @@ def bikeshare_seed(
     numbers, models = np.arange(1, bikes + 1), random.choice(["city", "electric", "cargo"], bikes, p=[0.6, 0.3, 0.1])
     age = random.integers(30, 1_500, bikes)
     popular = random.gamma(3.0, 1.0, len(STATIONS)) + 0.8
-    stations = [(100 + at, name, DISTRICTS[at // 8], 10 + int(4 * popular[at])) for at, name in enumerate(STATIONS)]
+    stations = [
+        (100 + at, name, DISTRICTS[at // 8], 10 + int(4 * popular[at]), *station_place(at, DISTRICTS[at // 8]))
+        for at, name in enumerate(STATIONS)
+    ]
     fleet = [
         (int(number), str(model), (first - timedelta(days=int(old))).isoformat(), int(number % 25 == 0))
         for number, model, old in zip(numbers, models, age, strict=True)
     ]
     for name in ("prod", "dev"):
         fleet_write(folder / "fleet" / f"{name}.db", stations, fleet)
+    reports_write(folder / "lake", stations, datetime.combine(calendar[-1], time(20)), bikes=bikes)
 
     # Trips per station and day. People commute in the centre and go to the lake on weekends.
     district, weekend = np.arange(len(STATIONS)) // 8, np.array([day.weekday() >= 5 for day in calendar])
@@ -125,9 +131,10 @@ def bikeshare_seed(
 
 def fleet_write(path: Path, stations: list[tuple], bikes: list[tuple]) -> None:
     connection = sqlite3.connect(path)
-    connection.execute("CREATE TABLE stations (station_id INTEGER, name TEXT, district TEXT, docks INTEGER)")
+    columns = "station_id INTEGER, name TEXT, district TEXT, docks INTEGER, latitude REAL, longitude REAL"
+    connection.execute(f"CREATE TABLE stations ({columns})")
     connection.execute("CREATE TABLE bikes (bike_id INTEGER, model TEXT, in_service_since TEXT, retired INTEGER)")
-    connection.executemany("INSERT INTO stations VALUES (?, ?, ?, ?)", stations)
+    connection.executemany("INSERT INTO stations VALUES (?, ?, ?, ?, ?, ?)", stations)
     connection.executemany("INSERT INTO bikes VALUES (?, ?, ?, ?)", bikes)
     connection.commit()
     connection.close()

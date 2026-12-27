@@ -1,5 +1,7 @@
 """The first rows of a dataset, of what a transform would write, or of what breaks a check."""
 
+from dataclasses import replace
+
 import polars as pl
 from pydantic import BaseModel
 
@@ -24,6 +26,9 @@ class PreviewAnswer(BaseModel):
 
 
 def preview_read(workspace: Workspace, request: PreviewRequest) -> tuple[pl.DataFrame, PreviewAnswer]:
+    begun = workspace.project.begun.get(request.node)
+    if isinstance(begun, Query) and request.ops is not None and request.ops <= len(begun.ops):
+        workspace = replace(workspace, project=workspace.project.resumed(request.node))
     project = workspace.project
     if request.node not in project.needs:
         own = [item.message for item in project.diagnostics if item.node == request.node]
@@ -36,6 +41,9 @@ def preview_read(workspace: Workspace, request: PreviewRequest) -> tuple[pl.Data
         frame, answer = transform_preview(workspace, request)
     else:
         frame, answer = dataset_preview(workspace, request)
+    if request.column:
+        value = pl.col(request.column).alias("value")
+        frame = frame.group_by(value).len("count").sort("count", "value", descending=[True, False])
     found = frame.head(request.rows).collect()
     return found, answer.model_copy(update={"rows": found.height})
 

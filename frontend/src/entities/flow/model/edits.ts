@@ -16,7 +16,7 @@ import {
   type TransformType,
   type Value,
 } from "./graph";
-import { DATA, type Kind } from "./ports";
+import { DATA, type Kind, outputsNamed } from "./ports";
 import { argumentAdd, codeRead, codeTemplate } from "./python";
 import { keyOf, type Path, textEdit, textWrite, valueCreate, valueMerge } from "./yaml";
 
@@ -104,6 +104,41 @@ export function nodeSet(files: Files, name: string, path: Path, value: unknown):
   return empty && after ? entryDelete(next, after) : next;
 }
 
+/**
+ * Write the ops of a query transform. An output that an op names gets a dataset, and one that no op names any more
+ * loses it. An output that only got another name keeps the dataset it has.
+ */
+export function opsSet(files: Files, transform: string, ops: Value[]): Files {
+  const node = graphDerive(files).byName[transform];
+  if (!node) return files;
+  const next = nodeSet(files, transform, ["ops"], ops);
+  const wired = outputsOf(node);
+  const ports = [DATA, ...outputsNamed(ops).map((item) => item.port)];
+  const loose = Object.keys(wired).filter((port) => !ports.includes(port));
+  const open = ports.filter((port) => !(port in wired));
+  if (!loose.length && !open.length) return next;
+  const renamed = loose.length === 1 && open.length === 1 ? wired[loose[0] ?? ""] : undefined;
+  const stem = inputsOf(node)[DATA] ?? transform;
+  const outputs: Record<string, string> = {};
+  for (const port of ports)
+    outputs[port] =
+      wired[port] ??
+      renamed ??
+      nameFree(port === DATA ? `${stem}_prepared` : `${stem}_${port}`, [...allNames(files), ...Object.values(outputs)]);
+  return nodeSet(next, transform, ["outputs"], outputs);
+}
+
+/** The ops without the output that one of them names. */
+function outputDrop(ops: Value[], port: string): Value[] {
+  const place = outputsNamed(ops).find((item) => item.port === port);
+  if (!place) return ops;
+  return ops.map((item, index) => {
+    if (index !== place.index) return item;
+    const { [place.field]: _, ...inner } = item[place.op] as Value;
+    return { [place.op]: place.op === "filter" ? inner.where : inner };
+  });
+}
+
 export const transformAdd = (files: Files, file: string, name: string, value: Value) =>
   entryAdd(files, file, "transforms", name, value);
 export const datasetAdd = (files: Files, file: string, name: string, value: Value) =>
@@ -118,8 +153,10 @@ export function deletionOf(graph: FlowGraph, names: string[]): string[] {
     gone.add(name);
     if (node.role === "transform") for (const slot of node.outputs) if (slot.data) gone.add(slot.data);
     const writer = node.writer ? graph.byName[node.writer.name] : undefined;
-    // A part of a split leaves with its fraction. Any other dataset is all that its transform is there for.
-    if (writer && (writer.type !== "split" || writer.outputs.every((slot) => !slot.data || names.includes(slot.data))))
+    // A part of a split leaves with its fraction, and rows that an op leaves out with the field that names them.
+    // Any other dataset is all that its transform is there for.
+    const part = writer?.type === "split" || (writer?.type === "query" && node.writer?.port !== DATA);
+    if (writer && (!part || writer.outputs.every((slot) => !slot.data || names.includes(slot.data))))
       for (const other of deletionOf(graph, [writer.name])) gone.add(other);
   }
   return [...gone];
@@ -133,8 +170,11 @@ export function nodesDelete(files: Files, names: string[]): Files {
     const node = graphDerive(result).byName[name];
     if (!node) continue;
     const writer = node.writer && !gone.has(node.writer.name) ? graph.byName[node.writer.name] : undefined;
-    if (writer) {
-      const port = node.writer?.port ?? "";
+    const port = node.writer?.port ?? "";
+    if (writer?.type === "query") {
+      const ops = (graphDerive(result).byName[writer.name]?.value.ops ?? []) as Value[];
+      result = opsSet(result, writer.name, outputDrop(ops, port));
+    } else if (writer) {
       const without = <T>(wired: Record<string, T>) =>
         Object.fromEntries(Object.entries(wired).filter(([key]) => key !== port));
       const [outputs, into] = [

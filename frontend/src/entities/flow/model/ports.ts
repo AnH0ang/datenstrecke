@@ -41,11 +41,33 @@ const UNKNOWN: Signature = { inputs: {}, outputs: null, more: { kind: null, requ
 
 const kindOf = (text: string): Kind => (text === "model" ? "model" : text === "evaluation" ? "evaluation" : "table");
 
+/** The fields of an op that name an output of its own, for rows that it leaves out. */
+const LEFT_OUT: Record<string, string[]> = { filter: ["rest"], join: ["unmatched", "unmatched_with"] };
+
+/** The outputs that the ops of a query name besides `data`, each with its place in the op. */
+export function outputsNamed(ops: unknown): { port: string; index: number; op: string; field: string }[] {
+  if (!Array.isArray(ops)) return [];
+  return ops.flatMap((item: unknown, index) =>
+    Object.entries(LEFT_OUT).flatMap(([op, fields]) => {
+      const inner = (item as Record<string, unknown> | null)?.[op];
+      if (typeof inner !== "object" || inner === null) return [];
+      return fields.flatMap((field) => {
+        const port = (inner as Record<string, unknown>)[field];
+        return typeof port === "string" && port ? [{ port, index, op, field }] : [];
+      });
+    }),
+  );
+}
+
 /** The ports of one transform. A split has one output per part, a python transform what its function says. */
 export function signatureOf(type: string, value: Record<string, unknown>, functions: Functions = {}): Signature {
   if (type === "split") {
     const into = typeof value.into === "object" && value.into !== null ? Object.keys(value.into) : [];
     return { ...(SIGNATURES.split as Signature), outputs: Object.fromEntries(into.map((part) => [part, "table"])) };
+  }
+  if (type === "query") {
+    const others = outputsNamed(value.ops).map(({ port }) => [port, "table"] as const);
+    return { ...(SIGNATURES.query as Signature), outputs: { ...rows, ...Object.fromEntries(others) } };
   }
   if (type === "python") {
     const own = typeof value.code === "string";

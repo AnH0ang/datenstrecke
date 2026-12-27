@@ -1,0 +1,5 @@
+[
+  {"report_id": 1, "received": "24.12.2026 18:05", "channel": "A", "reporter": " anna  MÜLLER ", "email": "Anna.1@example.com", "phone": "+49 170 1234567", "place": "Opra", "message": "Bike 12: chain is off, pls collect", "rating_speed": null, "details": "{\"app\": {\"version\": \"4.2\"}, \"photos\": 2}"},
+  {"report_id": 1, "received": "24.12.2026 18:05", "channel": "A", "reporter": " anna  MÜLLER ", "email": "Anna.1@example.com", "phone": "+49 170 1234567", "place": "Opra", "message": "Bike 12: chain is off, pls collect", "rating_speed": null, "details": "{\"app\": {\"version\": \"4.2\"}, \"photos\": 2}"},
+  {"report_id": 2, "received": "yesterday", "channel": "P", "reporter": "Tim O'Neil", "email": "Tim.2@example.com", "phone": "+49 170 9876543", "place": "  ", "message": "BIKE 7: tyre is flat", "rating_speed": 5, "details": "{}"}
+]

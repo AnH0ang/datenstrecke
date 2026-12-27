@@ -99,9 +99,19 @@ def test_the_model_beats_the_simple_rule(built_bikeshare: Folder) -> None:
     assert local.store().scan(found).collect()["share_of_baseline"].item() < 0.95
 
 
+def test_places_written_by_hand_are_found(built_bikeshare: Folder) -> None:
+    local = built_bikeshare.local("prod")
+    found = local.store().manifest_get("reports", local.current()["reports"])
+    assert found
+    reports = local.store().scan(found).collect()
+    # The station with the most similar name is the one that is close by, although four in ten have a typing error.
+    assert reports.filter(pl.col("name") == pl.col("name_typed")).height == reports.height > 300
+    assert (reports["name_similarity"] < 1).any()
+
+
 def test_flow_tests_pass(built_bikeshare: Folder) -> None:
     results = flow_tests_run(built_bikeshare.workspace())
-    assert len(results) == 6
+    assert len(results) == 7
     assert all(result.passed for result in results), results
 
 

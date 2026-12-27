@@ -5636,6 +5636,11 @@ components:
           maximum: 10000000
           minimum: 1
           default: 100000
+        column:
+          type: string
+          default: ''
+          description: Answers with the most frequent values of this column, as `value`
+            and `count`, not with rows
         violations:
           type: integer
           minimum: 0

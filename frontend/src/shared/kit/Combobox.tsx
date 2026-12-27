@@ -12,6 +12,8 @@ type Props = {
   value: string;
   options: Option[];
   onChange: (value: string) => void;
+  /** Called when the list opens, for options that are looked up only then. */
+  onOpen?: () => void;
   placeholder?: string;
   /** Allows a value that is not in the list. */
   free?: boolean;
@@ -26,6 +28,7 @@ export function Combobox({
   value,
   options,
   onChange,
+  onOpen,
   placeholder = "Choose…",
   free,
   disabled,
@@ -45,7 +48,13 @@ export function Combobox({
   };
   const typed = search.trim();
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next);
+        if (next) onOpen?.();
+      }}
+    >
       <PopoverTrigger asChild>
         <Button
           id={id}

@@ -21,6 +21,8 @@ class PreviewRequest(BaseModel):
     """For a query transform: how many ops to apply. None applies all."""
     rows: int = 1_000
     limit: int = 100_000
+    column: str = ""
+    """A column whose most frequent values are wanted in the place of the rows."""
     violations: int | None = None
     """The index of a check whose failing rows are wanted."""
 

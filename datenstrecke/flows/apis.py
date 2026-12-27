@@ -202,6 +202,11 @@ class PreviewCreateApi(BaseApi):
         ops = serializers.IntegerField(allow_null=True, default=None, min_value=0)
         rows = serializers.IntegerField(default=1000, min_value=1, max_value=10_000)
         limit = serializers.IntegerField(default=100_000, min_value=1, max_value=10_000_000)
+        column = serializers.CharField(
+            allow_blank=True,
+            default="",
+            help_text="Answers with the most frequent values of this column, as `value` and `count`, not with rows",
+        )
         violations = serializers.IntegerField(allow_null=True, default=None, min_value=0)
         params = serializers.DictField(default=dict)
 

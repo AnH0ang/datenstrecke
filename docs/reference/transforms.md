@@ -34,7 +34,7 @@ Nothing else in a transform names a dataset: ops, SQL statements, and function a
 
 | Type | Input ports | Output ports |
 | --- | --- | --- |
-| [`query`](#query) | `data`, and any others that you name | `data` |
+| [`query`](#query) | `data`, and any others that you name | `data`, and one for each output that an op names |
 | [`sql`](#sql) | Any that you name. At least one. | `data` |
 | [`python`](#python) | The arguments of the function | The results of the function |
 | [`split`](#split) | `data` | One for each part in `into` |
@@ -68,8 +68,9 @@ join_features:
 | Port | Kind | Description |
 | --- | --- | --- |
 | Input `data` | Table | Required. The dataset that the ops start from. |
-| Other inputs | Table | The datasets that `join`, `join_asof`, and `concat` ops refer to in `with`. You choose the port names. |
+| Other inputs | Table | The datasets that `concat` and the `join` ops refer to in `with`. You choose the port names. |
 | Output `data` | Table | The result of the last op. |
+| Other outputs | Table | The rows that an op leaves out: `rest` of a [`filter`](ops.md#filter), and `unmatched` and `unmatched_with` of a [`join`](ops.md#join). |
 
 | Field | Type | Description |
 | --- | --- | --- |

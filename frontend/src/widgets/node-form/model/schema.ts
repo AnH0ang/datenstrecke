@@ -16,6 +16,9 @@ export type Schema = {
   required?: string[];
   default?: unknown;
   description?: string;
+  /** What a text names, such as a column. See `ops/fields.py` in the engine. */
+  format?: string;
+  maxItems?: number;
   title?: string;
   $defs?: Record<string, Schema>;
 };

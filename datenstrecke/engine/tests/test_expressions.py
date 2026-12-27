@@ -76,6 +76,11 @@ def test_impure_functions_are_refused(context: Context, expression: str) -> None
         context.render(expression)
 
 
+def test_an_empty_expression_says_so(context: Context) -> None:
+    with pytest.raises(DefinitionError, match="The expression is empty"):
+        context.render(" ")
+
+
 def test_impure_words_inside_text_are_fine(context: Context) -> None:
     assert context.render("s = 'NOW()'") == "s = 'NOW()'"
 

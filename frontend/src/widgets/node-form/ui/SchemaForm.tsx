@@ -1,0 +1,434 @@
+import { cn } from "cn";
+import { type ReactNode, useId } from "react";
+
+import type { Value } from "@/entities/flow";
+import type { Diagnostic } from "@/shared/api";
+import { Combobox } from "@/shared/kit";
+import { textOf } from "@/shared/lib/text";
+import { Skeleton } from "@/shared/ui/skeleton";
+import { Switch } from "@/shared/ui/switch";
+import { ToggleGroup, ToggleGroupItem } from "@/shared/ui/toggle-group";
+
+import { type ColumnInfo, useColumnsOf } from "../model/context";
+import { OPS } from "../model/ops";
+import { type Definitions, resolved, type Schema, useFlowSchema } from "../model/schema";
+import { useStep } from "../model/step";
+import { type Chosen, columnsChosen, ColumnsPick } from "./ColumnsPick";
+import { ConditionInput } from "./ConditionInput";
+import { DateFormats } from "./DateFormats";
+import { FieldRow } from "./FieldRow";
+import { FieldsInput } from "./FieldsInput";
+import { Choice, ColumnSelect, ColumnsSelect, ExpressionInput, PortSelect, TextInput, valueShow } from "./inputs";
+import { OrderInput } from "./OrderInput";
+import { ValuesInput } from "./ValueInput";
+
+const list = (value: unknown): string[] => (Array.isArray(value) ? value.map((item) => textOf(item)) : []);
+const words = (name: string) => (name.charAt(0).toUpperCase() + name.slice(1)).replaceAll("_", " ");
+
+/** Better words than the name of the field. The hints are the descriptions in the engine. */
+const LABELS: Record<string, string> = {
+  into: "New column",
+  by: "Within each",
+  with: "Join with",
+  suffix: "Suffix",
+  how: "Rows without a match",
+  within: "Largest distance",
+  "across.name": "Names of the results",
+  "date_diff.to": "To",
+  "distance.from": "From",
+  "distance.to": "To",
+  "join_area.area": "Column with the areas",
+  "join_area.at": "Place here",
+  "join_fuzzy.by": "Must be equal",
+  "join_fuzzy.on": "Text here",
+  "join_fuzzy.to": "Text there",
+  "join_fuzzy.keep": "Keep",
+  "join_near.at": "Place here",
+  "join_near.keep": "Keep",
+  "join_near.to": "Place there",
+  "mask.first": "Readable at the start",
+  "mask.last": "Readable at the end",
+  "outliers.action": "What to do with them",
+  "parse_dates.to": "Read them as",
+  "replace.match": "Find it",
+  "replace.to": "Replace by",
+  "split_column.by": "Split at",
+  "split_column.into": "New columns",
+  "top.order": "What comes first",
+  "transpose.columns": "Those values",
+  "transpose.names": "Column with the new names",
+};
+const OPTIONS: Record<string, string> = {
+  all: "All that match",
+  best: "The most similar one",
+  clip: "Set to the bound",
+  datetime: "Date and time",
+  deviation: "Standard deviations from the mean",
+  drop: "Drop the row",
+  inner: "Leave them out",
+  iqr: "Distance from the quartiles",
+  km: "Kilometres",
+  left: "Keep them",
+  m: "Metres",
+  mark: "Mark in a new column",
+  mi: "Miles",
+  min_max: "Between 0 and 1",
+  nearest: "The nearest one",
+  null: "Make it null",
+  part: "Anywhere in a value",
+  pattern: "As a regular expression",
+  robust: "By median and quartiles",
+  standard: "Mean 0, deviation 1",
+  whole: "As the whole value",
+};
+const optionLabel = (option: string) => OPTIONS[option] ?? words(option);
+
+/** Fields whose description says no more than the label. */
+const CLEAR = new Set(["columns", "with", "join_fuzzy.on", "join_fuzzy.to"]);
+
+/** Fields of which only one is given. They are one choice with its value. */
+const ONE_OF: Record<string, { label: string; fields: Record<string, { label: string; start: unknown }> }> = {
+  bin: {
+    label: "Bins",
+    fields: {
+      edges: { label: "Between edges that I give", start: [10, 100] },
+      equal: { label: "Equally wide", start: 4 },
+      quantiles: { label: "With equally many rows", start: 4 },
+    },
+  },
+  sample: {
+    label: "Size",
+    fields: {
+      rows: { label: "A number of rows", start: 1000 },
+      fraction: { label: "A share of the rows", start: 0.1 },
+    },
+  },
+};
+
+type FieldProps = {
+  /** The op and the field, such as `clip.min`. */
+  path: string;
+  schema: Schema;
+  definitions: Definitions;
+  value: unknown;
+  set: (value: unknown) => void;
+  /** All settings of the op, for a control that depends on another one. */
+  inner: Value;
+  patch: (changes: Value) => void;
+  id: string;
+  invalid: boolean;
+};
+
+/** The definition of one op: the only one that has its key and nothing else. */
+function opSchema(key: string, definitions: Definitions): Schema | undefined {
+  const found = Object.values(definitions).find(
+    ({ properties }) => properties && Object.keys(properties).length === 1 && key in properties,
+  );
+  return found?.properties?.[key] && resolved(found.properties[key], definitions);
+}
+
+/** Numbers or names that are written with commas between them. */
+function ListInput({
+  value,
+  onChange,
+  numeric,
+  ...common
+}: {
+  value: unknown;
+  onChange: (value: unknown[] | undefined) => void;
+  numeric?: boolean;
+  id?: string;
+  placeholder?: string;
+  disabled?: boolean;
+  invalid?: boolean;
+}) {
+  return (
+    <TextInput
+      {...common}
+      value={list(value).join(", ")}
+      onCommit={(text) => {
+        const items = text
+          .split(",")
+          .map((item) => item.trim())
+          .filter(Boolean);
+        const numbers = items.map(Number).filter((item) => !Number.isNaN(item));
+        onChange(items.length ? (numeric ? numbers.toSorted((a, b) => a - b) : items) : undefined);
+      }}
+    />
+  );
+}
+
+/** Latitude and longitude: two columns, or two numbers where a fixed place is allowed. */
+function PlaceInput({
+  value,
+  onChange,
+  columns,
+  fixed,
+  disabled,
+}: {
+  value: unknown;
+  onChange: (value: unknown[]) => void;
+  columns: ColumnInfo[];
+  fixed: boolean;
+  disabled: boolean;
+}) {
+  const parts = Array.isArray(value) ? (value as unknown[]) : [];
+  return (
+    <div className="grid grid-cols-2 gap-2">
+      {["Latitude", "Longitude"].map((label, at) => (
+        <Combobox
+          key={label}
+          free
+          value={textOf(parts[at])}
+          onChange={(next) => {
+            const number = fixed && next.trim() !== "" && !Number.isNaN(Number(next));
+            onChange([0, 1].map((other) => (other === at ? (number ? Number(next) : next) : (parts[other] ?? ""))));
+          }}
+          options={columns.map((column) => ({ value: column.name, hint: column.type }))}
+          placeholder={fixed ? `${label}: a column or a number` : label}
+          disabled={disabled}
+        />
+      ))}
+    </div>
+  );
+}
+
+/** Controls that know more than the schema says. */
+const SPECIAL: Record<string, (props: FieldProps) => ReactNode> = {
+  "parse_dates.formats": ({ value, inner, patch }) => <Formats value={value} inner={inner} patch={patch} />,
+  "unpack.fields": ({ value, inner, set }) => (
+    <FieldsInput
+      column={textOf(inner.column)}
+      value={(value ?? {}) as Record<string, string>}
+      onChange={(next) => set(Object.keys(next).length ? next : undefined)}
+    />
+  ),
+  "transpose.columns": ({ value, inner, set }) => (
+    <ValuesInput
+      column={textOf(inner.names)}
+      value={list(value)}
+      onChange={(next) => set(next.length ? next : undefined)}
+    />
+  ),
+};
+
+function Formats({ value, inner, patch }: Pick<FieldProps, "value" | "inner" | "patch">) {
+  const { columns } = useStep();
+  const [column = ""] = columnsChosen((inner.columns ?? []) as Chosen, columns);
+  return (
+    <DateFormats
+      column={column}
+      value={list(value)}
+      onChange={(formats, to) => patch({ formats, ...(to ? { to: to === "date" ? undefined : to } : {}) })}
+    />
+  );
+}
+
+/** The control of one field, chosen by its type and by what its text names. */
+function Control(props: FieldProps) {
+  const { path, schema: raw, definitions, value, set, inner, id, invalid } = props;
+  const { columns, variables, ports, onWire, outputs, disabled } = useStep();
+  const columnsOf = useColumnsOf();
+  const takes = OPS[path.split(".")[0] ?? ""]?.takes;
+  const fitting = takes ? columns.filter((column) => takes(column.type)) : columns;
+  const offered = fitting.length ? fitting : columns;
+  const common = { id, disabled, invalid };
+  const special = SPECIAL[path];
+  if (special) return special(props);
+  if (raw.$ref?.endsWith("/Chosen"))
+    return <ColumnsPick value={value} onChange={set} columns={offered} all={columns} disabled={disabled} />;
+  const schema = resolved(raw, definitions);
+  const items = schema.items && resolved(schema.items, definitions);
+  if (schema.enum)
+    return (
+      <Choice
+        value={textOf(value ?? schema.default)}
+        options={schema.enum.map((option) => ({ value: option, label: optionLabel(option) }))}
+        onChange={set}
+        {...common}
+      />
+    );
+  if (schema.type === "boolean")
+    return <Switch id={id} checked={Boolean(value ?? schema.default)} onCheckedChange={set} disabled={disabled} />;
+  if (schema.type === "integer" || schema.type === "number")
+    return (
+      <TextInput
+        type="number"
+        value={valueShow(value ?? schema.default)}
+        onCommit={(next) => set(next === "" ? undefined : Number(next))}
+        {...common}
+      />
+    );
+  if (items) {
+    const mixed = items.anyOf?.map((item) => item.format ?? item.type) ?? [];
+    if (schema.maxItems === 2) {
+      const there = items.format === "other_column" ? columnsOf(ports[textOf(inner.with)]) : offered;
+      return (
+        <PlaceInput value={value} onChange={set} columns={there} fixed={mixed.includes("number")} disabled={disabled} />
+      );
+    }
+    if (items.enum)
+      return (
+        <ToggleGroup
+          type="multiple"
+          variant="outline"
+          size="sm"
+          className="flex-wrap"
+          spacing={1}
+          value={list(value)}
+          // In the order of the menu, whatever the order of the clicks.
+          onValueChange={(next: string[]) => set(items.enum?.filter((option) => next.includes(option)))}
+          disabled={disabled}
+        >
+          {items.enum.map((option) => (
+            <ToggleGroupItem key={option} value={option}>
+              {words(option)}
+            </ToggleGroupItem>
+          ))}
+        </ToggleGroup>
+      );
+    if (items.format === "order")
+      return <OrderInput value={list(value)} onChange={set} columns={columns} disabled={disabled} />;
+    if (items.format === "column")
+      return (
+        <ColumnsSelect
+          value={list(value)}
+          onChange={(next) => set(next.length ? next : undefined)}
+          columns={columns}
+          disabled={disabled}
+        />
+      );
+    return (
+      <ListInput
+        value={value}
+        onChange={set}
+        numeric={items.type === "number"}
+        placeholder={items.type === "number" ? "10, 100" : "first, second"}
+        {...common}
+      />
+    );
+  }
+  switch (schema.format) {
+    case "column":
+      return <ColumnSelect value={textOf(value)} onChange={set} columns={offered} {...common} />;
+    case "other_column":
+      return (
+        <ColumnSelect value={textOf(value)} onChange={set} columns={columnsOf(ports[textOf(inner.with)])} {...common} />
+      );
+    case "input":
+      return (
+        <PortSelect
+          value={textOf(value)}
+          onChange={set}
+          ports={ports}
+          onWire={onWire}
+          except={Object.values(outputs)}
+          {...common}
+        />
+      );
+    case "condition":
+      return <ConditionInput value={textOf(value)} onChange={set} id={id} invalid={invalid} />;
+    case "expression":
+      return (
+        <ExpressionInput value={textOf(value)} onChange={set} columns={columns} variables={variables} {...common} />
+      );
+    default:
+      return <TextInput value={valueShow(value ?? schema.default)} onCommit={(next) => set(next)} {...common} />;
+  }
+}
+
+type Props = {
+  op: string;
+  inner: Value;
+  patch: (changes: Value) => void;
+  errors: Diagnostic[];
+};
+
+/** The form of an op as the engine describes it, so that a new op needs none of its own. */
+export function SchemaForm({ op, inner, patch, errors }: Props) {
+  const { data: root } = useFlowSchema();
+  const { disabled } = useStep();
+  const base = useId();
+  if (!root) return <Skeleton className="h-40" />;
+  const definitions = root.$defs ?? {};
+  const schema = opSchema(op, definitions);
+  if (!schema?.properties) return <p className="text-sm text-muted-foreground">Edit the step {op} as YAML.</p>;
+  const required = new Set(schema.required ?? []);
+  const choice = ONE_OF[op];
+  const chosen = choice && Object.keys(choice.fields).find((name) => inner[name] !== undefined && inner[name] !== null);
+  const fields = Object.entries(schema.properties)
+    .filter(([name]) => !choice || !(name in choice.fields))
+    // Few people need a suffix, so it comes last.
+    .toSorted(([one], [other]) => Number(one === "suffix") - Number(other === "suffix"));
+  const own = (name: string) =>
+    errors.filter((item) => item.field === `${op}.${name}` || item.field.startsWith(`${op}.${name}.`));
+  const placed = new Set([...fields.map(([name]) => name), chosen ?? ""].flatMap(own));
+  const rest = errors.filter((item) => !placed.has(item));
+
+  const control = (name: string, raw: Schema) => {
+    const { default: usual } = resolved(raw, definitions);
+    /** What is as usual is not written down. */
+    const set = (value: unknown) =>
+      patch({ [name]: !required.has(name) && JSON.stringify(value) === JSON.stringify(usual) ? undefined : value });
+    return (
+      <Control
+        path={`${op}.${name}`}
+        schema={raw}
+        definitions={definitions}
+        value={inner[name]}
+        set={set}
+        inner={inner}
+        patch={patch}
+        id={`${base}-${name}`}
+        invalid={own(name).length > 0}
+      />
+    );
+  };
+  return (
+    <>
+      {rest.map((item) => (
+        <p key={item.message} className="text-sm text-destructive-ink" role="alert">
+          {item.message}
+        </p>
+      ))}
+      {fields.map(([name, raw], index) => {
+        const known = resolved(raw, definitions);
+        const inline = known.type === "boolean";
+        return (
+          <div key={name} className="contents">
+            <FieldRow
+              id={`${base}-${name}`}
+              label={LABELS[`${op}.${name}`] ?? LABELS[name] ?? words(name)}
+              hint={CLEAR.has(name) || CLEAR.has(`${op}.${name}`) ? undefined : (raw.description ?? known.description)}
+              errors={own(name)}
+            >
+              <div className={cn(!inline && "w-full")}>{control(name, raw)}</div>
+            </FieldRow>
+            {/* The choice stands after the column that it is about, or first when there is none. */}
+            {choice && index === 0 && (
+              <FieldRow label={choice.label} errors={chosen ? own(chosen) : []}>
+                <div className="flex items-start gap-2">
+                  <Choice
+                    className="w-64 shrink-0"
+                    value={chosen ?? ""}
+                    options={Object.entries(choice.fields).map(([value, { label }]) => ({ value, label }))}
+                    onChange={(next) =>
+                      patch({
+                        ...Object.fromEntries(Object.keys(choice.fields).map((other) => [other, undefined])),
+                        [next]: choice.fields[next]?.start,
+                        // There is one label for each bin, and now there are others.
+                        ...(op === "bin" ? { labels: undefined } : {}),
+                      })
+                    }
+                    disabled={disabled}
+                  />
+                  {chosen && schema.properties?.[chosen] && control(chosen, schema.properties[chosen])}
+                </div>
+              </FieldRow>
+            )}
+          </div>
+        );
+      })}
+    </>
+  );
+}

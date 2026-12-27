@@ -45,6 +45,12 @@ class Checker:
             if name not in broken and self.step_check(name):
                 for dataset in project.outputs(name):
                     self.dataset_check(dataset)
+        for name, query in project.begun.items():
+            if all(dataset in self.schemas for dataset in query.inputs.values()):
+                try:
+                    self.trial(name, query)
+                except (PolarsError, DefinitionError, StepError) as error:
+                    self.report(name, error, "")
         return Checked(
             diagnostics=[*project.diagnostics, *self.diagnostics],
             schemas={name: shown(schema) for name, schema in self.schemas.items()},
@@ -71,27 +77,27 @@ class Checker:
             return False
         return True
 
+    def trial(self, name: str, transform: BaseTransform) -> dict[str, pl.LazyFrame | ModelSpec]:
+        """What a transform makes of empty tables."""
+        inputs = transform.inputs.items()
+        trial = Trial(
+            context=self.workspace.context,
+            frames={
+                port: pl.LazyFrame(schema=self.schemas[dataset]) for port, dataset in inputs if dataset in self.schemas
+            },
+            models={port: self.models[dataset] for port, dataset in inputs if dataset in self.models},
+        )
+        try:
+            return transform.check(trial)
+        finally:
+            if trial.stages:
+                self.ops[name] = [shown(schema) for schema in trial.stages]
+
     def transform_check(self, name: str, transform: BaseTransform) -> None:
         """Ask the transform what it makes of empty tables. The last snapshot tells what only a build can know."""
-        reads = {
-            port: dataset
-            for port, dataset in transform.inputs.items()
-            if self.workspace.project.kinds[dataset] != "model"
-        }
-        outputs: dict[str, pl.LazyFrame | ModelSpec] = {}
-        if all(dataset in self.schemas for dataset in reads.values()):
-            trial = Trial(
-                context=self.workspace.context,
-                frames={port: pl.LazyFrame(schema=self.schemas[dataset]) for port, dataset in reads.items()},
-                models={
-                    port: self.models[dataset] for port, dataset in transform.inputs.items() if dataset in self.models
-                },
-            )
-            try:
-                outputs = transform.check(trial)
-            finally:
-                if trial.stages:
-                    self.ops[name] = [shown(schema) for schema in trial.stages]
+        kinds = self.workspace.project.kinds
+        known = all(dataset in self.schemas for dataset in transform.inputs.values() if kinds[dataset] != "model")
+        outputs = self.trial(name, transform) if known else {}
         for port, dataset in transform.outputs.items():
             found, manifest = outputs.get(port), self.workspace.snapshot(dataset)
             if manifest and manifest.model:

@@ -404,3 +404,52 @@ test("undo covers everything, and typing is one step", () => {
   store.redo();
   expect(graphDerive(useFlowDocument.getState().files).byName.features?.value.description).toBe("abc");
 });
+
+describe("outputs that an op names", () => {
+  const FLOW = "flows/orders.yaml";
+  const start = `transforms:
+  prepare:
+    type: query
+    inputs: {data: orders}
+    outputs: {data: large}
+    ops:
+      - limit: 5
+`;
+  const outputsOf = (all: Files) => graphDerive(all).byName.prepare?.value.outputs;
+  const filter = (rest: string) => ({ filter: { where: "a > 1", rest } });
+
+  test("get a dataset, keep it under another name and lose it again", () => {
+    const added = edits.opsSet({ [FLOW]: start }, "prepare", [{ limit: 5 }, filter("small")]);
+    expect(outputsOf(added)).toEqual({ data: "large", small: "orders_small" });
+    expect(graphDerive(added).byName.orders_small?.writer).toEqual({ name: "prepare", port: "small" });
+    const renamed = edits.opsSet(added, "prepare", [{ limit: 5 }, filter("rest")]);
+    expect(outputsOf(renamed)).toEqual({ data: "large", rest: "orders_small" });
+    expect(edits.opsSet(renamed, "prepare", [{ limit: 5 }])).toEqual({ [FLOW]: start });
+  });
+
+  test("leave with their dataset, and the transform stays", () => {
+    const join = { join: { with: "kinds", on: ["k"], unmatched: "lost", unmatched_with: "idle" } };
+    const both = edits.opsSet({ [FLOW]: start }, "prepare", [filter("small"), join]);
+    expect(edits.deletionOf(graphDerive(both), ["orders_small"])).toEqual(["orders_small"]);
+    const after = edits.nodesDelete(both, ["orders_small", "orders_idle"]);
+    expect(outputsOf(after)).toEqual({ data: "large", lost: "orders_lost" });
+    expect(graphDerive(after).byName.prepare?.value.ops).toEqual([
+      { filter: "a > 1" },
+      { join: { with: "kinds", on: ["k"], unmatched: "lost" } },
+    ]);
+    expect(graphDerive(edits.nodesDelete(both, ["large"])).nodes).toEqual([]);
+  });
+
+  test("a port that is renamed is followed in every kind of join", () => {
+    const ops = [
+      { join_near: { with: "spots", at: ["a", "b"], to: ["a", "b"] } },
+      { replace: { columns: ["a"], to: "x" } },
+    ];
+    const wired = edits.edgeAdd(edits.opsSet({ [FLOW]: start }, "prepare", ops), "spots", "prepare", "spots");
+    const renamed = edits.portRename(wired, "prepare", "spots", "places");
+    expect(graphDerive(renamed).byName.prepare?.value.ops).toEqual([
+      { join_near: { with: "places", at: ["a", "b"], to: ["a", "b"] } },
+      { replace: { columns: ["a"], to: "x" } },
+    ]);
+  });
+});

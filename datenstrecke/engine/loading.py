@@ -1,7 +1,9 @@
 """Files to graph. A project is a mapping of paths to texts, read from a folder or from git."""
 
+import re
 from collections.abc import Mapping
 from pathlib import Path
+from typing import Any
 
 from pydantic import ValidationError
 from pydantic_core import ErrorDetails
@@ -12,6 +14,7 @@ from datenstrecke.engine.documents import DocumentError, document_read, place, p
 from datenstrecke.engine.errors import suggest
 from datenstrecke.engine.flow import MANIFEST, Flow, Manifest, flow_files
 from datenstrecke.engine.project import Entry, Project
+from datenstrecke.engine.transforms import BaseTransform
 from datenstrecke.engine.wiring import graph_diagnostics
 
 
@@ -77,8 +80,10 @@ def flow_read(project: Project, file: str) -> None:
     try:
         flow = Flow.model_validate(values)
     except ValidationError as error:
+        found = [diagnostic_of(project, file, item) for item in error.errors()]
+        project.diagnostics += found
+        project.begun.update(queries_begin(values.get("transforms"), found))
         for item in error.errors():
-            project.diagnostics.append(diagnostic_of(project, file, item))
             section, *rest = item["loc"]
             if rest:
                 values[section].pop(rest[0], None)
@@ -87,6 +92,20 @@ def flow_read(project: Project, file: str) -> None:
         flow = Flow.model_validate(values)
     project.datasets.update(flow.datasets)
     project.transforms.update(flow.transforms)
+
+
+def queries_begin(entries: Any, diagnostics: list[Diagnostic]) -> dict[str, BaseTransform]:
+    """The queries that have errors only in their ops, up to the first broken one."""
+    broken: dict[str, list[int | None]] = {}
+    for item in diagnostics:
+        place = re.match(r"ops\.(\d+)", item.field)
+        broken.setdefault(item.node or "", []).append(int(place[1]) if place else None)
+    found = {}
+    for name, places in broken.items():
+        first = min((place for place in places if place is not None), default=None)
+        if first is not None and None not in places and name in (entries or {}):
+            found[name] = BaseTransform.parse({**entries[name], "ops": entries[name]["ops"][:first]})
+    return found
 
 
 def diagnostic_of(project: Project, file: str, error: ErrorDetails) -> Diagnostic:
@@ -108,6 +127,12 @@ def message_of(error: ErrorDetails) -> str:
             return f"Unknown field {last}"
         case "missing":
             return f"Missing field {last}"
+        case "too_short" if context["min_length"] == 1:
+            return f"{last} is empty. Give at least one"
+        case "too_short":
+            return f"{last} needs {context['min_length']}, and has {context['actual_length']}"
+        case "string_too_short":
+            return f"{last} is empty"
         case "union_tag_invalid":
             known = [tag.strip("'") for tag in context["expected_tags"].split(", ")]
             return f"Unknown type {context['tag']}" + suggest(

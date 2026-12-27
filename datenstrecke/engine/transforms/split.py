@@ -5,8 +5,8 @@ from typing import Annotated, ClassVar, Literal
 import polars as pl
 from pydantic import Field
 
-from datenstrecke.engine.dataset import Name
 from datenstrecke.engine.expressions import Context, Frames
+from datenstrecke.engine.names import Name
 from datenstrecke.engine.steps.function import StepFunction
 from datenstrecke.engine.transforms.base import BaseLazyTransform
 from datenstrecke.engine.transforms.ports import DATA, Signature

@@ -1,0 +1,4 @@
+a_report_without_a_date_is_set_aside:
+  transform: clean_reports
+  inputs: {data: fixtures/reports.json}   # the first one was sent twice
+  expect: {data: fixtures/reports_clean.csv, unreadable: fixtures/reports_unreadable.json}

@@ -17,6 +17,7 @@ export {
   nodesGroup,
   nodesMove,
   nodesPaste,
+  opsSet,
   portRename,
   transformAdd,
   transformCreate,
@@ -44,7 +45,7 @@ export {
   type TransformType,
   type Value,
 } from "./model/graph";
-export { DATA, type Functions, type Kind, type Port } from "./model/ports";
+export { DATA, type Functions, type Kind, outputsNamed, type Port } from "./model/ports";
 export { codeRead } from "./model/python";
 export { changedFiles, overridesOf, useFlowDocument } from "./model/store";
 export { useFlowGraph, useFunctions } from "./model/use-graph";

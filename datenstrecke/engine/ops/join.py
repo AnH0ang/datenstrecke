@@ -1,11 +1,11 @@
 from typing import Any, Literal
 
-import polars as pl
 from pydantic import Field
 
-from datenstrecke.engine.expressions import Context, Frames
 from datenstrecke.engine.family import BaseSpec
-from datenstrecke.engine.ops.base import BaseOp, options_show
+from datenstrecke.engine.ops.base import BaseBuiltOp
+from datenstrecke.engine.ops.fields import OutputPort, unset
+from datenstrecke.engine.ops.kit import Kit
 
 
 class JoinWith(BaseSpec):
@@ -15,13 +15,22 @@ class JoinWith(BaseSpec):
     right_on: list[str] = []
     how: Literal["inner", "left", "right", "full", "semi", "anti", "cross"] = "inner"
     suffix: str = "_right"
+    unmatched: OutputPort | None = Field(
+        default=None, exclude_if=unset, description="An output that gets the rows from here without a match"
+    )
+    unmatched_with: OutputPort | None = Field(
+        default=None, exclude_if=unset, description="An output that gets the rows of the other input without a match"
+    )
 
 
-class Join(BaseOp):
+class Join(BaseBuiltOp):
     join: JoinWith = Field(description="Adds the columns of another input")
 
     def ports(self) -> list[str]:
         return [self.join.with_]
+
+    def outputs(self) -> list[str]:
+        return [port for port in (self.join.unmatched, self.join.unmatched_with) if port]
 
     def options(self) -> dict[str, Any]:
         join = self.join
@@ -32,8 +41,14 @@ class Join(BaseOp):
             return {"left_on": join.left_on, "right_on": join.right_on, **options}
         return {"on": join.on, **options, **({"coalesce": True} if join.how == "full" else {})}
 
-    def apply(self, frame: pl.LazyFrame, frames: Frames, context: Context) -> pl.LazyFrame:
-        return frame.join(frames[self.join.with_], **self.options())
+    def build(self, kit: Kit) -> Any:
+        return kit.lf.join(kit.inputs[self.join.with_], **self.options())
 
-    def export(self, context: Context) -> str:
-        return f"join({self.join.with_}, {options_show(self.options())})"
+    def others(self, kit: Kit) -> dict[str, Any]:
+        join, other = self.join, kit.inputs[self.join.with_]
+        here, there = join.on or join.left_on, join.on or join.right_on
+        found = {
+            join.unmatched: lambda: kit.lf.join(other, left_on=here, right_on=there, how="anti"),
+            join.unmatched_with: lambda: other.join(kit.lf, left_on=there, right_on=here, how="anti"),
+        }
+        return {port: rows() for port, rows in found.items() if port}

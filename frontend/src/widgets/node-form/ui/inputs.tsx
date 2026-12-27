@@ -106,13 +106,24 @@ export function ColumnsSelect({
   value,
   onChange,
   columns,
-  placeholder = "Add a column",
+  noun = "column",
+  placeholder = `Add a ${noun}`,
+  onOpen,
   disabled,
   id,
-}: Common & { value: string[]; onChange: (value: string[]) => void; columns: ColumnInfo[]; placeholder?: string }) {
+}: Common & {
+  value: string[];
+  onChange: (value: string[]) => void;
+  columns: ColumnInfo[];
+  /** What is chosen, when it is not columns. Values that are not in the list are nothing to worry about. */
+  noun?: string;
+  placeholder?: string;
+  onOpen?: () => void;
+}) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const known = new Set(columns.map((column) => column.name));
+  const strange = (name: string) => noun === "column" && known.size > 0 && !known.has(name);
   const toggle = (name: string) =>
     onChange(value.includes(name) ? value.filter((item) => item !== name) : [...value, name]);
   const left = columns.filter((column) => !value.includes(column.name));
@@ -122,7 +133,7 @@ export function ColumnsSelect({
         <Badge
           key={name}
           variant="secondary"
-          className={cn("gap-1 font-mono font-normal", known.size > 0 && !known.has(name) && "text-destructive-ink")}
+          className={cn("gap-1 font-mono font-normal", strange(name) && "text-destructive-ink")}
         >
           {name}
           {!disabled && (
@@ -138,7 +149,13 @@ export function ColumnsSelect({
         </Badge>
       ))}
       {!disabled && (
-        <Popover open={open} onOpenChange={setOpen}>
+        <Popover
+          open={open}
+          onOpenChange={(next) => {
+            setOpen(next);
+            if (next) onOpen?.();
+          }}
+        >
           <PopoverTrigger asChild>
             <Button id={id} type="button" variant="outline" size="xs" className="text-muted-foreground">
               <PlusIcon /> {placeholder}
@@ -146,9 +163,9 @@ export function ColumnsSelect({
           </PopoverTrigger>
           <PopoverContent className="w-64 p-0" align="start">
             <Command>
-              <CommandInput placeholder="Find a column…" value={search} onValueChange={setSearch} />
+              <CommandInput placeholder={`Find a ${noun}…`} value={search} onValueChange={setSearch} />
               <CommandList>
-                <CommandEmpty>No column left</CommandEmpty>
+                <CommandEmpty>No {noun} left</CommandEmpty>
                 <CommandGroup>
                   {left.length > 1 && !search && (
                     <CommandItem onSelect={() => onChange([...value, ...left.map((column) => column.name)])}>

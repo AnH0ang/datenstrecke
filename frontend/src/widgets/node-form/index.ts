@@ -1,5 +1,5 @@
 export { type ColumnInfo, useColumnsOf } from "./model/context";
-export { opKey, OPS, opSummary, opTitle } from "./model/ops";
+export { OP_GROUPS, opKey, OPS, opSummary, opTitle } from "./model/ops";
 export { CheckEditor } from "./ui/CheckEditor";
 export { NodeForm, useVariables } from "./ui/NodeForm";
 export { OpForm } from "./ui/OpForm";

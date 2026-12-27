@@ -1,55 +1,300 @@
 import type { Value } from "@/entities/flow";
 import { textOf } from "@/shared/lib/text";
 
-type OpInfo = { title: string; hint: string; start: (columns: string[]) => unknown };
+import { type ColumnInfo, isNumber, isTime } from "./context";
 
-/** The 18 ops in the order of the menu, each with what a new one starts with. */
+export type OpInfo = {
+  title: string;
+  hint: string;
+  group: string;
+  /** Which columns it works on. The others are not offered. */
+  takes?: (type: string) => boolean;
+  /** What a new one starts with. */
+  start: (columns: ColumnInfo[]) => unknown;
+};
+
+const isText = (type: string) => type === "String";
+const isPlace = (word: RegExp) => (column: ColumnInfo) => word.test(column.name);
+const names = (columns: ColumnInfo[]) => columns.map((column) => column.name);
+/** The first column that fits, so that a new step works at once. */
+const first = (columns: ColumnInfo[], fits: (type: string) => boolean) =>
+  columns.find((column) => fits(column.type))?.name ?? "";
+const one = (columns: ColumnInfo[], fits: (type: string) => boolean) =>
+  names(columns.filter((column) => fits(column.type)).slice(0, 1));
+/** The columns that look like latitude and longitude. */
+const place = (columns: ColumnInfo[]) => [
+  columns.find(isPlace(/^lat/i))?.name ?? "",
+  columns.find(isPlace(/^(lon|lng)/i))?.name ?? "",
+];
+
+/** The ops in the order of the menu. */
 export const OPS: Record<string, OpInfo> = {
-  filter: { title: "Filter rows", hint: "Keep the rows for which an expression is true", start: () => "" },
+  filter: { title: "Filter rows", group: "Rows", hint: "Keep the rows that meet a condition", start: () => "" },
+  sort: { title: "Sort", group: "Rows", hint: "Order the rows", start: () => [] },
+  top: {
+    title: "Top rows of each group",
+    group: "Rows",
+    hint: "Keep the largest, newest or first rows of each group",
+    start: (columns) => ({
+      rows: 3,
+      by: [],
+      order: [`${first(columns, isNumber) || (columns[0]?.name ?? "")} DESC NULLS LAST`],
+    }),
+  },
+  limit: { title: "Limit rows", group: "Rows", hint: "Keep the first rows", start: () => 1000 },
+  sample: {
+    title: "Random sample",
+    group: "Rows",
+    hint: "Keep some rows, or as many of each group",
+    start: () => ({ rows: 1000 }),
+  },
+  unique: {
+    title: "Remove duplicates",
+    group: "Rows",
+    hint: "Keep one row per key",
+    start: () => ({ by: [], keep: "first" }),
+  },
+  drop_nulls: { title: "Drop rows with nulls", group: "Rows", hint: "Remove rows that miss a value", start: () => [] },
   with_columns: {
     title: "Add columns",
+    group: "Columns",
     hint: "Compute new columns or replace old ones",
     start: () => ({ new_column: "" }),
   },
-  join: { title: "Join", hint: "Add the columns of another dataset", start: () => ({ with: "", on: [], how: "left" }) },
-  group_by: {
-    title: "Group and aggregate",
-    hint: "One row per group",
-    start: () => ({ by: [], agg: { rows: "COUNT(*)" } }),
+  case: {
+    title: "If, then, else",
+    group: "Columns",
+    hint: "Give each row the value of the first condition that is true",
+    start: () => ({ into: "new_column", when: [{ if: "", then: "" }] }),
   },
-  select: { title: "Keep columns", hint: "Choose columns and their order", start: (columns) => columns },
-  drop: { title: "Drop columns", hint: "Remove columns", start: () => [] },
-  rename: { title: "Rename columns", hint: "Give columns new names", start: () => ({}) },
-  cast: { title: "Change types", hint: "Cast columns to other types", start: () => ({}) },
-  sort: { title: "Sort", hint: "Order the rows", start: () => [] },
-  unique: { title: "Remove duplicates", hint: "Keep one row per key", start: () => ({ by: [], keep: "first" }) },
-  drop_nulls: { title: "Drop rows with nulls", hint: "Remove rows that miss a value", start: () => [] },
-  fill_null: { title: "Fill nulls", hint: "Replace missing values", start: () => ({ columns: [], value: 0 }) },
-  limit: { title: "Limit rows", hint: "Keep the first rows", start: () => 1000 },
-  concat: {
-    title: "Append rows",
-    hint: "Add the rows of other datasets",
-    start: () => ({ with: [], how: "vertical" }),
+  map_values: {
+    title: "Map values",
+    group: "Columns",
+    hint: "Replace the values of a column by new ones",
+    start: (columns) => ({ column: first(columns, isText), to: {} }),
+  },
+  window: {
+    title: "Window",
+    group: "Columns",
+    hint: "Ranks, earlier rows, running and moving values",
+    start: () => ({ add: { row: { function: "row_number" } } }),
+  },
+  across: {
+    title: "Same for many columns",
+    group: "Columns",
+    hint: "Compute one expression for many columns",
+    start: () => ({ columns: { type: "number" }, expression: "COALESCE({column}, 0)" }),
+  },
+  fill_null: {
+    title: "Fill nulls",
+    group: "Columns",
+    hint: "Replace missing values",
+    start: () => ({ columns: [], value: 0 }),
+  },
+  select: {
+    title: "Keep columns",
+    group: "Columns",
+    hint: "Choose columns and their order",
+    start: (columns) => names(columns),
+  },
+  drop: { title: "Drop columns", group: "Columns", hint: "Remove columns", start: () => [] },
+  rename: { title: "Rename columns", group: "Columns", hint: "Give columns new names", start: () => ({}) },
+  cast: { title: "Change types", group: "Columns", hint: "Cast columns to other types", start: () => ({}) },
+  unpack: {
+    title: "Unpack JSON",
+    group: "Columns",
+    hint: "Turn the fields of objects into columns",
+    takes: (type) => isText(type) || type.startsWith("Struct"),
+    start: (columns) => ({ column: first(columns, (type) => type.startsWith("Struct")) || first(columns, isText) }),
+  },
+  round: {
+    title: "Round",
+    group: "Numbers",
+    hint: "Round numbers",
+    takes: isNumber,
+    start: (columns) => ({ columns: one(columns, (type) => type.startsWith("Float")), decimals: 1 }),
+  },
+  clip: {
+    title: "Keep within bounds",
+    group: "Numbers",
+    hint: "Clip numbers that are too small or too large",
+    takes: isNumber,
+    start: (columns) => ({ columns: one(columns, isNumber), min: 0 }),
+  },
+  bin: {
+    title: "Sort into bins",
+    group: "Numbers",
+    hint: "Turn numbers into a few ranges",
+    takes: isNumber,
+    start: (columns) => ({ column: first(columns, isNumber), quantiles: 4, into: "bin" }),
+  },
+  scale: {
+    title: "Scale",
+    group: "Numbers",
+    hint: "Standardize numbers, or bring them between 0 and 1",
+    takes: isNumber,
+    start: (columns) => ({ columns: one(columns, isNumber) }),
+  },
+  outliers: {
+    title: "Outliers",
+    group: "Numbers",
+    hint: "Mark, drop, clip or clear values that are far away",
+    takes: isNumber,
+    start: (columns) => ({ columns: one(columns, isNumber) }),
+  },
+  clean_text: {
+    title: "Clean text",
+    group: "Text",
+    hint: "Trim, change capitals, remove accents",
+    takes: isText,
+    start: (columns) => ({ columns: one(columns, isText), trim: true }),
+  },
+  replace: {
+    title: "Find and replace",
+    group: "Text",
+    hint: "Replace a text or a pattern",
+    takes: isText,
+    start: (columns) => ({ columns: one(columns, isText), find: "" }),
+  },
+  split_column: {
+    title: "Split a column",
+    group: "Text",
+    hint: "Divide a text into columns",
+    takes: isText,
+    start: (columns) => ({ column: first(columns, isText), by: ",", into: ["part_1", "part_2"] }),
+  },
+  extract: {
+    title: "Extract with a pattern",
+    group: "Text",
+    hint: "Mark a part of a value, and get it from every row",
+    takes: isText,
+    start: (columns) => ({ column: first(columns, isText), pattern: "", into: ["part_1"] }),
+  },
+  hash: {
+    title: "Hash",
+    group: "Text",
+    hint: "Replace values by a hash, so that equal ones stay equal",
+    start: (columns) => ({ columns: one(columns, isText) }),
+  },
+  mask: {
+    title: "Mask",
+    group: "Text",
+    hint: "Hide the characters of a value",
+    start: (columns) => ({ columns: one(columns, isText), last: 4 }),
+  },
+  parse_dates: {
+    title: "Parse dates",
+    group: "Dates and places",
+    hint: "Read dates from text, with the format found for you",
+    takes: isText,
+    start: (columns) => ({ columns: one(columns, isText), formats: [] }),
+  },
+  date_parts: {
+    title: "Parts of a date",
+    group: "Dates and places",
+    hint: "Year, month, weekday, hour and more",
+    takes: isTime,
+    start: (columns) => ({ column: first(columns, isTime), parts: ["year", "month"] }),
+  },
+  date_diff: {
+    title: "Time between dates",
+    group: "Dates and places",
+    hint: "Days, months or hours from one date to another",
+    start: (columns) => ({ from: first(columns, isTime), to: "${run.date}", unit: "day", into: "days" }),
+  },
+  distance: {
+    title: "Distance",
+    group: "Dates and places",
+    hint: "The way between two places",
+    takes: isNumber,
+    start: (columns) => ({ from: place(columns), to: [0, 0], into: "distance" }),
+  },
+  join: {
+    title: "Join",
+    group: "Combine",
+    hint: "Add the columns of another dataset",
+    start: () => ({ with: "", on: [], how: "left" }),
   },
   join_asof: {
-    title: "Join nearest",
+    title: "Join the nearest in time",
+    group: "Combine",
     hint: "Join the nearest earlier or later row",
     start: () => ({ with: "", on: "", strategy: "backward" }),
   },
+  join_fuzzy: {
+    title: "Join similar texts",
+    group: "Combine",
+    hint: "Join names that are written alike, with typing errors",
+    takes: isText,
+    start: (columns) => ({ with: "", on: first(columns, isText), to: "" }),
+  },
+  join_near: {
+    title: "Join places nearby",
+    group: "Combine",
+    hint: "Join the nearest place, or all within a distance",
+    takes: isNumber,
+    start: (columns) => ({ with: "", at: place(columns), to: ["", ""], within: 1 }),
+  },
+  join_area: {
+    title: "Join the area around",
+    group: "Combine",
+    hint: "Find the polygon that each place lies in",
+    takes: isNumber,
+    start: (columns) => ({ with: "", at: place(columns), area: "" }),
+  },
+  concat: {
+    title: "Append rows",
+    group: "Combine",
+    hint: "Add the rows of other datasets",
+    start: () => ({ with: [], how: "vertical" }),
+  },
+  group_by: {
+    title: "Group and aggregate",
+    group: "Reshape",
+    hint: "One row per group",
+    start: () => ({ by: [], agg: { rows: "COUNT(*)" } }),
+  },
   pivot: {
     title: "Pivot",
+    group: "Reshape",
     hint: "Turn the values of a column into columns",
-    start: () => ({ on: "", on_columns: [], index: [], values: "", aggregate: "first" }),
+    start: () => ({ on: "", index: [], values: "", aggregate: "first" }),
   },
-  unpivot: { title: "Unpivot", hint: "Turn columns into rows", start: () => ({ on: [], index: [] }) },
-  explode: { title: "Explode lists", hint: "One row per list item", start: () => [] },
+  unpivot: {
+    title: "Unpivot",
+    group: "Reshape",
+    hint: "Turn columns into rows",
+    start: () => ({ on: [], index: [] }),
+  },
+  transpose: {
+    title: "Transpose",
+    group: "Reshape",
+    hint: "Swap rows and columns",
+    start: (columns) => ({ names: first(columns, isText) }),
+  },
+  explode: { title: "Explode lists", group: "Reshape", hint: "One row per list item", start: () => [] },
 };
+
+/** The menu: each group with its ops. */
+export const OP_GROUPS: [string, [string, OpInfo][]][] = [...new Set(Object.values(OPS).map((info) => info.group))].map(
+  (group) => [group, Object.entries(OPS).filter(([, info]) => info.group === group)],
+);
 
 export const opKey = (op: Value) => Object.keys(op)[0] ?? "";
 export const opTitle = (op: Value) => OPS[opKey(op)]?.title ?? opKey(op);
 
-const names = (value: unknown): string =>
-  Array.isArray(value) ? value.join(", ") : Object.keys((value as object | null) ?? {}).join(", ");
+const KINDS: Record<string, string> = { number: "numbers", text: "texts", time: "dates", boolean: "true or false" };
+
+/** Names of columns in a list or a mapping, or the rule that chooses them. */
+function shown(value: unknown): string {
+  if (Array.isArray(value)) return value.map((item) => textOf(item)).join(", ");
+  if (typeof value !== "object" || value === null) return textOf(value);
+  const { type, name, except } = value as { type?: unknown; name?: unknown; except?: unknown };
+  const rule = "type" in value || "name" in value || "except" in value;
+  if (!rule) return Object.keys(value).join(", ");
+  const what = [KINDS[textOf(type)] ?? "columns", name ? `like ${textOf(name)}` : ""].filter(Boolean).join(" ");
+  return `all ${what}${except ? ` but ${shown(except)}` : ""}`;
+}
 
 /** One line that says what a step does. */
 export function opSummary(op: Value): string {
@@ -58,30 +303,64 @@ export function opSummary(op: Value): string {
   const inner = (typeof value === "object" && value !== null ? value : {}) as Value;
   switch (key) {
     case "filter":
-      return textOf(value || "No condition yet");
+      return textOf(inner.where ?? value) || "No condition yet";
     case "join":
-      return `${textOf(inner.with || "?")} on ${names(inner.on ?? inner.left_on) || "?"} · ${textOf(inner.how, "inner")}`;
+      return `${textOf(inner.with || "?")} on ${shown(inner.on ?? inner.left_on) || "?"} · ${textOf(inner.how, "inner")}`;
     case "join_asof":
       return `${textOf(inner.with || "?")} on ${textOf(inner.on || "?")} · ${textOf(inner.strategy, "backward")}`;
+    case "join_fuzzy":
+      return `${textOf(inner.with || "?")} on ${textOf(inner.on || "?")} ≈ ${textOf(inner.to || "?")}`;
+    case "join_near":
+      return `${textOf(inner.with || "?")} ${inner.within ? `within ${textOf(inner.within)} ${textOf(inner.unit, "km")}` : "at any distance"}`;
+    case "join_area":
+      return `${textOf(inner.with || "?")} by ${textOf(inner.area || "?")}`;
     case "concat":
-      return names(inner.with);
+      return shown(inner.with);
     case "group_by":
-      return `${names(inner.agg)} by ${names(inner.by) || "all rows"}`;
+      return `${shown(inner.agg)} by ${shown(inner.by) || "all rows"}`;
+    case "window":
+      return `${shown(inner.add)} by ${shown(inner.by) || "all rows"}`;
+    case "top":
+      return `${textOf(inner.rows)} by ${shown(inner.order)}${inner.by ? ` in each ${shown(inner.by)}` : ""}`;
+    case "sample":
+      return `${inner.fraction ? `${Number(inner.fraction) * 100} %` : `${textOf(inner.rows)} rows`}${inner.by ? ` of each ${shown(inner.by)}` : ""}`;
     case "fill_null":
-      return `${names(inner.columns)} with ${String(inner.strategy ?? inner.value)}`;
+      return `${shown(inner.columns)} with ${String(inner.strategy ?? inner.value)}`;
     case "unique":
-      return names(inner.by) || "all columns";
+      return shown(inner.by) || "all columns";
+    case "case":
+      return textOf(inner.into);
+    case "map_values":
+    case "bin":
+      return `${textOf(inner.column)} → ${textOf(inner.into ?? inner.column)}`;
+    case "split_column":
+    case "extract":
+      return `${textOf(inner.column)} → ${shown(inner.into)}`;
+    case "date_parts":
+      return `${shown(inner.parts)} of ${textOf(inner.column)}`;
+    case "date_diff":
+      return `${textOf(inner.from || "?")} to ${textOf(inner.to || "?")} → ${textOf(inner.into)}`;
+    case "distance":
+      return `${shown(inner.from)} to ${shown(inner.to)}`;
+    case "replace":
+      return `“${textOf(inner.find)}” by “${textOf(inner.to)}” in ${shown(inner.columns)}`;
+    case "across":
+      return `${textOf(inner.expression)} for ${shown(inner.columns)}`;
+    case "unpack":
+      return textOf(inner.column);
+    case "transpose":
+      return `by ${textOf(inner.names)}`;
     case "pivot":
-      return `${String(inner.values)} by ${String(inner.on)}`;
+      return `${shown(inner.values)} by ${textOf(inner.on)}`;
     case "unpivot":
-      return names(inner.on);
+      return shown(inner.on);
     case "limit":
-      return `${String(value)} rows`;
+      return `${textOf(value)} rows`;
     case "rename":
       return Object.entries(inner)
         .map(([from, to]) => `${from} → ${String(to)}`)
         .join(", ");
     default:
-      return names(value) || "Nothing chosen yet";
+      return (inner.columns ? shown(inner.columns) : shown(value)) || "Nothing chosen yet";
   }
 }

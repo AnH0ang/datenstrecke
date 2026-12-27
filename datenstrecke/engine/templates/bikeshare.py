@@ -5,7 +5,7 @@ from datenstrecke.engine.templates.bikeshare_data import bikeshare_seed
 
 
 class Bikeshare(BaseTemplate):
-    """A bike share in a city: four flows and three models that use every feature of the engine."""
+    """A bike share in a city: five flows and four models that use every feature of the engine."""
 
     example = "bikeshare"
 

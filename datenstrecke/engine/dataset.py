@@ -1,10 +1,10 @@
 """Datasets: the named results of a flow. A transform writes one, or it is read from a connection."""
 
 from datetime import datetime, timedelta
-from typing import Annotated, Any, Literal, Self
+from typing import Any, Literal, Self
 
 import polars as pl
-from pydantic import Field, StringConstraints, model_validator
+from pydantic import Field, model_validator
 
 from datenstrecke.engine.checks import BaseCheck
 from datenstrecke.engine.connections import BaseConnection, Place
@@ -12,7 +12,6 @@ from datenstrecke.engine.durations import duration_parse
 from datenstrecke.engine.errors import DefinitionError
 from datenstrecke.engine.expressions import Context
 
-Name = Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9_]*$")]
 Kind = Literal["table", "model", "evaluation"]
 
 

@@ -1,6 +1,6 @@
 ---
 title: "Python API"
-description: "What Python functions and notebooks import from the datenstrecke package: dataset, model, Model, and Context."
+description: "What Python functions and notebooks import from the datenstrecke package: dataset, model, Model, Context, and functions on tables."
 ---
 
 The `datenstrecke` package has a small surface for the code of a project.
@@ -101,6 +101,39 @@ def recent(events: pl.LazyFrame, ctx: Context) -> pl.LazyFrame: ...
 | `params` | `dict` | The parameters of the project with their values for this run. |
 | `logger` | `logging.Logger` | A logger for the log of the transform. |
 | `scratch` | `pathlib.Path` | A temporary folder. |
+
+## Functions on tables
+
+These functions do what the [ops](ops.md) of the same names do, for a step or a notebook. The code that the Studio exports uses them too.
+
+A function whose first argument is a lazy frame works with `pipe`:
+
+```python
+import datenstrecke as ds
+import polars as pl
+
+
+def locate(reports: pl.LazyFrame, stations: pl.LazyFrame) -> pl.LazyFrame:
+    return reports.pipe(ds.join_near, stations, at=["lat", "lon"], to=["lat", "lon"], within=2)
+```
+
+| Function | Description |
+| --- | --- |
+| `across(frame, columns, expression, name="{column}")` | Computes one SQL expression for each of several columns. |
+| `distinct(frame, column, most=500)` | The different values of a column, sorted, as a `pl.Series`. Raises an error when there are more than `most`. |
+| `join_area(frame, other, *, at, area, how="left", suffix="_right")` | Joins each place to the areas it lies in. |
+| `join_fuzzy(frame, other, *, on, to, by=(), threshold=0.5, keep="best", how="left", into="similarity", suffix="_right")` | Joins texts that are written alike. |
+| `join_near(frame, other, *, at, to, within=None, unit="km", keep="nearest", how="left", into="distance", suffix="_right")` | Joins places by their distance. |
+| `sample(frame, *, rows=None, fraction=None, by=(), seed=0)` | Draws the same random rows each time. |
+| `unpack(frame, column, fields=None, prefix="")` | Turns the fields of JSON objects into columns. |
+
+The others take and return an expression:
+
+| Function | Description |
+| --- | --- |
+| `distance(latitude, longitude, to_latitude, to_longitude, unit="km")` | The distance of two places. Each argument is an expression or a number. |
+| `hash_text(column, salt="")` | The SHA-256 hash of the salt followed by the value. |
+| `mask_text(column, first=0, last=0, character="*")` | Hides the characters of a text. |
 
 ## Related pages
 

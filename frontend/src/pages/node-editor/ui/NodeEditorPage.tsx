@@ -19,7 +19,7 @@ import {
   type FlowNode,
   graphDerive,
   nameFree,
-  nodeSet,
+  opsSet,
   useCheck,
   useFlowDocument,
   useFlowGraph,
@@ -33,7 +33,7 @@ import { shortcutKeys, useCommands } from "@/shared/lib/commands";
 import { plural } from "@/shared/lib/format";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
-import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from "@/shared/ui/command";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/shared/ui/command";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/shared/ui/dropdown-menu";
 import { Kbd } from "@/shared/ui/kbd";
 import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
@@ -43,9 +43,10 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/tabs";
 import { ToggleGroup, ToggleGroupItem } from "@/shared/ui/toggle-group";
 import { HeaderActions } from "@/widgets/app-shell";
 import { CodeEditor, SourceEditor } from "@/widgets/code-editor";
-import { PreviewPane, type Trial } from "@/widgets/data-table";
+import { PreviewPane, type Trial, usePreview } from "@/widgets/data-table";
 import {
   type ColumnInfo,
+  OP_GROUPS,
   OpForm,
   opKey,
   OPS,
@@ -114,9 +115,29 @@ const asColumns = (schema: Record<string, string> | undefined): ColumnInfo[] =>
 /** The ops that fit the type of a column. Each choice adds one step after the selected one. */
 function columnSteps(column: string, type: string): { title: string; op: Value }[] {
   const number = /^(U?Int|Float|Decimal)/.test(type);
+  const text = type === "String";
   const quoted = /^[a-z_][a-z0-9_]*$/i.test(column) ? column : `"${column}"`;
   return [
     { title: "Filter rows", op: { filter: number ? `${quoted} > 0` : type === "Boolean" ? quoted : `${quoted} = ''` } },
+    ...(text
+      ? [
+          { title: "Clean the text", op: { clean_text: { columns: [column], trim: true } } },
+          { title: "Find and replace", op: { replace: { columns: [column], find: "" } } },
+          { title: "Extract with a pattern", op: { extract: { column, pattern: "", into: [`${column}_1`] } } },
+          { title: "Parse dates", op: { parse_dates: { columns: [column], formats: [] } } },
+          { title: "Map its values", op: { map_values: { column, to: {} } } },
+        ]
+      : []),
+    ...(number
+      ? [
+          { title: "Round", op: { round: { columns: [column], decimals: 1 } } },
+          { title: "Sort into bins", op: { bin: { column, quantiles: 4, into: `${column}_bin` } } },
+          { title: "Outliers", op: { outliers: { columns: [column] } } },
+        ]
+      : []),
+    ...(type.startsWith("Date")
+      ? [{ title: "Take its parts", op: { date_parts: { column, parts: ["year", "month"] } } }]
+      : []),
     { title: "Compute from it", op: { with_columns: { [`${column}_new`]: quoted } } },
     { title: "Rename", op: { rename: { [column]: `${column}_new` } } },
     { title: "Change the type", op: { cast: { [column]: number ? "String" : "Int64" } } },
@@ -138,7 +159,10 @@ function QueryBuilder({ node, locked }: { node: FlowNode; locked: string | undef
   const [adding, setAdding] = useState(false);
   const ops = useMemo(() => (Array.isArray(node.value.ops) ? (node.value.ops as Value[]) : []), [node]);
   const ports = useMemo(() => Object.fromEntries(node.inputs.map((slot) => [slot.port, slot.data])), [node]);
-  const written = node.outputs.flatMap((slot) => (slot.data ? [slot.data] : []));
+  const outputs = useMemo(
+    () => Object.fromEntries(node.outputs.flatMap((slot) => (slot.data ? [[slot.port, slot.data]] : []))),
+    [node],
+  );
   /** A join reads an input by its port, so a dataset that it wants becomes an input first. */
   const wire = (data: string) => {
     edit((files) => edgeAdd(files, data, node.name, "+"));
@@ -148,10 +172,16 @@ function QueryBuilder({ node, locked }: { node: FlowNode; locked: string | undef
   const at = Math.min(step ?? ops.length - 1, ops.length - 1);
   const go = (index: number) =>
     void navigate({ to: ".", search: ((before: object) => ({ ...before, step: index })) as never, replace: true });
-  const save = (next: Value[], tag?: string) => edit((files) => nodeSet(files, node.name, ["ops"], next), tag);
+  const save = (next: Value[], tag?: string) => edit((files) => opsSet(files, node.name, next), tag);
 
   const schemas = check.data?.ops[node.name] ?? [];
-  const before = schemas[at] ? asColumns(schemas[at]) : at <= 0 ? columnsOf(ports[DATA]) : [];
+  // After a step that finds its columns in the data, the check cannot tell them. The first rows can.
+  const looked = usePreview(schemas.length && at > 0 && !schemas[at] ? { node: node.name, ops: at, rows: 200 } : null);
+  const before = schemas[at]
+    ? asColumns(schemas[at])
+    : at <= 0
+      ? columnsOf(ports[DATA])
+      : (looked.data?.grid.columns ?? []);
   const after = asColumns(schemas[at + 1]);
   const errors = (check.data?.diagnostics ?? []).filter((item) => item.node === node.name);
   const errorsOf = (index: number) =>
@@ -282,20 +312,24 @@ function QueryBuilder({ node, locked }: { node: FlowNode; locked: string | undef
                   <CommandInput placeholder="Find a step…" />
                   <CommandList>
                     <CommandEmpty>No such step</CommandEmpty>
-                    {Object.entries(OPS).map(([key, info]) => (
-                      <CommandItem
-                        key={key}
-                        value={`${info.title} ${key} ${info.hint}`}
-                        onSelect={() => {
-                          insert({ [key]: info.start((after.length ? after : before).map((column) => column.name)) });
-                          setAdding(false);
-                        }}
-                      >
-                        <span>
-                          <span className="block">{info.title}</span>
-                          <span className="block text-xs text-muted-foreground">{info.hint}</span>
-                        </span>
-                      </CommandItem>
+                    {OP_GROUPS.map(([group, ops]) => (
+                      <CommandGroup key={group} heading={group}>
+                        {ops.map(([key, info]) => (
+                          <CommandItem
+                            key={key}
+                            value={`${info.title} ${key} ${info.hint}`}
+                            onSelect={() => {
+                              insert({ [key]: info.start(after.length ? after : before) });
+                              setAdding(false);
+                            }}
+                          >
+                            <span>
+                              <span className="block">{info.title}</span>
+                              <span className="block text-xs text-muted-foreground">{info.hint}</span>
+                            </span>
+                          </CommandItem>
+                        ))}
+                      </CommandGroup>
                     ))}
                   </CommandList>
                 </Command>
@@ -326,7 +360,8 @@ function QueryBuilder({ node, locked }: { node: FlowNode; locked: string | undef
                       variables={variables}
                       ports={ports}
                       onWire={wire}
-                      written={written}
+                      outputs={outputs}
+                      sample={{ node: node.name, ops: at, key: JSON.stringify([node.value.inputs, ops.slice(0, at)]) }}
                       disabled={Boolean(locked)}
                       onChange={(next) =>
                         save(

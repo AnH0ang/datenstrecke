@@ -5,7 +5,8 @@ from pydantic import Field
 
 from datenstrecke.engine.expressions import Context, Frames
 from datenstrecke.engine.family import BaseSpec
-from datenstrecke.engine.ops.base import BaseOp, Columns
+from datenstrecke.engine.ops.base import BaseOp
+from datenstrecke.engine.ops.fields import Columns
 
 
 class ConcatWith(BaseSpec):

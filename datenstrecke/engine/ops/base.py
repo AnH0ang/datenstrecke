@@ -1,21 +1,19 @@
-from abc import ABC
-from typing import Annotated, Any, ClassVar
+from abc import ABC, abstractmethod
+from typing import Any, ClassVar
 
 import polars as pl
-from pydantic import Field
 
 from datenstrecke.engine.expressions import Context, Frames
 from datenstrecke.engine.family import BaseKeyed
-
-Columns = Annotated[list[str], Field(min_length=1)]
+from datenstrecke.engine.ops.kit import Kit
 
 
 def options_show(options: dict[str, Any]) -> str:
     return ", ".join(f"{name}={value!r}" for name, value in options.items())
 
 
-def expressions_show(expressions: dict[str, str], context: Context) -> str:
-    lines = [f"        pl.sql_expr({context.render(sql)!r}).alias({name!r}),\n" for name, sql in expressions.items()]
+def expressions_show(expressions: dict[str, str]) -> str:
+    lines = [f"        pl.sql_expr({sql!r}).alias({name!r}),\n" for name, sql in expressions.items()]
     return f"\n{''.join(lines)}    "
 
 
@@ -49,3 +47,29 @@ class BaseOp(BaseKeyed, ABC):
     def expressions(self) -> dict[str, str]:
         """Every SQL expression by its place in the op, so that an error is shown on its line."""
         return {}
+
+    def outputs(self) -> list[str]:
+        """The output ports that the op writes besides `data`."""
+        return []
+
+    def others(self, kit: Kit) -> dict[str, Any]:
+        """The rows of those ports."""
+        return {}
+
+    def settled(self) -> bool:
+        """Whether the columns of the result are known before the data is read."""
+        return True
+
+
+class BaseBuiltOp(BaseOp, ABC):
+    """An op of any number of Polars calls. The same calls, written down, are its code."""
+
+    @abstractmethod
+    def build(self, kit: Kit) -> Any:
+        """The next frame."""
+
+    def apply(self, frame: pl.LazyFrame, frames: Frames, context: Context) -> pl.LazyFrame:
+        return self.build(Kit(frame, frames, context))
+
+    def export(self, context: Context) -> str:
+        return repr(self.build(Kit.written(self.ports(), context))).removeprefix("lf.")

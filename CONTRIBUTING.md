@@ -20,12 +20,16 @@ Adding a transform type, an op, a check or a connection means adding one file to
 | To add | Folder in `datenstrecke/engine` | Derive from | The class says |
 | --- | --- | --- | --- |
 | A transform type | `transforms` | `BaseLazyTransform` for one that is only a plan, `BaseTrain` for one that fits a model, otherwise `BaseTransform` | Its ports, how its outputs come about, what the static check can tell, and how it reads as code |
-| An op | `ops` | `BaseOp` | The arguments of the Polars method that has its name, or how it is applied and exported |
+| An op | `ops` | `BaseOp` for one Polars method that has its name, `BaseColumnsOp` for one that changes several columns alike, `BaseComputedOp` for one that adds columns by SQL, otherwise `BaseBuiltOp` | The arguments, the change, the SQL, or the Polars calls. Its exported code follows from them |
 | A check | `checks` | `BaseCheck` | What it aggregates, and its verdict |
 | An object store | `connections` | `BaseFileConnection` | Its address and its credentials |
 | Any other connection | `connections` | `BaseConnection` | How it reads, writes and lists |
 
 A file format is an entry in the list of `connections/formats.py`.
+
+The type of a field of an op decides its control in the Studio. The types in `ops/fields.py` and `ops/pick.py` tell a column from an expression, a condition or a port. An op also needs an entry in the menu: its title, its group and what a new one starts with, in `frontend/src/widgets/node-form/model/ops.ts`. A form of its own is only worth it for a builder, such as the one of `case`.
+
+What Polars lacks is a function in `functions`. Ops use it, the exported code calls it, and steps can import it from `datenstrecke`. It may not need a new library, because the engine runs with the lockfile of each project.
 
 Then use the addition in `examples/bikeshare`, where people look up how something is written. `test_bikeshare.py` names what is missing.
 

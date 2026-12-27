@@ -106,7 +106,8 @@ export function mentionsOf(value: Value): { port: string; path: (string | number
   if (!Array.isArray(value.ops)) return [];
   return value.ops.flatMap((op: unknown, index) => {
     if (!isObject(op)) return [];
-    return ["join", "join_asof", "concat"].flatMap((key) => {
+    // Only ops that read another input have a field `with`.
+    return Object.keys(op).flatMap((key) => {
       const inner = op[key];
       if (!isObject(inner)) return [];
       if (Array.isArray(inner.with))
