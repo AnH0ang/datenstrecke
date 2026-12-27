@@ -6,13 +6,15 @@ from rest_framework import serializers
 from rest_framework.response import Response
 
 from datenstrecke.access.scopes import Scope
+from datenstrecke.access.selectors import scope_granted
 from datenstrecke.api.base import ROLES, BaseApi
 from datenstrecke.api.request import Request
 from datenstrecke.api.utils import inline_serializer
 from datenstrecke.engine.schemas import Subject, schema_of
 from datenstrecke.flows.selectors import code_get, graph_get
 from datenstrecke.flows.services import check_run, plan_create, preview_start, task_run
-from datenstrecke.projects.models import MAIN
+from datenstrecke.projects.models import MAIN, branch_of
+from datenstrecke.projects.selectors.files import code_is_new
 from datenstrecke.projects.selectors.projects import definition_get, project_get
 
 ARROW = "application/vnd.apache.arrow.stream"
@@ -116,7 +118,14 @@ class CheckRunApi(BaseApi):
         serializer = self.InputSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
-        result = check_run(project=project_get(slug=project), environment=self.env, **serializer.validated_data)
+        overrides, found = serializer.validated_data["overrides"], project_get(slug=project)
+        # A check runs the code of python transforms, so trying code out takes the same scope as saving it.
+        granted = scope_granted(
+            user=request.user, scope=Scope.CODE_WRITE, project=project, environment="", token=request.auth
+        )
+        if not granted and code_is_new(project=found, refs=[branch_of(self.env)], files=overrides):
+            self.permission_denied(request, message=f"Missing scope {Scope.CODE_WRITE}")
+        result = check_run(project=found, environment=self.env, overrides=overrides)
         data = self.OutputSerializer(result).data
         return Response(data)
 
@@ -200,12 +209,17 @@ class PreviewCreateApi(BaseApi):
         serializer = self.InputSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
-        values = serializer.validated_data
-        self.kwargs["node"] = values["node"]
+        values, found = serializer.validated_data, project_get(slug=project)
+        self.kwargs["node"], overrides = values["node"], values.pop("overrides")
+        granted = scope_granted(
+            user=request.user, scope=Scope.CODE_WRITE, project=project, environment="", token=request.auth
+        )
+        if not granted and code_is_new(project=found, refs=[branch_of(self.env)], files=overrides):
+            self.permission_denied(request, message=f"Missing scope {Scope.CODE_WRITE}")
         answer, data = preview_start(
-            project=project_get(slug=project),
+            project=found,
             environment=self.env,
-            overrides=values.pop("overrides"),
+            overrides=overrides,
             params=values.pop("params"),
             request=dict(values),
         )

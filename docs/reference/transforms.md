@@ -101,7 +101,20 @@ rate_by_plan:
 
 ## python
 
-Runs a Python function of the project. See [Write a Python transform](../build/python-steps.md).
+Runs a Python function: its own, in the field `code`, or one of the project, in the field `function`. See [Write a Python transform](../build/python-steps.md).
+
+```yaml
+keep_active:
+  type: python
+  inputs: {features: features}
+  outputs: {data: active}
+  code: |
+    import polars as pl
+
+
+    def keep_active(features: pl.LazyFrame) -> pl.LazyFrame:
+        return features.filter(pl.col("n_events") > 0)
+```
 
 ```yaml
 bin_recency:
@@ -119,8 +132,11 @@ bin_recency:
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `function` | string | Required. The module path and the function name, as `MODULE:FUNCTION`. |
+| `code` | string | Python code. The transform runs its last function with type hints. |
+| `function` | string | A function of the project, as `MODULE:FUNCTION`. |
 | `params` | mapping | The keyword arguments of the function. A value can use `${params.NAME}` and `${run.date}`. |
+
+Give either `code` or `function`. Variables such as `${params.NAME}` aren't replaced inside `code`. Pass them through `params`, or read them from the [context of the run](../build/python-steps.md#read-the-context-of-the-run).
 
 ## split
 

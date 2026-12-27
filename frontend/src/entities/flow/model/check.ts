@@ -27,10 +27,13 @@ export function useOverrides(): Record<string, string> {
   );
 }
 
+/** The unsaved text once nobody has typed for a moment. What runs on the server reads this one. */
+export const useSettledOverrides = () => useSettled(useOverrides(), PAUSE);
+
 /** Diagnostics, schemas and the state of every node, for the files as they are being edited. */
 export function useCheck(enabled = true) {
   const { path, query, allowed } = useEnvironment();
-  const overrides = useSettled(useOverrides(), PAUSE);
+  const overrides = useSettledOverrides();
   return useQuery<CheckRunOutput>({
     queryKey: ["check", path.project, query.env, overrides],
     queryFn: async ({ signal }) =>

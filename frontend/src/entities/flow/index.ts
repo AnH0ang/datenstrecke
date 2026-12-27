@@ -1,5 +1,7 @@
-export { useCheck, useOverrides } from "./model/check";
+export { useCheck, useOverrides, useSettledOverrides } from "./model/check";
 export {
+  codeSet,
+  codeSwitch,
   datasetAdd,
   datasetCreate,
   deletionOf,
@@ -42,6 +44,7 @@ export {
   type Value,
 } from "./model/graph";
 export { DATA, type Functions, type Kind, type Port } from "./model/ports";
+export { codeRead } from "./model/python";
 export { changedFiles, overridesOf, useFlowDocument } from "./model/store";
 export { useFlowGraph, useFunctions } from "./model/use-graph";
 export { KINDS, nodeColor, NodeIcon, nodeLabel, NodeTile } from "./ui/NodeIcon";

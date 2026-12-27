@@ -37,7 +37,7 @@ Every installation comes with the following roles for projects:
 | --- | --- | --- |
 | `viewer` | Follow a project | See flows, runs, schemas, statistics, and models. Can't see rows or secrets. |
 | `analyst` | Build flows without code | Everything that a viewer can, plus edit YAML files on branches, start and cancel builds, and see rows. |
-| `developer` | Write code as well | Everything that an analyst can, plus commit Python files and dependencies, open notebooks, and export snapshots. |
+| `developer` | Write code as well | Everything that an analyst can, plus write the code of `python` transforms, commit Python files and dependencies, open notebooks, and export snapshots. |
 | `operator` | Keep `prod` healthy | Everything that a viewer can, plus publish, start and cancel builds, approve snapshots, promote models, pause triggers, and see rows. |
 | `admin` | Own a project | Every scope of a project, including connections, members, tokens, and the audit log. |
 

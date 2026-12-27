@@ -23,7 +23,7 @@ def parts_of(workspace: Workspace, name: str, inputs: dict[str, str], now: datet
         written = {output: project.datasets[output] for output in transform.outputs.values()}
         places = {output: dataset.place for output, dataset in written.items() if dataset.external}
         definition = {**transform.definition(), "places": places}
-        code = transform.code(project.files)
+        code = transform.code_hash(project.files)
         parts = Parts(inputs=inputs, code=code, lock=project.lock_hash if code else "")
     variables = {variable: str(context.value(variable)) for variable in sorted(variables_in(definition))}
     return parts.model_copy(update={"definition": short(definition), "variables": variables})

@@ -24,7 +24,7 @@ class TrainPython(BaseTrain):
         default="classification", description="What the function fits. It decides the metrics and how rows are held out"
     )
 
-    def code(self, files: Mapping[str, str]) -> str:
+    def code_hash(self, files: Mapping[str, str]) -> str:
         return code_hash(files, self.function)
 
     def learns(self) -> Task:

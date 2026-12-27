@@ -2,10 +2,12 @@ from rest_framework import serializers
 from rest_framework.response import Response
 
 from datenstrecke.access.scopes import Scope
+from datenstrecke.access.selectors import scope_granted
 from datenstrecke.api.base import BaseApi
 from datenstrecke.api.request import Request
 from datenstrecke.api.utils import inline_serializer
 from datenstrecke.projects.models import MAIN
+from datenstrecke.projects.selectors.files import code_is_new
 from datenstrecke.projects.selectors.projects import project_get
 from datenstrecke.projects.services.branches import branch_create, branch_delete, branch_update
 from datenstrecke.runs.selectors.branches import branch_state_list
@@ -99,6 +101,14 @@ class BranchUpdateApi(BaseApi):
         serializer = self.InputSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
-        commit = branch_update(project=project_get(slug=project), actor=request.user, **serializer.validated_data)
+        values, found = serializer.validated_data, project_get(slug=project)
+        # What stands on one of the two sides is no new code.
+        refs = [values["branch"], MAIN]
+        granted = scope_granted(
+            user=request.user, scope=Scope.CODE_WRITE, project=project, environment="", token=request.auth
+        )
+        if not granted and code_is_new(project=found, refs=refs, files=values["resolutions"]):
+            self.permission_denied(request, message=f"Missing scope {Scope.CODE_WRITE}")
+        commit = branch_update(project=found, actor=request.user, **values)
         data = self.OutputSerializer({"commit": commit}).data
         return Response(data)

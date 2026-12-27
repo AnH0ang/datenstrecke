@@ -135,7 +135,9 @@ function detailOf(node: FlowNode, state: NodeState | undefined): string {
               .map((share) => `${Math.round(share * 100)}%`)
               .join(" · ")
           : type === "python" || type === "train_python"
-            ? textOf(value.function).split(":").at(-1)
+            ? typeof value.code === "string"
+              ? plural(value.code.trimEnd().split("\n").length, "line")
+              : textOf(value.function).split(":").at(-1)
             : "";
   return fact ? `${type} · ${textOf(fact)}` : type || "unknown type";
 }
