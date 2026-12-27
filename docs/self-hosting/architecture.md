@@ -69,7 +69,7 @@ A worker never resolves versions, so every worker and every laptop runs a transf
 ## Pools
 
 A pool is a named group of workers.
-Every installation has two: `default` for the steps of builds, and `interactive` for previews, checks, and notebook sessions, so that a long build doesn't block the Studio.
+Every installation has two: `default` for the steps of builds, and `interactive` for previews, checks, questions about a model, and notebook sessions, so that a long build doesn't block the Studio.
 To add capacity or to isolate projects, add workers or pools. See [Pools](pools.md).
 
 ## Related pages

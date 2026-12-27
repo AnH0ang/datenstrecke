@@ -141,6 +141,9 @@ def process_environment(home: str, secrets: dict[str, str]) -> dict[str, str]:
         # Without this every task compiles scikit-learn again, which takes seconds.
         "PYTHONPYCACHEPREFIX": str(settings.ENVIRONMENTS_DIR / "bytecode"),
         "MPLBACKEND": "agg",
+        # MLflow draws plots of an evaluation. Without this it looks for the fonts of the system each time, for half
+        # a minute.
+        "MPLCONFIGDIR": str(settings.ENVIRONMENTS_DIR / "matplotlib"),
         # A wrong address should fail in seconds, not after the minutes that MLflow waits by default.
         "MLFLOW_HTTP_REQUEST_MAX_RETRIES": "3",
         **secrets,

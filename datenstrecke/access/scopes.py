@@ -19,6 +19,7 @@ class Scope(models.TextChoices):
     DATASET_PREVIEW = "dataset:preview", "See rows"
     DATASET_EXPORT = "dataset:export", "Download whole snapshots"
     MODEL_READ = "model:read", "See model versions and metrics"
+    MODEL_WRITE = "model:write", "Write notes, tags and the card of a model"
     MODEL_PROMOTE = "model:promote", "Move a model pointer forward or back"
     NOTEBOOK_RUN = "notebook:run", "Open notebook sessions"
     TRIGGER_WRITE = "trigger:write", "Pause and resume triggers"
@@ -63,6 +64,7 @@ VIEWER = [
 ANALYST = [
     *VIEWER,
     Scope.FLOW_WRITE,
+    Scope.MODEL_WRITE,
     Scope.FLOW_RUN,
     Scope.RUN_CANCEL,
     Scope.DATASET_PREVIEW,
@@ -84,6 +86,7 @@ PRESET_ROLES: dict[str, tuple[str, list[str]]] = {
             Scope.FLOW_RUN,
             Scope.RUN_CANCEL,
             Scope.RUN_APPROVE,
+            Scope.MODEL_WRITE,
             Scope.MODEL_PROMOTE,
             Scope.TRIGGER_WRITE,
             Scope.DATASET_PREVIEW,

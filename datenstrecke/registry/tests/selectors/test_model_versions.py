@@ -5,7 +5,7 @@ from django.utils import timezone
 
 from datenstrecke.core.exceptions import NotFoundError
 from datenstrecke.projects.tests.factories import ProjectFactory
-from datenstrecke.registry.selectors import model_version_get, model_version_list
+from datenstrecke.registry.selectors.versions import model_version_get, model_version_list
 from datenstrecke.registry.tests.factories import ModelFactory
 from datenstrecke.runs.models import Snapshot
 from datenstrecke.runs.tests.factories import CheckResultFactory, PointerFactory, RunFactory, SnapshotFactory

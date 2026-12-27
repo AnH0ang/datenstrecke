@@ -16,7 +16,7 @@
 - **Files in git**: a project is a repository of YAML flows, Python steps and [marimo](https://marimo.io) notebooks. The Studio, the command line and your editor all work on the same files.
 - **Low code, or code**: transform data in a query builder that shows the rows after each step, in SQL, or with a plain Python function.
 - **Builds only what changed**: each result is an immutable snapshot, found by a fingerprint of everything it was made from. Branches share the snapshots they did not touch.
-- **Models included**: train any estimator with the scikit-learn interface, compare its versions and promote one. [MLflow](https://mlflow.org) keeps track.
+- **Models included**: train any estimator with the scikit-learn interface, see what it depends on and where it fails, compare its versions and promote one. [MLflow](https://mlflow.org) keeps track.
 - **Safe to publish**: checks stop bad data, approvals wait for a person, and a branch shows its diff and the plan for production before it is merged.
 - **Runs that last**: schedules, retries and runs that survive a restart, on [Temporal](https://temporal.io).
 - **Made for teams**: roles per environment, service accounts and an audit log.

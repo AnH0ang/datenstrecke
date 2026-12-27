@@ -1,0 +1,157 @@
+import { cn } from "cn";
+
+import { useEnvironment } from "@/entities/environment";
+import { CheckList } from "@/entities/run";
+import type { Version } from "@/shared/api";
+import { ActionButton, Ago, Facts, StatusBadge } from "@/shared/kit";
+import { metric, shortHash } from "@/shared/lib/format";
+import { textOf } from "@/shared/lib/text";
+import { Badge } from "@/shared/ui/badge";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
+import { Checkbox } from "@/shared/ui/checkbox";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
+import { LearningCurve, MOST_LINES, Warnings } from "@/widgets/evaluation-report";
+
+import { NoteCard } from "./NoteCard";
+
+export const broken = (version: Version) =>
+  version.checks.some((check) => check.status === "failed" && check.severity === "error");
+
+type Props = {
+  node: string;
+  versions: Version[];
+  shown: Version;
+  current: Version | undefined;
+  compared: string[];
+  onShow: (version: Version) => void;
+  onCompare: (fingerprints: string[]) => void;
+  onMove: (version: Version) => void;
+};
+
+/** Every version of the model, and what is known about the one that is selected. */
+export function VersionsTab({ node, versions, shown, current, compared, onShow, onCompare, onMove }: Props) {
+  const { allowed } = useEnvironment();
+  const main = Object.keys(shown.metrics)[0] ?? "";
+  const forward = (version: Version) => !current || Number(version.version) > Number(current.version);
+  return (
+    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="min-w-0 space-y-6">
+        <Card className="overflow-hidden py-0">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead className="w-10" aria-label="Compare" />
+                <TableHead>Version</TableHead>
+                <TableHead>Used in</TableHead>
+                <TableHead className="text-right font-mono text-[13px]">{main}</TableHead>
+                <TableHead>Trained</TableHead>
+                <TableHead className="w-28" />
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {versions.map((version) => {
+                const id = version.snapshot.fingerprint;
+                return (
+                  <TableRow
+                    key={id}
+                    className={cn("h-14 cursor-pointer", version === shown && "on-main hover:bg-main")}
+                    onClick={() => onShow(version)}
+                  >
+                    <TableCell onClick={(event) => event.stopPropagation()}>
+                      <Checkbox
+                        aria-label={`Compare version ${version.version}`}
+                        checked={compared.includes(id)}
+                        onCheckedChange={(on) =>
+                          onCompare(on ? [...compared, id].slice(-MOST_LINES) : compared.filter((item) => item !== id))
+                        }
+                      />
+                    </TableCell>
+                    <TableCell className="font-bold tabular-nums">{version.version}</TableCell>
+                    <TableCell>
+                      <span className="flex flex-wrap gap-1">
+                        {version.environments.map((name) => (
+                          <StatusBadge key={name} tone={name === "prod" ? "success" : "info"}>
+                            <span className="font-mono">{name}</span>
+                          </StatusBadge>
+                        ))}
+                        {broken(version) && <StatusBadge tone="destructive">Check failed</StatusBadge>}
+                        {version.tags.map((tag) => (
+                          <Badge key={tag} variant="secondary" className="font-normal">
+                            {tag}
+                          </Badge>
+                        ))}
+                      </span>
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">{metric(version.metrics[main])}</TableCell>
+                    <TableCell className="text-muted-foreground">
+                      <Ago at={version.snapshot.built_at} />
+                    </TableCell>
+                    <TableCell className="text-right" onClick={(event) => event.stopPropagation()}>
+                      {version === current ? (
+                        <StatusBadge tone="neutral">Current</StatusBadge>
+                      ) : (
+                        <ActionButton
+                          size="sm"
+                          variant={forward(version) ? "outline" : "ghost"}
+                          blocked={broken(version) ? "It failed a check" : allowed("model:promote")}
+                          onClick={() => onMove(version)}
+                        >
+                          {forward(version) ? "Promote" : "Roll back"}
+                        </ActionButton>
+                      )}
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+        </Card>
+        {shown.warnings.length > 0 && <Warnings items={shown.warnings} />}
+        {shown.learning.length > 1 && <LearningCurve stages={shown.learning} metric={main} />}
+      </div>
+      <div className="space-y-6">
+        <Card className="gap-4 py-5">
+          <CardHeader className="px-5">
+            <CardTitle>Version {shown.version}</CardTitle>
+            <CardDescription>What it was trained from</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4 px-5">
+            <Facts
+              items={{
+                "Training data": (
+                  <span className="font-mono text-[13px]" title={shown.trained_on}>
+                    {shown.trained_on.split("@")[0]}
+                  </span>
+                ),
+                "Its fingerprint": <span className="font-mono text-[13px]">{shown.trained_on.split("@")[1]}</span>,
+                Commit: <span className="font-mono text-[13px]">{shortHash(shown.snapshot.commit) || "–"}</span>,
+                Lockfile: <span className="font-mono text-[13px]">{shown.lock || "–"}</span>,
+                ...Object.fromEntries(
+                  Object.entries(shown.params).map(([name, value]) => [name, textOf(value, JSON.stringify(value))]),
+                ),
+              }}
+            />
+            <div className="flex flex-wrap gap-1">
+              {shown.features.map((feature) => (
+                <Badge key={feature} variant="secondary" className="font-mono font-normal">
+                  {feature}
+                </Badge>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+        <NoteCard key={shown.snapshot.fingerprint} node={node} version={shown} />
+        {shown.checks.length > 0 && (
+          <Card className="gap-4 py-5">
+            <CardHeader className="px-5">
+              <CardTitle>Promotion gates</CardTitle>
+            </CardHeader>
+            <CardContent className="px-5">
+              <CheckList checks={shown.checks} />
+            </CardContent>
+          </Card>
+        )}
+      </div>
+    </div>
+  );
+}

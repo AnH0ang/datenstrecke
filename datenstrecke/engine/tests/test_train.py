@@ -332,9 +332,11 @@ def test_a_search_never_sees_the_rows_that_give_the_metrics(
     # The version that is kept learns from every row. Before it comes the search, and after it the metrics.
     kept = next(place for place, (does, xs) in enumerate(seen) if does == "fit" and len(xs) == 300)
     searched = {x for _, xs in seen[:kept] for x in xs}
-    (_, last), *more = [event for event in seen[kept + 1 :] if event[0] == "predict"]
-    assert (len(last), more) == (measured, [])
-    assert not searched & set(last)
+    predicted = [set(xs) for does, xs in seen[kept + 1 :] if does == "predict"]
+    assert len(predicted[0]) == measured
+    assert not searched & predicted[0]
+    # A warning compares them with the rows that the measured model learned from.
+    assert all(rows == predicted[0] or not rows & predicted[0] for rows in predicted)
 
 
 def test_a_function_fits_a_regression(lab: Folder) -> None:

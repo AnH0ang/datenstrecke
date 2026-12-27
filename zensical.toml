@@ -37,6 +37,7 @@ nav = [
       "models/train.md",
       "models/train-python.md",
       "models/evaluate-and-score.md",
+      "models/explain.md",
       "models/versions.md",
     ] },
     { "Run and publish" = [

@@ -1,6 +1,6 @@
 ---
 title: "Manage model versions"
-description: "See the versions of a model, compare two of them, and promote or roll back the version that an environment uses."
+description: "See the versions of a model, compare up to four of them, write notes and a model card, and promote or roll back the version that an environment uses."
 ---
 
 Every build of a `train` or `train_python` transform is a version of its model.
@@ -25,12 +25,31 @@ The **Versions** tab lists every version with its metric, the time of its traini
 
 With this record, you can tell exactly which data and which code led to a version.
 
-## Compare two versions
+## Compare versions
 
-1. On the **Versions** tab, select the checkboxes of two versions.
+1. On the **Versions** tab, select the checkboxes of up to four versions.
 1. Click the **Compare** tab.
 
-The comparison shows the metrics of both versions and the change between them.
+The comparison shows the metrics that were measured during training, those of the newest evaluation, and what each version was trained from. With two versions, it also shows the change between them.
+Below the table, the curves of the evaluations lie over each other.
+
+![The Compare tab with what two versions were trained from, and their curves over each other](../images/model-compare.png)
+
+## Write notes and tags
+
+A number doesn't say why a version was kept. To write it down, select the version on the **Versions** tab and click **Add** under **Notes**. Tags are short words, such as `candidate`, that show up in the list of versions.
+
+Notes belong to one version and are deleted with it. You need the `model:write` scope. The preset `analyst`, `developer`, and `operator` roles have it.
+
+## Write a model card
+
+A model card tells others whether they can use a model. Most of it is known already: the training data, the features, the parameters, the metrics, the groups, and the warnings. You add what only a person can say:
+
+1. Click the **Card** tab.
+1. Enter the purpose of the model, its limitations, and a contact. They hold for all versions.
+1. Click **Save**.
+
+The page beside the form is the card of the version that you selected. To keep it beside a decision or to send it to somebody, click **Download**. It's a Markdown file.
 
 ## Promote or roll back a version
 
@@ -54,4 +73,5 @@ To see the run, its parameters, the trials of a hyperparameter search, and the s
 
 - See [Train a model](train.md) for when a new version is trained.
 - See [Evaluate and score](evaluate-and-score.md) for the checks that gate a version.
+- See [Explain a model](explain.md) for what a version depends on.
 - See [Members and roles](../manage/members.md) to decide who can promote a model.

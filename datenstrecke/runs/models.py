@@ -106,6 +106,12 @@ class NodeExecution(BaseTimed, BaseModel):
         constraints = [models.UniqueConstraint(fields=["run", "node"], name="execution_node")]
 
 
+def metrics_sorted(metrics: dict[str, float], main: str = "") -> dict[str, float]:
+    """The main metric first, then the usual ones. A JSON column does not keep an order."""
+    names = dict.fromkeys([main, *METRICS, *sorted(metrics)])
+    return {name: metrics[name] for name in names if name in metrics}
+
+
 class Snapshot(BaseModel):
     """One immutable build of a dataset. The rows are in the store, this is what lists need."""
 
@@ -136,10 +142,7 @@ class Snapshot(BaseModel):
 
     @property
     def metrics(self) -> dict[str, float]:
-        """The main metric first, then the usual ones. A JSON column does not keep an order."""
-        metrics, main = self.manifest["metrics"], (self.manifest["model"] or {}).get("metric", "")
-        names = dict.fromkeys([main, *METRICS, *sorted(metrics)])
-        return {name: metrics[name] for name in names if name in metrics}
+        return metrics_sorted(self.manifest["metrics"], (self.manifest["model"] or {}).get("metric", ""))
 
 
 class CheckResult(BaseModel):

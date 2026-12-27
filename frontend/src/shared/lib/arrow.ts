@@ -1,5 +1,7 @@
 import { type Table, tableFromIPC } from "apache-arrow";
 
+import { textOf } from "./text";
+
 export type Cell = string | number | boolean | null;
 export type Grid = { columns: { name: string; type: string; numeric: boolean }[]; rows: Cell[][] };
 
@@ -13,7 +15,17 @@ function shown(value: unknown, type: string): Cell {
       .replace(/\.000Z$|Z$/, "");
   if (type.startsWith("Date")) return new Date(Number(value)).toISOString().slice(0, 10);
   if (typeof value === "number" || typeof value === "boolean" || typeof value === "string") return value;
-  return JSON.stringify(value, (_, inner: unknown) => (typeof inner === "bigint" ? Number(inner) : inner));
+  return nestedText(JSON.parse(JSON.stringify(value, plain)));
+}
+
+const plain = (_: string, inner: unknown) => (typeof inner === "bigint" ? Number(inner) : inner);
+
+/** A list or a struct in one line: `spend 5 0.31, plan pro -0.02` for the reasons of a prediction. */
+export function nestedText(value: unknown): string {
+  if (Array.isArray(value)) return value.map(nestedText).join(", ");
+  if (typeof value === "object" && value !== null) return Object.values(value).map(nestedText).join(" ");
+  if (typeof value === "number" && !Number.isInteger(value)) return String(Number(value.toPrecision(3)));
+  return value === null || value === undefined ? "null" : textOf(value);
 }
 
 /** Arrow types, written the way Polars writes them. */
@@ -21,6 +33,8 @@ function typeName(type: string): string {
   if (type.startsWith("Timestamp")) return "Datetime";
   if (type.startsWith("Date")) return "Date";
   if (type === "Bool") return "Boolean";
+  if (/^(List|FixedSizeList|LargeList)/.test(type)) return "List";
+  if (type.startsWith("Struct")) return "Struct";
   if (/Utf8|Dictionary/.test(type)) return "String";
   return type.replace("Uint", "UInt");
 }

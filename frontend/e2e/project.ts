@@ -25,3 +25,15 @@ export async function branch(request: APIRequestContext, name: string) {
   const { status, body } = await post(request, `/projects/${PROJECT}/branches/create`, { name, start: "main" });
   expect(status, JSON.stringify(body)).toBeLessThan(300);
 }
+
+/** Builds datasets on a branch and waits until they are there. A failed build says so at once. */
+export async function build(request: APIRequestContext, env: string, targets: string[]) {
+  const { status, body } = await post(request, `/projects/${PROJECT}/build`, { targets }, { env });
+  expect(status, JSON.stringify(body)).toBeLessThan(300);
+  const state = async () => {
+    const answer = await request.get(`/api/v1/projects/${PROJECT}/runs/${body.id}`, { params: { env } });
+    return (await answer.json()).status as string;
+  };
+  await expect.poll(state, { timeout: 240_000 }).not.toMatch(/queued|running/);
+  expect(await state()).toBe("succeeded");
+}

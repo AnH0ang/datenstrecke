@@ -34,7 +34,7 @@ import { type ChartConfig, ChartContainer, ChartTooltip, ChartTooltipContent } f
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/tabs";
 import { PreviewPane } from "@/widgets/data-table";
-import { Curves, type Report } from "@/widgets/evaluation-report";
+import { EvaluationReport, reportRead } from "@/widgets/evaluation-report";
 import { type CanvasCard, type CanvasEdge, FlowCanvas } from "@/widgets/flow-canvas";
 
 import { Histogram } from "./Histogram";
@@ -64,7 +64,6 @@ function Detail({ data }: { data: NodeGetOutput }) {
   const evaluation = state.kind === "evaluation";
   // Without a snapshot there are no statistics: a file that is read in place, or a dataset that is read through.
   const unstored = step ? step.action === "inline" : !state.transform;
-  const report = data.report as Report | null;
   const origin: Record<string, ReactNode> = {
     ...(state.transform
       ? {
@@ -191,7 +190,15 @@ function Detail({ data }: { data: NodeGetOutput }) {
                   ))}
                 </CardContent>
               </Card>
-              {report?.curves && <Curves report={report} />}
+              {data.report !== null && (
+                <EvaluationReport
+                  key={state.snapshot.fingerprint}
+                  node={state.node}
+                  fingerprint={state.snapshot.fingerprint}
+                  report={reportRead(data.report)}
+                  metrics={state.metrics}
+                />
+              )}
             </div>
           ) : columns.length ? (
             <Card className="gap-4 self-start overflow-hidden pt-5 pb-0">

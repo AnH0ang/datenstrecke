@@ -16,6 +16,11 @@ from pydantic import BaseModel, ConfigDict, GetCoreSchemaHandler, TypeAdapter
 from pydantic_core import CoreSchema, core_schema
 
 
+def unset(value: Any) -> bool:
+    """For `exclude_if` of a field that came later. Without it, a new field would change every fingerprint."""
+    return value in (None, [], {})
+
+
 class BaseSpec(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 

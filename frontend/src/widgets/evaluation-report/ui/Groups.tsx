@@ -1,0 +1,73 @@
+import { cn } from "cn";
+
+import { count, metric } from "@/shared/lib/format";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
+
+import { type Grouping, LOWER, type Report, signed } from "../model/report";
+import { Plot } from "./Plot";
+
+/** The metrics of each group beside those of all rows. */
+export function Groups({ item, report, metrics }: { item: Grouping; report: Report; metrics: Record<string, number> }) {
+  const main = report.metric;
+  const others = Object.keys(metrics).filter(
+    (name) => name !== main && item.groups.some((group) => name in group.metrics),
+  );
+  const shown = [main, ...others.slice(0, 4)];
+  const whole = metrics[main] ?? 0;
+  return (
+    <Plot
+      title={
+        <>
+          By <span className="font-mono text-[0.93em]">{item.column}</span>
+        </>
+      }
+      hint={`The metrics of each group. Over all rows, ${main} is ${metric(whole)}`}
+    >
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead className="font-mono text-[13px]">{item.column}</TableHead>
+            <TableHead className="text-right">Rows</TableHead>
+            {shown.map((name) => (
+              <TableHead key={name} className="text-right font-mono text-[13px]">
+                {name}
+              </TableHead>
+            ))}
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {item.groups.map((group) => {
+            const value = group.metrics[main];
+            const change = value === undefined ? 0 : value - whole;
+            const worse = LOWER.has(main) ? change > 0 : change < 0;
+            return (
+              <TableRow key={group.value}>
+                <TableCell className="max-w-56 truncate font-mono text-[13px]" title={group.value}>
+                  {group.value}
+                </TableCell>
+                <TableCell className="text-right tabular-nums">{count(group.rows)}</TableCell>
+                {shown.map((name) => (
+                  <TableCell key={name} className="text-right tabular-nums">
+                    {metric(group.metrics[name])}
+                    {name === main && value !== undefined && (
+                      <span
+                        className={cn(
+                          "ml-2 inline-block w-14 text-xs",
+                          worse && Math.abs(change) >= 0.05 * Math.abs(whole)
+                            ? "text-destructive-ink"
+                            : "text-muted-foreground",
+                        )}
+                      >
+                        {signed(change, metric)}
+                      </span>
+                    )}
+                  </TableCell>
+                ))}
+              </TableRow>
+            );
+          })}
+        </TableBody>
+      </Table>
+    </Plot>
+  );
+}

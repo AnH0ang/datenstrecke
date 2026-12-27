@@ -10,11 +10,16 @@ from datenstrecke.engine.errors import StepError
 from datenstrecke.engine.expressions import Context
 from datenstrecke.engine.learning.estimators import Task
 from datenstrecke.engine.learning.features import RARE, features_choose
-from datenstrecke.engine.learning.metrics import model_measure
+from datenstrecke.engine.learning.importance import importance_compute
+from datenstrecke.engine.learning.inputs import sample_take
+from datenstrecke.engine.learning.judged import Judged
+from datenstrecke.engine.learning.metrics import metric_main, metrics_average, metrics_compute, model_measure
 from datenstrecke.engine.learning.model import Model, ModelSpec
-from datenstrecke.engine.learning.report import Report, importance_compute
+from datenstrecke.engine.learning.report import Report, Stage
+from datenstrecke.engine.learning.trees import trees_count
 from datenstrecke.engine.learning.tuning import Tune
 from datenstrecke.engine.learning.validation import Validation
+from datenstrecke.engine.learning.warnings import Finding, Subject, warnings_find
 from datenstrecke.engine.transforms.base import BaseTransform, Execution, Outcome, Trial
 from datenstrecke.engine.transforms.ports import DATA, Port
 
@@ -43,6 +48,11 @@ class BaseTrain(BaseTransform, ABC):
     )
     tune: Tune | None = Field(default=None, description="Hyperparameter search")
     metric: str | None = Field(default=None, description="The metric to optimize and to compare versions by")
+    learning_curve: bool = Field(
+        default=False,
+        exclude_if=lambda on: not on,
+        description="Also learn from smaller parts of the rows, to see whether more would help",
+    )
     seed: int = 0
 
     @model_validator(mode="after")
@@ -110,13 +120,53 @@ class BaseTrain(BaseTransform, ABC):
             )
             params = {**params, **best}
         # The version that is kept learns from every row. Its metrics come from rows it did not see.
-        model = self.fit(rows, features, params, execution.context)
-        model.metrics = self.measure(self.parts(rows, execution), features, params, execution.context)
+        model, parts = self.fit(rows, features, params, execution.context), self.parts(rows, execution)
+        tried = [self.fit(rest, features, params, execution.context) for rest, _ in parts]
+        judged = [Judged.of(fitted, held) for fitted, (_, held) in zip(tried, parts, strict=True)]
+        model.metrics = metrics_average([metrics_compute(found) for found in judged])
         manifest = execution.tracker.model_log(
             name=self.outputs[MODEL], model=model, frame=rows, tags=execution.tags, metric=metric, trials=trials
         )
-        report = Report(importance=importance_compute(model))
-        return {MODEL: Outcome(model=manifest, metrics=model.metrics, report=report)}
+        report = Report(
+            metric=metric_main(model.metrics, metric),
+            importance=importance_compute(model),
+            trees=trees_count(model),
+            learning=self.stages(parts[0], features, params, execution.context) if self.learning_curve else [],
+            warnings=self.warnings(tried[0], judged[0], parts[0], rows, metric),
+        )
+        for found in report.warnings:
+            logging.getLogger("datenstrecke").warning(found.message)
+        return {MODEL: Outcome(model=manifest, metrics=model.metrics, report=report, sample=sample_take(rows))}
+
+    def stages(self, part: Part, features: list[str], params: dict[str, Any], context: Context) -> list[Stage]:
+        """The learning curve: the same model after a tenth, a quarter, a half, three quarters and all of the rows."""
+        rest, held = part
+        mixed = rest.sample(fraction=1, shuffle=True, seed=self.seed)
+        found = []
+        for share in (0.1, 0.25, 0.5, 0.75, 1):
+            learned = mixed.head(round(share * mixed.height))
+            # A class that is missing in a small part would change what the metrics mean.
+            if self.learns() == "classification" and learned[self.target].n_unique() < rest[self.target].n_unique():
+                continue
+            model = self.fit(learned, features, params, context)
+            measured = (model_measure(model, learned), model_measure(model, held))
+            found.append(Stage(rows=learned.height, learned=measured[0], measured=measured[1]))
+        return found
+
+    def warnings(self, model: Model, judged: Judged, part: Part, rows: pl.DataFrame, metric: str) -> list[Finding]:
+        """What is worth a second look, seen on a model that knows only the rows of the first side of a part."""
+        (rest, held), metrics = part, metrics_compute(judged)
+        subject = Subject(
+            model=model,
+            rows=held,
+            judged=judged,
+            metric=metric_main(metrics, metric),
+            metrics=metrics,
+            before=model_measure(model, rest),
+            learned=rows,
+            weights=dict(importance_compute(model)),
+        )
+        return warnings_find(subject)
 
     def parts(self, rows: pl.DataFrame, execution: Execution) -> list[Part]:
         """What gives the metrics of a version."""
@@ -136,6 +186,5 @@ class BaseTrain(BaseTransform, ABC):
     def measure(
         self, parts: list[Part], features: list[str], params: dict[str, Any], context: Context
     ) -> dict[str, float]:
-        """The metrics on rows that the model did not learn from. Several parts give the mean of each metric."""
-        found = [model_measure(self.fit(rest, features, params, context), held) for rest, held in parts]
-        return {name: sum(metrics[name] for metrics in found) / len(found) for name in found[0]}
+        """The metrics on rows that the model did not learn from."""
+        return metrics_average([model_measure(self.fit(rest, features, params, context), held) for rest, held in parts])

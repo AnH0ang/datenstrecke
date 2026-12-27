@@ -1,12 +1,18 @@
+import logging
 from typing import ClassVar, Literal
 
 import polars as pl
+from pydantic import Field
 
 from datenstrecke.engine.dataset import Kind
-from datenstrecke.engine.errors import DefinitionError, StepError
-from datenstrecke.engine.learning.metrics import model_measure
+from datenstrecke.engine.errors import DefinitionError, StepError, column_missing
+from datenstrecke.engine.learning.fairness import Fairness
+from datenstrecke.engine.learning.judged import Judged
+from datenstrecke.engine.learning.metrics import metrics_compute
 from datenstrecke.engine.learning.model import ModelSpec
-from datenstrecke.engine.learning.report import model_report
+from datenstrecke.engine.learning.profit import Profit
+from datenstrecke.engine.learning.report import Questions, model_report
+from datenstrecke.engine.learning.thresholds import Threshold, threshold_resolve
 from datenstrecke.engine.transforms.base import BaseTransform, Execution, Outcome, Trial
 from datenstrecke.engine.transforms.ports import DATA, Port
 
@@ -14,18 +20,37 @@ EVALUATION = "evaluation"
 
 
 class Evaluate(BaseTransform):
-    """Measures a model on labelled rows."""
+    """Measures a model on labelled rows, and explains what it does there."""
 
     takes: ClassVar[dict[str, Port]] = {"model": Port("model"), DATA: Port()}
     gives: ClassVar[dict[str, Kind]] = {EVALUATION: "evaluation"}
 
     type: Literal["evaluate"] = "evaluate"
+    threshold: Threshold = None
+    profit: Profit | None = Field(
+        default=None, description="What right and wrong predictions are worth. Gives the metric profit, per row"
+    )
+    groups: list[str] = Field(default=[], description="Columns whose values get metrics of their own, such as country")
+    fairness: Fairness | None = Field(default=None, description="Compares how groups of rows are treated")
+    explain: bool = Field(
+        default=True, description="Importance, effects and dependence. They take thousands of predictions"
+    )
 
     def check(self, trial: Trial) -> dict[str, pl.LazyFrame | ModelSpec]:
-        model = trial.models.get("model")
-        if model and model.target not in trial.frames[DATA].collect_schema():
+        model, schema = trial.models.get("model"), trial.frames[DATA].collect_schema()
+        if model and model.target not in schema:
             message = f"The input has no column {model.target}, which the model predicts"
             raise DefinitionError(message, field=f"inputs.{DATA}")
+        named = {"groups": self.groups, "fairness.columns": self.fairness.columns if self.fairness else []}
+        for place, names in named.items():
+            for name in names:
+                if name not in schema:
+                    raise DefinitionError(column_missing(name, schema.names()), field=place)
+        threshold_resolve(self.threshold, trial.context)
+        for name in ("threshold", "profit"):
+            if model and model.added and "probability" not in model.added and getattr(self, name) is not None:
+                message = f"A {name} needs a model with two classes that gives probabilities"
+                raise DefinitionError(message, field=name)
         return {EVALUATION: pl.LazyFrame(schema={"metric": pl.String, "value": pl.Float64})}
 
     def run(self, execution: Execution) -> dict[str, Outcome]:
@@ -33,7 +58,22 @@ class Evaluate(BaseTransform):
         frame = execution.frames[DATA].filter(pl.col(model.target).is_not_null()).collect()
         if frame.is_empty():
             raise StepError(f"No row has a value in {model.target}")
-        metrics = model_measure(model, frame)
-        execution.tracker.evaluation_log(model.manifest, self.outputs[EVALUATION], metrics, model.predict(frame))
+        threshold = threshold_resolve(self.threshold, execution.context)
+        judged = Judged.of(model, frame, threshold)
+        metrics = metrics_compute(judged)
+        if self.profit:
+            if not judged.binary:
+                raise StepError("A profit needs a model with two classes")
+            metrics["profit"] = self.profit.average(judged)
+        questions = Questions(threshold, self.profit, self.groups, self.fairness, self.explain)
+        report = model_report(model, frame, judged, metrics, questions)
+        # A check can hold a model back that treats groups differently.
+        for compared in report.fairness:
+            if "demographic_parity" in compared.measures:
+                metrics[f"parity_{compared.column}"] = compared.measures["demographic_parity"]
+        for found in report.warnings:
+            logging.getLogger("datenstrecke").warning(found.message)
+        scored = model.predict(frame, threshold)
+        execution.tracker.evaluation_log(model.manifest, self.outputs[EVALUATION], metrics, scored)
         table = pl.LazyFrame({"metric": list(metrics), "value": list(metrics.values())})
-        return {EVALUATION: Outcome(table, metrics=metrics, report=model_report(model, frame))}
+        return {EVALUATION: Outcome(table, metrics=metrics, report=report)}

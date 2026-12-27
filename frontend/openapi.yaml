@@ -1010,6 +1010,88 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProjectDeleteOutput'
           description: ''
+  /projects/{project}/evaluations/{node}/{fingerprint}:
+    get:
+      operationId: evaluation_get
+      description: The curves, tables and explanations of one evaluation.
+      parameters:
+      - in: query
+        name: env
+        schema:
+          type: string
+        description: Environment name
+        required: true
+      - in: path
+        name: fingerprint
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: node
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - registry
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EvaluationGetOutput'
+          description: ''
+  /projects/{project}/evaluations/{node}/{fingerprint}/rows:
+    post:
+      operationId: evaluation_row_list
+      description: The rows behind a cell of the confusion matrix, or those that are
+        predicted the worst.
+      parameters:
+      - in: query
+        name: env
+        schema:
+          type: string
+        description: Environment name
+        required: true
+      - in: path
+        name: fingerprint
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: node
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - registry
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EvaluationRowListInputRequest'
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EvaluationRowListOutput'
+          description: ''
   /projects/{project}/files:
     get:
       operationId: file_list
@@ -1396,6 +1478,39 @@ paths:
               schema:
                 $ref: '#/components/schemas/ModelGetOutput'
           description: ''
+  /projects/{project}/models/{node}/card:
+    post:
+      operationId: model_card_set
+      description: Say what a model is for and where it must not be used.
+      parameters:
+      - in: path
+        name: node
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - registry
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModelCardSetInputRequest'
+        required: true
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ModelCardSetOutput'
+          description: ''
   /projects/{project}/models/{node}/pointer:
     post:
       operationId: model_pointer_move
@@ -1434,6 +1549,228 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ModelPointerMoveOutput'
+          description: ''
+  /projects/{project}/models/{node}/versions/{fingerprint}/card:
+    get:
+      operationId: model_card_export
+      description: The card of one version as Markdown, with its metrics, its data
+        and what people wrote.
+      parameters:
+      - in: query
+        name: env
+        schema:
+          type: string
+        description: Environment name
+        required: true
+      - in: path
+        name: fingerprint
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: node
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - registry
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ModelCardExportOutput'
+          description: ''
+  /projects/{project}/models/{node}/versions/{fingerprint}/counterfactuals:
+    post:
+      operationId: model_counterfactual_list
+      description: |-
+        The smallest changes of a row after which a version says something else.
+
+        The values come from rows of the training data, so this takes the scope for seeing rows.
+      parameters:
+      - in: query
+        name: env
+        schema:
+          type: string
+        description: Environment name
+        required: true
+      - in: path
+        name: fingerprint
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: node
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - registry
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModelCounterfactualListInputRequest'
+        required: true
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ModelCounterfactualListOutput'
+          description: ''
+  /projects/{project}/models/{node}/versions/{fingerprint}/note:
+    post:
+      operationId: model_note_set
+      description: Write a note about one version, and tag it.
+      parameters:
+      - in: path
+        name: fingerprint
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: node
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - registry
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModelNoteSetInputRequest'
+        required: true
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ModelNoteSetOutput'
+          description: ''
+  /projects/{project}/models/{node}/versions/{fingerprint}/score:
+    post:
+      operationId: model_score
+      description: What a version of a model says about a row that somebody typed,
+        and why.
+      parameters:
+      - in: query
+        name: env
+        schema:
+          type: string
+        description: Environment name
+        required: true
+      - in: path
+        name: fingerprint
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: node
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - registry
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModelScoreInputRequest'
+        required: true
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ModelScoreOutput'
+          description: ''
+  /projects/{project}/models/{node}/versions/{fingerprint}/tree:
+    get:
+      operationId: model_tree_get
+      description: One of the trees of a version. A model that is not made of trees
+        has none.
+      parameters:
+      - in: query
+        name: depth
+        schema:
+          type: integer
+          maximum: 8
+          minimum: 1
+          default: 4
+      - in: query
+        name: env
+        schema:
+          type: string
+        description: Environment name
+        required: true
+      - in: path
+        name: fingerprint
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: node
+        schema:
+          type: string
+        required: true
+      - in: query
+        name: number
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+        description: Counted from 0
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - registry
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ModelTreeGetOutput'
           description: ''
   /projects/{project}/nodes:
     get:
@@ -3793,6 +4130,136 @@ components:
       - prod
       - dev
       type: string
+    EvaluationGetOutput:
+      type: object
+      properties:
+        node:
+          type: string
+        fingerprint:
+          type: string
+        built_at:
+          type: string
+          format: date-time
+        metrics:
+          type: object
+          additionalProperties:
+            type: number
+            format: double
+        report:
+          nullable: true
+      required:
+      - built_at
+      - fingerprint
+      - metrics
+      - node
+      - report
+    EvaluationRowListInputRequest:
+      type: object
+      properties:
+        actual:
+          type: string
+          nullable: true
+          minLength: 1
+          description: The true class. Empty is any
+        predicted:
+          type: string
+          nullable: true
+          minLength: 1
+          description: The predicted class. Empty is any
+        threshold:
+          type: number
+          format: double
+          maximum: 0.999
+          minimum: 0.001
+          nullable: true
+        limit:
+          type: integer
+          maximum: 200
+          minimum: 1
+          default: 50
+    EvaluationRowListOutput:
+      type: object
+      properties:
+        total:
+          type: integer
+        columns:
+          type: array
+          items:
+            $ref: '#/components/schemas/EvaluationRowListOutputColumns'
+        target:
+          type: string
+          description: The column that the model predicts
+        features:
+          type: array
+          items:
+            type: string
+        outcomes:
+          type: array
+          items:
+            type: string
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/EvaluationRowListOutputRows'
+      required:
+      - columns
+      - features
+      - outcomes
+      - rows
+      - target
+      - total
+    EvaluationRowListOutputColumns:
+      type: object
+      properties:
+        name:
+          type: string
+        type:
+          type: string
+      required:
+      - name
+      - type
+    EvaluationRowListOutputRows:
+      type: object
+      properties:
+        values:
+          type: object
+          additionalProperties:
+            nullable: true
+        actual:
+          nullable: true
+        predicted:
+          nullable: true
+        outputs:
+          type: array
+          items:
+            type: number
+            format: double
+          description: One for each outcome
+        reasons:
+          type: array
+          items:
+            $ref: '#/components/schemas/EvaluationRowListOutputRowsReasons'
+      required:
+      - actual
+      - outputs
+      - predicted
+      - reasons
+      - values
+    EvaluationRowListOutputRowsReasons:
+      type: object
+      properties:
+        feature:
+          type: string
+        value:
+          type: string
+          nullable: true
+        effect:
+          type: number
+          format: double
+      required:
+      - effect
+      - feature
+      - value
     FileGetOutput:
       type: object
       properties:
@@ -4454,18 +4921,166 @@ components:
       required:
       - description
       - title
+    ModelCardExportOutput:
+      type: object
+      properties:
+        markdown:
+          type: string
+      required:
+      - markdown
+    ModelCardSetInputRequest:
+      type: object
+      properties:
+        purpose:
+          type: string
+          maxLength: 10000
+        limitations:
+          type: string
+          maxLength: 10000
+        contact:
+          type: string
+          maxLength: 200
+      required:
+      - contact
+      - limitations
+      - purpose
+    ModelCardSetOutput:
+      type: object
+      properties:
+        purpose:
+          type: string
+        limitations:
+          type: string
+        contact:
+          type: string
+        editor:
+          type: string
+        updated_at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - contact
+      - editor
+      - limitations
+      - purpose
+      - updated_at
+    ModelCounterfactualListInputRequest:
+      type: object
+      properties:
+        row:
+          type: object
+          additionalProperties:
+            nullable: true
+        threshold:
+          type: number
+          format: double
+          maximum: 0.999
+          minimum: 0.001
+          nullable: true
+        outcome:
+          type: string
+          nullable: true
+          minLength: 1
+          description: The class that is wanted
+        min:
+          type: number
+          format: double
+          nullable: true
+          description: 'Of a regression: the smallest value'
+        max:
+          type: number
+          format: double
+          nullable: true
+          description: 'Of a regression: the largest value'
+        fixed:
+          type: array
+          items:
+            type: string
+            minLength: 1
+          description: Features that cannot be changed
+      required:
+      - row
+    ModelCounterfactualListOutput:
+      type: object
+      properties:
+        already:
+          type: boolean
+          description: The row has the wanted result as it is
+        found:
+          type: array
+          items:
+            $ref: '#/components/schemas/ModelCounterfactualListOutputFound'
+      required:
+      - already
+      - found
+    ModelCounterfactualListOutputFound:
+      type: object
+      properties:
+        changes:
+          type: array
+          items:
+            $ref: '#/components/schemas/ModelCounterfactualListOutputFoundChanges'
+        outcome:
+          type: string
+        value:
+          type: number
+          format: double
+      required:
+      - changes
+      - outcome
+      - value
+    ModelCounterfactualListOutputFoundChanges:
+      type: object
+      properties:
+        feature:
+          type: string
+        before:
+          nullable: true
+        after:
+          nullable: true
+      required:
+      - after
+      - before
+      - feature
     ModelGetOutput:
       type: object
       properties:
         node:
           type: string
+        card:
+          allOf:
+          - $ref: '#/components/schemas/ModelGetOutputCard'
+          description: What people wrote about the model
         versions:
           type: array
           items:
             $ref: '#/components/schemas/ModelGetOutputVersions'
       required:
+      - card
       - node
       - versions
+    ModelGetOutputCard:
+      type: object
+      properties:
+        purpose:
+          type: string
+        limitations:
+          type: string
+        contact:
+          type: string
+        editor:
+          type: string
+        updated_at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - contact
+      - editor
+      - limitations
+      - purpose
+      - updated_at
     ModelGetOutputVersions:
       type: object
       properties:
@@ -4481,6 +5096,16 @@ components:
           type: array
           items:
             type: string
+        inputs:
+          type: array
+          items:
+            $ref: '#/components/schemas/ModelGetOutputVersionsInputs'
+          description: What a form needs to know about each feature
+        classes:
+          type: array
+          items:
+            type: string
+          description: Empty for a regression
         params:
           type: object
           additionalProperties: {}
@@ -4497,6 +5122,25 @@ components:
             type: array
             items: {}
           description: Pairs of a feature and its weight
+        learning:
+          type: array
+          items:
+            $ref: '#/components/schemas/ModelGetOutputVersionsLearning'
+          description: The metrics after a part of the rows, when a learning curve
+            was asked for
+        trees:
+          type: integer
+          description: How many trees the model has
+        warnings:
+          type: array
+          items:
+            $ref: '#/components/schemas/ModelGetOutputVersionsWarnings'
+        note:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
         lock:
           type: string
         snapshot:
@@ -4515,19 +5159,26 @@ components:
             $ref: '#/components/schemas/ModelGetOutputVersionsEvaluations'
       required:
       - checks
+      - classes
       - environments
       - evaluations
       - features
       - importance
+      - inputs
+      - learning
       - lock
       - metrics
+      - note
       - params
       - run_id
       - snapshot
+      - tags
       - target
       - task
       - trained_on
+      - trees
       - version
+      - warnings
     ModelGetOutputVersionsChecks:
       type: object
       properties:
@@ -4585,14 +5236,59 @@ components:
           additionalProperties:
             type: number
             format: double
-        report:
-          nullable: true
       required:
       - built_at
       - fingerprint
       - metrics
       - node
-      - report
+    ModelGetOutputVersionsInputs:
+      type: object
+      properties:
+        name:
+          type: string
+        type:
+          type: string
+        typical:
+          nullable: true
+          description: The median or the usual text
+        min:
+          type: number
+          format: double
+          nullable: true
+        max:
+          type: number
+          format: double
+          nullable: true
+        choices:
+          type: array
+          items:
+            type: string
+      required:
+      - choices
+      - max
+      - min
+      - name
+      - type
+      - typical
+    ModelGetOutputVersionsLearning:
+      type: object
+      properties:
+        rows:
+          type: integer
+        learned:
+          type: object
+          additionalProperties:
+            type: number
+            format: double
+        measured:
+          type: object
+          additionalProperties:
+            type: number
+            format: double
+      required:
+      - learned
+      - measured
+      - rows
     ModelGetOutputVersionsSnapshot:
       type: object
       properties:
@@ -4629,6 +5325,51 @@ components:
       - rows
       - run
       - size
+    ModelGetOutputVersionsWarnings:
+      type: object
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+      required:
+      - code
+      - message
+    ModelNoteSetInputRequest:
+      type: object
+      properties:
+        text:
+          type: string
+          maxLength: 10000
+        tags:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 40
+          maxItems: 20
+      required:
+      - tags
+      - text
+    ModelNoteSetOutput:
+      type: object
+      properties:
+        text:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+        editor:
+          type: string
+        updated_at:
+          type: string
+          format: date-time
+      required:
+      - editor
+      - tags
+      - text
+      - updated_at
     ModelPointerMoveInputRequest:
       type: object
       properties:
@@ -4647,6 +5388,128 @@ components:
       required:
       - environment
       - fingerprint
+    ModelScoreInputRequest:
+      type: object
+      properties:
+        row:
+          type: object
+          additionalProperties:
+            nullable: true
+          description: A value for each feature. A missing one is empty
+        threshold:
+          type: number
+          format: double
+          maximum: 0.999
+          minimum: 0.001
+          nullable: true
+      required:
+      - row
+    ModelScoreOutput:
+      type: object
+      properties:
+        prediction: {}
+        outputs:
+          type: array
+          items:
+            $ref: '#/components/schemas/ModelScoreOutputOutputs'
+        reasons:
+          type: array
+          items:
+            $ref: '#/components/schemas/ModelScoreOutputReasons'
+      required:
+      - outputs
+      - prediction
+      - reasons
+    ModelScoreOutputOutputs:
+      type: object
+      properties:
+        outcome:
+          type: string
+          description: The class. Empty for a regression
+        value:
+          type: number
+          format: double
+          description: Its probability, or the predicted value
+        usual:
+          type: number
+          format: double
+          nullable: true
+          description: The average over the training data
+      required:
+      - outcome
+      - usual
+      - value
+    ModelScoreOutputReasons:
+      type: object
+      properties:
+        feature:
+          type: string
+        value:
+          type: string
+          nullable: true
+        effect:
+          type: number
+          format: double
+      required:
+      - effect
+      - feature
+      - value
+    ModelTreeGetOutput:
+      type: object
+      properties:
+        total:
+          type: integer
+          description: How many trees the model has
+        tree:
+          allOf:
+          - $ref: '#/components/schemas/ModelTreeGetOutputTree'
+          nullable: true
+      required:
+      - total
+      - tree
+    ModelTreeGetOutputTree:
+      type: object
+      properties:
+        number:
+          type: integer
+        unit:
+          type: string
+          description: 'What the values are: a share, a value or a score'
+        nodes:
+          type: array
+          items:
+            $ref: '#/components/schemas/ModelTreeGetOutputTreeNodes'
+      required:
+      - nodes
+      - number
+      - unit
+    ModelTreeGetOutputTreeNodes:
+      type: object
+      properties:
+        parent:
+          type: integer
+          nullable: true
+          description: Its place in this list
+        rule:
+          type: string
+        rows:
+          type: integer
+          nullable: true
+        value:
+          type: number
+          format: double
+          nullable: true
+        label:
+          type: string
+        leaf:
+          type: boolean
+      required:
+      - label
+      - leaf
+      - parent
+      - rows
+      - rule
+      - value
     NodeGetOutput:
       type: object
       properties:

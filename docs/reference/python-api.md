@@ -67,11 +67,11 @@ A fitted estimator with what is needed to use it.
 ### predict
 
 ```python
-model.predict(frame: polars.DataFrame) -> polars.DataFrame
+model.predict(frame: polars.DataFrame, threshold: float | None = None) -> polars.DataFrame
 ```
 
 Returns the frame with a `prediction` column. For a classifier with two classes, it also adds `probability`. For more classes, it adds one `probability_CLASS` column per class.
-The frame must hold every feature column.
+The frame must hold every feature column. With `threshold`, a classifier with two classes predicts the second one from this probability on.
 
 ### Create a model in a function
 

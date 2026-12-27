@@ -19,6 +19,7 @@ datasets:
     path: triage/open_tickets.json
     checks:
       - accepted_values: {prediction: [low, normal, urgent]}
+      - share: {where: brake, expr: prediction = 'urgent', min: 0.9, max: 1}
 
 transforms:
   describe_tickets:
@@ -62,3 +63,7 @@ transforms:
     type: predict
     inputs: {model: priority_model, data: tickets_open}
     outputs: {data: ticket_priorities}
+    overrides:   # what the workshop decided counts more than the model
+      - when: brake
+        prediction: urgent
+        name: brakes first

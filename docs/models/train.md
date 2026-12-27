@@ -46,6 +46,7 @@ The `train_churn` transform reads the dataset `churn_train` on its input `data` 
 | `validation` | How the metrics of the version are measured. |
 | `tune` | A search for good hyperparameters. |
 | `metric` | The metric to optimize and to compare versions by. |
+| `learning_curve` | Whether to find out if more rows would help. |
 | `seed` | The random seed. The default is `0`. |
 
 In the Studio, click the plus on the training dataset, choose **train** under **Models**, and fill in the same fields in the form.
@@ -141,6 +142,29 @@ The engine computes the usual metrics for the task of the estimator:
 | Regression | `rmse`, `mae`, `r2` | `rmse` |
 
 `average_precision` is available for a classifier with two classes.
+
+An `evaluate` transform can add [`profit`](evaluate-and-score.md#say-what-errors-cost) and the [fairness](evaluate-and-score.md#check-that-groups-are-treated-alike) of a model as metrics.
+
+If the metrics look too good or too bad to be true, the model page [warns you](evaluate-and-score.md#read-the-warnings).
+
+## Find out whether more rows would help
+
+```yaml
+train_churn:
+  type: train
+  inputs: {data: churn_train}
+  outputs: {model: churn_model}
+  target: churned
+  estimator: lightgbm.LGBMClassifier
+  learning_curve: true
+```
+
+With `learning_curve: true`, the transform also fits the model on a tenth, a quarter, half, three quarters, and all of the rows, and measures each on the rows that were held out. The **Versions** tab then shows the metric against the number of rows:
+
+- If the curve still rises at its end, more rows are worth collecting.
+- If it's flat, better features help more than more rows.
+
+The five extra fits make the training take longer.
 
 ## When a model is retrained
 

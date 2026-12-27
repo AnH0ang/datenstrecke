@@ -26,7 +26,7 @@ class PreviewRequest(BaseModel):
 
 
 class Payload(BaseModel):
-    task: Literal["node", "plan", "inspect", "preview", "browse", "test", "session"]
+    task: Literal["node", "plan", "inspect", "preview", "browse", "test", "ask", "session"]
     project: str
     checkout: str
     store: str
@@ -45,6 +45,8 @@ class Payload(BaseModel):
     plan: Plan | None = None
     node: str = ""
     preview: PreviewRequest | None = None
+    question: dict[str, Any] = {}
+    """What is asked about a version of a model. The runtime knows the questions."""
     connection: str = ""
     prefix: str = ""
     result: str

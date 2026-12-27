@@ -7,6 +7,7 @@ from pydantic import Field, StringConstraints, model_validator
 
 from datenstrecke.engine.errors import DefinitionError, StepError, message_of
 from datenstrecke.engine.expressions import Context, Frames
+from datenstrecke.engine.learning.inputs import sample_take
 from datenstrecke.engine.learning.model import Model, ModelSpec
 from datenstrecke.engine.steps.code import code_hash
 from datenstrecke.engine.steps.context import RunContext
@@ -108,7 +109,7 @@ class Python(BaseLazyTransform):
         frame = next(iter(execution.frames.values())).select(*model.features, model.target).collect()
         model.schema = model.schema or {name: str(frame.schema[name]) for name in model.features}
         manifest = execution.tracker.model_log(name=self.outputs[port], model=model, frame=frame, tags=execution.tags)
-        return Outcome(model=manifest, metrics=model.metrics)
+        return Outcome(model=manifest, metrics=model.metrics, sample=sample_take(frame))
 
     def load(self, context: Context) -> tuple[Callable, StepFunction]:
         """The function and its description."""

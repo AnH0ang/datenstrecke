@@ -1,0 +1,101 @@
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { PencilIcon } from "lucide-react";
+import { useState } from "react";
+import { toast } from "sonner";
+
+import { useEnvironment } from "@/entities/environment";
+import { errorText, modelGetQueryKey, modelNoteSetMutation, type Version } from "@/shared/api";
+import { Form, useAppForm } from "@/shared/form";
+import { ActionButton } from "@/shared/kit";
+import { Badge } from "@/shared/ui/badge";
+import { Button } from "@/shared/ui/button";
+import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/shared/ui/card";
+import { FieldGroup } from "@/shared/ui/field";
+
+/** What people wrote about a version, such as why it was kept. */
+export function NoteCard({ node, version }: { node: string; version: Version }) {
+  const { project, query, allowed } = useEnvironment();
+  const client = useQueryClient();
+  const [editing, setEditing] = useState(false);
+  const save = useMutation({
+    ...modelNoteSetMutation(),
+    onSuccess: async () => {
+      await client.invalidateQueries({ queryKey: modelGetQueryKey({ path: { project, node }, query }) });
+      setEditing(false);
+    },
+    onError: (error) => toast.error(errorText(error)),
+  });
+  const form = useAppForm({
+    defaultValues: { text: version.note, tags: version.tags.join(", ") },
+    onSubmit: ({ value }) =>
+      save.mutate({
+        path: { project, node, fingerprint: version.snapshot.fingerprint },
+        body: {
+          text: value.text,
+          tags: value.tags
+            .split(",")
+            .map((tag) => tag.trim())
+            .filter(Boolean),
+        },
+      }),
+  });
+  const empty = !version.note && !version.tags.length;
+  return (
+    <Card className="gap-4 py-5">
+      <CardHeader className="px-5">
+        <CardTitle>Notes</CardTitle>
+        {!editing && (
+          <CardAction>
+            <ActionButton size="xs" variant="outline" blocked={allowed("model:write")} onClick={() => setEditing(true)}>
+              <PencilIcon /> {empty ? "Add" : "Edit"}
+            </ActionButton>
+          </CardAction>
+        )}
+      </CardHeader>
+      <CardContent className="px-5">
+        {editing ? (
+          <Form form={form}>
+            <FieldGroup className="gap-4">
+              <form.AppField name="text">
+                {(field) => <field.TextAreaField id="note-text" label="Note" rows={4} maxLength={10_000} autoFocus />}
+              </form.AppField>
+              <form.AppField name="tags">
+                {(field) => (
+                  <field.TextField
+                    id="note-tags"
+                    label="Tags"
+                    description="Separated by commas"
+                    placeholder="candidate, spring campaign"
+                  />
+                )}
+              </form.AppField>
+              <div className="flex justify-end gap-2">
+                <Button type="button" size="sm" variant="ghost" onClick={() => setEditing(false)}>
+                  Cancel
+                </Button>
+                <Button type="submit" size="sm" disabled={save.isPending}>
+                  Save
+                </Button>
+              </div>
+            </FieldGroup>
+          </Form>
+        ) : empty ? (
+          <p className="text-sm text-muted-foreground">
+            Nothing yet. Say what is special about this version, so that others know when they compare it.
+          </p>
+        ) : (
+          <div className="space-y-3">
+            {version.note && <p className="text-sm wrap-break-word whitespace-pre-wrap">{version.note}</p>}
+            <div className="flex flex-wrap gap-1">
+              {version.tags.map((tag) => (
+                <Badge key={tag} variant="secondary" className="font-normal">
+                  {tag}
+                </Badge>
+              ))}
+            </div>
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}

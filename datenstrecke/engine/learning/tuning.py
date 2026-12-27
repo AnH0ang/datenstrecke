@@ -8,6 +8,7 @@ from pydantic import Field, PositiveInt, model_validator
 from datenstrecke.engine.durations import Duration, duration_parse
 from datenstrecke.engine.errors import DefinitionError
 from datenstrecke.engine.family import BaseSpec
+from datenstrecke.engine.learning.metrics import LOWER
 from datenstrecke.engine.tracking import Trial
 
 
@@ -52,7 +53,7 @@ class Tune(BaseSpec):
 
         optuna.logging.set_verbosity(optuna.logging.WARNING)
         study = optuna.create_study(
-            direction="minimize" if metric in ("log_loss", "rmse", "mae") else "maximize",
+            direction="minimize" if metric in LOWER else "maximize",
             sampler=optuna.samplers.TPESampler(seed=seed),
         )
         timeout = duration_parse(self.timeout).total_seconds() if self.timeout else None

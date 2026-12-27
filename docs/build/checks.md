@@ -44,6 +44,7 @@ The transform that writes `features` names it in its `outputs`. The entry under 
 | **No nulls** | `not_null` | The listed columns have a value in every row. |
 | **Unique key** | `unique` | The listed columns identify each row. |
 | **Rule** | `expr` | An expression is true for every row. |
+| **Expected share** | `share` | An expression is true for a share of the rows of a segment, such as 90% of the customers on a plan. |
 | **Accepted values** | `accepted_values` | A column holds only listed values. |
 | **Row count** | `row_count` | The number of rows is within bounds. |
 | **Freshness** | `freshness` | The newest value of a time column is recent enough. |

@@ -91,6 +91,7 @@ export const METRICS = [
   "precision",
   "recall",
   "accuracy",
+  "profit",
   "log_loss",
   "rmse",
   "mae",

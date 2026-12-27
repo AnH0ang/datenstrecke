@@ -1,0 +1,114 @@
+/** What the engine records about an evaluation. The server passes it on as it is. */
+
+export type Point = number[];
+export type Curves = Record<string, Point[]>;
+export type Branch = {
+  parent: number | null;
+  rule: string;
+  rows: number | null;
+  value: number | null;
+  label: string;
+  leaf: boolean;
+};
+export type Tree = { nodes: Branch[]; unit: string; number: number };
+export type Profit = Record<"true_positive" | "false_positive" | "false_negative" | "true_negative", number>;
+export type Loss = { feature: string; loss: number; spread: number };
+export type Effect = { feature: string; average: number; points: [number, number | null][] };
+export type Dependence = {
+  feature: string;
+  values: (number | string)[];
+  average: Record<string, number[]>;
+  lines: number[][];
+};
+export type Grouping = {
+  column: string;
+  groups: { value: string; rows: number; metrics: Record<string, number> }[];
+};
+export type Treatment = {
+  value: string;
+  rows: number;
+  selected: number;
+  found: number | null;
+  alarmed: number | null;
+  right: number | null;
+};
+export type Comparison = {
+  column: string;
+  outcome: string;
+  groups: Treatment[];
+  measures: Record<string, number>;
+};
+export type Warning = { code: string; message: string };
+
+export type Report = {
+  rows: number;
+  metric: string;
+  outcomes: string[];
+  curves: Curves;
+  classes: Record<string, Curves>;
+  confusion: { labels: string[]; counts: number[][] } | null;
+  threshold: number | null;
+  /** Threshold, true positives, false positives, false negatives and true negatives. */
+  thresholds: [number, number, number, number, number][];
+  profit: Profit | null;
+  importance: [string, number][];
+  losses: Loss[];
+  effects: Effect[];
+  dependence: Dependence[];
+  groups: Grouping[];
+  fairness: Comparison[];
+  mistakes: Tree | null;
+  warnings: Warning[];
+};
+
+const EMPTY: Report = {
+  rows: 0,
+  metric: "",
+  outcomes: [],
+  curves: {},
+  classes: {},
+  confusion: null,
+  threshold: null,
+  thresholds: [],
+  profit: null,
+  importance: [],
+  losses: [],
+  effects: [],
+  dependence: [],
+  groups: [],
+  fairness: [],
+  mistakes: null,
+  warnings: [],
+};
+
+/** A report from an older version of the engine lacks what was added since. */
+export const reportRead = (value: unknown): Report => ({ ...EMPTY, ...(value as Partial<Report> | null) });
+
+/** The metrics of which less is better. */
+export const LOWER = new Set(["log_loss", "rmse", "mae"]);
+
+/**
+ * Colours of lines that lie over each other. Yellow is left out, because it looks like orange to many people,
+ * and each line has a pattern as well.
+ */
+export const LINES = [
+  { color: "var(--chart-2)", dash: "" },
+  { color: "var(--chart-1)", dash: "8 3" },
+  { color: "var(--chart-3)", dash: "2 3" },
+  { color: "var(--chart-5)", dash: "10 3 2 3" },
+];
+export const MOST_LINES = LINES.length;
+
+/** Numbers on an axis or in a sentence: as many digits as it takes to tell them apart. */
+export const short = (value: number): string => {
+  const size = Math.abs(value);
+  if (size >= 10_000) return new Intl.NumberFormat("en", { notation: "compact" }).format(value);
+  if (size >= 100 || Number.isInteger(value)) return String(Math.round(value));
+  return String(Number(value.toPrecision(3)));
+};
+
+export const percent = (value: number, digits = 0): string => `${(value * 100).toFixed(digits)}%`;
+
+/** A change with its sign, also when there is none. */
+export const signed = (value: number, shown: (size: number) => string): string =>
+  `${value > 0 ? "+" : value < 0 ? "−" : "±"}${shown(Math.abs(value))}`;

@@ -20,6 +20,19 @@ class ModelSpec(BaseModel):
     """The columns that a prediction adds, with their types. Empty as long as only a fitted model can tell."""
 
 
+class ModelInput(BaseModel):
+    """What a form needs to know about a feature."""
+
+    name: str
+    type: str
+    typical: Any = None
+    """The median, or the most frequent value."""
+    min: float | None = None
+    max: float | None = None
+    choices: list[str] = []
+    """The most frequent values of a text."""
+
+
 class ModelManifest(ModelSpec):
     """What a snapshot of a model records. The model itself lives in MLflow."""
 
@@ -29,6 +42,7 @@ class ModelManifest(ModelSpec):
     task: str
     classes: list[Any] = []
     schema_: dict[str, str] = {}
+    inputs: list[ModelInput] = []
     params: dict[str, Any] = {}
     trained_on: str = ""
     """Dataset and fingerprint of the training data, as `dataset@fingerprint`."""
@@ -49,6 +63,8 @@ class Model:
     params: dict[str, Any] = field(default_factory=dict)
     schema: dict[str, str] = field(default_factory=dict)
     manifest: ModelManifest | None = None
+    sample: pl.DataFrame | None = None
+    """A few of the rows it learned from. Predictions are explained by comparing a row with them."""
 
     @property
     def task(self) -> Task:
@@ -64,6 +80,39 @@ class Model:
             return None
         return self.estimator.predict_proba(matrix(frame, self.features))
 
+    def labels(self, frame: pl.DataFrame, threshold: float | None = None) -> Any:
+        """The predicted class or value of every row.
+
+        With a threshold, the second of two classes is predicted from this probability on.
+        """
+        if threshold is None:
+            return self.estimator.predict(matrix(frame, self.features))
+        import numpy
+
+        scores = self.scores(frame) if len(self.classes) == 2 else None
+        if scores is None:
+            raise StepError("A threshold needs a model with two classes that gives probabilities")
+        return numpy.array(self.classes)[(scores[:, 1] >= threshold).astype(int)]
+
+    @property
+    def outcomes(self) -> list[str]:
+        """The names of the columns of `outputs`."""
+        if self.task == "regression":
+            return [""]
+        return [str(name) for name in (self.classes[1:] if len(self.classes) == 2 else self.classes)]
+
+    def outputs(self, frame: pl.DataFrame) -> Any:
+        """What explanations explain: the predicted value, the probability of the second of two classes, or of each."""
+        import numpy
+
+        if self.task == "regression":
+            return numpy.asarray(self.labels(frame), dtype=float).reshape(-1, 1)
+        scores = self.scores(frame)
+        if scores is None:
+            # A model without probabilities is sure of what it says.
+            scores = (self.labels(frame)[:, None] == numpy.array(self.classes)[None, :]).astype(float)
+        return scores[:, 1:] if len(self.classes) == 2 else scores
+
     def added(self) -> dict[str, pl.DataType]:
         """Names and types of the columns that `predict` adds."""
         if self.task == "regression":
@@ -72,7 +121,7 @@ class Model:
         probabilities = names if hasattr(self.estimator, "predict_proba") else []
         return {"prediction": pl.Series(self.classes).dtype, **dict.fromkeys(probabilities, pl.Float64())}
 
-    def predict(self, frame: pl.DataFrame) -> pl.DataFrame:
+    def predict(self, frame: pl.DataFrame, threshold: float | None = None) -> pl.DataFrame:
         """The frame with `prediction`, and for a classifier its probabilities."""
         missing = [name for name in self.features if name not in frame.columns]
         if missing:
@@ -80,7 +129,7 @@ class Model:
         added = self.added()
         if frame.is_empty():
             return frame.with_columns(pl.lit(None, dtype=dtype).alias(name) for name, dtype in added.items())
-        columns = [self.estimator.predict(matrix(frame, self.features))]
+        columns = [self.labels(frame, threshold)]
         if self.task == "classification" and (scores := self.scores(frame)) is not None:
             columns += [scores[:, 1]] if len(self.classes) == 2 else list(scores.T)
         return frame.with_columns(pl.Series(name, values) for name, values in zip(added, columns, strict=True))

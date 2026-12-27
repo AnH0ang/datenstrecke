@@ -6,8 +6,9 @@ from datenstrecke.api.base import BaseApi
 from datenstrecke.api.request import Request
 from datenstrecke.api.utils import inline_serializer
 from datenstrecke.projects.selectors.projects import project_get
-from datenstrecke.registry.selectors import model_version_get, model_version_list
-from datenstrecke.registry.services import model_pointer_move
+from datenstrecke.registry.selectors.cards import model_card_get
+from datenstrecke.registry.selectors.versions import model_version_get, model_version_list
+from datenstrecke.registry.services.pointers import model_pointer_move
 
 
 class ModelGetApi(BaseApi):
@@ -17,6 +18,16 @@ class ModelGetApi(BaseApi):
 
     class OutputSerializer(serializers.Serializer):
         node = serializers.CharField()
+        card = inline_serializer(
+            help_text="What people wrote about the model",
+            fields={
+                "purpose": serializers.CharField(allow_blank=True),
+                "limitations": serializers.CharField(allow_blank=True),
+                "contact": serializers.CharField(allow_blank=True),
+                "editor": serializers.CharField(allow_blank=True),
+                "updated_at": serializers.DateTimeField(allow_null=True),
+            },
+        )
         versions = inline_serializer(
             many=True,
             fields={
@@ -27,6 +38,19 @@ class ModelGetApi(BaseApi):
                 "features": serializers.ListField(
                     child=serializers.CharField(), source="snapshot.manifest.model.features"
                 ),
+                "inputs": inline_serializer(
+                    many=True,
+                    help_text="What a form needs to know about each feature",
+                    fields={
+                        "name": serializers.CharField(),
+                        "type": serializers.CharField(allow_blank=True),
+                        "typical": serializers.JSONField(allow_null=True, help_text="The median or the usual text"),
+                        "min": serializers.FloatField(allow_null=True),
+                        "max": serializers.FloatField(allow_null=True),
+                        "choices": serializers.ListField(child=serializers.CharField()),
+                    },
+                ),
+                "classes": serializers.ListField(child=serializers.CharField(), help_text="Empty for a regression"),
                 "params": serializers.DictField(source="snapshot.manifest.model.params"),
                 "trained_on": serializers.CharField(source="snapshot.manifest.model.trained_on"),
                 "metrics": serializers.DictField(child=serializers.FloatField(), source="snapshot.metrics"),
@@ -34,6 +58,22 @@ class ModelGetApi(BaseApi):
                     child=serializers.ListField(child=serializers.JSONField()),
                     help_text="Pairs of a feature and its weight",
                 ),
+                "learning": inline_serializer(
+                    many=True,
+                    help_text="The metrics after a part of the rows, when a learning curve was asked for",
+                    fields={
+                        "rows": serializers.IntegerField(),
+                        "learned": serializers.DictField(child=serializers.FloatField()),
+                        "measured": serializers.DictField(child=serializers.FloatField()),
+                    },
+                ),
+                "trees": serializers.IntegerField(help_text="How many trees the model has"),
+                "warnings": inline_serializer(
+                    many=True,
+                    fields={"code": serializers.CharField(), "message": serializers.CharField()},
+                ),
+                "note": serializers.CharField(source="text", allow_blank=True),
+                "tags": serializers.ListField(child=serializers.CharField()),
                 "lock": serializers.CharField(),
                 "snapshot": inline_serializer(
                     fields={
@@ -72,16 +112,16 @@ class ModelGetApi(BaseApi):
                         "fingerprint": serializers.CharField(),
                         "built_at": serializers.DateTimeField(),
                         "metrics": serializers.DictField(child=serializers.FloatField()),
-                        "report": serializers.JSONField(source="manifest.report", allow_null=True),
                     },
                 ),
             },
         )
 
     def get(self, request: Request, project: str, node: str) -> Response:
-        data = self.OutputSerializer(
-            {"node": node, "versions": model_version_list(project=project_get(slug=project), node=node)}
-        ).data
+        found = project_get(slug=project)
+        card = model_card_get(project=found, node=node)
+        versions = model_version_list(project=found, node=node)
+        data = self.OutputSerializer({"node": node, "card": card, "versions": versions}).data
         return Response(data)
 
 

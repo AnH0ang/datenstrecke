@@ -11,6 +11,7 @@ import polars as pl
 from pydantic import BaseModel
 
 from datenstrecke.engine.dtypes import type_parse
+from datenstrecke.engine.learning.inputs import inputs_describe
 from datenstrecke.engine.learning.model import Model, ModelManifest
 from datenstrecke.engine.steps.loading import modules_entered
 
@@ -96,6 +97,7 @@ class Tracker:
             features=model.features,
             classes=model.classes,
             schema_=model.schema,
+            inputs=inputs_describe(frame, model.features),
             params=model.params,
             added={column: str(dtype) for column, dtype in model.added().items()},
             trained_on=trained_on,
@@ -103,7 +105,9 @@ class Tracker:
             lock=tags.get("datenstrecke.lock", ""),
         )
 
-    def model_load(self, manifest: ModelManifest, metrics: dict[str, float]) -> Model:
+    def model_load(
+        self, manifest: ModelManifest, metrics: dict[str, float], sample: pl.DataFrame | None = None
+    ) -> Model:
         self.connect()
         from mlflow import sklearn as flavor
 
@@ -115,6 +119,7 @@ class Tracker:
             metrics=metrics,
             params=manifest.params,
             schema=manifest.schema_,
+            sample=sample,
         )
 
     def evaluation_log(

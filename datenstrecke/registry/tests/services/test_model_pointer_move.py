@@ -2,7 +2,7 @@ import pytest
 
 from datenstrecke.access.models import AuditEntry
 from datenstrecke.core.exceptions import ApplicationError
-from datenstrecke.registry.services import model_pointer_move
+from datenstrecke.registry.services.pointers import model_pointer_move
 from datenstrecke.registry.tests.factories import ModelFactory
 from datenstrecke.runs.models import CheckResult, Pointer
 from datenstrecke.runs.tests.factories import CheckResultFactory, RunFactory

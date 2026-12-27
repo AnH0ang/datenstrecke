@@ -43,6 +43,7 @@ import { Textarea } from "@/shared/ui/textarea";
 import { type ColumnInfo, useColumnsOf } from "../model/context";
 import { nodeSchema, resolved, type Schema, useFlowSchema } from "../model/schema";
 import { ESTIMATORS, METRICS } from "../model/words";
+import { FairnessField } from "./FairnessField";
 import { FieldRow } from "./FieldRow";
 import {
   Choice,
@@ -55,6 +56,8 @@ import {
   valueParse,
   valueShow,
 } from "./inputs";
+import { OverridesField } from "./OverridesField";
+import { ProfitField } from "./ProfitField";
 import { textOf } from "@/shared/lib/text";
 
 /** Fields that every transform accepts. They come last and folded, because defaults are right for most. */
@@ -73,6 +76,11 @@ const LABELS: Record<string, string> = {
   keys: "Key columns",
   tune: "Hyperparameter search",
   rebuild: "Rebuild",
+  reasons: "Reasons for each row",
+  overrides: "Rules that override the model",
+  groups: "Metrics by group",
+  explain: "Explain the model",
+  learning_curve: "Learning curve",
 };
 const labelOf = (name: string) => LABELS[name] ?? (name.charAt(0).toUpperCase() + name.slice(1)).replaceAll("_", " ");
 const list = (value: unknown): string[] => (Array.isArray(value) ? value.map(String) : []);
@@ -581,6 +589,11 @@ function TuneField({ node, value, set, disabled }: FieldProps) {
   );
 }
 
+function RulesField({ value, set, columns, disabled, id }: FieldProps) {
+  const variables = useVariables();
+  return <OverridesField value={value} set={set} columns={columns} variables={variables} disabled={disabled} id={id} />;
+}
+
 /** Controls that know more than the schema says. Everything else follows from the type of the field. */
 const SPECIAL: Record<string, (props: FieldProps) => ReactNode> = {
   connection: (props) => <ConnectionField {...props} />,
@@ -589,6 +602,22 @@ const SPECIAL: Record<string, (props: FieldProps) => ReactNode> = {
   into: (props) => <PartsField {...props} />,
   validation: (props) => <ValidationField {...props} />,
   tune: (props) => <TuneField {...props} />,
+  overrides: (props) => <RulesField {...props} />,
+  profit: ({ value, set, disabled }) => <ProfitField value={value} set={set} disabled={disabled} />,
+  fairness: ({ value, set, columns, disabled, id }) => (
+    <FairnessField value={value} set={set} columns={columns} disabled={disabled} id={id} />
+  ),
+  // A number, or a parameter that several transforms share.
+  threshold: ({ value, set, disabled, invalid, id }) => (
+    <TextInput
+      id={id}
+      value={valueShow(value)}
+      onCommit={(next) => set(next === "" ? undefined : valueParse(next))}
+      placeholder="0.5"
+      disabled={disabled}
+      invalid={invalid}
+    />
+  ),
   target: ({ value, set, columns, disabled, invalid, id }) => (
     <ColumnSelect
       id={id}
