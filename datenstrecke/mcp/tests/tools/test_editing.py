@@ -34,6 +34,7 @@ def test_a_schema_is_read_in_parts(api):
     overview = schema_get(api)
     assert "GroupBy" in overview["parts"]
     assert overview["parts"]["Filter"] == "filter"
+    assert "ChartItem" in schema_get(api, "report")["parts"]
     assert set(schema_get(api, parts=["GroupBy", "Grouping"])) == {"GroupBy", "Grouping"}
     with pytest.raises(ToolError, match="No part Nothing"):
         schema_get(api, parts=["Nothing"])

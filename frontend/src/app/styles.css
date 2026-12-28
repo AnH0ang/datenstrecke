@@ -128,3 +128,24 @@
     cursor: pointer;
   }
 }
+
+/* A chart is drawn for the width of the screen. On paper it takes the width of its place. */
+@media print {
+  [data-slot="chart"],
+  .recharts-responsive-container,
+  .recharts-responsive-container > div,
+  .recharts-wrapper,
+  .recharts-surface,
+  svg[data-plot] {
+    width: 100% !important;
+    height: auto !important;
+  }
+  /* Browsers leave out what they take for a background, such as the colors of a legend. */
+  [data-slot="chart"] {
+    print-color-adjust: exact;
+  }
+  .recharts-legend-wrapper {
+    left: 0 !important;
+    width: 100% !important;
+  }
+}

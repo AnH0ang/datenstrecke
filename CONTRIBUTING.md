@@ -51,6 +51,8 @@ What the Studio asks about rows outside of a flow, such as a chart or a correlat
 
 The lineage of a column is worked out in the browser, by `frontend/src/entities/flow/model/follow.ts`. It knows an op that names its new columns in `into`, or that the check of the flow knows the columns of. An op that makes columns in another way needs a case in `opFollow`.
 
+An item of a report is a class in `reports/items`, which derives from `BaseDataItem` when it shows data. The Studio draws it in `pages/reports/report-detail/ui/ReportItemCard.tsx`. A kind of chart is a case of `Drawing` in `explorations/drawing.py`, which charts and reports share, and is drawn by `ChartPlot.tsx` in `widgets/chart-builder`. Which settings go together stands in both, in `problems` and in `allows` of `model/spec.ts`.
+
 The type of a field of an op decides its control in the Studio. The types in `ops/fields.py` and `ops/pick.py` tell a column from an expression, a condition or a port. An op also needs an entry in the menu: its title, its group and what a new one starts with, in `frontend/src/widgets/node-form/model/ops.ts`. A form of its own is only worth it for a builder, such as the one of `case`.
 
 What Polars lacks is a function in `functions`. Ops use it, the exported code calls it, and steps can import it from `datenstrecke`. It may not need a new library, because the engine runs with the lockfile of each project.

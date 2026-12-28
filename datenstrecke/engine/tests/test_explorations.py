@@ -9,6 +9,7 @@ import pytest
 from datenstrecke.engine.errors import DefinitionError, StepError
 from datenstrecke.engine.explorations import BaseExploration
 from datenstrecke.engine.explorations.axis import round_step
+from datenstrecke.engine.explorations.drawing import Drawing
 from datenstrecke.engine.statistics import statistics
 from datenstrecke.engine.tests.conftest import Folder
 
@@ -285,6 +286,62 @@ def test_boxes_end_where_the_outliers_begin():
     assert [first[key] for key in ("low", "q25", "y", "q75", "high")] == [1, 2, 3, 4, 4]
 
 
+def test_a_heat_map_has_a_value_for_each_pair_of_places(sales):
+    answer, _ = explore(sales, "chart", node="kept", kind="heatmap", x="stars", row="shop", y="amount", measure="sum")
+    # Names have the order of a dictionary, not that of the values.
+    assert (answer["row_axis"]["axis"], answer["row_axis"]["places"]) == ("category", ["Bonn", "Köln", "Ulm", "null"])
+    assert {(point["x"], point["row"]): point["y"] for point in answer["points"]} == {
+        (1, "Bonn"): 10,
+        (2, "Bonn"): 20,
+        (3, "Ulm"): 30,
+        (4, "Ulm"): 40,
+        (5, "Köln"): 500,
+        (5, "null"): 0,
+    }
+    few, _ = explore(sales, "chart", node="kept", kind="heatmap", x="stars", row="shop", limit=1)
+    assert (few["row_axis"]["places"], few["row_axis"]["left_out"], few["left_out"]) == (["Bonn"], 3, 0)
+    with pytest.raises(DefinitionError, match="more than 10,000 cells"):
+        explore(sales, "chart", node="kept", kind="heatmap", x="day", row="amount", every="hour", bins=200)
+
+
+@pytest.mark.parametrize(
+    ("values", "number"), [({}, 6), ({"y": "amount", "measure": "max"}, 500), ({"y": "shop", "measure": "distinct"}, 4)]
+)
+def test_a_key_figure_is_one_number_for_all_rows(sales, values, number):
+    answer, _ = explore(sales, "chart", node="kept", kind="figure", **values)
+    assert ([point["y"] for point in answer["points"]], answer["rows"]) == ([number], 6)
+
+
+def test_an_area_has_the_numbers_of_a_line(sales):
+    line, _ = explore(sales, "chart", node="kept", kind="line", x="day", color="shop")
+    area, _ = explore(sales, "chart", node="kept", kind="area", x="day", color="shop", share=True)
+    # The points have no order.
+    assert drawn(area) == drawn(line)
+    assert {**area, "points": []} == {**line, "points": []}
+
+
+@pytest.mark.parametrize(
+    ("values", "field"),
+    [
+        ({"kind": "line", "color": "shop", "share": True}, "share"),
+        ({"kind": "bar", "share": True}, "share"),
+        ({"kind": "bar", "color": "shop", "y": "amount", "measure": "mean", "share": True}, "share"),
+        ({"kind": "area", "log": True}, "log"),
+        ({"kind": "bar", "color": "shop", "log": True}, "log"),
+        ({"kind": "heatmap", "row": "shop", "references": [{"value": 1}]}, "references"),
+        ({"kind": "heatmap"}, "row"),
+        ({"kind": "bar", "x": ""}, "x"),
+        ({"kind": "bar", "color": "shop", "share": True, "references": [{"value": 1}]}, "references"),
+        ({"kind": "bar", "y": "amount", "measure": "mean", "color": "shop", "log": True}, None),
+        ({"kind": "histogram", "log": True, "references": [{"value": 1, "label": "One"}]}, None),
+        ({"kind": "bar", "color": "shop", "share": True}, None),
+        ({"kind": "figure", "x": ""}, None),
+    ],
+)
+def test_only_some_settings_of_a_chart_go_together(values, field):
+    assert next(iter(Drawing(**{"x": "stars", **values}).problems()), (None,))[0] == field
+
+
 def test_a_scatter_chart_draws_some_of_many_rows():
     frame = pl.LazyFrame({"a": range(5_000), "b": [float("nan"), *range(4_999)]})
     chart = BaseExploration.parse({"type": "chart", "kind": "scatter", "x": "a", "y": "b"})
@@ -309,8 +366,9 @@ def test_a_chart_says_what_it_needs(sales, values, message):
 
 def test_a_chart_of_no_rows_is_empty(sales):
     nothing = [{"column": "id", "op": "gt", "value": "99"}]
-    for kind, x in (("bar", "shop"), ("histogram", "amount"), ("line", "day"), ("scatter", "id"), ("box", "shop")):
-        answer, _ = explore(sales, "chart", node="kept", kind=kind, x=x, y="amount", filters=nothing)
+    kinds = {"bar": "shop", "histogram": "amount", "line": "day", "scatter": "id", "box": "shop", "heatmap": "day"}
+    for kind, x in kinds.items():
+        answer, _ = explore(sales, "chart", node="kept", kind=kind, x=x, y="amount", row="shop", filters=nothing)
         assert (answer["rows"], answer["points"]) == (0, []), kind
 
 

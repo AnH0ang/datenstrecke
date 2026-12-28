@@ -47,11 +47,12 @@ function treeOf(paths: string[]): Tree {
   return root;
 }
 
-const isYaml = (path: string) => path === MANIFEST || path.startsWith("flows/") || path.startsWith("tests/");
+const isYaml = (path: string) => path === MANIFEST || /^(flows|tests|reports)\//.test(path);
 const STARTS: Record<string, string> = {
   py: 'import polars as pl\n\n\ndef my_step(rows: pl.LazyFrame, *, minimum: int = 0) -> pl.LazyFrame:\n    """Say what the step does."""\n    return rows\n',
   yaml: EMPTY_FLOW,
 };
+const EMPTY_REPORT = "title: New report\nitems: []\n";
 
 function Folder({
   tree,
@@ -124,7 +125,11 @@ export function FilesPage() {
     defaultValues: { path: "" },
     onSubmit: ({ value, formApi }) => {
       const target = value.path.trim();
-      const start = isFlow(target) ? STARTS.yaml : (STARTS[target.split(".").at(-1) ?? ""] ?? "\n");
+      const start = target.startsWith("reports/")
+        ? EMPTY_REPORT
+        : isFlow(target)
+          ? STARTS.yaml
+          : (STARTS[target.split(".").at(-1) ?? ""] ?? "\n");
       save.mutate(
         {
           message: `Add ${target}`,
@@ -310,7 +315,9 @@ export function FilesPage() {
           <Form form={creation} className="grid gap-6">
             <DialogHeader>
               <DialogTitle>New file</DialogTitle>
-              <DialogDescription>Flows live in flows/, Python steps in steps/, tests in tests/.</DialogDescription>
+              <DialogDescription>
+                Flows live in flows/, Python steps in steps/, tests in tests/, reports in reports/.
+              </DialogDescription>
             </DialogHeader>
             <creation.Field name="path">
               {(field) => (

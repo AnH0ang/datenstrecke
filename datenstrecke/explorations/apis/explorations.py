@@ -1,6 +1,6 @@
 import json
 
-from django.http import HttpResponse
+from django.http import HttpResponse, StreamingHttpResponse
 from drf_spectacular.types import OpenApiTypes
 from rest_framework import serializers
 from rest_framework.response import Response
@@ -9,8 +9,9 @@ from datenstrecke.access.scopes import Scope
 from datenstrecke.api.base import BaseApi
 from datenstrecke.api.request import Request
 from datenstrecke.api.utils import inline_serializer
-from datenstrecke.explorations.services import exploration_rows, exploration_run, request_try
+from datenstrecke.explorations.services import exploration_rows, exploration_run, query_export, request_try
 from datenstrecke.projects.selectors.projects import project_get
+from datenstrecke.runs.selectors.exports import EXPORTS
 
 ARROW = "application/vnd.apache.arrow.stream"
 OPS = ["eq", "ne", "lt", "le", "gt", "ge", "contains", "starts_with", "null", "not_null"]
@@ -84,6 +85,34 @@ class QueryRunApi(BaseApi):
         return response
 
 
+class QueryExportApi(BaseApi):
+    """All rows of a Polars SQL query over the datasets of a project, as a file."""
+
+    scope = Scope.DATASET_EXPORT
+    responses = {(200, media): OpenApiTypes.BINARY for media in EXPORTS.values()}
+
+    class InputSerializer(serializers.Serializer):
+        query = serializers.CharField(help_text="One SELECT. A dataset is a table with its name")
+        file = serializers.ChoiceField(choices=list(EXPORTS), default="parquet", help_text="The type of the file")
+
+    def post(self, request: Request, project: str) -> StreamingHttpResponse:
+        serializer = self.InputSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        ending = serializer.validated_data["file"]
+        answer, chunks = query_export(
+            project=project_get(slug=project),
+            environment=self.env,
+            query=serializer.validated_data["query"],
+            ending=ending,
+        )
+        # For the audit log, which names what somebody has seen.
+        self.kwargs["datasets"] = ", ".join(answer["datasets"])
+        response = StreamingHttpResponse(chunks, content_type=EXPORTS[ending])
+        response["Content-Disposition"] = f'attachment; filename="result.{ending}"'
+        return response
+
+
 class ChartCreateApi(BaseApi):
     """The numbers behind a chart of a dataset, or of a query over the datasets."""
 
@@ -106,14 +135,22 @@ class ChartCreateApi(BaseApi):
                 ),
             },
         )
-        kind = serializers.ChoiceField(choices=["bar", "line", "histogram", "scatter", "box"])
-        x = serializers.CharField(trim_whitespace=False, help_text="The column on the axis")
+        kind = serializers.ChoiceField(
+            choices=["bar", "line", "area", "histogram", "scatter", "box", "heatmap", "figure"],
+            help_text="figure is one number, without an axis",
+        )
+        x = serializers.CharField(
+            allow_blank=True, default="", trim_whitespace=False, help_text="The column on the axis"
+        )
         y = serializers.CharField(allow_blank=True, default="", trim_whitespace=False, help_text="What is measured")
         measure = serializers.ChoiceField(
             choices=["count", "sum", "mean", "median", "min", "max", "distinct"], default="count"
         )
         color = serializers.CharField(
             allow_blank=True, default="", trim_whitespace=False, help_text="A column with a color for each value"
+        )
+        row = serializers.CharField(
+            allow_blank=True, default="", trim_whitespace=False, help_text="For a heat map: the vertical axis"
         )
         every = serializers.ChoiceField(
             choices=["auto", "hour", "day", "week", "month", "quarter", "year"],
@@ -122,6 +159,17 @@ class ChartCreateApi(BaseApi):
         )
         bins = serializers.IntegerField(default=20, min_value=2, max_value=200, help_text="For numbers: about how many")
         limit = serializers.IntegerField(default=20, min_value=1, max_value=100, help_text="For text: how many values")
+        share = serializers.BooleanField(default=False, help_text="Each color as its share of the whole")
+        log = serializers.BooleanField(default=False, help_text="A logarithmic axis for what is measured")
+        references = inline_serializer(
+            many=True,
+            default=list,
+            fields={
+                "value": serializers.FloatField(),
+                "label": serializers.CharField(allow_blank=True, default=""),
+            },
+            help_text="Lines across the chart, such as a target",
+        )
 
         def validate(self, attrs: dict) -> dict:
             if bool(attrs["node"]) == bool(attrs["query"]):
@@ -137,6 +185,17 @@ class ChartCreateApi(BaseApi):
         )
         step = serializers.FloatField(allow_null=True, help_text="How wide a place is, for numbers in bins")
         every = serializers.CharField(allow_blank=True, help_text="How long a place is, for a time")
+        row_axis = inline_serializer(
+            allow_null=True,
+            fields={
+                "axis": serializers.ChoiceField(choices=["category", "number", "time"]),
+                "places": serializers.ListField(child=serializers.JSONField()),
+                "step": serializers.FloatField(allow_null=True),
+                "every": serializers.CharField(allow_blank=True),
+                "left_out": serializers.IntegerField(),
+            },
+            help_text="The vertical axis of a heat map",
+        )
         series = serializers.ListField(child=serializers.CharField(allow_blank=True))
         points = inline_serializer(
             many=True,
@@ -144,6 +203,9 @@ class ChartCreateApi(BaseApi):
                 "x": serializers.JSONField(allow_null=True),
                 "y": serializers.FloatField(allow_null=True, help_text="For a box plot: the median"),
                 "series": serializers.CharField(allow_blank=True),
+                "row": serializers.JSONField(
+                    allow_null=True, help_text="For a heat map: its place on the vertical axis"
+                ),
                 "low": serializers.FloatField(allow_null=True),
                 "q25": serializers.FloatField(allow_null=True),
                 "q75": serializers.FloatField(allow_null=True),

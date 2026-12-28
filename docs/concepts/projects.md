@@ -10,7 +10,7 @@ It's a git repository, and everything that defines a pipeline is a file in it. T
 
 ## Project layout
 
-The churn example shows every kind of file that a project can hold:
+The churn example shows most kinds of files that a project can hold:
 
 ```text
 churn/
@@ -37,6 +37,7 @@ churn/
 | `steps/*.py` | Python functions that `python` and `train_python` transforms run, and that notebooks and tests can use. A `python` transform can also hold its code itself. See [Write a Python transform](../build/python-steps.md). |
 | `notebooks/*.py` | marimo notebooks for exploring the data of the project. See [Explore data in a notebook](../build/notebooks.md). |
 | `tests/*.yaml` | Flow tests, which run one transform on a few rows of fixture data. See [Test a flow](../build/flow-tests.md). |
+| `reports/*.yaml` | Reports: pages of charts, tables, and texts for people who read results. See [Share results in a report](../operate/reports.md). |
 | `connections.yaml` | The connections that the command line uses on your machine. The server has its own and doesn't read this file. See [Connections](../manage/connections.md). |
 | `pyproject.toml`, `uv.lock` | The Python environment of the project. Every transform runs in it, on every worker and on a laptop. |
 
@@ -84,7 +85,7 @@ You need the [scope](../reference/scopes.md) `project:create`, and `flow:read` a
 ## Edit files in the Studio
 
 Most edits happen on the canvas, but the **Files** page shows every file of the project and edits it as text.
-Flow files get completion and validation from the schema of the file format.
+Flow files and reports get completion and validation from the schema of the file format.
 
 ![The Files page with the file tree of the project on the left and flows/features.yaml open in the editor](../images/files.png)
 

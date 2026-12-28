@@ -17,6 +17,8 @@ class Found(NamedTuple):
     answer: BaseModel
     rows: pl.DataFrame | None = None
     """For an exploration that shows rows. They travel as an Arrow stream."""
+    plan: pl.LazyFrame | None = None
+    """For one that gives more rows than fit into memory. They are written as Parquet."""
 
     def values(self) -> dict[str, Any]:
         """The answer as JSON holds it, with null for what is infinite or no number."""
@@ -72,10 +74,3 @@ class BaseExploration(BaseTyped, ABC):
         if found is None:
             raise StepError(f"The snapshot {fingerprint} of {self.node} was deleted")
         return found
-
-
-def numbers_only(schema: pl.Schema, column: str, use: str) -> None:
-    """Refuse a column that is not made of numbers. True and false count as 1 and 0."""
-    dtype = schema[column]
-    if not (dtype.is_numeric() or dtype == pl.Boolean):
-        raise DefinitionError(f"{use} needs numbers, and {column} is of the type {dtype}")

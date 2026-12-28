@@ -28,19 +28,19 @@ The **Plan for prod** section lists the steps that the next build of `prod` runs
 
 ### Columns that go away
 
-If the branch removes a column, or gives it another type, the section **Columns that go away or change their type** names it, with the transforms and the checks that use it in `prod` today:
+If the branch removes a column, or gives it another type, the section **Columns that go away or change their type** names it, with the transforms, the checks, and the [reports](reports.md) that use it in `prod` today:
 
 | Badge | Meaning |
 | --- | --- |
-| **Adapted** | The transform no longer uses the column on this branch. |
-| **Still uses it** | The transform or the check still names the column, or the transform uses a model that was trained with it. |
+| **Adapted** | It no longer uses the column on this branch. |
+| **Still uses it** | It still names the column, or it is a transform with a model that was trained with it. |
 | **Learns without it** | The next training has one column less. The model of `prod` goes on expecting the column until then, because a model learns again only on request. |
 | **Look at its code** | The transform runs Python code, and nobody can tell from here whether it uses the column. |
-| **Gone** | The branch removes the transform as well. |
+| **Gone** | The branch removes it as well. |
 
 The section also names the datasets that lose the column along with the first one, and the ones that are written to a connection. Who reads those outside of datenstrecke isn't known.
 
-This is a hint and doesn't stop you from publishing. To compare the columns, you need `dataset:read` in `prod`.
+This is a hint and doesn't stop you from publishing. Only a report that still names a column that is gone does, because it is an error of the check. To compare the columns, you need `dataset:read` in `prod`.
 
 ## What must pass before publishing
 

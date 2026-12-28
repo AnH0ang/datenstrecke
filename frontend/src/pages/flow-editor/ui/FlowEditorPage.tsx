@@ -1268,7 +1268,13 @@ function Editor() {
                         onPick={(item) =>
                           item.node
                             ? select([item.node])
-                            : set({ flow: item.file.startsWith("flows/") ? item.file : undefined, yaml: true })
+                            : item.file.startsWith("reports/")
+                              ? void navigate({
+                                  to: "/projects/$project/files",
+                                  params: { project },
+                                  search: { env, path: item.file, line: item.line },
+                                })
+                              : set({ flow: item.file.startsWith("flows/") ? item.file : undefined, yaml: true })
                         }
                       />
                     ) : node && previewable ? (

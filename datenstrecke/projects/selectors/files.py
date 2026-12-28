@@ -25,7 +25,7 @@ class TextFile:
 
 def path_is_code(path: str) -> bool:
     """Whether a file is code as a whole. A flow is not, although a python transform in it can hold some."""
-    return path != MANIFEST and not path.startswith(("flows/", "tests/"))
+    return path != MANIFEST and not path.startswith(("flows/", "tests/", "reports/"))
 
 
 def code_is_new(*, project: Project, refs: list[str], files: Mapping[str, str | None]) -> bool:

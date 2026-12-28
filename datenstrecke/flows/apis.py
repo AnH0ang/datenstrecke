@@ -449,3 +449,7 @@ class ConnectionSchemaGetApi(BaseSchemaApi):
 
 class CheckSchemaGetApi(BaseSchemaApi):
     subject = "check"
+
+
+class ReportSchemaGetApi(BaseSchemaApi):
+    subject = "report"

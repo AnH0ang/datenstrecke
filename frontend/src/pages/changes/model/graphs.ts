@@ -15,6 +15,8 @@ import {
 import { useAllowed } from "@/entities/session";
 import { type ChangeGetOutput, flowFileListOptions } from "@/shared/api";
 
+import { type ReportUse, reportsUsing, useReportFiles } from "./reports";
+
 /** What the flows are on the branch, and what they are on `main`. */
 export function useGraphs(change: ChangeGetOutput): { after: FlowGraph; before: FlowGraph } | null {
   const { path, branch } = useEnvironment();
@@ -39,6 +41,8 @@ export function useGraphs(change: ChangeGetOutput): { after: FlowGraph; before: 
 /** The columns that the branch takes away from `prod`, once both checks have run. */
 export function useImpact(change: ChangeGetOutput): {
   impact: Impact | null;
+  /** For each of the losses, the reports that show something of it. */
+  reports: ReportUse[][];
   blocked: string | undefined;
   error: unknown;
 } {
@@ -54,5 +58,10 @@ export function useImpact(change: ChangeGetOutput): {
         : null,
     [graphs, check.data, prod.data],
   );
-  return { impact, blocked, error: prod.error ?? check.error };
+  const files = useReportFiles(change, Boolean(impact?.losses.length));
+  const reports = useMemo(
+    () => (impact?.losses ?? []).map((loss) => reportsUsing(loss, files.before, files.after)),
+    [impact, files],
+  );
+  return { impact, reports, blocked, error: prod.error ?? check.error };
 }

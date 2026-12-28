@@ -34,6 +34,8 @@ import { Route as AppProjectsProjectModelsIndexRouteImport } from "./routes/_app
 import { Route as AppProjectsProjectModelsNodeRouteImport } from "./routes/_app/projects/$project/models.$node";
 import { Route as AppProjectsProjectNotebooksIndexRouteImport } from "./routes/_app/projects/$project/notebooks.index";
 import { Route as AppProjectsProjectNotebooksSessionRouteImport } from "./routes/_app/projects/$project/notebooks.$session";
+import { Route as AppProjectsProjectReportsIndexRouteImport } from "./routes/_app/projects/$project/reports.index";
+import { Route as AppProjectsProjectReportsReportRouteImport } from "./routes/_app/projects/$project/reports.$report";
 import { Route as AppProjectsProjectRunsIndexRouteImport } from "./routes/_app/projects/$project/runs.index";
 import { Route as AppProjectsProjectRunsRunRouteImport } from "./routes/_app/projects/$project/runs.$run";
 import { Route as AppProjectsProjectSettingsAssistantRouteImport } from "./routes/_app/projects/$project/settings.assistant";
@@ -180,6 +182,18 @@ const AppProjectsProjectNotebooksSessionRoute =
     path: "/notebooks/$session",
     getParentRoute: () => AppProjectsProjectRoute,
   } as any);
+const AppProjectsProjectReportsIndexRoute =
+  AppProjectsProjectReportsIndexRouteImport.update({
+    id: "/reports/",
+    path: "/reports/",
+    getParentRoute: () => AppProjectsProjectRoute,
+  } as any);
+const AppProjectsProjectReportsReportRoute =
+  AppProjectsProjectReportsReportRouteImport.update({
+    id: "/reports/$report",
+    path: "/reports/$report",
+    getParentRoute: () => AppProjectsProjectRoute,
+  } as any);
 const AppProjectsProjectRunsIndexRoute =
   AppProjectsProjectRunsIndexRouteImport.update({
     id: "/runs/",
@@ -269,6 +283,7 @@ export interface FileRoutesByFullPath {
   "/projects/$project/edit/$node": typeof AppProjectsProjectEditNodeRoute;
   "/projects/$project/models/$node": typeof AppProjectsProjectModelsNodeRoute;
   "/projects/$project/notebooks/$session": typeof AppProjectsProjectNotebooksSessionRoute;
+  "/projects/$project/reports/$report": typeof AppProjectsProjectReportsReportRoute;
   "/projects/$project/runs/$run": typeof AppProjectsProjectRunsRunRoute;
   "/projects/$project/settings/assistant": typeof AppProjectsProjectSettingsAssistantRoute;
   "/projects/$project/settings/audit": typeof AppProjectsProjectSettingsAuditRoute;
@@ -282,6 +297,7 @@ export interface FileRoutesByFullPath {
   "/projects/$project/datasets/": typeof AppProjectsProjectDatasetsIndexRoute;
   "/projects/$project/models/": typeof AppProjectsProjectModelsIndexRoute;
   "/projects/$project/notebooks/": typeof AppProjectsProjectNotebooksIndexRoute;
+  "/projects/$project/reports/": typeof AppProjectsProjectReportsIndexRoute;
   "/projects/$project/runs/": typeof AppProjectsProjectRunsIndexRoute;
 }
 export interface FileRoutesByTo {
@@ -305,6 +321,7 @@ export interface FileRoutesByTo {
   "/projects/$project/edit/$node": typeof AppProjectsProjectEditNodeRoute;
   "/projects/$project/models/$node": typeof AppProjectsProjectModelsNodeRoute;
   "/projects/$project/notebooks/$session": typeof AppProjectsProjectNotebooksSessionRoute;
+  "/projects/$project/reports/$report": typeof AppProjectsProjectReportsReportRoute;
   "/projects/$project/runs/$run": typeof AppProjectsProjectRunsRunRoute;
   "/projects/$project/settings/assistant": typeof AppProjectsProjectSettingsAssistantRoute;
   "/projects/$project/settings/audit": typeof AppProjectsProjectSettingsAuditRoute;
@@ -318,6 +335,7 @@ export interface FileRoutesByTo {
   "/projects/$project/datasets": typeof AppProjectsProjectDatasetsIndexRoute;
   "/projects/$project/models": typeof AppProjectsProjectModelsIndexRoute;
   "/projects/$project/notebooks": typeof AppProjectsProjectNotebooksIndexRoute;
+  "/projects/$project/reports": typeof AppProjectsProjectReportsIndexRoute;
   "/projects/$project/runs": typeof AppProjectsProjectRunsIndexRoute;
 }
 export interface FileRoutesById {
@@ -344,6 +362,7 @@ export interface FileRoutesById {
   "/_app/projects/$project/edit/$node": typeof AppProjectsProjectEditNodeRoute;
   "/_app/projects/$project/models/$node": typeof AppProjectsProjectModelsNodeRoute;
   "/_app/projects/$project/notebooks/$session": typeof AppProjectsProjectNotebooksSessionRoute;
+  "/_app/projects/$project/reports/$report": typeof AppProjectsProjectReportsReportRoute;
   "/_app/projects/$project/runs/$run": typeof AppProjectsProjectRunsRunRoute;
   "/_app/projects/$project/settings/assistant": typeof AppProjectsProjectSettingsAssistantRoute;
   "/_app/projects/$project/settings/audit": typeof AppProjectsProjectSettingsAuditRoute;
@@ -357,6 +376,7 @@ export interface FileRoutesById {
   "/_app/projects/$project/datasets/": typeof AppProjectsProjectDatasetsIndexRoute;
   "/_app/projects/$project/models/": typeof AppProjectsProjectModelsIndexRoute;
   "/_app/projects/$project/notebooks/": typeof AppProjectsProjectNotebooksIndexRoute;
+  "/_app/projects/$project/reports/": typeof AppProjectsProjectReportsIndexRoute;
   "/_app/projects/$project/runs/": typeof AppProjectsProjectRunsIndexRoute;
 }
 export interface FileRouteTypes {
@@ -383,6 +403,7 @@ export interface FileRouteTypes {
     | "/projects/$project/edit/$node"
     | "/projects/$project/models/$node"
     | "/projects/$project/notebooks/$session"
+    | "/projects/$project/reports/$report"
     | "/projects/$project/runs/$run"
     | "/projects/$project/settings/assistant"
     | "/projects/$project/settings/audit"
@@ -396,6 +417,7 @@ export interface FileRouteTypes {
     | "/projects/$project/datasets/"
     | "/projects/$project/models/"
     | "/projects/$project/notebooks/"
+    | "/projects/$project/reports/"
     | "/projects/$project/runs/";
   fileRoutesByTo: FileRoutesByTo;
   to:
@@ -419,6 +441,7 @@ export interface FileRouteTypes {
     | "/projects/$project/edit/$node"
     | "/projects/$project/models/$node"
     | "/projects/$project/notebooks/$session"
+    | "/projects/$project/reports/$report"
     | "/projects/$project/runs/$run"
     | "/projects/$project/settings/assistant"
     | "/projects/$project/settings/audit"
@@ -432,6 +455,7 @@ export interface FileRouteTypes {
     | "/projects/$project/datasets"
     | "/projects/$project/models"
     | "/projects/$project/notebooks"
+    | "/projects/$project/reports"
     | "/projects/$project/runs";
   id:
     | "__root__"
@@ -457,6 +481,7 @@ export interface FileRouteTypes {
     | "/_app/projects/$project/edit/$node"
     | "/_app/projects/$project/models/$node"
     | "/_app/projects/$project/notebooks/$session"
+    | "/_app/projects/$project/reports/$report"
     | "/_app/projects/$project/runs/$run"
     | "/_app/projects/$project/settings/assistant"
     | "/_app/projects/$project/settings/audit"
@@ -470,6 +495,7 @@ export interface FileRouteTypes {
     | "/_app/projects/$project/datasets/"
     | "/_app/projects/$project/models/"
     | "/_app/projects/$project/notebooks/"
+    | "/_app/projects/$project/reports/"
     | "/_app/projects/$project/runs/";
   fileRoutesById: FileRoutesById;
 }
@@ -656,6 +682,20 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof AppProjectsProjectNotebooksSessionRouteImport;
       parentRoute: typeof AppProjectsProjectRoute;
     };
+    "/_app/projects/$project/reports/": {
+      id: "/_app/projects/$project/reports/";
+      path: "/reports";
+      fullPath: "/projects/$project/reports/";
+      preLoaderRoute: typeof AppProjectsProjectReportsIndexRouteImport;
+      parentRoute: typeof AppProjectsProjectRoute;
+    };
+    "/_app/projects/$project/reports/$report": {
+      id: "/_app/projects/$project/reports/$report";
+      path: "/reports/$report";
+      fullPath: "/projects/$project/reports/$report";
+      preLoaderRoute: typeof AppProjectsProjectReportsReportRouteImport;
+      parentRoute: typeof AppProjectsProjectRoute;
+    };
     "/_app/projects/$project/runs/": {
       id: "/_app/projects/$project/runs/";
       path: "/runs";
@@ -747,6 +787,7 @@ interface AppProjectsProjectRouteChildren {
   AppProjectsProjectEditNodeRoute: typeof AppProjectsProjectEditNodeRoute;
   AppProjectsProjectModelsNodeRoute: typeof AppProjectsProjectModelsNodeRoute;
   AppProjectsProjectNotebooksSessionRoute: typeof AppProjectsProjectNotebooksSessionRoute;
+  AppProjectsProjectReportsReportRoute: typeof AppProjectsProjectReportsReportRoute;
   AppProjectsProjectRunsRunRoute: typeof AppProjectsProjectRunsRunRoute;
   AppProjectsProjectSettingsAssistantRoute: typeof AppProjectsProjectSettingsAssistantRoute;
   AppProjectsProjectSettingsAuditRoute: typeof AppProjectsProjectSettingsAuditRoute;
@@ -760,6 +801,7 @@ interface AppProjectsProjectRouteChildren {
   AppProjectsProjectDatasetsIndexRoute: typeof AppProjectsProjectDatasetsIndexRoute;
   AppProjectsProjectModelsIndexRoute: typeof AppProjectsProjectModelsIndexRoute;
   AppProjectsProjectNotebooksIndexRoute: typeof AppProjectsProjectNotebooksIndexRoute;
+  AppProjectsProjectReportsIndexRoute: typeof AppProjectsProjectReportsIndexRoute;
   AppProjectsProjectRunsIndexRoute: typeof AppProjectsProjectRunsIndexRoute;
 }
 
@@ -775,6 +817,7 @@ const AppProjectsProjectRouteChildren: AppProjectsProjectRouteChildren = {
   AppProjectsProjectModelsNodeRoute: AppProjectsProjectModelsNodeRoute,
   AppProjectsProjectNotebooksSessionRoute:
     AppProjectsProjectNotebooksSessionRoute,
+  AppProjectsProjectReportsReportRoute: AppProjectsProjectReportsReportRoute,
   AppProjectsProjectRunsRunRoute: AppProjectsProjectRunsRunRoute,
   AppProjectsProjectSettingsAssistantRoute:
     AppProjectsProjectSettingsAssistantRoute,
@@ -795,6 +838,7 @@ const AppProjectsProjectRouteChildren: AppProjectsProjectRouteChildren = {
   AppProjectsProjectDatasetsIndexRoute: AppProjectsProjectDatasetsIndexRoute,
   AppProjectsProjectModelsIndexRoute: AppProjectsProjectModelsIndexRoute,
   AppProjectsProjectNotebooksIndexRoute: AppProjectsProjectNotebooksIndexRoute,
+  AppProjectsProjectReportsIndexRoute: AppProjectsProjectReportsIndexRoute,
   AppProjectsProjectRunsIndexRoute: AppProjectsProjectRunsIndexRoute,
 };
 

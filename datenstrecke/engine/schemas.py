@@ -7,10 +7,11 @@ from typing import Any, Literal
 from datenstrecke.engine.checks import BaseCheck
 from datenstrecke.engine.connections import BaseConnection
 from datenstrecke.engine.flow import Flow, Manifest
+from datenstrecke.engine.reports.report import Report
 from datenstrecke.engine.transforms import BaseLazyTransform, BaseTransform, Port
 from datenstrecke.engine.transforms.base_single import BaseSingleTransform
 
-type Subject = Literal["flow", "manifest", "connection", "check"]
+type Subject = Literal["flow", "manifest", "connection", "check", "report"]
 
 
 @cache
@@ -24,6 +25,8 @@ def schema_of(subject: Subject) -> dict[str, Any]:
                     part |= {"ports": ports_of(member), "lazy": issubclass(member, BaseLazyTransform)}
         case "manifest":
             schema = Manifest.model_json_schema()
+        case "report":
+            schema = Report.model_json_schema()
         case "check":
             schema = BaseCheck.adapter().json_schema()
         case "connection":

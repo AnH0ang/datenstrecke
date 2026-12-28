@@ -155,9 +155,9 @@ export function AppShell({ children }: { children: ReactNode }) {
   const settings = project !== "" && pathname.startsWith(`/projects/${project}/settings`);
   const { data: inbox } = useQuery(inboxListOptions());
   return (
-    <SidebarProvider open={open} onOpenChange={setOpen} className="h-svh">
+    <SidebarProvider open={open} onOpenChange={setOpen} className="h-svh print:block print:h-auto">
       <NavigationCommands project={project} />
-      <Sidebar collapsible="icon">
+      <Sidebar collapsible="icon" className="print:hidden">
         <SidebarHeader>
           <SidebarMenu className="gap-2">
             <SidebarMenuItem>
@@ -211,14 +211,14 @@ export function AppShell({ children }: { children: ReactNode }) {
           </SidebarMenu>
         </SidebarFooter>
       </Sidebar>
-      <SidebarInset className="min-w-0 overflow-hidden">
-        <header className="flex h-14 shrink-0 items-center gap-2 border-b bg-card px-4">
+      <SidebarInset className="min-w-0 overflow-hidden print:overflow-visible">
+        <header className="flex h-14 shrink-0 items-center gap-2 border-b bg-card px-4 print:hidden">
           <SidebarTrigger className="-ml-1" />
           <Breadcrumbs />
           {project && <BranchSwitch />}
           <div id={ACTIONS_ID} className="ml-auto flex min-w-0 items-center gap-2" />
         </header>
-        <div className="min-h-0 flex-1 overflow-auto">
+        <div className="min-h-0 flex-1 overflow-auto print:overflow-visible">
           <Outlet />
         </div>
       </SidebarInset>

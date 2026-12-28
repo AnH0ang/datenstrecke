@@ -30,6 +30,7 @@ from datenstrecke.engine.plan import plan_create
 from datenstrecke.engine.preview import preview_read
 from datenstrecke.engine.profile import profile_read
 from datenstrecke.engine.questions import BaseQuestion
+from datenstrecke.engine.reports.reading import report_read
 from datenstrecke.engine.watching import watch_look
 from datenstrecke.engine.workspace import Workspace
 
@@ -106,7 +107,13 @@ class Runtime:
         found = exploration.explore(self.workspace)
         if found.rows is not None:
             self.rows_write(found.rows)
+        if found.plan is not None:
+            self.workspace.store.rows_sink(self.payload.frame, found.plan)
         return {**found.values(), "datasets": exploration.datasets(self.workspace)}
+
+    def run_report(self) -> dict[str, Any]:
+        # As JSON, which has null for what is infinite or no number.
+        return json.loads(report_read(self.workspace, self.payload.report).model_dump_json())
 
     def rows_write(self, rows: pl.DataFrame) -> None:
         buffer = io.BytesIO()

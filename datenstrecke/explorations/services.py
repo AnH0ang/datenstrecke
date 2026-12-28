@@ -1,5 +1,7 @@
 """Questions about the rows of an environment that belong to no flow. The runtime answers them, as it does previews."""
 
+import uuid
+from collections.abc import Iterator
 from typing import Any
 
 from pydantic import ValidationError
@@ -7,7 +9,9 @@ from pydantic import ValidationError
 from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.engine.explorations.request_trial import RequestTrial
 from datenstrecke.flows.services import rows_run, task_run
+from datenstrecke.integrations.store import preview_path, store_open
 from datenstrecke.projects.models import Project
+from datenstrecke.runs.selectors.exports import rows_export
 from datenstrecke.runs.selectors.snapshots import snapshot_get
 
 
@@ -60,3 +64,26 @@ def request_try(*, project: Project, environment: str, connection: str, **values
         field = ".".join(map(str, first["loc"]))
         raise ApplicationError(f"{field}: {first['msg'].removeprefix('Value error, ')}", code="invalid") from error
     return exploration_run(project=project, environment=environment, type="request", connection=connection, **values)
+
+
+def query_export(
+    *, project: Project, environment: str, query: str, ending: str
+) -> tuple[dict[str, Any], Iterator[bytes]]:
+    """All rows of a query as a file in pieces, with what is known about them."""
+    store = store_open(project.slug)
+    path = preview_path(store, uuid.uuid4().hex)
+    try:
+        exploration = {"type": "export", "query": query}
+        answer = task_run(project=project, environment=environment, task="explore", frame=path, exploration=exploration)
+        chunks = rows_export(store=store, path=path, name="result", ending=ending)
+    except Exception:
+        store.delete(path)
+        raise
+
+    def content() -> Iterator[bytes]:
+        try:
+            yield from chunks
+        finally:
+            store.delete(path)
+
+    return answer, content()

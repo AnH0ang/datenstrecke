@@ -78,7 +78,7 @@ def blank_lines(source: list[str]) -> str:
         apart = False
         if not line.lstrip().startswith("#"):
             if indent_of(line) == 0:
-                in_section = apart = line.startswith(("datasets:", "transforms:", "notes:"))
+                in_section = apart = line.startswith(("datasets:", "transforms:", "notes:", "items:"))
                 in_entry = False
             elif in_section and indent_of(line) == 2:
                 apart, in_entry = in_entry, True

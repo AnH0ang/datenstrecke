@@ -63,6 +63,10 @@ function wordsOf(tokens: Token[]): Word[] {
 
 const isAs = (token: Token | undefined) => token?.text.toUpperCase() === "AS";
 
+/** Every name in a statement: tables, columns, functions and words of the language. */
+export const sqlNames = (sql: string): Set<string> =>
+  new Set(tokensOf(sql).flatMap(({ name }) => (name === null ? [] : [name])));
+
 /** The names that a statement gives to its results. */
 export const sqlAliases = (sql: string): Set<string> =>
   new Set(

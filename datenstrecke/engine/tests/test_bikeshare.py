@@ -14,6 +14,10 @@ from datenstrecke.engine.connections import BaseConnection
 from datenstrecke.engine.flowtest import flow_tests_run
 from datenstrecke.engine.formatting import document_format
 from datenstrecke.engine.ops import BaseOp
+from datenstrecke.engine.reports.items import BaseItem
+from datenstrecke.engine.reports.items.chart import ChartItem
+from datenstrecke.engine.reports.loading import reports_load
+from datenstrecke.engine.reports.reading import report_read
 from datenstrecke.engine.tests.conftest import DAY, Folder
 from datenstrecke.engine.transforms import BaseTransform
 from datenstrecke.engine.transforms.base_single import BaseSingleTransform
@@ -47,13 +51,17 @@ def test_uses_every_feature(built_bikeshare: Folder) -> None:
     project, connections = built_bikeshare.project(), built_bikeshare.local().connections()
     # A transform that is one op uses the op as well.
     single = [item.steps() for item in project.transforms.values() if isinstance(item, BaseSingleTransform)]
-    specs = list(specs_in([project.manifest, project.datasets, project.transforms, project.notes, connections, single]))
+    reports = [loaded.report for loaded in reports_load(project).values()]
+    parts = [project.manifest, project.datasets, project.transforms, project.notes, connections, single, reports]
+    specs = list(specs_in(parts))
     types = {type(spec) for spec in specs}
-    families = (BaseTransform, BaseOp, BaseCheck, BaseConnection)
+    families = (BaseTransform, BaseOp, BaseCheck, BaseConnection, BaseItem)
     unused = {member.__name__ for family in families for member in family.registry.values() if member not in types}
     known = {field_name(kind, name) for kind in types for name in kind.model_fields}
     unused |= known - {field_name(type(spec), name) for spec in specs for name in spec.model_fields_set}
     assert unused == ACCOUNTS
+    kinds = ChartItem.model_json_schema()["properties"]["kind"]["enum"]
+    assert {spec.kind for spec in specs if isinstance(spec, ChartItem)} == set(kinds)
 
 
 def test_every_step_is_built_and_one_waits_for_a_person(built_bikeshare: Folder) -> None:
@@ -68,6 +76,13 @@ def test_every_check_passed(built_bikeshare: Folder) -> None:
     local = built_bikeshare.local("prod")
     results = [check for item in local.current().items() for check in local.store().checks_get(*item).values()]
     assert [f"{check.node} {check.label}: {check.detail}" for check in results if check.status != "passed"] == []
+
+
+@pytest.mark.parametrize("name", ["demand", "fleet"])
+def test_every_item_of_a_report_has_numbers(built_bikeshare: Folder, name: str) -> None:
+    items = report_read(built_bikeshare.workspace(env="prod"), name).items
+    assert [item.error for item in items if item.error] == []
+    assert all(item.built_at and (item.table or (item.chart and item.chart.points)) for item in items if item.datasets)
 
 
 def test_check_is_clean(built_bikeshare: Folder) -> None:
@@ -123,5 +138,6 @@ def test_flow_tests_pass(built_bikeshare: Folder) -> None:
 
 
 def test_the_files_are_formatted(built_bikeshare: Folder) -> None:
-    for path in [built_bikeshare.root / "datenstrecke.yaml", *(built_bikeshare.root / "flows").iterdir()]:
+    root = built_bikeshare.root
+    for path in [root / "datenstrecke.yaml", *(root / "flows").iterdir(), *(root / "reports").iterdir()]:
         assert document_format(path.read_text()) == path.read_text(), path.name

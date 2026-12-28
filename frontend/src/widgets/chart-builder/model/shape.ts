@@ -3,7 +3,7 @@ import { format, parseISO } from "date-fns";
 import type { ChartCreateOutput } from "@/shared/api";
 import { figure } from "@/shared/lib/format";
 
-import type { ChartSpec } from "./spec";
+import { type ChartSpec, isAdded } from "./spec";
 
 export type Bar = { label: string; [series: `s${number}`]: number | null };
 export type Box = {
@@ -38,20 +38,18 @@ export function placeLabel(place: unknown, { axis, step, every }: Pick<ChartCrea
 
 /** One row per place with the value of every series. A place without rows counts as 0, and has no mean. */
 export function barsOf(answer: ChartCreateOutput, spec: ChartSpec): Bar[] {
+  // A logarithmic axis has no place for 0.
+  const shown = (value: number | null) => (spec.log && value !== null && value <= 0 ? null : value);
   const added = isAdded(spec);
   const found = new Map(answer.points.map((point) => [JSON.stringify([point.x, point.series]), point.y]));
   return answer.places.map((place) => {
     const row: Bar = { label: placeLabel(place, answer) };
     answer.series.forEach((series, index) => {
-      row[`s${index}`] = found.get(JSON.stringify([place, series])) ?? (added ? 0 : null);
+      row[`s${index}`] = shown(found.get(JSON.stringify([place, series])) ?? (added ? 0 : null));
     });
     return row;
   });
 }
-
-/** Whether the values of the series add up, so that their bars stand on each other. */
-export const isAdded = ({ kind, measure = "count" }: ChartSpec) =>
-  kind === "histogram" || measure === "count" || measure === "sum";
 
 export function boxesOf(answer: ChartCreateOutput): Box[] {
   const found = new Map(answer.points.map((point) => [JSON.stringify(point.x), point]));
@@ -79,3 +77,44 @@ export const dotsOf = (answer: ChartCreateOutput, series: string): Dot[] =>
       ? [{ x: answer.axis === "time" ? timeOf(point.x).getTime() : Number(point.x), y: point.y }]
       : [],
   );
+
+export type Cells = {
+  columns: string[];
+  rows: string[];
+  /** By row, then by column. */
+  values: (number | null)[][];
+  low: number;
+  high: number;
+};
+
+/** The cells of a heat map. A pair of places without rows has no value, also where rows are counted. */
+export function cellsOf(answer: ChartCreateOutput): Cells {
+  const down = answer.row_axis;
+  const found = new Map(answer.points.map((point) => [JSON.stringify([point.x, point.row]), point.y]));
+  const values = (down?.places ?? []).map((row) =>
+    answer.places.map((column) => found.get(JSON.stringify([column, row])) ?? null),
+  );
+  const known = values.flat().filter((value) => value !== null);
+  return {
+    columns: answer.places.map((place) => placeLabel(place, answer)),
+    rows: down ? down.places.map((place) => placeLabel(place, down)) : [],
+    values,
+    low: known.length ? Math.min(...known) : 0,
+    high: known.length ? Math.max(...known) : 0,
+  };
+}
+
+/** The ends of a logarithmic axis, and round numbers on it. Null without a number above 0. */
+export function logAxis(values: (number | null)[]): { domain: [number, number]; ticks: number[] } | null {
+  const known = values.filter((value) => value !== null && value > 0) as number[];
+  if (!known.length) return null;
+  // The smallest value is a bar too, so the axis starts below it.
+  const domain: [number, number] = [Math.min(...known) / 2, Math.max(...known) * 1.2];
+  const powers = Array.from({ length: 40 }, (_, index) => 10 ** (index - 20));
+  const within = (steps: number[]) =>
+    powers
+      .flatMap((power) => steps.map((step) => Number((step * power).toPrecision(1))))
+      .filter((tick) => tick >= domain[0] && tick <= domain[1]);
+  const tens = within([1]);
+  return { domain, ticks: tens.length >= 3 ? tens : within([1, 2, 5]) };
+}

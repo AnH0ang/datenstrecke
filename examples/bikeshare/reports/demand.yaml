@@ -1,0 +1,94 @@
+# A page to read, in the Studio under Reports. Building the flows needs none of it.
+title: Trips in the city
+description: How much people ride, when, and where they start.
+viewers: true   # once published, also for people who may not see single rows
+
+items:
+  - type: chart
+    title: Trips
+    dataset: trips
+    kind: figure
+    width: quarter
+
+  - type: chart
+    title: Bikes in use
+    dataset: trips
+    kind: figure
+    y: bike_id
+    measure: distinct
+    width: quarter
+
+  - type: chart
+    title: Minutes of a usual trip
+    dataset: trips
+    kind: figure
+    y: minutes
+    measure: median
+    width: quarter
+
+  - type: chart
+    title: Trips on the best day of a station
+    dataset: station_days
+    kind: figure
+    y: trips
+    measure: max
+    width: quarter
+
+  - type: chart
+    title: Trips by the week, in each district
+    dataset: station_days
+    kind: area
+    x: day
+    y: trips
+    measure: sum
+    color: district
+    every: week
+    width: two_thirds
+
+  - type: chart
+    title: Who rides
+    dataset: trips_located
+    kind: bar
+    x: district
+    color: rider
+    share: true
+    width: third
+
+  - type: text
+    text: |
+      ## A usual week
+
+      Five in the afternoon is the busiest hour of every day. The way to work comes second.
+
+  - type: chart
+    title: Trips by weekday and hour
+    query: |
+      SELECT STRFTIME(started_at, '%u %a') AS weekday, EXTRACT(HOUR FROM started_at) AS hour
+      FROM trips
+    kind: heatmap
+    x: hour
+    row: weekday
+    bins: 24
+    width: full
+
+  - type: chart
+    title: Trips of a station on one day
+    dataset: station_days
+    kind: line
+    x: day
+    y: trips
+    measure: mean
+    every: month
+    references:
+      - value: 8
+        label: Goal
+    width: half
+
+  - type: table
+    title: The busiest stations
+    query: |
+      SELECT name, district, docks, ROUND(trips_per_day, 1) AS trips_per_day
+      FROM stations_ranked
+      ORDER BY trips_per_day DESC
+    rows: 8
+    width: half
