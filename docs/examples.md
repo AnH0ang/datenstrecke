@@ -62,6 +62,7 @@ The demo data ends on the day before you create the project. Some days later, th
 | --- | --- |
 | Many Parquet files as one table | `trips_app` in `sources` |
 | CSV with options, and a parameter in a path | `archive_file` in `sources` |
+| Several files with a column that names the file of each row | `trips_app` in `sources` |
 | Arrow, NDJSON, and JSON files | `weather_wide`, `ticket_reports`, and `holidays` in `sources` |
 | A database table that is read once, and a query that is read once a day | `stations` and `bikes` in `sources` |
 | An uploaded file | `holidays` in `sources` |
@@ -132,7 +133,7 @@ The demo data ends on the day before you create the project. Some days later, th
 | Tests with several inputs, several outputs, and lists | `tests/` |
 | A notebook that reads datasets and a model | `notebooks/explore_demand.py` |
 
-The example leaves out what needs an account, such as the [connections](reference/connections.md) to S3, Google Cloud Storage, and Azure. To try one, change where the connection `warehouse` leads. The flows stay as they are.
+The example leaves out what needs an account or a server, such as the [connections](reference/connections.md) to S3, Google Cloud Storage, and Azure, to an SFTP server, and to a web service. To try one, change where the connection `warehouse` leads. The flows stay as they are.
 
 ## Related pages
 

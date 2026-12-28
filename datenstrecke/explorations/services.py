@@ -5,7 +5,7 @@ from typing import Any
 from pydantic import ValidationError
 
 from datenstrecke.core.exceptions import ApplicationError
-from datenstrecke.engine.explorations.trial import Trial
+from datenstrecke.engine.explorations.request_trial import RequestTrial
 from datenstrecke.flows.services import rows_run, task_run
 from datenstrecke.projects.models import Project
 
@@ -23,9 +23,9 @@ def exploration_rows(*, project: Project, environment: str, **values: Any) -> tu
 def request_try(*, project: Project, environment: str, connection: str, **values: Any) -> dict[str, Any]:
     """Send one request to a web service, and say what came back."""
     try:
-        Trial.model_validate({"connection": connection, **values})
+        RequestTrial.model_validate({"connection": connection, **values})
     except ValidationError as error:
         first = error.errors()[0]
         field = ".".join(map(str, first["loc"]))
         raise ApplicationError(f"{field}: {first['msg'].removeprefix('Value error, ')}", code="invalid") from error
-    return exploration_run(project=project, environment=environment, type="trial", connection=connection, **values)
+    return exploration_run(project=project, environment=environment, type="request", connection=connection, **values)

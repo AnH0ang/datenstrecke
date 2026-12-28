@@ -124,6 +124,32 @@ def test_columns_are_matched_by_name_and_filters_run_there(server):
     assert "a value of a row" not in str(failed.value)
 
 
+def test_a_merge_updates_and_adds(server):
+    """With every type, a key of two parts and a text longer than most columns take."""
+    place = Place(table="merged", mode="merge", keys=["id", "Mixed Case %"])
+    rows = FRAME.with_columns(pl.col("ratio").fill_nan(None))
+    server.sink(rows[[0, 2]].lazy(), place)
+    changed = rows.with_columns(pl.lit(Decimal("1.50")).cast(pl.Decimal(12, 2)).alias("price"))
+    for _ in range(2):
+        server.sink(changed.tail(2).lazy(), place)
+        found = server.scan(place).collect()
+        assert values(found.sort(found.columns[0])) == values(pl.concat([rows.head(1), changed.tail(2)]))
+    server.sink(rows.select(place.keys).lazy(), place)
+    assert server.scan(place).collect().height == 3
+    assert not [entry.name for entry in server.browse() if "datenstrecke_rows" in entry.name.lower()]
+
+
+def test_a_merge_that_fails_changes_nothing(server):
+    """The update works, and then a row does not fit into the table."""
+    place = Place(table="ruled", mode="merge", keys=["id"])
+    with server.engine().begin() as connection:
+        connection.exec_driver_sql("CREATE TABLE ruled (id INT, amount INT NOT NULL)")
+    server.sink(pl.LazyFrame({"id": [1], "amount": [1]}), place)
+    with pytest.raises(Exception, match=r"(?i)null"):
+        server.sink(pl.LazyFrame({"id": [2, 1], "amount": [None, 5]}), place)
+    assert [int(value) for value in server.scan(place).collect().row(0)] == [1, 1]
+
+
 def test_a_wrong_password_is_reported_soon(server):
     start = time.monotonic()
     with pytest.raises(pl.exceptions.ComputeError, match=r"(?i)denied|failed|invalid") as failed:

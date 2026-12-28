@@ -7,7 +7,7 @@ from datenstrecke.engine.connections.database import Database
 from datenstrecke.engine.connections.formats import format_of
 from datenstrecke.engine.connections.local import Local
 from datenstrecke.engine.connections.place import Place
-from datenstrecke.engine.errors import DefinitionError
+from datenstrecke.engine.errors import DefinitionError, StepError
 
 ORDERS = pl.LazyFrame({"id": [1, 2, 3], "amount": [1.5, 2.5, None]})
 
@@ -31,9 +31,85 @@ def test_append_adds_rows_and_replace_does_not(shop):
         assert shop.scan(Place(table="orders")).collect().height == rows
 
 
+MERGE = Place(table="orders", mode="merge", keys=["id", "Line %"])
+
+
+@pytest.fixture(scope="module")
+def postgres():
+    from testcontainers.community.postgres import PostgresContainer
+
+    with PostgresContainer("postgres:18", driver=None) as container:
+        yield Database(url=container.get_connection_url())
+
+
+@pytest.fixture(params=["shop", "postgres"])
+def database(request):
+    return request.getfixturevalue(request.param)
+
+
+def rows_in(database, table="orders"):
+    return sorted(database.scan(Place(table=table)).collect().rows())
+
+
+def test_merge_updates_what_is_there_and_adds_the_rest(database):
+    first = pl.LazyFrame({"id": [1, 1, 2], "Line %": ["a", "b", "a"], "amount": [1.5, 2.5, None], "note": ["x"] * 3})
+    database.sink(first, MERGE)
+    assert rows_in(database) == [(1, "a", 1.5, "x"), (1, "b", 2.5, "x"), (2, "a", None, "x")]
+    # A column that the new rows lack keeps its values, and one row without a change stays.
+    again = pl.LazyFrame({"amount": [9.5, 7.5], "Line %": ["b", "a"], "id": [1, 3]})
+    for _ in range(2):
+        database.sink(again, MERGE)
+        assert rows_in(database) == [
+            (1, "a", 1.5, "x"),
+            (1, "b", 9.5, "x"),
+            (2, "a", None, "x"),
+            (3, "a", 7.5, None),
+        ]
+    database.sink(again.select("id", "Line %"), MERGE.model_copy(update={"table": "OnlyKeys"}))
+    assert sorted(database.scan(Place(query='SELECT * FROM "OnlyKeys"')).collect().rows()) == [(1, "b"), (3, "a")]
+
+
+def test_a_merge_that_fails_changes_nothing(database):
+    """The update works, and then a row breaks a rule of the table."""
+    schema = "id BIGINT, amount DOUBLE PRECISION CHECK (amount < 100)"
+    with database.open() as connection, connection.cursor() as cursor:
+        cursor.execute("DROP TABLE IF EXISTS ruled")
+        cursor.execute(f"CREATE TABLE ruled ({schema})")
+        connection.commit()
+    place = Place(table="ruled", mode="merge", keys=["id"])
+    database.sink(pl.LazyFrame({"id": [1], "amount": [1.0]}), place)
+    with pytest.raises(Exception, match=r"(?i)check|constraint"):
+        database.sink(pl.LazyFrame({"id": [1, 2], "amount": [2.0, 200.0]}), place)
+    assert rows_in(database, "ruled") == [(1, 1.0)]
+
+
+def test_a_schema_is_kept(postgres):
+    with postgres.open() as connection, connection.cursor() as cursor:
+        cursor.execute("CREATE SCHEMA crm")
+        connection.commit()
+    for amount in (1.5, 2.5):
+        postgres.sink(pl.LazyFrame({"id": [1], "amount": [amount]}), Place(table="crm.sums", mode="merge", keys=["id"]))
+    assert rows_in(postgres, "crm.sums") == [(1, 2.5)]
+
+
+@pytest.mark.parametrize(
+    ("rows", "message"),
+    [
+        ({"id": [1, 1, 1], "amount": [1, 2, 3]}, "2 rows have a key that another one has"),
+        ({"id": [1, None], "amount": [1, 2]}, "id has empty values"),
+        ({"nr": [1]}, "Column id not found"),
+    ],
+)
+def test_a_merge_needs_a_key_for_each_row(shop, rows, message):
+    with pytest.raises((DefinitionError, StepError), match=message):
+        shop.sink(pl.LazyFrame(rows), Place(table="orders", mode="merge", keys=["id"]))
+    assert shop.browse() == []
+
+
 def test_what_a_database_cannot_do_is_refused(shop):
-    with pytest.raises(DefinitionError, match="not merged"):
-        shop.sink(ORDERS, Place(table="orders", mode="merge"))
+    other = Database(url="duckdb:///x.db")
+    with pytest.raises(DefinitionError, match="SQLite, not into duckdb"):
+        other.sink(ORDERS, Place(table="orders", mode="merge", keys=["id"]))
     with pytest.raises(DefinitionError, match="not a table name"):
         shop.scan(Place(table="orders; DROP TABLE orders"))
 

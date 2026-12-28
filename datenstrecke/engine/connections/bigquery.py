@@ -1,12 +1,14 @@
 import json
 from io import BytesIO
 from typing import Any, ClassVar, Literal
+from uuid import uuid4
 
 import polars as pl
 from pydantic import Field
 
 from datenstrecke.engine.connections.drivers import BaseDriverConnection
 from datenstrecke.engine.connections.fields import Multiline
+from datenstrecke.engine.connections.merging import STAGE, merge_statement
 
 
 class BigQuery(BaseDriverConnection):
@@ -44,6 +46,24 @@ class BigQuery(BaseDriverConnection):
             for item in client.list_datasets()
             for table in client.list_tables(item.reference)
         ]
+
+    def merge(self, frame: pl.DataFrame, table: str, keys: list[str]) -> None:
+        """Through a table of its own beside it, with one statement that changes the table all at once."""
+        client = self.client()
+        from google.api_core.exceptions import NotFound
+
+        try:
+            client.get_table(table)
+        except NotFound:
+            self.write(frame, table, "append")
+            return
+        stage = f"{table.rpartition('.')[0]}.{STAGE}_{uuid4().hex}"
+        try:
+            self.write(frame, stage, "replace")
+            merge = merge_statement(f"`{table}`", f"`{stage}`", frame.columns, keys, lambda name: f"`{name}`")
+            client.query(merge).result()
+        finally:
+            client.delete_table(stage, not_found_ok=True)
 
     def write(self, frame: pl.DataFrame, table: str, mode: str) -> None:
         """A load job costs nothing, and the table changes only when all rows are there."""

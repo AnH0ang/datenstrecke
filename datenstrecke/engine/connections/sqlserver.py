@@ -3,6 +3,7 @@ from typing import Any, ClassVar, Literal
 import polars as pl
 from pydantic import Field
 
+from datenstrecke.engine.connections.merging import STAGE
 from datenstrecke.engine.connections.rows import BATCH, BaseRowsConnection
 from datenstrecke.engine.errors import DefinitionError
 
@@ -15,6 +16,8 @@ class SqlServer(BaseRowsConnection):
     module: ClassVar[str] = "pymssql"
     package: ClassVar[str] = "pymssql"
     listing: ClassVar[str] = "SELECT table_schema + '.' + table_name AS name FROM information_schema.tables"
+    stage: ClassVar[str] = f"#{STAGE}"
+    stage_prefixes: ClassVar[list[str]] = []
     type: Literal["sqlserver"] = "sqlserver"
     host: str = Field(description="Such as server.database.windows.net")
     port: int = 1433

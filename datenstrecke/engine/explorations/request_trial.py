@@ -49,10 +49,10 @@ class TrialAnswer(BaseModel):
     """Why the answer cannot be read like this."""
 
 
-class Trial(BaseExploration):
+class RequestTrial(BaseExploration):
     """One question to a web service, to see its answer and to find the rows in it."""
 
-    type: Literal["trial"] = "trial"
+    type: Literal["request"] = "request"
     connection: str
     request: Request
     format: FormatName | None = None

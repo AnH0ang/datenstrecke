@@ -1,9 +1,9 @@
 ---
 title: "Connections"
-description: "Connect a project to buckets, databases, warehouses, and Iceberg catalogs. A dataset uses a connection by name, and each name leads somewhere else in prod and on branches."
+description: "Connect a project to buckets, servers, web services, databases, warehouses, and Iceberg catalogs. A dataset uses a connection by name, and each name leads somewhere else in prod and on branches."
 ---
 
-A connection is a name for a place where data lives: a bucket, a database, a warehouse, an Iceberg catalog, or a folder.
+A connection is a name for a place where data lives: a bucket, a web service, a database, a warehouse, an Iceberg catalog, or a folder.
 A dataset that lives outside the store of datenstrecke names its connection, and flow files refer to a connection by its name only. Where the name leads, and with which credentials, is stored on the server and can differ between `prod` and the branches.
 
 ![The Connections settings page with the connections lake and warehouse, their bindings for prod and for branches, and the datasets that use them](../images/connections.png)
@@ -29,13 +29,13 @@ If a transform writes a dataset to such a connection, the check warns, and the b
 1. Enter a name. Flow files use this name in the `connection` field of datasets.
 1. On the **prod** tab, choose a type and fill in its fields.
 1. On the **Branches** tab, do the same for the branches. To leave an environment without a binding, click **Remove this binding**.
-1. Click **Save**.
+1. Click **Save and test**. If the test fails, the connection is saved all the same, and the dialog says what is wrong. To save without a test, click **Save**.
 
 ![The Add a connection dialog with the name raw_events and the first fields of an Amazon S3 binding for prod: type, bucket, region, and endpoint](../images/connection-add.png)
 
 The connection is stored on the server and works at once, without a commit and without publishing.
 
-To check a binding, click the **Actions** button of the connection, and then click **Test in prod** or **Test in dev**. The **dev** binding is the one for branches.
+To check a binding later, click the **Actions** button of the connection, and then click **Test in prod** or **Test in dev**. The **dev** binding is the one for branches.
 
 ## Connection types
 
@@ -44,6 +44,8 @@ To check a binding, click the **Actions** button of the connection, and then cli
 | **Amazon S3 or compatible** | `s3` | Files in a bucket of Amazon S3 or of a store that speaks its protocol. |
 | **Google Cloud Storage** | `gcs` | Files in a bucket. |
 | **Azure Blob Storage** | `azure` | Files in a container of Blob Storage or Data Lake Storage. |
+| **SFTP server** | `sftp` | Files on a server that is reached over SSH. |
+| **REST API or files on the web** | `rest` | The answers of a web service in JSON or CSV, and files that have an address. It only reads. |
 | **MySQL or MariaDB** | `mysql` | Tables and queries. |
 | **Microsoft SQL Server** | `sqlserver` | Tables and queries of SQL Server or Azure SQL. |
 | **Oracle Database** | `oracle` | Tables and queries. |
@@ -58,7 +60,7 @@ For the fields of each type, see the [connection reference](../reference/connect
 
 ## Use a connection in a flow
 
-A dataset with a `connection` is external. Besides the connection, it names a `path`, a `table`, or a `query`:
+A dataset with a `connection` is external. Besides the connection, it names a `path`, a `table`, a `query`, or a `request`:
 
 ```yaml title="flows/model.yaml"
 datasets:
@@ -83,6 +85,35 @@ Whether a dataset is read or written follows from the flow:
 - The `score_customers` transform writes `churn_scores`, so the scores are written to the `warehouse` connection. They are stored as a snapshot and checked first.
 
 See the [dataset reference](../reference/datasets.md#external-datasets) for the fields.
+
+## Read from a web service
+
+A dataset of a `rest` connection says what to ask the service for. In the Studio, you find that out step by step:
+
+1. On the canvas, add a dataset, and choose the connection. The form then asks for an address in the place of a file.
+1. Enter the **Address**, which is what comes after the address of the connection, and the **Parameters** that the service needs. Both can use `${params.NAME}` and `${run.date}`.
+1. Click **Try it**. The Studio sends one request and shows the answer, with its status and how long it took. Nothing is stored.
+1. If the rows aren't the whole answer, click the list that holds them under **Lists in the answer**.
+1. If the service hands out its rows in parts, choose under **Next page** how to go on, and click **Try it** again. It says how the next page would be asked for.
+
+```yaml title="flows/sources.yaml"
+datasets:
+  trips:
+    connection: city
+    request:
+      path: trips
+      params: {since: "${run.date}", per_page: 100}
+      rows: data.items
+      pages: {type: cursor, cursor: meta.next, param: after}
+    refresh: 1h
+```
+
+A service often counts or limits how much you ask, so datenstrecke asks as little as it can:
+
+- A build asks for all pages once and keeps them as a snapshot. With `refresh: 1h`, builds within an hour of each other share it.
+- Until there is a snapshot, a check asks for the first page, and a preview for up to 10. After that, both use the snapshot, as long as the request stays the same.
+
+See [Web services](../reference/datasets.md#web-services) for the fields.
 
 ## Secrets
 

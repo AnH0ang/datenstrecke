@@ -2,9 +2,11 @@ import {
   CloudIcon,
   DatabaseIcon,
   FolderIcon,
+  GlobeIcon,
   LayersIcon,
   type LucideIcon,
   PlugIcon,
+  ServerIcon,
   SnowflakeIcon,
   WarehouseIcon,
 } from "lucide-react";
@@ -19,7 +21,12 @@ const GROUPS: { title: string; types: ConnectionType[] }[] = [
       { type: "s3", label: "Amazon S3 or compatible", icon: CloudIcon },
       { type: "gcs", label: "Google Cloud Storage", icon: CloudIcon },
       { type: "azure", label: "Azure Blob Storage", icon: CloudIcon },
+      { type: "sftp", label: "SFTP server", icon: ServerIcon },
     ],
+  },
+  {
+    title: "Web",
+    types: [{ type: "rest", label: "REST API or files on the web", icon: GlobeIcon }],
   },
   {
     title: "Databases",
@@ -51,8 +58,42 @@ export function typeGroups(known: string[]) {
   ].filter(({ types }) => types.length > 0);
 }
 
+/** Fields that mean something only with one value of another field, such as the token of a bearer sign-in. */
+const ONLY_WITH: Record<string, Record<string, { field: string; values: string[]; required?: boolean }>> = {
+  rest: {
+    key_name: { field: "sign_in", values: ["header", "query"], required: true },
+    key: { field: "sign_in", values: ["header", "query"] },
+    token: { field: "sign_in", values: ["bearer"] },
+    user: { field: "sign_in", values: ["basic"], required: true },
+    password: { field: "sign_in", values: ["basic"] },
+  },
+};
+
+export type Values = Record<string, string | [string, string][]>;
+
+/** Whether a field counts with these values, and whether it has to be filled in then. */
+export function fieldNeed(type: string, name: string, values: Values): "hidden" | "optional" | "required" {
+  const rule = ONLY_WITH[type]?.[name];
+  if (!rule) return "optional";
+  if (!rule.values.includes(String(values[rule.field] ?? ""))) return "hidden";
+  return rule.required ? "required" : "optional";
+}
+
+/** What the values of a setting do, where their names do not say it. */
+const VALUE_LABELS: Record<string, Record<string, string>> = {
+  sign_in: {
+    none: "None",
+    header: "A key in a header",
+    query: "A key in the address",
+    bearer: "A bearer token",
+    basic: "A user and a password",
+  },
+};
+export const valueLabel = (name: string, value: string) => VALUE_LABELS[name]?.[value] ?? fieldLabel(value);
+
 /** `access_key_id` as it is read: Access key ID. */
 export function fieldLabel(name: string) {
+  if (name === "sign_in") return "Sign-in";
   const words = name.replaceAll("_", " ").replaceAll(/\b(http|id|uri|url)\b/g, (word) => word.toUpperCase());
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
@@ -61,7 +102,8 @@ export function fieldLabel(name: string) {
 export function placeOf(config: Record<string, unknown>) {
   const text = (name: string) => (typeof config[name] === "string" ? config[name] : "");
   const server = text("host") || text("account") || text("project");
-  const inside = text("database") || text("service_name") || text("catalog");
+  const root = text("root").replace(/^\//, "");
+  const inside = text("database") || text("service_name") || text("catalog") || (server && root);
   return (
     text("bucket") ||
     text("container") ||

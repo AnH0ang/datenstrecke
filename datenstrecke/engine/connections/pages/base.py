@@ -29,7 +29,7 @@ class BasePages(BaseTyped, ABC):
     counts: ClassVar[bool] = False
     """Whether it asks until a page is empty. Some services answer 404 there."""
 
-    limit: int = Field(default=1000, ge=1, description="Pages at most. More are an error, so that no row gets lost")
+    limit: int = Field(default=1000, ge=1, description="At most so many pages. More are an error, so no row gets lost")
 
     def first(self) -> Params:
         """The parameters of the first page."""

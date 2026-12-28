@@ -31,7 +31,21 @@ export const FAMILIES: Record<Family, string> = {
 const ABOUT: Record<Addition, { family: Family; words: string[] }> = {
   dataset: {
     family: "connections",
-    words: ["source", "input", "import", "load", "file", "csv", "parquet", "excel", "database"],
+    words: [
+      "source",
+      "input",
+      "import",
+      "load",
+      "file",
+      "csv",
+      "parquet",
+      "excel",
+      "database",
+      "api",
+      "rest",
+      "url",
+      "sftp",
+    ],
   },
   table: { family: "connections", words: ["type", "paste", "enter", "values", "lookup", "mapping", "spreadsheet"] },
   query: {
@@ -163,7 +177,7 @@ export const familiesOf = (choices: Addition[]) =>
 
 export const additionLabel = (choice: Addition) =>
   choice === "dataset"
-    ? "Read files or a table from a connection"
+    ? "Read files, a table or a web service"
     : choice === "table"
       ? "Type or paste a small table"
       : nodeLabel(choice);

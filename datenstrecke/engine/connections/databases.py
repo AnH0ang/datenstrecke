@@ -7,6 +7,7 @@ from typing import Any, ClassVar
 import polars as pl
 
 from datenstrecke.engine.connections.base import BaseConnection, Entry
+from datenstrecke.engine.connections.merging import keys_check
 from datenstrecke.engine.connections.place import Place
 from datenstrecke.engine.errors import DefinitionError
 
@@ -26,6 +27,11 @@ class BaseDatabaseConnection(BaseConnection):
     def write(self, frame: pl.DataFrame, table: str, mode: str) -> None:
         """Replace a table, or append to it. A table that is missing is created."""
 
+    def merge(self, frame: pl.DataFrame, table: str, keys: list[str]) -> None:
+        """Update the rows that have the same key, and add the others. Either all of it happens or nothing."""
+        message = f"A table of a {self.type} connection can be replaced or appended to, not merged"
+        raise DefinitionError(message, field="mode")
+
     def table(self, place: Place) -> str:
         if not re.fullmatch(self.table_names, place.table or ""):
             raise DefinitionError(f"{place.table!r} is not a table name", field="table")
@@ -36,9 +42,11 @@ class BaseDatabaseConnection(BaseConnection):
         return pl.scan_database(source, source_type=kind, **self.source(), **place.options)
 
     def sink(self, frame: pl.LazyFrame, place: Place) -> None:
+        table, rows = self.table(place), frame.collect()
         if place.mode == "merge":
-            raise DefinitionError("A database table can be replaced or appended to, not merged", field="mode")
-        self.write(frame.collect(), self.table(place), place.mode)
+            self.merge(keys_check(rows, place.keys), table, place.keys)
+        else:
+            self.write(rows, table, place.mode)
 
     def state(self, place: Place) -> str:
         """Unknown without a query."""

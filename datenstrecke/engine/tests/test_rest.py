@@ -419,7 +419,7 @@ def trial(service: Service, shop: Folder, connection: dict[str, Any] | None = No
     shop.write(
         "connections.yaml", f"api: {{type: rest, url: '{service.url}'{more}}}\nfiles: {{type: local, root: .}}\n"
     )
-    found = BaseExploration.parse({"type": "trial", "connection": "api", "request": request})
+    found = BaseExploration.parse({"type": "request", "connection": "api", "request": request})
     return found.explore(shop.workspace()).values()
 
 
@@ -451,4 +451,4 @@ def test_a_trial_needs_a_web_service(service, shop: Folder):
     trial(service, shop)
     for name, message in (("files", "local connection and takes no request"), ("other", "no binding")):
         with pytest.raises(DefinitionError, match=message):
-            BaseExploration.parse({"type": "trial", "connection": name, "request": {}}).explore(shop.workspace())
+            BaseExploration.parse({"type": "request", "connection": name, "request": {}}).explore(shop.workspace())

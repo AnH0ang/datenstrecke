@@ -7,6 +7,8 @@ from pydantic import Field
 from datenstrecke.engine.connections.drivers import BaseDriverConnection
 from datenstrecke.engine.connections.fields import Multiline
 from datenstrecke.engine.connections.files import given
+from datenstrecke.engine.connections.merging import STAGE, merge_statement
+from datenstrecke.engine.expressions import quoted
 
 
 class Snowflake(BaseDriverConnection):
@@ -52,8 +54,21 @@ class Snowflake(BaseDriverConnection):
 
     def write(self, frame: pl.DataFrame, table: str, mode: Any) -> None:
         """The driver takes names as they are. In upper case they can be used in SQL without quotes."""
-        plain = [name for name in frame.columns if re.fullmatch(r"[a-z_][a-z0-9_$]*", name)]
         with self.connect() as connection:
-            frame.rename({name: name.upper() for name in plain}).write_database(
-                table.upper(), connection, if_table_exists=mode, engine="adbc"
-            )
+            frame.rename(plain_upper).write_database(table.upper(), connection, if_table_exists=mode, engine="adbc")
+
+    def merge(self, frame: pl.DataFrame, table: str, keys: list[str]) -> None:
+        """Through a temporary table, with one statement that changes the table all at once."""
+        rows, target, stage = frame.rename(plain_upper), table.upper(), STAGE.upper()
+        self.write(frame.clear(), table, "append")
+        with self.connect() as connection, connection.cursor() as cursor:
+            columns = ", ".join(map(quoted, rows.columns))
+            cursor.execute(f"CREATE TEMPORARY TABLE {stage} AS SELECT {columns} FROM {target} LIMIT 0")
+            rows.write_database(stage, connection, if_table_exists="append", engine="adbc")
+            cursor.execute(merge_statement(target, stage, rows.columns, [plain_upper(key) for key in keys], quoted))
+            connection.commit()
+
+
+def plain_upper(name: str) -> str:
+    """The name of a column in upper case, unless it needs quotes anyway."""
+    return name.upper() if re.fullmatch(r"[a-z_][a-z0-9_$]*", name) else name

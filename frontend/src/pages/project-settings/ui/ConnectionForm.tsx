@@ -1,8 +1,10 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { PlugZapIcon } from "lucide-react";
+import { useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { useEnvironment } from "@/entities/environment";
-import { connectionListOptions, connectionSetMutation, errorText } from "@/shared/api";
+import { connectionListOptions, connectionSetMutation, connectionTestMutation, errorText } from "@/shared/api";
 import { every, Form, key, required, useAppForm, withForm } from "@/shared/form";
 import { Button } from "@/shared/ui/button";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/shared/ui/field";
@@ -18,9 +20,10 @@ import {
 import { SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/shared/ui/sheet";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/tabs";
 
-import { fieldLabel, typeGroups } from "../model/connection-types";
+import { fieldLabel, fieldNeed, typeGroups, type Values, valueLabel } from "../model/connection-types";
 
 type Property = {
+  type?: string;
   description?: string;
   default?: string | number;
   writeOnly?: boolean;
@@ -29,15 +32,26 @@ type Property = {
 };
 /** The fields of each type of connection, from the JSON Schema of the server. */
 export type Shapes = Record<string, { properties: Record<string, Property>; required?: string[] }>;
-export type Side = { bound: boolean; type: string; values: Record<string, string>; secrets: string[] };
+export type Side = { bound: boolean; type: string; values: Values; secrets: string[] };
 type Connection = { name: string; description: string; prod: Side; dev: Side };
 export type ConnectionDraft = Connection & { known: boolean };
 
 export const UNBOUND: Side = { bound: false, type: "s3", values: {}, secrets: [] };
 
-const bindingOf = (side: Side) =>
-  side.bound
-    ? { type: side.type, ...Object.fromEntries(Object.entries(side.values).filter(([, value]) => value !== "")) }
+/** The binding as the server wants it. What is empty, or belongs to another sign-in, stays out. */
+const bindingOf = ({ bound, type, values }: Side) =>
+  bound
+    ? {
+        type,
+        ...Object.fromEntries(
+          Object.entries(values)
+            .filter(([name, value]) => value !== "" && fieldNeed(type, name, values) !== "hidden")
+            .map(([name, value]) => [
+              name,
+              Array.isArray(value) ? Object.fromEntries(value.filter(([key]) => key.trim() !== "")) : value,
+            ]),
+        ),
+      }
     : null;
 
 /** Adds a connection or changes one, with its binding for prod and the one for branches. */
@@ -52,14 +66,36 @@ export function ConnectionForm({
 }) {
   const { path } = useEnvironment();
   const client = useQueryClient();
-  const save = useMutation({
-    ...connectionSetMutation(),
-    onSuccess: () => {
-      toast.success("Saved. The next build uses it");
+  const [kind, setKind] = useState<"prod" | "dev">("prod");
+  /** Whether what is being saved is tried out afterwards. */
+  const testing = useRef(false);
+  const refresh = () => client.invalidateQueries({ queryKey: connectionListOptions({ path }).queryKey });
+  const test = useMutation({
+    ...connectionTestMutation(),
+    onSuccess: ({ ok }, { path: { name }, body }) => {
+      void refresh();
+      if (!ok) return;
+      toast.success(`Saved, and ${name} works in ${body.kind}`);
       onClose();
-      void client.invalidateQueries({ queryKey: connectionListOptions({ path }).queryKey });
     },
   });
+  const save = useMutation({
+    ...connectionSetMutation(),
+    onSuccess: ({ bindings }, { path: { name } }) => {
+      void refresh();
+      const tested = bindings.find((item) => item.kind === kind) ?? bindings[0];
+      if (testing.current && tested)
+        return test.mutate({ path: { ...path, name }, body: { kind: tested.kind as "prod" | "dev" } });
+      toast.success("Saved. The next build uses it");
+      return onClose();
+    },
+  });
+  const failure = test.data && !test.data.ok ? test.data.error : test.isError ? errorText(test.error) : undefined;
+  const submit = (tested: boolean) => {
+    testing.current = tested;
+    test.reset();
+    void form.handleSubmit();
+  };
   const form = useAppForm({
     defaultValues: connection,
     onSubmit: ({ value: { name, description, prod, dev } }) =>
@@ -86,24 +122,49 @@ export function ConnectionForm({
         <form.AppField name="description">
           {(field) => <field.TextField id="connection-about" label="Description" />}
         </form.AppField>
-        <Tabs defaultValue="prod">
+        <Tabs value={kind} onValueChange={(next) => setKind(next as typeof kind)}>
           <TabsList className="w-full">
             <TabsTrigger value="prod">prod</TabsTrigger>
             <TabsTrigger value="dev">Branches</TabsTrigger>
           </TabsList>
-          {(["prod", "dev"] as const).map((kind) => (
-            <TabsContent key={kind} value={kind} className="pt-3">
-              <BindingFields form={form} kind={kind} shapes={shapes} />
+          {(["prod", "dev"] as const).map((side) => (
+            <TabsContent key={side} value={side} className="pt-3">
+              <BindingFields form={form} kind={side} shapes={shapes} />
             </TabsContent>
           ))}
         </Tabs>
-        {save.isError && <FieldError>{errorText(save.error)}</FieldError>}
       </FieldGroup>
-      <SheetFooter className="flex-row justify-end">
+      {(save.isError || failure) && (
+        <div className="max-h-40 overflow-auto border-t px-5 py-3">
+          {save.isError ? (
+            <FieldError>{errorText(save.error)}</FieldError>
+          ) : (
+            <>
+              <p className="text-sm font-bold">Saved, but it does not work</p>
+              <FieldError className="wrap-break-word">{failure}</FieldError>
+            </>
+          )}
+        </div>
+      )}
+      <SheetFooter className="flex-row flex-wrap justify-end">
         <Button type="button" variant="outline" onClick={onClose}>
           Cancel
         </Button>
-        <Button type="submit" disabled={save.isPending}>
+        <Button
+          type="button"
+          variant="outline"
+          disabled={save.isPending || test.isPending}
+          onClick={() => submit(true)}
+        >
+          <PlugZapIcon /> {test.isPending ? "Testing…" : "Save and test"}
+        </Button>
+        <Button
+          type="submit"
+          disabled={save.isPending || test.isPending}
+          onClick={() => {
+            testing.current = false;
+          }}
+        >
           Save
         </Button>
       </SheetFooter>
@@ -132,7 +193,9 @@ const BindingFields = withForm({
           );
         }
         const shape = shapes[side.type];
-        const fields = Object.entries(shape?.properties ?? {}).filter(([name]) => name !== "type");
+        const fields = Object.entries(shape?.properties ?? {}).filter(
+          ([name]) => name !== "type" && fieldNeed(side.type, name, side.values) !== "hidden",
+        );
         return (
           <FieldGroup className="gap-4">
             <Field>
@@ -159,7 +222,9 @@ const BindingFields = withForm({
               </Select>
             </Field>
             {fields.map(([name, property]) => {
-              const needed = shape?.required?.includes(name) && !property.writeOnly;
+              const needed =
+                (shape?.required?.includes(name) || fieldNeed(side.type, name, side.values) === "required") &&
+                !property.writeOnly;
               const shared = {
                 id: `${kind}-${name}`,
                 label: fieldLabel(name),
@@ -173,11 +238,17 @@ const BindingFields = withForm({
                 <form.AppField
                   key={name}
                   name={`${kind}.values.${name}`}
-                  validators={{ onSubmit: needed ? required : undefined }}
+                  validators={{
+                    onSubmit: needed
+                      ? ({ value }) =>
+                          typeof value === "string" || !value ? required({ value: value ?? "" }) : undefined
+                      : undefined,
+                  }}
                 >
                   {(field) => {
+                    if (property.type === "object") return <field.PairsField {...shared} add="Add a header" />;
                     if (property.enum) {
-                      const options = property.enum.map((value) => ({ value, label: fieldLabel(value) }));
+                      const options = property.enum.map((value) => ({ value, label: valueLabel(name, value) }));
                       return <field.SelectField {...shared} options={options} fallback={String(property.default)} />;
                     }
                     return property.format === "multiline" ? (

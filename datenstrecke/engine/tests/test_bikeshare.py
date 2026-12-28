@@ -23,8 +23,9 @@ pytestmark = pytest.mark.xdist_group("bikeshare")
 ACCOUNTS = {
     *("Azure", "Gcs", "S3", "Database.password"),
     *("BigQuery", "Databricks", "Iceberg", "MySql", "Oracle", "Snowflake", "SqlServer"),
+    *("Rest", "Sftp", "Place.request"),
 }
-"""What only somebody with an account can use."""
+"""What only somebody with an account or a server can use."""
 
 
 def specs_in(value: Any) -> Iterator[BaseModel]:

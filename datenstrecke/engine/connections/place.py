@@ -25,7 +25,8 @@ class Place(BaseSpec):
     )
     options: dict[str, Any] = Field(default={}, description="Arguments for the Polars reader or writer")
     refresh: Literal["always", "never"] | Duration = Field(
-        default="always", description="To read from a database: always, never or an interval such as 1h"
+        default="always",
+        description="To read from a database or a service: always, never or an interval such as 1h",
     )
     mode: Literal["replace", "append", "merge"] = Field(default="replace", description="How a transform writes it")
     keys: list[str] = Field(default=[], description="Key columns for merge")

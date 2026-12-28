@@ -983,6 +983,48 @@ paths:
               schema:
                 $ref: '#/components/schemas/ConnectionDeleteOutput'
           description: ''
+  /projects/{project}/connections/{name}/request:
+    post:
+      operationId: request_try
+      description: |-
+        Send one request to a web service through its connection, and see the answer as it came.
+
+        It helps to find out where the rows are. A secret that the service repeats is blanked out.
+      parameters:
+      - in: query
+        name: env
+        schema:
+          type: string
+        description: Environment name
+        required: true
+      - in: path
+        name: name
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - explorations
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RequestTryInputRequest'
+        required: true
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RequestTryOutput'
+          description: ''
   /projects/{project}/connections/{name}/test:
     post:
       operationId: connection_test
@@ -8277,6 +8319,92 @@ components:
       - correlation_ratio
       - cramers_v
       type: string
+    RequestTryInputRequest:
+      type: object
+      properties:
+        request:
+          type: object
+          additionalProperties: {}
+          description: 'As in a dataset: path, params, rows and pages'
+        format:
+          type: string
+          nullable: true
+          minLength: 1
+          description: Told by the answer when omitted
+        options:
+          type: object
+          additionalProperties: {}
+      required:
+      - request
+    RequestTryOutput:
+      type: object
+      properties:
+        address:
+          type: string
+        status:
+          type: integer
+        reason:
+          type: string
+        seconds:
+          type: number
+          format: double
+        size:
+          type: integer
+          description: Bytes
+        text:
+          type: string
+          description: The answer. JSON is indented, with shortened lists
+        lists:
+          type: array
+          items:
+            $ref: '#/components/schemas/RequestTryOutputLists'
+          description: The lists in a JSON answer, where the rows can be
+        rows:
+          type: integer
+          nullable: true
+          description: Rows that were found. null after an error
+        columns:
+          type: array
+          items:
+            $ref: '#/components/schemas/RequestTryOutputColumns'
+        next:
+          type: string
+          description: How the next page would be asked for
+        error:
+          type: string
+          description: Why the answer cannot be read like this
+      required:
+      - address
+      - columns
+      - error
+      - lists
+      - next
+      - reason
+      - rows
+      - seconds
+      - size
+      - status
+      - text
+    RequestTryOutputColumns:
+      type: object
+      properties:
+        name:
+          type: string
+        type:
+          type: string
+      required:
+      - name
+      - type
+    RequestTryOutputLists:
+      type: object
+      properties:
+        path:
+          type: string
+        rows:
+          type: integer
+      required:
+      - path
+      - rows
     RoleCreateInputRequest:
       type: object
       properties:

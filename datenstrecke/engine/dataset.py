@@ -36,6 +36,8 @@ class Dataset(Place):
             raise ValueError("Give one of path, table, query or request")
         elif self.values:
             raise ValueError("Give either a connection or values")
+        if self.file_column and self.path is None:
+            raise ValueError("file_column needs a path, because it names the files behind it")
         if self.mode == "merge" and not self.keys:
             raise ValueError("merge needs keys")
         return self

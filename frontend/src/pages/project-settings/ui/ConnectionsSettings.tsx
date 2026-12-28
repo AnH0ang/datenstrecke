@@ -44,7 +44,14 @@ const sideOf = (binding: BindingView | undefined): Side =>
     ? {
         bound: true,
         type: binding.type,
-        values: Object.fromEntries(Object.entries(binding.config).map(([key, value]) => [key, String(value)])),
+        values: Object.fromEntries(
+          Object.entries(binding.config).map(([key, value]) => [
+            key,
+            typeof value === "object" && value !== null
+              ? Object.entries(value).map(([name, inner]): [string, string] => [name, String(inner)])
+              : String(value),
+          ]),
+        ),
         secrets: binding.secrets,
       }
     : UNBOUND;
@@ -74,7 +81,10 @@ export function ConnectionsSettings() {
     onSuccess: ({ ok, error, entries }, { path: { name }, body }) => {
       if (ok)
         toast.success(`${name} works in ${body.kind}`, {
-          description: `${entries} ${entries === 1 ? "entry" : "entries"} at its root`,
+          // A web service never has a list of what it holds.
+          description: entries
+            ? `${entries} ${entries === 1 ? "entry" : "entries"} at its root`
+            : "It answers, and has nothing to list",
         });
       else toast.error(`${name} does not work in ${body.kind}`, { description: error });
       void refresh();
@@ -209,7 +219,7 @@ export function ConnectionsSettings() {
             </Card>
           ) : (
             <EmptyState icon={PlugIcon} title="No connections yet" action={add}>
-              Connect a bucket, a database or a warehouse. Uploaded files need no connection.
+              Connect a bucket, a database, a warehouse or a web service. Uploaded files need no connection.
             </EmptyState>
           )
         }

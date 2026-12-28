@@ -38,6 +38,7 @@ export type {
   PlanCreateOutputSteps as PlanStep,
   PoolListOutputPools as Pool,
   ProjectListOutputProjects as ProjectRow,
+  RequestTryOutput as Answer,
   RoleListOutputRoles as Role,
   RoleListOutputScopes as Scope,
   RunGetOutputNodes as Execution,

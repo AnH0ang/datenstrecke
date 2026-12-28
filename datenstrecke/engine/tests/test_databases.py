@@ -46,8 +46,6 @@ def test_no_secret_is_in_the_identity_or_open_in_the_schema(name):
 @pytest.mark.parametrize("name", [name for name in GIVEN if name != "iceberg"])
 def test_what_no_database_can_do_is_refused(name, monkeypatch):
     connection = BaseConnection.parse({"type": name, **GIVEN[name]})
-    with pytest.raises(DefinitionError, match="not merged"):
-        connection.sink(ORDERS, Place(table="shop.orders", mode="merge", keys=["id"]))
     for table in ("shop.orders; DROP TABLE orders", "shop.orders WHERE 1=1", "", None):
         with pytest.raises(DefinitionError, match="not a table name"):
             connection.scan(Place(table=table))
@@ -162,6 +160,59 @@ def test_bigquery_loads_a_file(monkeypatch):
     assert jobs == [("shop.orders", "WRITE_TRUNCATE", 2, True), ("shop.orders", "WRITE_APPEND", 2, True)]
 
 
+MERGE = Place(table="shop.orders", mode="merge", keys=["id"])
+
+
+def test_snowflake_merges_in_one_statement(monkeypatch):
+    done: list[Any] = []
+    cursor = SimpleNamespace(execute=done.append)
+    session = SimpleNamespace(cursor=lambda: nullcontext(cursor), commit=lambda: done.append("commit"))
+    monkeypatch.setattr(Snowflake, "connect", lambda self: nullcontext(session))
+    monkeypatch.setattr(
+        pl.DataFrame, "write_database", lambda self, table, *_, **options: done.append((table, self.height))
+    )
+    Snowflake(**GIVEN["snowflake"]).sink(ORDERS, MERGE)
+    assert done == [
+        ("SHOP.ORDERS", 0),
+        'CREATE TEMPORARY TABLE DATENSTRECKE_ROWS AS SELECT "ID", "Total amount" FROM SHOP.ORDERS LIMIT 0',
+        ("DATENSTRECKE_ROWS", 2),
+        'MERGE INTO SHOP.ORDERS t USING DATENSTRECKE_ROWS s ON (t."ID" = s."ID") '
+        'WHEN MATCHED THEN UPDATE SET "Total amount" = s."Total amount" '
+        'WHEN NOT MATCHED THEN INSERT ("ID", "Total amount") VALUES (s."ID", s."Total amount")',
+        "commit",
+    ]
+
+
+@pytest.mark.parametrize("there", [True, False])
+def test_bigquery_merges_in_one_statement(monkeypatch, there):
+    """The rows wait in a table beside it, which is deleted also when the merge fails."""
+    from google.api_core.exceptions import NotFound
+
+    done: list[Any] = []
+
+    def get(table: str) -> None:
+        if not there:
+            raise NotFound(table)
+
+    def query(statement: str) -> None:
+        done.append(statement)
+        raise ValueError("no")
+
+    client = SimpleNamespace(
+        get_table=get, query=query, delete_table=lambda table, *, not_found_ok: done.append(("delete", table))
+    )
+    monkeypatch.setattr(BigQuery, "client", lambda self: client)
+    monkeypatch.setattr(BigQuery, "write", lambda self, frame, table, mode: done.append((table, frame.height, mode)))
+    with nullcontext() if not there else pytest.raises(ValueError, match="no"):
+        BigQuery(**GIVEN["bigquery"]).sink(ORDERS, MERGE)
+    if not there:
+        assert done == [("shop.orders", 2, "append")]
+        return
+    (stage, rows, mode), merge, deleted = done
+    assert (stage.startswith("shop.datenstrecke_rows_"), rows, mode, deleted) == (True, 2, "replace", ("delete", stage))
+    assert merge.startswith(f"MERGE INTO `shop.orders` t USING `{stage}` s ON (t.`id` = s.`id`) WHEN MATCHED")
+
+
 def test_bigquery_reads_the_key(monkeypatch):
     from google.cloud.bigquery import Client
 
@@ -211,6 +262,11 @@ def test_databricks_takes_the_rows_from_a_volume_and_leaves_no_file(monkeypatch)
     with pytest.raises(ValueError, match="no"):
         volume.sink(ORDERS, Place(table="shop.orders"))
     assert broken.asked[-1] == "REMOVE"
+
+
+def test_databricks_does_not_merge():
+    with pytest.raises(DefinitionError, match="databricks connection can be replaced or appended to, not merged"):
+        Databricks(**GIVEN["databricks"]).sink(ORDERS, Place(table="shop.orders", mode="merge", keys=["id"]))
 
 
 def test_databricks_needs_a_volume_to_write():

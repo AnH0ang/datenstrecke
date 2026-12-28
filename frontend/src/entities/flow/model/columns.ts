@@ -54,6 +54,7 @@ const RULES: Record<string, Rule> = {
   into: { text: "new" },
   count: { text: "new" },
   add: { keys: "new" },
+  file_column: { text: "new" },
   code: { text: "code" },
   params: { text: "name", keys: "other", values: "name" },
   monotonic: { keys: "name", values: "other" },
@@ -64,7 +65,7 @@ const RULES: Record<string, Rule> = {
       "preset algorithms ensemble balance calibrate interval " +
       "with how suffix keep value strategy tolerance on_columns aggregate limit " +
       "severity approval row_count against max_psi max_age " +
-      "connection path table format options refresh mode stored " +
+      "connection path table request format options refresh mode stored " +
       "name rest unmatched unmatched_with method factor action edges equal quantiles labels decimals min max " +
       "find match ignore_case trim single_spaces accents case empty pattern salt first last character formats " +
       "parts prefix unit within threshold fields fraction"
