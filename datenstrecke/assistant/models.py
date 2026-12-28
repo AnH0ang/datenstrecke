@@ -37,6 +37,10 @@ class Conversation(BaseModel):
 
     project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="conversations")
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="conversations")
+    title = models.CharField(max_length=200, blank=True)
+    """Its first question, until the person gives it a name. Empty for one from before there were several."""
+    sees_rows = models.BooleanField(default=False)
+    """Whether a model that may see rows took part. Rows can be in it from then on, so no other model may read it."""
     revision = models.CharField(max_length=64)
     """Changes with every answer, so that two of them cannot overwrite each other."""
     record = models.TextField()

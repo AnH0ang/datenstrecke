@@ -1089,6 +1089,69 @@ paths:
               schema:
                 $ref: '#/components/schemas/ConnectionTestOutput'
           description: ''
+  /projects/{project}/conversations:
+    get:
+      operationId: conversation_list
+      description: The conversations of the caller with the assistant, the newest
+        first. Nobody else sees them.
+      parameters:
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - name: limit
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - assistant
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedConversationListOutputList'
+          description: ''
+  /projects/{project}/conversations/{conversation}:
+    get:
+      operationId: conversation_get
+      description: One conversation of the caller with all of its messages.
+      parameters:
+      - in: path
+        name: conversation
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - assistant
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConversationGetOutput'
+          description: ''
   /projects/{project}/conversations/{conversation}/answers:
     post:
       operationId: answer_create
@@ -1151,6 +1214,40 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ConversationDeleteOutput'
+          description: ''
+  /projects/{project}/conversations/{conversation}/update:
+    post:
+      operationId: conversation_update
+      description: Give a conversation of the caller another name.
+      parameters:
+      - in: path
+        name: conversation
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - assistant
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConversationUpdateInputRequest'
+        required: true
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConversationUpdateOutput'
           description: ''
   /projects/{project}/conversations/latest:
     get:
@@ -5800,6 +5897,24 @@ components:
           type: boolean
       required:
       - deleted
+    ConversationGetOutput:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        messages:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+          description: Messages of the AI SDK
+      required:
+      - id
+      - messages
+      - title
     ConversationLatestOutput:
       type: object
       properties:
@@ -5817,6 +5932,47 @@ components:
       required:
       - id
       - messages
+    ConversationListOutput:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+          description: Empty for a conversation from before they had one
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+          description: When something was last said
+      required:
+      - created_at
+      - id
+      - title
+      - updated_at
+    ConversationUpdateInputRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+      required:
+      - title
+    ConversationUpdateOutput:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+      required:
+      - id
+      - title
     DataChangeListOutput:
       type: object
       properties:
@@ -8723,6 +8879,25 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/AuditListOutput'
+    PaginatedConversationListOutputList:
+      type: object
+      required:
+      - results
+      properties:
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D"
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ConversationListOutput'
     PaginatedInstanceAuditListOutputList:
       type: object
       required:

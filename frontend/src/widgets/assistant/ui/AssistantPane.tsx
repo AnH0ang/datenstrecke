@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { ArrowDownIcon, PlugIcon, RotateCcwIcon, SparklesIcon, SquarePenIcon } from "lucide-react";
+import { ArrowDownIcon, HistoryIcon, PlugIcon, RotateCcwIcon, SparklesIcon, SquarePenIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { useEnvironment } from "@/entities/environment";
@@ -8,19 +8,24 @@ import type { LanguageModel } from "@/shared/api";
 import { EmptyState, ErrorState, IconButton, Loading } from "@/shared/kit";
 import { Button } from "@/shared/ui/button";
 
+import { stepIn } from "../model/messages";
 import type { Assistant } from "../model/use-assistant";
 import { Answer } from "./Answer";
+import { ChatList } from "./ChatList";
 import { Composer } from "./Composer";
+import { FixOnBranch } from "./FixOnBranch";
+import { Review } from "./Review";
 
 const hostOf = ({ config }: LanguageModel) =>
   config.base_url && URL.canParse(config.base_url) ? new URL(config.base_url).host : "api.anthropic.com";
 
 /** First questions that fit what is open. */
-function ideasOf(graph: FlowGraph, selected: string[], building: boolean): string[] {
+function ideasOf(graph: FlowGraph, selected: string[], building: boolean, failed: boolean): string[] {
   const [node] = selected;
   const data = graph.nodes.find((item) => item.role === "dataset" && !item.writer);
   if (!graph.nodes.length) return building ? ["Which files and tables can I start from?"] : [];
   return [
+    ...(failed ? ["Why did the last build fail?"] : []),
     node ? `Explain what ${node} does` : "Explain this flow",
     ...(building && data ? [`Clean up ${node ?? data.name}`, `Add checks to ${node ?? data.name}`] : []),
     "What could go wrong in this flow?",
@@ -32,11 +37,14 @@ export function AssistantPane({
   assistant,
   graph,
   selected,
+  failed,
   onPick,
 }: {
   assistant: Assistant;
   graph: FlowGraph;
   selected: string[];
+  /** Whether the last build of this branch failed. */
+  failed: boolean;
   /** Select a node on the canvas. */
   onPick: (name: string) => void;
 }) {
@@ -48,6 +56,8 @@ export function AssistantPane({
   useEffect(() => {
     if (following) scroller.current?.scrollTo({ top: scroller.current.scrollHeight });
   }, [exchanges, busy, following, assistant.asked]);
+  // The step whose failure was explained last. On main, somebody has to go to a branch to fix it.
+  const failure = exchanges.findLast((item) => item.failure)?.failure;
 
   if (assistant.failure) return <ErrorState error={assistant.failure} className="h-full" />;
   if (assistant.loading) {
@@ -80,6 +90,7 @@ export function AssistantPane({
       </EmptyState>
     );
   }
+  if (assistant.listing) return <ChatList assistant={assistant} />;
   return (
     <section className="flex h-full min-h-0 flex-col" aria-label="Assistant">
       <div
@@ -96,7 +107,7 @@ export function AssistantPane({
               Describe what the flow should do. Changes appear on the canvas, unsaved, and you can undo them.
             </p>
             <div className="flex flex-col items-start gap-2">
-              {ideasOf(graph, selected, assistant.building).map((idea) => (
+              {ideasOf(graph, selected, assistant.building, failed).map((idea) => (
                 <Button
                   key={idea}
                   size="sm"
@@ -150,6 +161,17 @@ export function AssistantPane({
             </div>
           </div>
         )}
+        {assistant.reviewed && (
+          <Review
+            proposals={assistant.reviewed.proposals}
+            graph={graph}
+            onPick={onPick}
+            onAnswer={assistant.reviewed.answer}
+          />
+        )}
+        {failure && assistant.branches && !busy && !assistant.problem && (
+          <FixOnBranch step={stepIn(failure)} branches={assistant.branches} />
+        )}
         {assistant.problem && !busy && (
           <div role="alert" className="space-y-2 rounded-lg border bg-card p-3 text-sm shadow-xs">
             <p className="wrap-break-word text-destructive-ink">{assistant.problem}</p>
@@ -167,7 +189,7 @@ export function AssistantPane({
           </div>
         )}
       </div>
-      {!following && (
+      {!following && !assistant.reviewed && (
         <div className="relative">
           <Button
             size="xs"
@@ -185,8 +207,18 @@ export function AssistantPane({
 }
 
 /** Beside the tabs of the pane. */
-export const AssistantReset = ({ assistant }: { assistant: Assistant }) => (
-  <IconButton label="New chat. The old one is deleted" disabled={!assistant.exchanges.length} onClick={assistant.reset}>
-    <SquarePenIcon />
-  </IconButton>
-);
+export const AssistantActions = ({ assistant }: { assistant: Assistant }) =>
+  assistant.model && (
+    <>
+      <IconButton
+        label={assistant.listing ? "Back to the chat" : "Chats"}
+        variant={assistant.listing ? "default" : "ghost"}
+        onClick={() => assistant.setListing(!assistant.listing)}
+      >
+        <HistoryIcon />
+      </IconButton>
+      <IconButton label="New chat" disabled={!assistant.exchanges.length || assistant.busy} onClick={assistant.begin}>
+        <SquarePenIcon />
+      </IconButton>
+    </>
+  );

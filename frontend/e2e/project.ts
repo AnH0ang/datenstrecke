@@ -37,3 +37,23 @@ export async function build(request: APIRequestContext, env: string, targets: st
   await expect.poll(state, { timeout: 240_000 }).not.toMatch(/queued|running/);
   expect(await state()).toBe("succeeded");
 }
+
+/** Changes a flow on a branch of its own so that the build of a dataset fails, and gives the run that failed. */
+export async function branchFailed(
+  request: APIRequestContext,
+  name: string,
+  target: string,
+  before: string,
+  after: string,
+): Promise<string> {
+  await branch(request, name);
+  const path = "flows/features.yaml";
+  const file = await request.get(`/api/v1/projects/${PROJECT}/files/${path}`, { params: { ref: name } });
+  const { content, hash } = (await file.json()) as { content: string; hash: string };
+  const files = [{ path, content: content.replace(before, after), base_hash: hash }];
+  const commit = await post(request, `/projects/${PROJECT}/commits`, { branch: name, message: "Break it", files });
+  expect(commit.status, JSON.stringify(commit.body)).toBeLessThan(300);
+  await expect(build(request, name, [target])).rejects.toThrow();
+  const runs = await request.get(`/api/v1/projects/${PROJECT}/runs`, { params: { env: name, status: "failed" } });
+  return (await runs.json()).results[0].id as string;
+}

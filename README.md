@@ -21,7 +21,7 @@
 - **Safe to publish**: checks stop bad data, approvals wait for a person, and a branch shows its diff and the plan for production before it is merged.
 - **Runs that last**: schedules and other triggers, retries and runs that survive a restart, on [Temporal](https://temporal.io).
 - **Made for teams**: roles per environment, service accounts and an audit log.
-- **An assistant with your own model**: describe a change, and it appears on the canvas, unsaved. Connect OpenAI, Anthropic, or a server of your own.
+- **An assistant with your own model**: describe a change, and it appears on the canvas, unsaved. It also says why a build failed. Connect OpenAI, Anthropic, or a server of your own.
 - **Ready for AI agents**: an [MCP server](https://anh0ang.github.io/datenstrecke/reference/mcp/) lets an agent work on a branch, with only the scopes that you give it.
 - **No server needed**: the engine builds the same project on a laptop, from the command line.
 

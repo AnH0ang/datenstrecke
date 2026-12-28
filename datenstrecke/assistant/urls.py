@@ -24,9 +24,24 @@ urlpatterns = [
         name="language-model-test",
     ),
     path(
+        "projects/<slug:project>/conversations",
+        conversations.ConversationListApi.as_view(),
+        name="conversation-list",
+    ),
+    path(
         "projects/<slug:project>/conversations/latest",
         conversations.ConversationLatestApi.as_view(),
         name="conversation-latest",
+    ),
+    path(
+        "projects/<slug:project>/conversations/<uuid:conversation>",
+        conversations.ConversationGetApi.as_view(),
+        name="conversation-get",
+    ),
+    path(
+        "projects/<slug:project>/conversations/<uuid:conversation>/update",
+        conversations.ConversationUpdateApi.as_view(),
+        name="conversation-update",
     ),
     path(
         "projects/<slug:project>/conversations/<uuid:conversation>/delete",

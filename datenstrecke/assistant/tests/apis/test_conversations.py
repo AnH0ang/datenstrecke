@@ -3,6 +3,7 @@ import uuid
 import pytest
 from django.urls import reverse
 
+from datenstrecke.access.tests.factories import BindingFactory
 from datenstrecke.assistant.models import Conversation, Message
 from datenstrecke.users.tests.factories import UserFactory
 
@@ -46,8 +47,6 @@ def test_the_studio_runs_the_tools_of_an_answer(gpt, owner, speaks, ask, client_
 
 
 def test_a_conversation_belongs_to_one_person(gpt, owner, speaks, ask, client_of):
-    from datenstrecke.access.tests.factories import BindingFactory
-
     speaks(reader)
     ask(owner, ID, QUESTION)
     other = UserFactory()
@@ -64,12 +63,83 @@ def test_a_conversation_belongs_to_one_person(gpt, owner, speaks, ask, client_of
     assert not Message.objects.exists()
 
 
+def test_somebody_goes_on_with_one_of_several_conversations(gpt, owner, speaks, ask, client_of):
+    async def count(messages, info):
+        yield f"{len(messages)} messages"
+
+    speaks(count)
+    client, second = client_of(owner), str(uuid.uuid4())
+    sight = {"type": "text", "text": "<studio>\nBranch: work\n</studio>"}
+    ask(owner, ID, {**QUESTION, "parts": [sight, *QUESTION["parts"]]})
+    ask(owner, second, {**QUESTION, "parts": [{"type": "text", "text": f"Explain `totals` {'at length ' * 20}"}]})
+    address = reverse("api:assistant:conversation-list", args=["shop"])
+    listed = client.get(address).json()["results"]
+    assert [item["id"] for item in listed] == [second, ID]
+    # The name is the question, without what the Studio says about the screen.
+    assert listed[1]["title"] == "Add a filter"
+    assert listed[0]["title"].startswith("Explain totals at length")
+    assert (len(listed[0]["title"]), listed[0]["title"][-1]) == (80, "…")
+
+    # Another answer brings the older one to the top, and it still knows what was said.
+    assert text_of(ask(owner, ID, {**QUESTION, "id": "m3"})) == "3 messages"
+    assert [item["id"] for item in client.get(address).json()["results"]] == [ID, second]
+    found = client.get(reverse("api:assistant:conversation-get", args=["shop", second])).json()
+    assert [message["role"] for message in found["messages"]] == ["user", "assistant"]
+
+
+def test_a_model_that_may_not_see_rows_gets_no_conversation_that_can_hold_some(gpt, owner, speaks, ask, client_of):
+    speaks(reader)
+    gpt.sees_rows = True
+    gpt.save()
+    ask(owner, ID, QUESTION)
+    gpt.sees_rows = False
+    gpt.save()
+    body = {"language_model": "gpt", "editing": True, "messages": [{**QUESTION, "id": "m3"}]}
+    answer = client_of(owner).post(reverse("api:assistant:answer-create", args=["shop", ID]), body, format="json")
+    assert (answer.status_code, answer.json()["errors"][0]["code"]) == (400, "rows_in_conversation")
+    assert "error" not in {chunk["type"] for chunk in ask(owner, str(uuid.uuid4()), QUESTION)}
+
+
+def test_a_conversation_gets_another_name(gpt, owner, speaks, ask, client_of):
+    speaks(reader)
+    ask(owner, ID, QUESTION)
+    before = Conversation.objects.get()
+    address = reverse("api:assistant:conversation-update", args=["shop", ID])
+    renamed = client_of(owner).post(address, {"title": "Filters"}, format="json")
+    assert renamed.json() == {"id": ID, "title": "Filters"}
+    after = Conversation.objects.get()
+    # Nothing was said, so it stays where it is in the list. A later question does not change the name back.
+    assert (after.title, after.updated_at) == ("Filters", before.updated_at)
+    ask(owner, ID, QUESTION, answered("two nodes"))
+    assert Conversation.objects.get().title == "Filters"
+
+    other = UserFactory()
+    BindingFactory(user=other, role_name="analyst", project=gpt.project)
+    assert client_of(other).post(address, {"title": "Mine"}, format="json").status_code == 404
+    assert client_of(other).get(reverse("api:assistant:conversation-get", args=["shop", ID])).status_code == 404
+    assert client_of(other).get(reverse("api:assistant:conversation-list", args=["shop"])).json()["results"] == []
+
+
+def test_a_conversation_from_before_they_had_names_still_loads(gpt, owner, speaks, ask, client_of):
+    speaks(reader)
+    ask(owner, ID, QUESTION)
+    Conversation.objects.update(title="")
+    client = client_of(owner)
+    listed = client.get(reverse("api:assistant:conversation-list", args=["shop"])).json()["results"]
+    assert [(item["id"], item["title"]) for item in listed] == [(ID, "")]
+    latest = client.get(reverse("api:assistant:conversation-latest", args=["shop"])).json()
+    assert (latest["id"], len(latest["messages"])) == (ID, 2)
+    # It is named after the next question.
+    ask(owner, ID, answered("two nodes"), {**QUESTION, "id": "m3", "parts": [{"type": "text", "text": "And now?"}]})
+    assert Conversation.objects.get().title == "And now?"
+
+
 @pytest.mark.parametrize(
     ("editing", "sees_rows", "missing"),
     [
         (True, True, set()),
-        (True, False, {"preview_create"}),
-        (False, True, {"nodes_set", "nodes_delete", "node_rename"}),
+        (True, False, {"preview_create", "log_get"}),
+        (False, True, {"nodes_set", "nodes_delete", "node_rename", "descriptions_propose"}),
     ],
 )
 def test_the_tools_depend_on_the_mode_and_on_the_model(gpt, owner, speaks, ask, editing, sees_rows, missing):
@@ -157,8 +227,6 @@ def test_messages_that_make_no_sense_are_refused(gpt, owner, client_of):
 
 
 def test_a_viewer_has_no_assistant(gpt, client_of):
-    from datenstrecke.access.tests.factories import BindingFactory
-
     viewer = UserFactory()
     BindingFactory(user=viewer, role_name="viewer", project=gpt.project)
     answer = client_of(viewer).get(reverse("api:assistant:conversation-latest", args=["shop"]))

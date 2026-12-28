@@ -42,6 +42,7 @@ import * as flows from "@/entities/flow";
 import { RunBadge } from "@/entities/run";
 import { BranchCreate } from "@/features/branch-switch";
 import { BuildDialog, type BuildRequest } from "@/features/build-start";
+import { useHandover } from "@/features/run-explain";
 import { errorCode, errorText, uploadCreateMutation, uploadListQueryKey } from "@/shared/api";
 import { NameDialog } from "@/shared/form";
 import { ActionButton, Combobox, Confirm, EmptyState, ErrorState, IconButton, Page, StatusBadge } from "@/shared/kit";
@@ -63,7 +64,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "
 import { Skeleton } from "@/shared/ui/skeleton";
 import { ToggleGroup, ToggleGroupItem } from "@/shared/ui/toggle-group";
 import { HeaderActions } from "@/widgets/app-shell";
-import { AssistantPane, AssistantReset, useAssistant } from "@/widgets/assistant";
+import { AssistantActions, AssistantPane, useAssistant } from "@/widgets/assistant";
 import { CodeEditor } from "@/widgets/code-editor";
 import { PreviewPane } from "@/widgets/data-table";
 import { FlowCanvas, type FlowCanvasHandle, type Side } from "@/widgets/flow-canvas";
@@ -214,6 +215,15 @@ function Editor() {
     problems: errors.map((item) => `${item.node ?? item.file}: ${item.message}`),
   });
   const asking = !assistant.denied && side === "assistant";
+  // A question that did not begin in the chat, such as the one about a failed run.
+  const hand = useHandover((state) => state.hand);
+  const handed = useHandover((state) => state.waiting?.project === project && state.waiting.env === env);
+  useEffect(() => {
+    if (!handed) return;
+    setInspector(true);
+    setSide("assistant");
+    // oxlint-disable-next-line react/exhaustive-deps
+  }, [handed]);
   const cards = useMemo(
     () => plain.map((card) => (assistant.touched.includes(card.id) ? { ...card, touched: true } : card)),
     [plain, assistant.touched],
@@ -1086,11 +1096,18 @@ function Editor() {
       onClose={assistant.denied ? () => setInspector(false) : undefined}
       onRename={() => node && setNaming({ kind: "rename", node: node.name })}
       onColumnRename={(column) => node && setReplacing({ kind: "rename", dataset: node.name, column })}
+      onDescribe={assistant.denied ? undefined : (text) => hand({ project, env, text, goesOn: false })}
       menu={nodeMenu}
     />
   );
   const assistantView = (
-    <AssistantPane assistant={assistant} graph={graph} selected={selected} onPick={(name) => select([name])} />
+    <AssistantPane
+      assistant={assistant}
+      graph={graph}
+      selected={selected}
+      failed={newest?.status === "failed"}
+      onPick={(name) => select([name])}
+    />
   );
   const sideView = assistant.denied ? (
     inspectorView
@@ -1112,7 +1129,7 @@ function Editor() {
         </ToggleGroup>
         {/* On a small screen the sheet around it has a button to close it, which takes this place. */}
         <div className="ml-auto flex max-lg:mr-9">
-          {asking && <AssistantReset assistant={assistant} />}
+          {asking && <AssistantActions assistant={assistant} />}
           {!narrow && (
             <IconButton label="Close the pane" onClick={() => setInspector(false)}>
               <PanelRightCloseIcon />

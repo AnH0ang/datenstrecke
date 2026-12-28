@@ -11,6 +11,7 @@ from datenstrecke.assistant.instructions import instructions_get, schema_parts
 from datenstrecke.assistant.models import LanguageModel
 from datenstrecke.assistant.relay import Relay
 from datenstrecke.assistant.selectors import provider_get
+from datenstrecke.assistant.services.conversations import title_of
 from datenstrecke.assistant.tools import TOOLS
 from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.projects.models import Project
@@ -43,6 +44,10 @@ def answer_stream(
         run_input = StudioAdapter.build_run_input(json.dumps(question).encode())
     except ValidationError as error:
         raise ApplicationError("These are no messages of the AI SDK", code="invalid_messages") from error
+    held = project.conversations.filter(user=user, id=question["id"], sees_rows=True)
+    if not language_model.sees_rows and held.exists():
+        message = f"This chat can hold rows, which {language_model.name} may not see. Start a new chat"
+        raise ApplicationError(message, code="rows_in_conversation")
     relay = Relay()
 
     async def pieces() -> AsyncIterator[str]:
@@ -53,7 +58,13 @@ def answer_stream(
                 sdk_version=7,
                 # Nobody can attach files, so nobody can make the server fetch one either.
                 allowed_file_url_schemes=frozenset(),
-                conversation_store=DatabaseStore(project=project, user=user, relay=relay),
+                conversation_store=DatabaseStore(
+                    project=project,
+                    user=user,
+                    relay=relay,
+                    title=title_of(question["messages"]),
+                    sees_rows=language_model.sees_rows,
+                ),
             )
             # The Studio counts the steps of one message. This limit would count those of the whole conversation.
             steps = adapter.run_stream(usage_limits=UsageLimits(request_limit=None))

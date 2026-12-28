@@ -8,8 +8,12 @@ from datenstrecke.core.exceptions import ApplicationError
 
 def test_the_parts_come_with_what_they_refer_to():
     assert set(json.loads(schema_parts(["GroupBy"]))) >= {"GroupBy", "Grouping"}
-    # A query refers to every op, which would be most of the schema.
+    assert set(json.loads(schema_parts(["NotNull"]))) >= {"NotNull", "Tolerance"}
+    # A query refers to every op and a dataset to every check, which would be most of the schema.
     assert "Grouping" not in json.loads(schema_parts(["Query"]))
+    dataset = json.loads(schema_parts(["Dataset"]))
+    assert "Request" in dataset
+    assert "NotNull" not in dataset
 
 
 def test_unknown_parts_are_named():

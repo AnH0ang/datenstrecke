@@ -8,6 +8,7 @@ import {
   MoreHorizontalIcon,
   PanelRightCloseIcon,
   PencilIcon,
+  SparklesIcon,
   SquarePenIcon,
   WorkflowIcon,
 } from "lucide-react";
@@ -31,7 +32,8 @@ import {
 } from "@/entities/flow";
 import { CheckList } from "@/entities/run";
 import { type CheckRunOutput, codeGet, errorText, type NodeState } from "@/shared/api";
-import { EmptyState, IconButton, StatusBadge } from "@/shared/kit";
+import { ActionButton, EmptyState, IconButton, StatusBadge } from "@/shared/kit";
+import { plural } from "@/shared/lib/format";
 import { textOf } from "@/shared/lib/text";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
@@ -41,6 +43,7 @@ import { Skeleton } from "@/shared/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/tabs";
 import { Textarea } from "@/shared/ui/textarea";
 import { CodeEditor, SourceEditor } from "@/widgets/code-editor";
+import { missingIn, namesIn } from "@/widgets/assistant";
 import { CheckEditor, NodeForm, opSummary, opTitle, useVariables } from "@/widgets/node-form";
 
 import type { statusOf } from "../model/cards";
@@ -61,6 +64,8 @@ type Props = {
   onRename: () => void;
   /** Rename a column of the dataset, and everything after it that names the column. */
   onColumnRename: (column: string) => void;
+  /** Asks the assistant for descriptions, with the words of the question. Left out for who has no assistant. */
+  onDescribe: ((question: string) => void) | undefined;
   menu: ReactNode;
 };
 
@@ -112,7 +117,33 @@ const Shell = ({
   </aside>
 );
 
-function FlowInspector({ graph, flow, locked, check, onClose }: Props) {
+/** What has no description yet, and the way to let the assistant propose some. */
+function Undescribed({
+  graph,
+  names,
+  check,
+  locked,
+  question,
+  onDescribe,
+}: Pick<Props, "graph" | "check" | "locked" | "onDescribe"> & { names: string[]; question: string }) {
+  const missing = missingIn(graph, check?.schemas ?? {}, names);
+  const nodes = missing.filter((item) => item.own).length;
+  const columns = missing.reduce((sum, item) => sum + item.columns.length, 0);
+  if (!missing.length || !check || !onDescribe) return null;
+  const parts = [...(nodes ? [plural(nodes, "node")] : []), ...(columns ? [plural(columns, "column")] : [])];
+  return (
+    <div className="flex items-center justify-between gap-3">
+      <span className="text-muted-foreground">
+        {parts.join(" and ")} {nodes + columns === 1 ? "has" : "have"} no description.
+      </span>
+      <ActionButton size="sm" variant="secondary" blocked={locked} onClick={() => onDescribe(question)}>
+        <SparklesIcon /> Describe
+      </ActionButton>
+    </div>
+  );
+}
+
+function FlowInspector({ graph, flow, locked, check, onClose, onDescribe }: Props) {
   const { files, edit } = useFlowDocument();
   const file = flow || (graph.flows.length === 1 ? graph.flows[0]?.file : undefined);
   const about = graph.flows.find((item) => item.file === file);
@@ -153,6 +184,14 @@ function FlowInspector({ graph, flow, locked, check, onClose }: Props) {
             ))}
           </ul>
         )}
+        <Undescribed
+          graph={graph}
+          names={namesIn(graph, file ?? "")}
+          check={check}
+          locked={locked}
+          question={`Describe the datasets, transforms and columns${about ? ` of ${flowName(about.file)}` : ""} that have no description.`}
+          onDescribe={onDescribe}
+        />
         <p className="text-muted-foreground">
           {errors.length
             ? `${errors.length} ${errors.length === 1 ? "problem" : "problems"} to fix before a build.`
@@ -277,7 +316,8 @@ function SchemaTab({
   check,
   locked,
   onColumnRename,
-}: Pick<Props, "graph" | "check" | "locked" | "onColumnRename"> & { node: FlowNode }) {
+  onDescribe,
+}: Pick<Props, "graph" | "check" | "locked" | "onColumnRename" | "onDescribe"> & { node: FlowNode }) {
   const edit = useFlowDocument((state) => state.edit);
   const columns = Object.entries(check?.schemas[node.name] ?? {});
   const described = (node.value.columns ?? {}) as Record<string, string>;
@@ -293,7 +333,15 @@ function SchemaTab({
     );
   }
   return (
-    <div className="px-4 py-3">
+    <div className="space-y-3 px-4 py-3 text-sm">
+      <Undescribed
+        graph={graph}
+        names={[node.name]}
+        check={check}
+        locked={locked}
+        question={`Describe \`${node.name}\` and its columns, as far as they have no description.`}
+        onDescribe={onDescribe}
+      />
       <table className="w-full text-sm">
         <tbody>
           {columns.map(([name, type]) => (
@@ -351,6 +399,7 @@ function NodeInspector({
   onClose,
   onRename,
   onColumnRename,
+  onDescribe,
   menu,
 }: Props & { node: FlowNode }) {
   const { project, env } = useEnvironment();
@@ -467,7 +516,14 @@ function NodeInspector({
           </ScrollArea>
         </TabsContent>
         <TabsContent value="schema" className="min-h-0 overflow-auto">
-          <SchemaTab node={node} graph={graph} check={check} locked={locked} onColumnRename={onColumnRename} />
+          <SchemaTab
+            node={node}
+            graph={graph}
+            check={check}
+            locked={locked}
+            onColumnRename={onColumnRename}
+            onDescribe={onDescribe}
+          />
         </TabsContent>
         <TabsContent value="checks" className="min-h-0 space-y-6 overflow-auto p-4">
           <CheckEditor
