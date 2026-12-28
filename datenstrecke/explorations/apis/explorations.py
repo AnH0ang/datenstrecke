@@ -41,6 +41,9 @@ class RowListApi(BaseApi):
         descending = serializers.BooleanField(default=False)
         offset = serializers.IntegerField(default=0, min_value=0)
         rows = serializers.IntegerField(default=1000, min_value=1, max_value=10_000)
+        snapshot = serializers.CharField(
+            allow_blank=True, default="", help_text="The fingerprint of an older snapshot. Empty is the current one"
+        )
 
     def post(self, request: Request, project: str, node: str) -> HttpResponse:
         serializer = self.InputSerializer(data=request.data)
@@ -89,6 +92,9 @@ class ChartCreateApi(BaseApi):
     class InputSerializer(serializers.Serializer):
         node = serializers.CharField(allow_blank=True, default="", help_text="A dataset")
         query = serializers.CharField(allow_blank=True, default="", help_text="One SELECT, in the place of a dataset")
+        snapshot = serializers.CharField(
+            allow_blank=True, default="", help_text="The fingerprint of an older snapshot of the dataset"
+        )
         filters = inline_serializer(
             many=True,
             default=list,
@@ -120,6 +126,8 @@ class ChartCreateApi(BaseApi):
         def validate(self, attrs: dict) -> dict:
             if bool(attrs["node"]) == bool(attrs["query"]):
                 raise serializers.ValidationError("Give either node or query")
+            if attrs["snapshot"] and attrs["query"]:
+                raise serializers.ValidationError("A query reads the current snapshots")
             return attrs
 
     class OutputSerializer(serializers.Serializer):
@@ -164,6 +172,11 @@ class ProfileGetApi(BaseApi):
 
     scope = Scope.DATASET_READ
 
+    class FilterSerializer(serializers.Serializer):
+        snapshot = serializers.CharField(
+            allow_blank=True, default="", help_text="The fingerprint of an older snapshot. Empty is the current one"
+        )
+
     class OutputSerializer(serializers.Serializer):
         rows = serializers.IntegerField()
         columns = inline_serializer(
@@ -195,7 +208,16 @@ class ProfileGetApi(BaseApi):
         )
 
     def get(self, request: Request, project: str, node: str) -> Response:
-        profile = exploration_run(project=project_get(slug=project), environment=self.env, type="profile", node=node)
+        filters_serializer = self.FilterSerializer(data=request.query_params)
+        filters_serializer.is_valid(raise_exception=True)
+
+        profile = exploration_run(
+            project=project_get(slug=project),
+            environment=self.env,
+            type="profile",
+            node=node,
+            **filters_serializer.validated_data,
+        )
         data = self.OutputSerializer(profile).data
         return Response(data)
 
@@ -208,6 +230,9 @@ class RelationListApi(BaseApi):
     class FilterSerializer(serializers.Serializer):
         target = serializers.CharField(
             allow_blank=True, default="", trim_whitespace=False, help_text="Compares one column with every other one"
+        )
+        snapshot = serializers.CharField(
+            allow_blank=True, default="", help_text="The fingerprint of an older snapshot. Empty is the current one"
         )
 
     class OutputSerializer(serializers.Serializer):

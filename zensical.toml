@@ -52,6 +52,7 @@ nav = [
       "operate/builds.md",
       "operate/datasets.md",
       "operate/explore-data.md",
+      "operate/compare-data.md",
       "operate/publish.md",
       "operate/triggers.md",
       "operate/approvals.md",

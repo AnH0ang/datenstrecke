@@ -93,5 +93,8 @@ export {
 export { sqlName } from "./model/sql";
 export { stepsAlone, stepsCopy, stepsPaste } from "./model/steps";
 export { changedFiles, overridesOf, useFlowDocument } from "./model/store";
-export { useFlowGraph, useFunctions, usePlugins } from "./model/use-graph";
+export { useBranchGraph, useFlowGraph, useFunctions, usePlugins } from "./model/use-graph";
+export { isTraining, type Place, WHOLE } from "./model/follow";
+export { type ColumnLineage, columnLineage, type Gap, type Hop, type Use } from "./model/lineage";
+export { columnsLost, type Impact, type Loss, type Reader } from "./model/impact";
 export { KINDS, nodeColor, NodeIcon, nodeLabel, NodeTile } from "./ui/NodeIcon";

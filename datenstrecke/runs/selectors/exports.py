@@ -11,7 +11,7 @@ from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.engine.store import Manifest
 from datenstrecke.integrations.store import store_open
 from datenstrecke.projects.models import Project
-from datenstrecke.runs.selectors.snapshots import snapshot_current
+from datenstrecke.runs.selectors.snapshots import snapshot_current, snapshot_get
 
 EXPORTS = {
     "parquet": "application/vnd.apache.parquet",
@@ -32,9 +32,14 @@ TIMES = {
 }
 
 
-def snapshot_export(*, project: Project, environment: str, node: str, ending: str) -> Iterator[bytes]:
-    """The current snapshot in pieces, so that its size does not matter."""
-    snapshot = snapshot_current(project=project, environment=environment, node=node)
+def snapshot_export(
+    *, project: Project, environment: str, node: str, ending: str, fingerprint: str = ""
+) -> Iterator[bytes]:
+    """The current snapshot, or an older one, in pieces, so that its size does not matter."""
+    if fingerprint:
+        snapshot = snapshot_get(project=project, environment=environment, node=node, fingerprint=fingerprint)
+    else:
+        snapshot = snapshot_current(project=project, environment=environment, node=node)
     if snapshot is None or not snapshot.manifest.get("output"):
         raise ApplicationError(f"{node} has no rows in {environment}", code="no_snapshot")
     store, manifest = store_open(project.slug), Manifest.model_validate(snapshot.manifest)

@@ -15,7 +15,7 @@ import { type ReactNode, Suspense, useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { useEnvironment } from "@/entities/environment";
-import { type FlowGraph, type FlowNode, graphDerive, NodeIcon, useCheck } from "@/entities/flow";
+import { type FlowGraph, type FlowNode, NodeIcon, useCheck } from "@/entities/flow";
 import { useAllowed } from "@/entities/session";
 import {
   branchDeleteMutation,
@@ -27,7 +27,6 @@ import {
   commitRevertMutation,
   errorDetails,
   errorText,
-  flowFileListOptions,
   mergeRequestSet,
   planCreate,
   testRunMutation,
@@ -46,6 +45,10 @@ import { Skeleton } from "@/shared/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/tabs";
 import { CodeEditor, DiffView } from "@/widgets/code-editor";
 import { type CanvasCard, cardEdges, cardShape, FlowCanvas } from "@/widgets/flow-canvas";
+
+import { useGraphs, useImpact } from "../model/graphs";
+import { DataChanges } from "./DataChanges";
+import { ImpactCard } from "./ImpactCard";
 
 const TONE = { added: "success", changed: "warning", removed: "destructive" } as const;
 const TINT = { added: "var(--success)", changed: "var(--warning)", removed: "var(--destructive)" } as const;
@@ -99,6 +102,7 @@ function Changes({ change }: { change: ChangeGetOutput }) {
     enabled: !prod("run:read") && change.behind === 0 && change.files.length > 0,
     retry: false,
   });
+  const impact = useImpact(change);
   const tests = useMutation(testRunMutation());
   const { mutate: test } = tests;
   const mayTest = !allowed("flow:run");
@@ -319,6 +323,8 @@ function Changes({ change }: { change: ChangeGetOutput }) {
               </TabsContent>
             </Tabs>
           </Card>
+          {impact.impact && <ImpactCard impact={impact.impact} />}
+          <DataChanges />
           <Card className="gap-4 py-5">
             <CardHeader className="px-5">
               <CardTitle>Describe it</CardTitle>
@@ -392,6 +398,7 @@ function Changes({ change }: { change: ChangeGetOutput }) {
                     ? `${broken[0].name}${broken[0].transform ? `, on ${broken[0].transform}` : ""}: ${broken[0].message.split("\n")[0]}`
                     : ""}
               </Gate>
+              <ColumnsGate {...impact} />
               <Gate
                 state={change.behind ? "bad" : "good"}
                 title={change.behind ? "Behind main" : "Up to date with main"}
@@ -469,10 +476,14 @@ function Changes({ change }: { change: ChangeGetOutput }) {
   );
 }
 
-const Gate = ({ state, title, children }: { state: "good" | "bad" | "open"; title: string; children?: ReactNode }) => (
+type GateProps = { state: "good" | "warn" | "bad" | "open"; title: string; children?: ReactNode };
+
+const Gate = ({ state, title, children }: GateProps) => (
   <div className="flex items-start gap-2 text-sm">
     {state === "good" ? (
       <CircleCheckIcon className="mt-0.5 size-4 shrink-0 text-success-ink" />
+    ) : state === "warn" ? (
+      <TriangleAlertIcon className="mt-0.5 size-4 shrink-0 text-warning-ink" />
     ) : state === "bad" ? (
       <CircleXIcon className="mt-0.5 size-4 shrink-0 text-destructive-ink" />
     ) : (
@@ -484,6 +495,37 @@ const Gate = ({ state, title, children }: { state: "good" | "bad" | "open"; titl
     </div>
   </div>
 );
+
+/** Whether the branch takes something away that others may count on. It does not stop anybody from publishing. */
+function ColumnsGate({ impact, blocked, error }: ReturnType<typeof useImpact>) {
+  if (blocked || error)
+    return (
+      <Gate state="open" title="Columns were not compared">
+        {blocked ? `${blocked} in prod` : errorText(error)}
+      </Gate>
+    );
+  if (!impact) return <Gate state="open" title="Comparing the columns with prod…" />;
+  const { losses, unknown } = impact;
+  const still = new Set(
+    losses.flatMap((loss) =>
+      loss.readers.filter((reader) => reader.now === "reads" || reader.now === "unknown").map((reader) => reader.node),
+    ),
+  );
+  if (losses.length)
+    return (
+      <Gate
+        state="warn"
+        title={`${plural(losses.length, "column")} ${losses.length === 1 ? "goes away or changes" : "go away or change"}`}
+      >
+        {still.size > 0 && `${plural(still.size, "reader")} may still count on ${losses.length === 1 ? "it" : "them"}`}
+      </Gate>
+    );
+  return (
+    <Gate state={unknown.length ? "open" : "good"} title="No column goes away">
+      {unknown.length > 0 && `As far as is known: ${plural(unknown.length, "dataset")} could not be compared`}
+    </Gate>
+  );
+}
 
 /** One action of the plan, with the datasets it is taken on. */
 const PlanLine = ({ label, data, hint }: { label: string; data: string[]; hint?: string }) =>
@@ -542,17 +584,10 @@ function Conflicts({
 
 /** Added, changed and removed datasets and transforms on one graph. The rest is dimmed. */
 function DiffGraph({ change }: { change: ChangeGetOutput }) {
-  const { path, branch } = useEnvironment();
-  const { data } = useQuery(flowFileListOptions({ path, query: { ref: branch } }));
-  if (!data) return <Skeleton className="m-5 h-80" />;
-  const now = Object.fromEntries(data.files.map((file) => [file.path, file.content]));
-  // What main holds: the files of the branch, with the changed ones as they were.
-  const old = { ...now };
-  for (const file of change.files) {
-    if (file.before === null) delete old[file.path];
-    else old[file.path] = file.before;
-  }
-  const [after, before] = [graphDerive(now), graphDerive(old)];
+  const { branch } = useEnvironment();
+  const graphs = useGraphs(change);
+  if (!graphs) return <Skeleton className="m-5 h-80" />;
+  const { after, before } = graphs;
   const status = Object.fromEntries(change.nodes.map((node) => [node.node, node.status]));
   const gone = (name: string) => status[name] === "removed" && !after.byName[name];
   const shown: [FlowNode, FlowGraph][] = [

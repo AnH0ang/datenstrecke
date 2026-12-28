@@ -548,6 +548,37 @@ paths:
               schema:
                 $ref: '#/components/schemas/ChangeGetOutput'
           description: ''
+  /projects/{project}/changes/data:
+    get:
+      operationId: data_change_list
+      description: |-
+        The tables of an environment whose current snapshot is another one than in `prod`.
+
+        It takes the scope in both environments. The rows are not compared here, only the schemas.
+      parameters:
+      - in: query
+        name: env
+        schema:
+          type: string
+        description: Environment name
+        required: true
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - explorations
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DataChangeListOutput'
+          description: ''
   /projects/{project}/channels:
     get:
       operationId: channel_list
@@ -2288,10 +2319,51 @@ paths:
               schema:
                 $ref: '#/components/schemas/CheckProposalListOutput'
           description: ''
+  /projects/{project}/nodes/{node}/comparison:
+    post:
+      operationId: comparison_create
+      description: 'What is different between two snapshots of a table: rows by a
+        key, the schema, and the statistics of both.'
+      parameters:
+      - in: query
+        name: env
+        schema:
+          type: string
+        description: Environment name
+        required: true
+      - in: path
+        name: node
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - explorations
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ComparisonCreateInputRequest'
+        required: true
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ComparisonCreateOutput'
+          description: ''
   /projects/{project}/nodes/{node}/data:
     get:
       operationId: node_export
-      description: Download the current snapshot of a dataset as Parquet, CSV or Excel.
+      description: Download the current snapshot of a dataset, or an older one, as
+        Parquet, CSV or Excel.
       parameters:
       - in: query
         name: env
@@ -2320,6 +2392,12 @@ paths:
         schema:
           type: string
         required: true
+      - in: query
+        name: snapshot
+        schema:
+          type: string
+          default: ''
+        description: The fingerprint of an older snapshot. Empty is the current one
       tags:
       - runs
       security:
@@ -2337,6 +2415,51 @@ paths:
                 type: string
                 format: binary
             application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: string
+                format: binary
+          description: ''
+  /projects/{project}/nodes/{node}/differences:
+    post:
+      operationId: difference_list
+      description: |-
+        One page of the rows that are different between two snapshots of a table, by their key, as an Arrow stream.
+
+        A changed row has its new values under the names of the columns, and the old ones under the same names with
+        `__before`. The list `__differs` names the columns that are not the same. How many rows there are is in the
+        comparison.
+      parameters:
+      - in: query
+        name: env
+        schema:
+          type: string
+        description: Environment name
+        required: true
+      - in: path
+        name: node
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - explorations
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DifferenceListInputRequest'
+        required: true
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/vnd.apache.arrow.stream:
               schema:
                 type: string
                 format: binary
@@ -2363,6 +2486,12 @@ paths:
         schema:
           type: string
         required: true
+      - in: query
+        name: snapshot
+        schema:
+          type: string
+          default: ''
+        description: The fingerprint of an older snapshot. Empty is the current one
       tags:
       - explorations
       security:
@@ -2397,6 +2526,12 @@ paths:
         schema:
           type: string
         required: true
+      - in: query
+        name: snapshot
+        schema:
+          type: string
+          default: ''
+        description: The fingerprint of an older snapshot. Empty is the current one
       - in: query
         name: target
         schema:
@@ -2456,6 +2591,45 @@ paths:
               schema:
                 type: string
                 format: binary
+          description: ''
+  /projects/{project}/nodes/{node}/snapshots/{fingerprint}:
+    get:
+      operationId: snapshot_get
+      description: One snapshot of a dataset that this environment built or used,
+        with the statistics of its columns.
+      parameters:
+      - in: query
+        name: env
+        schema:
+          type: string
+        description: Environment name
+        required: true
+      - in: path
+        name: fingerprint
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: node
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - runs
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SnapshotGetOutput'
           description: ''
   /projects/{project}/notebooks:
     get:
@@ -4518,6 +4692,10 @@ components:
           type: string
           default: ''
           description: One SELECT, in the place of a dataset
+        snapshot:
+          type: string
+          default: ''
+          description: The fingerprint of an older snapshot of the dataset
         filters:
           type: array
           items:
@@ -5070,6 +5248,180 @@ components:
           type: string
       required:
       - commit
+    ComparisonCreateInputRequest:
+      type: object
+      properties:
+        before:
+          type: string
+          minLength: 1
+          description: The fingerprint of the older snapshot
+        after:
+          type: string
+          minLength: 1
+          description: The fingerprint of the newer one
+        against:
+          type: string
+          default: ''
+          description: The environment of `before`. Empty is the same one
+        keys:
+          type: array
+          items:
+            type: string
+            minLength: 1
+          nullable: true
+          description: The columns that name a row. null finds them, and an empty
+            list compares no rows
+        tolerance:
+          type: number
+          format: double
+          minimum: 0
+          default: 0.0
+          description: How far apart floating-point numbers may be and still count
+            as equal
+      required:
+      - after
+      - before
+    ComparisonCreateOutput:
+      type: object
+      properties:
+        before:
+          type: integer
+          description: Rows of the older snapshot
+        after:
+          type: integer
+          description: Rows of the newer one
+        rows:
+          allOf:
+          - $ref: '#/components/schemas/ComparisonCreateOutputRows'
+          nullable: true
+          description: null if nothing names a row
+        columns:
+          type: array
+          items:
+            $ref: '#/components/schemas/ComparisonCreateOutputColumns'
+      required:
+      - after
+      - before
+      - columns
+      - rows
+    ComparisonCreateOutputColumns:
+      type: object
+      properties:
+        name:
+          type: string
+        before:
+          allOf:
+          - $ref: '#/components/schemas/ComparisonCreateOutputColumnsBefore'
+          nullable: true
+          description: Its statistics. null if it is new
+        after:
+          allOf:
+          - $ref: '#/components/schemas/ComparisonCreateOutputColumnsAfter'
+          nullable: true
+          description: Its statistics. null if it is gone
+        differ:
+          type: integer
+          nullable: true
+          description: Rows of both snapshots in which it has another value. null
+            for a key, and for what cannot be compared
+      required:
+      - after
+      - before
+      - differ
+      - name
+    ComparisonCreateOutputColumnsAfter:
+      type: object
+      properties:
+        type:
+          type: string
+        nulls:
+          type: integer
+        distinct:
+          type: integer
+          nullable: true
+        min:
+          nullable: true
+        max:
+          nullable: true
+        mean:
+          type: number
+          format: double
+          nullable: true
+        std:
+          type: number
+          format: double
+          nullable: true
+        median:
+          type: number
+          format: double
+          nullable: true
+      required:
+      - distinct
+      - max
+      - mean
+      - median
+      - min
+      - nulls
+      - std
+      - type
+    ComparisonCreateOutputColumnsBefore:
+      type: object
+      properties:
+        type:
+          type: string
+        nulls:
+          type: integer
+        distinct:
+          type: integer
+          nullable: true
+        min:
+          nullable: true
+        max:
+          nullable: true
+        mean:
+          type: number
+          format: double
+          nullable: true
+        std:
+          type: number
+          format: double
+          nullable: true
+        median:
+          type: number
+          format: double
+          nullable: true
+      required:
+      - distinct
+      - max
+      - mean
+      - median
+      - min
+      - nulls
+      - std
+      - type
+    ComparisonCreateOutputRows:
+      type: object
+      properties:
+        keys:
+          type: array
+          items:
+            type: string
+        both:
+          type: integer
+          description: Rows whose key is in both snapshots
+        added:
+          type: integer
+        removed:
+          type: integer
+        changed:
+          type: integer
+          description: Rows of both with another value in any column
+      required:
+      - added
+      - both
+      - changed
+      - keys
+      - removed
     ConnectionBrowseOutput:
       type: object
       properties:
@@ -5272,11 +5624,137 @@ components:
       required:
       - id
       - messages
+    DataChangeListOutput:
+      type: object
+      properties:
+        changes:
+          type: array
+          items:
+            $ref: '#/components/schemas/DataChangeListOutputChanges'
+      required:
+      - changes
+    DataChangeListOutputChanges:
+      type: object
+      properties:
+        node:
+          type: string
+        before:
+          allOf:
+          - $ref: '#/components/schemas/DataChangeListOutputChangesBefore'
+          nullable: true
+          description: The snapshot of `prod`. null for a table that is new
+        after:
+          $ref: '#/components/schemas/DataChangeListOutputChangesAfter'
+        columns:
+          type: array
+          items:
+            $ref: '#/components/schemas/DataChangeListOutputChangesColumns'
+          description: Columns that are new, gone or of another type
+      required:
+      - after
+      - before
+      - columns
+      - node
+    DataChangeListOutputChangesAfter:
+      type: object
+      properties:
+        fingerprint:
+          type: string
+        rows:
+          type: integer
+          nullable: true
+        built_at:
+          type: string
+          format: date-time
+      required:
+      - built_at
+      - fingerprint
+      - rows
+    DataChangeListOutputChangesBefore:
+      type: object
+      properties:
+        fingerprint:
+          type: string
+        rows:
+          type: integer
+          nullable: true
+        built_at:
+          type: string
+          format: date-time
+      required:
+      - built_at
+      - fingerprint
+      - rows
+    DataChangeListOutputChangesColumns:
+      type: object
+      properties:
+        name:
+          type: string
+        before:
+          type: string
+          description: Its type. Empty if it is new
+        after:
+          type: string
+          description: Its type. Empty if it is gone
+      required:
+      - after
+      - before
+      - name
     DiagnosticSeverity:
       enum:
       - error
       - warning
       type: string
+    DifferenceListInputRequest:
+      type: object
+      properties:
+        before:
+          type: string
+          minLength: 1
+          description: The fingerprint of the older snapshot
+        after:
+          type: string
+          minLength: 1
+          description: The fingerprint of the newer one
+        against:
+          type: string
+          default: ''
+          description: The environment of `before`. Empty is the same one
+        keys:
+          type: array
+          items:
+            type: string
+            minLength: 1
+          nullable: true
+          description: The columns that name a row. null finds them
+        tolerance:
+          type: number
+          format: double
+          minimum: 0
+          default: 0.0
+          description: How far apart floating-point numbers may be and still count
+            as equal
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/ChangeStatus'
+          default: changed
+        column:
+          type: string
+          default: ''
+          description: 'Of changed rows: only the ones in which this column has another
+            value'
+        offset:
+          type: integer
+          minimum: 0
+          default: 0
+        limit:
+          type: integer
+          maximum: 10000
+          minimum: 1
+          default: 100
+      required:
+      - after
+      - before
     EntryKind:
       enum:
       - directory
@@ -9218,6 +9696,11 @@ components:
           maximum: 10000
           minimum: 1
           default: 1000
+        snapshot:
+          type: string
+          default: ''
+          description: The fingerprint of an older snapshot. Empty is the current
+            one
     RunCancelOutput:
       type: object
       properties:
@@ -9984,6 +10467,129 @@ components:
       - stopped
       - failed
       type: string
+    SnapshotGetOutput:
+      type: object
+      properties:
+        fingerprint:
+          type: string
+        kind:
+          type: string
+        rows:
+          type: integer
+          nullable: true
+        size:
+          type: integer
+        commit:
+          type: string
+        environment:
+          type: string
+          description: Where it was built first
+        run:
+          type: string
+          format: uuid
+          nullable: true
+        built_at:
+          type: string
+          format: date-time
+        duration:
+          type: number
+          format: double
+        columns:
+          type: array
+          items:
+            $ref: '#/components/schemas/SnapshotGetOutputColumns'
+      required:
+      - built_at
+      - columns
+      - commit
+      - duration
+      - environment
+      - fingerprint
+      - kind
+      - rows
+      - run
+      - size
+    SnapshotGetOutputColumns:
+      type: object
+      properties:
+        name:
+          type: string
+        type:
+          type: string
+        nulls:
+          type: integer
+        distinct:
+          type: integer
+          nullable: true
+        min:
+          nullable: true
+        max:
+          nullable: true
+        mean:
+          type: number
+          format: double
+          nullable: true
+        std:
+          type: number
+          format: double
+          nullable: true
+        zeros:
+          type: integer
+          nullable: true
+        q05:
+          type: number
+          format: double
+          nullable: true
+        q25:
+          type: number
+          format: double
+          nullable: true
+        median:
+          type: number
+          format: double
+          nullable: true
+        q75:
+          type: number
+          format: double
+          nullable: true
+        q95:
+          type: number
+          format: double
+          nullable: true
+        outliers:
+          type: integer
+          nullable: true
+        histogram:
+          type: array
+          items:
+            $ref: '#/components/schemas/SnapshotGetOutputColumnsHistogram'
+      required:
+      - distinct
+      - histogram
+      - max
+      - mean
+      - median
+      - min
+      - name
+      - nulls
+      - outliers
+      - q05
+      - q25
+      - q75
+      - q95
+      - std
+      - type
+      - zeros
+    SnapshotGetOutputColumnsHistogram:
+      type: object
+      properties:
+        label:
+          type: string
+        count:
+          type: integer
+      required:
+      - count
+      - label
     StepListOutput:
       type: object
       properties:

@@ -6,6 +6,8 @@ from django.db import models
 
 from datenstrecke.common.models import BaseModel
 from datenstrecke.engine.learning.metrics import metrics_sort
+from datenstrecke.engine.statistics import ColumnStats
+from datenstrecke.engine.store import Manifest
 from datenstrecke.projects.models import Project
 from datenstrecke.users.models import User
 
@@ -133,6 +135,12 @@ class Snapshot(BaseModel):
     @property
     def duration(self) -> float:
         return self.manifest.get("duration", 0)
+
+    @property
+    def columns(self) -> list[ColumnStats]:
+        """The columns with their statistics. A model has none."""
+        output = Manifest.model_validate(self.manifest).output
+        return output.columns if output else []
 
     @property
     def metrics(self) -> dict[str, float]:

@@ -8,16 +8,47 @@ from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.engine.explorations.request_trial import RequestTrial
 from datenstrecke.flows.services import rows_run, task_run
 from datenstrecke.projects.models import Project
+from datenstrecke.runs.selectors.snapshots import snapshot_get
 
 
-def exploration_run(*, project: Project, environment: str, type: str, **values: Any) -> dict[str, Any]:
+def exploration_run(
+    *, project: Project, environment: str, type: str, node: str = "", snapshot: str = "", **values: Any
+) -> dict[str, Any]:
     """Numbers about a dataset or a query."""
-    return task_run(project=project, environment=environment, task="explore", exploration={"type": type, **values})
+    if snapshot:
+        snapshot_get(project=project, environment=environment, node=node, fingerprint=snapshot)
+    asked = {"type": type, "node": node, "snapshot": snapshot, **values}
+    return task_run(project=project, environment=environment, task="explore", exploration=asked)
 
 
-def exploration_rows(*, project: Project, environment: str, **values: Any) -> tuple[dict[str, Any], bytes]:
+def exploration_rows(
+    *, project: Project, environment: str, node: str = "", snapshot: str = "", **values: Any
+) -> tuple[dict[str, Any], bytes]:
     """One page of rows as an Arrow stream, with what is known about them."""
-    return rows_run(project=project, environment=environment, task="explore", exploration={"type": "rows", **values})
+    if snapshot:
+        snapshot_get(project=project, environment=environment, node=node, fingerprint=snapshot)
+    asked = {"type": "rows", "node": node, "snapshot": snapshot, **values}
+    return rows_run(project=project, environment=environment, task="explore", exploration=asked)
+
+
+def comparison_run(
+    *, project: Project, environment: str, against: str, node: str, before: str, after: str, **values: Any
+) -> dict[str, Any]:
+    """What is different between a snapshot of the environment `against` and one of `environment`."""
+    snapshot_get(project=project, environment=against, node=node, fingerprint=before)
+    snapshot_get(project=project, environment=environment, node=node, fingerprint=after)
+    asked = {"type": "comparison", "node": node, "before": before, "after": after, **values}
+    return task_run(project=project, environment=environment, task="explore", exploration=asked)
+
+
+def differences_run(
+    *, project: Project, environment: str, against: str, node: str, before: str, after: str, **values: Any
+) -> tuple[dict[str, Any], bytes]:
+    """One page of the rows that are different, as an Arrow stream."""
+    snapshot_get(project=project, environment=against, node=node, fingerprint=before)
+    snapshot_get(project=project, environment=environment, node=node, fingerprint=after)
+    asked = {"type": "differences", "node": node, "before": before, "after": after, **values}
+    return rows_run(project=project, environment=environment, task="explore", exploration=asked)
 
 
 def request_try(*, project: Project, environment: str, connection: str, **values: Any) -> dict[str, Any]:

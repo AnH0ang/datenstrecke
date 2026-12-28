@@ -22,11 +22,11 @@ import {
   type CheckMeasure,
   type CheckResult,
   errorText,
-  graphGetOptions,
   nodeGetOptions,
   type NodeGetOutput,
   notebookCreateMutation,
   profileGetOptions,
+  type SnapshotGetOutput,
 } from "@/shared/api";
 import { ActionButton, Ago, EmptyState, Facts, Loaded, Page, PageHeader, Problem, StatusBadge } from "@/shared/kit";
 import { bytes, count, duration, metric, moment } from "@/shared/lib/format";
@@ -34,33 +34,50 @@ import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
 import { Spinner } from "@/shared/ui/spinner";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/tabs";
 import { ChartBuilder, specPair, specStart } from "@/widgets/chart-builder";
 import { FilterBar, PreviewPane, RowsPane } from "@/widgets/data-table";
 import { EvaluationReport, reportRead } from "@/widgets/evaluation-report";
-import { type CanvasCard, type CanvasEdge, FlowCanvas } from "@/widgets/flow-canvas";
 
 import type { DatasetSearch, Tab } from "../model/search";
 import { ColumnSheet } from "./ColumnSheet";
 import { Correlations } from "./Correlations";
 import { ExportMenu } from "./ExportMenu";
+import { Lineage } from "./Lineage";
+import { OlderNote, OlderSnapshot } from "./OlderSnapshot";
 import { SchemaCard } from "./SchemaCard";
+import { SnapshotsTab } from "./SnapshotsTab";
 
 const NO_FILTERS: Filter[] = [];
 
 export function DatasetDetailPage() {
   const { node = "" } = useParams({ strict: false }) as { node?: string };
   const { project, query } = useEnvironment();
+  const navigate = useNavigate();
+  const { snapshot } = useSearch({ strict: false }) as DatasetSearch;
   const found = useQuery(nodeGetOptions({ path: { project, node }, query }));
   return (
     <Page>
-      <Loaded query={found}>{(data) => <Detail key={data.state.node} data={data} />}</Loaded>
+      <Loaded query={found}>
+        {(data) =>
+          snapshot && snapshot !== data.state.snapshot?.fingerprint ? (
+            <OlderSnapshot
+              node={node}
+              fingerprint={snapshot}
+              onClose={() => void navigate({ to: ".", search: ({ snapshot: _, ...before }) => before })}
+            >
+              {(older) => <Detail key={older.fingerprint} data={data} older={older} />}
+            </OlderSnapshot>
+          ) : (
+            <Detail key={data.state.node} data={data} />
+          )
+        }
+      </Loaded>
     </Page>
   );
 }
 
-function Detail({ data }: { data: NodeGetOutput }) {
+function Detail({ data, older }: { data: NodeGetOutput; older?: SnapshotGetOutput }) {
   const { project, env, branch, isMain, path, query, allowed } = useEnvironment();
   const navigate = useNavigate();
   const check = useCheck();
@@ -70,20 +87,34 @@ function Detail({ data }: { data: NodeGetOutput }) {
   const [broken, setBroken] = useState<CheckResult | null>(null);
   const search = useSearch({ strict: false }) as DatasetSearch;
   const { tab = "overview", filters = NO_FILTERS } = search;
+  /** What the page shows: the current snapshot, or an older one that somebody has opened. */
+  const snapshot = older ?? state.snapshot;
+  const old = older?.fingerprint ?? "";
   const show = (change: DatasetSearch) =>
-    void navigate({ to: ".", search: (before) => ({ ...before, ...change }), replace: true });
+    void navigate({
+      to: ".",
+      search: (before) => {
+        const { snapshot: opened, column, ...rest } = { ...(before as DatasetSearch), ...change };
+        // What is empty is left out of the address.
+        return { ...rest, ...(opened ? { snapshot: opened } : {}), ...(column ? { column } : {}) };
+      },
+      replace: true,
+    });
   const [profiled, setProfiled] = useState<string | null>(null);
   const [asked, setAsked] = useState(false);
-  const version = state.snapshot?.fingerprint ?? "";
+  const version = snapshot?.fingerprint ?? "";
   // Without a snapshot, or with one from before some statistics, they are computed on request.
   const profile = useQuery({
-    ...profileGetOptions({ path: { ...path, node: state.node }, query }),
+    ...profileGetOptions({
+      path: { ...path, node: state.node },
+      query: { ...query, ...(old ? { snapshot: old } : {}) },
+    }),
     enabled: asked,
     staleTime: Infinity,
     retry: false,
   });
-  const columns = (asked && profile.data?.columns) || data.columns;
-  const total = (asked && profile.data?.rows) || (state.snapshot?.rows ?? 0);
+  const columns = (asked && profile.data?.columns) || (older ?? data).columns;
+  const total = (asked && profile.data?.rows) || (snapshot?.rows ?? 0);
   const aged = columns.some((column) => columnKind(column.type) === "number" && column.zeros === null);
   // The check knows the columns of a dataset that is not built.
   const types = useMemo(
@@ -156,7 +187,8 @@ function Detail({ data }: { data: NodeGetOutput }) {
             <Badge className="on-bright gap-1.5" style={{ background: nodeColor(state.kind) }}>
               <NodeIcon type={state.kind} className="size-3" /> {state.kind}
             </Badge>
-            {step && step.action !== "inline" && (
+            {older && <StatusBadge tone="info">{moment(older.built_at)}</StatusBadge>}
+            {!older && step && step.action !== "inline" && (
               <StatusBadge tone={step.settled ? "success" : "warning"}>
                 {step.settled ? "Current" : `Stale: ${step.reason}`}
               </StatusBadge>
@@ -166,33 +198,36 @@ function Detail({ data }: { data: NodeGetOutput }) {
         description={state.description}
         actions={
           <>
-            <ActionButton
-              variant="outline"
-              blocked={isMain ? "Notebooks are added on a branch" : allowed("code:write")}
-              disabled={!state.snapshot || explore.isPending}
-              onClick={() =>
-                explore.mutate({ path, body: { branch, name: `explore_${state.node}`, dataset: state.node } })
-              }
-            >
-              <BookOpenIcon /> Open in a notebook
-            </ActionButton>
-            {!evaluation && (
+            {!older && (
+              <ActionButton
+                variant="outline"
+                blocked={isMain ? "Notebooks are added on a branch" : allowed("code:write")}
+                disabled={!state.snapshot || explore.isPending}
+                onClick={() =>
+                  explore.mutate({ path, body: { branch, name: `explore_${state.node}`, dataset: state.node } })
+                }
+              >
+                <BookOpenIcon /> Open in a notebook
+              </ActionButton>
+            )}
+            {!evaluation && !older && (
               <Button variant="outline" asChild>
                 <Link to="/projects/$project/query" params={{ project }} search={{ env, dataset: state.node }}>
                   <DatabaseZapIcon /> Query
                 </Link>
               </Button>
             )}
-            {!evaluation && <ExportMenu node={state.node} rows={state.snapshot?.rows ?? null} />}
+            {!evaluation && <ExportMenu node={state.node} rows={snapshot?.rows ?? null} snapshot={old} />}
             <Button variant="outline" asChild>
               <Link to="/projects/$project" params={{ project }} search={{ env, flow: state.flow, node: state.node }}>
                 <WorkflowIcon /> Open in flow
               </Link>
             </Button>
-            <BuildButton targets={[state.node]} />
+            {!older && <BuildButton targets={[state.node]} />}
           </>
         }
       />
+      {older && <OlderNote snapshot={older} onClose={() => show({ snapshot: "" })} />}
       <Problem error={asked ? profile.error : null} blocked={undefined} />
       <ColumnSheet
         columns={columns}
@@ -213,6 +248,14 @@ function Detail({ data }: { data: NodeGetOutput }) {
           setProfiled(null);
           show({ tab: "correlations", target: column.name });
         }}
+        onLineage={
+          older
+            ? undefined
+            : (column) => {
+                setProfiled(null);
+                show({ tab: "lineage", column: column.name });
+              }
+        }
       />
       <Tabs value={tab} onValueChange={(next) => show({ tab: next as Tab })} className="gap-6">
         <TabsList variant="line" className="max-w-full justify-start overflow-x-auto overflow-y-hidden">
@@ -224,12 +267,14 @@ function Detail({ data }: { data: NodeGetOutput }) {
               <TabsTrigger value="correlations">Correlations</TabsTrigger>
             </>
           )}
-          <TabsTrigger value="checks">
-            Checks{" "}
-            {state.checks.length > 0 && <span className="text-xs text-muted-foreground">{state.checks.length}</span>}
-          </TabsTrigger>
+          {!older && (
+            <TabsTrigger value="checks">
+              Checks{" "}
+              {state.checks.length > 0 && <span className="text-xs text-muted-foreground">{state.checks.length}</span>}
+            </TabsTrigger>
+          )}
           <TabsTrigger value="history">Snapshots</TabsTrigger>
-          <TabsTrigger value="lineage">Lineage</TabsTrigger>
+          {!older && <TabsTrigger value="lineage">Lineage</TabsTrigger>}
         </TabsList>
         <TabsContent value="overview" className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
           {evaluation && state.snapshot ? (
@@ -308,30 +353,30 @@ function Detail({ data }: { data: NodeGetOutput }) {
             </EmptyState>
           )}
           <div className="space-y-6">
-            {state.snapshot && (
+            {snapshot && (
               <Card className="gap-4 py-5">
                 <CardHeader className="px-5">
-                  <CardTitle>Current snapshot</CardTitle>
+                  <CardTitle>{older ? "This snapshot" : "Current snapshot"}</CardTitle>
                 </CardHeader>
                 <CardContent className="px-5">
                   <Facts
                     items={{
-                      ...(evaluation ? {} : { Rows: count(state.snapshot.rows ?? 0) }),
-                      Size: bytes(state.snapshot.size),
-                      Built: <Ago at={state.snapshot.built_at} />,
-                      Took: duration(state.snapshot.duration),
-                      "Built in": <span className="font-mono text-[0.8125rem]">{state.snapshot.environment}</span>,
-                      Fingerprint: <span className="font-mono text-[0.8125rem]">{state.snapshot.fingerprint}</span>,
-                      ...(state.snapshot.run
+                      ...(evaluation ? {} : { Rows: count(snapshot.rows ?? 0) }),
+                      Size: bytes(snapshot.size),
+                      Built: <Ago at={snapshot.built_at} />,
+                      Took: duration(snapshot.duration),
+                      "Built in": <span className="font-mono text-[0.8125rem]">{snapshot.environment}</span>,
+                      Fingerprint: <span className="font-mono text-[0.8125rem]">{snapshot.fingerprint}</span>,
+                      ...(snapshot.run
                         ? {
                             Run: (
                               <Link
                                 to="/projects/$project/runs/$run"
-                                params={{ project, run: state.snapshot.run }}
-                                search={{ env: state.snapshot.environment }}
+                                params={{ project, run: snapshot.run }}
+                                search={{ env: snapshot.environment }}
                                 className="font-mono text-[0.8125rem] text-info-ink hover:underline"
                               >
-                                {state.snapshot.run.slice(-6)}
+                                {snapshot.run.slice(-6)}
                               </Link>
                             ),
                           }
@@ -349,22 +394,24 @@ function Detail({ data }: { data: NodeGetOutput }) {
                 <Facts items={origin} />
               </CardContent>
             </Card>
-            <Card className="gap-4 py-5">
-              <CardHeader className="px-5">
-                <CardTitle className="flex items-center justify-between">
-                  Checks {state.checks.length > 0 && <CheckBadge status={state.check_status} />}
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="px-5">
-                {state.checks.length ? (
-                  <CheckList checks={state.checks} />
-                ) : (
-                  <p className="text-sm text-muted-foreground">
-                    No checks. Add one on the dataset, so that bad data does not reach what reads it.
-                  </p>
-                )}
-              </CardContent>
-            </Card>
+            {!older && (
+              <Card className="gap-4 py-5">
+                <CardHeader className="px-5">
+                  <CardTitle className="flex items-center justify-between">
+                    Checks {state.checks.length > 0 && <CheckBadge status={state.check_status} />}
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="px-5">
+                  {state.checks.length ? (
+                    <CheckList checks={state.checks} />
+                  ) : (
+                    <p className="text-sm text-muted-foreground">
+                      No checks. Add one on the dataset, so that bad data does not reach what reads it.
+                    </p>
+                  )}
+                </CardContent>
+              </Card>
+            )}
           </div>
         </TabsContent>
         <TabsContent value="data">
@@ -385,6 +432,7 @@ function Detail({ data }: { data: NodeGetOutput }) {
               <RowsPane
                 node={state.node}
                 version={version}
+                snapshot={old}
                 columns={types}
                 filters={filters}
                 onFilters={(next) => show({ filters: next })}
@@ -399,7 +447,7 @@ function Detail({ data }: { data: NodeGetOutput }) {
               <>
                 <FilterBar filters={filters} onChange={(next) => show({ filters: next })} columns={types} />
                 <ChartBuilder
-                  source={{ node: state.node }}
+                  source={{ node: state.node, snapshot: old }}
                   version={version}
                   columns={types}
                   filters={filters}
@@ -417,6 +465,7 @@ function Detail({ data }: { data: NodeGetOutput }) {
         <TabsContent value="correlations">
           <Correlations
             node={state.node}
+            snapshot={old}
             columns={types}
             target={target}
             onTarget={(next) => show({ target: next })}
@@ -458,45 +507,15 @@ function Detail({ data }: { data: NodeGetOutput }) {
           <CheckHistory results={data.check_history} />
         </TabsContent>
         <TabsContent value="history">
-          {data.history.length ? (
-            <Card className="overflow-hidden py-0">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Fingerprint</TableHead>
-                    <TableHead>Built</TableHead>
-                    <TableHead>In</TableHead>
-                    <TableHead className="text-right">Rows</TableHead>
-                    <TableHead className="text-right">Size</TableHead>
-                    <TableHead />
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {data.history.map((snapshot) => (
-                    <TableRow key={snapshot.fingerprint} className="h-14">
-                      <TableCell className="font-mono text-[0.8125rem]">{snapshot.fingerprint}</TableCell>
-                      <TableCell className="text-muted-foreground">{moment(snapshot.built_at)}</TableCell>
-                      <TableCell className="font-mono text-[0.8125rem]">{snapshot.environment}</TableCell>
-                      <TableCell className="text-right tabular-nums">
-                        {snapshot.rows === null ? "–" : count(snapshot.rows)}
-                      </TableCell>
-                      <TableCell className="text-right tabular-nums">{bytes(snapshot.size)}</TableCell>
-                      <TableCell className="text-right">
-                        {snapshot.fingerprint === state.snapshot?.fingerprint && (
-                          <StatusBadge tone="success">Current</StatusBadge>
-                        )}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </Card>
-          ) : (
-            <EmptyState icon={Table2Icon} title="No snapshots yet" />
-          )}
+          <SnapshotsTab data={data} opened={version} onOpen={(next) => show({ snapshot: next, tab: "overview" })} />
         </TabsContent>
         <TabsContent value="lineage">
-          <Lineage data={data} />
+          <Lineage
+            data={data}
+            columns={types}
+            column={search.column ?? ""}
+            onColumn={(next) => show({ column: next })}
+          />
         </TabsContent>
       </Tabs>
     </>
@@ -526,60 +545,5 @@ function CheckHistory({ results }: { results: CheckMeasure[] }) {
         </Card>
       ))}
     </div>
-  );
-}
-
-/** The datasets it comes from and the ones that come from it. The transforms between them are left out. */
-function Lineage({ data }: { data: NodeGetOutput }) {
-  const { project, env, path, branch } = useEnvironment();
-  const navigate = useNavigate();
-  const { data: graph } = useQuery(graphGetOptions({ path, query: { ref: branch } }));
-  const own = data.state.node;
-  const wanted = new Set([own, ...data.upstream, ...data.downstream]);
-  const byName = new Map((graph?.nodes ?? []).map((node) => [node.node, node]));
-  const nodes = (graph?.nodes ?? []).filter((node) => node.role === "dataset" && wanted.has(node.node));
-  // A dataset comes from what the transform that writes it reads.
-  const edges: CanvasEdge[] = nodes.flatMap((node) =>
-    node.needs
-      .flatMap((transform) => byName.get(transform)?.needs ?? [])
-      .filter((read, index, all) => wanted.has(read) && all.indexOf(read) === index)
-      .map((read) => ({ source: read, target: node.node, port: "", side: "out", kind: byName.get(read)?.kind })),
-  );
-  const written = new Set(edges.map((edge) => edge.target));
-  const cards: CanvasCard[] = nodes.map((node) => ({
-    id: node.node,
-    role: "dataset",
-    title: node.node,
-    type: node.kind || "table",
-    detail: `${node.kind || "table"} in ${flowName(node.flow)}`,
-    state:
-      node.node === own
-        ? `This ${data.state.kind || "table"}`
-        : data.upstream.includes(node.node)
-          ? "Upstream"
-          : "Downstream",
-    tone: node.node === own ? "info" : "neutral",
-    reason: node.description,
-    written: written.has(node.node),
-  }));
-  return (
-    <Card className="h-112 overflow-hidden py-0">
-      <FlowCanvas
-        graphId={`lineage:${own}`}
-        cards={cards}
-        edges={edges}
-        selected={[own]}
-        minimap={false}
-        onSelect={(ids) => {
-          const next = nodes.find((node) => ids.includes(node.node) && node.node !== own);
-          if (next)
-            void navigate({
-              to: next.kind === "model" ? "/projects/$project/models/$node" : "/projects/$project/datasets/$node",
-              params: { project, node: next.node },
-              search: { env },
-            });
-        }}
-      />
-    </Card>
   );
 }

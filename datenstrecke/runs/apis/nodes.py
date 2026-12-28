@@ -239,7 +239,7 @@ class NodeGetApi(BaseApi):
 
 
 class NodeExportApi(BaseApi):
-    """Download the current snapshot of a dataset as Parquet, CSV or Excel."""
+    """Download the current snapshot of a dataset, or an older one, as Parquet, CSV or Excel."""
 
     scope = Scope.DATASET_EXPORT
     audited = True
@@ -248,13 +248,19 @@ class NodeExportApi(BaseApi):
     class FilterSerializer(serializers.Serializer):
         # Not `format`, which Django REST framework reads itself.
         file = serializers.ChoiceField(choices=list(EXPORTS), default="parquet", help_text="The type of the file")
+        snapshot = serializers.CharField(
+            allow_blank=True, default="", help_text="The fingerprint of an older snapshot. Empty is the current one"
+        )
 
     def get(self, request: Request, project: str, node: str) -> StreamingHttpResponse:
         filters_serializer = self.FilterSerializer(data=request.query_params)
         filters_serializer.is_valid(raise_exception=True)
 
-        ending = filters_serializer.validated_data["file"]
-        chunks = snapshot_export(project=project_get(slug=project), environment=self.env, node=node, ending=ending)
+        ending, fingerprint = (filters_serializer.validated_data[name] for name in ("file", "snapshot"))
+        chunks = snapshot_export(
+            project=project_get(slug=project), environment=self.env, node=node, ending=ending, fingerprint=fingerprint
+        )
         response = StreamingHttpResponse(chunks, content_type=EXPORTS[ending])
-        response["Content-Disposition"] = f'attachment; filename="{node}.{ending}"'
+        name = f"{node}-{fingerprint}" if fingerprint else node
+        response["Content-Disposition"] = f'attachment; filename="{name}.{ending}"'
         return response

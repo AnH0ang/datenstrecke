@@ -43,7 +43,9 @@ Click the name of a dataset to open its page.
 | **Correlations** | Which columns go together, and which ones say something about a target. See [Find what goes together](explore-data.md#find-what-goes-together). |
 | **Checks** | The checks of the dataset with their latest results. For checks that judge single rows, **Show the rows** lists the rows that break the check. Below them, charts show how the value of each check changed, and what was expected. |
 | **Snapshots** | The snapshots of the dataset in this environment, with fingerprint, time, rows, and size. |
-| **Lineage** | The datasets that this one is made from, and the ones that are made from it. |
+| **Lineage** | The datasets that this one is made from, and the ones that are made from it. You can also [follow a single column](#follow-a-column). |
+
+On the **Snapshots** tab, you can also [open an older snapshot](compare-data.md#open-an-older-snapshot) and [compare any two](compare-data.md#compare-two-snapshots-of-a-dataset).
 
 An evaluation has metrics and no rows, so it doesn't have the tabs **Data**, **Charts**, and **Correlations**.
 
@@ -69,6 +71,33 @@ A build records the statistics. In two cases, you compute them with a click inst
 
 - A dataset that keeps no snapshot, such as a file that is read in place, shows the button **Compute statistics**.
 - A snapshot from before datenstrecke recorded all of them shows the button **Compute them**.
+
+To see where the column comes from, click **Lineage** in its profile.
+
+## Follow a column
+
+The lineage of a column says where its values come from and what is made of them, across all transforms and flows of the project.
+
+1. On the **Lineage** tab, choose a column under **Follow a column**.
+1. To go on from another dataset, click one of the columns in the lists below the graph.
+
+The graph fades the datasets that have nothing to do with the column. Below it are three lists:
+
+| List | Shows |
+| --- | --- |
+| **Comes from** | The columns that it's made of, up to the sources. |
+| **Goes into** | The columns that are made of it, and the models that learn from it. |
+| **Used by** | The transforms that name it, or what was made of it, with each step: a filter, the key of a join, a feature of a model. A check that names it stands here as well, with its dataset, also a check `exists_in` of another dataset. |
+
+A column with the badge **computed** isn't handed on as it is. It's a part of an expression, such as a sum.
+
+The lineage follows the steps of a query, SQL, joins, splits, training, and scoring. It says so where it doesn't know how the column goes on:
+
+- **Python code.** It isn't read, so its outputs could contain anything. The datasets after it have a yellow state in the graph.
+- **SQL with parts that it doesn't know**, such as `SELECT * EXCLUDE (…)`.
+- **Columns that only a build can tell**, such as the ones of a pivot. They're known after the first build.
+
+A column that only decides which rows are there, for example in a filter, shows up under **Used by**, and not under **Goes into**.
 
 ## Do more with a dataset
 
@@ -116,5 +145,6 @@ The preset `viewer` role sees everything except rows. Every look at rows, every 
 ## Related pages
 
 - See [Explore data](explore-data.md) to filter, draw, and query datasets.
+- See [Compare data](compare-data.md) to see what changed between two snapshots.
 - See [Check your data](../build/checks.md) to add checks to a dataset.
 - See [Members and roles](../manage/members.md) to decide who can see rows.

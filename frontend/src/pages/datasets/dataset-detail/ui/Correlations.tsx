@@ -29,6 +29,8 @@ const basis = ({ rows, total }: RelationListOutput) =>
 
 type Props = {
   node: string;
+  /** The fingerprint of an older snapshot, or nothing for the current one. */
+  snapshot: string;
   columns: { name: string; type: string }[];
   /** The column that the others are compared with. */
   target: string;
@@ -38,8 +40,9 @@ type Props = {
 };
 
 /** What goes together: every column with a target, and every pair of columns. */
-export function Correlations({ node, columns, target, onTarget, onPair }: Props) {
-  const { path, query, allowed } = useEnvironment();
+export function Correlations({ node, snapshot, columns, target, onTarget, onPair }: Props) {
+  const { path, allowed, ...environment } = useEnvironment();
+  const query = { ...environment.query, ...(snapshot ? { snapshot } : {}) };
   const options = { enabled: !allowed("dataset:read"), staleTime: 300_000, retry: false };
   const all = useQuery({ ...relationListOptions({ path: { ...path, node }, query }), ...options });
   const one = useQuery({

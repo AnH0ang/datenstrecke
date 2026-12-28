@@ -9,7 +9,8 @@ from django.urls import reverse
 from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.runs.selectors import exports
 from datenstrecke.runs.selectors.exports import csv_chunks, flat, snapshot_export, xlsx_chunks
-from datenstrecke.runs.tests.utils import build
+from datenstrecke.runs.selectors.snapshots import pointers_get
+from datenstrecke.runs.tests.utils import build, edit
 
 
 def test_nothing_is_exported_before_the_first_build(shop):
@@ -38,6 +39,19 @@ def test_a_snapshot_is_downloaded_in_each_format(shop, owner, inline, client_of,
     monkeypatch.setattr(exports, "SHEET_ROWS", 1)
     with pytest.raises(ApplicationError, match="totals has 2 rows, and Excel takes 1"):
         snapshot_export(project=shop, environment="work", node="totals", ending="xlsx")
+
+
+def test_an_older_snapshot_is_downloaded(shop, owner, inline, client_of):
+    build(shop, owner, inline)
+    older = pointers_get(project=shop, environment="work")["totals"]
+    edit(shop, owner, "SUM(amount)", "SUM(amount) * 2")
+    build(shop, owner, inline)
+    client, address = client_of(owner), reverse("api:runs:node-export", args=["shop", "totals"])
+    response = client.get(address, {"env": "work", "snapshot": older})
+    content = b"".join(response.streaming_content)
+    assert set(pl.read_parquet(content).iter_rows()) == {("a", 4.0), ("b", 2.0)}
+    assert response["Content-Disposition"] == f'attachment; filename="totals-{older}.parquet"'
+    assert client.get(address, {"env": "prod", "snapshot": older}).status_code == 404
 
 
 ROWS = pl.LazyFrame(

@@ -1,4 +1,11 @@
-import { ChartColumnIcon, ChevronLeftIcon, ChevronRightIcon, ListFilterIcon, WaypointsIcon } from "lucide-react";
+import {
+  ChartColumnIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  GitForkIcon,
+  ListFilterIcon,
+  WaypointsIcon,
+} from "lucide-react";
 
 import { columnKind, type Filter } from "@/entities/dataset";
 import type { Column } from "@/shared/api";
@@ -22,10 +29,22 @@ type Props = {
   /** Shows the rows that fit. */
   onFilter: (filter: Filter) => void;
   onRelations: (column: Column) => void;
+  /** Shows where the column comes from. An older snapshot has no way to follow. */
+  onLineage?: ((column: Column) => void) | undefined;
 };
 
 /** Everything that is known about one column. The arrows go on to the next one. */
-export function ColumnSheet({ columns, open, onOpen, described, total, onChart, onFilter, onRelations }: Props) {
+export function ColumnSheet({
+  columns,
+  open,
+  onOpen,
+  described,
+  total,
+  onChart,
+  onFilter,
+  onRelations,
+  onLineage,
+}: Props) {
   const at = columns.findIndex((column) => column.name === open);
   const column = columns[at];
   return (
@@ -80,6 +99,11 @@ export function ColumnSheet({ columns, open, onOpen, described, total, onChart, 
                 {columnKind(column.type) !== "nested" && (
                   <Button size="sm" variant="outline" onClick={() => onRelations(column)}>
                     <WaypointsIcon /> Correlations
+                  </Button>
+                )}
+                {onLineage && (
+                  <Button size="sm" variant="outline" onClick={() => onLineage(column)}>
+                    <GitForkIcon /> Lineage
                   </Button>
                 )}
               </div>
