@@ -16,7 +16,7 @@ config: {}
   # OIDC_CLIENT_ID: datenstrecke
 
 image:
-  repository: ghcr.io/anh0ang/datenstrecke-server
+  repository: ghcr.io/anh0ang/datenstrecke
   # The release, such as v0.3.0. The default is the one that the chart belongs to.
   tag: ""
   pullPolicy: IfNotPresent

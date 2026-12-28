@@ -3,7 +3,7 @@
 # whatever needs another file of the repository.
 # Development adds docker-compose.dev.yml, which builds the images from the checkout instead.
 x-server: &server
-  image: ghcr.io/anh0ang/datenstrecke-server:v0.3.0   # x-release-please-version
+  image: ghcr.io/anh0ang/datenstrecke:v0.3.0   # x-release-please-version
   restart: unless-stopped
   environment: &environment
     DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?Set DJANGO_SECRET_KEY in .env}
