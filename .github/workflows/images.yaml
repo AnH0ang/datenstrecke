@@ -15,7 +15,6 @@ jobs:
       packages: write # pushes to ghcr.io
     uses: docker/github-builder/.github/workflows/build.yml@v1
     with:
-      file: docker/server/Dockerfile
       platforms: linux/amd64,linux/arm64
       output: image
       push: true

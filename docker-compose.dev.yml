@@ -28,7 +28,6 @@ services:
     image: ${COMPOSE_PROJECT_NAME:-datenstrecke}-frontend
     build:
       context: .
-      dockerfile: docker/server/Dockerfile
       target: studio-dev
     restart: unless-stopped
     volumes:
@@ -44,7 +43,6 @@ services:
     image: ${COMPOSE_PROJECT_NAME:-datenstrecke}-server
     build:
       context: .
-      dockerfile: docker/server/Dockerfile
       target: dev
     environment: &development
       DATENSTRECKE_HOST: ":80"
