@@ -34,7 +34,7 @@ export function AppearancePage() {
         title="Appearance"
         description="How the Studio looks for you. A change applies at once and stays in this browser."
         actions={
-          <Button size="sm" variant="outline" disabled={!customized} onClick={() => setAppearance(DEFAULT_APPEARANCE)}>
+          <Button variant="outline" disabled={!customized} onClick={() => setAppearance(DEFAULT_APPEARANCE)}>
             <RotateCcwIcon /> Reset to default
           </Button>
         }
