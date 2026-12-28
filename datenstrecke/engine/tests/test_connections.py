@@ -25,12 +25,6 @@ def test_a_table_can_be_written_read_and_found(shop):
     assert shop.browse("other") == []
 
 
-def test_append_adds_rows_and_replace_does_not(shop):
-    for mode, rows in (("replace", 3), ("append", 6), ("replace", 3)):
-        shop.sink(ORDERS, Place(table="orders", mode=mode))
-        assert shop.scan(Place(table="orders")).collect().height == rows
-
-
 MERGE = Place(table="orders", mode="merge", keys=["id", "Line %"])
 
 
@@ -49,6 +43,13 @@ def database(request):
 
 def rows_in(database, table="orders"):
     return sorted(database.scan(Place(table=table)).collect().rows())
+
+
+def test_append_adds_rows_and_replace_does_not(database):
+    # The first build finds no table yet, and appends as well.
+    for mode, rows in (("append", 3), ("append", 6), ("replace", 3), ("append", 6)):
+        database.sink(ORDERS, Place(table="appended", mode=mode))
+        assert database.scan(Place(table="appended")).collect().height == rows
 
 
 def test_merge_updates_what_is_there_and_adds_the_rest(database):
@@ -90,6 +91,8 @@ def test_a_schema_is_kept(postgres):
     for amount in (1.5, 2.5):
         postgres.sink(pl.LazyFrame({"id": [1], "amount": [amount]}), Place(table="crm.sums", mode="merge", keys=["id"]))
     assert rows_in(postgres, "crm.sums") == [(1, 2.5)]
+    postgres.sink(ORDERS, Place(table="crm.orders", mode="append"))
+    assert len(rows_in(postgres, "crm.orders")) == 3
 
 
 @pytest.mark.parametrize(

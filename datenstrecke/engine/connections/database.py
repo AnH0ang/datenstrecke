@@ -54,7 +54,13 @@ class Database(BaseDatabaseConnection):
 
     def write(self, frame: pl.DataFrame, table: str, mode: Any) -> None:
         with driver():
-            frame.write_database(table, self.address(), if_table_exists=mode, engine=self.adbc())
+            if mode == "append" and self.url.startswith("postgres"):
+                # Polars looks for the table first. In a transaction, PostgreSQL does nothing more after it is missing.
+                # Without one, the rows still get in all together or not at all.
+                with self.open(autocommit=True) as connection:
+                    frame.write_database(table, connection, if_table_exists=mode, engine="adbc")
+            else:
+                frame.write_database(table, self.address(), if_table_exists=mode, engine=self.adbc())
 
     def merge(self, frame: pl.DataFrame, table: str, keys: list[str]) -> None:
         engine = self.adbc()
@@ -77,15 +83,15 @@ class Database(BaseDatabaseConnection):
                 cursor.execute(str(statement.compile(dialect=dialect)))
             connection.commit()
 
-    def open(self) -> Any:
-        """A connection of its own, for what has to happen in one transaction."""
+    def open(self, *, autocommit: bool = False) -> Any:
+        """A connection of its own, for what has to happen in one transaction, or in none."""
         if self.url.startswith("sqlite"):
             from adbc_driver_sqlite import dbapi as sqlite
 
-            return sqlite.connect(self.url.removeprefix("sqlite:///"))
+            return sqlite.connect(self.url.removeprefix("sqlite:///"), autocommit=autocommit)
         from adbc_driver_postgresql import dbapi as postgresql
 
-        return postgresql.connect(self.address())
+        return postgresql.connect(self.address(), autocommit=autocommit)
 
     def tables(self) -> list[str]:
         catalog = (
