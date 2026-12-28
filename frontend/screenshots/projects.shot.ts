@@ -1,8 +1,13 @@
-import { PROJECT, test } from "./fixtures";
+import { BIKES, PROJECT, test } from "./fixtures";
 
 test("projects", async ({ page, shot }) => {
   await page.goto("/");
   await shot("projects", page.getByRole("link", { name: PROJECT }));
+});
+
+test("overview of a project", async ({ open, page, shot }) => {
+  await open("/overview", "prod", BIKES);
+  await shot("project-overview", page.getByRole("heading", { name: "Bike share", exact: true }));
 });
 
 test("new project", async ({ page, shot }) => {

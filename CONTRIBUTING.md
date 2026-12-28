@@ -110,7 +110,7 @@ Where the project differs on purpose:
 | `just db-makemigrations` | Writes the migrations after a model changed. `just db-migrate` applies them in the container |
 | `just manage <command>` | Runs a `manage.py` command in the container |
 | `just docs` | Previews the documentation at `http://localhost:8000/datenstrecke/`. `just docs-build` builds it and finds broken links |
-| `just screenshots` | Takes the screenshots of the documentation again, from the running stack. It creates the projects `churn` and `playground` |
+| `just screenshots` | Takes the screenshots of the documentation again, from the running stack. It creates the projects `churn`, `bikeshare`, and `playground` |
 | `just down` | Stops the stack. The volumes stay |
 | `just reset` | Stops the stack and deletes its volumes, with every project in them. The next start downloads the dependencies again |
 
