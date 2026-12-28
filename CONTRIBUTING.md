@@ -67,7 +67,7 @@ They follow the [HackSoft Django Styleguide](https://github.com/HackSoftware/Dja
 - **After the commit:** what leaves the database, such as the start of a workflow, runs in `transaction.on_commit`. If it fails, the row must say so.
 - **Django admin:** what has rules or belongs in the audit log is read-only there (`BaseReadOnlyAdmin`).
 - **URLs** have a name: `reverse("api:runs:run-cancel", …)`.
-- **Tests** mirror the modules: `tests/services`, `tests/selectors` and `tests/apis`, plus `tests/flows` for what goes through several services. The factories of a model are in the `tests/factories.py` of its app. The fixture `inline` replaces Temporal and runs the engine in the process of the test. Only `runs/tests/flows/test_build.py` starts the engine as a worker does.
+- **Tests** mirror the modules: `tests/services`, `tests/selectors` and `tests/apis`, plus `tests/flows` for what goes through several services. The factories of a model are in the `tests/factories.py` of its app. The fixture `inline` replaces Temporal and runs the engine in the process of the test. Only `runs/tests/flows/test_process.py` starts the engine as a worker does.
 - A module that covers several entities becomes a package with one module per entity, such as `runs/services`.
 
 Where the project differs on purpose:

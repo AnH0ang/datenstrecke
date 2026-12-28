@@ -32,11 +32,18 @@ def django_db_modify_db_settings() -> Iterator[None]:
         yield
 
 
-@pytest.fixture
-def roles(db: None) -> None:
+@pytest.fixture(scope="session")
+def django_db_setup(django_db_setup: None, django_db_blocker: Any) -> None:
+    """The preset roles are the same for every test, so each worker writes them once, outside of any transaction."""
     from datenstrecke.access.services import roles_setup
 
-    roles_setup()
+    with django_db_blocker.unblock():
+        roles_setup()
+
+
+@pytest.fixture
+def roles(db: None) -> None:
+    """The preset roles, which `django_db_setup` has written."""
 
 
 @pytest.fixture
@@ -138,7 +145,7 @@ transforms:
 def engine(monkeypatch: pytest.MonkeyPatch) -> None:
     """The engine runs in this process, because one of its own takes half a second to start.
 
-    `runs/tests/flows/test_build.py` replaces this fixture and starts the process, as a worker does.
+    `runs/tests/flows/test_process.py` replaces this fixture and starts the process, as a worker does.
     """
     from datenstrecke.engine.runtime import main
     from datenstrecke.integrations import runtime

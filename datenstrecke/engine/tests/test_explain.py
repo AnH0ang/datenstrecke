@@ -1,5 +1,8 @@
 """What an evaluation records besides its metrics, and the options of evaluate and predict."""
 
+from collections.abc import Callable
+from functools import cache
+
 import numpy
 import polars as pl
 import pytest
@@ -70,9 +73,20 @@ def combined(
     return Model(estimator, features, target, schema=schema, sample=rows)
 
 
-LEAVES = fitted(TREE, "leaves", max_depth=4, random_state=0)
-LEVEL = fitted(TREE, "level", max_depth=4, random_state=0)
-VALUE = fitted(LINEAR, "value")
+# Trained when a test asks for them, because every pytest worker imports this file.
+@cache
+def leaves() -> Model:
+    return fitted(TREE, "leaves", max_depth=4, random_state=0)
+
+
+@cache
+def level() -> Model:
+    return fitted(TREE, "level", max_depth=4, random_state=0)
+
+
+@cache
+def value() -> Model:
+    return fitted(LINEAR, "value")
 
 
 def said(truth: list[bool], predicted: list[bool]) -> Answers:
@@ -81,8 +95,9 @@ def said(truth: list[bool], predicted: list[bool]) -> Answers:
     return Answers(model, pl.DataFrame({"truth": truth, "prediction": predicted}))
 
 
-@pytest.mark.parametrize("model", [LEAVES, LEVEL, VALUE], ids=["two classes", "three classes", "a number"])
-def test_contributions_add_up_to_the_prediction(model: Model) -> None:
+@pytest.mark.parametrize("made", [leaves, level, value], ids=["two classes", "three classes", "a number"])
+def test_contributions_add_up_to_the_prediction(made: Callable[[], Model]) -> None:
+    model = made()
     rows = matrix(ROWS.head(30), FEATURES)
     base, shares = contributions(model.outputs, rows, matrix(ROWS, FEATURES))
     numpy.testing.assert_allclose(base + shares.sum(axis=1), model.outputs(rows), atol=1e-9)
@@ -91,41 +106,41 @@ def test_contributions_add_up_to_the_prediction(model: Model) -> None:
 
 def test_contributions_of_a_linear_model_are_its_terms() -> None:
     rows, everyone = matrix(ROWS.head(20), FEATURES), matrix(ROWS, FEATURES)
-    _, shares = contributions(VALUE.outputs, rows, everyone, orders=200)
+    _, shares = contributions(value().outputs, rows, everyone, orders=200)
     expected = 3 * (rows["spend"] - everyone["spend"].mean()).to_numpy()
     numpy.testing.assert_allclose(shares[:, 0, 0], expected, atol=6)
 
 
 def test_reasons_name_what_moved_a_row() -> None:
     row = pl.DataFrame({"spend": [5.0], "age": [30], "plan": ["pro"], "noise": [1.0]})
-    (first, second), *_ = reasons_give(LEAVES, row, 2).to_list()
+    (first, second), *_ = reasons_give(leaves(), row, 2).to_list()
     assert (first["feature"], first["value"]) == ("spend", "5.0")
     assert first["effect"] > 0.3
     assert abs(second["effect"]) <= abs(first["effect"])
-    assert reasons_give(LEAVES, row.clear(), 2).len() == 0
+    assert reasons_give(leaves(), row.clear(), 2).len() == 0
 
 
 def test_the_loss_and_the_effect_find_the_features_that_matter() -> None:
-    losses = importance_permuted(LEAVES, ROWS, Judge("roc_auc"))
+    losses = importance_permuted(leaves(), ROWS, Judge("roc_auc"))
     assert [item.feature for item in losses[:2]] == ["spend", "plan"]
     assert losses[-1].loss == pytest.approx(0, abs=1e-3)
     # Of an error, more is worse, and the feature that matters still comes first.
-    assert importance_permuted(VALUE, ROWS, Judge("rmse"))[0].feature == "spend"
+    assert importance_permuted(value(), ROWS, Judge("rmse"))[0].feature == "spend"
     # A function of the project says itself whether less of it is better.
     own = Judge("missed", {"missed": lambda rows: (rows["leaves"] & ~rows["prediction"]).mean()}, frozenset({"missed"}))
-    assert [item.feature for item in importance_permuted(LEAVES, ROWS, own)[:2]] == ["spend", "plan"]
-    effects = effects_compute(LEAVES, ROWS.head(50))
+    assert [item.feature for item in importance_permuted(leaves(), ROWS, own)[:2]] == ["spend", "plan"]
+    effects = effects_compute(leaves(), ROWS.head(50))
     assert effects[0].feature == "spend"
     assert len(effects[0].points) == 50
     assert [rank for _, rank in next(item for item in effects if item.feature == "plan").points[:1]] == [None]
 
 
 def test_dependence_follows_the_feature() -> None:
-    spend, plan = dependence_compute(VALUE, ROWS, ["spend", "plan"])
+    spend, plan = dependence_compute(value(), ROWS, ["spend", "plan"])
     rises = numpy.diff(spend.average[""]) / numpy.diff(spend.values)
     numpy.testing.assert_allclose(rises, 3, atol=0.01)
     assert (plan.values, len(spend.lines[0])) == (["basic", "free", "pro"], len(spend.values))
-    several = dependence_compute(LEVEL, ROWS, ["spend"])[0]
+    several = dependence_compute(level(), ROWS, ["spend"])[0]
     assert (list(several.average), several.lines) == (["low", "mid", "top"], [])
 
 
@@ -181,7 +196,7 @@ def reported(model: Model) -> Report:
 
 
 def test_every_class_of_several_has_its_curves() -> None:
-    report = reported(LEVEL)
+    report = reported(level())
     assert (report.curves, list(report.class_curves)) == ({}, ["low", "mid", "top"])
     assert [score.label for score in report.classes] == ["low", "mid", "top"]
     assert set(report.class_curves["low"]) == {"roc", "precision_recall", "calibration", "gain", "lift", "density"}
@@ -280,7 +295,7 @@ def test_a_counterfactual_changes_as_little_as_possible() -> None:
     row = {"spend": 10.0, "age": 30.0, "plan": "pro", "noise": 5.0}
 
     def stays(frame: pl.DataFrame) -> list[bool]:
-        return [not value for value in LEAVES.labels(frame)]
+        return [not value for value in leaves().labels(frame)]
 
     search = Search(row=row, sample=rows, wanted=stays)
     best = search.run(3)[0]
@@ -297,7 +312,7 @@ def examined(model: Model, rows: pl.DataFrame, metric: str, **values: object) ->
 
 
 def test_warnings_after_training() -> None:
-    found = examined(LEAVES, ROWS.head(50), "roc_auc", learned=ROWS, before={"roc_auc": 1.0})
+    found = examined(leaves(), ROWS.head(50), "roc_auc", learned=ROWS, before={"roc_auc": 1.0})
     assert set(found) == {"few_rows", "leakage"}
     assert "Only 50 rows" in found["few_rows"]
     keyed = ROWS.with_row_index("id").with_columns(id=pl.col("id").cast(pl.Int64), one=pl.lit(1.0))
@@ -311,12 +326,12 @@ def test_warnings_after_training() -> None:
 
 
 def test_warnings_after_an_evaluation() -> None:
-    assert "seen_rows" in examined(LEAVES, ROWS, "roc_auc")
+    assert "seen_rows" in examined(leaves(), ROWS, "roc_auc")
     others = ROWS.with_columns(pl.col("noise") + 0.5)
-    assert "seen_rows" not in examined(LEAVES, others, "roc_auc")
-    assert "shifted" in examined(VALUE, others.with_columns(pl.col("value").shuffle(1)), "r2", before={"r2": 0.9})
+    assert "seen_rows" not in examined(leaves(), others, "roc_auc")
+    assert "shifted" in examined(value(), others.with_columns(pl.col("value").shuffle(1)), "r2", before={"r2": 0.9})
     rare = ROWS.with_columns(leaves=pl.int_range(pl.len()) < 10)
-    assert "Only 2.5% of the rows are True" in examined(LEAVES, rare, "roc_auc")["imbalance"]
+    assert "Only 2.5% of the rows are True" in examined(leaves(), rare, "roc_auc")["imbalance"]
 
 
 def test_an_expectation_on_a_segment() -> None:
