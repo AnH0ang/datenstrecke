@@ -91,7 +91,7 @@ Where the project differs on purpose:
 | `just format` | Formats both halves and sorts the imports of Python |
 | `just lint` | Lints both halves without fixing anything |
 | `just verify` | Everything that CI checks: formatting, lint, types and structure of both halves, and the Helm chart. `just verify-chart` checks only the chart |
-| `just test` | Engine and server tests against a throwaway Postgres, and the unit tests of the Studio. `just test-backend` and `just test-frontend` run one half and take arguments. `just test-backend -m servers` tests the connections against MySQL, SQL Server, Oracle and an Iceberg catalog in Docker, whose images take about 11 GB |
+| `just test` | Engine and server tests against a throwaway Postgres, and the unit tests of the Studio. `just test-backend` and `just test-frontend` run one half and take arguments. `just test-backend -m servers` tests the connections against MySQL, SQL Server, Oracle and an Iceberg catalog in Docker, whose images take about 11 GB. Every run of pytest writes what it covers to `htmlcov/index.html`. `just test` also fails when all backend tests together cover less than 90 % |
 | `just e2e` | Playwright against the running stack. It creates and deletes the project `e2e-studio` |
 | `just gen-api-client` | Regenerates the OpenAPI schema and the typed client after an endpoint changed |
 | `just db-makemigrations` | Writes the migrations after a model changed. `just db-migrate` applies them in the container |
