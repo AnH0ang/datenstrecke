@@ -32,16 +32,20 @@ Triggers live under `triggers` in `datenstrecke.yaml`:
 ```yaml title="datenstrecke.yaml"
 triggers:
   weekly_scores:
-    cron: "0 5 * * 1"
+    cron: "0 5 * * 1" # (1)!
     timezone: Europe/Berlin
     build: [churn_scores]
   monthly_retrain:
-    cron: "0 3 1 * *"
+    cron: "0 3 1 * *" # (2)!
     timezone: Europe/Berlin
-    build: [churn_model]
+    build: [churn_model] # (3)!
     params:
       train_start: 2026-01-01
 ```
+
+1.  At 05:00 on every Monday.
+2.  At 03:00 on the first day of every month.
+3.  Naming the model trains a new version. The build of `churn_scores` uses the current one.
 
 | Field | Description |
 | --- | --- |

@@ -8,31 +8,37 @@ It names the project and holds the settings that belong in git: parameters, trig
 A field that the manifest doesn't know is an error.
 
 ```yaml title="datenstrecke.yaml"
-version: 2
+version: 2 # (1)!
 project: churn
 description: Weekly churn scores for the retention team.
 
 params:
-  train_start:
+  train_start: # (2)!
     type: date
     default: 2025-01-01
     description: First day of the training window.
 
 environments:
-  dev:
+  dev: # (3)!
     params:
       train_start: 2026-01-01
 
 triggers:
   weekly_scores:
-    cron: "0 5 * * 1"
+    cron: "0 5 * * 1" # (4)!
     timezone: Europe/Berlin
     build: [churn_scores]
 
 notify:
   when: [run_failed, check_failed]
-  to: [ml-alerts]
+  to: [ml-alerts] # (5)!
 ```
+
+1.  The version of the [file format](#format-version), not of your project.
+2.  Expressions use it as `${params.train_start}`.
+3.  Every branch, and a project on a laptop. `prod` keeps the default.
+4.  At 05:00 on every Monday, in the time zone of the next line.
+5.  The name of a [channel](../operate/notifications.md#add-a-channel) that is set up on the server.
 
 ## Top-level fields
 
