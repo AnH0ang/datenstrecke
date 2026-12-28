@@ -19,7 +19,8 @@ def graph_get(*, project: Project, ref: str) -> dict[str, Any]:
     declared = [name for name, entry in definition.entries.items() if entry.section == "transforms"]
     nodes = []
     for name in dict.fromkeys([*definition.datasets, *declared]):
-        spec = definition.datasets.get(name) or definition.transforms.get(name)
+        dataset = definition.datasets.get(name)
+        spec = dataset or definition.transforms.get(name)
         role, kind = node_role(definition=definition, name=name)
         nodes.append(
             {
@@ -31,7 +32,7 @@ def graph_get(*, project: Project, ref: str) -> dict[str, Any]:
                 "description": spec.description if spec else "",
                 "group": spec.group if spec else None,
                 "needs": definition.needs.get(name, []),
-                "columns": getattr(spec, "columns", {}),
+                "columns": dataset.columns if dataset else {},
             }
         )
     return {"nodes": nodes, "diagnostics": [item.model_dump() for item in definition.diagnostics]}

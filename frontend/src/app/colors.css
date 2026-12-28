@@ -6,6 +6,8 @@
  * An element with `data-palette` starts a palette of its own, which is how the settings show the others.
  */
 :root {
+  /* What the browser draws itself: scroll bars, the calendar of a date, the arrows of a number. */
+  color-scheme: light;
   --main: #4da2ff;
   /* Checked for colour vision. Filled marks also carry an outline. */
   --chart-1: #ff7a00;
@@ -80,6 +82,7 @@
 
 /* The navy half of the same site, with beige as the ink. */
 .dark {
+  color-scheme: dark;
   --background: oklch(0.2743 calc(0.0331 * var(--night-strength)) var(--night));
   --foreground: oklch(0.9495 calc(0.014 * var(--paper-strength)) var(--paper));
   --card: oklch(0.3643 calc(0.0312 * var(--night-strength)) var(--night));
