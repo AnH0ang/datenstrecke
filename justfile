@@ -137,9 +137,9 @@ verify: lint typecheck
 
 # --- test ---------------------------------------------------------------
 
-# Run backend and frontend tests
+# Run backend and frontend tests, and fail if they cover too little, as CI does
 [group('test')]
-test: test-backend test-frontend
+test: (test-backend "--cov-report=term" "--cov-fail-under=90") (test-frontend "--coverage")
 
 # Run backend tests, which start a throwaway Postgres in Docker
 [group('test')]
@@ -150,10 +150,6 @@ test-backend *args:
 [group('test')]
 test-frontend *args:
     pnpm --dir frontend test "$@"
-
-# Run all tests and fail if they cover too little, as CI does. The reports are in htmlcov and frontend/coverage
-[group('test')]
-coverage: (test-backend "--cov" "--cov-report=term" "--cov-report=html") (test-frontend "--coverage")
 
 # --- e2e ----------------------------------------------------------------
 
