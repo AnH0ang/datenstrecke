@@ -1,0 +1,12 @@
+{#-
+  The link to the repository in the header. The one of the theme also asks api.github.com for the
+  stars and the latest release, on every visit. This one sends nothing to other servers.
+-#}
+<a href="{{ config.repo_url }}" title="{{ lang.t('source') }}" class="md-source">
+  <div class="md-source__icon md-icon">
+    {% include ".icons/" ~ config.theme.icon.repo ~ ".svg" %}
+  </div>
+  <div class="md-source__repository">
+    {{ config.repo_name }}
+  </div>
+</a>

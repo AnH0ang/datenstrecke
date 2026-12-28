@@ -19,7 +19,7 @@ description: One row per customer, ready for training and scoring.
 
 datasets:
   customers:
-    connection: lake
+    connection: lake # (1)!
     path: crm/customers.parquet
 
   events:
@@ -31,7 +31,7 @@ datasets:
 
   features:
     checks:
-      - unique: [customer_id]
+      - unique: [customer_id] # (2)!
 
 transforms:
   summarize_activity:
@@ -39,7 +39,7 @@ transforms:
     inputs: {data: events}
     outputs: {data: activity}
     ops:
-      - filter: ts >= ${params.train_start}
+      - filter: ts >= ${params.train_start} # (3)!
       - group_by:
           by: [customer_id]
           agg:
@@ -51,8 +51,13 @@ transforms:
     inputs: {data: customers, activity: activity}
     outputs: {data: features}
     ops:
-      - join: {with: activity, on: [customer_id], how: left}
+      - join: {with: activity, on: [customer_id], how: left} # (4)!
 ```
+
+1.  An external dataset. No transform writes it, so it's read [from the connection](#where-a-dataset-lives).
+2.  A [check](../build/checks.md). If two rows have the same `customer_id`, the last good snapshot stays current.
+3.  A [parameter](../build/parameters.md) of the project. A branch can have another value than `prod`.
+4.  `activity` is the [port](#ports) of this transform, not the name of the dataset.
 
 A flow file has four top-level fields: `description`, `datasets`, `transforms`, and `notes`, which holds [remarks for the canvas](#notes).
 The key of each entry under `datasets` and `transforms` is the name of the node. A name uses lowercase letters, digits, and underscores, and starts with a letter.

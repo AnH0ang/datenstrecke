@@ -19,8 +19,8 @@ transforms:
     type: split
     inputs: {data: features_binned}
     outputs: {train: churn_train, test: churn_test}
-    into: {train: 0.8, test: 0.2}
-    by: [customer_id]
+    into: {train: 0.8, test: 0.2} # (1)!
+    by: [customer_id] # (2)!
     seed: 7
 
   train_churn:
@@ -28,11 +28,16 @@ transforms:
     inputs: {data: churn_train}
     outputs: {model: churn_model}
     target: churned
-    exclude: [customer_id]
+    exclude: [customer_id] # (3)!
     estimator: lightgbm.LGBMClassifier
     params: {n_estimators: 200, learning_rate: 0.05}
-    validation: {holdout: 0.2}
+    validation: {holdout: 0.2} # (4)!
 ```
+
+1.  The names of the parts are the output ports of the transform.
+2.  A customer stays in the same part on every build. See [Split the data first](#split-the-data-first).
+3.  An identifier says nothing about new customers, so the model must not learn from it.
+4.  A fifth of `churn_train` measures the version. The rows of `churn_test` stay unseen until you [evaluate the model](evaluate-and-score.md).
 
 The `train_churn` transform reads the dataset `churn_train` on its input `data` and writes the model `churn_model` on its output `model`.
 

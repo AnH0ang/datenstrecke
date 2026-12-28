@@ -7,6 +7,8 @@ The user documentation of datenstrecke, built with [Zensical](https://zensical.o
 | `docs/**/*.md` | The pages. The path of a file is its address |
 | `docs/images` | The pictures |
 | `docs/assets` | The logo and the style sheet |
+| `docs/templates` | Parts of the page that differ from the theme |
+| `CHANGELOG.md` | The changelog. The page `docs/reference/changelog.md` includes it |
 | `zensical.toml` | The navigation, the look and the address of the site |
 
 ## Preview
@@ -30,6 +32,11 @@ Create a Markdown file with a `title` and a `description` at the top, and add it
 - Write a note as `!!! note` and a warning as `!!! warning`, with the text indented by four spaces below it.
 - Put the name of a file after the language of a code block: `title="flows/model.yaml"`.
 - Draw a diagram in a code block with the language `mermaid`.
+- To explain a line of a long example, end it with `# (1)!` and write a numbered list right below the code block. The number becomes a marker that opens the text. Keep it for what the text of the page doesn't say.
+
+A link shows a preview of its target when the reader points at it, so link to the heading that answers the question and not only to the page.
+
+Don't add `[project.markdown_extensions]` to `zensical.toml`. One entry there replaces every extension that Zensical turns on by itself: notes, tabs, and diagrams then show up as plain text, and the build doesn't fail.
 
 [Authoring in Zensical](https://zensical.org/docs/authoring/markdown/) lists the rest.
 
@@ -37,7 +44,7 @@ Create a Markdown file with a `title` and a `description` at the top, and add it
 
 `.github/workflows/docs.yaml` builds the site for every pull request that changes it. On `main`, it then publishes the site to GitHub Pages at <https://anh0ang.github.io/datenstrecke/>. For the first deployment, open **Settings** > **Pages** of the repository and set **Source** to **GitHub Actions**.
 
-If the repository gets another name, or the site a domain of its own, change `site_url` in `zensical.toml`.
+If the repository gets another name, or the site a domain of its own, change `site_url`, `repo_url`, and `repo_name` in `zensical.toml`.
 
 ## Screenshots
 
