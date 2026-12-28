@@ -22,6 +22,7 @@ datasets:
       - not_null: [spend]
       - expr: spend >= 0
       - accepted_values: {kind: [spend]}
+      - drift: {against: previous, bounds: {spend: {measure: psi, max: 1}}}
 transforms:
   add_up:
     type: query
@@ -57,6 +58,7 @@ describe("find and replace", () => {
       "totals · Description: spend → paid",
       "totals · Check · not_null: spend → paid",
       "totals · Check · expr: spend >= 0 → paid >= 0",
+      "totals · Check · drift: spend → paid",
     ]);
   });
 

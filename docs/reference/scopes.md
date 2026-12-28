@@ -25,7 +25,7 @@ Scope names are stable: new ones are added, and none is renamed.
 | `dataset:read` | See schemas, statistics, correlations, check results, lineage, and the numbers of [reports for viewers](../operate/reports.md#decide-who-sees-the-numbers). |
 | `dataset:preview` | See rows, also those behind an evaluation, draw charts, run queries, and search for what would change a prediction. |
 | `dataset:export` | Download whole snapshots and the results of queries. |
-| `model:read` | See model versions, metrics, and explanations, and ask a model about a row that you type. |
+| `model:read` | See model versions, metrics, and explanations, and ask a model about a row that you type or a file that you upload. |
 | `model:write` | Write notes, tags, and the card of a model. |
 | `model:promote` | Move a model pointer forward or back. |
 | `notebook:run` | Open notebook sessions. |

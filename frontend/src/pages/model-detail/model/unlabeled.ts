@@ -6,7 +6,7 @@ import { count, metric, plural, share } from "@/shared/lib/format";
 export const FOUND: Record<string, string> = { clustering: "Clusters", anomalies: "Anomalies" };
 
 /** The tabs that compare predictions with the truth, or say how that went. */
-const JUDGED = ["training", "evaluation", "explanations"];
+const JUDGED = ["training", "evaluation", "explanations", "quality"];
 
 /** The tab that is open: the one that somebody chose, as long as this version has it. */
 export function tabOf(chosen: string | null, task: string): string {

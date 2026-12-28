@@ -49,6 +49,7 @@ nav = [
       "models/evaluate-and-score.md",
       "models/explain.md",
       "models/versions.md",
+      "models/monitor.md",
     ] },
     { "Run and publish" = [
       "operate/builds.md",

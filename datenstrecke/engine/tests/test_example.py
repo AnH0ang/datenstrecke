@@ -6,7 +6,7 @@ from datetime import date
 import polars as pl
 import pytest
 
-from datenstrecke.engine.checks.drift import psi
+from datenstrecke.engine.drift import column_compare
 from datenstrecke.engine.flowtest import flow_tests_run
 from datenstrecke.engine.formatting import document_format
 from datenstrecke.engine.tests.conftest import Folder
@@ -124,12 +124,12 @@ def test_a_model_does_not_depend_on_datenstrecke(built_example: Folder) -> None:
 def test_drift() -> None:
     before = pl.LazyFrame({"x": list(range(1000)), "c": ["a", "b"] * 500})
     after = pl.LazyFrame({"x": [value + 400 for value in range(1000)], "c": ["a", "z"] * 500})
-    assert psi(before, before, "x") == pytest.approx(0)
-    assert psi(before, after, "x") > 0.2
-    assert psi(before, after, "c") > 0.2
+    assert column_compare(before, before, "x")[1] == pytest.approx(0)
+    assert column_compare(before, after, "x")[1] > 0.2
+    assert column_compare(before, after, "c")[1] > 0.2
 
 
 def test_drift_counts_nan_as_null() -> None:
     gaps, nans = (pl.LazyFrame({"x": [*map(float, range(60)), *[gap] * 40]}) for gap in (None, float("nan")))
-    assert psi(gaps, nans, "x") == pytest.approx(0)
-    assert psi(nans, gaps, "x") == pytest.approx(0)
+    assert column_compare(gaps, nans, "x")[1] == pytest.approx(0)
+    assert column_compare(nans, gaps, "x")[1] == pytest.approx(0)

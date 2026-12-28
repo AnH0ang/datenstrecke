@@ -6,6 +6,7 @@ import { figuresOf, tabOf } from "./unlabeled";
 test("a page opens with what the model found, and leaves out tabs that need a target", () => {
   expect([tabOf(null, "clustering"), tabOf(null, "regression")]).toEqual(["found", "versions"]);
   expect([tabOf("evaluation", "anomalies"), tabOf("evaluation", "regression")]).toEqual(["found", "evaluation"]);
+  expect(tabOf("quality", "clustering")).toBe("found");
   // Another version of the same model can learn from a target.
   expect(tabOf("found", "classification")).toBe("versions");
   expect(tabOf("what-if", "clustering")).toBe("what-if");

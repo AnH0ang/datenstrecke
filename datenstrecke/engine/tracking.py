@@ -142,8 +142,10 @@ class Tracker:
         mlflow = self.connect()
         with mlflow.start_run(run_id=manifest.run_id):
             mlflow.log_metrics({f"{dataset}_{name}": value for name, value in metrics.items()})
+            # Whoever keeps predictions for later may keep them without the features.
+            features = [name for name in manifest.features if name in frame.columns]
             mlflow.models.evaluate(
-                data=frame.select(*manifest.features, manifest.target, "prediction").to_pandas(),
+                data=frame.select(*features, manifest.target, "prediction").to_pandas(),
                 targets=manifest.target,
                 predictions="prediction",
                 model_type="classifier" if manifest.task == "classification" else "regressor",

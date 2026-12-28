@@ -47,6 +47,8 @@ class Report(BaseModel):
     """The main metric, which the losses are measured in."""
     minimized: list[str] = []
     """The metrics of which less is better, with those of the project."""
+    recorded: bool = False
+    """The predictions were already in the rows, so the model of the evaluation need not have made them."""
     outcomes: list[str] = []
     """What is explained: the second of two classes, each of several, or one empty name for a number."""
     curves: Curves = {}
@@ -108,15 +110,19 @@ def model_report(
         importance=importance_compute(model),
         classes=classes_measure([answers]),
         groups=groups_measure(answers, frame, questions.groups),
-        mistakes=mistakes_find(answers, frame),
+        recorded=answers.recorded,
     )
+    # Whoever keeps predictions for later may keep them without the features.
+    known = all(name in frame.columns for name in model.features)
+    if known:
+        report.mistakes = mistakes_find(answers, frame)
     if model.task == "regression":
         report.curves = curves_regression(answers)
     else:
         classify_report(report, answers, questions)
     if questions.fairness:
         report.fairness = fairness_compare(answers, frame, questions.fairness)
-    if questions.explain:
+    if questions.explain and known:
         explain_report(report, model, frame, replace(judge, metric=metric), questions.threshold)
     lost = {item.feature: max(item.loss, 0) for item in report.losses}
     total = sum(lost.values()) or 1

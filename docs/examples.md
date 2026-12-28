@@ -8,7 +8,7 @@ datenstrecke comes with two example projects. Both create their own demo data, s
 | Example | Use it to | Size |
 | --- | --- | --- |
 | **Churn** (`churn`) | Learn how a project works. The [quickstart](quickstart.md) walks through it. | 2 flows, 8 transforms, 1 model |
-| **Bike share** (`bikeshare`) | See a larger project, or look up how to write something. | 6 flows, 69 transforms, 6 models |
+| **Bike share** (`bikeshare`) | See a larger project, or look up how to write something. | 6 flows, 71 transforms, 6 models |
 
 To create one in the Studio, click **New project** on the **Projects** page, select **Example**, and choose one under **Which example**. On a laptop, name it as the template:
 
@@ -125,6 +125,7 @@ The demo data ends on the day before you create the project. Some days later, th
 | Anomalies, with the reasons of each | `learn_usual` and `mark_trips` in `patterns` |
 | A metric of your own | `evaluate_breakdown` in `maintenance` |
 | A Python function that returns a model, and one that compares two models | `fit_baseline` and `compare_models` in `demand` |
+| Forecasts that are measured once the truth is known | `match_outcomes` and `evaluate_forecasts` in `demand` |
 | Metrics by district and weekday, and a learning curve | `evaluate_demand` and `train_demand` in `demand` |
 | A threshold from a parameter, the profit of a repair in time, and a fairness report | `evaluate_breakdown` in `maintenance` |
 | The reasons of each prediction | `score_bikes` in `maintenance` |
@@ -141,6 +142,7 @@ The demo data ends on the day before you create the project. Some days later, th
 | A schema that others rely on | `demand_forecast` in `demand` |
 | Bounds for the metrics of a model | `demand_evaluation` and `demand_model` in `demand` |
 | Drift against the training data | `bike_risks` in `maintenance` |
+| Drift with another measure, and with bounds for a single column | `demand_forecast` in `demand` |
 | An approval | `work_orders` in `maintenance` |
 | Parameters of every type, with other values in `prod` and on branches | `datenstrecke.yaml` |
 | A transform that is left out of every build | `export_repairs` in `triage` |

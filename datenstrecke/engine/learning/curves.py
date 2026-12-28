@@ -48,6 +48,16 @@ def curves_regression(answers: Answers) -> Curves:
     }
 
 
+def errors_spread(answers: list[Answers]) -> list[list[list[float]]]:
+    """How the errors of several regressions are spread, over the same parts of the axis."""
+    import numpy
+
+    residuals = [item.truth - item.predicted for item in answers]
+    edges = numpy.histogram_bin_edges(numpy.concatenate(residuals), BINS)
+    counts = [numpy.histogram(item, edges)[0] / len(item) for item in residuals]
+    return [curve((edges[1:] + edges[:-1]) / 2, count) for count in counts]
+
+
 def curves_classes(answers: Answers) -> dict[str, Curves]:
     """The curves of each class against all others. A class without a row, or with every row, has none."""
     if answers.scores is None:

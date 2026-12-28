@@ -185,7 +185,7 @@ datasets:
       - drift: {against: churn_model, max_psi: 0.2}
 ```
 
-The `metric` check fails when the model is worse than the bound. The `drift` check compares the rows that the model scores with the data that it was trained on, and fails when the population stability index of a column is greater than the bound.
+The `metric` check fails when the model is worse than the bound. The `drift` check compares the rows that the model scores with the data that it was trained on, and fails when the population stability index of a column is greater than the bound. See [Watch a model in use](../models/monitor.md) for other measures and for the page that shows every column.
 
 ## Related pages
 

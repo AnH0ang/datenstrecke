@@ -1,11 +1,10 @@
 import { cn } from "cn";
-import { Area, ComposedChart, Line, XAxis, YAxis } from "recharts";
+import { Area, CartesianGrid, ComposedChart, Line, ReferenceLine, XAxis, YAxis } from "recharts";
 
-import type { CheckMeasure } from "@/shared/api";
-import { moment } from "@/shared/lib/format";
+import { figure, moment } from "@/shared/lib/format";
 import { type ChartConfig, ChartContainer, ChartTooltip, ChartTooltipContent } from "@/shared/ui/chart";
 
-import { axisOf, boundsText, expectedOf, valueText } from "../model/checks";
+import { axisOf, boundsText, expectedOf, type Judged, ticksOf, valueText } from "../model/checks";
 
 const CONFIG = {
   value: { label: "Value", color: "var(--chart-2)" },
@@ -14,7 +13,7 @@ const CONFIG = {
   max: { label: "Fails above", color: "var(--destructive-ink)" },
 } satisfies ChartConfig;
 
-type Point = CheckMeasure & { at: string; min: number | null; max: number | null };
+type Point = Judged & { at: string; min: number | null; max: number | null };
 type DotProps = { cx?: number; cy?: number; index?: number; payload?: Point; size?: number };
 
 /** Only a result that was not as expected has a mark, so that it is seen at once. */
@@ -32,8 +31,17 @@ const Pointed = ({ cx, cy, payload }: DotProps) =>
     <circle cx={cx} cy={cy} r={4} fill="var(--color-value)" stroke="var(--border)" strokeWidth={1.5} />
   );
 
+type Props = {
+  results: Judged[];
+  className?: string;
+  /** With numbers and times beside the lines, for a chart that is large enough. */
+  axes?: boolean;
+  /** What began with a result, such as a new version. */
+  marks?: { created_at: string; label: string }[];
+};
+
 /** The value of a check over time on the range that was expected at each time. */
-export function CheckChart({ results, className }: { results: CheckMeasure[]; className?: string }) {
+export function CheckChart({ results, className, axes = false, marks = [] }: Props) {
   const known = results.filter((item) => item.value !== null);
   const [low, high] = axisOf(known);
   const points = known.map((item) => ({
@@ -48,9 +56,26 @@ export function CheckChart({ results, className }: { results: CheckMeasure[]; cl
   return (
     <>
       <ChartContainer config={CONFIG} className={cn("aspect-auto h-24 w-full", className)}>
-        <ComposedChart data={points} margin={{ top: 6, right: 6, bottom: 6, left: 6 }}>
-          <XAxis dataKey="at" hide />
-          <YAxis hide domain={[low, high]} allowDataOverflow />
+        <ComposedChart data={points} margin={{ top: marks.length ? 22 : 6, right: 6, bottom: 6, left: axes ? 0 : 6 }}>
+          {axes && <CartesianGrid vertical={false} />}
+          <XAxis dataKey="created_at" hide={!axes} height={22} minTickGap={24} tickFormatter={moment} />
+          <YAxis
+            hide={!axes}
+            domain={[low, high]}
+            {...(axes ? { ticks: ticksOf([low, high]) } : {})}
+            allowDataOverflow
+            width={52}
+            tickFormatter={(value) => figure(value)}
+          />
+          {marks.map(({ created_at, label }) => (
+            <ReferenceLine
+              key={created_at}
+              x={created_at}
+              stroke="var(--muted-foreground)"
+              strokeWidth={1.5}
+              label={{ value: label, position: "top", fontSize: 11, fill: "var(--foreground)" }}
+            />
+          ))}
           {/* Below the chart, or it would cover the point that it is about. */}
           <ChartTooltip
             position={{ y: 0 }}

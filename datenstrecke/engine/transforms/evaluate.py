@@ -12,8 +12,9 @@ from datenstrecke.engine.family import unset
 from datenstrecke.engine.hashing import digest
 from datenstrecke.engine.learning.answers import Answers
 from datenstrecke.engine.learning.fairness import Fairness
+from datenstrecke.engine.learning.interval import ENDS
 from datenstrecke.engine.learning.judge import Judge
-from datenstrecke.engine.learning.model import ModelSpec
+from datenstrecke.engine.learning.model import Model, ModelSpec
 from datenstrecke.engine.learning.profit import Profit
 from datenstrecke.engine.learning.report import Questions, model_report
 from datenstrecke.engine.learning.thresholds import Threshold, threshold_resolve
@@ -49,6 +50,11 @@ class Evaluate(BaseTransform):
     explain: bool = Field(
         default=True, description="Importance, effects and dependence. They take thousands of predictions"
     )
+    recorded: bool = Field(
+        default=False,
+        exclude_if=lambda on: not on,
+        description="Measures the predictions that stand in the rows already, and asks the model for none",
+    )
 
     def code_hash(self, files: Mapping[str, str]) -> str:
         hashes = [code_hash(files, reference) for reference in self.metrics]
@@ -74,28 +80,43 @@ class Evaluate(BaseTransform):
         if self.profit and any(reference.endswith(":profit") for reference in self.metrics):
             message = "The field `profit` gives a metric with the same name as this function. Rename the function"
             raise DefinitionError(message, field="metrics")
+        if self.recorded and model:
+            for name in model.added:
+                # An earlier version need not have given a range.
+                if name not in schema and name not in ENDS:
+                    message = f"The input brings no predictions along. {column_missing(name, schema.names())}"
+                    raise DefinitionError(message, field="recorded")
         for name in ("threshold", "profit"):
             if model and model.added and "probability" not in model.added and getattr(self, name) is not None:
                 message = f"A {name} needs a model with two classes that gives probabilities"
                 raise DefinitionError(message, field=name)
         return {EVALUATION: pl.LazyFrame(schema={"metric": pl.String, "value": pl.Float64})}
 
-    def run(self, execution: Execution) -> dict[str, Outcome]:
-        model = execution.context.models["model"]
-        if not model.target:
-            raise StepError(TARGETLESS)
-        frame = execution.frames[DATA].filter(pl.col(model.target).is_not_null()).collect()
-        if frame.is_empty():
-            raise StepError(f"No row has a value in {model.target}")
-        threshold = threshold_resolve(self.threshold, execution.context)
-        answers, judge = Answers.of(model, frame, threshold), self.judge(execution.context)
+    def answers(self, model: Model, frame: pl.DataFrame, context: Context) -> Answers:
+        """What the model says about labelled rows, or what was said about them before."""
+        threshold = threshold_resolve(self.threshold, context)
+        return (Answers.read if self.recorded else Answers.of)(model, frame, threshold)
+
+    def measure(self, answers: Answers, judge: Judge) -> dict[str, float]:
         metrics = judge.measure(answers)
         if self.profit:
             if not answers.binary:
                 raise StepError("A profit needs a model with two classes")
             metrics["profit"] = self.profit.average(answers)
+        return metrics
+
+    def run(self, execution: Execution) -> dict[str, Outcome]:
+        model = execution.context.models["model"]
+        if not model.target:
+            raise StepError(TARGETLESS)
+        frame = execution.frames[DATA].filter(pl.col(model.target).is_not_null()).collect()
+        answers, judge = self.answers(model, frame, execution.context), self.judge(execution.context)
+        if answers.rows.is_empty():
+            raise StepError(f"No row has a value in {model.target}")
+        metrics = self.measure(answers, judge)
+        threshold = threshold_resolve(self.threshold, execution.context)
         questions = Questions(threshold, self.profit, self.groups, self.fairness, self.explain)
-        report = model_report(answers, frame, judge, metrics, questions)
+        report = model_report(answers, answers.rows if answers.recorded else frame, judge, metrics, questions)
         # A check can hold a model back that treats groups differently.
         for compared in report.fairness:
             if "demographic_parity" in compared.measures:

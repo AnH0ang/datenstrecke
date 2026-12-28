@@ -1,6 +1,6 @@
 ---
 title: "Evaluate and score"
-description: "Measure a model on labeled rows with an evaluate transform, choose a threshold, and score new rows with reasons and rules in a predict transform."
+description: "Measure a model on labeled rows with an evaluate transform, choose a threshold, score new rows with reasons and rules, and score a file by hand."
 ---
 
 A trained model is a dataset, and two transform types read it.
@@ -277,26 +277,27 @@ datasets:
 This check fails when fewer than 90% of the tickets about a brake are predicted as urgent.
 To test a new version before it scores anything real, put the check on the result of a `predict` transform that reads your test rows.
 
-## Watch for drift
+## Score a file
 
-A model is only as good as the match between the rows that it scores and the rows that it learned from.
-A `drift` check on the scores compares the two:
+To score a few rows that aren't in the project, you need no flow:
 
-```yaml
-datasets:
-  churn_scores:
-    connection: warehouse
-    path: ml/churn_scores.parquet
-    checks:
-      - drift: {against: churn_model, max_psi: 0.2}
-        severity: warn
-```
+1. On the model page, select a version and open the **What if** tab.
+1. Under **Score a file**, drop a CSV, Excel (`.xlsx`), or Parquet file, or click **Choose a file**.
 
-The check computes the population stability index of each shared column and fails when the largest one is greater than `max_psi`. With `severity: warn`, the scores are still published, and a [notification](../operate/notifications.md) for the event `check_warned` can tell you to retrain.
+You get the same file back with the [columns that a prediction adds](#score-rows). It needs a column for each feature, and other columns pass through. A file can have up to 20 MB and 100,000 rows, and neither the file nor the answer is kept.
+
+A CSV file can use commas, semicolons, or tabs. When a value doesn't fit the type that the model learned from, the message names it. To read Excel files, the project needs the package `fastexcel`.
+
+You need the `model:read` scope.
+
+## Watch the model once it is in use
+
+A model is only as good as the match between the rows that it scores and the rows that it learned from. See [Watch a model in use](monitor.md) for how to notice drift, and for how to measure the predictions once the truth is known.
 
 ## Related pages
 
 - See [Explain a model](explain.md) for which features matter, and to try single rows.
+- See [Watch a model in use](monitor.md) for drift and for the quality over time.
 - See [Manage model versions](versions.md) to compare versions and to choose the current one.
 - See the [transform reference](../reference/transforms.md#evaluate) for every field of the `evaluate` and `predict` transforms.
 - See the [check reference](../reference/checks.md) for the `metric`, `share`, and `drift` checks.

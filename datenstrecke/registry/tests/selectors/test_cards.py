@@ -1,8 +1,13 @@
+from datetime import timedelta
+
 import pytest
+from django.utils import timezone
 
 from datenstrecke.core.exceptions import NotFoundError
 from datenstrecke.projects.tests.factories import ProjectFactory
-from datenstrecke.registry.selectors.cards import model_card_get, model_card_text
+from datenstrecke.registry.documents.markdown import markdown_write
+from datenstrecke.registry.documents.page import page_write
+from datenstrecke.registry.selectors.cards import model_card_document, model_card_get
 from datenstrecke.registry.tests.factories import (
     EvaluationFactory,
     ModelCardFactory,
@@ -22,10 +27,12 @@ def test_a_model_without_a_card_has_an_empty_one():
 
 def test_the_card_says_what_is_known_and_what_was_written():
     model = ModelFactory()
+    # The older build of the same evaluation says nothing new.
+    EvaluationFactory(model=model, built_at=timezone.now() - timedelta(days=1))
     EvaluationFactory(model=model)
     ModelNoteFactory(snapshot=model)
     ModelCardFactory(project=model.project)
-    text = model_card_text(project=model.project, node=model.node, fingerprint=model.fingerprint)
+    text = markdown_write(model_card_document(project=model.project, node=model.node, fingerprint=model.fingerprint))
     assert text.startswith("# churn_model, version 3\n\n## Purpose\n\nWhom to call\n")
     for line in (
         "| Predicts | churned, a classification |",
@@ -43,6 +50,24 @@ def test_the_card_says_what_is_known_and_what_was_written():
     assert "## Checks" not in text
 
 
+def test_the_card_as_a_page_draws_the_curves_and_escapes_what_people_wrote():
+    model = ModelFactory()
+    evaluation = EvaluationFactory(model=model)
+    evaluation.manifest["report"] |= {"outcomes": ["True"], "curves": {"roc": [[0, 0], [0.5, 0.8], [1, 1]]}}
+    evaluation.save()
+    ModelCardFactory(project=model.project, purpose="Whom to <script>call</script>")
+    page = page_write(model_card_document(project=model.project, node=model.node, fingerprint=model.fingerprint))
+    assert "<title>churn_model, version 3</title>" in page
+    assert "Whom to &lt;script&gt;call" in page
+    assert "<script" not in page
+    assert "Curves of True" in page
+    assert 'd="M0.0 200.0L150.0 40.0L300.0 0.0"' in page
+    # The importance is drawn, and the groups are a table.
+    assert '<i style="width: 100.0%"></i></span><span class="number">0.21</span>' in page
+    assert '<td>a|b</td><td class="number">30</td>' in page
+    assert "Checks" not in page
+
+
 def test_a_version_that_is_gone_has_no_card():
     with pytest.raises(NotFoundError):
-        model_card_text(project=ProjectFactory(), node="churn_model", fingerprint="f0")
+        model_card_document(project=ProjectFactory(), node="churn_model", fingerprint="f0")

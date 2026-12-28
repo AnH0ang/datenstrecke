@@ -123,6 +123,8 @@ def dataset_check(project: Project, name: str) -> Iterator[Diagnostic]:
             yield project.diagnostic(name, f"No dataset {against}{suggest(against, project.datasets)}", at)
         elif against and check.waits:
             yield from awaited_check(project, name, against, at)
+        elif against and against != "previous":
+            yield from reference_check(project, name, against, at)
 
 
 def awaited_check(project: Project, name: str, against: str, at: str) -> Iterator[Diagnostic]:
@@ -137,3 +139,13 @@ def awaited_check(project: Project, name: str, against: str, at: str) -> Iterato
     elif not project.stored(against):
         message = f"{against} keeps no snapshot to compare with. Set `stored: true` on it"
         yield project.diagnostic(name, message, at)
+
+
+def reference_check(project: Project, name: str, against: str, at: str) -> Iterator[Diagnostic]:
+    """Whether there will ever be rows to compare with. It is a warning, because such a check stops no build."""
+    writer = project.origins[against][0] if project.kinds[against] == "model" else ""
+    rows = project.learned(writer) if writer else against
+    if rows in project.datasets and not project.stored(rows):
+        message = f"{rows} keeps no snapshot to compare with. Set `stored: true` on it"
+        reason = f"{against} learns from {rows}. " if writer else ""
+        yield project.diagnostic(name, f"{reason}{message}", at, severity="warning", code="no_reference")

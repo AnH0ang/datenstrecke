@@ -7,6 +7,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
 
+from datenstrecke.engine.drift import ColumnDrift
 from datenstrecke.engine.family import BaseSpec
 
 type Status = Literal["passed", "failed", "waiting"]
@@ -73,6 +74,8 @@ class Verdict:
     bounds: Bounds = field(default_factory=Bounds)
     severity: Severity = "error"
     """`warn` where only a bound for a warning is broken. A check that only warns turns an error into a warning too."""
+    columns: list[ColumnDrift] = field(default_factory=list)
+    """The single results behind the value, where a check judges several columns."""
 
     @classmethod
     def of(cls, passed: bool, detail: str = "", value: float | None = None) -> "Verdict":

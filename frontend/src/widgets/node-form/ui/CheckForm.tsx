@@ -9,6 +9,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/shared/ui
 import { type ColumnInfo, isNumber, isTime, useColumnsOf } from "../model/context";
 import { useMetrics } from "../model/schema";
 import { BoundsInput } from "./BoundsInput";
+import { DriftFields } from "./DriftFields";
 import { ExpressionInput } from "./ExpressionInput";
 import {
   Choice,
@@ -370,16 +371,7 @@ export function CheckForm({ check, onChange: set, node, columns, kind, variables
             onChange={(against) => set({ ...inner, against })}
             {...shared}
           />
-          <LimitInput
-            value={inner}
-            field="max_psi"
-            word="above"
-            unit="PSI"
-            placeholder="0.2"
-            warns={warns}
-            onChange={set}
-            {...shared}
-          />
+          <DriftFields value={inner} onChange={set} columns={columns} warns={warns} {...shared} />
         </div>
       );
     case "approval":

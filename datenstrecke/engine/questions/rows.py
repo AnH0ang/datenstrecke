@@ -5,12 +5,11 @@ from pydantic import Field
 
 from datenstrecke.engine.errors import StepError
 from datenstrecke.engine.learning.answers import Answers
-from datenstrecke.engine.learning.model import Model
 from datenstrecke.engine.learning.numbers import rounded
 from datenstrecke.engine.learning.reasons import reasons_give
-from datenstrecke.engine.questions.base import BaseQuestion, model_open, rows_open
+from datenstrecke.engine.questions.base import BaseQuestion
+from datenstrecke.engine.questions.opening import evaluated_model, evaluated_rows
 from datenstrecke.engine.statistics import scalar
-from datenstrecke.engine.store import Manifest
 from datenstrecke.engine.workspace import Workspace
 
 
@@ -27,9 +26,12 @@ class ShowRows(BaseQuestion):
         manifest = workspace.store.manifest_get(self.node, self.fingerprint)
         if manifest is None:
             raise StepError(f"This snapshot of {self.node} is not there any more")
-        model, frame = self.inputs(workspace, manifest)
+        model, (_, frame) = evaluated_model(workspace, manifest), evaluated_rows(workspace, manifest)
         frame = frame.filter(pl.col(model.target).is_not_null())
-        answers = Answers.of(model, frame, self.threshold)
+        recorded = manifest.report is not None and manifest.report.recorded
+        answers = (Answers.read if recorded else Answers.of)(model, frame, self.threshold)
+        # A row whose prediction got lost was not measured.
+        frame = answers.rows.select(frame.columns)
         found = pl.DataFrame({"actual": answers.truth, "predicted": answers.predicted, "place": range(frame.height)})
         for name, wanted in {"actual": self.actual, "predicted": self.predicted}.items():
             if wanted is not None:
@@ -37,8 +39,9 @@ class ShowRows(BaseQuestion):
         found = found.with_columns(pl.Series("off", self.off(answers)[found["place"].to_numpy()], dtype=pl.Float64))
         chosen = found.sort("off", descending=True).head(self.limit)
         rows = frame[chosen["place"]]
-        reasons = [] if model.sample is None or rows.is_empty() else reasons_give(model, rows, 3).to_list()
-        outputs = model.outputs(rows) if rows.height else []
+        known = model.sample is not None and all(name in rows.columns for name in model.features)
+        reasons = [] if not known or rows.is_empty() else reasons_give(model, rows, 3).to_list()
+        outputs = answers.outputs[chosen["place"].to_numpy()] if rows.height else []
         return {
             "total": found.height,
             "columns": [{"name": name, "type": str(dtype)} for name, dtype in rows.schema.items()],
@@ -66,16 +69,3 @@ class ShowRows(BaseQuestion):
         places = {label: place for place, label in enumerate(answers.model.classes)}
         truth = numpy.array([places.get(value, 0) for value in answers.truth.tolist()])
         return 1 - answers.scores[numpy.arange(len(truth)), truth]
-
-    def inputs(self, workspace: Workspace, manifest: Manifest) -> tuple[Model, pl.DataFrame]:
-        """The very version and the very rows that were measured."""
-        model, frame = None, None
-        for dataset, fingerprint in manifest.parts.inputs.items():
-            found = workspace.store.manifest_get(dataset, fingerprint)
-            if found and found.model:
-                model = model_open(workspace, dataset, fingerprint)
-            else:
-                frame = rows_open(workspace, dataset, fingerprint)
-        if model is None or frame is None:
-            raise StepError("The rows of this evaluation are not there any more. Build it again to see them")
-        return model, frame

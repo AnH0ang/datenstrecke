@@ -30,8 +30,13 @@ import { figuresOf, FOUND, purposeOf, tabOf } from "../model/unlabeled";
 import { AnomaliesTab } from "./AnomaliesTab";
 import { CardTab } from "./CardTab";
 import { ClustersTab } from "./ClustersTab";
+import { CompareModels } from "./CompareModels";
 import { CompareTab } from "./CompareTab";
+import { DriftTab } from "./DriftTab";
 import { EvaluationTab } from "./EvaluationTab";
+import { FileScoreCard } from "./FileScoreCard";
+import { QualityTab } from "./QualityTab";
+import { TogetherCard } from "./TogetherCard";
 import { TrainingCode } from "./TrainingCode";
 import { TrainingTab } from "./TrainingTab";
 import { TreesTab } from "./TreesTab";
@@ -206,6 +211,9 @@ function Detail({ node, versions, card }: DetailProps) {
           <TabsTrigger value="compare">
             Compare {picks.length > 1 && <span className="text-xs text-muted-foreground">{picks.length}</span>}
           </TabsTrigger>
+          {/* Without a target, nothing says later whether the model was right. */}
+          {shown.target && <TabsTrigger value="quality">Quality</TabsTrigger>}
+          <TabsTrigger value="drift">Drift</TabsTrigger>
           <TabsTrigger value="card">Card</TabsTrigger>
         </TabsList>
         <TabsContent value="found">
@@ -234,22 +242,31 @@ function Detail({ node, versions, card }: DetailProps) {
         <TabsContent value="evaluation">
           <EvaluationTab key={shown.snapshot.fingerprint} node={node} version={shown} part="measured" onTry={trying} />
         </TabsContent>
-        <TabsContent value="explanations">
+        <TabsContent value="explanations" className="space-y-4">
           <EvaluationTab key={shown.snapshot.fingerprint} node={node} version={shown} part="explained" onTry={trying} />
+          <TogetherCard key={`${shown.snapshot.fingerprint} pair`} node={node} version={shown} />
         </TabsContent>
-        <TabsContent value="what-if">
+        <TabsContent value="what-if" className="space-y-6">
           <WhatIfTab
             key={`${shown.snapshot.fingerprint} ${JSON.stringify(start)}`}
             node={node}
             version={shown}
             start={start}
           />
+          <FileScoreCard key={shown.snapshot.fingerprint} node={node} version={shown} />
         </TabsContent>
         <TabsContent value="trees">
           <TreesTab key={shown.snapshot.fingerprint} node={node} version={shown} />
         </TabsContent>
-        <TabsContent value="compare">
-          <CompareTab versions={picks} />
+        <TabsContent value="compare" className="space-y-6">
+          {(picks.length > 1 || !shown.evaluations.length) && <CompareTab versions={picks} />}
+          <CompareModels key={shown.snapshot.fingerprint} node={node} version={shown} versions={picks} />
+        </TabsContent>
+        <TabsContent value="quality">
+          <QualityTab node={node} main={main} />
+        </TabsContent>
+        <TabsContent value="drift">
+          <DriftTab node={node} />
         </TabsContent>
         <TabsContent value="card" className="space-y-6">
           {state && <LabelsCard state={state} />}

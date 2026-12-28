@@ -27,7 +27,7 @@ type MetricProps = {
 };
 
 /** Values of every version in one row, and with two versions the change between them. */
-function MetricRow({ name, measured, change, neutral }: MetricProps) {
+export function MetricRow({ name, measured, change, neutral }: MetricProps) {
   const values = measured.map((item) => item?.metrics[name]);
   const minimize = measured.some((item) => item?.minimized.includes(name));
   const best = neutral ? null : bestOf(values, minimize);

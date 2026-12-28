@@ -466,6 +466,7 @@ evaluate_churn:
 | `groups` | list | | Columns whose values get metrics of their own. |
 | `fairness` | mapping | | Compares how groups of rows are treated. Adds a metric `parity_COLUMN` for each column. |
 | `explain` | boolean | `true` | Whether to compute the [explanations](../models/explain.md), which take thousands of predictions. |
+| `recorded` | boolean | `false` | Measures the predictions that stand in the rows already, and doesn't ask the model again. The input needs the columns that a [`predict` transform](#predict) adds. See [Join the truth that comes later](../models/monitor.md#join-the-truth-that-comes-later). |
 
 `threshold` and `profit` need a classifier with two classes. The `profit` field takes at least one of the following. A cost is a negative number, and a field that you leave out is 0.
 
