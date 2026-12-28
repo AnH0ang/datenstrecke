@@ -109,7 +109,7 @@ Where the project differs on purpose:
 2. `.github/workflows/release.yaml` keeps a pull request open with the title `chore(main): release X.Y.Z`. It holds the changelog and the new version in `pyproject.toml`, `uv.lock`, `docker-compose.yml` and the `Chart.yaml` of the Helm chart.
 3. To run the checks on it, click **Approve workflows to run**. GitHub asks for that because a workflow opened the pull request.
 4. Merge it. The workflow then tags `main` as `vX.Y.Z` and publishes the release on GitHub with its changelog.
-5. It also starts `.github/workflows/images.yaml` on the new tag. That builds the image `datenstrecke-server` for amd64 and arm64, and pushes it to `ghcr.io/anh0ang` as `vX.Y.Z` and `latest`. Then it adds `docker-compose.yml`, which runs the image of `vX.Y.Z`, to the release for people to download. If a build fails, re-run its failed jobs soon: until then, the release has no file to download.
+5. It also starts `.github/workflows/images.yaml` on the new tag. That builds the image `datenstrecke` for amd64 and arm64, and pushes it to `ghcr.io/anh0ang` as `vX.Y.Z` and `latest`. Then it adds `docker-compose.yml`, which runs the image of `vX.Y.Z`, to the release for people to download. If a build fails, re-run its failed jobs soon: until then, the release has no file to download.
 6. And it starts `.github/workflows/pypi.yaml` on the new tag. That builds the Python package and publishes it to [PyPI](https://pypi.org/project/datenstrecke/) as `X.Y.Z`. PyPI never takes the same version twice, so a mistake in a published package needs a new release.
 
 | Title | Version before 1.0 | Version from 1.0 on |

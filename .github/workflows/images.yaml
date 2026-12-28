@@ -19,7 +19,7 @@ jobs:
       output: image
       push: true
       sbom: true
-      meta-images: ghcr.io/anh0ang/datenstrecke-server
+      meta-images: ghcr.io/anh0ang/datenstrecke
       meta-tags: type=semver,pattern={{raw}} # the tag of the release, and latest
       set-meta-labels: true
     secrets:
