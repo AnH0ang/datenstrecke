@@ -137,9 +137,9 @@ verify: lint typecheck
 
 # --- test ---------------------------------------------------------------
 
-# Run backend and frontend tests
+# Run backend and frontend tests, and fail if the backend tests cover too little, as CI does
 [group('test')]
-test: test-backend test-frontend
+test: (test-backend "--cov-report=term" "--cov-fail-under=90") test-frontend
 
 # Run backend tests, which start a throwaway Postgres in Docker
 [group('test')]
