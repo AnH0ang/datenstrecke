@@ -35,7 +35,7 @@ Create a Markdown file with a `title` and a `description` at the top, and add it
 
 ## Publish
 
-`.github/workflows/docs.yaml` builds the site for every pull request that changes it. On `main`, it then publishes the site to GitHub Pages at <https://anh0ang.github.io/datenstrecke/>. For the first deployment, open **Settings** > **Pages** of the repository and set **Source** to **GitHub Actions**. The site is public, even while the repository is private.
+`.github/workflows/docs.yaml` builds the site for every pull request that changes it. On `main`, it then publishes the site to GitHub Pages at <https://anh0ang.github.io/datenstrecke/>. For the first deployment, open **Settings** > **Pages** of the repository and set **Source** to **GitHub Actions**.
 
 If the repository gets another name, or the site a domain of its own, change `site_url` in `zensical.toml`.
 
