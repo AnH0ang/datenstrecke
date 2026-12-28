@@ -164,6 +164,10 @@ def inline(monkeypatch: pytest.MonkeyPatch, server: Path, engine: None) -> Calla
 
     schedules: dict[str, dict[str, Any]] = {}
     monkeypatch.setattr(runtime, "environment_ensure", lambda checkout, beat=None: Path(sys.executable))
+    # The process gets nothing of this environment, so coverage has to be told to measure it as well.
+    environment = runtime.process_environment
+    coverage = {name: value for name, value in os.environ.items() if name == "COVERAGE_PROCESS_CONFIG"}
+    monkeypatch.setattr(runtime, "process_environment", lambda *args: {**environment(*args), **coverage})
     monkeypatch.setattr(temporal, "pool_workers", lambda pool: [{"identity": "test", "seen_at": ""}])
     monkeypatch.setattr(temporal, "schedule_set", lambda id, **values: schedules.update({id: values}))
     monkeypatch.setattr(temporal, "schedule_delete", lambda id: schedules.pop(id))
