@@ -318,6 +318,33 @@ test("main is read-only and leads to a branch", async ({ page }) => {
   await expect(page.getByText("main is read-only")).toHaveCount(0);
 });
 
+test("the toolbar covers neither the zoom nor the map, whatever the window and the text size", async ({ page }) => {
+  await page.goto(`/projects/${PROJECT}?env=prod&node=features&q=customer`);
+  const parts = [
+    page.getByRole("toolbar", { name: "Canvas" }),
+    page.getByRole("search", { name: "Find on the canvas" }),
+    // By its label, because a role is not found on a canvas that has no room for these buttons.
+    page.getByLabel("Zoom", { exact: true }),
+    page.locator(".react-flow__minimap"),
+  ];
+  for (const textSize of ["default", "larger"]) {
+    await page.evaluate((size) => localStorage.setItem("appearance", JSON.stringify({ textSize: size })), textSize);
+    await page.reload();
+    await expect(card(page, "features")).toBeVisible();
+    // The inspector takes some of each width.
+    for (const width of [1024, 1280, 1360, 1440, 1700]) {
+      await page.setViewportSize({ width, height: 900 });
+      const boxes = (await Promise.all(parts.map((part) => part.boundingBox()))).filter((box) => box !== null);
+      const covered = boxes.flatMap((a, index) =>
+        boxes
+          .slice(index + 1)
+          .filter((b) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height),
+      );
+      expect(covered, `${width} pixels, ${textSize} text`).toEqual([]);
+    }
+  }
+});
+
 test("the command bar finds datasets, transforms and pages by their words", async ({ page }) => {
   await open(page, "prod");
   await page.keyboard.press("ControlOrMeta+k");

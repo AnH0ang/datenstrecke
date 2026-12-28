@@ -991,63 +991,67 @@ function Editor() {
               )}
             </div>
           }
+          above={
+            (legend.length > 0 || searching || found) && (
+              <div className="flex flex-col items-center gap-2">
+                {legend.length > 0 && (
+                  <div className="flex gap-3 rounded-lg border bg-popover px-3 py-1 text-xs shadow-xs">
+                    {legend.map(([name, tint]) => (
+                      <span key={name} className="flex items-center gap-1.5">
+                        <span className="size-3 rounded-sm border" style={{ background: tint }} /> {name}
+                      </span>
+                    ))}
+                  </div>
+                )}
+                {(searching || found) && (
+                  <FindBar
+                    wanted={wanted}
+                    found={found}
+                    counts={counts}
+                    at={at}
+                    fieldRef={narrowField}
+                    onText={(text) => set({ q: text || undefined })}
+                    onFilters={(filters) => set({ state: filters.join() || undefined })}
+                    onStep={step}
+                    onEverywhere={() => set({ flow: undefined })}
+                    onClose={findEnd}
+                  />
+                )}
+              </div>
+            )
+          }
           toolbar={
-            <div className="flex flex-col items-center gap-2">
-              {legend.length > 0 && (
-                <div className="flex gap-3 rounded-lg border bg-popover px-3 py-1 text-xs shadow-xs">
-                  {legend.map(([name, tint]) => (
-                    <span key={name} className="flex items-center gap-1.5">
-                      <span className="size-3 rounded-sm border" style={{ background: tint }} /> {name}
-                    </span>
-                  ))}
-                </div>
-              )}
-              {(searching || found) && (
-                <FindBar
-                  wanted={wanted}
-                  found={found}
-                  counts={counts}
-                  at={at}
-                  fieldRef={narrowField}
-                  onText={(text) => set({ q: text || undefined })}
-                  onFilters={(filters) => set({ state: filters.join() || undefined })}
-                  onStep={step}
-                  onEverywhere={() => set({ flow: undefined })}
-                  onClose={findEnd}
-                />
-              )}
-              <Toolbar
-                locked={locked}
-                source={reading}
-                canUndo={past.length > 0}
-                canRedo={future.length > 0}
-                color={color}
-                vertical={vertical}
-                find={{
-                  text: wanted.text,
-                  onText: (text) => set({ q: text || undefined }),
-                  onOpen: () => (searching ? undefined : find()),
-                  onStep: step,
-                  onClose: findEnd,
-                }}
-                searchRef={wideField}
-                groups={groups.length > closed.length}
-                collapsed={closed.length > 0}
-                hidden={folded.hidden.size}
-                onAdd={(type) => add(type)}
-                onNote={() => note(primary)}
-                onReplace={() => setReplacing({ kind: "find", column: "" })}
-                onCollapse={() => collapse(groups)}
-                onExpand={expand}
-                onUnhide={() => setFolds([])}
-                onExport={exportAs}
-                onUndo={undo}
-                onRedo={redo}
-                onTidy={() => canvas.current?.tidy()}
-                onColor={(next) => set({ color: next === "status" ? undefined : next })}
-                onDirection={() => setVertical(!vertical)}
-              />
-            </div>
+            <Toolbar
+              locked={locked}
+              source={reading}
+              canUndo={past.length > 0}
+              canRedo={future.length > 0}
+              color={color}
+              vertical={vertical}
+              find={{
+                text: wanted.text,
+                onText: (text) => set({ q: text || undefined }),
+                onOpen: () => (searching ? undefined : find()),
+                onStep: step,
+                onClose: findEnd,
+              }}
+              searchRef={wideField}
+              groups={groups.length > closed.length}
+              collapsed={closed.length > 0}
+              hidden={folded.hidden.size}
+              onAdd={(type) => add(type)}
+              onNote={() => note(primary)}
+              onReplace={() => setReplacing({ kind: "find", column: "" })}
+              onCollapse={() => collapse(groups)}
+              onExpand={expand}
+              onUnhide={() => setFolds([])}
+              onExport={exportAs}
+              onUndo={undo}
+              onRedo={redo}
+              onTidy={() => canvas.current?.tidy()}
+              onColor={(next) => set({ color: next === "status" ? undefined : next })}
+              onDirection={() => setVertical(!vertical)}
+            />
           }
         />
       )}

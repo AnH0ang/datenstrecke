@@ -16,7 +16,7 @@ type Props = {
 
 /** What to search for on the canvas. Enter goes to the next hit, and Escape ends the search. */
 export const FindField = ({ fieldRef, text, className, onText, onFocus, onStep, onClose }: Props) => (
-  <div className={cn("relative", className)}>
+  <div className={cn("relative w-52", className)}>
     <SearchIcon className="absolute top-2 left-2 size-4 text-muted-foreground" />
     <Input
       ref={fieldRef}
@@ -34,7 +34,7 @@ export const FindField = ({ fieldRef, text, className, onText, onFocus, onStep, 
       }}
       placeholder="Name, column or code"
       aria-label="Search on the canvas"
-      className="h-8 w-52 pl-8"
+      className="h-8 pl-8 text-ellipsis"
     />
   </div>
 );
