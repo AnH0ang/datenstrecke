@@ -15,6 +15,7 @@ SOURCES = """\
 datasets:
   orders: {connection: files, path: orders.parquet}
   kinds: {connection: files, path: kinds.csv}
+  days: {values: {types: {day: Date, amount: Int64}, rows: [[2026-01-30, 1], [2026-02-02, 4]]}}
 transforms:
 """
 CASES = {
@@ -43,11 +44,20 @@ CASES = {
         "on: kind, to: label, threshold: 0.1",
         "join_fuzzy: {with: other, on: kind, to: label, threshold: 0.1}",
     ),
+    "compare_rows": ("keep: both", "compare_rows: {with: other, keep: both}"),
+    "resample": (
+        "column: day, every: day, values: {amount: {aggregate: sum, fill: linear}}",
+        "resample: {column: day, every: day, values: {amount: {aggregate: sum, fill: linear}}}",
+    ),
 }
+READS = {"compare_rows": "data: orders, other: orders", "resample": "data: days, other: kinds"}
+"""What the ones read that need other tables than most."""
 
 
 def written(kind: str, settings: str, outputs: str = "data: found") -> str:
-    inputs = "data: orders, other: kinds" if "other" in SINGLES[kind].takes else "data: orders"
+    inputs = READS.get(kind, "data: orders, other: kinds")
+    if "other" not in SINGLES[kind].takes:
+        inputs = inputs.split(",")[0]
     return f"{SOURCES}  alone: {{type: {kind}, inputs: {{{inputs}}}, outputs: {{{outputs}}}, {settings}}}\n"
 
 
@@ -64,7 +74,7 @@ def test_every_single_op_is_named_like_the_op_and_has_its_settings() -> None:
 @pytest.mark.parametrize("kind", CASES)
 def test_a_single_op_gives_what_the_query_gives(shop: Folder, kind: str) -> None:
     settings, op = CASES[kind]
-    wires = "inputs: {data: orders, other: kinds}, outputs: {data: wanted}"
+    wires = f"inputs: {{{READS.get(kind, 'data: orders, other: kinds')}}}, outputs: {{data: wanted}}"
     shop.write("flows/main.yaml", written(kind, settings) + f"  steps: {{type: query, {wires}, ops: [{{{op}}}]}}\n")
     checked = shop.check()
     assert checked.diagnostics == []
@@ -105,6 +115,10 @@ def test_append_takes_any_number_of_inputs(shop: Folder) -> None:
         ("sort", "order: [nope]", "data: x", ("order", "Column nope not found")),
         ("filter", "where: id > 1", "data: x, extra: y", ("outputs.extra", "It gives: data, rest")),
         ("top", "rows: 1, order: []", "data: x", ("order", "order is empty")),
+        ("compare_rows", "keep: both", "data: x, other: y", ("outputs.other", "It gives: data")),
+        ("join", "where: [{column: nope, is: less, to: label}]", "data: x", ("", "Column nope not found")),
+        ("join", "where: [{column: id, is: less, to: lable}]", "data: x", ("", "Did you mean label")),
+        ("join", "how: full, where: [{column: id, is: less, to: label}]", "data: x", ("", "and not with full")),
     ],
 )
 def test_errors_land_on_their_field(

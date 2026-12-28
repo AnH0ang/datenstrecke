@@ -69,7 +69,7 @@ export function CaseForm({ inner, patch, errors }: Props) {
                   invalid={mistakes.length > 0}
                 />
                 <div className="flex items-start gap-2">
-                  <span className="flex h-9 w-18 shrink-0 items-center px-3 text-sm text-muted-foreground">then</span>
+                  <span className="flex h-9 w-20 shrink-0 items-center px-3 text-sm text-muted-foreground">then</span>
                   <GivenInput value={branch.then} onChange={(then) => put(index, { then })} />
                 </div>
                 {mistakes.map((item) => (

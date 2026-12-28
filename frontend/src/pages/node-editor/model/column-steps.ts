@@ -32,7 +32,16 @@ export function columnSteps(column: string, type: string): Start[] {
         ]
       : []),
     ...(type.startsWith("Date")
-      ? [{ title: "Take its parts", op: { date_parts: { column, parts: ["year", "month"] } } }]
+      ? [
+          { title: "Take its parts", op: { date_parts: { column, parts: ["year", "month"] } } },
+          {
+            title: "Move it",
+            op: { date_shift: { column, by: 1, unit: "working_day", into: `${column}_moved` } },
+          },
+        ]
+      : []),
+    ...(type.startsWith("List")
+      ? [{ title: "Take from the lists", op: { from_list: { column, take: "length", into: `${column}_length` } } }]
       : []),
     { title: "Compute from it", op: { with_columns: { [`${column}_new`]: name } } },
     { title: "Rename", op: { rename: { [column]: `${column}_new` } } },

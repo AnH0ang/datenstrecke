@@ -178,6 +178,37 @@ test("every step has a form", async ({ page, request }) => {
   }
 });
 
+test("a condition has groups, and dates that count back from the run", async ({ page, request }) => {
+  await branch(request, "step-groups");
+  await open(page, "step-groups", "summarize_activity");
+  await step(page, "Filter rows").click();
+  await page.getByRole("button", { name: "Write an expression instead" }).click();
+  const text = page.getByRole("textbox", { name: "Condition" });
+  await text.fill("kind = 'purchase'");
+  await page.getByRole("button", { name: "Edit it in rows instead" }).click();
+
+  // A group starts with the other word than the rows around it.
+  await page.getByRole("button", { name: "Add a group" }).click();
+  const choose = async (row: string, control: string, option: RegExp) => {
+    await page
+      .getByRole("group", { name: `Condition ${row}`, exact: true })
+      .getByRole("combobox", { name: control })
+      .click();
+    await page.getByRole("option", { name: option }).click();
+  };
+  await choose("2.1", "Column", /^ts /);
+  await choose("2.1", "Operator", /^is in the last/);
+  await choose("2.2", "Column", /^amount /);
+  await choose("2.2", "Operator", /^is empty/);
+  await expect(page.getByText("The time counts back from the date of the run")).toBeVisible();
+  await page.getByRole("button", { name: "Write an expression instead" }).click();
+  await expect(text).toHaveValue(
+    "kind = 'purchase' AND (CAST(ts AS DATE) > ${run.date} - INTERVAL '3 months' " +
+      "AND CAST(ts AS DATE) <= ${run.date} OR amount IS NULL)",
+  );
+  await expect(page.getByText(/^Sample ·/)).toBeVisible();
+});
+
 test("the help of an expression writes a function at the cursor", async ({ page, request }) => {
   await branch(request, "step-help");
   await open(page, "step-help");

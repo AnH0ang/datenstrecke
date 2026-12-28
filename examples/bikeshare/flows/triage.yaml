@@ -133,10 +133,13 @@ transforms:
     outputs: {data: repair_minutes}
     ops:
       - filter: priority IS NULL
+      - from_list: {column: faults, take: contains, value: brake, into: with_brake}
+      - from_list: {column: faults, take: sorted, descending: true}
+      - from_list: {column: faults, take: text, separator: " + ", into: fault_list}
       - explode: [faults]
       - join: {with: times, left_on: [faults], right_on: [fault]}
       - group_by:
-          by: [ticket_id]
+          by: [ticket_id, fault_list, with_brake]
           agg:
             minutes: SUM(minutes)
 

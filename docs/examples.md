@@ -8,7 +8,7 @@ datenstrecke comes with two example projects. Both create their own demo data, s
 | Example | Use it to | Size |
 | --- | --- | --- |
 | **Churn** (`churn`) | Learn how a project works. The [quickstart](quickstart.md) walks through it. | 2 flows, 8 transforms, 1 model |
-| **Bike share** (`bikeshare`) | See a larger project, or look up how to write something. | 5 flows, 59 transforms, 4 models |
+| **Bike share** (`bikeshare`) | See a larger project, or look up how to write something. | 5 flows, 62 transforms, 4 models |
 
 To create one in the Studio, click **New project** on the **Projects** page, select **Example**, and choose one under **Which example**. On a laptop, name it as the template:
 
@@ -83,11 +83,18 @@ The demo data ends on the day before you create the project. Some days later, th
 | Rank the first ten: `group_by`, `sort`, `limit` | `rank_stations` and `pick_busiest` in `demand` |
 | Group ops, comment on one, and leave one out | `adapt_archive` and `combine_trips` in `sources`, `rank_stations` in `demand` |
 | Turn a list into columns: `explode`, `pivot` | `count_faults` in `maintenance` |
+| Take a text from a list, and see whether an item is there: `from_list` | `add_up_repairs` in `triage` |
+| One row for each hour, also for hours without a trip: `resample` | `count_hours` in `demand` |
 | Clean texts, read dates in two formats, and take a text apart: `clean_text`, `parse_dates`, `extract`, `unpack`, `split_column` | `clean_reports` in `reports` |
 | Set rows aside that can't be read: `filter` with `rest` | `clean_reports` in `reports` |
+| Take a web address and an e-mail address apart: `url_parts`, `email_parts` | `hide_people` in `reports` |
 | Hide who sent something: `hash`, `mask` | `hide_people` in `reports` |
+| Working days since a date, and two working days after it: `date_diff`, `date_shift` | `judge_reports` in `reports` |
 | Find a place by its distance, by a name with typing errors, and by its area: `join_near`, `join_fuzzy`, `join_area` | `find_station`, `match_name`, and `find_zone` in `reports` |
 | See what has no match on both sides of a `join` | `add_bikes` in `reports` |
+| Join what happened within three days: `join` with `where` | `find_tickets` in `reports` |
+| Keep the rows that two tables have in common: `compare_rows` | `compare_newest` in `reports` |
+| A condition with a group and with the last seven days | `pick_urgent` in `reports` |
 | Compare with earlier rows, treat outliers, and sort into bins: `window`, `outliers`, `bin`, `scale` | `judge_reports` in `reports` |
 | If, then, else: `case` | `judge_reports` in `reports` |
 | A pivot that finds its columns in the data, with two aggregates | `count_urgencies` in `reports` |

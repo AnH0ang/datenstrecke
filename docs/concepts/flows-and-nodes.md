@@ -111,9 +111,10 @@ Every transform has a `type`, `inputs`, and `outputs`. The Studio offers the sam
 | `sql` | Transforms data with one Polars SQL statement. | One for each table of the statement | `data` |
 | `python` | Runs a Python function, which you write in the transform or in a file of the project. | The arguments of the function | The results of the function |
 | `filter`, `sort`, `top`, `limit`, `sample`, `unique` | Choose or order rows. | `data` | `data`, and for a filter optionally `rest` |
-| `group_by`, `window`, `pivot`, `unpivot`, `transpose` | Aggregate and reshape a table. | `data` | `data` |
+| `group_by`, `window`, `pivot`, `unpivot`, `transpose`, `resample` | Aggregate and reshape a table. | `data` | `data` |
 | `join`, `join_asof`, `join_fuzzy`, `join_near`, `join_area` | Join two tables by keys, by time, by similar texts, or by place. | `data` and `other` | `data`, and for a `join` optionally `unmatched` and `unmatched_other` |
 | `concat` | Appends the rows of other tables. | `data`, and any others | `data` |
+| `compare_rows` | Keeps the rows that another table has too, or lacks. | `data` and `other` | `data` |
 | `split` | Divides rows into named parts, such as `train` and `test`. | `data` | One for each part |
 | `train` | Fits a scikit-learn compatible model. | `data`, and optionally `validation` | `model` |
 | `train_auto` | Compares several algorithms and fits the best one. | `data`, and optionally `validation` | `model` |

@@ -65,6 +65,21 @@ Don't put quotes around a variable. Write `ts >= ${params.train_start}`, not `ts
 
 The check reports a variable that doesn't exist and lists the parameters that the manifest defines.
 
+## Relative dates
+
+A condition such as "in the last 3 months" counts back from the date of the run, not from today. That way, a build for an earlier date gives the same rows again.
+
+| Condition | Expression |
+| --- | --- |
+| In the last 3 months | `CAST(ts AS DATE) > ${run.date} - INTERVAL '3 months' AND CAST(ts AS DATE) <= ${run.date}` |
+| In this year | `DATEDIFF('year', ts, ${run.date}) = 0` |
+
+- The unit is `day`, `week`, `month`, `quarter`, or `year`.
+- The day of the run belongs to both. The first one is a span that ends with this day: on 26 December, the last 3 months start on 27 September. The second one is the whole calendar year, also the days after the run.
+- `CAST(… AS DATE)` makes a time count with its whole day. A column that holds dates can do without it.
+
+The Studio reads these expressions as the operators **is in the last** and **is in this**.
+
 ## Variables outside expressions
 
 Variables also work in three places that aren't expressions:

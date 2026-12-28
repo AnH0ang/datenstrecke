@@ -21,6 +21,7 @@ PATTERNS = {
     "moment": r"^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?$",
     "german_day": r"^\d{1,2}\.\d{1,2}\.\d{4}$",
     "email": r"^[^@\s]+@[^@\s]+\.[^@\s]+$",
+    "url": r"^https?://\S+$",
     "spaced": r"^\s|\s$",
     "empty": r"^$",
 }
@@ -62,6 +63,8 @@ def suggestions(values: pl.Series, stats: ColumnStats) -> list[Suggestion]:
             longest = known.list.len().max()
             reason = f"A list holds up to {longest} items"
             found.append(Suggestion(title="One row per item", reason=reason, op={"explode": [stats.name]}))
+            count = {"from_list": {"column": stats.name, "take": "length", "into": f"{stats.name}_count"}}
+            found.append(Suggestion(title="Count the items", reason=reason, op=count))
     return [*found, *column_suggestions(values, stats)][:MOST]
 
 
@@ -114,8 +117,11 @@ def text_suggestions(known: pl.Series, stats: ColumnStats) -> Iterator[Suggestio
             op = replaced(name, f"STRING_TO_ARRAY({column}, {literal(sign)})")
             yield Suggestion(title=f"Split at {sign} into a list", reason=reason, op=op)
     if counts["email"] >= 0.9 * rows:
-        op = replaced(f"{name}_domain", f"SPLIT_PART({column}, '@', 2)")
-        yield Suggestion(title="Take the domain", reason="The values are e-mail addresses", op=op)
+        op = {"email_parts": {"column": name}}
+        yield Suggestion(title="Split into name and domain", reason="The values are e-mail addresses", op=op)
+    if counts["url"] >= 0.9 * rows:
+        op = {"url_parts": {"column": name, "parts": ["host", "path"]}}
+        yield Suggestion(title="Take the host and the path", reason="The values are web addresses", op=op)
     if 1 < distinct <= 20 and rows >= 5 * distinct:
         op = {"group_by": {"by": [name], "agg": {"rows": "COUNT(*)"}}}
         yield Suggestion(title="Count the rows per value", reason=f"There are only {distinct} values", op=op)
@@ -177,6 +183,9 @@ def column_suggestions(values: pl.Series, stats: ColumnStats) -> Iterator[Sugges
         if fill is not None:
             op = {"fill_null": {"columns": [name], "value": fill}}
             yield Suggestion(title=f"Fill the nulls with {str(fill).lower()}", reason=share, op=op)
+        if dtype.is_numeric():
+            op = {"fill_null": {"columns": [name], "strategy": "median"}}
+            yield Suggestion(title="Fill the nulls with the median", reason=share, op=op)
     repeated = rows - stats.nulls - (values.drop_nulls().n_unique() if stats.distinct else 0)
     if stats.distinct and 0 < repeated <= 0.1 * rows:
         op = {"unique": {"by": [name], "keep": "first"}}

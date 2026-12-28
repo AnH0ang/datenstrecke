@@ -73,6 +73,8 @@ const ABOUT: Record<BuiltIn | "dataset" | "table", { family: Family; words: stri
   join_near: { family: "combine", words: ["geo", "distance", "coordinates", "map", "nearest", "spatial"] },
   join_area: { family: "combine", words: ["geo", "polygon", "region", "map", "inside", "spatial"] },
   concat: { family: "combine", words: ["stack", "append", "union", "combine", "rows"] },
+  compare_rows: { family: "combine", words: ["intersect", "except", "minus", "difference", "changes", "common"] },
+  resample: { family: "reshape", words: ["time", "steps", "gaps", "grid", "hourly", "daily", "monthly", "series"] },
   group_by: { family: "reshape", words: ["aggregate", "sum", "count", "average", "total", "summarize"] },
   window: { family: "reshape", words: ["rank", "lag", "lead", "running", "moving", "cumulative"] },
   pivot: { family: "reshape", words: ["crosstab", "wide", "columns"] },

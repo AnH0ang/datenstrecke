@@ -11,6 +11,7 @@ CENTRE = (50.05, 8.65)
 DISTRICT_SHIFT = {"centre": 0.0, "north": 0.035, "south": -0.035}
 """Degrees of latitude from the centre."""
 NAMES = ("anna  MÜLLER", "Jonas Weber ", " Léa Dubois", "omar haddad", "Mia  Schulz", "Tim O'Neil")
+SOURCES = ("sticker", "newsletter", "map+app")
 TROUBLES = ("brake does not work", "chain is off", "tyre is flat", "stands on the pavement", "lies in the river")
 
 
@@ -29,7 +30,7 @@ def reports_write(
     random = np.random.default_rng(23)
     rows = []
     for number in range(1, count + 1):
-        _, station, _, _, latitude, longitude = stations[int(random.integers(len(stations)))]
+        station_id, station, _, _, latitude, longitude = stations[int(random.integers(len(stations)))]
         received = last - timedelta(minutes=int(random.integers(60 * 24 * 120)))
         typed = random.random()
         cut = int(random.integers(2, len(station) - 1))
@@ -53,6 +54,7 @@ def reports_write(
             "rating_answer": int(random.integers(1, 6)) if random.random() < 0.7 else None,
             "rating_speed": int(random.integers(1, 6)) if random.random() < 0.7 else None,
             "details": json.dumps({"app": {"version": f"4.{int(random.integers(0, 6))}"}, **photos}),
+            "page": f"https://bikes.example.com/report?station={station_id}&utm_source={SOURCES[number % 3]}",
         }
         # Some come without a date that can be read.
         rows += [{**row, "received": "yesterday"} if number % 40 == 0 else row] * (2 if number % 25 == 0 else 1)

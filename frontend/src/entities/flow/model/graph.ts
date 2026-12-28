@@ -32,7 +32,9 @@ export type BuiltIn =
   | "join_fuzzy"
   | "join_near"
   | "join_area"
-  | "concat";
+  | "concat"
+  | "compare_rows"
+  | "resample";
 /** One of these, or the name of a type that a plugin adds. */
 export type TransformType = BuiltIn | (string & {});
 export type Role = "dataset" | "transform";
@@ -111,6 +113,8 @@ export const TRANSFORM_TYPES: BuiltIn[] = [
   "join_near",
   "join_area",
   "concat",
+  "compare_rows",
+  "resample",
   "sql",
   "python",
   "split",

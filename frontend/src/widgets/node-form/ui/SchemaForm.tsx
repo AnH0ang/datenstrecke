@@ -9,7 +9,7 @@ import { Skeleton } from "@/shared/ui/skeleton";
 import { Switch } from "@/shared/ui/switch";
 import { ToggleGroup, ToggleGroupItem } from "@/shared/ui/toggle-group";
 
-import { type ColumnInfo, useColumnsOf } from "../model/context";
+import { type ColumnInfo, isNumber, useColumnsOf } from "../model/context";
 import { OPS } from "../model/ops";
 import { type Definitions, resolved, type Schema, useFlowSchema } from "../model/schema";
 import { useStep } from "../model/step";
@@ -19,8 +19,9 @@ import { DateFormats } from "./DateFormats";
 import { FieldRow } from "./FieldRow";
 import { FieldsInput } from "./FieldsInput";
 import { ExpressionInput } from "./ExpressionInput";
-import { Choice, ColumnSelect, ColumnsSelect, PortSelect, TextInput, valueShow } from "./inputs";
+import { Choice, ColumnSelect, ColumnsSelect, PortSelect, TextInput, valueParse, valueShow } from "./inputs";
 import { OrderInput } from "./OrderInput";
+import { ParamsInput } from "./ParamsInput";
 import { ValuesInput } from "./ValueInput";
 
 const list = (value: unknown): string[] => (Array.isArray(value) ? value.map((item) => textOf(item)) : []);
@@ -35,8 +36,15 @@ const LABELS: Record<string, string> = {
   how: "Rows without a match",
   within: "Largest distance",
   "across.name": "Names of the results",
+  "compare_rows.keep": "Keep",
+  "compare_rows.with": "Compare with",
   "date_diff.to": "To",
+  "date_shift.by": "How far",
   "distance.from": "From",
+  "from_list.descending": "Largest first",
+  "from_list.separator": "Between the items",
+  "from_list.take": "Take",
+  "from_list.value": "The item",
   "distance.to": "To",
   "join_area.area": "Column with the areas",
   "join_area.at": "Place here",
@@ -58,6 +66,7 @@ const LABELS: Record<string, string> = {
   "top.order": "What comes first",
   "transpose.columns": "Those values",
   "transpose.names": "Column with the new names",
+  "url_parts.params": "Parameters",
 };
 const OPTIONS: Record<string, string> = {
   all: "All that match",
@@ -82,10 +91,35 @@ const OPTIONS: Record<string, string> = {
   standard: "Mean 0, deviation 1",
   whole: "As the whole value",
 };
-const optionLabel = (option: string) => OPTIONS[option] ?? words(option);
+/** Options that mean something else in one op than in the others. */
+const IN_OP: Record<string, Record<string, string>> = {
+  "compare_rows.keep": { both: "Rows that both have", only_here: "Rows that only this one has" },
+  "date_diff.unit": { working_day: "Working day, from Monday to Friday" },
+  "date_shift.unit": { working_day: "Working day, from Monday to Friday" },
+  "from_list.take": {
+    length: "How many items there are",
+    text: "One text with all items",
+    first: "The first item",
+    last: "The last item",
+    contains: "Whether an item is there",
+    sorted: "The items in order",
+  },
+};
+const optionLabel = (path: string, option: string) => IN_OP[path]?.[option] ?? OPTIONS[option] ?? words(option);
+
+/** Fields that only mean something with one choice in another field. */
+const ONLY_WITH: Record<string, { field: string; value: string }> = {
+  "from_list.separator": { field: "take", value: "text" },
+  "from_list.value": { field: "take", value: "contains" },
+  "from_list.descending": { field: "take", value: "sorted" },
+};
+const isMeant = (path: string, inner: Value) => {
+  const needs = ONLY_WITH[path];
+  return !needs || inner[needs.field] === needs.value;
+};
 
 /** Fields whose description says no more than the label. */
-const CLEAR = new Set(["columns", "with", "join_fuzzy.on", "join_fuzzy.to"]);
+const CLEAR = new Set(["columns", "with", "compare_rows.keep", "join_fuzzy.on", "join_fuzzy.to"]);
 
 /** Fields of which only one is given. They are one choice with its value. */
 const ONE_OF: Record<string, { label: string; fields: Record<string, { label: string; start: unknown }> }> = {
@@ -207,6 +241,15 @@ const SPECIAL: Record<string, (props: FieldProps) => ReactNode> = {
       onChange={(next) => set(Object.keys(next).length ? next : undefined)}
     />
   ),
+  "date_shift.by": (props) => <StepsInput {...props} />,
+  "url_parts.params": ({ value, inner, set }) => (
+    <ParamsInput
+      column={textOf(inner.column)}
+      value={list(value)}
+      onChange={(next) => set(next.length ? next : undefined)}
+    />
+  ),
+  "from_list.value": (props) => <ItemInput {...props} />,
   "transpose.columns": ({ value, inner, set }) => (
     <ValuesInput
       column={textOf(inner.names)}
@@ -215,6 +258,34 @@ const SPECIAL: Record<string, (props: FieldProps) => ReactNode> = {
     />
   ),
 };
+
+type InputProps = Pick<FieldProps, "value" | "set" | "id" | "invalid">;
+
+/** One value, which can be a number as well as a text. */
+function ItemInput({ value, set, id, invalid }: InputProps) {
+  const { disabled } = useStep();
+  const common = { id, invalid, disabled };
+  return <TextInput value={valueShow(value)} onCommit={(next) => set(valueParse(next))} {...common} />;
+}
+
+/** A number of steps, or the column that holds it. */
+function StepsInput({ value, set, id, invalid }: InputProps) {
+  const { columns, disabled } = useStep();
+  return (
+    <Combobox
+      free
+      id={id}
+      invalid={invalid}
+      value={textOf(value)}
+      onChange={(next) => set(/^[+-]?\d+$/.test(next.trim()) ? Number(next) : next)}
+      options={columns
+        .filter((column) => isNumber(column.type))
+        .map((column) => ({ value: column.name, hint: column.type }))}
+      placeholder="A number or a column"
+      disabled={disabled}
+    />
+  );
+}
 
 function Formats({ value, inner, patch }: Pick<FieldProps, "value" | "inner" | "patch">) {
   const { columns } = useStep();
@@ -247,7 +318,7 @@ function Control(props: FieldProps) {
     return (
       <Choice
         value={textOf(value ?? schema.default)}
-        options={schema.enum.map((option) => ({ value: option, label: optionLabel(option) }))}
+        options={schema.enum.map((option) => ({ value: option, label: optionLabel(path, option) }))}
         onChange={set}
         {...common}
       />
@@ -330,6 +401,15 @@ function Control(props: FieldProps) {
           {...common}
         />
       );
+    case "new_column":
+      // Without a name of its own, the result takes the place of the column.
+      return (
+        <TextInput
+          value={textOf(value ?? schema.default)}
+          onCommit={(next) => set(next === "" ? (schema.default ?? undefined) : next)}
+          {...common}
+        />
+      );
     case "condition":
       return <ConditionInput value={textOf(value)} onChange={set} id={id} invalid={invalid} />;
     case "expression":
@@ -337,7 +417,7 @@ function Control(props: FieldProps) {
         <ExpressionInput value={textOf(value)} onChange={set} columns={columns} variables={variables} {...common} />
       );
     default:
-      return <TextInput value={valueShow(value ?? schema.default)} onCommit={(next) => set(next)} {...common} />;
+      return <TextInput value={valueShow(value ?? schema.default ?? "")} onCommit={(next) => set(next)} {...common} />;
   }
 }
 
@@ -362,6 +442,7 @@ export function SchemaForm({ op, inner, patch, errors }: Props) {
   const chosen = choice && Object.keys(choice.fields).find((name) => inner[name] !== undefined && inner[name] !== null);
   const fields = Object.entries(schema.properties)
     .filter(([name]) => (!choice || !(name in choice.fields)) && !(single && name === "with"))
+    .filter(([name]) => isMeant(`${op}.${name}`, inner))
     // First what is joined, and last the suffix, which few people need.
     .toSorted(([one], [other]) => rank(one) - rank(other));
   const own = (name: string) =>
@@ -372,8 +453,11 @@ export function SchemaForm({ op, inner, patch, errors }: Props) {
   const control = (name: string, raw: Schema) => {
     const { default: usual } = resolved(raw, definitions);
     /** What is as usual is not written down. */
-    const set = (value: unknown) =>
-      patch({ [name]: !required.has(name) && JSON.stringify(value) === JSON.stringify(usual) ? undefined : value });
+    const set = (value: unknown) => {
+      const next = !required.has(name) && JSON.stringify(value) === JSON.stringify(usual) ? undefined : value;
+      const lost = Object.keys(inner).filter((other) => !isMeant(`${op}.${other}`, { ...inner, [name]: next }));
+      patch({ ...Object.fromEntries(lost.map((other) => [other, undefined])), [name]: next });
+    };
     return (
       <Control
         path={`${op}.${name}`}

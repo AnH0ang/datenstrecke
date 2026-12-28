@@ -1,7 +1,7 @@
 /** Where a column comes from, and what comes from it. */
 import { textOf } from "@/shared/lib/text";
 
-import { derived, featuresOf, isTable, type Known, left } from "./carry";
+import { derived, featuresOf, isTable, type Known, left, partsOf } from "./carry";
 import { editsIn } from "./columns";
 import { type FlowGraph, type FlowNode, opKey, type Slot, type Value } from "./graph";
 import { DATA, isSingle, OTHER, SINGLES } from "./ports";
@@ -266,6 +266,11 @@ const ROWS = ["filter", "sort", "top", "limit", "sample", "unique", "drop_nulls"
 function opFollow(step: OpStep): OpResult {
   const { node, kind, value, inner, path, tracked, before, after, label } = step;
   if (kind.startsWith("join") || kind === "concat") return joinFollow(step);
+  if (kind === "compare_rows") {
+    // Whether a row stays depends on every column of both sides.
+    const compared = new Set([...tracked.keys(), ...step.there(textOf(inner.with, OTHER)).keys()]);
+    return { tracked: new Map(tracked), places: [...compared].map((text) => ({ label, text })) };
+  }
   const mention = (sql: unknown) => sqlRename(textOf(sql), marks(tracked)) !== textOf(sql);
   const places = editsIn(node, value, path, { names: marks(tracked), made: false }).map((item) => ({
     label,
@@ -300,6 +305,18 @@ function opFollow(step: OpStep): OpResult {
         else result.delete(name);
       }
       return { tracked: result, places };
+    case "resample":
+      for (const name of Object.keys(plain(inner.values) ? inner.values : {}))
+        if (tracked.has(name)) result.set(name, "made");
+      return { tracked: result, places };
+    case "date_shift": {
+      const [from, into] = [textOf(inner.column), textOf(inner.into, textOf(inner.column))];
+      // Without a new column, the date is changed in its place.
+      if (tracked.has(from) || tracked.has(textOf(inner.by)))
+        result.set(into, into === from && tracked.has(from) ? tracked.get(from)! : "made");
+      else result.delete(into);
+      return { tracked: result, places };
+    }
     case "unpivot": {
       const on = chosen(inner.on, tracked, before);
       if (!on) return { tracked: null, places, unknown: "chooses its columns by a rule that is not followed" };
@@ -311,15 +328,16 @@ function opFollow(step: OpStep): OpResult {
     default:
   }
   if (ROWS.includes(kind) || kind === "select" || kind === "cast") return { tracked: result, places };
-  if (typeof inner.suffix === "string" || kind === "outliers" || kind === "across" || kind === "date_parts") {
+  const parts = partsOf(kind, inner);
+  if (typeof inner.suffix === "string" || kind === "outliers" || kind === "across" || parts.length) {
     const columns = inner.columns === undefined ? [...tracked.keys()] : chosen(inner.columns, tracked, before);
     if (!columns) return { tracked: null, places, unknown: "chooses its columns by a rule that is not followed" };
     const names = new Map(columns.map((name) => [name, name + MARK]));
     // They are named one by one, so that a rule counts for no other column than the ones it chose.
     const fresh = derived(kind, { ...inner, columns: inner.columns === undefined ? undefined : columns }, names);
     for (const name of fresh.keys()) if (!result.has(name)) result.set(name, "made");
-    if (kind === "date_parts" && typeof inner.prefix === "string" && places.length)
-      for (const part of list(inner.parts)) result.set(inner.prefix + part, "made");
+    if (typeof inner.prefix === "string" && places.length)
+      for (const part of parts) result.set(inner.prefix + part, "made");
     return { tracked: result, places };
   }
   if (kind === "pivot") {
@@ -360,7 +378,12 @@ function joinFollow({ kind, inner, tracked, there, before, behind, label }: OpSt
             [...list(inner.on), ...list(inner.at), ...same],
             [...list(inner.to), ...list(inner.area), ...same],
           ];
-  const used = [...mine.filter((name) => tracked.has(name)), ...theirs.filter((name) => other.has(name))];
+  // Besides equal keys, a join can compare a column here with one or two columns there.
+  const conditions = kind === "join" && Array.isArray(inner.where) ? inner.where.filter(plain) : [];
+  const used = [
+    ...[...mine, ...conditions.map((item) => textOf(item.column))].filter((name) => tracked.has(name)),
+    ...[...theirs, ...conditions.flatMap((item) => list(item.to))].filter((name) => other.has(name)),
+  ];
   const places = [...new Set(used)].map((text) => ({ label, text }));
   if (how === "semi" || how === "anti") return { tracked: new Map(tracked), places };
   const result = new Map(tracked);
