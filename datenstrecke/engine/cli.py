@@ -1,6 +1,9 @@
 """The command line. Exit code 0 is success, 1 a failed step, check or test, 2 an invalid project."""
 
 import logging
+import os
+import shutil
+import subprocess
 import sys
 from datetime import date
 from pathlib import Path
@@ -112,7 +115,11 @@ def init(
         (folder / path).write_text(text)
     # The connection `project` is the folder `data` itself on a laptop.
     chosen.seed(folder / "data", folder / "data")
-    typer.echo(f"Created {folder}. Next: cd {folder} && datenstrecke build")
+    # Only uv can finish the lockfile: it holds the hashes that PyPI has of the installed version.
+    uv = shutil.which(os.environ.get("UV", "uv"))
+    if uv is None or subprocess.run([uv, "lock", "--quiet"], cwd=folder, check=False).returncode:
+        typer.echo(f"warn   {folder / 'uv.lock'} is not up to date. Run uv lock in the project", err=True)
+    typer.echo(f"Created {folder}. Next: cd {folder} && uv run datenstrecke build")
 
 
 @app.command()

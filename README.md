@@ -41,8 +41,8 @@ just dev       # the whole stack, with live reload
 To try the engine without a server, you only need [uv](https://docs.astral.sh/uv/):
 
 ```bash
-uv run datenstrecke init ../churn --template churn
-cd ../churn && uv run datenstrecke build
+uvx datenstrecke init churn --template churn
+cd churn && uv run datenstrecke build
 ```
 
 To run datenstrecke on a server of your own, see [Deploy with Docker Compose](https://anh0ang.github.io/datenstrecke/self-hosting/docker-compose/).

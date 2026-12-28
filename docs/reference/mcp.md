@@ -24,7 +24,7 @@ Replace `https://datenstrecke.example.com` with the address of your server, and 
     claude mcp add datenstrecke \
       --env DATENSTRECKE_URL=https://datenstrecke.example.com \
       --env DATENSTRECKE_TOKEN=dst_... \
-      -- uvx --from "datenstrecke[mcp] @ git+https://github.com/AnH0ang/datenstrecke" datenstrecke mcp
+      -- uvx --from "datenstrecke[mcp]" datenstrecke mcp
     ```
 
     To see whether the connection works, enter `/mcp` in a session.
@@ -40,7 +40,7 @@ Replace `https://datenstrecke.example.com` with the address of your server, and 
           "command": "uvx",
           "args": [
             "--from",
-            "datenstrecke[mcp] @ git+https://github.com/AnH0ang/datenstrecke",
+            "datenstrecke[mcp]",
             "datenstrecke",
             "mcp"
           ],
