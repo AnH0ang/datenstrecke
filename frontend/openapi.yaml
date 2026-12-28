@@ -3094,6 +3094,117 @@ paths:
                 type: string
                 format: binary
           description: ''
+  /projects/{project}/query/export:
+    post:
+      operationId: query_export
+      description: All rows of a Polars SQL query over the datasets of a project,
+        as a file.
+      parameters:
+      - in: query
+        name: env
+        schema:
+          type: string
+        description: Environment name
+        required: true
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - explorations
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QueryExportInputRequest'
+        required: true
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/vnd.apache.parquet:
+              schema:
+                type: string
+                format: binary
+            text/csv; charset=utf-8:
+              schema:
+                type: string
+                format: binary
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: string
+                format: binary
+          description: ''
+  /projects/{project}/reports:
+    get:
+      operationId: report_list
+      description: The reports of a branch or commit, without their numbers. What
+        a report shows stands in its file.
+      parameters:
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      - in: query
+        name: ref
+        schema:
+          type: string
+          minLength: 1
+          default: main
+        description: Branch or commit
+      tags:
+      - reports
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportListOutput'
+          description: ''
+  /projects/{project}/reports/{report}:
+    get:
+      operationId: report_get
+      description: |-
+        The numbers of a report, one answer for each of its items in their order.
+
+        They can show values of single rows, so they need `dataset:preview`. In `prod`, `dataset:read` is enough for a
+        report that says so in its file.
+      parameters:
+      - in: query
+        name: env
+        schema:
+          type: string
+        description: Environment name
+        required: true
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: report
+        schema:
+          type: string
+        required: true
+      tags:
+      - reports
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportGetOutput'
+          description: ''
   /projects/{project}/runs:
     get:
       operationId: run_list
@@ -4013,6 +4124,24 @@ paths:
                 type: object
                 additionalProperties: {}
           description: ''
+  /schema/report.json:
+    get:
+      operationId: report_schema_get
+      description: The JSON Schema of a part of the file format. It is the same for
+        everybody.
+      tags:
+      - flows
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /session:
     get:
       operationId: session_get
@@ -4681,6 +4810,17 @@ components:
       required:
       - column
       - op
+    ChartCreateInputReferencesRequest:
+      type: object
+      properties:
+        value:
+          type: number
+          format: double
+        label:
+          type: string
+          default: ''
+      required:
+      - value
     ChartCreateInputRequest:
       type: object
       properties:
@@ -4701,10 +4841,12 @@ components:
           items:
             $ref: '#/components/schemas/ChartCreateInputFiltersRequest'
         kind:
-          $ref: '#/components/schemas/ChartKind'
+          allOf:
+          - $ref: '#/components/schemas/ChartKind'
+          description: figure is one number, without an axis
         x:
           type: string
-          minLength: 1
+          default: ''
           description: The column on the axis
         y:
           type: string
@@ -4718,6 +4860,10 @@ components:
           type: string
           default: ''
           description: A column with a color for each value
+        row:
+          type: string
+          default: ''
+          description: 'For a heat map: the vertical axis'
         every:
           allOf:
           - $ref: '#/components/schemas/ChartEvery'
@@ -4735,9 +4881,21 @@ components:
           minimum: 1
           default: 20
           description: 'For text: how many values'
+        share:
+          type: boolean
+          default: false
+          description: Each color as its share of the whole
+        log:
+          type: boolean
+          default: false
+          description: A logarithmic axis for what is measured
+        references:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChartCreateInputReferencesRequest'
+          description: Lines across the chart, such as a target
       required:
       - kind
-      - x
     ChartCreateOutput:
       type: object
       properties:
@@ -4755,6 +4913,11 @@ components:
         every:
           type: string
           description: How long a place is, for a time
+        row_axis:
+          allOf:
+          - $ref: '#/components/schemas/ChartCreateOutputRowAxis'
+          nullable: true
+          description: The vertical axis of a heat map
         series:
           type: array
           items:
@@ -4780,6 +4943,7 @@ components:
       - left_out
       - places
       - points
+      - row_axis
       - rows
       - series
       - step
@@ -4795,6 +4959,9 @@ components:
           description: 'For a box plot: the median'
         series:
           type: string
+        row:
+          nullable: true
+          description: 'For a heat map: its place on the vertical axis'
         low:
           type: number
           format: double
@@ -4816,9 +4983,32 @@ components:
       - low
       - q25
       - q75
+      - row
       - series
       - x
       - y
+    ChartCreateOutputRowAxis:
+      type: object
+      properties:
+        axis:
+          $ref: '#/components/schemas/ChartAxis'
+        places:
+          type: array
+          items: {}
+        step:
+          type: number
+          format: double
+          nullable: true
+        every:
+          type: string
+        left_out:
+          type: integer
+      required:
+      - axis
+      - every
+      - left_out
+      - places
+      - step
     ChartEvery:
       enum:
       - auto
@@ -4833,9 +5023,12 @@ components:
       enum:
       - bar
       - line
+      - area
       - histogram
       - scatter
       - box
+      - heatmap
+      - figure
       type: string
     ChartMeasure:
       enum:
@@ -5897,6 +6090,12 @@ components:
       - effect
       - feature
       - value
+    FileEnum:
+      enum:
+      - parquet
+      - csv
+      - xlsx
+      type: string
     FileGetOutput:
       type: object
       properties:
@@ -9349,6 +9548,20 @@ components:
       - remote_synced_at
       - remote_url
       - slug
+    QueryExportInputRequest:
+      type: object
+      properties:
+        query:
+          type: string
+          minLength: 1
+          description: One SELECT. A dataset is a table with its name
+        file:
+          allOf:
+          - $ref: '#/components/schemas/FileEnum'
+          default: parquet
+          description: The type of the file
+      required:
+      - query
     QueryRunInputRequest:
       type: object
       properties:
@@ -9415,6 +9628,217 @@ components:
       - correlation_ratio
       - cramers_v
       type: string
+    ReportGetOutput:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReportGetOutputItems'
+      required:
+      - items
+    ReportGetOutputItems:
+      type: object
+      properties:
+        datasets:
+          type: array
+          items:
+            type: string
+          description: What it reads
+        built_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: When the oldest snapshot behind it was built. null when everything
+            was read just now
+        chart:
+          allOf:
+          - $ref: '#/components/schemas/ReportGetOutputItemsChart'
+          nullable: true
+          description: The numbers behind a chart. One without an axis has a single
+            point
+        table:
+          allOf:
+          - $ref: '#/components/schemas/ReportGetOutputItemsTable'
+          nullable: true
+        error:
+          type: string
+          description: Why it has no numbers
+      required:
+      - built_at
+      - chart
+      - datasets
+      - error
+      - table
+    ReportGetOutputItemsChart:
+      type: object
+      properties:
+        axis:
+          $ref: '#/components/schemas/ChartAxis'
+        places:
+          type: array
+          items: {}
+        step:
+          type: number
+          format: double
+          nullable: true
+        every:
+          type: string
+        row_axis:
+          allOf:
+          - $ref: '#/components/schemas/ReportGetOutputItemsChartRowAxis'
+          nullable: true
+        series:
+          type: array
+          items:
+            type: string
+        points:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReportGetOutputItemsChartPoints'
+        rows:
+          type: integer
+        drawn:
+          type: integer
+          nullable: true
+        left_out:
+          type: integer
+      required:
+      - axis
+      - drawn
+      - every
+      - left_out
+      - places
+      - points
+      - row_axis
+      - rows
+      - series
+      - step
+    ReportGetOutputItemsChartPoints:
+      type: object
+      properties:
+        x:
+          nullable: true
+        y:
+          type: number
+          format: double
+          nullable: true
+        series:
+          type: string
+        row:
+          nullable: true
+        low:
+          type: number
+          format: double
+          nullable: true
+        q25:
+          type: number
+          format: double
+          nullable: true
+        q75:
+          type: number
+          format: double
+          nullable: true
+        high:
+          type: number
+          format: double
+          nullable: true
+      required:
+      - high
+      - low
+      - q25
+      - q75
+      - row
+      - series
+      - x
+      - y
+    ReportGetOutputItemsChartRowAxis:
+      type: object
+      properties:
+        axis:
+          $ref: '#/components/schemas/ChartAxis'
+        places:
+          type: array
+          items: {}
+        step:
+          type: number
+          format: double
+          nullable: true
+        every:
+          type: string
+        left_out:
+          type: integer
+      required:
+      - axis
+      - every
+      - left_out
+      - places
+      - step
+    ReportGetOutputItemsTable:
+      type: object
+      properties:
+        columns:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReportGetOutputItemsTableColumns'
+        rows:
+          type: array
+          items:
+            type: array
+            items: {}
+        total:
+          type: integer
+          description: All rows, also the ones that are not shown
+      required:
+      - columns
+      - rows
+      - total
+    ReportGetOutputItemsTableColumns:
+      type: object
+      properties:
+        name:
+          type: string
+        type:
+          type: string
+      required:
+      - name
+      - type
+    ReportListOutput:
+      type: object
+      properties:
+        reports:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReportListOutputReports'
+      required:
+      - reports
+    ReportListOutputReports:
+      type: object
+      properties:
+        name:
+          type: string
+        file:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+        viewers:
+          type: boolean
+          description: Whether people who may not see rows see its numbers in prod
+        items:
+          type: integer
+        problem:
+          type: string
+          description: The first thing that is wrong with it
+      required:
+      - description
+      - file
+      - items
+      - name
+      - problem
+      - title
+      - viewers
     RequestTryInputRequest:
       type: object
       properties:

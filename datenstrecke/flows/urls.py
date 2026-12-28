@@ -7,6 +7,7 @@ urlpatterns = [
     path("schema/manifest.json", apis.ManifestSchemaGetApi.as_view(), name="manifest-schema-get"),
     path("schema/connection.json", apis.ConnectionSchemaGetApi.as_view(), name="connection-schema-get"),
     path("schema/check.json", apis.CheckSchemaGetApi.as_view(), name="check-schema-get"),
+    path("schema/report.json", apis.ReportSchemaGetApi.as_view(), name="report-schema-get"),
     path("projects/<slug:project>/graph", apis.GraphGetApi.as_view(), name="graph-get"),
     path("projects/<slug:project>/check", apis.CheckRunApi.as_view(), name="check-run"),
     path("projects/<slug:project>/plan", apis.PlanCreateApi.as_view(), name="plan-create"),

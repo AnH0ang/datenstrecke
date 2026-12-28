@@ -1,24 +1,26 @@
 import { Link } from "@tanstack/react-router";
-import { ArrowRightIcon } from "lucide-react";
+import { ArrowRightIcon, PresentationIcon } from "lucide-react";
 
 import { useEnvironment } from "@/entities/environment";
-import { type Impact, isTraining, type Loss, NodeIcon, type Reader } from "@/entities/flow";
+import { type Impact, isTraining, type Loss, NodeIcon, type Place, type Reader } from "@/entities/flow";
 import { Hint, Name, StatusBadge, type Tone } from "@/shared/kit";
 import { plural } from "@/shared/lib/format";
 import { Badge } from "@/shared/ui/badge";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
 
+import type { ReportUse } from "../model/reports";
+
 const NOW: Record<Reader["now"], { tone: Tone; text: string; hint: string }> = {
   reads: { tone: "warning", text: "Still uses it", hint: "It names the column on this branch as well" },
   changed: { tone: "success", text: "Adapted", hint: "It no longer uses the column on this branch" },
-  gone: { tone: "neutral", text: "Gone", hint: "The transform itself is gone on this branch" },
+  gone: { tone: "neutral", text: "Gone", hint: "It is gone itself on this branch" },
   unknown: { tone: "warning", text: "Look at its code", hint: "It runs Python code, which is not followed" },
 };
 
 const WITHOUT = { tone: "success", text: "Learns without it", hint: "The next training has one column less" } as const;
 
 /** Columns that the branch takes away or gives another type, and who counts on them today. */
-export function ImpactCard({ impact }: { impact: Impact }) {
+export function ImpactCard({ impact, reports }: { impact: Impact; reports: ReportUse[][] }) {
   const { losses, unknown } = impact;
   if (!losses.length && !unknown.length) return null;
   return (
@@ -44,8 +46,8 @@ export function ImpactCard({ impact }: { impact: Impact }) {
       </CardHeader>
       {losses.length > 0 && (
         <ul className="divide-y border-t">
-          {losses.map((loss) => (
-            <Lost key={`${loss.dataset} ${loss.column}`} loss={loss} />
+          {losses.map((loss, index) => (
+            <Lost key={`${loss.dataset} ${loss.column}`} loss={loss} reports={reports[index] ?? []} />
           ))}
         </ul>
       )}
@@ -53,7 +55,7 @@ export function ImpactCard({ impact }: { impact: Impact }) {
   );
 }
 
-function Lost({ loss }: { loss: Loss }) {
+function Lost({ loss, reports }: { loss: Loss; reports: ReportUse[] }) {
   const { dataset, column, whole, before, after, readers, along } = loss;
   const outside = along.filter((spot) => spot.external);
   const inside = along.filter((spot) => !spot.external);
@@ -84,14 +86,17 @@ function Lost({ loss }: { loss: Loss }) {
           <StatusBadge tone="destructive">Gone</StatusBadge>
         )}
       </div>
-      {readers.length ? (
+      {readers.length || reports.length ? (
         <ul className="space-y-2">
           {readers.map((reader) => (
             <ReaderLine key={reader.node} reader={reader} expected={after ? "the old type" : "the column"} />
           ))}
+          {reports.map((use) => (
+            <ReportLine key={use.name} use={use} />
+          ))}
         </ul>
       ) : (
-        <p className="text-muted-foreground">No transform and no check uses it.</p>
+        <p className="text-muted-foreground">No transform, no check and no report uses it.</p>
       )}
       {inside.length > 0 && (
         <p className="text-muted-foreground">
@@ -104,6 +109,41 @@ function Lost({ loss }: { loss: Loss }) {
           <Name>{spot.dataset}</Name> is written to a connection. Who reads it there is not known here.
         </p>
       ))}
+    </li>
+  );
+}
+
+const Places = ({ of }: { of: Place[] }) =>
+  of.map((place) => (
+    <li key={`${place.label} ${place.text}`} className="truncate" title={place.text}>
+      {place.label}: <span className="font-mono">{place.text}</span>
+    </li>
+  ));
+
+function ReportLine({ use: { name, title, places, now } }: { use: ReportUse }) {
+  const { project, env } = useEnvironment();
+  const { tone, text, hint } = NOW[now];
+  return (
+    <li className="flex items-start gap-3">
+      <PresentationIcon className="mt-0.5 size-4 shrink-0" />
+      <div className="min-w-0 flex-1">
+        <Link
+          to="/projects/$project/reports/$report"
+          params={{ project, report: name }}
+          search={{ env: now === "gone" ? "prod" : env }}
+          className="text-info-ink hover:underline"
+        >
+          {title}
+        </Link>
+        <ul className="text-xs text-muted-foreground">
+          <Places of={places} />
+        </ul>
+      </div>
+      <Hint text={hint}>
+        <span tabIndex={0} className="shrink-0">
+          <StatusBadge tone={tone}>{text}</StatusBadge>
+        </span>
+      </Hint>
     </li>
   );
 }
@@ -125,11 +165,7 @@ function ReaderLine({ reader, expected }: { reader: Reader; expected: string }) 
           {reader.node}
         </Link>
         <ul className="text-xs text-muted-foreground">
-          {reader.places.map((place) => (
-            <li key={`${place.label} ${place.text}`} className="truncate" title={place.text}>
-              {place.label}: <span className="font-mono">{place.text}</span>
-            </li>
-          ))}
+          <Places of={reader.places} />
           {reader.kept && reader.now !== "gone" && (
             <li>
               {learns

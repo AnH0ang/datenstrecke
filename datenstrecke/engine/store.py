@@ -153,6 +153,11 @@ class Store:
         assert manifest.output
         return f"{self.folder(manifest.node, manifest.fingerprint)}/{manifest.output.file}"
 
+    def rows_sink(self, path: str, frame: pl.LazyFrame) -> None:
+        """Write rows as Parquet, piece by piece."""
+        self.files.makedirs(path.rsplit("/", 1)[0], exist_ok=True)
+        frame.sink_parquet(self.location(path))
+
     def rows_write(self, node: str, fingerprint: str, frame: pl.LazyFrame, attempt: str) -> Output:
         folder, file = self.folder(node, fingerprint), f"data-{attempt}.parquet"
         self.files.makedirs(folder, exist_ok=True)

@@ -116,7 +116,9 @@ function FlowInspector({ graph, flow, locked, check, onClose }: Props) {
   const { files, edit } = useFlowDocument();
   const file = flow || (graph.flows.length === 1 ? graph.flows[0]?.file : undefined);
   const about = graph.flows.find((item) => item.file === file);
-  const errors = check?.diagnostics.filter((item) => item.severity === "error") ?? [];
+  // A broken report stops no build.
+  const errors =
+    check?.diagnostics.filter((item) => item.severity === "error" && !item.file.startsWith("reports/")) ?? [];
   return (
     <Shell
       icon={<WorkflowIcon className="size-4 text-muted-foreground" />}

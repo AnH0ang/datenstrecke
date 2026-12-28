@@ -35,9 +35,10 @@ import { Button } from "@/shared/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
 import { Spinner } from "@/shared/ui/spinner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/tabs";
-import { ChartBuilder, specPair, specStart } from "@/widgets/chart-builder";
+import { ChartBuilder, specMissing, specPair, specStart, specTitle } from "@/widgets/chart-builder";
 import { FilterBar, PreviewPane, RowsPane } from "@/widgets/data-table";
 import { EvaluationReport, reportRead } from "@/widgets/evaluation-report";
+import { AddToReport } from "@/widgets/report-add";
 
 import type { DatasetSearch, Tab } from "../model/search";
 import { ColumnSheet } from "./ColumnSheet";
@@ -453,6 +454,16 @@ function Detail({ data, older }: { data: NodeGetOutput; older?: SnapshotGetOutpu
                   filters={filters}
                   spec={chart}
                   onSpec={(next) => show({ chart: next })}
+                  actions={
+                    // A report shows what is current, and never an older snapshot.
+                    !older && (
+                      <AddToReport
+                        item={{ type: "chart", dataset: state.node, filters, ...chart }}
+                        title={specTitle(chart)}
+                        disabled={specMissing(chart) !== null}
+                      />
+                    )
+                  }
                 />
               </>
             ) : (

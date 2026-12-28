@@ -8,6 +8,7 @@ from datenstrecke.engine.documents import DocumentError
 from datenstrecke.engine.flow import MANIFEST
 from datenstrecke.engine.formatting import document_format
 from datenstrecke.engine.loading import project_load
+from datenstrecke.engine.reports.loading import reports_load
 from datenstrecke.projects import repositories
 from datenstrecke.projects.models import MAIN, Project
 from datenstrecke.users.models import User
@@ -73,7 +74,7 @@ def commit_revert(*, project: Project, branch: str, commit: str, actor: User) ->
 
 def file_format(*, path: str, content: str | None) -> str | None:
     """YAML is stored in one canonical style, so hand edits and canvas edits give the same diffs."""
-    if content is None or not (path == MANIFEST or path.startswith("flows/")):
+    if content is None or not (path == MANIFEST or path.startswith(("flows/", "reports/"))):
         return content
     try:
         return document_format(content)
@@ -86,7 +87,9 @@ def files_validate(*, before: dict[str, str], writes: dict[str, str | None]) -> 
     merged = {path: text for path, text in {**before, **writes}.items() if text is not None}
     if MANIFEST not in merged:
         raise ApplicationError(f"A project needs {MANIFEST}", code="no_manifest")
-    wrong = [item for item in project_load(merged).errors if item.file in writes]
+    project = project_load(merged)
+    reports = [item for report in reports_load(project).values() for item in report.diagnostics]
+    wrong = [item for item in [*project.errors, *reports] if item.file in writes]
     if wrong:
         first = wrong[0]
         shown = f"{first.file}:{first.line}: {f'{first.node}: ' if first.node else ''}{first.message}"

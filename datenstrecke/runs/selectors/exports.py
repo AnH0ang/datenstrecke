@@ -8,7 +8,7 @@ import polars as pl
 import xlsxwriter
 
 from datenstrecke.core.exceptions import ApplicationError
-from datenstrecke.engine.store import Manifest
+from datenstrecke.engine.store import Manifest, Store
 from datenstrecke.integrations.store import store_open
 from datenstrecke.projects.models import Project
 from datenstrecke.runs.selectors.snapshots import snapshot_current, snapshot_get
@@ -43,17 +43,24 @@ def snapshot_export(
     if snapshot is None or not snapshot.manifest.get("output"):
         raise ApplicationError(f"{node} has no rows in {environment}", code="no_snapshot")
     store, manifest = store_open(project.slug), Manifest.model_validate(snapshot.manifest)
+    return rows_export(store=store, path=store.rows_path(manifest), name=node, ending=ending)
+
+
+def rows_export(*, store: Store, path: str, name: str, ending: str) -> Iterator[bytes]:
+    """A Parquet file of the store in pieces, as another kind of file."""
     # These are generators, so an error has to come before the answer has started.
+    rows = pl.scan_parquet(store.location(path))
     if ending == "csv":
-        return csv_chunks(flat(store.scan(manifest)))
+        return csv_chunks(flat(rows))
     if ending == "xlsx":
-        if (manifest.rows or 0) > SHEET_ROWS:
+        total = rows.select(pl.len()).collect().item()
+        if total > SHEET_ROWS:
             raise ApplicationError(
-                f"{node} has {manifest.rows:,} rows, and Excel takes {SHEET_ROWS:,}. Download it as CSV or Parquet",
+                f"{name} has {total:,} rows, and Excel takes {SHEET_ROWS:,}. Download it as CSV or Parquet",
                 code="too_many_rows",
             )
-        return xlsx_chunks(flat(store.scan(manifest)), node)
-    return file_chunks(store.files.open(store.rows_path(manifest), "rb"))
+        return xlsx_chunks(flat(rows), name)
+    return file_chunks(store.files.open(path, "rb"))
 
 
 def flat(frame: pl.LazyFrame) -> pl.LazyFrame:

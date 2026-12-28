@@ -1,1 +1,2 @@
-export { QueryPage, type QuerySearch } from "./ui/QueryPage";
+export { type QuerySearch, querySearchRead } from "./model/search";
+export { QueryPage } from "./ui/QueryPage";

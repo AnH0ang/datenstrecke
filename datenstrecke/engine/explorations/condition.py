@@ -1,7 +1,8 @@
 from datetime import UTC, date, datetime
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 import polars as pl
+from pydantic import BeforeValidator, Field
 
 from datenstrecke.engine.errors import DefinitionError, column_missing
 from datenstrecke.engine.family import BaseSpec
@@ -12,7 +13,10 @@ class Condition(BaseSpec):
 
     column: str
     op: Literal["eq", "ne", "lt", "le", "gt", "ge", "contains", "starts_with", "null", "not_null"]
-    value: str = ""
+    # A number or a date in YAML is no text yet.
+    value: Annotated[str, BeforeValidator(str, json_schema_input_type=str | float | bool)] = Field(
+        default="", description="What the column is compared with. null and not_null need none"
+    )
 
     def apply(self, frame: pl.LazyFrame) -> pl.LazyFrame:
         schema = frame.collect_schema()

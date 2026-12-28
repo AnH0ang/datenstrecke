@@ -18,14 +18,15 @@ import { Kbd } from "@/shared/ui/kbd";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { Spinner } from "@/shared/ui/spinner";
 import { ToggleGroup, ToggleGroupItem } from "@/shared/ui/toggle-group";
-import { ChartBuilder, type ChartSpec, specResult } from "@/widgets/chart-builder";
+import { ChartBuilder, type ChartSpec, specMissing, specResult, specTitle } from "@/widgets/chart-builder";
 import { CodeEditor } from "@/widgets/code-editor";
 import { DataTable } from "@/widgets/data-table";
+import { AddToReport } from "@/widgets/report-add";
 
+import type { QuerySearch } from "../model/search";
+import { FlowAdd } from "./FlowAdd";
+import { ResultMenu } from "./ResultMenu";
 import { type Source, TableList, useSources } from "./TableList";
-
-/** A dataset to start with, as other pages link to it. */
-export type QuerySearch = { dataset?: string };
 
 const ROWS = 1_000;
 const KEPT = 20;
@@ -34,7 +35,7 @@ const startOf = (name: string) => `SELECT *\nFROM ${name}\nLIMIT 100\n`;
 /** One SELECT over all datasets of the environment. It changes nothing, and nothing depends on it. */
 export function QueryPage() {
   const { project, env, path, query, allowed } = useEnvironment();
-  const { dataset } = useSearch({ strict: false }) as QuerySearch;
+  const start = useSearch({ strict: false }) as QuerySearch;
   const navigate = useNavigate();
   const [text, store] = useStored(`query:${project}`, "");
   // The keys for running can come before the page has drawn the last letter.
@@ -51,12 +52,18 @@ export function QueryPage() {
   const blocked = allowed("dataset:preview");
 
   useEffect(() => {
-    if (!dataset) return;
-    setText(startOf(dataset));
-    // The dataset has done its part, and a reload keeps what was typed since.
-    void navigate({ to: ".", search: ({ dataset: _, ...rest }: QuerySearch) => rest, replace: true });
+    if (!start.dataset && !start.query) return;
+    setText(start.query ?? startOf(start.dataset ?? ""));
+    if (start.query) {
+      setChart(start.chart ?? null);
+      setView(start.chart ? "chart" : "table");
+      // Somebody who opens a query of a report wants its result.
+      setAsked({ query: start.query, at: Date.now() });
+    }
+    // The address has done its part, and a reload keeps what was typed since.
+    void navigate({ to: ".", search: { env }, replace: true });
     // oxlint-disable-next-line react/exhaustive-deps
-  }, [dataset]);
+  }, [start.dataset, start.query]);
 
   const { data, error, isFetching } = useQuery({
     queryKey: ["query", project, env, asked],
@@ -83,7 +90,8 @@ export function QueryPage() {
 
   const columns = useMemo(() => data?.grid.columns ?? [], [data]);
   // A chart of an earlier query may name columns that this one does not have.
-  const fits = chart && columns.some((column) => column.name === chart.x) ? chart : specResult(columns);
+  const known = (name: string | undefined) => !name || columns.some((column) => column.name === name);
+  const fits = chart && known(chart.x) && known(chart.row) ? chart : specResult(columns);
   const names = useMemo(() => completions(sources.data ?? []), [sources.data]);
   return (
     <Page className="max-w-none">
@@ -110,6 +118,7 @@ export function QueryPage() {
                 ))}
               </DropdownMenuContent>
             </DropdownMenu>
+            <FlowAdd query={text} sources={sources.data ?? []} />
             <ActionButton blocked={blocked} disabled={!text.trim()} onClick={run}>
               {isFetching ? <Spinner /> : <PlayIcon />} Run
               <Kbd className="bg-transparent text-inherit">{shortcutKeys("mod+enter").join("")}</Kbd>
@@ -133,22 +142,27 @@ export function QueryPage() {
               <span className="truncate" aria-live="polite">
                 {data ? summary(data.grid.rows.length, data.about.total) : "Result"}
               </span>
-              {data && (
-                <ToggleGroup
-                  type="single"
-                  size="sm"
-                  variant="outline"
-                  className="ml-auto"
-                  value={view}
-                  onValueChange={(value) => value && setView(value)}
-                >
-                  <ToggleGroupItem value="table">
-                    <Table2Icon /> Table
-                  </ToggleGroupItem>
-                  <ToggleGroupItem value="chart">
-                    <ChartColumnIcon /> Chart
-                  </ToggleGroupItem>
-                </ToggleGroup>
+              {data && asked && (
+                <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
+                  <ResultMenu query={asked.query} rows={data.about.total} />
+                  {view === "table" && (
+                    <AddToReport item={{ type: "table", query: asked.query }} title="Table" disabled={isFetching} />
+                  )}
+                  <ToggleGroup
+                    type="single"
+                    size="sm"
+                    variant="outline"
+                    value={view}
+                    onValueChange={(value) => value && setView(value)}
+                  >
+                    <ToggleGroupItem value="table">
+                      <Table2Icon /> Table
+                    </ToggleGroupItem>
+                    <ToggleGroupItem value="chart">
+                      <ChartColumnIcon /> Chart
+                    </ToggleGroupItem>
+                  </ToggleGroup>
+                </div>
               )}
             </div>
             <Problem error={error} blocked={blocked} />
@@ -168,6 +182,13 @@ export function QueryPage() {
                 columns={columns}
                 spec={fits}
                 onSpec={setChart}
+                actions={
+                  <AddToReport
+                    item={{ type: "chart", query: asked.query, ...fits }}
+                    title={specTitle(fits)}
+                    disabled={specMissing(fits) !== null}
+                  />
+                }
               />
             )}
           </Card>

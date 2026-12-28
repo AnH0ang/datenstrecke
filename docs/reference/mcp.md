@@ -100,7 +100,7 @@ Read a project:
 | `project_get` | Shows the project, its branches, and the health of `prod`. |
 | `file_list`, `file_get` | List the files of a branch and read one. |
 | `graph_get` | Shows the datasets and transforms, and how they connect. |
-| `schema_get` | Explains the fields of flow files, the manifest, and checks. |
+| `schema_get` | Explains the fields of flow files, the manifest, checks, and reports. |
 | `connection_list`, `connection_browse` | Show the connections without their secrets, and the files and tables in them. |
 | `dataset_list`, `dataset_get` | Show what a branch holds: snapshots, statistics, checks, metrics, and lineage. |
 | `model_get` | Compares the versions of a model. |

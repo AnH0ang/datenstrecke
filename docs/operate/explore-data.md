@@ -39,9 +39,12 @@ The arrows at the top right go to the next and the previous 1,000 rows.
 | --- | --- |
 | **Bars** | A value for each text, number, or time: the number of rows, or the sum, mean, median, smallest, largest, or number of different values of a column. |
 | **Line** | The same values, connected. Use it for times. |
+| **Area** | The same values as an area. With a color, sums and numbers of rows stand on each other. |
 | **Histogram** | How the values of a column are distributed. |
 | **Scatter** | Two columns of numbers against each other, with one dot for each row. |
 | **Box plot** | How the numbers of a column spread for each value of another one. The box holds the middle half, and the lines reach to the last values that aren't outliers. |
+| **Heat map** | A value for each pair of places on two axes, such as weekday and hour. The stronger the color, the higher the value. |
+| **Key figure** | One number for all rows. |
 
 Good to know:
 
@@ -49,9 +52,14 @@ Good to know:
 - Text shows its values with the highest numbers first. The line below the title says how many values were left out.
 - Numbers are put into bins with round ends, and times into hours, days, weeks, months, quarters, or years.
 - A scatter chart draws at most 2,000 rows, taken evenly from all of them.
+- **Share of the whole** makes all bars or areas equally high and shows each color in percent. It needs a color, and a sum or the number of rows.
+- **Logarithmic axis** makes small values visible next to very large ones. It has no place for 0 and for negative numbers.
+- **Add a line** draws a line at a value, such as a target.
 - The filters of the **Data** tab count for the charts too.
 
-The chart, the filters, and the tab are part of the address of the page. To keep a chart or to share it, copy the address.
+To keep a chart, click **Add to report**. A [report](reports.md) shows it to other people with the newest data.
+To use it elsewhere, click **Picture** and choose PNG or SVG.
+The chart, the filters, and the tab are also part of the address of the page, so you can send a chart as a link.
 
 ## Find what goes together
 
@@ -100,14 +108,19 @@ It can use `${params.NAME}` and `${run.date}`, as [expressions](../reference/exp
 - Click **Chart** to draw the result. A chart counts all rows of the result.
 - **Recent** holds your last 20 queries. They stay in your browser, and nobody else sees them.
 
-To keep the result of a query, add an [`sql` transform](../reference/transforms.md#sql) with the same statement to a flow.
+To keep a query or its result:
+
+- **Add to report** puts the table or the chart into a [report](reports.md).
+- **Add to the flow** makes an [`sql` transform](../reference/transforms.md#sql) of the query. It shows up on the canvas as an unsaved change, and its result is a dataset that every build keeps current.
+- **Download** saves all rows as CSV, Excel, or Parquet, also the ones that the table doesn't show. This needs the scope `dataset:export`.
 
 ## Who can explore
 
-Correlations and statistics need the scope `dataset:read`. Rows, charts, and queries need `dataset:preview`, because they show values of single rows.
+Correlations and statistics need the scope `dataset:read`. Rows, charts, and queries need `dataset:preview`, because they show values of single rows. A report can show its charts [to more people](reports.md#decide-who-sees-the-numbers).
 Each look at rows, each chart, and each query is recorded in the [audit log](../manage/audit-log.md) with the datasets that it read.
 
 ## Related pages
 
 - See [Look at datasets](datasets.md) for the statistics of a column and for downloads.
+- See [Share results in a report](reports.md) to show charts to other people.
 - See [Explore data in a notebook](../build/notebooks.md) for everything that needs Python.

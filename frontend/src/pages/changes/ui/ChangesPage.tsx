@@ -323,7 +323,7 @@ function Changes({ change }: { change: ChangeGetOutput }) {
               </TabsContent>
             </Tabs>
           </Card>
-          {impact.impact && <ImpactCard impact={impact.impact} />}
+          {impact.impact && <ImpactCard impact={impact.impact} reports={impact.reports} />}
           <DataChanges />
           <Card className="gap-4 py-5">
             <CardHeader className="px-5">
@@ -497,7 +497,7 @@ const Gate = ({ state, title, children }: GateProps) => (
 );
 
 /** Whether the branch takes something away that others may count on. It does not stop anybody from publishing. */
-function ColumnsGate({ impact, blocked, error }: ReturnType<typeof useImpact>) {
+function ColumnsGate({ impact, reports, blocked, error }: ReturnType<typeof useImpact>) {
   if (blocked || error)
     return (
       <Gate state="open" title="Columns were not compared">
@@ -506,11 +506,12 @@ function ColumnsGate({ impact, blocked, error }: ReturnType<typeof useImpact>) {
     );
   if (!impact) return <Gate state="open" title="Comparing the columns with prod…" />;
   const { losses, unknown } = impact;
-  const still = new Set(
-    losses.flatMap((loss) =>
+  const still = new Set([
+    ...losses.flatMap((loss) =>
       loss.readers.filter((reader) => reader.now === "reads" || reader.now === "unknown").map((reader) => reader.node),
     ),
-  );
+    ...reports.flatMap((uses) => uses.filter((use) => use.now === "reads").map((use) => `reports/${use.name}`)),
+  ]);
   if (losses.length)
     return (
       <Gate

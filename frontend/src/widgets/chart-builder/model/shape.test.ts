@@ -2,14 +2,15 @@ import { expect, test } from "vitest";
 
 import type { ChartCreateOutput } from "@/shared/api";
 
-import { barsOf, boxesOf, dotsOf, placeLabel } from "./shape";
-import { specMissing, specPair, specRead, specResult, specStart, specTitle } from "./spec";
+import { barsOf, boxesOf, cellsOf, dotsOf, logAxis, placeLabel } from "./shape";
+import { specFit, specMissing, specPair, specRead, specResult, specStart, specTitle } from "./spec";
 
 const EMPTY: ChartCreateOutput = {
   axis: "category",
   places: [],
   step: null,
   every: "",
+  row_axis: null,
   series: [""],
   points: [],
   rows: 0,
@@ -20,6 +21,7 @@ const point = (x: unknown, y: number | null, more = {}) => ({
   x,
   y,
   series: "",
+  row: null,
   low: null,
   q25: null,
   q75: null,
@@ -56,6 +58,42 @@ test("boxes without values are left out", () => {
   expect(found).toEqual([{ label: "a", range: [1, 5], low: 1, q25: 2, median: 3, q75: 4, high: 5 }]);
 });
 
+test("a heat map has a cell for each pair of places", () => {
+  const down = { axis: "number" as const, places: [0, 5], step: 5, every: "", left_out: 0 };
+  const points = [point("a", 3, { row: 5 }), point("b", 1, { row: 0 })];
+  expect(cellsOf({ ...EMPTY, places: ["a", "b"], row_axis: down, points })).toEqual({
+    columns: ["a", "b"],
+    rows: ["0 to 5", "5 to 10"],
+    values: [
+      [null, 1],
+      [3, null],
+    ],
+    low: 1,
+    high: 3,
+  });
+});
+
+test("a logarithmic axis starts below its smallest value and has no 0", () => {
+  expect(logAxis([0, 1, null, 900])).toEqual({ domain: [0.5, 1080], ticks: [1, 10, 100, 1000] });
+  expect(logAxis([20, 60])).toEqual({ domain: [10, 72], ticks: [10, 20, 50] });
+  expect(logAxis([0, null, -3])).toBeNull();
+  const answer = { ...EMPTY, places: ["a", "b"], points: [point("a", 3)] };
+  expect(barsOf(answer, { kind: "bar", x: "k", log: true })[1]).toEqual({ label: "b", s0: null });
+});
+
+test("a changed chart loses the settings that no longer fit", () => {
+  const bars = { kind: "bar", x: "k", color: "c", share: true } as const;
+  expect(specFit(bars)).toEqual(bars);
+  expect(specFit({ ...bars, color: "" })).toEqual({ kind: "bar", x: "k", color: "" });
+  expect(specFit({ ...bars, kind: "line", log: true })).toEqual({ kind: "line", x: "k", color: "c", log: true });
+  const lines = { kind: "line", x: "k", references: [{ value: 3 }] } as const;
+  expect(specFit({ ...lines, references: [{ value: 3 }], kind: "heatmap", row: "r" })).toEqual({
+    kind: "heatmap",
+    x: "k",
+    row: "r",
+  });
+});
+
 test("dots belong to their series", () => {
   const points = [point(1, 2, { series: "a" }), point(3, 4, { series: "b" })];
   expect(dotsOf({ ...EMPTY, axis: "number", series: ["a", "b"], points }, "b")).toEqual([{ x: 3, y: 4 }]);
@@ -90,6 +128,14 @@ test("a chart from an address is read with care", () => {
     x: "a",
     limit: 5,
   });
+  expect(specRead({ kind: "figure" })).toEqual({ kind: "figure", x: "" });
+  expect(specRead({ kind: "line", x: "a", log: 1, references: [{ value: 3, label: "Goal" }, { value: "4" }] })).toEqual(
+    {
+      kind: "line",
+      x: "a",
+      references: [{ value: 3, label: "Goal" }],
+    },
+  );
 });
 
 test("a chart says what is missing and what it shows", () => {
@@ -100,6 +146,12 @@ test("a chart says what is missing and what it shows", () => {
     "Sum of amount for each shop, by paid",
   );
   expect(specTitle({ kind: "line", x: "day" }, "month")).toBe("Number of rows for each month of day");
+  expect(specMissing({ kind: "heatmap", x: "a" })).toBe("Choose a column for the vertical axis");
+  expect(specMissing({ kind: "figure", x: "" })).toBeNull();
+  expect(specTitle({ kind: "heatmap", x: "hour", row: "weekday" })).toBe("Number of rows for each hour and weekday");
+  expect(specTitle({ kind: "bar", x: "a", color: "b", share: true })).toBe(
+    "Share of the number of rows for each a, by b",
+  );
 });
 
 test("two columns have the chart that fits their types", () => {

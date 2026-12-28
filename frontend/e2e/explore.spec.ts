@@ -102,3 +102,49 @@ test("download a snapshot in every format", async ({ page, request }) => {
     expect((await download).suggestedFilename()).toBe(file);
   }
 });
+
+test("put a chart and a query on a report, and arrange it", async ({ page, request }) => {
+  await branch(request, "report");
+  await page.goto(dataset("customers", "report", "charts"));
+  await page.getByRole("radio", { name: "Key figure" }).click();
+  await page.getByRole("button", { name: "Add to report" }).click();
+  await page.getByLabel("Title of the report").fill("Customers at a glance");
+  await page.getByLabel("Title of the chart").fill("All customers");
+  await page.getByRole("dialog").getByRole("button", { name: "Add", exact: true }).click();
+  await expect(page.getByText("Added to Customers at a glance")).toBeVisible();
+
+  const query = "SELECT plan, COUNT(*) AS customers FROM customers GROUP BY plan ORDER BY plan";
+  await page.goto(`/projects/${PROJECT}/query?env=report&query=${encodeURIComponent(query)}`);
+  await expect(page.getByText("3 rows")).toBeVisible();
+  const [file] = await Promise.all([
+    page.waitForEvent("download"),
+    page
+      .getByRole("button", { name: "Download" })
+      .click()
+      .then(() => page.getByRole("menuitem", { name: "CSV" }).click()),
+  ]);
+  expect(file.suggestedFilename()).toBe("result.csv");
+  await page.getByRole("button", { name: "Add to report" }).click();
+  await page.getByLabel("Title of the table").fill("By plan");
+  await page.getByRole("dialog").getByRole("button", { name: "Add", exact: true }).click();
+  await page.getByRole("button", { name: "Open", exact: true }).click();
+  await expect(page.getByText("5,000")).toBeVisible();
+  await expect(page.getByRole("cell", { name: "pro" })).toBeVisible();
+
+  // With the keyboard, the second item becomes the first one.
+  await page.getByRole("button", { name: "Edit" }).click();
+  await page.getByRole("button", { name: "Move By plan", exact: true }).focus();
+  await page.keyboard.press("Space");
+  await expect(page.getByText("Picked up from place 2 of 2")).toBeAttached();
+  // The list measures its items now. Nobody is as fast as a test.
+  await page.waitForTimeout(200);
+  await page.keyboard.press("ArrowUp");
+  await expect(page.getByText("Moved to place 1 of 2")).toBeAttached();
+  await page.keyboard.press("Space");
+  await page.getByLabel("Width of item 1").click();
+  await page.getByRole("option", { name: "Whole row" }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByText("Saved to report")).toBeVisible();
+  await page.reload();
+  await expect(page.locator("main").getByRole("heading", { level: 2 })).toHaveText(["By plan", "All customers"]);
+});

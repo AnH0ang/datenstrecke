@@ -17,7 +17,13 @@ type Crumb = { title: string; to?: string; mono?: boolean };
 /** Where the page sits, read from its address. */
 function useCrumbs(): Crumb[] {
   const { pathname } = useLocation();
-  const params = useParams({ strict: false }) as { project?: string; node?: string; run?: string; session?: string };
+  const params = useParams({ strict: false }) as {
+    project?: string;
+    node?: string;
+    run?: string;
+    session?: string;
+    report?: string;
+  };
   const { project = "" } = params;
   const entries = [...PROJECT, ...SETTINGS, ...INSTANCE, ...PERSONAL].flatMap((group) => group.entries);
   if (!project) {
@@ -37,7 +43,7 @@ function useCrumbs(): Crumb[] {
     return [{ title: "Settings", to: "/projects/$project/settings/general" }, { title: entry?.title ?? "" }];
   }
   const entry = entries.find((item) => item.to === `/projects/$project/${area}`);
-  const detail = params.node ?? params.run?.slice(-6) ?? (params.session ? "Session" : undefined);
+  const detail = params.node ?? params.report ?? params.run?.slice(-6) ?? (params.session ? "Session" : undefined);
   return detail
     ? [
         { title: entry?.title ?? area, to: entry?.to ?? "" },

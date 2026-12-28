@@ -16,6 +16,7 @@ const PAGES = [
   [`${P}/datasets`, "Datasets"],
   [`${P}/datasets/features`, "features"],
   [`${P}/query`, "Query"],
+  [`${P}/reports`, "Reports"],
   [`${P}/models`, "Models"],
   [`${P}/checks`, "Checks"],
   [`${P}/triggers`, "Triggers"],

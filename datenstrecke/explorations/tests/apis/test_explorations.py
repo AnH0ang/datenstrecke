@@ -8,6 +8,7 @@ from datenstrecke.access.models import AuditEntry
 from datenstrecke.access.tests.factories import BindingFactory
 from datenstrecke.connections.services import connection_set
 from datenstrecke.engine.tests.web_service import serving
+from datenstrecke.integrations.store import store_open
 from datenstrecke.runs.tests.utils import build
 from datenstrecke.users.tests.factories import UserFactory
 
@@ -46,6 +47,27 @@ def test_a_query_runs_over_all_datasets_and_is_recorded(shop, owner, inline, cli
     assert [(entry.target, entry.outcome) for entry in entries] == [("orders, totals", "allowed"), ("", "failed")]
 
 
+def test_the_whole_result_of_a_query_is_a_file(shop, owner, inline, client_of):
+    client = client_of(owner)
+    query = "SELECT kind, id FROM orders ORDER BY id DESC"
+    csv = client.post(address("query-export"), {"query": query, "file": "csv"}, format="json")
+    assert b"".join(csv.streaming_content) == b"kind,id\na,3\nb,2\na,1\n"
+    assert csv["Content-Disposition"] == 'attachment; filename="result.csv"'
+    parquet = client.post(address("query-export"), {"query": query}, format="json")
+    assert pl.read_parquet(b"".join(parquet.streaming_content))["id"].to_list() == [3, 2, 1]
+    refused = client.post(address("query-export"), {"query": "SELECT nothing FROM orders"}, format="json")
+    assert refused.json()["errors"][0]["detail"].startswith("Column nothing not found")
+    # Nothing stays in the store.
+    assert not list(server_previews(shop))
+    entries = AuditEntry.objects.filter(operation="query_export", outcome="allowed")
+    assert [entry.target for entry in entries] == ["orders", "orders"]
+
+
+def server_previews(shop):
+    store = store_open(shop.slug)
+    return store.files.glob(f"{store.root}/.server/previews/*")
+
+
 def test_a_chart_shows_a_dataset_or_a_query(shop, owner, inline, client_of):
     client = client_of(owner)
     chart = {"kind": "bar", "x": "kind", "y": "amount", "measure": "sum"}
@@ -67,6 +89,16 @@ def test_statistics_need_no_snapshot(shop, owner, inline, client_of):
         ("id", "pearson", 1.0),
         ("kind", "correlation_ratio", 0.0),
     ]
+
+
+def test_a_heat_map_and_a_key_figure_have_axes_of_their_own(shop, owner, inline, client_of):
+    client = client_of(owner)
+    cells = {"node": "orders", "kind": "heatmap", "x": "kind", "row": "id", "y": "amount", "measure": "sum"}
+    found = client.post(address("chart-create"), cells, format="json").json()
+    assert (found["row_axis"]["places"], found["points"][0]["row"] in (1.0, 2.0, 3.0)) == ([1.0, 2.0, 3.0], True)
+    figure = {"node": "orders", "kind": "figure", "y": "amount", "measure": "max"}
+    found = client.post(address("chart-create"), figure, format="json").json()
+    assert ([point["y"] for point in found["points"]], found["rows"]) == ([3.0], 3)
 
 
 def test_a_request_is_tried_without_its_secret(shop, owner, inline, client_of):
@@ -97,3 +129,5 @@ def test_a_viewer_sees_statistics_and_no_rows(shop, inline, client_of, name):
     refused = client.post(address(name, *args), {}, format="json")
     assert (refused.status_code, refused.json()["errors"][0]["detail"]) == (403, "Missing scope dataset:preview")
     assert client.get(address("profile-get", "orders")).status_code == 200
+    refused = client.post(address("query-export"), {"query": "SELECT 1"}, format="json")
+    assert refused.json()["errors"][0]["detail"] == "Missing scope dataset:export"

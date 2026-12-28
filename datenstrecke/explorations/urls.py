@@ -4,6 +4,7 @@ from datenstrecke.explorations.apis.comparisons import ComparisonCreateApi, Data
 from datenstrecke.explorations.apis.explorations import (
     ChartCreateApi,
     ProfileGetApi,
+    QueryExportApi,
     QueryRunApi,
     RelationListApi,
     RequestTryApi,
@@ -22,4 +23,5 @@ urlpatterns = [
     path("projects/<slug:project>/charts", ChartCreateApi.as_view(), name="chart-create"),
     path("projects/<slug:project>/connections/<slug:name>/request", RequestTryApi.as_view(), name="request-try"),
     path("projects/<slug:project>/query", QueryRunApi.as_view(), name="query-run"),
+    path("projects/<slug:project>/query/export", QueryExportApi.as_view(), name="query-export"),
 ]

@@ -22,6 +22,7 @@ from datenstrecke.engine.learning.notebook import notebook_write
 from datenstrecke.engine.loading import files_read
 from datenstrecke.engine.local import LocalProject, root_find
 from datenstrecke.engine.plan import plan_create
+from datenstrecke.engine.reports.loading import report_files
 from datenstrecke.engine.workspace import Workspace
 
 app = typer.Typer(help="Build Polars pipelines and models from files.", no_args_is_help=True, add_completion=False)
@@ -132,8 +133,9 @@ def check(env: Env = "dev", param: Params = None, day: Day = None, project: Fold
     if any(item.severity == "error" for item in diagnostics):
         raise typer.Exit(2)
     found = workspace.project
-    flows = len(flow_files(found.files))
-    typer.echo(f"ok     {len(found.datasets)} datasets and {len(found.transforms)} transforms in {flows} flows")
+    flows, reports = len(flow_files(found.files)), len(report_files(found.files))
+    more = f", and {reports} reports" if reports else ""
+    typer.echo(f"ok     {len(found.datasets)} datasets and {len(found.transforms)} transforms in {flows} flows{more}")
 
 
 @app.command()
@@ -254,7 +256,7 @@ def fmt(
     """Rewrite YAML files in the canonical style."""
     root = root_find(project)
     changed = 0
-    for path in [root / MANIFEST, *sorted((root / "flows").glob("*.y*ml"))]:
+    for path in [root / MANIFEST, *sorted((root / "flows").glob("*.y*ml")), *sorted((root / "reports").glob("*.y*ml"))]:
         text = path.read_text()
         formatted = document_format(text)
         if formatted != text:

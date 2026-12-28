@@ -1,0 +1,67 @@
+import { useMutation } from "@tanstack/react-query";
+import { ChevronDownIcon, DownloadIcon } from "lucide-react";
+import { toast } from "sonner";
+
+import { useEnvironment } from "@/entities/environment";
+import { errorText, queryExport } from "@/shared/api";
+import { ActionButton } from "@/shared/kit";
+import { download } from "@/shared/lib/download";
+import { count } from "@/shared/lib/format";
+import { Button } from "@/shared/ui/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/shared/ui/dropdown-menu";
+import { Spinner } from "@/shared/ui/spinner";
+
+/** What a sheet of Excel holds below its header. */
+const SHEET = 1_048_575;
+const FILES = [
+  { file: "csv", title: "CSV", hint: "For any program" },
+  { file: "xlsx", title: "Excel", hint: "One sheet" },
+  { file: "parquet", title: "Parquet", hint: "Keeps every type" },
+] as const;
+
+/** Downloads all rows of a result, also the ones that the table does not show. */
+export function ResultMenu({ query: text, rows }: { query: string; rows: number }) {
+  const { path, query, allowed } = useEnvironment();
+  const save = useMutation({
+    mutationFn: async (file: (typeof FILES)[number]["file"]) => {
+      const body = { query: text, file };
+      const { data } = await queryExport({ path, query, body, parseAs: "blob", throwOnError: true });
+      download(`result.${file}`, data as Blob);
+    },
+    onError: (error) => toast.error(errorText(error)),
+  });
+  const label = (
+    <>
+      {save.isPending ? <Spinner /> : <DownloadIcon />} Download <ChevronDownIcon className="opacity-60" />
+    </>
+  );
+  const blocked = allowed("dataset:export");
+  if (blocked)
+    return (
+      <ActionButton variant="outline" size="sm" blocked={blocked}>
+        {label}
+      </ActionButton>
+    );
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="outline" size="sm" disabled={save.isPending}>
+          {label}
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-60">
+        {FILES.map(({ file, title, hint }) => {
+          const full = file === "xlsx" && rows > SHEET;
+          return (
+            <DropdownMenuItem key={file} disabled={full} onSelect={() => save.mutate(file)}>
+              {title}
+              <span className="ml-auto text-xs text-muted-foreground">
+                {full ? `At most ${count(SHEET)} rows` : hint}
+              </span>
+            </DropdownMenuItem>
+          );
+        })}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}

@@ -138,6 +138,7 @@ The demo data ends on the day before you create the project. Some days later, th
 | Rules that send some events to one group and some to another | `notify` in `datenstrecke.yaml` |
 | Tests with several inputs, several outputs, and lists | `tests/` |
 | A notebook that reads datasets and a model | `notebooks/explore_demand.py` |
+| Reports with every kind of chart, one of them for viewers | `reports/demand.yaml` and `reports/fleet.yaml` |
 
 The example leaves out what needs an account or a server, such as the [connections](reference/connections.md) to S3, Google Cloud Storage, and Azure, to an SFTP server, and to a web service. To try one, change where the connection `warehouse` leads. The flows stay as they are.
 

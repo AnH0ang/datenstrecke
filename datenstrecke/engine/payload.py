@@ -33,7 +33,18 @@ class PreviewRequest(BaseModel):
 
 class Payload(BaseModel):
     task: Literal[
-        "node", "plan", "inspect", "preview", "profile", "explore", "ask", "browse", "test", "watch", "session"
+        "node",
+        "plan",
+        "inspect",
+        "preview",
+        "profile",
+        "explore",
+        "ask",
+        "browse",
+        "test",
+        "watch",
+        "session",
+        "report",
     ]
     project: str
     checkout: str
@@ -56,6 +67,8 @@ class Payload(BaseModel):
     exploration: BaseExploration | None = None
     question: dict[str, Any] = {}
     """What is asked about a version of a model. The runtime knows the questions."""
+    report: str = ""
+    """The name of the report whose numbers are wanted."""
     connection: str = ""
     prefix: str = ""
     trigger: str = ""

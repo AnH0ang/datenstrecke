@@ -59,7 +59,7 @@ SPECTACULAR_SETTINGS = {
         "Action": ["build", "reuse", "inline", "keep"],
         "Template": ["empty", "churn", "bikeshare"],
         "FilterOp": ["eq", "ne", "lt", "le", "gt", "ge", "contains", "starts_with", "null", "not_null"],
-        "ChartKind": ["bar", "line", "histogram", "scatter", "box"],
+        "ChartKind": ["bar", "line", "area", "histogram", "scatter", "box", "heatmap", "figure"],
         "ChartMeasure": ["count", "sum", "mean", "median", "min", "max", "distinct"],
         "ChartEvery": ["auto", "hour", "day", "week", "month", "quarter", "year"],
         "ChartAxis": ["category", "number", "time"],

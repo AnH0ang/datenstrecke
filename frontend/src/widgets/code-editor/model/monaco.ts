@@ -34,6 +34,7 @@ configureMonacoYaml(adapted, {
   schemas: [
     { uri: `${window.location.origin}/api/v1/schema/flow.json`, fileMatch: ["**/flows/*.yaml"] },
     { uri: `${window.location.origin}/api/v1/schema/manifest.json`, fileMatch: ["**/datenstrecke.yaml"] },
+    { uri: `${window.location.origin}/api/v1/schema/report.json`, fileMatch: ["**/reports/*.yaml"] },
   ],
 });
 
