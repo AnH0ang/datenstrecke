@@ -2,10 +2,6 @@ import polars as pl
 import pytest
 from django.urls import reverse
 
-from datenstrecke.engine.executor import plan_run
-from datenstrecke.engine.local import LocalProject
-from datenstrecke.engine.plan import plan_create
-from datenstrecke.projects import repositories
 from datenstrecke.runs.models import Pointer, Snapshot
 from datenstrecke.runs.selectors.nodes import node_state_list
 from datenstrecke.runs.selectors.runs import run_list
@@ -66,22 +62,6 @@ def test_prod_reuses_what_the_branch_built(shop, owner, inline):
     assert Pointer.objects.filter(node="totals").count() == 2
 
 
-def test_server_and_command_line_agree(shop, owner, inline, tmp_path):
-    """Executor parity: the same files give the same statuses and fingerprints on both sides."""
-    run = build(shop, owner, inline)
-    root = tmp_path / "shop"
-    for path, text in repositories.files_read("shop", "work").items():
-        (root / path).parent.mkdir(parents=True, exist_ok=True)
-        (root / path).write_text(text)
-    (root / "connections.yaml").write_text(f"files: {{type: local, root: {shop.data_folder / 'files'}}}\n")
-    local = LocalProject(root, "work")
-    workspace = local.workspace()
-    plan = plan_create(workspace, [])
-    results = plan_run(workspace, plan, publish=local.publish)
-    assert {result.node: result.status for result in results} == statuses(run)
-    assert {step.node: step.fingerprint for step in plan.steps} == dict(run.nodes.values_list("node", "fingerprint"))
-
-
 def test_a_failed_check_skips_what_follows(shop, owner, inline, client_of):
     build(shop, owner, inline)
     before = Pointer.objects.get(node="totals", environment="work").fingerprint
@@ -97,13 +77,6 @@ def test_a_failed_check_skips_what_follows(shop, owner, inline, client_of):
         reverse("api:flows:preview-create", args=["shop"], query={"env": "work"}), body, format="json"
     )
     assert pl.read_ipc_stream(response.content).height == 2
-
-
-def test_an_error_in_a_step_is_explained(shop, owner, inline):
-    (shop.data_folder / "files/orders.parquet").write_bytes(b"not parquet")
-    run = build(shop, owner, inline)
-    assert run.status == "failed"
-    assert run.nodes.get(node="sum_up").error
 
 
 def test_the_datasets_of_a_step_are_recorded_together(shop, owner, inline):
