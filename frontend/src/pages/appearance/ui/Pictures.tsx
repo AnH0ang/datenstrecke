@@ -39,7 +39,7 @@ export function Pictures<Key extends "mode" | "palette" | "font" | "codeFont">({
           <span
             aria-hidden
             className={cn(
-              "block h-18 overflow-hidden rounded-lg border bg-background transition-shadow group-hover:shadow-sm",
+              "in-pixels block h-18 overflow-hidden rounded-lg border bg-background transition-shadow group-hover:shadow-sm",
               "group-has-data-[state=checked]:shadow-[0_0_0_3px_var(--main),0_0_0_5px_var(--border)]",
             )}
           >

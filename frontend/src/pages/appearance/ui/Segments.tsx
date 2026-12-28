@@ -18,7 +18,7 @@ export function Segments<Key extends keyof Appearance>({ setting, options, ...la
       {...label}
     >
       {options.map(({ value, title }) => (
-        <ToggleGroupItem key={value} value={value}>
+        <ToggleGroupItem key={value} value={value} className="px-2 sm:px-3">
           {title}
         </ToggleGroupItem>
       ))}

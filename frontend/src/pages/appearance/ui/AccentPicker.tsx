@@ -53,6 +53,7 @@ export function AccentPicker(label: { "aria-labelledby": string }) {
         <ToggleGroup
           type="single"
           spacing={2}
+          className="flex-wrap"
           value={accent}
           onValueChange={(value) => value && setAppearance({ accent: value })}
           {...label}
