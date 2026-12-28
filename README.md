@@ -50,3 +50,7 @@ To run datenstrecke on a server of your own, see [Deploy with Docker Compose](ht
 ## Contributing
 
 [CONTRIBUTING.md](CONTRIBUTING.md) describes the repository, the recipes for development and what is not built yet.
+
+## License
+
+Copyright 2026 An Hoang. Licensed under the [Apache License 2.0](LICENSE).
