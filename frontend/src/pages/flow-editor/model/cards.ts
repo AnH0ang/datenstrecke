@@ -8,6 +8,7 @@ import { textOf } from "@/shared/lib/text";
 import { type CanvasCard, type CanvasEdge, type CanvasNote, cardShape } from "@/widgets/flow-canvas";
 import { opSummary } from "@/widgets/node-form";
 
+import type { Found } from "./find";
 import type { Folded } from "./folds";
 
 export const COLORS = {
@@ -29,7 +30,8 @@ type Input = {
   states: Record<string, NodeState>;
   run: RunGetOutput | undefined;
   color: Color;
-  filter: string;
+  /** What a search found. The rest fades. */
+  found: Found | undefined;
   selected: string[];
   collapsed: string[];
   folded: Folded;
@@ -37,10 +39,10 @@ type Input = {
 };
 
 type Status = { state: string; tone: Tone; reason: string };
-type Known = Pick<Input, "check" | "states" | "run">;
+export type Known = Pick<Input, "check" | "states" | "run">;
 
 /** The step of a plan that brings a node up to date: the transform, or the read of a dataset that has none. */
-const stepOf = (node: FlowNode) => (node.role === "transform" ? node.name : (node.writer?.name ?? node.name));
+export const stepOf = (node: FlowNode) => (node.role === "transform" ? node.name : (node.writer?.name ?? node.name));
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 /** A transform says how its last run went and whether it has to run again. */
@@ -238,28 +240,18 @@ export const membersOf = (graph: FlowGraph, flow: string, group: string): string
 
 /** Everything the canvas draws, derived from the files and from what the server knows about them. */
 export function cardsBuild(input: Input): Built {
-  const { graph, flow, check, states, filter, selected, collapsed, folded } = input;
+  const { graph, flow, check, states, found, selected, collapsed, folded } = input;
   const inFlow = (node: FlowNode) => !flow || node.file === flow;
   const legend = new Map<string, string>();
   const errors = new Map<string, Diagnostic>();
   for (const item of check?.diagnostics ?? []) {
     if (item.node && item.severity === "error" && !errors.has(item.node)) errors.set(item.node, item);
   }
-  const typed = filter.trim().toLowerCase();
-  const found = (node: FlowNode) =>
-    !typed ||
-    [
-      node.name,
-      node.type,
-      node.kind,
-      textOf(node.value.description),
-      ...(states[node.name]?.columns ?? []),
-      ...Object.keys(check?.schemas[node.name] ?? {}),
-    ].some((text) => text.toLowerCase().includes(typed));
   // The selection lights up its lineage: everything it comes from and everything that comes from it.
   const focus = selected.length === 1 ? selected[0] : undefined;
   const lit = new Set(focus ? [focus, ...reach(graph, focus, "upstream"), ...reach(graph, focus, "downstream")] : []);
-  const faded = (node: FlowNode) => !found(node) || (lit.size > 1 && !lit.has(node.name));
+  // Somebody who steps through a search selects each hit, and the others have to stay in sight.
+  const faded = (node: FlowNode) => (found ? !found.lit.has(node.name) : lit.size > 1 && !lit.has(node.name));
   const groupOf = (node: FlowNode) => groupIn(flow, node);
   const boxOf = (node: FlowNode) => {
     const group = groupOf(node);
@@ -289,6 +281,7 @@ export function cardsBuild(input: Input): Built {
         reason: members.map((member) => member.name).join(", "),
         look: "box",
         disabled: steps.length > 0 && steps.every((member) => !member.enabled),
+        dimmed: found !== undefined && members.every(faded),
       });
       continue;
     }

@@ -69,6 +69,8 @@ const [SPOT, MARGIN] = [28, 40];
 
 export type FlowCanvasHandle = {
   fit: (ids?: string[]) => void;
+  /** Move the view to a card. One that is about to appear is waited for. */
+  center: (id: string) => void;
   tidy: () => void;
   zoom: (step: number) => void;
   /** Bring a card that is about to appear into view. If its wire was let go at a point, it goes near that point. */
@@ -420,6 +422,21 @@ function Canvas(props: Props) {
   useEffect(() => {
     if (spot) reveal(spot);
   }, [spot, reveal]);
+  /** The text of a card can be read at this zoom. */
+  const centerOn = useCallback(
+    ({ x, y, width, height }: Box) =>
+      void flow.setCenter(x + width / 2, y + height / 2, { zoom: Math.max(flow.getZoom(), 0.75), duration: 200 }),
+    [flow],
+  );
+  const awaited = useRef<string | null>(null);
+  useEffect(() => {
+    const box = boxes.find((item) => item.id === awaited.current);
+    if (!box) return undefined;
+    awaited.current = null;
+    // A graph that changes its shape is brought into view as a whole first.
+    const later = setTimeout(() => centerOn(box), 50);
+    return () => clearTimeout(later);
+  }, [boxes, centerOn]);
   const expected = useRef<string | null>(null);
   useEffect(() => {
     const box = boxes.find((item) => item.id === expected.current);
@@ -479,6 +496,11 @@ function Canvas(props: Props) {
   const zoom = (step: number) => void (step > 0 ? flow.zoomIn({ duration: 150 }) : flow.zoomOut({ duration: 150 }));
   useImperativeHandle(ref, () => ({
     fit: (ids) => void flow.fitView(ids?.length ? { ...FIT, nodes: ids.map((id) => ({ id })) } : FIT),
+    center: (id) => {
+      const box = boxes.find((item) => item.id === id);
+      if (box) centerOn(box);
+      else awaited.current = id;
+    },
     // Back to what the layout computes: what was moved by hand is forgotten.
     tidy: () => {
       clear();

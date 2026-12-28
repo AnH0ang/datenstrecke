@@ -4,7 +4,8 @@ import { useMemo, useRef } from "react";
 import { useEnvironment } from "@/entities/environment/@x/flow";
 import { stepListOptions } from "@/shared/api";
 
-import { type FlowGraph, type Files, graphDerive } from "./graph";
+import { type FlowGraph, type Files, graphDerive, TRANSFORM_TYPES } from "./graph";
+import { flowSchemaOptions, type Plugin, pluginsKnown, pluginsLearn, pluginsRead } from "./plugins";
 import type { Functions } from "./ports";
 import { useFlowDocument } from "./store";
 
@@ -27,11 +28,18 @@ export function useFunctions(): Functions {
   );
 }
 
+/** The transform types that a package on the server adds, as soon as the schema is there. */
+export function usePlugins(): Plugin[] {
+  const { data } = useQuery(flowSchemaOptions);
+  return useMemo(() => (data ? pluginsLearn(pluginsRead(data.$defs ?? {}, TRANSFORM_TYPES)) : pluginsKnown()), [data]);
+}
+
 /** The graph of the open files. A file with a syntax error keeps the shape that it last had. */
 export function useFlowGraph(): FlowGraph {
   const files = useFlowDocument((state) => state.files);
   const key = useFlowDocument((state) => state.key);
   const functions = useFunctions();
+  const plugins = usePlugins();
   const valid = useRef<{ key: string; files: Files }>({ key, files: {} });
   return useMemo(() => {
     const before = valid.current.key === key ? valid.current.files : {};
@@ -41,5 +49,7 @@ export function useFlowGraph(): FlowGraph {
       files: { ...files, ...Object.fromEntries(Object.keys(graph.broken).map((file) => [file, before[file] ?? ""])) },
     };
     return graph;
-  }, [files, key, functions]);
+    // The ports of plugins are known only once their schema is there.
+    // oxlint-disable-next-line react/exhaustive-deps
+  }, [files, key, functions, plugins]);
 }

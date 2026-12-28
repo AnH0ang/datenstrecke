@@ -1,11 +1,21 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
-import { ClockIcon, FolderKanbanIcon, LayoutGridIcon, ListIcon, PlusIcon, SearchIcon, StarIcon } from "lucide-react";
+import {
+  ClockIcon,
+  CopyPlusIcon,
+  FolderKanbanIcon,
+  LayoutGridIcon,
+  ListIcon,
+  PlusIcon,
+  SearchIcon,
+  StarIcon,
+} from "lucide-react";
 import { useState } from "react";
 
 import { RunBadge } from "@/entities/run";
 import { useInstanceAllowed } from "@/entities/session";
+import { ProjectCopy } from "@/features/project-copy";
 import { projectListOptions, type ProjectRow } from "@/shared/api";
 import { ActionButton, Ago, EmptyState, IconButton, Loaded, Page, PageHeader, popAt, StatusBadge } from "@/shared/kit";
 import { plural } from "@/shared/lib/format";
@@ -48,6 +58,7 @@ export function ProjectListPage() {
   const projects = useQuery({ ...projectListOptions(), refetchInterval: 15_000 });
   const allowed = useInstanceAllowed();
   const [creating, setCreating] = useState(false);
+  const [copying, setCopying] = useState<ProjectRow | null>(null);
   const [search, setSearch] = useState("");
   const [view, setView] = useStored<"grid" | "list">("projects-view", "grid");
   const [stars, setStars] = useStored<string[]>("projects-starred", []);
@@ -68,6 +79,19 @@ export function ProjectListPage() {
       }}
     >
       <StarIcon className={cn(stars.includes(slug) ? "fill-main" : "text-muted-foreground")} />
+    </IconButton>
+  );
+  const Copy = ({ project, className }: { project: ProjectRow; className?: string }) => (
+    <IconButton
+      label={`Copy ${project.slug}`}
+      blocked={allowed("project:create")}
+      className={cn("relative z-10 text-muted-foreground", className)}
+      onClick={(event) => {
+        event.preventDefault();
+        setCopying(project);
+      }}
+    >
+      <CopyPlusIcon />
     </IconButton>
   );
   return (
@@ -156,7 +180,10 @@ export function ProjectListPage() {
                             </Link>
                           </CardTitle>
                           {/* As tall as the title, with the star itself at the edge of the text below. */}
-                          <Star slug={project.slug} className="-my-1 -mr-2" />
+                          <span className="-my-1 -mr-2 flex shrink-0">
+                            <Copy project={project} />
+                            <Star slug={project.slug} />
+                          </span>
                         </div>
                         <CardDescription className="line-clamp-2 min-h-10">
                           {project.description || "No description"}
@@ -182,7 +209,7 @@ export function ProjectListPage() {
                         <TableHead>Project</TableHead>
                         <TableHead>prod</TableHead>
                         <TableHead>Last run</TableHead>
-                        <TableHead className="w-12" />
+                        <TableHead className="w-20" />
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -205,7 +232,8 @@ export function ProjectListPage() {
                           <TableCell className="text-muted-foreground">
                             <LastRun project={project} />
                           </TableCell>
-                          <TableCell>
+                          <TableCell className="text-right whitespace-nowrap">
+                            <Copy project={project} />
                             <Star slug={project.slug} />
                           </TableCell>
                         </TableRow>
@@ -219,6 +247,7 @@ export function ProjectListPage() {
         }}
       </Loaded>
       <NewProject open={creating} onOpenChange={setCreating} />
+      <ProjectCopy source={copying} onClose={() => setCopying(null)} />
     </Page>
   );
 }

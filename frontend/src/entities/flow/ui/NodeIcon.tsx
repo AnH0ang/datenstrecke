@@ -32,6 +32,7 @@ import {
   WorkflowIcon,
 } from "lucide-react";
 
+import { pluginOf } from "../model/plugins";
 import type { Kind } from "../model/ports";
 
 /** Transform types and the kinds of datasets share one table: a name is one or the other. */
@@ -110,7 +111,8 @@ const COLORS: Record<string, string> = {
 
 export const KINDS: Kind[] = ["table", "model", "evaluation"];
 export const nodeColor = (type: string) => COLORS[type] ?? "var(--secondary-background)";
-export const nodeLabel = (type: string) => LABELS[type] ?? type;
+/** What a type does. A plugin says it in the description of its class. */
+export const nodeLabel = (type: string) => LABELS[type] ?? (pluginOf(type)?.about || type);
 
 export function NodeIcon({ type, className = "size-4" }: { type: string; className?: string }) {
   const Icon = ICONS[type] ?? ShapesIcon;

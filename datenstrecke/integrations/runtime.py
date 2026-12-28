@@ -18,6 +18,7 @@ from django.conf import settings
 
 from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.engine.payload import PAYLOAD
+from datenstrecke.integrations.uv import problem_of
 
 logger = structlog.get_logger(__name__)
 
@@ -45,7 +46,26 @@ def file_lock(path: Path, beat: Callable[[], None]) -> Generator[None]:
         yield
 
 
-def environment_ensure(checkout: Path, beat: Callable[[], None] = nothing) -> Path:
+UV_NEEDS = {"PATH", "HOME", "LANG", "TMPDIR", "SSL_CERT_FILE", "SSL_CERT_DIR"}
+UV_PROXIES = {"HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "NO_PROXY"}
+
+
+def uv_environment(folder: Path) -> dict[str, str]:
+    """What uv sees: its own settings and the way to the network. `folder` is where it installs a project.
+
+    Building a package runs code of that package with the same variables, so nothing else of the server is passed on.
+    """
+    given = {
+        name: value
+        for name, value in os.environ.items()
+        if name in UV_NEEDS or name.upper() in UV_PROXIES or name.startswith("UV_")
+    }
+    return {**given, "UV_PROJECT_ENVIRONMENT": str(folder)}
+
+
+def environment_ensure(
+    checkout: Path, beat: Callable[[], None] = nothing, output: Callable[[str], None] = nothing
+) -> Path:
     """The Python of the project's environment. Environments are cached by the hash of the lockfile."""
     lock = checkout / "uv.lock"
     if not lock.exists():
@@ -59,12 +79,10 @@ def environment_ensure(checkout: Path, beat: Callable[[], None] = nothing) -> Pa
         if not ready.exists():
             # The engine comes from the server, and everything it needs from the lockfile.
             command = ["uv", "sync", "--frozen", "--no-dev", "--no-install-package", "datenstrecke"]
-            environment = {**os.environ, "UV_PROJECT_ENVIRONMENT": str(folder)}
-            environment.pop("VIRTUAL_ENV", None)
-            code, output = process_wait(command, checkout, environment, beat, nothing)
+            code, printed = process_wait(command, checkout, uv_environment(folder), beat, output)
             if code:
-                last = last_line(output) or f"exit code {code}"
-                raise ApplicationError(f"The Python environment cannot be installed: {last}", code="environment")
+                reason = problem_of(printed)
+                raise ApplicationError(f"The Python environment cannot be installed: {reason}", code="environment")
             ready.touch()
     return python
 

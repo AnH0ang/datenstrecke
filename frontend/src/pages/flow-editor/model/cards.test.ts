@@ -20,7 +20,8 @@ notes:
   "flows/two.yaml": "transforms:\n  bc: {type: sync, inputs: {data: b}, outputs: {data: c}}\n",
 });
 
-const built = (flow: string, options: { collapsed?: string[]; folds?: Fold[] } = {}) =>
+type Options = { collapsed?: string[]; folds?: Fold[]; lit?: string[]; selected?: string[] };
+const built = (flow: string, options: Options = {}) =>
   cardsBuild({
     graph,
     flow,
@@ -28,8 +29,8 @@ const built = (flow: string, options: { collapsed?: string[]; folds?: Fold[] } =
     states: {},
     run: undefined,
     color: "status",
-    filter: "",
-    selected: [],
+    found: options.lit && { lit: new Set(options.lit), hits: [], elsewhere: 0 },
+    selected: options.selected ?? [],
     collapsed: options.collapsed ?? [],
     folded: foldsRead(graph, options.folds ?? [], flow),
     changes: {},
@@ -70,4 +71,14 @@ test("a note stands in the frame of its node, or outside of every frame", () => 
     ["bc", "two"],
   ]);
   expect(places("flows/two.yaml")).toEqual([]);
+});
+
+test("a search fades what it did not find, also while one of its hits is selected", () => {
+  const faded = (options: Options) =>
+    ids(built("flows/one.yaml", options).cards.filter((card) => "dimmed" in card && card.dimmed));
+  expect(faded({ selected: ["times"] })).toEqual([]);
+  expect(faded({ selected: ["a"] })).toEqual(["times"]);
+  expect(faded({ selected: ["a"], lit: ["a", "times"] })).toEqual(["ab", "b", "bc"]);
+  expect(faded({ collapsed: ["raw"], lit: ["a"] })).toEqual(["b", "bc", "times"]);
+  expect(faded({ collapsed: ["raw"], lit: ["times"] })).toEqual(["b", "bc", "box:raw"]);
 });

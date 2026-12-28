@@ -33,6 +33,8 @@ Adding a transform type, an op, a check or a connection means adding one file to
 | Any other connection | `connections` | `BaseConnection` | How it reads, writes and lists |
 | A way to the next page of a web service | `connections/pages` | `BasePages` | The parameters or the address of the next page. Its name in the Studio is in `widgets/node-form/ui/RequestField.tsx` |
 
+A Python package can add the same four families from outside, through entry points. `docs/build/plugins.md` says how, and a test runs its example. The base classes are what plugins derive from, so a change to one of them can break a plugin.
+
 A connection type also needs its name and its group in the Studio: `frontend/src/pages/project-settings/model/connection-types.ts`.
 
 A file format is an entry in the list of `connections/formats.py`. An algorithm that the form offers and that `train_auto` compares is an entry in the list of `learning/algorithms.py`.
@@ -136,4 +138,3 @@ PyPI needs no token. It trusts the workflow, once the owner of the project on Py
 
 - Partitions and backfills
 - Online serving, column lineage, search across projects, OpenLineage events and shared datasets
-- Changing dependencies in the Studio. Run `uv add` in a checkout and `datenstrecke push`

@@ -1,4 +1,8 @@
-/** The ports of every transform type. The engine holds the same table in `datenstrecke/engine/transforms`. */
+/**
+ * The ports of every transform type. The engine holds the same table in `datenstrecke/engine/transforms`, and sends the
+ * ports of the types that are not here.
+ */
+import { pluginOf } from "./plugins";
 import { codeRead } from "./python";
 
 export type Kind = "table" | "model" | "evaluation";
@@ -67,6 +71,10 @@ export const SINGLES: Record<string, { ports: Signature; spare?: Record<string, 
 };
 export const isSingle = (type: string) => type in SINGLES;
 
+const LAZY = new Set(["query", "sql", "python", "split", "predict", "sync", ...Object.keys(SINGLES)]);
+/** Whether a transform is only a plan. Its rows show without a build, and what it writes can go without a snapshot. */
+export const isLazy = (type: string) => LAZY.has(type) || Boolean(pluginOf(type)?.lazy);
+
 const UNKNOWN: Signature = { inputs: {}, outputs: null, more: { kind: null, required: false } };
 
 const kindOf = (text: string): Kind => (text === "model" ? "model" : text === "evaluation" ? "evaluation" : "table");
@@ -118,5 +126,5 @@ export function signatureOf(type: string, value: Record<string, unknown>, functi
       more: own ? { kind: null, required: false } : null,
     };
   }
-  return SIGNATURES[type] ?? UNKNOWN;
+  return SIGNATURES[type] ?? pluginOf(type)?.ports ?? UNKNOWN;
 }

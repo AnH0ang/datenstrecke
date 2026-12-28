@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 
-import { flowSchemaGet } from "@/shared/api";
+import { flowSchemaOptions } from "@/entities/flow";
 
 /** What the engine offers for a field, with more than its bare value. */
 export type SchemaOption = {
@@ -43,12 +43,7 @@ export type Schema = {
 export type Definitions = Record<string, Schema>;
 
 /** The JSON Schema of flow files. The forms are generated from it, and so is the completion of the editor. */
-export const useFlowSchema = () =>
-  useQuery({
-    queryKey: ["schema", "flow"],
-    queryFn: async () => (await flowSchemaGet({ throwOnError: true })).data as Schema,
-    staleTime: Number.POSITIVE_INFINITY,
-  });
+export const useFlowSchema = () => useQuery({ ...flowSchemaOptions, select: (data) => data as Schema });
 
 /** Follows references and drops the null of an optional field. */
 export function resolved(schema: Schema, definitions: Definitions): Schema {

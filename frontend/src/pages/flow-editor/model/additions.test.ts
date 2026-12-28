@@ -1,8 +1,8 @@
 import { expect, test } from "vitest";
 
-import { fileParse, graphDerive } from "@/entities/flow";
+import { fileParse, graphDerive, type Plugin } from "@/entities/flow";
 
-import { additionsAfter, additionsFind, EVERYTHING, familiesOf, suggestionsFor } from "./additions";
+import { additionsAfter, additionsFind, EVERYTHING, FAMILIES, familiesOf, suggestionsFor } from "./additions";
 
 const FLOW = `
 datasets:
@@ -24,6 +24,21 @@ test("a dataset offers only what can read it", () => {
   expect(additionsAfter(byName.orders)).not.toContain("dataset");
   expect(additionsAfter(byName.log)).toEqual([]);
   expect(additionsAfter(undefined)).toEqual(EVERYTHING);
+});
+
+test("a type of a plugin is offered for what its ports take, in a family of its own", () => {
+  const ports = (kind: "table" | "model") => ({ inputs: { data: { kind, required: true } }, outputs: {}, more: null });
+  const plugins: Plugin[] = [
+    { type: "fill_days", about: "Adds the days that are missing", ports: ports("table"), lazy: true, starts: {} },
+    { type: "compare", about: "", ports: ports("model"), lazy: false, starts: {} },
+  ];
+  expect(additionsAfter(byName.orders, plugins)).toContain("fill_days");
+  expect(additionsAfter(byName.orders, plugins)).not.toContain("compare");
+  expect(additionsAfter(byName.churn, plugins)).toEqual(["predict", "evaluate", "python", "compare"]);
+  const everything = additionsAfter(undefined, plugins);
+  expect(familiesOf(everything).at(-1)).toEqual({ family: "plugins", choices: ["fill_days", "compare"] });
+  expect(FAMILIES.plugins).toBe("From packages");
+  expect(additionsFind(everything, "days")).toEqual(["fill_days"]);
 });
 
 const EMPTY = graphDerive({});

@@ -54,6 +54,33 @@ In the Studio, click **New project** on the **Projects** page and choose where t
 
 On the command line, `datenstrecke init` creates the same files in a folder. See [Quickstart on a laptop](../quickstart-cli.md).
 
+## Copy a project
+
+A copy is a project of its own. Use one to try a larger change, or to give another team the same start.
+
+1. On the **Projects** page, click the **Copy** button of the project. The same button is in **Settings** > **General**.
+1. Enter a key for the new project.
+1. To take the data along, keep **Copy the uploaded files** selected. It also copies the folders of [`local` connections](../reference/connections.md#local).
+1. Click **Copy project**.
+
+What the copy gets:
+
+| Part of the project | In the copy |
+| --- | --- |
+| Files | Everything on `main`, with its history. The first commit of the copy changes the name in the manifest. Other branches stay behind. |
+| Uploaded files, and the folders of `local` connections | Copied if you choose it. The copy has its own files, so a change in one project doesn't reach the other. |
+| Connections | Copied with their settings and without their secrets. Except for `local` folders, they lead to the same places as before. |
+| Triggers | Copied and paused, so that nothing runs by itself. Resume them on the **Triggers** page. |
+| Snapshots, models, and runs | Not copied. A build makes the data and the models again. |
+| Members, tokens, notification channels, and models of the assistant | Not copied. You're the administrator of the copy. |
+| The git remote | Not copied, because two projects would push over each other. |
+
+!!! warning
+
+    A build of `prod` in the copy writes to the places that its connections lead to. If a connection needs no secret, such as a bucket that the server may use by itself, that is the same place as in the original. Change these connections before you build `prod`.
+
+You need the [scope](../reference/scopes.md) `project:create`, and `flow:read` and `connection:read` in the project that you copy. To take the data along, you also need `dataset:export` in `prod`, because you can read everything in your copy.
+
 ## Edit files in the Studio
 
 Most edits happen on the canvas, but the **Files** page shows every file of the project and edits it as text.
@@ -65,10 +92,31 @@ Every save is a commit on the branch that you work on. The `main` branch is read
 
 ## The Python environment
 
-A project declares its dependencies in `pyproject.toml` and locks them in `uv.lock`.
-Workers install the environment from the lockfile and never resolve versions themselves, so a transform runs with the same packages everywhere.
+A project declares its dependencies in `pyproject.toml` and locks their versions in `uv.lock`.
+Every worker installs the environment from the lockfile, so a transform runs with the same packages everywhere.
 
-To change a dependency, edit it in a checkout of the project and push both files:
+### Change packages in the Studio
+
+You need a branch other than `main` and the [scope](../reference/scopes.md) `code:write`.
+
+1. Go to **Settings** > **Python environment**.
+1. Click **Add package**, or click **Change** or **Remove** in the row of a package.
+1. Enter the name of the package. To get another version than the newest one that fits, enter a version, such as `2.1`, or a range, such as `>=2,<3`.
+1. Click **Add package**.
+
+A worker then does three things, and the page shows how far it is:
+
+1. It finds versions that fit together. Every other package keeps its version if it can.
+1. It installs them, so that the next build starts at once.
+1. It commits `pyproject.toml` and `uv.lock` to your branch.
+
+If a step fails, nothing is committed. The page says why, and **What uv printed** has the details. One change runs at a time on each branch, and `prod` gets the packages when you [publish the branch](../operate/publish.md).
+
+The package `datenstrecke` runs the project, so you can't remove it, and its version comes from the server. You can change its extras: `ml` brings what training needs, and the driver of a [connection type](../reference/connections.md#databases) is an extra with the name of the type, such as `snowflake`.
+
+The page changes the `dependencies` of the project. For anything else, such as a package from a git repository or a private index, edit the files on a laptop.
+
+### Change packages on a laptop
 
 1. In the project folder, add the package:
 
@@ -85,8 +133,6 @@ To change a dependency, edit it in a checkout of the project and push both files
     ```
 
     Replace `BRANCH` with the name of your branch.
-
-To see the locked packages of a branch, go to **Settings** > **Python environment**.
 
 ## Related pages
 

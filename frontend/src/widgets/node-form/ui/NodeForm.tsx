@@ -10,12 +10,13 @@ import {
   DATA,
   edgeAdd,
   edgeDelete,
+  isLazy,
   isSingle,
   type FlowNode,
-  SINGLES,
   nameFree,
   nodeRename,
   nodeSet,
+  pluginOf,
   portRename,
   type Slot,
   tableOf,
@@ -73,8 +74,6 @@ const COMMON = ["group", "rebuild", "enabled", "pool", "timeout", "retries"];
 const HIDDEN = new Set(["type", "description", "inputs", "outputs", "ops", "code", ...COMMON]);
 const MULTILINE = new Set(["query"]);
 const NAME = /^[a-z][a-z0-9_]*$/;
-/** The transforms whose results can be read through, without a snapshot of their own. */
-const LAZY = new Set(["query", "sql", "python", "split", "predict", "sync", ...Object.keys(SINGLES)]);
 
 /** Stands in a list of values for a setting that is not there. */
 const NOTHING = "-";
@@ -531,8 +530,9 @@ const SPECIAL: Record<string, (props: FieldProps) => ReactNode> = {
 };
 
 function Control(props: FieldProps) {
-  const { name, schema, value, set, columns, disabled, invalid, id } = props;
-  const special = SPECIAL[name];
+  const { node, name, schema, value, set, columns, disabled, invalid, id } = props;
+  // The name of a field says nothing about it when a plugin has chosen it.
+  const special = pluginOf(node.type) ? undefined : SPECIAL[name];
   if (special) return special(props);
   if (schema.enum)
     return (
@@ -574,6 +574,17 @@ function Control(props: FieldProps) {
       />
     );
   if (schema.type === "object") return <MappingField {...props} />;
+  if (schema.format === "column")
+    return (
+      <ColumnSelect
+        id={id}
+        value={textOf(value)}
+        onChange={set}
+        columns={columns}
+        disabled={disabled}
+        invalid={invalid}
+      />
+    );
   if (MULTILINE.has(name))
     return (
       <Textarea
@@ -1023,7 +1034,7 @@ function DatasetForm({ node, errors, disabled }: Props) {
           </FieldRow>
         </>
       )}
-      {(!written || (LAZY.has(node.type) && !node.external)) && (
+      {(!written || (isLazy(node.type) && !node.external)) && (
         <FieldRow
           label="Keep a snapshot"
           hint={written ? "Off keeps no rows: what reads it reads through it" : "Off reads it where it is, each time"}

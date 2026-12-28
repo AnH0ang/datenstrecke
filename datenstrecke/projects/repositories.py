@@ -84,6 +84,13 @@ def repository_clone(slug: str, url: str, token: str | None) -> None:
     repo.set_head(f"refs/heads/{MAIN}")
 
 
+def repository_copy(source: str, slug: str) -> None:
+    """`main` of another repository, with its history. The other branches and the address of its remote stay behind."""
+    repository_create(slug)
+    repo = repository_open(slug)
+    repo.remotes.create_anonymous(str(repository_path(source))).fetch([f"+refs/heads/{MAIN}:refs/heads/{MAIN}"])
+
+
 def repository_push(slug: str, url: str, token: str | None) -> None:
     repo = repository_open(slug)
     remote = repo.remotes.create_anonymous(url)

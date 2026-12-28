@@ -6,6 +6,7 @@ from datenstrecke.projects.apis.commits import CommitCreateApi, CommitListApi, C
 from datenstrecke.projects.apis.files import FileGetApi, FileListApi, FileMergeApi, FlowFileListApi
 from datenstrecke.projects.apis.projects import (
     HealthGetApi,
+    ProjectCopyApi,
     ProjectCreateApi,
     ProjectDeleteApi,
     ProjectGetApi,
@@ -21,6 +22,7 @@ urlpatterns = [
     path("projects/<slug:project>", ProjectGetApi.as_view(), name="project-get"),
     path("projects/<slug:project>/health", HealthGetApi.as_view(), name="health-get"),
     path("projects/<slug:project>/update", ProjectUpdateApi.as_view(), name="project-update"),
+    path("projects/<slug:project>/copy", ProjectCopyApi.as_view(), name="project-copy"),
     path("projects/<slug:project>/sync", ProjectSyncApi.as_view(), name="project-sync"),
     path("projects/<slug:project>/delete", ProjectDeleteApi.as_view(), name="project-delete"),
     path("projects/<slug:project>/branches", BranchListApi.as_view(), name="branch-list"),

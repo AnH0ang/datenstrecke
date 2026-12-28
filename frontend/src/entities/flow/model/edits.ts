@@ -14,9 +14,11 @@ import {
   mentionsOf,
   namingsOf,
   portFor,
+  type BuiltIn,
   type TransformType,
   type Value,
 } from "./graph";
+import { pluginOf } from "./plugins";
 import { DATA, isSingle, type Kind, outputsNamed } from "./ports";
 import { argumentAdd, codeRead, codeTemplate } from "./python";
 import { keyOf, type Path, textEdit, textWrite, valueCreate, valueMerge } from "./yaml";
@@ -325,7 +327,7 @@ export function nameFree(wanted: string, taken: Iterable<string>): string {
 const allNames = (files: Files) => graphDerive(files).nodes.map((node) => node.name);
 
 /** How a new transform and what it writes are called: a verb in front of the input, a word behind it. */
-const WORDS: Record<TransformType, { verb: string; outputs: Record<string, string> }> = {
+const WORDS: Record<BuiltIn, { verb: string; outputs: Record<string, string> }> = {
   query: { verb: "prepare", outputs: { [DATA]: "prepared" } },
   sql: { verb: "query", outputs: { [DATA]: "queried" } },
   python: { verb: "run", outputs: { [DATA]: "processed" } },
@@ -404,8 +406,30 @@ function transformTemplate(type: TransformType, name: string, input?: { port: st
     case "concat":
       return { how: "vertical" };
     default:
-      return {};
+      return { ...pluginOf(type)?.starts };
   }
+}
+
+/** How a new transform and what it writes are called. The type of a plugin is its own word. */
+function wordsOf(type: TransformType): { verb: string; outputs: Record<string, string> } {
+  const known = WORDS[type as BuiltIn] as (typeof WORDS)[BuiltIn] | undefined;
+  const ports = Object.keys(pluginOf(type)?.ports.outputs ?? { [DATA]: "table" });
+  return (
+    known ?? { verb: type, outputs: Object.fromEntries(ports.map((port) => [port, port === DATA ? "result" : port])) }
+  );
+}
+
+/** The input that a dataset goes to first. */
+function portFirst(type: TransformType, source: FlowNode): string | undefined {
+  const plugin = pluginOf(type);
+  if (!plugin) {
+    const open = type === "sql" || type === "python";
+    const fits = source.kind === "table" || ["predict", "evaluate", "python"].includes(type);
+    return fits ? (source.kind === "model" ? "model" : open ? source.name : DATA) : undefined;
+  }
+  const { inputs, more } = plugin.ports;
+  const found = Object.entries(inputs).find(([, port]) => !port.kind || port.kind === source.kind);
+  return found?.[0] ?? (more && (!more.kind || more.kind === source.kind) ? source.name : undefined);
 }
 
 /**
@@ -421,18 +445,15 @@ export function transformCreate(
   const graph = graphDerive(files);
   const source = graph.byName[from]?.role === "dataset" ? graph.byName[from] : undefined;
   const taken = allNames(files);
-  const words = WORDS[type];
+  const words = wordsOf(type);
   const stem = source?.name ?? "";
   const name = nameFree(stem ? `${words.verb}_${stem}` : words.verb, taken);
   const outputs: Record<string, string> = {};
   for (const [port, word] of Object.entries(words.outputs))
     outputs[port] = nameFree(stem ? `${stem}_${word}` : word, [...taken, name, ...Object.values(outputs)]);
-  const open = type === "sql" || type === "python";
-  const port = source?.kind === "model" ? "model" : open ? source?.name : DATA;
-  const fits =
-    source && port && (source.kind === "table" || type === "predict" || type === "evaluate" || type === "python");
-  const inputs = fits ? { [port]: source.name } : {};
-  const input = fits ? { port, kind: source.kind || ("table" as const) } : undefined;
+  const port = source && portFirst(type, source);
+  const inputs = port ? { [port]: source.name } : {};
+  const input = port ? { port, kind: source.kind || ("table" as const) } : undefined;
   const value = { type, inputs, outputs, ...transformTemplate(type, name, input) };
   return { files: transformAdd(files, file, name, value), name };
 }
