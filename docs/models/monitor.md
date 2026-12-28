@@ -22,6 +22,8 @@ The sentence at the top says whether anything has drifted, and which columns. Be
 | **Predictions** | What the model says about the scored rows, and what it said about the rows of its newest evaluation. Below that, the average prediction of each build. |
 | **Drift and importance** | Both numbers of each feature in one plot. |
 
+![The Drift tab of churn_model: two of ten columns have drifted. Beside them are the values of days_since_seen in the training data and in the scored rows, and its drift over five builds, and below them the predictions and the plot of drift and importance](../images/model-drift.png)
+
 Start with **Drift and importance**. A column at the top right has moved, and the model depends on it. A column at the top left has moved as well, but the model hardly uses it.
 When the predictions have changed although no column has drifted much, look for several columns that have moved a little.
 
@@ -76,6 +78,8 @@ None of them depends on the number of rows, so the same bound works for a small 
 
 The **Quality** tab draws the metrics of every `evaluate` transform that reads the model, one point for each build. A vertical line marks the build in which another version took over. The dashed lines are the bounds of the [`metric` checks](evaluate-and-score.md#gate-a-model-with-a-metric), and the green area is what they expect.
 The sentence above the chart compares the newest value with the first one that the same version had.
+
+![The Quality tab of demand_model: the mean absolute error of forecast_quality over six builds, below the bound, and a table with the metrics of each build](../images/model-quality.png)
 
 An evaluation on rows that you held out before the training says little about the use of a model, because these rows don't change. To see whether the model gets worse, evaluate what it said about real rows, once you know the truth.
 

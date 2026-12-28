@@ -64,6 +64,8 @@ On the command line, `datenstrecke init` creates the same files in a folder. See
 A project opens on its **Overview** page, which shows the file `README.md` of the branch, the flows, and the [certified datasets](../operate/datasets.md#say-who-answers-for-a-dataset).
 To write a README, switch to a branch, and then click **Start one**, or **Edit** if there is one already.
 
+![The Overview page of the bike share example: its README with links to datasets and flows, and beside it the list of its flows and the certified datasets](../images/project-overview.png)
+
 A README is Markdown, as on a git host. Link to a part of the project by its file, and the link works in both places:
 
 ```markdown title="README.md"

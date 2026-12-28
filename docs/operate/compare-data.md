@@ -29,6 +29,8 @@ To see the details of a table, click it.
 
 ## Read the comparison
 
+![The comparison of the features dataset between prod and first-steps: 4,870 changed rows and 130 that are the same, four columns with other values, and the rows with the old value in front of the new one](../images/data-comparison.png)
+
 | Part | Shows |
 | --- | --- |
 | **Changed**, **Added**, **Removed**, **The same** | How many rows have other values, are new, are gone, or are the same. Click a number to see its rows. |

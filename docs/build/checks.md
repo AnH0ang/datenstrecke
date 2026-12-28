@@ -27,6 +27,8 @@ The Studio can suggest checks from the rows that a dataset has now:
 1. Read the reason below each suggestion, such as `No null in 120,000 rows` or `4 distinct values in 120,000 rows`.
 1. Click **Add** next to a suggestion, or **Add all**. Then change its fields like the ones of any other check.
 
+![The inspector of the activity dataset with seven suggested checks, each with its reason and a button Add](../images/check-suggestions.png)
+
 The current snapshot passes every suggested check. Whether new data must pass it too is for you to decide: a column without a null can still be allowed to have one.
 
 The suggestions come from the statistics of the current snapshot, so they need a dataset that was built.

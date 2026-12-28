@@ -58,6 +58,8 @@ Click the value to see the most frequent ones of the column, with how often they
 
 To combine **and** with **or**, click **Add a group**. A group is a condition of its own, and you choose whether **all of these** or **any of these** must be true. A group can hold more groups.
 
+![A condition in rows: a date in the last 12 months, and a group of which any must be true. It holds a comparison and another group, of which all must be true](../images/condition-groups.png)
+
 For a date, the operators **is in the last** and **is in this** compare with the date of the run: **is in the last** 3 months, or **is in this** year. They don't count from today, so that a build for an earlier date gives the same rows again. See [Relative dates](../reference/expressions.md#relative-dates).
 
 A row whose column is empty never meets a comparison, so **is not** removes it as well. To keep it, choose **is not, or is empty**.

@@ -60,6 +60,8 @@ To let it only answer questions, switch from **Build** to **Ask**. On `main` it 
 The **Flow** page opens with the failed step selected, and the assistant says what the cause is.
 If the cause is in the flow and you're on a branch, it also changes the flow. The change is an edit like every other: it's on the canvas, you can undo it, and nothing runs until you save and build.
 
+![The Flow page after Explain: the assistant names the cause of the failed step on the right, and its change to summarize_activity is on the canvas, not saved yet](../images/assistant-explains.png)
+
 You can't edit `main`. After it explained a run of `prod`, click **Fix it on a branch** and choose a branch, or create one. The chat goes on there.
 
 To see what the assistant sent, click **What the model was told about the build**: the error, the checks that failed, the end of the log, and the definition of the step when it ran.

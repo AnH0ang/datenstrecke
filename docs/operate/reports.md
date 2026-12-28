@@ -8,6 +8,8 @@ It is a file of the project, such as `reports/sales.yaml`. A branch can change i
 
 To read one, click **Reports** in the sidebar, and then click its title. The line below the title says when the oldest data on the page was built.
 
+![A report of the bike share example: four key figures, the trips of each week as stacked areas for three districts, and the share of members and casual riders as bars](../images/report.png)
+
 ## Add something to a report
 
 You need a branch and the scope `flow:write`.
@@ -24,6 +26,8 @@ A chart without a title says itself what it shows. The filters above a chart com
 1. Open the report on a branch, and click **Edit**.
 1. In the list on the right, change the titles and the widths, drag the items into another order, or remove some. **Add a text** adds a paragraph in Markdown.
 1. Click **Save**.
+
+![A report while it is edited: the page with its charts on the left, and on the right a list with the title and the width of each item](../images/report-edit.png)
 
 The page on the left shows every change at once. To change what a chart shows, point at it and click the arrow in its corner. It opens in the chart builder, from where you can add the new version.
 

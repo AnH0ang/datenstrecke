@@ -35,6 +35,8 @@ To bring everything up to date, click **Build all**.
 To find something without knowing which project has it, press <kbd>Cmd+K</kbd> and enter a part of its name.
 The search finds the datasets, models, reports, flows, and columns on `main` of every project whose flows you can read. It looks at names, descriptions, owners, tags, and labels.
 
+![The command bar in the churn project after entering trips: the datasets of the bikeshare project, first the certified one](../images/search-projects.png)
+
 With several words, all of them must fit, in any order. The name of a project is one of them, as in `churn customers`.
 To look in one place only, write it before the word:
 
@@ -128,6 +130,8 @@ The graph fades the datasets that have nothing to do with the column. Below it a
 | **Used by** | The transforms that name it, or what was made of it, with each step: a filter, the key of a join, a feature of a model. A check that names it stands here as well, with its dataset, also a check `exists_in` of another dataset. |
 
 A column with the badge **computed** isn't handed on as it is. It's a part of an expression, such as a sum.
+
+![The Lineage tab with the column spend: the graph with one faded dataset, and below it the column that it comes from, the column that it goes into, and the transform that uses it](../images/column-lineage.png)
 
 The lineage follows the steps of a query, SQL, joins, splits, training, and scoring. It says so where it doesn't know how the column goes on:
 
