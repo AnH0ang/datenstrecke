@@ -9,7 +9,7 @@ All of them compile to a lazy Polars plan, so the engine reads only the columns 
 
 ## Choose between a node and a step
 
-The following ops are steps in the query builder and also nodes on the canvas: `filter`, `sort`, `top`, `limit`, `sample`, `unique`, `group_by`, `window`, `pivot`, `unpivot`, `transpose`, `join`, `join_asof`, `join_fuzzy`, `join_near`, `join_area`, and `concat`.
+The following ops are steps in the query builder and also nodes on the canvas: `filter`, `sort`, `top`, `limit`, `sample`, `unique`, `group_by`, `window`, `pivot`, `unpivot`, `transpose`, `resample`, `join`, `join_asof`, `join_fuzzy`, `join_near`, `join_area`, `concat`, and `compare_rows`.
 Both have the same form and give the same rows. Choose by what you want to see:
 
 - **A node of its own** shows on the canvas what happens to the data, and its result is a dataset that you can open, check, and use in several places. It suits the large moves of a flow, such as joining two sources.
@@ -56,9 +56,22 @@ Suggestions come from the same sample as the table. A value that isn't in the sa
 A condition is a list of rows, each with a column, an operator, and a value. Choose **and** or **or** in the second row.
 Click the value to see the most frequent ones of the column, with how often they occur. You can also choose a parameter or another column, or type any value.
 
+To combine **and** with **or**, click **Add a group**. A group is a condition of its own, and you choose whether **all of these** or **any of these** must be true. A group can hold more groups.
+
+For a date, the operators **is in the last** and **is in this** compare with the date of the run: **is in the last** 3 months, or **is in this** year. They don't count from today, so that a build for an earlier date gives the same rows again. See [Relative dates](../reference/expressions.md#relative-dates).
+
 A row whose column is empty never meets a comparison, so **is not** removes it as well. To keep it, choose **is not, or is empty**.
 
 The flow file holds the condition as an [expression](../reference/expressions.md), and the Studio reads it back into rows. To write the expression yourself, click **Write an expression instead**. An expression that says more than rows can show, such as `amount * 2 > limit`, stays an expression.
+
+### Join on more than equal keys
+
+A **Join** matches rows whose key columns are equal. Under **More conditions**, you can ask for more, such as a day that lies between two dates of the other dataset:
+
+1. Click **Add a condition**.
+1. Choose the column here, how it compares, and the column of the other dataset. **is between** takes two columns there, and **is close to** takes the largest distance, such as `2d`.
+
+The rows match only when all conditions are true. See [Join on other conditions](../reference/ops.md#join-on-other-conditions) for the kinds of join that this works with.
 
 ### Let the Studio find patterns, formats, and fields
 
@@ -67,6 +80,7 @@ Some forms look at the values of the column and suggest what to write:
 - **Extract with a pattern**: mark the part that you want in one of the values, with the mouse or with Shift and the arrow keys. The Studio writes a pattern that finds it, and shows what the pattern finds in the other values. If it finds the wrong part somewhere, mark the right one there too.
 - **Parse dates**: click one of the formats that fit. Each one shows how it reads a value, so that you can tell 3 April from 4 March. If some values are left, the form suggests another format for them.
 - **Unpack JSON**: click **Take all fields** to get every field with its type.
+- **Split a web address**: the parameters that the addresses have are listed, so that you can click the ones that you need.
 - **Map values**: click **Fill in the values of the column** to list them.
 - **Pivot**: click **List the values that are there now**, or leave the list empty to find them with every build.
 
@@ -164,7 +178,7 @@ The summaries count every row of the sample after the selected op, not only the 
 
 ## The ops
 
-The query builder offers 44 ops, in groups. Each one is an entry in the `ops` list of the transform. The ones with a ◆ are also [nodes of their own](#choose-between-a-node-and-a-step).
+The query builder offers 50 ops, in groups. Each one is an entry in the `ops` list of the transform. The ones with a ◆ are also [nodes of their own](#choose-between-a-node-and-a-step).
 
 ### Rows
 
@@ -193,6 +207,7 @@ The query builder offers 44 ops, in groups. Each one is an entry in the `ops` li
 | **Rename columns** | [`rename`](../reference/ops.md#rename) | Gives columns new names. |
 | **Change types** | [`cast`](../reference/ops.md#cast) | Casts columns to other types. |
 | **Unpack JSON** | [`unpack`](../reference/ops.md#unpack) | Turns the fields of objects into columns. |
+| **Take from lists** | [`from_list`](../reference/ops.md#from_list) | Takes the length, the first item, or a text from lists, or sorts them. |
 
 ### Numbers
 
@@ -212,6 +227,8 @@ The query builder offers 44 ops, in groups. Each one is an entry in the `ops` li
 | **Find and replace** | [`replace`](../reference/ops.md#replace) | Replaces a text or a pattern. |
 | **Split a column** | [`split_column`](../reference/ops.md#split_column) | Divides a text into columns. |
 | **Extract with a pattern** | [`extract`](../reference/ops.md#extract) | Takes a part of a text. |
+| **Split a web address** | [`url_parts`](../reference/ops.md#url_parts) | Takes the host, the path, and the parameters. |
+| **Split an e-mail address** | [`email_parts`](../reference/ops.md#email_parts) | Takes the name and the domain. |
 | **Hash** | [`hash`](../reference/ops.md#hash) | Replaces values by a hash, so that equal ones stay equal. |
 | **Mask** | [`mask`](../reference/ops.md#mask) | Hides the characters of a value. |
 
@@ -221,7 +238,8 @@ The query builder offers 44 ops, in groups. Each one is an entry in the `ops` li
 | --- | --- | --- |
 | **Parse dates** | [`parse_dates`](../reference/ops.md#parse_dates) | Reads dates from text. |
 | **Parts of a date** | [`date_parts`](../reference/ops.md#date_parts) | Takes the year, the month, the weekday, and more. |
-| **Time between dates** | [`date_diff`](../reference/ops.md#date_diff) | Counts days, months, or hours. |
+| **Time between dates** | [`date_diff`](../reference/ops.md#date_diff) | Counts days, working days, months, or hours. |
+| **Move a date** | [`date_shift`](../reference/ops.md#date_shift) | Moves a date by days, working days, or months. |
 | **Distance** | [`distance`](../reference/ops.md#distance) | Measures the way between two places. |
 
 ### Combine
@@ -234,6 +252,7 @@ The query builder offers 44 ops, in groups. Each one is an entry in the `ops` li
 | **Join places nearby** | [`join_near`](../reference/ops.md#join_near) ◆ | Joins the nearest place, or all within a distance. |
 | **Join the area around** | [`join_area`](../reference/ops.md#join_area) ◆ | Finds the polygon that each place lies in. |
 | **Append rows** | [`concat`](../reference/ops.md#concat) ◆ | Adds the rows of other inputs. |
+| **Compare rows** | [`compare_rows`](../reference/ops.md#compare_rows) ◆ | Keeps the rows that another input has too, or lacks. |
 
 ### Reshape
 
@@ -243,6 +262,7 @@ The query builder offers 44 ops, in groups. Each one is an entry in the `ops` li
 | **Pivot** | [`pivot`](../reference/ops.md#pivot) ◆ | Turns the values of a column into columns. |
 | **Unpivot** | [`unpivot`](../reference/ops.md#unpivot) ◆ | Turns columns into rows. |
 | **Transpose** | [`transpose`](../reference/ops.md#transpose) ◆ | Swaps rows and columns. |
+| **Regular time steps** | [`resample`](../reference/ops.md#resample) ◆ | Gives one row for each hour, day, or month, without gaps. |
 | **Explode lists** | [`explode`](../reference/ops.md#explode) | Gives one row per list item. |
 
 For the fields of each op, see the [op reference](../reference/ops.md).
@@ -271,7 +291,7 @@ An expression can use the parameters of the project as `${params.NAME}` and the 
 ## Join another dataset
 
 The ops of a `query` transform start from its input `data`.
-A `concat` op, and every op whose name starts with `join`, reads a second dataset. Name that dataset in the `inputs` of the transform, under a port that you choose, and refer to the port in the `with` field of the op:
+The ops `concat` and `compare_rows`, and every op whose name starts with `join`, read a second dataset. Name that dataset in the `inputs` of the transform, under a port that you choose, and refer to the port in the `with` field of the op:
 
 ```yaml title="flows/features.yaml"
 transforms:

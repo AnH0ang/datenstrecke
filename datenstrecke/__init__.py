@@ -7,15 +7,23 @@ if TYPE_CHECKING:
 
     from datenstrecke.engine.functions import (
         across,
+        compare_rows,
+        date_shift,
         distance,
         distinct,
+        fill_typical,
         hash_text,
         join_area,
         join_fuzzy,
         join_near,
+        join_where,
         mask_text,
+        resample,
         sample,
         unpack,
+        url_param,
+        url_part,
+        working_days,
     )
     from datenstrecke.engine.learning.model import Model
     from datenstrecke.engine.steps.context import RunContext as Context
@@ -28,17 +36,25 @@ __all__ = [
     "Loss",
     "Model",
     "across",
+    "compare_rows",
     "dataset",
+    "date_shift",
     "distance",
     "distinct",
+    "fill_typical",
     "hash_text",
     "join_area",
     "join_fuzzy",
     "join_near",
+    "join_where",
     "mask_text",
     "model",
+    "resample",
     "sample",
     "unpack",
+    "url_param",
+    "url_part",
+    "working_days",
 ]
 
 

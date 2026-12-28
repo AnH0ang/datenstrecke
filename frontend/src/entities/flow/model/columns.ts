@@ -50,6 +50,8 @@ const RULES: Record<string, Rule> = {
   // A value is a text, or an expression in a mapping.
   then: { text: "other" },
   otherwise: { text: "other" },
+  // How a join compares, and what the steps of time and the items of a list become.
+  ...Object.fromEntries(["is", "every", "fill", "take", "separator"].map((name) => [name, OTHER])),
   expression: { text: "sql" },
   into: { text: "new" },
   count: { text: "new" },
@@ -91,12 +93,14 @@ const IN_OP: Record<string, Record<string, Rule>> = {
   outliers: { columns: {} },
   parse_dates: { columns: {}, to: OTHER },
   replace: { columns: {}, to: OTHER },
+  resample: { values: { keys: "name" } },
   round: { columns: {} },
   scale: { columns: {} },
   sort: { order: { text: "sql" } },
   split_column: { by: OTHER },
   top: { order: { text: "sql" } },
   transpose: { columns: OTHER },
+  url_parts: { params: OTHER },
   window: { order: { text: "sql" } },
 };
 /** Fields of a join that name columns of the other table. `by` has to be there on both sides. */
@@ -168,7 +172,8 @@ export function editsIn(node: FlowNode, value: unknown, path: Path, look: Look):
     return undefined;
   };
   const fields = (item: Value, inner: Path) => {
-    const there = THERE[opOf(node, inner)];
+    // The conditions of a join compare a column here with one there.
+    const there = inner.at(-2) === "where" ? ["to"] : THERE[opOf(node, inner)];
     for (const [key, entry] of Object.entries(item)) {
       if (there && look.side && there.includes(key) !== (look.side === "there")) continue;
       walk(entry, ruleOf(node, key, inner), [...inner, key]);

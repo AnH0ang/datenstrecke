@@ -139,10 +139,14 @@ def locate(reports: pl.LazyFrame, stations: pl.LazyFrame) -> pl.LazyFrame:
 | Function | Description |
 | --- | --- |
 | `across(frame, columns, expression, name="{column}")` | Computes one SQL expression for each of several columns. |
+| `compare_rows(frame, other, keep="both")` | The rows that another table has too, or with `keep="only_here"` the ones that it lacks. |
 | `distinct(frame, column, most=500)` | The different values of a column, sorted, as a `pl.Series`. Raises an error when there are more than `most`. |
+| `fill_typical(frame, columns, value, *, by=(), suffix="")` | Fills nulls with the `"median"` or the `"mode"`, the most frequent value. |
 | `join_area(frame, other, *, at, area, how="left", suffix="_right")` | Joins each place to the areas it lies in. |
 | `join_fuzzy(frame, other, *, on, to, by=(), threshold=0.5, keep="best", how="left", into="similarity", suffix="_right")` | Joins texts that are written alike. |
 | `join_near(frame, other, *, at, to, within=None, unit="km", keep="nearest", how="left", into="distance", suffix="_right")` | Joins places by their distance. |
+| `join_where(frame, other, *, where, left_on=(), right_on=(), how="inner", suffix="_right")` | Joins rows that meet [more conditions](ops.md#join-on-other-conditions) than equal keys. Each condition is a dictionary with the fields of the op. `how` is `inner`, `left`, `semi`, `anti`, or `anti_other` for the rows of `other` without a match. |
+| `resample(frame, column, *, every, values, by=())` | One row for each step of time, without gaps. `values` maps each column to a dictionary with `aggregate` and `fill`. |
 | `sample(frame, *, rows=None, fraction=None, by=(), seed=0)` | Draws the same random rows each time. |
 | `unpack(frame, column, fields=None, prefix="")` | Turns the fields of JSON objects into columns. |
 
@@ -150,9 +154,13 @@ The others take and return an expression:
 
 | Function | Description |
 | --- | --- |
+| `date_shift(date, by, unit="day")` | A date moved by a number of days, working days, weeks, months, quarters, or years. |
 | `distance(latitude, longitude, to_latitude, to_longitude, unit="km")` | The distance of two places. Each argument is an expression or a number. |
 | `hash_text(column, salt="")` | The SHA-256 hash of the salt followed by the value. |
 | `mask_text(column, first=0, last=0, character="*")` | Hides the characters of a text. |
+| `url_param(url, name)` | The value of one parameter of a web address, decoded. |
+| `url_part(url, part)` | One part of a web address: `scheme`, `host`, `port`, `path`, `query`, or `fragment`. |
+| `working_days(start, end)` | The number of days from Monday to Friday between two dates. |
 
 ## Related pages
 

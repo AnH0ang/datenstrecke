@@ -184,6 +184,18 @@ transforms:
       trips_7: {function: moving_mean, column: trips, rows: 7}
       since_last_week: {function: difference, column: trips, rows: 7}
 
+  count_hours:
+    type: resample
+    description: One row per district and hour, also for the hours in which nobody rode.
+    inputs: {data: trips_located}
+    outputs: {data: district_hours}
+    column: started_at
+    every: hour
+    by: [district]
+    values:
+      trip_id: {aggregate: count, fill: zero}
+      minutes: {aggregate: mean}
+
   sample_days:
     type: sample
     description: A few days of each district, to try something out on.

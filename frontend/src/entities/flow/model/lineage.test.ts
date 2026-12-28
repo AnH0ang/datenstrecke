@@ -102,6 +102,69 @@ describe("the way of a column through the ops of a query", () => {
     expect(other("id").uses[0]?.places).toEqual([{ label: "Step 1 · join", text: "id" }]);
   });
 
+  test("the conditions of a join name columns on both sides", () => {
+    const ops = "- join: {with: people, on: [id], where: [{column: day, is: between, to: [from, until]}]}";
+    const known = {
+      schemas: { orders: columns("id", "day"), people: columns("id", "from", "until", "fee") },
+      ops: { step: [columns("id", "day"), columns("id", "day", "from", "until", "fee")] },
+    };
+    const place = (text: string) => [{ label: "Step 1 · join", text }];
+    expect(lineage(query(ops), "day", known).uses[0]?.places).toEqual(place("day"));
+    const until = lineage(query(ops), "until", known, "people");
+    expect([until.uses[0]?.places, hops(until.after)]).toEqual([place("until"), ["out.until same"]]);
+    const fee = lineage(query(ops), "fee", known, "people");
+    expect([fee.uses, hops(fee.after)]).toEqual([[], ["out.fee same"]]);
+  });
+
+  test("a comparison of rows looks at every column of both sides and gives the ones from here", () => {
+    const flow = "type: compare_rows\ninputs: {data: orders, other: people}\noutputs: {data: out}";
+    const from = (dataset: string) => {
+      const found = lineage(flow, "name", {}, dataset);
+      return [found.uses[0]?.places, hops(found.after)];
+    };
+    const places = [{ label: "compare_rows", text: "name" }];
+    expect(from("orders")).toEqual([places, ["out.name same"]]);
+    expect(from("people")).toEqual([places, []]);
+  });
+
+  test("regular steps of time keep their keys and compute their values", () => {
+    const ops = "- resample: {column: day, every: week, by: [kind], values: {amount: {aggregate: sum, fill: zero}}}";
+    expect(after(ops, "day")).toEqual(["out.day same"]);
+    expect(after(ops, "kind")).toEqual(["out.kind same"]);
+    expect(after(ops, "amount")).toEqual(["out.amount made"]);
+    expect(after(ops, "note")).toEqual([]);
+  });
+
+  test("a date is moved in its place, or into a new column", () => {
+    const inPlace = "- date_shift: {column: day, by: delay, unit: working_day}";
+    expect(after(inPlace, "day")).toEqual(["out.day same"]);
+    expect(after(inPlace, "delay")).toEqual(["out.delay same", "out.day made"]);
+    const beside = "- date_shift: {column: day, by: 3, into: due}";
+    expect(after(beside, "day")).toEqual(["out.day same", "out.due made"]);
+    expect(after(beside, "due")).toEqual([]);
+  });
+
+  test("the parts of an address and of a list", () => {
+    const link = "- url_parts: {column: link, parts: [host], params: [utm_source]}";
+    expect(after(link, "link")).toEqual(["out.link same", "out.link_host made", "out.link_utm_source made"]);
+    const named = "- url_parts: {column: link, parts: [host], params: [campaign], prefix: from_}";
+    expect(after(named, "link")).toEqual(["out.link same", "out.from_host made", "out.from_campaign made"]);
+    const mail = "- email_parts: {column: mail}";
+    expect(after(mail, "mail")).toEqual(["out.mail same", "out.mail_name made", "out.mail_domain made"]);
+    expect(after(mail, "link")).toEqual(["out.link same"]);
+    expect(after("- from_list: {column: tags, take: first}", "tags")).toEqual(["out.tags same"]);
+    expect(after("- from_list: {column: tags, take: first, into: tag}", "tags")).toEqual([
+      "out.tags same",
+      "out.tag made",
+    ]);
+  });
+
+  test("a group of a filled column is named and goes into nothing else", () => {
+    const found = lineage(query("- fill_null: {columns: [amount], strategy: median, by: [kind]}"), "kind");
+    expect(found.uses[0]?.places).toEqual([{ label: "Step 1 · fill_null", text: "kind" }]);
+    expect(hops(found.after)).toEqual(["out.kind same"]);
+  });
+
   test("a step that is switched off counts for nothing", () => {
     const found = lineage(query("- filter: amount > 5\n  enabled: false\n- select: [id, amount]"), "amount");
     expect(found.uses[0]?.places).toEqual([{ label: "Step 2 · select", text: "amount" }]);

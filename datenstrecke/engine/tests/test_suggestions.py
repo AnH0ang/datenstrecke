@@ -72,11 +72,16 @@ def test_extreme_values_go_and_nulls_stay() -> None:
     [
         ([None] * 5, ["Drop the column"]),
         ([7] * 5, ["Drop the column"]),
-        ([None, 1.5, 2.5], ["Drop the rows with nulls", "Fill the nulls with 0"]),
+        (
+            [None, 1.5, 2.5],
+            ["Drop the rows with nulls", "Fill the nulls with 0", "Fill the nulls with the median"],
+        ),
         ([*range(39), 0], ["Keep one row per value"]),
         ([date(2026, 1, 5), date(2026, 2, 5)], ["Take the month"]),
         ([datetime(2026, 1, 5), datetime(2026, 1, 6)], ["Change to a date"]),
-        ([[1, 2], [3]], ["One row per item"]),
+        ([[1, 2], [3]], ["One row per item", "Count the items"]),
+        (["a@b.de", "c@d.de"], ["Split into name and domain"]),
+        (["https://a.de/x", "https://b.de"], ["Take the host and the path"]),
         ([1.5, 2.5, 3.5], []),
         ([], []),
     ],

@@ -236,7 +236,7 @@ function opCarry(step: Step, value: unknown, aside: Map<string, Names>): Names {
   for (const port of [inner.rest, inner.unmatched]) if (typeof port === "string") aside.set(port, names);
   if (typeof inner.unmatched_with === "string") aside.set(inner.unmatched_with, ports.get(textOf(inner.with)) ?? NONE);
   if (kind === "join") return joinCarry(step);
-  if (kind === "join_asof" || kind === "concat") return sidesCarry(step);
+  if (kind === "join_asof" || kind === "concat" || kind === "compare_rows") return sidesCarry(step);
   if (kind === "join_fuzzy" || kind === "join_near" || kind === "join_area") return alikeCarry(step);
   found.edits.push(...editsIn(node, value, step.path, { names, made: false }));
   if (kind === "with_columns")
@@ -252,13 +252,21 @@ function opCarry(step: Step, value: unknown, aside: Map<string, Names>): Names {
   return new Map([...left(kind, value, inner, names), ...derived(kind, inner, names)]);
 }
 
+/** The columns that a step makes of one other column, each with a name that ends like this. */
+export const partsOf = (kind: string, inner: Value): string[] =>
+  ({
+    date_parts: list(inner.parts),
+    url_parts: [...list(inner.parts), ...list(inner.params)],
+    email_parts: ["name", "domain"],
+  })[kind] ?? [];
+
 /** New columns whose names are made from the ones of old columns, so that they change along. */
 export function derived(kind: string, inner: Value, names: Names): Names {
   const found: Names = new Map();
   const add = (name: string, to: string, make: (name: string) => string) => found.set(make(name), make(to));
   for (const [name, to] of names) {
-    if (kind === "date_parts" && inner.column === name && typeof inner.prefix !== "string")
-      for (const part of list(inner.parts)) add(name, to, (column) => `${column}_${part}`);
+    if (inner.column === name && typeof inner.prefix !== "string")
+      for (const part of partsOf(kind, inner)) add(name, to, (column) => `${column}_${part}`);
     // A rule chooses columns that are not known here, so it counts for all of them.
     if (Array.isArray(inner.columns) && !inner.columns.includes(name)) continue;
     if (inner.columns === undefined) continue;
@@ -309,6 +317,10 @@ export function left<T>(kind: string, value: unknown, inner: Value, names: Map<s
       return only(names, (name) => !(name in inner) && !Object.values(inner).includes(name));
     case "group_by":
       return only(names, (name) => list(inner.by).includes(name));
+    case "resample":
+      return only(names, (name) =>
+        [inner.column, ...list(inner.by), ...Object.keys((inner.values ?? {}) as Value)].includes(name),
+      );
     case "pivot":
     case "unpivot":
       return only(names, (name) => list(inner.index).includes(name));
@@ -345,6 +357,10 @@ function joinCarry(step: Step): Names {
       value: { ...(step.path.length ? { with: inner.with } : {}), ...keys, ...Object.fromEntries(rest) },
     });
   }
+  // These follow after the keys, because an edit of the keys writes the whole step.
+  const where = [...step.path, "where"];
+  found.edits.push(...editsIn(step.node, inner.where, where, { names, made: false, side: "here" }));
+  found.edits.push(...editsIn(step.node, inner.where, where, { names: other, made: false, side: "there" }));
   if (how === "semi" || how === "anti") return names;
   if (how !== "right") return beside(step, port, theirs, textOf(inner.suffix, "_right"));
   // A right join keeps the key of the other side.
@@ -392,7 +408,7 @@ function alikeCarry(step: Step): Names {
 function sidesCarry(step: Step): Names {
   const { inner, names, ports, found, kind } = step;
   const others = kind === "concat" ? list(inner.with) : [textOf(inner.with)];
-  const needed = kind === "concat" ? null : new Set([textOf(inner.on), ...list(inner.by)]);
+  const needed = kind === "join_asof" ? new Set([textOf(inner.on), ...list(inner.by)]) : null;
   for (const port of others) {
     const other = ports.get(port) ?? NONE;
     const schema = step.behind(port);

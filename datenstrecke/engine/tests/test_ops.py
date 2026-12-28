@@ -20,6 +20,27 @@ RIGHT = pl.LazyFrame({"k": ["a", "c"], "w": [10, 20], "t": [0, 6]})
 NUMBERS = pl.LazyFrame({"g": ["x", "x", "x", "y"], "n": [1.0, 2.0, 9.0, None], "m": [10, 20, 30, 40]})
 TEXTS = pl.LazyFrame({"s": [" Anna  Bo ", "é-1", "", None], "d": ["24.12.2026", "2026-12-25", "soon", None]})
 DAYS = pl.LazyFrame({"at": [datetime(2026, 12, 26, 15, 30), None], "start": [date(2026, 10, 31), date(2026, 1, 1)]})
+FEES = pl.LazyFrame({"k": ["a", "a", "b"], "low": [0, 3, 0], "high": [2, 9, 4], "fee": [1.0, 2.0, 3.0]})
+EVENTS = pl.LazyFrame(
+    {
+        "g": ["x", "x", "x", "y", "y"],
+        "at": [datetime(2026, 1, 1, 9), datetime(2026, 1, 1, 7), datetime(2026, 1, 4, 1), datetime(2026, 1, 2), None],
+        "n": [1, 2, 6, 5, 9],
+    }
+)
+LINKS = pl.LazyFrame(
+    {
+        "u": [
+            "HTTPS://anna:secret@Shop.Example.com:8443/a/b?q=gr%C3%BCn+tea&utm_source=mail&q2=1#top",
+            "shop.example.com?utm_source=",
+            "/only/path?x=1",
+            "no address",
+            None,
+        ],
+        "m": [" Anna.Bo@Mail.Example.COM ", "a@b", "x@y@z.de", "", None],
+    }
+)
+LISTS = pl.LazyFrame({"l": [["b", None, "a"], [], None], "n": [[2, 3], [10], []]})
 SPOTS = pl.LazyFrame(
     {"spot": ["gate", "tower", "far"], "lat": [52.5163, 52.5208, 48.1], "lon": [13.3777, 13.4094, 11.6]}
 )
@@ -237,6 +258,88 @@ COLUMN_CASES = [
     ),
     (DAYS, {"date_diff": {"from": "start", "to": "${run.date}", "into": "age"}}, {"age": [56, 359]}),
     (DAYS, {"date_diff": {"from": "start", "to": "at", "unit": "month", "into": "age"}}, {"age": [2, None]}),
+    # The last Saturday of October, and New Year's Day, which counts because nobody knows the holidays here.
+    (
+        DAYS,
+        {"date_diff": {"from": "start", "to": "${run.date}", "unit": "working_day", "into": "age"}},
+        {"age": [40, 257]},
+    ),
+    (DAYS, {"date_diff": {"from": "at", "to": "start", "unit": "working_day", "into": "age"}}, {"age": [-40, None]}),
+    (
+        DAYS,
+        {"date_shift": {"column": "start", "by": 1, "unit": "working_day", "into": "due"}},
+        {"due": [date(2026, 11, 2), date(2026, 1, 2)]},
+    ),
+    (
+        DAYS,
+        {"date_shift": {"column": "start", "by": -1, "unit": "working_day"}},
+        {"start": [date(2026, 10, 30), date(2025, 12, 31)]},
+    ),
+    (
+        DAYS,
+        {"date_shift": {"column": "start", "by": 0, "unit": "working_day"}},
+        {"start": [date(2026, 10, 31), date(2026, 1, 1)]},
+    ),
+    (
+        DAYS,
+        {"date_shift": {"column": "start", "by": -8, "unit": "month"}},
+        {"start": [date(2026, 2, 28), date(2025, 5, 1)]},
+    ),
+    (DAYS, {"date_shift": {"column": "at", "by": 1, "unit": "week"}}, {"at": [datetime(2027, 1, 2, 15, 30), None]}),
+    (
+        pl.LazyFrame({"d": [date(2026, 12, 24)] * 4, "n": [2, -1, 0, None]}),
+        {"date_shift": {"column": "d", "by": "n", "unit": "working_day", "into": "due"}},
+        {"due": [date(2026, 12, 28), date(2026, 12, 23), date(2026, 12, 24), None]},
+    ),
+    (
+        NUMBERS,
+        {"fill_null": {"columns": ["n"], "strategy": "median", "suffix": "_known"}},
+        {"n_known": [1, 2, 9, 2]},
+    ),
+    (
+        pl.LazyFrame({"g": ["x", "x", "x", "y", "y"], "n": [1, 4, None, None, 7], "s": ["b", "b", None, None, "a"]}),
+        {"fill_null": {"columns": ["n", "s"], "strategy": "mode", "by": ["g"]}},
+        {"n": [1, 4, 1, 7, 7], "s": ["b", "b", "b", "a", "a"]},
+    ),
+    (NUMBERS, {"fill_null": {"columns": ["n"], "strategy": "forward", "by": ["g"]}}, {"n": [1, 2, 9, None]}),
+    (
+        LINKS,
+        {
+            "url_parts": {
+                "column": "u",
+                "parts": ["scheme", "host", "port", "path", "query", "fragment"],
+                "params": ["q", "utm_source"],
+                "prefix": "",
+            }
+        },
+        {
+            "scheme": ["https", None, None, None, None],
+            "host": ["shop.example.com", "shop.example.com", None, None, None],
+            "port": [8443, None, None, None, None],
+            "path": ["/a/b", None, "/only/path", None, None],
+            "query": ["q=gr%C3%BCn+tea&utm_source=mail&q2=1", "utm_source=", "x=1", None, None],
+            "fragment": ["top", None, None, None, None],
+            "q": ["grün tea", None, None, None, None],
+            "utm_source": ["mail", "", None, None, None],
+        },
+    ),
+    (LINKS, {"url_parts": {"column": "u", "params": ["x"]}}, {"u_x": [None, None, "1", None, None]}),
+    (
+        LINKS,
+        {"email_parts": {"column": "m"}},
+        {"m_name": ["Anna.Bo", None, None, None, None], "m_domain": ["mail.example.com", None, None, None, None]},
+    ),
+    (LISTS, {"from_list": {"column": "l", "take": "length", "into": "many"}}, {"many": [3, 0, None]}),
+    (LISTS, {"from_list": {"column": "l", "take": "text"}}, {"l": ["b, a", "", None]}),
+    (LISTS, {"from_list": {"column": "n", "take": "text", "separator": "/"}}, {"n": ["2/3", "10", ""]}),
+    (LISTS, {"from_list": {"column": "n", "take": "first", "into": "one"}}, {"one": [2, 10, None]}),
+    (LISTS, {"from_list": {"column": "n", "take": "last"}}, {"n": [3, 10, None]}),
+    (LISTS, {"from_list": {"column": "n", "take": "contains", "value": 3}}, {"n": [True, False, False]}),
+    (
+        LISTS,
+        {"from_list": {"column": "n", "take": "sorted", "descending": True, "into": "down"}},
+        {"down": [[3, 2], [10], []]},
+    ),
     (
         SPOTS,
         {"distance": {"from": ["lat", "lon"], "to": [52.5163, 13.3777], "unit": "m", "into": "way"}},
@@ -325,6 +428,86 @@ ROW_CASES = [
         },
     ),
     (
+        LEFT,
+        {"join": {"with": "fees", "on": ["k"], "where": [{"column": "v", "is": "between", "to": ["low", "high"]}]}},
+        {"k": ["a", "a"], "v": [1, 3], "t": [1, 9], "low": [0, 3], "high": [2, 9], "fee": [1, 2]},
+    ),
+    (
+        LEFT,
+        {
+            "join": {
+                "with": "r",
+                "where": [
+                    {"column": "t", "is": "greater", "to": "t"},
+                    {"column": "t", "is": "within", "to": "t", "tolerance": 3},
+                ],
+                "how": "left",
+                "suffix": "_there",
+            }
+        },
+        {
+            "k": ["a", "b", "a"],
+            "v": [1, None, 3],
+            "t": [1, 5, 9],
+            "k_there": ["a", None, "c"],
+            "w": [10, None, 20],
+            "t_there": [0, None, 6],
+        },
+    ),
+    (
+        LEFT,
+        {
+            "join": {
+                "with": "fees",
+                "left_on": ["k"],
+                "right_on": ["k"],
+                "where": [{"column": "v", "is": "at_least", "to": "low"}, {"column": "v", "is": "less", "to": "high"}],
+                "how": "anti",
+            }
+        },
+        {"k": ["b"], "v": [None], "t": [5]},
+    ),
+    (
+        LEFT,
+        {"join": {"with": "fees", "where": [{"column": "t", "is": "at_most", "to": "low"}], "how": "semi"}},
+        {"k": ["a"], "v": [1], "t": [1]},
+    ),
+    (LEFT, {"compare_rows": {"with": "older"}}, {"k": ["b"], "v": [None], "t": [5]}),
+    (LEFT, {"compare_rows": {"with": "older", "keep": "only_here"}}, {"k": ["a", "a"], "v": [1, 3], "t": [1, 9]}),
+    (
+        EVENTS,
+        {
+            "resample": {
+                "column": "at",
+                "by": ["g"],
+                "values": {
+                    "n": {"aggregate": "mean", "fill": "linear"},
+                },
+            }
+        },
+        {
+            "g": ["x", "x", "x", "x", "y"],
+            "at": [datetime(2026, 1, day) for day in (1, 2, 3, 4, 2)],
+            "n": [1.5, 3, 4.5, 6, 5],
+        },
+    ),
+    (
+        EVENTS.filter(pl.col("g") == "x"),
+        {"resample": {"column": "at", "every": "month", "values": {"n": {"aggregate": "first"}}}},
+        {"at": [datetime(2026, 1, 1)], "n": [2]},
+    ),
+    (
+        pl.LazyFrame({"d": [date(2026, 1, 31), date(2026, 3, 1)], "n": [1, 2], "m": [3, 4]}),
+        {
+            "resample": {
+                "column": "d",
+                "every": "month",
+                "values": {"n": {"aggregate": "sum", "fill": "zero"}, "m": {"aggregate": "last", "fill": "forward"}},
+            }
+        },
+        {"d": [date(2026, 1, 1), date(2026, 2, 1), date(2026, 3, 1)], "n": [1, 0, 2], "m": [3, 3, 4]},
+    ),
+    (
         pl.LazyFrame({"place": ["Opra", "central  STATION", "Zoo", "Opra", None]}),
         {"join_fuzzy": {"with": "stations", "on": "place", "to": "name"}},
         {
@@ -341,6 +524,8 @@ INPUTS = {
     "spots": SPOTS,
     "areas": pl.LazyFrame({"area": ["west", "south"], "shape": [WEST, SOUTH]}),
     "stations": pl.LazyFrame({"name": ["Central Station", "Opera", "Operetta"]}),
+    "fees": FEES,
+    "older": pl.LazyFrame({"t": [5, 1], "k": ["b", "a"], "v": [None, 2]}),
 }
 WHOLE = [(LEFT, *case) for case in CASES] + ROW_CASES
 ALL = WHOLE + COLUMN_CASES
@@ -402,6 +587,20 @@ def test_cast_and_explode() -> None:
         {"extract": {"column": "k", "pattern": "(a)(b)", "into": ["a"]}},
         {"extract": {"column": "k", "pattern": "(a", "into": ["a"]}},
         {"sample": {"rows": 1, "fraction": 0.5}},
+        {"fill_null": {"columns": ["v"], "value": 0, "by": ["k"]}},
+        {"fill_null": {"columns": ["v"], "strategy": "zero", "by": ["k"]}},
+        {"join": {"with": "r", "how": "full", "where": [{"column": "v", "is": "less", "to": "w"}]}},
+        {"join": {"with": "r", "where": [{"column": "v", "is": "less", "to": ""}]}},
+        {"join": {"with": "r", "where": [{"column": "v", "is": "between", "to": ["w", ""]}]}},
+        {"join": {"with": "r", "where": [{"column": "v", "is": "between", "to": "w"}]}},
+        {"join": {"with": "r", "where": [{"column": "v", "is": "less", "to": ["w", "t"]}]}},
+        {"join": {"with": "r", "where": [{"column": "v", "is": "within", "to": "w"}]}},
+        {"join": {"with": "r", "where": [{"column": "v", "is": "less", "to": "w", "tolerance": 1}]}},
+        {"resample": {"column": "t", "values": {}}},
+        {"resample": {"column": "t", "values": {"t": {"aggregate": "count"}}}},
+        {"url_parts": {"column": "k"}},
+        {"from_list": {"column": "k", "take": "contains"}},
+        {"from_list": {"column": "k", "take": "first", "value": 1}},
         {"window": {"add": {"r": {"function": "rank"}}}},
         {"window": {"add": {"r": {"function": "lag"}}}},
         {"window": {"add": {"r": {"function": "moving_sum", "column": "v"}}}},
@@ -425,6 +624,57 @@ def test_rows_that_an_op_leaves_out() -> None:
     others = BaseOp.parse({"join": join}).others(Kit(LEFT, INPUTS, CONTEXT))
     assert others["lost"].collect()["k"].to_list() == ["b"]
     assert others["idle"].collect()["k"].to_list() == ["c"]
+
+
+def test_rows_without_a_match_under_more_conditions() -> None:
+    join = {"with": "fees", "on": ["k"], "where": [{"column": "v", "is": "greater", "to": "low"}]}
+    op = BaseOp.parse({"join": {**join, "unmatched": "lost", "unmatched_with": "idle"}})
+    others = op.others(Kit(LEFT, INPUTS, CONTEXT))
+    assert others["lost"].collect().rows() == [("b", None, 5)]
+    # Both sides lose what has a missing value, and what only fits the key.
+    assert others["idle"].collect()["fee"].to_list() == [2.0, 3.0]
+    rows = {port: eval(repr(code), {"lf": LEFT, "ds": ds, **INPUTS}) for port, code in written(op).items()}
+    assert_frame_equal(rows["lost"], others["lost"])
+    assert_frame_equal(rows["idle"], others["idle"])
+
+
+def written(op: BaseOp) -> dict:
+    return op.others(Kit.written(op.ports(), CONTEXT))
+
+
+def test_times_that_are_close() -> None:
+    here = pl.LazyFrame({"at": [datetime(2026, 1, 1, 23), datetime(2026, 1, 2, 3)]})
+    where = [{"column": "at", "is": "within", "to": "day", "tolerance": "2h"}]
+    found = ds.join_where(here, pl.LazyFrame({"day": [date(2026, 1, 2)]}), where=where).collect()
+    assert found["at"].to_list() == [datetime(2026, 1, 1, 23)]
+
+
+def test_compared_tables_have_the_same_columns() -> None:
+    other = pl.LazyFrame({"k": ["a"], "v": ["1"], "w": [1]})
+    with pytest.raises(DefinitionError, match="v is Int64 here and String there, t is only here, w is only there"):
+        ds.compare_rows(LEFT, other)
+
+
+@pytest.mark.parametrize(
+    ("column", "every", "message"),
+    [
+        ("k", "day", "k is String. Steps of time need a date or a time"),
+        ("tt", "day", "Did you mean t"),
+        ("day", "hour", "day holds dates, so a day is the smallest step"),
+    ],
+)
+def test_what_has_no_regular_steps(column: str, every: str, message: str) -> None:
+    frame = LEFT.with_columns(day=date(2026, 1, 1))
+    op = BaseOp.parse({"resample": {"column": column, "every": every, "values": {"v": {"aggregate": "sum"}}}})
+    with pytest.raises(DefinitionError, match=message):
+        op.apply(frame, {}, CONTEXT)
+
+
+def test_filled_columns_keep_their_type() -> None:
+    frame = pl.LazyFrame({"n": [1, 4, None], "d": [date(2026, 1, 1), date(2026, 1, 4), None]})
+    found = ds.fill_typical(frame, ["n", "d"], "median").collect()
+    assert found.schema == frame.collect_schema()
+    assert found.row(2) == (2, date(2026, 1, 2))
 
 
 def test_a_sample_is_the_same_every_time() -> None:
@@ -455,6 +705,7 @@ def test_new_settings_leave_the_fingerprints_of_older_flows_alone() -> None:
         {"fill_null": {"columns": ["v"], "value": 0, "strategy": None}},
         {"pivot": {"on": "k", "on_columns": ["a"], "index": ["t"], "values": "v", "aggregate": "first"}},
         {"filter": "v > 1"},
+        {"date_diff": {"from": "a", "to": "b", "unit": "day", "into": "c"}},
     ]
     ops = [BaseOp.parse(item) for item in definitions]
     assert [op.model_dump(mode="json", by_alias=True, exclude=op.shared) for op in ops] == definitions

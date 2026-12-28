@@ -1,6 +1,6 @@
 ---
 title: "Ops"
-description: "Every op of a query transform with its fields: filter, case, window, join, group_by, and 39 more."
+description: "Every op of a query transform with its fields: filter, case, window, join, group_by, and 45 more."
 ---
 
 An op is one operation of a `query` transform.
@@ -70,6 +70,8 @@ Keeps the rows for which an expression is true.
 ```yaml
 - filter: ts >= ${params.train_start} AND kind = 'purchase'
 ```
+
+To compare a date with the date of the run, use an interval: `CAST(ts AS DATE) > ${run.date} - INTERVAL '3 months'`. See [Relative dates](expressions.md#relative-dates).
 
 To keep the other rows too, give a mapping. The field `rest` names an output of the transform, which gets every row for which the condition is false or can't be told, because a value is missing:
 
@@ -301,9 +303,18 @@ Replaces nulls in the listed columns by a value or by a strategy. Takes **column
 | --- | --- |
 | `columns` | Required. The columns to fill. |
 | `value` | The value to fill with. |
-| `strategy` | One of `forward`, `backward`, `min`, `max`, `mean`, `zero`, or `one`. |
+| `strategy` | One of `forward`, `backward`, `min`, `max`, `mean`, `median`, `mode` (the most frequent value), `zero`, or `one`. |
+| `by` | Columns that form a group. The value then comes from the rows of the same group. Not with `value`, `zero`, or `one`. |
 
-Give either `value` or `strategy`.
+Give either `value` or `strategy`. In a group without any value, the nulls stay.
+
+```yaml
+- fill_null: {columns: [temperature], strategy: forward, by: [district]}
+- fill_null: {columns: [age], strategy: median, by: [plan], suffix: _known}
+```
+
+`forward` and `backward` take the value of the row before or after, so [sort](#sort) the rows first.
+A column keeps its type, so the mean and the median of whole numbers lose their fraction. If several values are equally frequent, `mode` takes the smallest one.
 
 ### unpack
 
@@ -328,6 +339,26 @@ Turns list columns into rows: one row per list item.
 ```yaml
 - explode: [tags]
 ```
+
+### from_list
+
+Takes something from each list of a list column, or sorts the lists.
+
+```yaml
+- from_list: {column: tags, take: length, into: n_tags}
+- from_list: {column: tags, take: contains, value: sale, into: on_sale}
+```
+
+| Field | Default | Description |
+| --- | --- | --- |
+| `column` | | Required. The column with the lists. To make a list from a text, use `STRING_TO_ARRAY` in [`with_columns`](#with_columns). |
+| `take` | | Required. `length`, `text` (all items as one text), `first`, `last`, `contains` (true or false), or `sorted`. |
+| `separator` | `", "` | For `text`: what stands between the items. |
+| `value` | | For `contains`, where it's required: the item to look for. |
+| `descending` | `false` | For `sorted`: the largest item comes first. |
+| `into` | `column` | A new column for the result. |
+
+An empty list has the length 0, and no first item. To get one row per item, use [`explode`](#explode).
 
 ## Numbers
 
@@ -457,6 +488,38 @@ Takes the part of a text that fits a pattern.
 
 A text that doesn't fit gives null.
 
+### url_parts
+
+Takes the parts of a web address, each as a new column.
+
+```yaml
+- url_parts: {column: page, parts: [host, path], params: [utm_source]}
+```
+
+| Field | Default | Description |
+| --- | --- | --- |
+| `column` | | Required. The column with the addresses. |
+| `parts` | | Any of `scheme`, `host`, `port`, `path`, `query` (everything behind the question mark), and `fragment` (everything behind the `#`). |
+| `params` | | Parameters behind the question mark. A new column for each, with signs such as `%20` decoded. |
+| `prefix` | The old name and `_` | How the new names start. `""` gives the names of the parts and parameters. |
+
+Give at least one part or one parameter. A part that is missing gives null, and a parameter without a value an empty text. The `https://` at the start can be missing too.
+
+### email_parts
+
+Divides an e-mail address into its name and its domain.
+
+```yaml
+- email_parts: {column: email}
+```
+
+This adds the columns `email_name` and `email_domain`. For `ada@Example.com`, they hold `ada` and `example.com`. What is no e-mail address gives null.
+
+| Field | Default | Description |
+| --- | --- | --- |
+| `column` | | Required. The column with the addresses. |
+| `prefix` | The old name and `_` | How the new names start. `""` gives `name` and `domain`. |
+
 ### hash
 
 Replaces values by their SHA-256 hash. Equal values stay equal, so you can still join and count them. Takes **columns or a rule**, and a `suffix`.
@@ -524,10 +587,31 @@ Counts the days, or other units, from one time to another.
 | Field | Default | Description |
 | --- | --- | --- |
 | `from`, `to` | | Required. A column, or any other expression that gives a date or a time. |
-| `unit` | `day` | `second`, `minute`, `hour`, `day`, `week`, `month`, `quarter`, or `year`. |
+| `unit` | `day` | `second`, `minute`, `hour`, `day`, `working_day`, `week`, `month`, `quarter`, or `year`. |
 | `into` | | Required. The column that gets the number. |
 
 Months, quarters, and years are counted by the calendar: from 31 January to 1 March are 2 months.
+
+A `working_day` is a day from Monday to Friday. Holidays count as well, because they differ by country. The first day counts and the last one doesn't, so from Friday to Monday is 1 working day.
+
+### date_shift
+
+Moves a date forward or back.
+
+```yaml
+- date_shift: {column: ordered_on, by: 2, unit: working_day, into: deliver_by}
+- date_shift: {column: signup_date, by: trial_months, unit: month, into: trial_ends}
+```
+
+| Field | Default | Description |
+| --- | --- | --- |
+| `column` | | Required. The column with the date or the time. |
+| `by` | | Required. How far: a whole number, or a column that holds one. A negative one goes back. |
+| `unit` | `day` | `day`, `working_day`, `week`, `month`, `quarter`, or `year`. |
+| `into` | `column` | A new column for the result. |
+
+A `working_day` is a day from Monday to Friday, as for [`date_diff`](#date_diff). One working day after a Saturday is Monday.
+A month that is too short gives its last day: one month after 31 January is 28 or 29 February. A time of day stays the same.
 
 ### distance
 
@@ -571,6 +655,7 @@ Adds the columns of another input.
 | `with` | | Required. The input port of the dataset to join. |
 | `on` | | Key columns that have the same name on both sides. |
 | `left_on`, `right_on` | | Key columns with different names, instead of `on`. |
+| `where` | | More conditions for a match. See [Join on other conditions](#join-on-other-conditions). |
 | `how` | `inner` | One of `inner`, `left`, `right`, `full`, `semi`, `anti`, or `cross`. |
 | `suffix` | `_right` | Added to a column of the other input whose name is already taken. |
 | `unmatched` | | An output port that gets the rows from here that have no match. |
@@ -588,6 +673,33 @@ add_customers:
   ops:
     - join: {with: customers, on: [customer_id], how: inner, unmatched: lost, unmatched_with: idle}
 ```
+
+#### Join on other conditions
+
+With `where`, two rows match only when their keys are equal and every condition is true. This finds the price that was valid on the day of an order:
+
+```yaml
+- join:
+    with: prices
+    on: [product_id]
+    where:
+      - {column: ordered_on, is: between, to: [valid_from, valid_until]}
+    how: left
+```
+
+Each condition compares a column here with one or two columns of the other input:
+
+| Field | Description |
+| --- | --- |
+| `column` | Required. The column here. |
+| `is` | Required. `less`, `at_most`, `greater`, `at_least`, `between`, or `within`. |
+| `to` | Required. The column of the other input. For `between`, a list of two: the lowest value and the highest one. Both ends count. |
+| `tolerance` | For `within`, where it's required: how far apart the two may be, such as `2d` or `1h` for times, or a number. |
+
+- A row can have several matches, and then it's there once for each. For only the nearest one in time, use [`join_asof`](#join_asof).
+- A missing value never meets a condition. If a price that is still valid has no `valid_until`, fill it first.
+- `where` works with `inner`, `left`, `semi`, and `anti`, and with both outputs for rows without a match. It doesn't work with `right`, `full`, and `cross`. To see the rows of the other input without a match, use `unmatched_with`.
+- Without keys, every row is compared with every other one, which can take long for large tables.
 
 ### join_asof
 
@@ -676,6 +788,22 @@ Appends the rows of other inputs.
 | `with` | | Required. The input ports of the datasets to append. |
 | `how` | `vertical` | `vertical` needs the same columns on all sides. `diagonal` keeps all columns and fills the missing ones with null. The `_relaxed` variants, `vertical_relaxed` and `diagonal_relaxed`, also find a common type for columns that differ. |
 
+### compare_rows
+
+Keeps the rows that another input has too, or the ones that it lacks. In SQL, these are `INTERSECT` and `EXCEPT`.
+
+```yaml
+- compare_rows: {with: customers_last_month, keep: only_here}
+```
+
+| Field | Default | Description |
+| --- | --- | --- |
+| `with` | | Required. The input port of the dataset to compare with. |
+| `keep` | `both` | `both` keeps the rows that are in both tables, and `only_here` the ones that aren't in the other table. |
+
+Whole rows are compared, and two missing values are equal. Both tables need the same columns with the same types, in any order. A row that is there several times stays as often, so to keep it once, add [`unique`](#unique).
+To compare only by a key, use a [`join`](#join) with `semi` or `anti`.
+
 ## Reshape
 
 ### group_by
@@ -735,6 +863,37 @@ Turns columns into rows.
 | `index` | | The columns to keep as they are. |
 | `variable_name` | `variable` | The name of the column that holds the former column names. |
 | `value_name` | `value` | The name of the column that holds the values. |
+
+### resample
+
+Brings the rows to regular steps of time: one row for each hour, day, or month, without gaps.
+
+```yaml
+- resample:
+    column: started_at
+    every: hour
+    by: [district]
+    values:
+      trip_id: {aggregate: count, fill: zero}
+      temperature: {aggregate: mean, fill: linear}
+```
+
+| Field | Default | Description |
+| --- | --- | --- |
+| `column` | | Required. The date or the time that says which step a row belongs to. In the result, it holds the start of each step. |
+| `every` | `day` | `minute`, `hour`, `day`, `week` (from Monday), `month`, `quarter`, or `year`. |
+| `by` | | Columns that form a group. Each group gets steps of its own, from its first one to its last one. |
+| `values` | | Required. Maps each column to what becomes of it. Other columns are left out. |
+
+Each entry in `values` has the following fields:
+
+| Field | Default | Description |
+| --- | --- | --- |
+| `aggregate` | | Required. How several rows of a step become one: `sum`, `mean`, `min`, `max`, `first`, `last` (both by time), or `count`, which counts the values that aren't null. |
+| `fill` | Stays empty | What a step without a value gets: `zero`, `forward` (the value before), `backward` (the value after), or `linear` (on a line between the two). |
+
+The rows of the result are sorted by the columns in `by`, and then by time. Rows without a time are left out.
+A mistyped date, such as one in the year 26, gives a row for each step since then, so [filter](#filter) such dates first.
 
 ### transpose
 

@@ -14,6 +14,8 @@ export type OpInfo = {
 };
 
 const isText = (type: string) => type === "String";
+const isList = (type: string) => type.startsWith("List");
+const isDate = (type: string) => type.startsWith("Date");
 const isPlace = (word: RegExp) => (column: ColumnInfo) => word.test(column.name);
 const names = (columns: ColumnInfo[]) => columns.map((column) => column.name);
 /** The first column that fits, so that a new step works at once. */
@@ -107,6 +109,16 @@ export const OPS: Record<string, OpInfo> = {
     takes: (type) => isText(type) || type.startsWith("Struct"),
     start: (columns) => ({ column: first(columns, (type) => type.startsWith("Struct")) || first(columns, isText) }),
   },
+  from_list: {
+    title: "Take from lists",
+    group: "Columns",
+    hint: "The length, the first item, a text, or whether an item is there",
+    takes: isList,
+    start: (columns) => {
+      const column = first(columns, isList);
+      return { column, take: "length", into: column ? `${column}_length` : "length" };
+    },
+  },
   round: {
     title: "Round",
     group: "Numbers",
@@ -170,6 +182,26 @@ export const OPS: Record<string, OpInfo> = {
     takes: isText,
     start: (columns) => ({ column: first(columns, isText), pattern: "", into: ["part_1"] }),
   },
+  url_parts: {
+    title: "Split a web address",
+    group: "Text",
+    hint: "Its host, its path and its parameters as columns",
+    takes: isText,
+    start: (columns) => ({
+      column:
+        (columns.find((column) => isText(column.type) && /url|link|page|href/i.test(column.name)) ?? {}).name ?? "",
+      parts: ["host", "path"],
+    }),
+  },
+  email_parts: {
+    title: "Split an e-mail address",
+    group: "Text",
+    hint: "Its name and its domain as columns",
+    takes: isText,
+    start: (columns) => ({
+      column: (columns.find((column) => isText(column.type) && /mail/i.test(column.name)) ?? {}).name ?? "",
+    }),
+  },
   hash: {
     title: "Hash",
     group: "Text",
@@ -201,6 +233,13 @@ export const OPS: Record<string, OpInfo> = {
     group: "Dates and places",
     hint: "Days, months or hours from one date to another",
     start: (columns) => ({ from: first(columns, isTime), to: "${run.date}", unit: "day", into: "days" }),
+  },
+  date_shift: {
+    title: "Move a date",
+    group: "Dates and places",
+    hint: "Days, working days or months forward or back",
+    takes: isDate,
+    start: (columns) => ({ column: first(columns, isDate), by: 1, unit: "working_day", into: "due" }),
   },
   distance: {
     title: "Distance",
@@ -248,6 +287,12 @@ export const OPS: Record<string, OpInfo> = {
     hint: "Add the rows of other datasets",
     start: () => ({ with: [], how: "vertical" }),
   },
+  compare_rows: {
+    title: "Compare rows",
+    group: "Combine",
+    hint: "Keep the rows that another dataset has too, or lacks",
+    start: () => ({ with: "", keep: "both" }),
+  },
   group_by: {
     title: "Group and aggregate",
     group: "Reshape",
@@ -271,6 +316,20 @@ export const OPS: Record<string, OpInfo> = {
     group: "Reshape",
     hint: "Swap rows and columns",
     start: (columns) => ({ names: first(columns, isText) }),
+  },
+  resample: {
+    title: "Regular time steps",
+    group: "Reshape",
+    hint: "One row for each hour, day or month, without gaps",
+    takes: isDate,
+    start: (columns) => {
+      const value = columns.find((column) => isNumber(column.type));
+      return {
+        column: first(columns, isDate),
+        every: "day",
+        values: value ? { [value.name]: { aggregate: "sum", fill: "zero" } } : {},
+      };
+    },
   },
   explode: { title: "Explode lists", group: "Reshape", hint: "One row per list item", start: () => [] },
 };
@@ -303,8 +362,11 @@ export function opSummary(op: Value): string {
   switch (key) {
     case "filter":
       return textOf(inner.where ?? value) || "No condition yet";
-    case "join":
-      return `${textOf(inner.with || "?")} on ${shown(inner.on ?? inner.left_on) || "?"} · ${textOf(inner.how, "inner")}`;
+    case "join": {
+      const conditions = Array.isArray(inner.where) ? (inner.where as Value[]).map((item) => textOf(item.column)) : [];
+      const keys = [shown(inner.on ?? inner.left_on), ...conditions].filter(Boolean).join(", ");
+      return `${textOf(inner.with || "?")} on ${keys || "?"} · ${textOf(inner.how, "inner")}`;
+    }
     case "join_asof":
       return `${textOf(inner.with || "?")} on ${textOf(inner.on || "?")} · ${textOf(inner.strategy, "backward")}`;
     case "join_fuzzy":
@@ -323,8 +385,12 @@ export function opSummary(op: Value): string {
       return `${textOf(inner.rows)} by ${shown(inner.order)}${inner.by ? ` in each ${shown(inner.by)}` : ""}`;
     case "sample":
       return `${inner.fraction ? `${Number(inner.fraction) * 100} %` : `${textOf(inner.rows)} rows`}${inner.by ? ` of each ${shown(inner.by)}` : ""}`;
+    case "compare_rows":
+      return `${inner.keep === "only_here" ? "not in" : "also in"} ${textOf(inner.with || "?")}`;
+    case "resample":
+      return `${shown(inner.values)} per ${textOf(inner.every, "day")}${inner.by ? ` and ${shown(inner.by)}` : ""}`;
     case "fill_null":
-      return `${shown(inner.columns)} with ${String(inner.strategy ?? inner.value)}`;
+      return `${shown(inner.columns)} with ${String(inner.strategy ?? inner.value)}${inner.by ? ` of each ${shown(inner.by)}` : ""}`;
     case "unique":
       return shown(inner.by) || "all columns";
     case "case":
@@ -339,6 +405,14 @@ export function opSummary(op: Value): string {
       return `${shown(inner.parts)} of ${textOf(inner.column)}`;
     case "date_diff":
       return `${textOf(inner.from || "?")} to ${textOf(inner.to || "?")} → ${textOf(inner.into)}`;
+    case "date_shift":
+      return `${textOf(inner.column || "?")} by ${textOf(inner.by)} ${textOf(inner.unit, "day").replace("_", " ")}s`;
+    case "from_list":
+      return `${textOf(inner.take)}${inner.take === "contains" ? ` ${textOf(inner.value)}` : ""} of ${textOf(inner.column || "?")}`;
+    case "url_parts":
+      return `${[shown(inner.parts), shown(inner.params)].filter(Boolean).join(", ")} of ${textOf(inner.column || "?")}`;
+    case "email_parts":
+      return textOf(inner.column) || "Nothing chosen yet";
     case "distance":
       return `${shown(inner.from)} to ${shown(inner.to)}`;
     case "replace":

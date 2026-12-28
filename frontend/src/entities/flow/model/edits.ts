@@ -355,6 +355,8 @@ const WORDS: Record<BuiltIn, { verb: string; outputs: Record<string, string> }> 
   join_near: { verb: "locate", outputs: { [DATA]: "nearby" } },
   join_area: { verb: "place", outputs: { [DATA]: "placed" } },
   concat: { verb: "append", outputs: { [DATA]: "combined" } },
+  compare_rows: { verb: "compare", outputs: { [DATA]: "compared" } },
+  resample: { verb: "resample", outputs: { [DATA]: "steps" } },
 };
 
 /** The settings a new transform starts with. Empty ones are required and the form points at them. */
@@ -405,6 +407,10 @@ function transformTemplate(type: TransformType, name: string, input?: { port: st
       return { at: ["", ""], area: "" };
     case "concat":
       return { how: "vertical" };
+    case "compare_rows":
+      return { keep: "both" };
+    case "resample":
+      return { column: "", every: "day", values: {} };
     default:
       return { ...pluginOf(type)?.starts };
   }

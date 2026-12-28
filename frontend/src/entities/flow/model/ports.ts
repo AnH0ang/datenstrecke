@@ -68,6 +68,8 @@ export const SINGLES: Record<string, { ports: Signature; spare?: Record<string, 
   join_near: { ports: two },
   join_area: { ports: two },
   concat: { ports: { ...one, more: { kind: "table", required: false } } },
+  compare_rows: { ports: two },
+  resample: { ports: one },
 };
 export const isSingle = (type: string) => type in SINGLES;
 

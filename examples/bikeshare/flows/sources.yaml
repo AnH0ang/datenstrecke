@@ -180,7 +180,7 @@ transforms:
     outputs: {data: weather}
     ops:
       - sort: [district, measured_at]
-      - fill_null: {columns: [temperature], strategy: forward}
+      - fill_null: {columns: [temperature], strategy: forward, by: [district]}
 
   locate_trips:
     type: query
