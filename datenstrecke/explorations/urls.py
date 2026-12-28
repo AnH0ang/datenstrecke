@@ -1,12 +1,25 @@
 from django.urls import path
 
-from datenstrecke.explorations import apis
+from datenstrecke.explorations.apis.comparisons import ComparisonCreateApi, DataChangeListApi, DifferenceListApi
+from datenstrecke.explorations.apis.explorations import (
+    ChartCreateApi,
+    ProfileGetApi,
+    QueryRunApi,
+    RelationListApi,
+    RequestTryApi,
+    RowListApi,
+)
+
+NODE = "projects/<slug:project>/nodes/<slug:node>"
 
 urlpatterns = [
-    path("projects/<slug:project>/nodes/<slug:node>/rows", apis.RowListApi.as_view(), name="row-list"),
-    path("projects/<slug:project>/nodes/<slug:node>/profile", apis.ProfileGetApi.as_view(), name="profile-get"),
-    path("projects/<slug:project>/nodes/<slug:node>/relations", apis.RelationListApi.as_view(), name="relation-list"),
-    path("projects/<slug:project>/charts", apis.ChartCreateApi.as_view(), name="chart-create"),
-    path("projects/<slug:project>/connections/<slug:name>/request", apis.RequestTryApi.as_view(), name="request-try"),
-    path("projects/<slug:project>/query", apis.QueryRunApi.as_view(), name="query-run"),
+    path(f"{NODE}/rows", RowListApi.as_view(), name="row-list"),
+    path(f"{NODE}/profile", ProfileGetApi.as_view(), name="profile-get"),
+    path(f"{NODE}/relations", RelationListApi.as_view(), name="relation-list"),
+    path(f"{NODE}/comparison", ComparisonCreateApi.as_view(), name="comparison-create"),
+    path(f"{NODE}/differences", DifferenceListApi.as_view(), name="difference-list"),
+    path("projects/<slug:project>/changes/data", DataChangeListApi.as_view(), name="data-change-list"),
+    path("projects/<slug:project>/charts", ChartCreateApi.as_view(), name="chart-create"),
+    path("projects/<slug:project>/connections/<slug:name>/request", RequestTryApi.as_view(), name="request-try"),
+    path("projects/<slug:project>/query", QueryRunApi.as_view(), name="query-run"),
 ]

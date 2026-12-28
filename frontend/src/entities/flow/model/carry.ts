@@ -19,7 +19,7 @@ export type Carried = { edits: ColumnEdit[]; notes: CarryNote[] };
 
 const NONE: Names = new Map();
 const list = (value: unknown): string[] => (Array.isArray(value) ? value.map(String) : []);
-const only = (names: Names, kept: (name: string) => boolean): Names =>
+const only = <T>(names: Map<string, T>, kept: (name: string) => boolean): Map<string, T> =>
   new Map([...names].filter(([name]) => kept(name)));
 
 /**
@@ -125,7 +125,7 @@ function transformCarry(
 }
 
 /** The columns that a model learned from, as far as its transform says. Null for one that a function returns. */
-function featuresOf(graph: FlowGraph, model: string, known: Known): Set<string> | null {
+export function featuresOf(graph: FlowGraph, model: string, known: Known): Set<string> | null {
   const writer = graph.byName[graph.byName[model]?.writer?.name ?? ""];
   if (!writer || !["train", "train_auto", "train_python"].includes(writer.type)) return null;
   const { features, exclude, target, weight } = writer.value;
@@ -167,7 +167,7 @@ function sqlCarry(node: FlowNode, ports: Map<string, Names>, known: Known, found
 }
 
 /** Whether a name in front of a dot is one of the inputs. Otherwise it is a table that the statement itself makes. */
-const isTable = (node: FlowNode, sql: string, table: string) =>
+export const isTable = (node: FlowNode, sql: string, table: string) =>
   node.inputs.some((slot) => sqlTables(sql, slot.port).has(table));
 
 function queryCarry(
@@ -253,7 +253,7 @@ function opCarry(step: Step, value: unknown, aside: Map<string, Names>): Names {
 }
 
 /** New columns whose names are made from the ones of old columns, so that they change along. */
-function derived(kind: string, inner: Value, names: Names): Names {
+export function derived(kind: string, inner: Value, names: Names): Names {
   const found: Names = new Map();
   const add = (name: string, to: string, make: (name: string) => string) => found.set(make(name), make(to));
   for (const [name, to] of names) {
@@ -296,7 +296,7 @@ const keyEdit = (step: Step, name: string, to: string): ColumnEdit => ({
 });
 
 /** The renamed columns that are still there after a step. */
-function left(kind: string, value: unknown, inner: Value, names: Names): Names {
+export function left<T>(kind: string, value: unknown, inner: Value, names: Map<string, T>): Map<string, T> {
   switch (kind) {
     // A rule in the place of a list finds columns that are not known here. What is not there after it does no harm.
     case "select":
@@ -304,7 +304,7 @@ function left(kind: string, value: unknown, inner: Value, names: Names): Names {
     case "drop":
       return Array.isArray(value) ? only(names, (name) => !value.includes(name)) : names;
     case "transpose":
-      return NONE;
+      return new Map();
     case "rename":
       return only(names, (name) => !(name in inner) && !Object.values(inner).includes(name));
     case "group_by":

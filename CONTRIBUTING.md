@@ -49,6 +49,8 @@ A public provider for the sign-in, such as Google, is an app in `config/settings
 
 What the Studio asks about rows outside of a flow, such as a chart or a correlation, is a class in `explorations` that derives from `BaseExploration`. It also needs an endpoint in the Django app `datenstrecke/explorations`.
 
+The lineage of a column is worked out in the browser, by `frontend/src/entities/flow/model/follow.ts`. It knows an op that names its new columns in `into`, or that the check of the flow knows the columns of. An op that makes columns in another way needs a case in `opFollow`.
+
 The type of a field of an op decides its control in the Studio. The types in `ops/fields.py` and `ops/pick.py` tell a column from an expression, a condition or a port. An op also needs an entry in the menu: its title, its group and what a new one starts with, in `frontend/src/widgets/node-form/model/ops.ts`. A form of its own is only worth it for a builder, such as the one of `case`.
 
 What Polars lacks is a function in `functions`. Ops use it, the exported code calls it, and steps can import it from `datenstrecke`. It may not need a new library, because the engine runs with the lockfile of each project.
@@ -141,4 +143,4 @@ PyPI needs no token. It trusts the workflow, once the owner of the project on Py
 ## Not built yet
 
 - Partitions and backfills
-- Online serving, column lineage, search across projects, OpenLineage events and shared datasets
+- Online serving, lineage across projects, search across projects, OpenLineage events and shared datasets

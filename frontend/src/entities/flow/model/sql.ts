@@ -3,7 +3,7 @@
 const TOKENS =
   /'(?:[^']|'')*'|"(?:[^"]|"")*"|\$\{[^}]*\}|--[^\n]*|\/\*[\s\S]*?\*\/|[\p{L}_][\p{L}\p{N}_$]*|\d[\w.]*|\s+|[^\s]/gu;
 const WORD = /^[\p{L}_]/u;
-const RESERVED = new Set(
+export const RESERVED = new Set(
   (
     "ALL AND ANY AS ASC BETWEEN BY CASE CAST CROSS DESC DISTINCT ELSE END EXCEPT EXISTS FALSE FROM FULL GROUP HAVING " +
     "IN INNER INTERSECT INTO IS JOIN LEFT LIKE LIMIT NOT NULL OFFSET ON OR ORDER OUTER OVER PARTITION RIGHT SELECT " +
@@ -15,9 +15,9 @@ const RESERVED = new Set(
 export const sqlName = (name: string) =>
   /^[A-Za-z_]\w*$/.test(name) && !RESERVED.has(name.toUpperCase()) ? name : `"${name.replaceAll('"', '""')}"`;
 
-type Token = { text: string; name: string | null };
+export type Token = { text: string; name: string | null };
 
-const tokensOf = (sql: string): Token[] =>
+export const tokensOf = (sql: string): Token[] =>
   (sql.match(TOKENS) ?? []).map((text) => ({
     text,
     name: text.startsWith('"') ? text.slice(1, -1).replaceAll('""', '"') : WORD.test(text) ? text : null,

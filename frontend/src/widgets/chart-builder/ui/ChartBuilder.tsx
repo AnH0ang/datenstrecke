@@ -33,8 +33,8 @@ const KINDS: Record<ChartKind, { title: string; icon: LucideIcon }> = {
 const NONE = "(one color)";
 
 type Props = {
-  /** What is drawn: a dataset, or a query over the datasets. */
-  source: { node: string } | { query: string };
+  /** What is drawn: a dataset, or an older snapshot of it, or a query over the datasets. */
+  source: { node: string; snapshot?: string } | { query: string };
   /** What the rows belong to, such as the fingerprint of the snapshot. Another one draws the chart again. */
   version: string;
   columns: ColumnType[];

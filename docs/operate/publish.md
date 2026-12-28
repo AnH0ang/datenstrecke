@@ -22,11 +22,29 @@ The **What changes** section has three views:
 | **Graph** | The changed datasets and transforms on the graph of the project. |
 | **Commits** | The commits of the branch that `main` doesn't have. To undo a commit, click **Revert** next to it. |
 
+The **What changes in the data** section compares the tables of the branch with the ones of `prod`: their rows, their columns, and, with a click, their values. See [Compare data](compare-data.md#compare-a-branch-with-prod).
+
 The **Plan for prod** section lists the steps that the next build of `prod` runs after the merge, the steps whose snapshots it takes from the branch because their fingerprint is the same, and the steps that stay as they are.
+
+### Columns that go away
+
+If the branch removes a column, or gives it another type, the section **Columns that go away or change their type** names it, with the transforms and the checks that use it in `prod` today:
+
+| Badge | Meaning |
+| --- | --- |
+| **Adapted** | The transform no longer uses the column on this branch. |
+| **Still uses it** | The transform or the check still names the column, or the transform uses a model that was trained with it. |
+| **Learns without it** | The next training has one column less. The model of `prod` goes on expecting the column until then, because a model learns again only on request. |
+| **Look at its code** | The transform runs Python code, and nobody can tell from here whether it uses the column. |
+| **Gone** | The branch removes the transform as well. |
+
+The section also names the datasets that lose the column along with the first one, and the ones that are written to a connection. Who reads those outside of datenstrecke isn't known.
+
+This is a hint and doesn't stop you from publishing. To compare the columns, you need `dataset:read` in `prod`.
 
 ## What must pass before publishing
 
-The **Before publishing** section shows three conditions. The server tests them again when you publish, so they also hold for a call of the HTTP API:
+The **Before publishing** section shows three conditions, and whether [columns go away](#columns-that-go-away). The server tests the conditions again when you publish, so they also hold for a call of the HTTP API:
 
 - **The check passes with the settings of `prod`.** The branch is checked with the connections and the parameters of `prod`, without reading data. A dataset that is read from a connection that has no binding in `prod` fails here. For a dataset that a transform writes to such a connection, the check warns, and the build of `prod` fails when it gets there.
 - **The flow tests pass.** They run with the parameters of the branch. A branch without tests passes. See [Test a flow](../build/flow-tests.md).

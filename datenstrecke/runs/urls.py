@@ -7,6 +7,7 @@ from datenstrecke.runs.apis.nodes import NodeExportApi, NodeGetApi, NodeListApi
 from datenstrecke.runs.apis.pools import PoolDeleteApi, PoolListApi, PoolSetApi
 from datenstrecke.runs.apis.publishing import BranchPublishApi
 from datenstrecke.runs.apis.runs import LogListApi, RunCancelApi, RunCreateApi, RunGetApi, RunListApi
+from datenstrecke.runs.apis.snapshots import SnapshotGetApi
 from datenstrecke.runs.apis.system import SystemGetApi
 from datenstrecke.runs.apis.triggers import (
     TriggerListApi,
@@ -35,6 +36,11 @@ urlpatterns = [
         name="approval-decide",
     ),
     path("projects/<slug:project>/nodes", NodeListApi.as_view(), name="node-list"),
+    path(
+        "projects/<slug:project>/nodes/<slug:node>/snapshots/<slug:fingerprint>",
+        SnapshotGetApi.as_view(),
+        name="snapshot-get",
+    ),
     path("projects/<slug:project>/nodes/<slug:node>", NodeGetApi.as_view(), name="node-get"),
     path("projects/<slug:project>/nodes/<slug:node>/data", NodeExportApi.as_view(), name="node-export"),
     path(

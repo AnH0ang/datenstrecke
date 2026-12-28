@@ -81,6 +81,8 @@ Because pointers are separate from snapshots, the following operations copy no d
 - Building a branch that changes one transform. Every dataset that doesn't come from it reuses the snapshot that `prod` already has.
 - Rolling a model back. The pointer moves to an earlier version.
 
+A table can't be rolled back by moving its pointer, because the next build would move it forward again. See [Go back to an older snapshot](../operate/compare-data.md#go-back-to-an-older-snapshot).
+
 ## What belongs to what
 
 | Belongs to a dataset | Belongs to a step |

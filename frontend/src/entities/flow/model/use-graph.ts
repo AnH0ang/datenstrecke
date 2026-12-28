@@ -2,8 +2,9 @@ import { useQuery } from "@tanstack/react-query";
 import { useMemo, useRef } from "react";
 
 import { useEnvironment } from "@/entities/environment/@x/flow";
-import { stepListOptions } from "@/shared/api";
+import { flowFileListOptions, stepListOptions } from "@/shared/api";
 
+import { useSettledOverrides } from "./check";
 import { type FlowGraph, type Files, graphDerive, TRANSFORM_TYPES } from "./graph";
 import { flowSchemaOptions, type Plugin, pluginsKnown, pluginsLearn, pluginsRead } from "./plugins";
 import type { Functions } from "./ports";
@@ -52,4 +53,20 @@ export function useFlowGraph(): FlowGraph {
     // The ports of plugins are known only once their schema is there.
     // oxlint-disable-next-line react/exhaustive-deps
   }, [files, key, functions, plugins]);
+}
+
+/** The graph of the branch as the check sees it: the saved files, with the unsaved text in their place. */
+export function useBranchGraph(): FlowGraph | undefined {
+  const { path, branch, allowed } = useEnvironment();
+  const overrides = useSettledOverrides();
+  const functions = useFunctions();
+  const plugins = usePlugins();
+  const options = flowFileListOptions({ path, query: { ref: branch } });
+  const { data } = useQuery({ ...options, enabled: !allowed("flow:read") });
+  return useMemo(() => {
+    if (!data) return undefined;
+    const saved = Object.fromEntries(data.files.map((file) => [file.path, file.content]));
+    return graphDerive({ ...saved, ...overrides }, saved, functions);
+    // oxlint-disable-next-line react/exhaustive-deps
+  }, [data, overrides, functions, plugins]);
 }

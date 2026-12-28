@@ -1,5 +1,6 @@
 from django.db.models import Q, QuerySet
 
+from datenstrecke.common.utils import get_object
 from datenstrecke.projects.models import Project
 from datenstrecke.runs.models import NodeExecution, Pointer, Snapshot
 
@@ -24,3 +25,9 @@ def snapshot_history(*, project: Project, environment: str, node: str) -> QueryS
         .filter(Q(fingerprint__in=used.values("fingerprint")) | Q(fingerprint__in=current.values("fingerprint")))
         .order_by("-built_at")
     )
+
+
+def snapshot_get(*, project: Project, environment: str, node: str, fingerprint: str) -> Snapshot:
+    """One snapshot that an environment built or pointed at. Any other one belongs to somebody else's environment."""
+    history = snapshot_history(project=project, environment=environment, node=node)
+    return get_object(history, fingerprint=fingerprint)
