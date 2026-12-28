@@ -1,4 +1,5 @@
 import json
+import math
 from datetime import date, datetime
 from pathlib import Path
 from typing import Any
@@ -70,6 +71,17 @@ def test_statistics_describe_the_spread_of_numbers():
     # A flag that is nearly always 0 has no spread, so its ones are no outliers.
     assert (flag.zeros, flag.outliers) == (5, None)
     assert (word.median, word.std, word.outliers) == (None, None, None)
+
+
+def test_statistics_leave_out_what_is_no_number_or_infinite():
+    odd = {"nan": math.nan, "high": math.inf, "low": -math.inf}
+    frame = pl.LazyFrame({name: [0.0, 1.0, 2.0, 3.0, None, value] for name, value in odd.items()})
+    nan, high, low = statistics(frame, 6)
+    assert (nan.mean, nan.max, nan.nulls, nan.nans) == (1.5, 3, 1, 1)
+    # A mean with an infinite value says nothing, but the other values still have their bins.
+    assert (high.mean, high.median, high.min, low.max) == (math.inf, 2, 0, 3)
+    for column in (nan, high, low):
+        assert [part.count for part in column.histogram if part.count] == [1, 1, 1, 1]
 
 
 def test_a_snapshot_and_a_profile_say_the_same(sales):

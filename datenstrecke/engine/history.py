@@ -34,6 +34,6 @@ def numbers(column: ColumnStats, rows: int) -> dict[str, float]:
         found["distinct"] = column.distinct - bool(column.nulls)
     if column.mean is not None:
         found |= {name: getattr(column, name) for name in ("min", "max", "mean", "median", "std")}
-        found["sum"] = column.mean * (rows - column.nulls)
+        found["sum"] = column.mean * (rows - column.nulls - column.nans)
     known = {name: float(value) for name, value in found.items() if value is not None}
     return {name: value for name, value in known.items() if math.isfinite(value)}

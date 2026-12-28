@@ -1,5 +1,6 @@
 """What each check says about a snapshot, and how it stands in the way of the pointer."""
 
+import math
 from datetime import date, datetime, timedelta
 from typing import Any
 
@@ -306,6 +307,14 @@ def test_a_build_measures_the_same_as_the_check() -> None:
         assert build.value(name, "amount") == pytest.approx(judge(check, frame).value)
     assert build.value("rows", None) == 4
     assert build.columns["plan"] == {"distinct": 3}
+
+
+def test_a_build_measures_the_same_as_the_check_without_what_is_no_number() -> None:
+    frame = pl.LazyFrame({"x": [1.0, math.nan, 2.0, None, 6.0]})
+    build = Build.of(5, statistics(frame, 5))
+    for name in ("min", "max", "mean", "median", "sum", "std"):
+        check = {"statistic": {"column": "x", "name": name, "min": 0}}
+        assert build.value(name, "x") == pytest.approx(judge(check, frame).value)
 
 
 def test_a_store_remembers_the_last_builds(tmp_path) -> None:

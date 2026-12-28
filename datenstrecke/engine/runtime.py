@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Any
 
 import polars as pl
+from pydantic import BaseModel
 
 from datenstrecke.engine.check import project_check
 from datenstrecke.engine.connections import BaseConnection
@@ -112,8 +113,7 @@ class Runtime:
         return {**found.values(), "datasets": exploration.datasets(self.workspace)}
 
     def run_report(self) -> dict[str, Any]:
-        # As JSON, which has null for what is infinite or no number.
-        return json.loads(report_read(self.workspace, self.payload.report).model_dump_json())
+        return values_of(report_read(self.workspace, self.payload.report))
 
     def rows_write(self, rows: pl.DataFrame) -> None:
         buffer = io.BytesIO()
@@ -122,7 +122,7 @@ class Runtime:
 
     def run_profile(self) -> dict[str, Any]:
         assert self.payload.preview
-        return profile_read(self.workspace, self.payload.preview).model_dump(mode="json")
+        return values_of(profile_read(self.workspace, self.payload.preview))
 
     def run_browse(self) -> dict[str, Any]:
         connection = self.connections()[self.payload.connection]
@@ -136,6 +136,11 @@ class Runtime:
 
     def run_test(self) -> dict[str, Any]:
         return {"tests": [result.model_dump(mode="json") for result in flow_tests_run(self.workspace)]}
+
+
+def values_of(answer: BaseModel) -> dict[str, Any]:
+    """An answer as JSON holds it, with null for what is infinite or no number."""
+    return json.loads(answer.model_dump_json())
 
 
 def main(path: str) -> None:
