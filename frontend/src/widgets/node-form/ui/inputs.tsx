@@ -178,13 +178,13 @@ export function ColumnsSelect({
                   )}
                   {left.map((column) => (
                     <CommandItem key={column.name} value={column.name} onSelect={() => toggle(column.name)}>
-                      <span className="truncate font-mono text-[13px]">{column.name}</span>
+                      <span className="truncate font-mono text-[0.8125rem]">{column.name}</span>
                       <span className="ml-auto text-xs text-muted-foreground">{column.type}</span>
                     </CommandItem>
                   ))}
                   {search && !known.has(search) && (
                     <CommandItem value={search} onSelect={() => toggle(search)}>
-                      Use <span className="font-mono text-[13px]">{search}</span>
+                      Use <span className="font-mono text-[0.8125rem]">{search}</span>
                     </CommandItem>
                   )}
                 </CommandGroup>
@@ -221,7 +221,7 @@ export function TextInput({
     <Input
       {...rest}
       aria-invalid={invalid}
-      className={cn("font-mono text-[13px] md:text-[13px]", className)}
+      className={cn("font-mono text-[0.8125rem] md:text-[0.8125rem]", className)}
       value={draft ?? value}
       onChange={(event) => setDraft(event.target.value)}
       onBlur={commit}

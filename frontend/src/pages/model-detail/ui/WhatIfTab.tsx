@@ -33,12 +33,12 @@ function Control({ id, input, value, onChange }: ControlProps) {
   if (isBoolean(input)) {
     return (
       <Select value={value || "empty"} onValueChange={(next) => onChange(next === "empty" ? "" : next)}>
-        <SelectTrigger id={id} className="w-full font-mono text-[13px]">
+        <SelectTrigger id={id} className="w-full font-mono text-[0.8125rem]">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
           {["true", "false", "empty"].map((item) => (
-            <SelectItem key={item} value={item} className="font-mono text-[13px]">
+            <SelectItem key={item} value={item} className="font-mono text-[0.8125rem]">
               {item}
             </SelectItem>
           ))}
@@ -62,7 +62,7 @@ function Control({ id, input, value, onChange }: ControlProps) {
     <TextBox
       id={id}
       inputMode={isNumeric(input) ? "decimal" : "text"}
-      className="font-mono text-[13px] md:text-[13px]"
+      className="font-mono text-[0.8125rem] md:text-[0.8125rem]"
       placeholder="empty"
       value={value}
       onChange={(event) => onChange(event.target.value)}
@@ -227,7 +227,7 @@ export function WhatIfTab({ node, version, start }: Props) {
               <form.Field key={input.name} name={input.name}>
                 {(field) => (
                   <Field>
-                    <FieldLabel htmlFor={id} className="font-mono text-[13px]">
+                    <FieldLabel htmlFor={id} className="font-mono text-[0.8125rem]">
                       {input.name}
                     </FieldLabel>
                     <div className="flex items-center gap-1">
@@ -294,12 +294,12 @@ export function WhatIfTab({ node, version, start }: Props) {
               <div className="flex items-center gap-2">
                 {chance ? (
                   <Select value={wanted} onValueChange={setWish}>
-                    <SelectTrigger aria-label="Wanted class" className="w-full font-mono text-[13px]">
+                    <SelectTrigger aria-label="Wanted class" className="w-full font-mono text-[0.8125rem]">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
                       {others.map((name) => (
-                        <SelectItem key={name} value={name} className="font-mono text-[13px]">
+                        <SelectItem key={name} value={name} className="font-mono text-[0.8125rem]">
                           {name}
                         </SelectItem>
                       ))}

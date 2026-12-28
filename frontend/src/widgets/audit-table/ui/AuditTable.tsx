@@ -36,8 +36,8 @@ export const AuditTable = ({ entries, showProject }: { entries: AuditListOutput[
               {capital(entry.operation.replaceAll("_", " "))}
               {entry.scope && <span className="block font-mono text-xs text-muted-foreground">{entry.scope}</span>}
             </TableCell>
-            {showProject && <TableCell className="font-mono text-[13px]">{entry.project || NONE}</TableCell>}
-            <TableCell className="font-mono text-[13px]">{entry.environment || NONE}</TableCell>
+            {showProject && <TableCell className="font-mono text-[0.8125rem]">{entry.project || NONE}</TableCell>}
+            <TableCell className="font-mono text-[0.8125rem]">{entry.environment || NONE}</TableCell>
             <TableCell className="max-w-56 truncate font-mono text-xs" title={entry.target}>
               {entry.target || NONE}
             </TableCell>

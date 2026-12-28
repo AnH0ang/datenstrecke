@@ -60,7 +60,7 @@ export function DateFormats({ column, value, onChange }: Props) {
                 size="sm"
                 onClick={() => onChange([...value.filter(Boolean), item.format], item.to)}
               >
-                <span className="font-mono text-[13px]">{item.format}</span>
+                <span className="font-mono text-[0.8125rem]">{item.format}</span>
                 <span className="text-xs text-muted-foreground">
                   {item.text} is {item.date} · {item.hits} of {texts.length}
                 </span>
@@ -72,7 +72,7 @@ export function DateFormats({ column, value, onChange }: Props) {
       {column && !isFetching && open.length > 0 && readings.length === 0 && (
         <p className="text-sm text-muted-foreground">
           {open.length} of {texts.length} values fit no format and become null, such as{" "}
-          <span className="font-mono text-[13px]">{open[0]}</span>
+          <span className="font-mono text-[0.8125rem]">{open[0]}</span>
         </p>
       )}
     </div>

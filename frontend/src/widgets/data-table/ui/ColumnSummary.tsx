@@ -19,7 +19,7 @@ export const ColumnSummary = memo(function ColumnSummary({ column, total }: { co
     values > 0 && (values === total && total > 1 ? "unique" : `${count(values)} distinct`),
   ].filter(Boolean);
   return (
-    <span className="mt-1.5 block space-y-1 font-sans text-[11px] font-normal">
+    <span className="mt-1.5 block space-y-1 font-sans text-[0.6875rem] font-normal">
       <span className="block h-7">
         {told && <Histogram plain column={column} total={total} className="w-full min-w-24" />}
       </span>

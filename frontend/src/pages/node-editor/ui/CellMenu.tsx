@@ -25,7 +25,7 @@ export function CellMenu({
   const starts = valueSteps(cell.column, type, cell.value);
   return (
     <MenuAt at={cell.at} onClose={onClose}>
-      <DropdownMenuLabel className="truncate font-mono text-[13px]">
+      <DropdownMenuLabel className="truncate font-mono text-[0.8125rem]">
         {cell.column}: {cell.value === null ? "null" : String(cell.value)}
       </DropdownMenuLabel>
       {starts.map((item) => (

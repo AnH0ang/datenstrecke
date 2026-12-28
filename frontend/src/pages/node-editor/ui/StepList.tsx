@@ -120,7 +120,7 @@ export function StepList({
         className="flex items-center gap-3 rounded-lg border bg-card p-3 text-left text-sm hover:bg-accent aria-current:shadow-sm aria-current:on-main"
       >
         <span className="text-muted-foreground">Input</span>
-        <span className="truncate font-mono text-[13px]">{input || "not chosen"}</span>
+        <span className="truncate font-mono text-[0.8125rem]">{input || "not chosen"}</span>
       </button>
       <Sortable ids={visible} onMove={steps.drop}>
         {runs.map((run) => {

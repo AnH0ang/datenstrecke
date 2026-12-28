@@ -1,8 +1,7 @@
 import { cn } from "cn";
 import { useEffect, useRef } from "react";
 
-import { useTheme } from "@/shared/lib/theme";
-
+import { HOST, typeOf, useEditorTheme } from "../model/look";
 import { languageOf, monaco, OPTIONS } from "../model/monaco";
 
 export type Marker = { line: number; message: string; severity: "error" | "warning" };
@@ -46,14 +45,14 @@ export default function CodeEditor({
   latest.current.onLine = onLine;
   latest.current.onRun = onRun;
   latest.current.names = names;
-  const { dark } = useTheme();
+  useEditorTheme(host);
 
   useEffect(() => {
     if (!host.current) return;
     const uri = monaco.Uri.parse(`file:///${crypto.randomUUID()}/${path}`);
     const model = monaco.editor.createModel(value, languageOf(path), uri);
     if (model.getLanguageId() === "python") model.updateOptions({ tabSize: 4, indentSize: 4 });
-    const created = monaco.editor.create(host.current, { ...OPTIONS, model, readOnly });
+    const created = monaco.editor.create(host.current, { ...OPTIONS, ...typeOf(host.current), model, readOnly });
     editor.current = created;
     created.onDidChangeModelContent(() => {
       if (!latest.current.quiet) latest.current.onChange?.(created.getValue());
@@ -107,7 +106,6 @@ export default function CodeEditor({
 
   useEffect(() => editor.current?.updateOptions({ readOnly }), [readOnly]);
   useEffect(() => editor.current?.updateOptions({ wordWrap: wrap ? "on" : "off" }), [wrap, path]);
-  useEffect(() => monaco.editor.setTheme(dark ? "studio-dark" : "studio-light"), [dark]);
 
   useEffect(() => {
     const model = editor.current?.getModel();
@@ -136,5 +134,5 @@ export default function CodeEditor({
     if (!editor.current.hasTextFocus()) editor.current.setPosition({ lineNumber: line, column: 1 });
   }, [line, path]);
 
-  return <div ref={host} className={cn("h-full min-h-0 w-full", className)} />;
+  return <div ref={host} className={cn(HOST, className)} />;
 }

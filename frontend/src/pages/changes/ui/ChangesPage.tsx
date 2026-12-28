@@ -609,7 +609,7 @@ function Commits({ limit }: { limit?: number }) {
         <ul className="divide-y">
           {all.slice(0, limit ?? 30).map((commit) => (
             <li key={commit.id} className="flex items-center gap-4 py-2.5 text-sm">
-              <span className="font-mono text-[13px] text-muted-foreground">{shortHash(commit.id)}</span>
+              <span className="font-mono text-[0.8125rem] text-muted-foreground">{shortHash(commit.id)}</span>
               <span className="min-w-0 flex-1 truncate">{commit.message.split("\n")[0]}</span>
               <span className="shrink-0 text-xs text-muted-foreground">
                 {commit.author}, <Ago at={commit.created_at} />

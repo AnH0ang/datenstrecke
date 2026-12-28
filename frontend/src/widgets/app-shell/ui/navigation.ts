@@ -13,6 +13,7 @@ import {
   InboxIcon,
   type LucideIcon,
   PackageIcon,
+  PaletteIcon,
   PlayIcon,
   PlugIcon,
   ScrollTextIcon,
@@ -22,6 +23,7 @@ import {
   SlidersHorizontalIcon,
   SparklesIcon,
   Table2Icon,
+  UserIcon,
   UsersIcon,
   WorkflowIcon,
 } from "lucide-react";
@@ -34,6 +36,8 @@ export type Entry = {
   icon: LucideIcon;
   exact?: boolean;
   scope?: string;
+  /** What else somebody types into the command bar to get there. */
+  keywords?: string[];
 };
 export type Group = { title?: string; entries: Entry[] };
 
@@ -99,6 +103,16 @@ export const INSTANCE: Group[] = [
       { title: "Access", to: "/access", icon: UsersIcon, scope: "instance:admin" },
       { title: "Pools", to: "/pools", icon: BoxesIcon },
       { title: "System", to: "/system", icon: ServerIcon, scope: "instance:admin" },
+    ],
+  },
+];
+
+/** The pages of the menu below the own name. */
+export const PERSONAL: Group[] = [
+  {
+    entries: [
+      { title: "Account", to: "/account", icon: UserIcon, keywords: ["profile", "token"] },
+      { title: "Appearance", to: "/appearance", icon: PaletteIcon, keywords: ["theme", "dark mode", "color", "font"] },
     ],
   },
 ];

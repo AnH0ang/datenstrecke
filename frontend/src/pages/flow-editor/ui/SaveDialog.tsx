@@ -102,7 +102,7 @@ export function SaveDialog({ open, onOpenChange }: { open: boolean; onOpenChange
           <ul className="space-y-1.5 text-sm">
             {changes.map((file) => (
               <li key={file.path} className="flex items-center justify-between">
-                <span className="font-mono text-[13px]">{file.path}</span>
+                <span className="font-mono text-[0.8125rem]">{file.path}</span>
                 <Badge variant="outline" className="font-normal">
                   {file.content === null ? "Deleted" : file.base_hash === null ? "New" : "Changed"}
                 </Badge>

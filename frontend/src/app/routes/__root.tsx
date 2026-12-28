@@ -3,12 +3,12 @@ import { createRootRouteWithContext, Link, Outlet } from "@tanstack/react-router
 import { CompassIcon } from "lucide-react";
 
 import { EmptyState, ErrorState, Page } from "@/shared/kit";
-import { useTheme } from "@/shared/lib/theme";
+import { useDark } from "@/shared/lib/appearance";
 import { Button } from "@/shared/ui/button";
 import { Toaster } from "@/shared/ui/sonner";
 
 function Root() {
-  const { dark } = useTheme();
+  const dark = useDark();
   return (
     <>
       <Outlet />

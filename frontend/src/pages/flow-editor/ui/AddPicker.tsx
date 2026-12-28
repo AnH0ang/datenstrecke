@@ -109,7 +109,7 @@ export function AddPicker({
             <Tile choice={choice} />
             <span className="min-w-0 flex-1">
               <span className="flex items-baseline justify-between gap-3">
-                <span className="font-mono text-[13px] font-bold">{choice}</span>
+                <span className="font-mono text-[0.8125rem] font-bold">{choice}</span>
                 {!typed && tab === 0 && reasons.get(choice) && (
                   <span
                     className="truncate text-xs text-muted-foreground"

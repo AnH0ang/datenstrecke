@@ -4,12 +4,12 @@ import { ArrowDownIcon, ArrowUpIcon } from "lucide-react";
 import { type KeyboardEvent, type ReactNode, useEffect, useId, useMemo, useRef, useState } from "react";
 
 import type { ProfileRunOutput } from "@/shared/api";
+import { useSpacing } from "@/shared/lib/appearance";
 import type { Cell, Grid } from "@/shared/lib/arrow";
 
 import { cellText } from "../model/view";
 import { type ColumnProfile, ColumnSummary } from "./ColumnSummary";
 
-const ROW = 32;
 const TURNS: Record<string, [rows: number, columns: number]> = {
   ArrowDown: [1, 0],
   ArrowUp: [-1, 0],
@@ -63,12 +63,14 @@ export function DataTable({ grid, sorting, marked, profile, outdated = false, he
     const sign = sort.down ? -1 : 1;
     return grid.rows.toSorted((a, b) => sign * compare(a[index] ?? null, b[index] ?? null));
   }, [grid, sort, sorted]);
+  const height = useSpacing(8);
   const virtual = useVirtualizer({
     count: rows.length,
     getScrollElement: () => scroll.current,
-    estimateSize: () => ROW,
+    estimateSize: () => height,
     overscan: 12,
   });
+  useEffect(() => virtual.measure(), [virtual, height]);
   useEffect(() => {
     // Another page starts at its first row. A preview keeps its place, because it shows the same rows once more.
     if (sorted) scroll.current?.scrollTo({ top: 0 });
@@ -140,7 +142,7 @@ export function DataTable({ grid, sorting, marked, profile, outdated = false, he
                     <span className={cn("block truncate font-bold", marked?.has(column.name) && "text-info-ink")}>
                       {column.name}
                     </span>
-                    <span className="block font-sans text-[11px] font-normal text-muted-foreground">
+                    <span className="block font-sans text-[0.6875rem] font-normal text-muted-foreground">
                       {column.type}
                       {marked?.has(column.name) && " · new"}
                     </span>
@@ -171,7 +173,7 @@ export function DataTable({ grid, sorting, marked, profile, outdated = false, he
         <tbody>
           {first && first.start > 0 && <tr style={{ height: first.start }} />}
           {items.map((item) => (
-            <tr key={item.key} style={{ height: ROW }} className="hover:bg-accent">
+            <tr key={item.key} style={{ height }} className="hover:bg-accent">
               {rows[item.index]?.map((value, index) => (
                 <td
                   key={grid.columns[index]?.name}

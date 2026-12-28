@@ -89,7 +89,7 @@ export function NotebookListPage() {
                     const mine = item.owner_id === session?.user?.id;
                     return (
                       <div key={item.id} className="flex flex-wrap items-center gap-3 text-sm">
-                        <span className="font-mono text-[13px]">{item.path.replace("notebooks/", "")}</span>
+                        <span className="font-mono text-[0.8125rem]">{item.path.replace("notebooks/", "")}</span>
                         <StatusBadge tone={item.status === "running" ? "success" : "info"}>
                           {capital(item.status)}
                         </StatusBadge>
@@ -125,7 +125,9 @@ export function NotebookListPage() {
                       <BookOpenIcon />
                     </ItemMedia>
                     <ItemContent>
-                      <ItemTitle className="font-mono text-[13px]">{file.path.replace("notebooks/", "")}</ItemTitle>
+                      <ItemTitle className="font-mono text-[0.8125rem]">
+                        {file.path.replace("notebooks/", "")}
+                      </ItemTitle>
                       <ItemDescription>
                         <Link
                           to="/projects/$project/files"

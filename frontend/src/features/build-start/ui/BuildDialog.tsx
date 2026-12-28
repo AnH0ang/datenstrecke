@@ -169,7 +169,7 @@ function Plan({ request, onClose }: { request: BuildRequest; onClose: () => void
                       <span className="flex items-center gap-2">
                         <NodeTile type={isRead(step) ? "table" : step.type} className="size-6" />
                         <span className="min-w-0">
-                          <span className="block font-mono text-[13px]">{step.node}</span>
+                          <span className="block font-mono text-[0.8125rem]">{step.node}</span>
                           <span className="block text-xs whitespace-normal text-muted-foreground">
                             {stepEffect(step)}
                           </span>
@@ -203,7 +203,7 @@ function Plan({ request, onClose }: { request: BuildRequest; onClose: () => void
                       form.setFieldValue("include", on ? [...include, node] : include.filter((item) => item !== node))
                     }
                   />
-                  Also run <span className="font-mono text-[13px]">{node}</span>
+                  Also run <span className="font-mono text-[0.8125rem]">{node}</span>
                   <span className="text-muted-foreground">
                     which {outputs.length ? `writes ${outputs.join(", ")} and ` : ""}otherwise runs only on request
                   </span>
@@ -229,7 +229,7 @@ function Plan({ request, onClose }: { request: BuildRequest; onClose: () => void
                   {(field) => (
                     <field.TextField
                       id={`param-${name}`}
-                      label={<span className="font-mono text-[13px]">{name}</span>}
+                      label={<span className="font-mono text-[0.8125rem]">{name}</span>}
                       description={
                         <>
                           {textOf(param.description)} {plan.data && `Now ${textOf(plan.data.params[name])}.`}

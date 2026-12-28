@@ -18,7 +18,7 @@ import type { Edited } from "../model/use-assistant";
 type Pick = (name: string) => void;
 
 const PROSE =
-  "space-y-2 text-sm wrap-break-word [&_a]:underline [&_code]:font-mono [&_code]:text-[13px] [&_h1]:font-bold [&_h2]:font-bold [&_h3]:font-bold [&_li]:my-0.5 [&_ol]:list-decimal [&_ol]:pl-5 [&_pre]:overflow-auto [&_pre]:rounded-md [&_pre]:border [&_pre]:bg-secondary-background [&_pre]:p-2 [&_table]:text-xs [&_td]:border [&_td]:px-2 [&_td]:py-1 [&_th]:border [&_th]:px-2 [&_th]:py-1 [&_ul]:list-disc [&_ul]:pl-5";
+  "space-y-2 text-sm wrap-break-word [&_a]:underline [&_code]:font-mono [&_code]:text-[0.8125rem] [&_h1]:font-bold [&_h2]:font-bold [&_h3]:font-bold [&_li]:my-0.5 [&_ol]:list-decimal [&_ol]:pl-5 [&_pre]:overflow-auto [&_pre]:rounded-md [&_pre]:border [&_pre]:bg-secondary-background [&_pre]:p-2 [&_table]:text-xs [&_td]:border [&_td]:px-2 [&_td]:py-1 [&_th]:border [&_th]:px-2 [&_th]:py-1 [&_ul]:list-disc [&_ul]:pl-5";
 
 /** Text of the model. No pictures, because the address of one could carry data to another server. */
 const Prose = memo(function Prose({ text, graph, onPick }: { text: string; graph: FlowGraph; onPick: Pick }) {
@@ -38,7 +38,7 @@ const Prose = memo(function Prose({ text, graph, onPick }: { text: string; graph
             return graph.byName[name] ? (
               <button
                 type="button"
-                className="font-mono text-[13px] font-bold hover:underline"
+                className="font-mono text-[0.8125rem] font-bold hover:underline"
                 onClick={() => onPick(name)}
               >
                 {name}
@@ -130,7 +130,7 @@ function Changes({
               <span className={`w-2.5 shrink-0 font-mono font-bold ${SIGNS[kind].ink}`} title={SIGNS[kind].label}>
                 {SIGNS[kind].sign}
               </span>
-              <span className="truncate font-mono text-[13px]">{name}</span>
+              <span className="truncate font-mono text-[0.8125rem]">{name}</span>
               <span className="ml-auto shrink-0 text-xs text-muted-foreground">{about}</span>
             </button>
           </li>
@@ -167,7 +167,7 @@ export function Answer({
         {question.split(/`([^`]+)`/).map((piece, index) =>
           // Every other piece stood in backticks, as the names after an `@` do.
           index % 2 ? (
-            <code key={index} className="font-mono text-[13px] font-bold">
+            <code key={index} className="font-mono text-[0.8125rem] font-bold">
               {piece}
             </code>
           ) : (

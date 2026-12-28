@@ -199,7 +199,7 @@ export function QueryBuilder({ node, locked }: { node: FlowNode; locked: string 
                 <ul className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2 lg:grid-cols-3">
                   {shown.map((column) => (
                     <li key={column.name} className="flex justify-between gap-3 border-b border-border/20 py-1.5">
-                      <span className="truncate font-mono text-[13px]">{column.name}</span>
+                      <span className="truncate font-mono text-[0.8125rem]">{column.name}</span>
                       <span className="shrink-0 text-xs text-muted-foreground">
                         {column.type}
                         {op && !earlier && added.has(column.name) && " · new"}

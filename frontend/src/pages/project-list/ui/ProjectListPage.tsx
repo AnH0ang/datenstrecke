@@ -193,7 +193,7 @@ export function ProjectListPage() {
                               to="/projects/$project"
                               params={{ project: project.slug }}
                               search={{}}
-                              className="font-mono text-[13px] font-bold hover:underline"
+                              className="font-mono text-[0.8125rem] font-bold hover:underline"
                             >
                               {project.slug}
                             </Link>

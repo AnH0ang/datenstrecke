@@ -888,10 +888,10 @@ function Editor() {
             ) : due && !locked ? (
               <div className="flex items-center gap-3 rounded-lg border bg-popover px-3 py-1.5 text-sm shadow-xs">
                 <span>
-                  In <span className="font-mono text-[13px]">{due.dataset}</span>,{" "}
-                  <span className="font-mono text-[13px]">{due.from}</span> is now{" "}
-                  <span className="font-mono text-[13px]">{due.to}</span>. {plural(due.edits.length, "place")} after it{" "}
-                  {due.edits.length === 1 ? "has" : "have"} the old name
+                  In <span className="font-mono text-[0.8125rem]">{due.dataset}</span>,{" "}
+                  <span className="font-mono text-[0.8125rem]">{due.from}</span> is now{" "}
+                  <span className="font-mono text-[0.8125rem]">{due.to}</span>. {plural(due.edits.length, "place")}{" "}
+                  after it {due.edits.length === 1 ? "has" : "have"} the old name
                 </span>
                 <Button
                   size="xs"
@@ -991,7 +991,7 @@ function Editor() {
   const yamlFile = flow || node?.file || graph.flows[0]?.file;
   const yamlView = yamlFile && (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="flex h-12 shrink-0 items-center border-b bg-card px-4 font-mono text-[13px]">{yamlFile}</div>
+      <div className="flex h-12 shrink-0 items-center border-b bg-card px-4 font-mono text-[0.8125rem]">{yamlFile}</div>
       <Suspense fallback={<Skeleton className="m-4 h-40" />}>
         <CodeEditor
           key={yamlFile}
@@ -1410,7 +1410,7 @@ function ProblemList({
               }
             />
             <span className="min-w-0 flex-1">
-              {item.node && <span className="mr-2 font-mono text-[13px] font-bold">{item.node}</span>}
+              {item.node && <span className="mr-2 font-mono text-[0.8125rem] font-bold">{item.node}</span>}
               {item.message}
             </span>
             <span className="shrink-0 font-mono text-xs text-muted-foreground">

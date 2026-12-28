@@ -132,7 +132,7 @@ export function ConnectionsSettings() {
                   {all.map((connection) => (
                     <TableRow key={connection.name} className="h-14">
                       <TableCell>
-                        <div className="font-mono text-[13px] font-bold">{connection.name}</div>
+                        <div className="font-mono text-[0.8125rem] font-bold">{connection.name}</div>
                         <div className="text-xs text-muted-foreground">{connection.description}</div>
                       </TableCell>
                       {(["prod", "dev"] as const).map((kind) => {
@@ -283,7 +283,7 @@ function Uploads() {
           <ul className="divide-y text-sm">
             {data.files.map((file) => (
               <li key={file.name} className="flex items-center gap-3 py-1.5">
-                <span className="flex-1 truncate font-mono text-[13px]">{file.name}</span>
+                <span className="flex-1 truncate font-mono text-[0.8125rem]">{file.name}</span>
                 <span className="text-muted-foreground tabular-nums">{bytes(file.size)}</span>
                 <IconButton
                   label={`Delete ${file.name}`}

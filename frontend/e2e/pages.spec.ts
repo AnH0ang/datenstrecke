@@ -7,6 +7,7 @@ const PAGES = [
   ["/", "Projects"],
   ["/inbox", "Inbox"],
   ["/account", "Account"],
+  ["/appearance", "Appearance"],
   ["/roles", "Roles"],
   ["/access", "Access"],
   ["/pools", "Pools"],

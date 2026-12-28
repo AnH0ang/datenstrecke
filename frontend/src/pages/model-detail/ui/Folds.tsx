@@ -35,7 +35,7 @@ export function Folds({ training }: { training: Training }) {
             const mean = values.reduce((sum, value) => sum + value, 0) / values.length;
             return (
               <TableRow key={name}>
-                <TableCell className="pl-5 font-mono text-[13px]">{name}</TableCell>
+                <TableCell className="pl-5 font-mono text-[0.8125rem]">{name}</TableCell>
                 <TableCell className="text-right font-bold tabular-nums">{metric(mean)}</TableCell>
                 <TableCell className="text-right tabular-nums">± {metric(spread(values), mean)}</TableCell>
                 <TableCell className="text-right text-muted-foreground tabular-nums">

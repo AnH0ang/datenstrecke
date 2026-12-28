@@ -22,7 +22,7 @@ export const Classes = ({ classes }: { classes: ClassScore[] }) => (
         <TableRow>
           <TableHead className="pl-5">Class</TableHead>
           {COLUMNS.map(([name, hint]) => (
-            <TableHead key={name} className="text-right font-mono text-[13px]" title={hint}>
+            <TableHead key={name} className="text-right font-mono text-[0.8125rem]" title={hint}>
               {name}
             </TableHead>
           ))}
@@ -32,7 +32,7 @@ export const Classes = ({ classes }: { classes: ClassScore[] }) => (
       <TableBody>
         {classes.map((item) => (
           <TableRow key={item.label}>
-            <TableCell className="pl-5 font-mono text-[13px]">{item.label}</TableCell>
+            <TableCell className="pl-5 font-mono text-[0.8125rem]">{item.label}</TableCell>
             {COLUMNS.map(([name]) => (
               <TableCell key={name} className="text-right tabular-nums">
                 {metric(item[name])}

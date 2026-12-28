@@ -80,7 +80,7 @@ export function FilterBar({ filters, onChange, columns }: Props) {
                 </Select>
               ) : (
                 <Input
-                  className="h-8 w-40 font-mono text-[13px]"
+                  className="h-8 w-40 font-mono text-[0.8125rem]"
                   aria-label="Value"
                   placeholder={kind === "time" ? "2026-12-31" : kind === "number" ? "0" : "text"}
                   inputMode={kind === "number" ? "decimal" : "text"}

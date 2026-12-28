@@ -131,7 +131,7 @@ const Figures = ({ title, items }: { title: string; items: Item[] }) => (
       {items.map(([name, value, hint]) => (
         <div key={name} className="flex items-baseline gap-3 border-b border-border/20 py-1.5">
           <dt className="text-muted-foreground">{name}</dt>
-          <dd className="ml-auto truncate font-mono text-[13px] tabular-nums">{value}</dd>
+          <dd className="ml-auto truncate font-mono text-[0.8125rem] tabular-nums">{value}</dd>
           {hint && <dd className="w-14 text-right text-xs text-muted-foreground tabular-nums">{hint}</dd>}
         </div>
       ))}
@@ -164,7 +164,7 @@ function Shape({ column, total, onFilter }: ShapeProps) {
                   className="absolute inset-y-0 left-0 rounded-sm bg-chart-2/25"
                   style={{ width: `${(bin.count / Math.max(total, 1)) * 100}%` }}
                 />
-                <span className="relative truncate font-mono text-[13px]">{bin.label || "(empty text)"}</span>
+                <span className="relative truncate font-mono text-[0.8125rem]">{bin.label || "(empty text)"}</span>
                 <span className="relative ml-auto tabular-nums">{count(bin.count)}</span>
                 <span className="relative w-14 text-right text-xs text-muted-foreground tabular-nums">
                   {share(bin.count, total)}

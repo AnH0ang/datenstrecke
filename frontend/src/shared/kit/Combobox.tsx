@@ -72,7 +72,7 @@ export function Combobox({
           className={cn(
             // A field to choose from. It stays flat like the other fields.
             "w-full min-w-0 shrink justify-between font-medium shadow-none hover:translate-x-0 hover:translate-y-0",
-            mono && value && "font-mono text-[13px]",
+            mono && value && "font-mono text-[0.8125rem]",
             !value && "text-muted-foreground",
             className,
           )}
@@ -98,7 +98,7 @@ export function Combobox({
                   onSelect={() => pick(option.value)}
                 >
                   {option.icon}
-                  <span className={cn("truncate", mono && "font-mono text-[13px]")}>
+                  <span className={cn("truncate", mono && "font-mono text-[0.8125rem]")}>
                     {option.label ?? option.value}
                   </span>
                   {option.hint && (
@@ -111,7 +111,7 @@ export function Combobox({
               ))}
               {free && typed && !options.some((option) => option.value === typed) && (
                 <CommandItem value={typed} onSelect={() => pick(typed)}>
-                  Use <span className="font-mono text-[13px]">{typed}</span>
+                  Use <span className="font-mono text-[0.8125rem]">{typed}</span>
                 </CommandItem>
               )}
             </CommandGroup>
