@@ -5,7 +5,7 @@ from django.conf import settings
 from django.urls import reverse
 from django_vite.core.asset_loader import DjangoViteConfig
 
-from config.vite import SameOriginClient
+from datenstrecke.frontend.vite import SameOriginClient
 
 
 @pytest.mark.parametrize("path", ["/", "/sign-in", "/projects/churn/edit/features", "/apiary"])

@@ -9,7 +9,8 @@
 | `datenstrecke/engine` | Compiler, check, planner, snapshot store and command line. It never imports the server |
 | `datenstrecke/mcp` | The MCP server for AI agents, a client of the HTTP API. A tool is a function in `tools`, listed in `tools/__init__.py` by what it can change |
 | `datenstrecke/*` | The Django apps, after the [HackSoft Django Styleguide](https://github.com/HackSoftware/Django-Styleguide). See [Django apps](#django-apps) |
-| `config` | Settings of the server, and the page that loads the Studio (`templates/studio.html`) |
+| `datenstrecke/frontend` | The Django app that serves the Studio: its page, and where the page finds the files that Vite serves or has built |
+| `config` | Settings of the server |
 | `frontend` | The Studio, in Feature-Sliced Design with shadcn/ui in the style of [neobrutalism.dev](https://www.neobrutalism.dev). What a person fills in and sends is a [TanStack Form](https://tanstack.com/form), with the hook, the fields and the checks from `src/shared/form`. Django serves it through [django-vite](https://github.com/MrBin99/django-vite): the built files in a release, and in development the ones of the Vite server, which the proxy puts at `/static/studio/` |
 | `docker`, `docker-compose.yml` | The deployment, from the image of a release, which `docker/server/Dockerfile` builds. People download `docker-compose.yml` alone, so it holds the Caddyfile of the proxy too and needs no other file. `docker-compose.dev.yml` builds the image from the checkout, runs the Vite server next to it, adds live reload, and keeps the dependencies in volumes, where each container installs what is missing when it starts |
 | `examples/churn` | The golden project. Tests build it, and it is a template in the Studio |

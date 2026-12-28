@@ -37,6 +37,7 @@ INSTALLED_APPS = [
     "datenstrecke.registry",
     "datenstrecke.notebooks",
     "datenstrecke.assistant",
+    "datenstrecke.frontend",
 ]
 
 MIDDLEWARE = [
@@ -57,7 +58,6 @@ WSGI_APPLICATION = "config.wsgi.application"
 TEMPLATES = [
     {
         "BACKEND": "django.template.backends.django.DjangoTemplates",
-        "DIRS": [BASE_DIR / "config/templates"],
         "APP_DIRS": True,
         "OPTIONS": {
             "context_processors": [
@@ -98,10 +98,10 @@ X_FRAME_OPTIONS = "SAMEORIGIN"
 DATA_UPLOAD_MAX_MEMORY_SIZE = 50 * 1024 * 1024
 
 from config.settings.assistant import *  # noqa: E402, F403
+from config.settings.frontend import *  # noqa: E402, F403
 from config.settings.logging import *  # noqa: E402, F403
 from config.settings.mlflow import *  # noqa: E402, F403
 from config.settings.oidc import *  # noqa: E402, F403
 from config.settings.rest import *  # noqa: E402, F403
 from config.settings.store import *  # noqa: E402, F403
-from config.settings.studio import *  # noqa: E402, F403
 from config.settings.temporal import *  # noqa: E402, F403
