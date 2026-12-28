@@ -245,7 +245,7 @@ export function GeneralSettings() {
             <Section
               destructive
               title="Delete the project"
-              description="Deletes the repository, every snapshot, the runs and the uploaded files. This cannot be undone."
+              description="Deletes the repository, every snapshot and model, the runs and the uploaded files. This cannot be undone."
               note={
                 <goodbye.Field name="typed">
                   {(field) => (

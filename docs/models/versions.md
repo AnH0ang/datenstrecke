@@ -107,6 +107,8 @@ You need the `model:promote` scope in the environment. The preset `operator` rol
 datenstrecke registers each version in MLflow, which comes with every installation.
 To see the run, its parameters, the trials of a hyperparameter search, and the stored model, click **Open in MLflow** on the model page.
 
+Each project has a workspace of its own in MLflow, with the same name. When you delete the project, its workspace is deleted along with the models. If MLflow can't be reached at that moment, the project is deleted all the same, and the log of the API says that the workspace may still be there. Delete it in MLflow before you create a project with the same key, or the new one goes on counting the versions of the old one.
+
 ## Related pages
 
 - See [Train a model](train.md) for when a new version is trained.
