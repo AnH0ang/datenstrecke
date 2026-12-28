@@ -24,7 +24,15 @@ The **What changes** section has three views:
 
 The **What changes in the data** section compares the tables of the branch with the ones of `prod`: their rows, their columns, and, with a click, their values. See [Compare data](compare-data.md#compare-a-branch-with-prod).
 
-The **Plan for prod** section lists the steps that the next build of `prod` runs after the merge, the steps whose snapshots it takes from the branch because their fingerprint is the same, and the steps that stay as they are.
+The **Plan for prod** section says what the next build of `prod` does with each dataset after the merge:
+
+| Line | Meaning |
+| --- | --- |
+| **Builds** | A transform runs and writes a new snapshot. |
+| **Takes from the branch** | The branch has built the same already. Nothing is computed again. |
+| **Has already** | `prod` built the snapshot itself, or another branch did, and it isn't the current one. In brackets is what it still needs, such as `waits for an approval`. |
+| **Stays as it is** | The current snapshot fits. |
+| **Keeps** | It's rebuilt only on request, such as a model, or its transform is disabled. |
 
 ### Columns that go away
 

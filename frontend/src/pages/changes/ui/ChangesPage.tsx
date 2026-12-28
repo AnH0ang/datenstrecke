@@ -47,6 +47,7 @@ import { CodeEditor, DiffView } from "@/widgets/code-editor";
 import { type CanvasCard, cardEdges, cardShape, FlowCanvas } from "@/widgets/flow-canvas";
 
 import { useGraphs, useImpact } from "../model/graphs";
+import { planGroups } from "../model/plan";
 import { DataChanges } from "./DataChanges";
 import { ImpactCard } from "./ImpactCard";
 import { ReviewCard } from "./ReviewCard";
@@ -165,10 +166,7 @@ function Changes({ change }: { change: ChangeGetOutput }) {
   const errors = check.data?.diagnostics.filter((item) => item.severity === "error") ?? [];
   const broken = tests.data?.tests.filter((item) => !item.passed) ?? [];
   const shown = change.files.find((item) => item.path === file) ?? change.files[0];
-  const actions = (name: string) => plan.data?.steps.filter((step) => step.action === name) ?? [];
-  const reused = actions("reuse").filter((step) => !step.settled);
-  /** What the steps write: a plan is made of steps, and what it leaves behind are datasets. */
-  const written = (steps: typeof reused) => steps.flatMap((step) => step.outputs);
+  const next = planGroups(plan.data?.steps ?? [], branch);
   const blocked =
     prod("flow:publish") ??
     (change.behind
@@ -429,14 +427,19 @@ function Changes({ change }: { change: ChangeGetOutput }) {
                 </p>
               ) : (
                 <>
-                  <PlanLine label="Builds" data={written(actions("build"))} />
+                  <PlanLine label="Builds" data={next.builds} />
                   <PlanLine
                     label="Takes from the branch"
-                    data={written(reused)}
+                    data={next.taken}
                     hint="Built already with the same fingerprint, so nothing is computed again"
                   />
-                  <PlanLine label="Stays as it is" data={written(actions("reuse").filter((step) => step.settled))} />
-                  <PlanLine label="Keeps" data={written(actions("keep"))} />
+                  <PlanLine
+                    label="Has already"
+                    data={next.there}
+                    hint="Built before with the same fingerprint, so nothing is computed again"
+                  />
+                  <PlanLine label="Stays as it is" data={next.stays} />
+                  <PlanLine label="Keeps" data={next.keeps} />
                 </>
               )}
               <form.Field name="build">
@@ -478,7 +481,7 @@ function Changes({ change }: { change: ChangeGetOutput }) {
         open={confirming}
         onOpenChange={setConfirming}
         title={`Publish ${branch} to prod?`}
-        description={`${counted(change.nodes)} ${change.nodes.length === 1 ? "changes" : "change"} in main. ${build ? `prod then builds ${plural(written(actions("build")).length, "dataset")}.` : "prod changes with its next build."}`}
+        description={`${counted(change.nodes)} ${change.nodes.length === 1 ? "changes" : "change"} in main. ${build ? `prod then builds ${plural(next.builds.length, "dataset")}.` : "prod changes with its next build."}`}
         action="Publish"
         onConfirm={() => void form.handleSubmit().catch(failed)}
       />

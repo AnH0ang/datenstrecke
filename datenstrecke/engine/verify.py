@@ -24,13 +24,14 @@ def checks_keyed(workspace: Workspace, dataset: str) -> dict[str, BaseCheck]:
     return found
 
 
-def checks_open(workspace: Workspace, manifest: Manifest) -> int:
-    """How many checks still stand between a snapshot and its pointer."""
+def checks_open(workspace: Workspace, manifest: Manifest) -> list[BaseCheck]:
+    """The checks that still stand between a snapshot and its pointer."""
     known = workspace.store.checks_get(manifest.node, manifest.fingerprint)
-    return sum(
-        key not in known or known[key].status == "waiting" or known[key].blocks
-        for key in checks_keyed(workspace, manifest.node)
-    )
+    return [
+        check
+        for key, check in checks_keyed(workspace, manifest.node).items()
+        if key not in known or known[key].status == "waiting" or known[key].blocks
+    ]
 
 
 def checks_run(workspace: Workspace, manifest: Manifest, *, approved: bool = False) -> list[CheckResult]:

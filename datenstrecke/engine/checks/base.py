@@ -89,6 +89,10 @@ class BaseCheck(BaseKeyed, ABC):
         """What a list of results needs to know to find the ones that belong together."""
         return self.reference() or ""
 
+    def asks(self, context: Context) -> bool:
+        """Whether a person decides, and not the data."""
+        return False
+
     def learns(self) -> int:
         """How many of the builds before this one the check looks at."""
         return 0

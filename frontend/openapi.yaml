@@ -10651,9 +10651,13 @@ components:
           type: number
           format: double
           nullable: true
+        found_in:
+          type: string
+          description: The environment that has the snapshot which is reused
       required:
       - action
       - fingerprint
+      - found_in
       - needs
       - node
       - outputs

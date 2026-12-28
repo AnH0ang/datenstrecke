@@ -6,6 +6,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel
 
+from datenstrecke.engine.checks import BaseCheck
 from datenstrecke.engine.errors import DefinitionError
 from datenstrecke.engine.fingerprint import fingerprint_of, parts_chosen, parts_of
 from datenstrecke.engine.project import Project
@@ -180,11 +181,9 @@ def step_plan(workspace: Workspace, name: str, steps: dict[str, Step], *, forced
         # A check that waits for another step compares with what that step is about to give.
         coming = {output: step.fingerprint for step in awaited for output in step.stored}
         ahead = replace(workspace, current={**current, **coming})
-        waiting = sum(checks_open(ahead, manifest) for manifest in manifests if manifest)
-        settled = here and not waiting
-        reason = "current" if here else "already built with this definition"
-        if waiting:
-            reason = f"{waiting} {'check' if waiting == 1 else 'checks'} to run"
+        left = [check for manifest in manifests if manifest for check in checks_open(ahead, manifest)]
+        settled = here and not left
+        reason = reason_open(workspace, left) or ("current" if here else "already built with this definition")
     # The nearest steps upstream that are steps of their own. One that is inlined runs inside its readers.
     needs: dict[str, None] = {}
     for upstream in project.edges[name]:
@@ -200,6 +199,14 @@ def step_plan(workspace: Workspace, name: str, steps: dict[str, Step], *, forced
         parts=parts,
         needs=list(needs),
     )
+
+
+def reason_open(workspace: Workspace, checks: list[BaseCheck]) -> str:
+    """What a snapshot that is there still needs before it is the current one."""
+    asked = [check for check in checks if check.asks(workspace.context)]
+    count = len(checks) - len(asked)
+    reasons = [f"{count} {'check' if count == 1 else 'checks'} to run"] if count else []
+    return "; ".join([*reasons, *(["waits for an approval"] if asked else [])])
 
 
 def reason_build(workspace: Workspace, output: str, parts: Parts, steps: dict[str, Step]) -> str:
