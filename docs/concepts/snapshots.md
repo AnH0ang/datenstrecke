@@ -25,7 +25,7 @@ The fingerprint of a step covers the following parts:
 | Definition | You edit a field of the transform that decides its outputs, or the place of an external dataset. |
 | Variables | The value of a parameter or of `${run.date}` that the step uses changes. |
 | Inputs | A dataset that the transform reads gets a new fingerprint. |
-| Source | The files behind a dataset that is read from a connection change, or the refresh interval of a dataset that is read from a database passes. |
+| Source | The files behind a dataset that is read from a connection change, or the refresh interval of a dataset that is read from a database or a web service passes. |
 | Code | The code of a `python` transform, or a project module that it imports, changes. |
 | Dependencies | The lockfile changes. This part applies to `python` transforms. |
 

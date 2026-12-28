@@ -5,6 +5,7 @@ datasets:
     description: Trips from the app, one file per month.
     connection: lake
     path: trips/*.parquet
+    file_column: source_file   # a trip with a broken clock can be traced back to its export
 
   archive_file:
     description: The last export of the system before the app. Every column is read as text.
@@ -30,6 +31,7 @@ datasets:
       trip_id: Counted across both systems
       minutes: From the start to the return
       rider: "`member` with a subscription, `casual` without one"
+      source_file: The export of the app that it is from. Empty for the old system
     checks:
       - unique: [trip_id]
       - not_null: [bike_id, from_station, to_station, started_at]

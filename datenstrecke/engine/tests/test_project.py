@@ -1,5 +1,5 @@
 from datenstrecke.engine.loading import project_load
-from datenstrecke.engine.tests.conftest import flow
+from datenstrecke.engine.tests.conftest import Folder, flow
 
 ORDERS = "orders: {connection: files, path: orders.parquet}\n"
 FIT = """\
@@ -205,3 +205,16 @@ def test_a_note_beside_nothing_is_only_a_warning() -> None:
     assert [(item.severity, item.line, item.message) for item in project.diagnostics] == [
         ("warning", 3, "The note stands beside ordres, which does not exist. Did you mean orders?")
     ]
+
+
+def test_a_place_that_cannot_work_is_found_before_a_build(shop: Folder) -> None:
+    text = "transforms:\n  copy: {type: sync, inputs: {data: orders}, outputs: {data: out}}\ndatasets:\n"
+    source = "  orders: {connection: files, path: orders.parquet, file_column: file}\n"
+    shop.write("flows/main.yaml", f"{text}{source}  out: {{connection: files, path: out, format: delta}}\n")
+    assert shop.check().diagnostics == []
+    assert shop.check().schemas["out"]["file"] == "String"
+    shop.replace("flows/main.yaml", "format: delta", "format: delta, mode: merge, keys: [nr]")
+    [item] = shop.check().diagnostics
+    assert (item.message, item.field) == ("Column nr not found. Valid columns: id, kind, amount, file", "keys")
+    shop.replace("flows/main.yaml", "path: orders.parquet", "table: orders")
+    assert "file_column needs a path" in shop.project().diagnostics[0].message

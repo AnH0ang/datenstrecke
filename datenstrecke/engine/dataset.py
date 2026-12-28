@@ -32,10 +32,12 @@ class Dataset(Place):
             given = [name for name in Place.model_fields if getattr(self, name) != Place.model_fields[name].default]
             if given:
                 raise ValueError(f"{given[0]} needs a connection")
-        elif sum(value is not None for value in (self.path, self.table, self.query)) != 1:
-            raise ValueError("Give one of path, table or query")
+        elif sum(value is not None for value in (self.path, self.table, self.query, self.request)) != 1:
+            raise ValueError("Give one of path, table, query or request")
         elif self.values:
             raise ValueError("Give either a connection or values")
+        if self.file_column and self.path is None:
+            raise ValueError("file_column needs a path, because it names the files behind it")
         if self.mode == "merge" and not self.keys:
             raise ValueError("merge needs keys")
         return self
@@ -60,6 +62,12 @@ class Dataset(Place):
         if self.values:
             return self.values.frame()
         return self.connected(context).scan(self.filled(context))
+
+    def head(self, context: Context, rows: int) -> pl.LazyFrame:
+        """The first rows, for a check or a preview."""
+        if self.values:
+            return self.values.frame().head(rows)
+        return self.connected(context).head(self.filled(context), rows)
 
     def write(self, frame: pl.LazyFrame, context: Context) -> None:
         self.connected(context).sink(frame, self.filled(context))

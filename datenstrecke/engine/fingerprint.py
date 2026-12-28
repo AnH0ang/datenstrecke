@@ -1,11 +1,9 @@
 """Everything that decides what a step writes, as one short hash."""
 
-import json
 from datetime import datetime
-from typing import Any
 
 from datenstrecke.engine.expressions import variables_in
-from datenstrecke.engine.hashing import digest
+from datenstrecke.engine.hashing import short
 from datenstrecke.engine.store import Parts
 from datenstrecke.engine.workspace import Workspace
 
@@ -27,10 +25,6 @@ def parts_of(workspace: Workspace, name: str, inputs: dict[str, str], now: datet
         parts = Parts(inputs=inputs, code=code, lock=project.lock_hash if code else "")
     variables = {variable: str(context.value(variable)) for variable in sorted(variables_in(definition))}
     return parts.model_copy(update={"definition": short(definition), "variables": variables})
-
-
-def short(value: Any) -> str:
-    return digest(json.dumps(value, sort_keys=True, default=str), size=6)
 
 
 def fingerprint_of(parts: Parts) -> str:

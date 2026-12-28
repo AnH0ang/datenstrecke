@@ -1,6 +1,7 @@
 """The file formats: how Polars reads and writes each of them."""
 
 from dataclasses import dataclass, field
+from io import BytesIO
 from pathlib import PurePosixPath
 from typing import Any, Literal
 
@@ -30,13 +31,23 @@ class Format:
     name: str
     suffixes: tuple[str, ...] = ()
     read_only: bool = False
+    folder: bool = False
+    """Whether a table is a folder of files that belong together, and not one file."""
 
     @property
     def writable(self) -> bool:
         return not self.read_only and hasattr(pl.LazyFrame, f"sink_{self.name}")
 
-    def scan(self, path: str, options: Options, storage: Storage) -> pl.LazyFrame:
-        return getattr(pl, f"scan_{self.name}")(path, storage_options=storage.polars, **options)
+    def read(self, content: bytes, options: Options) -> pl.LazyFrame:
+        """The rows of a file that is in memory."""
+        return getattr(pl, f"scan_{self.name}")(content, **options)
+
+    def scan(self, path: str, options: Options, storage: Storage, file_column: str | None = None) -> pl.LazyFrame:
+        """The rows of a file, a folder or a pattern. The column holds the address of the file of each row."""
+        if file_column and self.folder:
+            raise DefinitionError(f"{self.name} does not say which file a row comes from", field="file_column")
+        named = {"include_file_paths": file_column} if file_column else {}
+        return getattr(pl, f"scan_{self.name}")(path, storage_options=storage.polars, **options, **named)
 
     def sink(self, frame: pl.LazyFrame, path: str, options: Options, storage: Storage) -> None:
         getattr(frame, f"sink_{self.name}")(path, storage_options=storage.polars, **options)
@@ -49,9 +60,17 @@ class WholeFormat(Format):
     def writable(self) -> bool:
         return hasattr(pl.DataFrame, f"write_{self.name}")
 
-    def scan(self, path: str, options: Options, storage: Storage) -> pl.LazyFrame:
-        content = fsspec.core.url_to_fs(path, **storage.fsspec)[0].cat_file(path)
-        return getattr(pl, f"read_{self.name}")(content, **options).lazy()
+    def read(self, content: bytes, options: Options) -> pl.LazyFrame:
+        return getattr(pl, f"read_{self.name}")(BytesIO(content), **options).lazy()
+
+    def scan(self, path: str, options: Options, storage: Storage, file_column: str | None = None) -> pl.LazyFrame:
+        """File by file. A column has the type that holds the values of all of them."""
+        files, location = fsspec.core.url_to_fs(path, **storage.fsspec)
+        frames = [
+            (self.read(files.cat_file(name), options), [pl.lit(name).alias(file_column)] if file_column else [])
+            for name, info in files_at(files, location).items()
+        ]
+        return pl.concat([frame.with_columns(column) for frame, column in frames], how="diagonal_relaxed")
 
     def sink(self, frame: pl.LazyFrame, path: str, options: Options, storage: Storage) -> None:
         with fsspec.core.url_to_fs(path, **storage.fsspec)[0].open(path, "wb") as file:
@@ -63,10 +82,10 @@ FORMATS = [
     Format("csv", (".csv", ".tsv")),
     Format("ndjson", (".ndjson", ".jsonl")),
     Format("ipc", (".arrow", ".ipc", ".feather")),
-    Format("delta"),
+    Format("delta", folder=True),
     # Only a catalog can say which files are the table after a write. That is the connection `iceberg`.
-    Format("iceberg", read_only=True),
-    Format("lance", (".lance",)),
+    Format("iceberg", read_only=True, folder=True),
+    Format("lance", (".lance",), folder=True),
     Format("lines", (".txt", ".log")),
     WholeFormat("json", (".json",)),
     WholeFormat("excel", (".xlsx", ".xls")),
@@ -75,10 +94,23 @@ FORMATS = [
 ]
 
 
-def format_of(path: str, name: str | None = None) -> Format:
+def files_at(files: fsspec.AbstractFileSystem, location: str) -> dict[str, dict[str, Any]]:
+    """Every file at a path, in a folder or behind a pattern, in the order of their names."""
+    found: Any = files.glob(location, detail=True) if any(sign in location for sign in "*?[") else {}
+    if not found and files.exists(location):
+        info = files.info(location)
+        found = files.find(location, detail=True) if info["type"] == "directory" else {location: info}
+    return {name: info for name, info in sorted(found.items()) if info["type"] == "file"}
+
+
+def format_known(path: str, name: str | None = None) -> Format | None:
     """The named format, or the one that the file extension stands for."""
     suffix = PurePosixPath(path).suffix.lower()
-    for known in FORMATS:
-        if known.name == name or (name is None and suffix in known.suffixes):
-            return known
+    fits = (known for known in FORMATS if known.name == name or (name is None and suffix in known.suffixes))
+    return next(fits, None)
+
+
+def format_of(path: str, name: str | None = None) -> Format:
+    if found := format_known(path, name):
+        return found
     raise DefinitionError(f"Cannot tell the format of {path}. Set `format`", field="format")

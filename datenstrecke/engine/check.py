@@ -7,7 +7,7 @@ from polars.exceptions import PolarsError
 from pydantic import BaseModel
 
 from datenstrecke.engine.diagnostic import Diagnostic
-from datenstrecke.engine.errors import DefinitionError, StepError, message_of
+from datenstrecke.engine.errors import DefinitionError, StepError, column_missing, message_of
 from datenstrecke.engine.learning.model import ModelSpec
 from datenstrecke.engine.transforms import BaseLazyTransform, BaseTransform, Trial
 from datenstrecke.engine.verify import aggregate
@@ -69,7 +69,9 @@ class Checker:
         transform = project.transforms.get(name)
         try:
             if transform is None:
-                self.schemas[name] = project.datasets[name].scan(self.workspace.context).collect_schema()
+                workspace, known = self.workspace, self.workspace.snapshot_asked(name)
+                frame = workspace.store.scan(known) if known else project.datasets[name].head(workspace.context, 1)
+                self.schemas[name] = frame.collect_schema()
             else:
                 self.transform_check(name, transform)
         except (PolarsError, DefinitionError, StepError, ValueError, ImportError, OSError) as error:
@@ -121,6 +123,9 @@ class Checker:
             self.diagnostics.append(
                 project.diagnostic(name, message, "connection", severity="warning", code="no_binding")
             )
+        for key in spec.keys if name in self.schemas else []:
+            if key not in self.schemas[name]:
+                self.report(name, DefinitionError(column_missing(key, self.schemas[name])), "keys")
         for index, check in enumerate(spec.checks if name in self.schemas else []):
             try:
                 aggregate(pl.LazyFrame(schema=self.schemas[name]), {"check": check}, context)

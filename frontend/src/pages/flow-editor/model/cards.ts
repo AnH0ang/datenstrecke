@@ -134,7 +134,11 @@ function detailOf(node: FlowNode, state: NodeState | undefined): string {
       const { rows: typed } = node.value.values as { rows?: unknown };
       return `${node.kind} · ${rows(Array.isArray(typed) ? typed.length : 0)}`;
     }
-    if (node.external) return `${textOf(value.connection)} · ${textOf(value.path ?? value.table, "query")}`;
+    if (node.external) {
+      const { path } = (value.request ?? {}) as { path?: unknown };
+      const place = textOf(value.path ?? value.table ?? path, "query");
+      return [textOf(value.connection), place].filter(Boolean).join(" · ");
+    }
     const count = state?.snapshot?.rows;
     return count === null || count === undefined ? node.kind : `${node.kind} · ${rows(count)}`;
   }

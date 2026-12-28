@@ -29,6 +29,10 @@ class BaseConnection(BaseTyped, ABC):
     @abstractmethod
     def scan(self, place: Place) -> pl.LazyFrame: ...
 
+    def head(self, place: Place, rows: int) -> pl.LazyFrame:
+        """The first rows, for a check or a preview. Better than `scan` where that reads everything at once."""
+        return self.scan(place).head(rows)
+
     @abstractmethod
     def sink(self, frame: pl.LazyFrame, place: Place) -> None: ...
 

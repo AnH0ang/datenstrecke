@@ -31,6 +31,7 @@ Adding a transform type, an op, a check or a connection means adding one file to
 | An object store | `connections` | `BaseFileConnection` | Its address and its credentials |
 | A database with a driver of its own | `connections` | `BaseRowsConnection` when SQLAlchemy speaks its SQL, otherwise `BaseDriverConnection` | How to connect, and the query that lists its tables. Its driver is an extra in `pyproject.toml` |
 | Any other connection | `connections` | `BaseConnection` | How it reads, writes and lists |
+| A way to the next page of a web service | `connections/pages` | `BasePages` | The parameters or the address of the next page. Its name in the Studio is in `widgets/node-form/ui/RequestField.tsx` |
 
 A connection type also needs its name and its group in the Studio: `frontend/src/pages/project-settings/model/connection-types.ts`.
 

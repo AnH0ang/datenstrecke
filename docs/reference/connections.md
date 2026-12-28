@@ -1,6 +1,6 @@
 ---
 title: "Connections"
-description: "The fields of every connection type: buckets, databases, warehouses, Iceberg catalogs, and folders."
+description: "The fields of every connection type: buckets, SFTP servers, web services, databases, warehouses, Iceberg catalogs, and folders."
 ---
 
 A connection has a type and the fields of that type.
@@ -51,6 +51,80 @@ Azure Blob Storage and Azure Data Lake Storage.
 | `account_key` | Yes | The key of the storage account. Empty uses the credentials of the machine. |
 
 The types `s3`, `gcs`, and `azure` need the packages `s3fs`, `gcsfs`, and `adlfs`. New projects have all of them. In an older project, an error names the package that is missing: add it to the [Python environment](../concepts/projects.md#the-python-environment) of the project.
+
+## sftp
+
+Files on a server that is reached over SSH.
+
+```yaml title="connections.yaml"
+partner:
+  type: sftp
+  host: sftp.example.com
+  host_key: SHA256:Zn0Qk3mPq8vVJw0qC2mX6bq9mQZf4y1hN7tKcR5sWuE
+  root: /exports
+  user: acme
+  private_key: env:PARTNER_KEY
+```
+
+| Field | Secret | Description |
+| --- | --- | --- |
+| `host` | No | Required. The address of the server. |
+| `port` | No | The port. The default is `22`. |
+| `host_key` | No | The host key of the server. See [The host key](#the-host-key). |
+| `root` | No | The folder, such as `/exports`. Empty is the folder that the server opens for the user. |
+| `user` | No | Required. The user. |
+| `password` | Yes | The password of the user. |
+| `private_key` | Yes | In the place of a password: a private key in PEM format, of the kind Ed25519, ECDSA, or RSA. |
+| `private_key_passphrase` | Yes | Only for a private key that is encrypted. |
+
+Without a password and a private key, the keys of the machine are tried.
+
+- **Reading:** the files are copied to a temporary folder first, one after the other. A preview copies only as many as it needs. To read a file only once per build, set `stored: true` on the dataset.
+- **Writing:** a file gets its name only when all of it is there. Until then, it ends in `.part`.
+- **Formats:** every [file format](file-formats.md) that is a single file. Delta, Iceberg, and Lance are folders of files that change together, and don't work here.
+
+The type needs the package `paramiko`. New projects have it. In an older project, add it to the [Python environment](../concepts/projects.md#the-python-environment) of the project.
+
+### The host key
+
+The host key proves that the server is the one that you mean. A server whose key isn't in the connection is refused, before a password is sent.
+
+1. Leave `host_key` empty, save the connection, and test it. The error names the key that the server shows, such as `SHA256:Zn0Qk3mPq8vVJw0qC2mX6bq9mQZf4y1hN7tKcR5sWuE`.
+1. Compare it with the one that the operator of the server gives you, on another way than this connection.
+1. Enter it as `host_key`.
+
+Instead of the fingerprint, you can enter the key itself, or the lines that `ssh-keyscan sftp.example.com` prints.
+
+## rest
+
+A web service that answers with JSON or CSV, or files that have an address. It's read with GET requests, and can't be written to.
+
+```yaml title="connections.yaml"
+city:
+  type: rest
+  url: https://api.example.com/v2
+  sign_in: header
+  key_name: X-API-Key
+  key: env:CITY_KEY
+```
+
+| Field | Secret | Description |
+| --- | --- | --- |
+| `url` | No | Required. What every address starts with. It can also be the address of one file. |
+| `sign_in` | No | How the service knows you: `none`, `header`, `query`, `bearer`, or `basic`. The default is `none`. |
+| `key_name` | No | For `header` and `query`: the header or the parameter that takes the key, such as `X-API-Key`. |
+| `key` | Yes | For `header` and `query`: the key. |
+| `token` | Yes | For `bearer`: the token. |
+| `user` | No | For `basic`: the user. |
+| `password` | Yes | For `basic`: the password. |
+| `headers` | No | More headers for every request, such as `{Accept-Language: de}`. They aren't secret. |
+| `timeout` | No | How many seconds one answer may take. The default is `60`. |
+
+A dataset says what to ask for in its field `request`. See [Web services](datasets.md#web-services).
+
+- **Secrets:** the sign-in is in no log, no error, and no address that is shown, also when the service repeats it in its answer. Another host that the service leads to doesn't get it.
+- **Patience:** when the service is busy (429, 500, 502, 503, or 504) or can't be reached, the engine asks up to 5 times. It waits as long as the header `Retry-After` says, but gives up at once if that is more than 2 minutes.
+- **Testing:** a test asks for the `url` itself. It fails when nobody answers or the sign-in is refused. That there is nothing at this address is no error.
 
 ## Databases
 
@@ -195,6 +269,21 @@ crm:
 The address of a SQLite file is `sqlite:///` and its path. In `connections.yaml`, a relative path starts at the project folder.
 
 The drivers for PostgreSQL and SQLite come with datenstrecke. For another database, add its driver to the [Python environment](../concepts/projects.md#the-python-environment) of the project. If a driver is missing, the error names the package.
+
+### Merging into a table
+
+With `mode: merge`, a row whose `keys` are in the table updates that row, and any other row is added. Columns of the table that the dataset doesn't have keep their values, and are empty in new rows. A table that doesn't exist is created.
+
+| Type | How |
+| --- | --- |
+| `database` | PostgreSQL and SQLite: an update and an insert in one transaction. Any other database is an error. |
+| `mysql`, `sqlserver` | An update and an insert in one transaction. |
+| `oracle`, `snowflake`, `bigquery` | One `MERGE` statement. |
+| `databricks` | Not possible. Use `replace` or `append`. |
+
+The new rows go into a temporary table first. If the merge fails, the table stays as it was. In BigQuery, the temporary table stands beside the other one, so the account needs the right to create tables there.
+
+Each row needs a key of its own. An empty key, or two rows with the same key, is an error.
 
 ### What a database can't hold
 

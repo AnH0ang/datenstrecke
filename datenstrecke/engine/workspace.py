@@ -7,6 +7,7 @@ import polars as pl
 
 from datenstrecke.engine.errors import StepError
 from datenstrecke.engine.expressions import Context, Frames
+from datenstrecke.engine.hashing import short
 from datenstrecke.engine.learning.model import Model
 from datenstrecke.engine.project import Project
 from datenstrecke.engine.store import Manifest, Store
@@ -41,13 +42,26 @@ class Workspace:
         """The snapshot that fits the definitions, if it was built."""
         return self.store.manifest_get(dataset, self.planned[dataset]) if dataset in self.planned else None
 
+    def snapshot_asked(self, dataset: str) -> Manifest | None:
+        """What a web service answered to the same request before. It counts its requests, so nobody asks twice."""
+        spec, manifest = self.project.datasets[dataset], self.snapshot(dataset)
+        same = spec.request and manifest and manifest.output and manifest.parts.definition == short(spec.place)
+        return manifest if same else None
+
+    def snapshot_shown(self, dataset: str) -> Manifest | None:
+        """The snapshot that holds the rows of a dataset. A build asks a web service again, and a preview does not."""
+        if not self.project.stored(dataset):
+            return None
+        return self.snapshot_planned(dataset) or (self.snapshot_asked(dataset) if self.preview else None)
+
     def frame(self, dataset: str) -> pl.LazyFrame:
         """The rows of a dataset: a scan of its snapshot or of its connection, or the plan of what writes it."""
-        manifest = self.snapshot_planned(dataset) if self.project.stored(dataset) else None
+        manifest = self.snapshot_shown(dataset)
         if manifest and manifest.output:
             return self.cut(self.store.scan(manifest))
         if dataset not in self.project.origins:
-            return self.cut(self.project.datasets[dataset].scan(self.context))
+            spec = self.project.datasets[dataset]
+            return spec.scan(self.context) if self.limit is None else spec.head(self.context, self.limit)
         name, port = self.project.origins[dataset]
         transform = self.project.transforms[name]
         if not isinstance(transform, BaseLazyTransform):

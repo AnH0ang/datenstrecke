@@ -8,7 +8,7 @@ import fsspec
 import polars as pl
 
 from datenstrecke.engine.connections.base import BaseConnection, Entry
-from datenstrecke.engine.connections.formats import Storage, format_of
+from datenstrecke.engine.connections.formats import Format, Options, Storage, files_at, format_of
 from datenstrecke.engine.connections.place import Place
 from datenstrecke.engine.errors import DefinitionError
 from datenstrecke.engine.hashing import digest
@@ -40,7 +40,14 @@ class BaseFileConnection(BaseConnection):
         path, found = self.locate(place.path), format_of(place.path, place.format)
         if not self.listing(place.path):
             raise DefinitionError(f"No file at {place.path}", field="path", code="missing_source")
-        return found.scan(path, place.options, self.storage())
+        frame = found.scan(path, place.options, self.storage(), place.file_column)
+        return self.named(frame, place.file_column) if place.file_column else frame
+
+    def named(self, frame: pl.LazyFrame, column: str) -> pl.LazyFrame:
+        """The files as paths in the connection, because its address differs between prod and the branches."""
+        for base in {self.base(), self.filesystem()[1]}:
+            frame = frame.with_columns(pl.col(column).str.strip_prefix(f"{base.rstrip('/')}/"))
+        return frame
 
     def sink(self, frame: pl.LazyFrame, place: Place) -> None:
         if not place.path:
@@ -54,7 +61,11 @@ class BaseFileConnection(BaseConnection):
             raise DefinitionError(f"{place.mode} needs a delta table, not {found.name}", field="mode")
         else:
             self.filesystem()[0].makedirs(path.rsplit("/", 1)[0], exist_ok=True)
-            found.sink(frame, path, place.options, self.storage())
+            self.put(frame, path, found, place.options)
+
+    def put(self, frame: pl.LazyFrame, path: str, found: Format, options: Options) -> None:
+        """Write one file. Its folder is there."""
+        found.sink(frame, path, options, self.storage())
 
     def sink_delta(self, frame: pl.LazyFrame, path: str, place: Place) -> None:
         options: dict[str, Any] = {"storage_options": self.storage().polars}
@@ -70,16 +81,14 @@ class BaseFileConnection(BaseConnection):
 
     def listing(self, path: str) -> list[tuple[str, str]]:
         """Every file at a path or pattern, with its size and its modification time or ETag."""
-        files, location = self.filesystem()[0], self.locate(path)
-        found: Any = files.glob(location, detail=True) if any(sign in location for sign in "*?[") else {}
-        if not found and files.exists(location):
-            info = files.info(location)
-            found = files.find(location, detail=True) if info["type"] == "directory" else {location: info}
-        return sorted(
+        return [
             (name, f"{info.get('size')}:{info.get('ETag') or info.get('etag') or info.get('mtime')}")
-            for name, info in found.items()
-            if info["type"] == "file"
-        )
+            for name, info in files_at(self.filesystem()[0], self.locate(path)).items()
+        ]
+
+    def relative(self, name: str) -> str:
+        """A path in the connection, from the name that the file system has for it."""
+        return name.rstrip("/").removeprefix(self.filesystem()[1].rstrip("/")).lstrip("/")
 
     def state(self, place: Place) -> str:
         path = place.path or ""
@@ -90,13 +99,13 @@ class BaseFileConnection(BaseConnection):
         return digest(repr(self.listing(path)))
 
     def browse(self, prefix: str = "") -> list[Entry]:
-        (files, base), root = self.filesystem(), self.locate(prefix).rstrip("/")
+        files, root = self.filesystem()[0], self.locate(prefix).rstrip("/")
         if not files.exists(root):
             return []
         entries = [
             Entry(
                 name=PurePosixPath(info["name"]).name,
-                path=info["name"].rstrip("/").removeprefix(base.rstrip("/")).lstrip("/"),
+                path=self.relative(info["name"]),
                 kind="directory" if info["type"] == "directory" else "file",
                 size=info.get("size") if info["type"] == "file" else None,
             )

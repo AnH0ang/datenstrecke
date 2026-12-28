@@ -24,7 +24,10 @@ class PreviewCreate(BaseTool):
 
 
 class ConnectionList(BaseTool):
-    """The connections that datasets can be read from: databases, buckets and folders. `project` holds uploads."""
+    """The connections that datasets can be read from, such as databases, buckets and web services.
+
+    `project` holds uploads.
+    """
 
 
 class ConnectionBrowse(BaseTool):

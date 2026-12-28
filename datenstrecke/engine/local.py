@@ -81,7 +81,8 @@ class LocalProject:
             try:
                 found[name] = BaseConnection.parse(values)
             except ValidationError as error:
-                raise DefinitionError(f"{BINDINGS}: {name}: {error.errors()[0]['msg']}") from error
+                message = error.errors()[0]["msg"].removeprefix("Value error, ")
+                raise DefinitionError(f"{BINDINGS}: {name}: {message}") from error
         return found
 
     def current(self) -> dict[str, str]:

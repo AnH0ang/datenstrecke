@@ -82,11 +82,11 @@ In the example, `activity` has an entry for its description, and `features` for 
 ### Where a dataset lives
 
 Without a `connection`, a dataset is a snapshot in the store of datenstrecke.
-With a `connection` and one of `path`, `table`, or `query`, it's external: it lives in a bucket, a database, or a folder.
+With a `connection` and one of `path`, `table`, `query`, or `request`, it's external: it lives in a bucket, a database, a web service, or a folder.
 
 | An external dataset that | Is |
 | --- | --- |
-| No transform writes | Read from the connection. Files are scanned in place, and a database is read once per build. |
+| No transform writes | Read from the connection. Files are scanned in place, and a database or a web service is read once per build. |
 | A transform writes | First stored as a snapshot and checked, and only then written to the connection. |
 
 In the example, `customers` and `events` are read from the `lake` connection. For a dataset that a transform writes to a connection, see [Evaluate and score](../models/evaluate-and-score.md#score-rows).

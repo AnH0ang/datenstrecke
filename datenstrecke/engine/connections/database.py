@@ -6,6 +6,7 @@ import polars as pl
 from pydantic import Field
 
 from datenstrecke.engine.connections.databases import BaseDatabaseConnection
+from datenstrecke.engine.connections.merging import STAGE, merge_statements
 from datenstrecke.engine.connections.place import Place
 from datenstrecke.engine.errors import DefinitionError
 
@@ -54,6 +55,37 @@ class Database(BaseDatabaseConnection):
     def write(self, frame: pl.DataFrame, table: str, mode: Any) -> None:
         with driver():
             frame.write_database(table, self.address(), if_table_exists=mode, engine=self.adbc())
+
+    def merge(self, frame: pl.DataFrame, table: str, keys: list[str]) -> None:
+        engine = self.adbc()
+        if engine is None:
+            kind = self.url.split(":")[0]
+            raise DefinitionError(f"It can merge into PostgreSQL and SQLite, not into {kind}", field="mode")
+        from sqlalchemy import Column, MetaData, Table
+        from sqlalchemy.dialects.postgresql.base import PGDialect
+        from sqlalchemy.dialects.sqlite.base import SQLiteDialect
+
+        schema, _, name = table.rpartition(".")
+        target = Table(name, MetaData(), *(Column(column) for column in frame.columns), schema=schema or None)
+        stage = Table(STAGE, MetaData(), *(Column(column) for column in frame.columns))
+        dialect = SQLiteDialect() if self.url.startswith("sqlite") else PGDialect(paramstyle="named")
+        place = dialect.identifier_preparer.format_table(target)
+        with driver(), self.open() as connection, connection.cursor() as cursor:
+            frame.write_database(STAGE, connection, engine=engine, engine_options={"temporary": True})
+            cursor.execute(f"CREATE TABLE IF NOT EXISTS {place} AS SELECT * FROM {STAGE} WHERE 1 = 0")
+            for statement in merge_statements(target, stage, keys):
+                cursor.execute(str(statement.compile(dialect=dialect)))
+            connection.commit()
+
+    def open(self) -> Any:
+        """A connection of its own, for what has to happen in one transaction."""
+        if self.url.startswith("sqlite"):
+            from adbc_driver_sqlite import dbapi as sqlite
+
+            return sqlite.connect(self.url.removeprefix("sqlite:///"))
+        from adbc_driver_postgresql import dbapi as postgresql
+
+        return postgresql.connect(self.address())
 
     def tables(self) -> list[str]:
         catalog = (
