@@ -35,7 +35,8 @@ def project_copy(*, source: Project, slug: str, description: str, data: bool, ac
 
     Snapshots, models and runs stay behind, because a build makes them again. So do the members, the notification
     channels and the language models, and the address of the git host, which only one project can push to. The
-    triggers are paused, or the copy would soon write to the same places as the original.
+    triggers are paused, or the copy would soon write to the same places as the original, and those that are called have
+    no address yet.
     """
     project = Project(slug=slug, keep_snapshots=source.keep_snapshots, keep_days=source.keep_days, created_by=actor)
     project.full_clean()

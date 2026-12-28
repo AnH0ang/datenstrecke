@@ -16,6 +16,9 @@ class BaseDatabaseConnection(BaseConnection):
     table_names: ClassVar[str] = r"[A-Za-z_][\w$]*(\.[A-Za-z_][\w$]*){0,2}"
     """What a table can be called. Nothing else gets into a statement."""
 
+    def tells(self, place: Place) -> bool:
+        return False
+
     @abstractmethod
     def source(self) -> dict[str, Any]:
         """The arguments of `pl.scan_database` that say where to connect."""

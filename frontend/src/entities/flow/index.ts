@@ -59,6 +59,7 @@ export {
   type TransformType,
   type Value,
 } from "./model/graph";
+export { isNumber, type Param, paramProblem, paramsOf, paramTyped } from "./model/params";
 export { type Plugin, flowSchemaOptions, pluginOf } from "./model/plugins";
 export {
   DATA,

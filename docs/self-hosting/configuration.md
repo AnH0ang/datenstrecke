@@ -39,7 +39,7 @@ DATENSTRECKE_ENCRYPTION_KEYS=new-key,datenstrecke
 
 | Variable | Default | Description |
 | --- | --- | --- |
-| `DATENSTRECKE_HOST` | `localhost` | The public hostname. The proxy gets a TLS certificate for it. |
+| `DATENSTRECKE_HOST` | `localhost` | The public hostname. The proxy gets a TLS certificate for it, and the links in [notifications](../operate/notifications.md) lead to it. |
 | `DATENSTRECKE_TRUSTED_PROXIES` | `127.0.0.1/32` | The address ranges of proxies in front of the stack. The proxy trusts the client address and the scheme that they forward. |
 
 ## Storage

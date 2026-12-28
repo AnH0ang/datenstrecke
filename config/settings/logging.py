@@ -4,6 +4,8 @@ Modules log through `structlog.get_logger(__name__)`. The engine stays with the 
 the environment of a project, which has no structlog.
 """
 
+import re
+
 import structlog
 from structlog.typing import EventDict, WrappedLogger
 
@@ -14,6 +16,13 @@ def request_drop(logger: WrappedLogger, name: str, event: EventDict) -> EventDic
     """Django attaches the request, or its socket, and a second time to its records."""
     event.pop("request", None)
     event.pop("server_time", None)
+    return event
+
+
+def webhook_hide(logger: WrappedLogger, name: str, event: EventDict) -> EventDict:
+    """The address of a webhook ends with its secret, and Django logs the address of every request that it refuses."""
+    if isinstance(event.get("event"), str):
+        event["event"] = re.sub(r"(/api/v1/webhooks/[^/\s]+/)[^\s\"?]+", r"\1…", event["event"])
     return event
 
 
@@ -50,7 +59,7 @@ LOGGING = {
     "formatters": {
         "structlog": {
             "()": structlog.stdlib.ProcessorFormatter,
-            "foreign_pre_chain": [*SHARED, structlog.stdlib.ExtraAdder(), request_drop],
+            "foreign_pre_chain": [*SHARED, structlog.stdlib.ExtraAdder(), request_drop, webhook_hide],
             "processors": [structlog.stdlib.ProcessorFormatter.remove_processors_meta, *RENDER],
         }
     },

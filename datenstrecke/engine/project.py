@@ -10,7 +10,7 @@ from typing import Any, Literal, NamedTuple
 from datenstrecke.engine.dataset import Dataset, Kind
 from datenstrecke.engine.diagnostic import Diagnostic
 from datenstrecke.engine.documents import place
-from datenstrecke.engine.flow import Manifest
+from datenstrecke.engine.flow import MANIFEST, Manifest
 from datenstrecke.engine.hashing import digest
 from datenstrecke.engine.note import Note
 from datenstrecke.engine.steps.function import StepFunction, steps_describe
@@ -188,6 +188,10 @@ class Project:
         file = self.file_of(node)
         line = place(self.documents[file], path)[0]
         return Diagnostic(message=message, file=file, node=node, field=field, line=line, **values)
+
+    def diagnostic_manifest(self, path: tuple[Any, ...], message: str, **values: Any) -> Diagnostic:
+        line, shown = place(self.documents[MANIFEST], path)
+        return Diagnostic(message=message, file=MANIFEST, field=shown, line=line, **values)
 
 
 def reached(start: str, following: Mapping[str, list[str]]) -> set[str]:

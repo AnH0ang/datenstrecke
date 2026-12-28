@@ -29,7 +29,7 @@ Scope names are stable: new ones are added, and none is renamed.
 | `model:write` | Write notes, tags, and the card of a model. |
 | `model:promote` | Move a model pointer forward or back. |
 | `notebook:run` | Open notebook sessions. |
-| `trigger:write` | Pause and resume triggers. |
+| `trigger:write` | Pause and resume triggers, and make the [addresses](../operate/triggers.md#by-a-call-from-outside) that start them. |
 | `connection:read` | See connection names and settings that aren't secret. |
 | `connection:use` | Run builds that read or write through connections. |
 | `connection:write` | Create and change connections, the language models of the assistant, and their secrets. |

@@ -7,6 +7,7 @@ from django.core.management.base import BaseCommand, CommandParser
 
 from datenstrecke.integrations.temporal import DEFAULT, INTERACTIVE, worker_run
 from datenstrecke.runs.services.environments import environments_warm
+from datenstrecke.runs.services.lateness import lateness_schedule
 from datenstrecke.runs.services.snapshots import retention_schedule
 
 logger = structlog.get_logger(__name__)
@@ -23,6 +24,7 @@ class Command(BaseCommand):
         if pool == INTERACTIVE:
             # The first preview of a new project should not wait for an install.
             threading.Thread(target=environments_warm, daemon=True).start()
+            lateness_schedule()
         if pool == DEFAULT:
             retention_schedule()
         logger.info("worker started", pool=pool)

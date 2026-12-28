@@ -1,4 +1,5 @@
 import pytest
+from django.utils import timezone
 
 from datenstrecke.access.models import RoleBinding
 from datenstrecke.access.tests.factories import BindingFactory
@@ -11,9 +12,12 @@ from datenstrecke.projects.selectors.projects import definition_get
 from datenstrecke.projects.services.branches import branch_create
 from datenstrecke.projects.services.copies import project_copy
 from datenstrecke.projects.services.projects import project_create, project_update
-from datenstrecke.runs.models import Snapshot
+from datenstrecke.runs.models import Run, Snapshot
 from datenstrecke.runs.selectors.triggers import trigger_list
-from datenstrecke.runs.services.triggers import trigger_sync
+from datenstrecke.runs.services.triggers import trigger_follow, trigger_start, trigger_sync
+from datenstrecke.runs.services.watches import Look, trigger_look
+from datenstrecke.runs.services.webhooks import trigger_webhook_create
+from datenstrecke.runs.tests.factories import RunFactory
 from datenstrecke.runs.tests.utils import build
 from datenstrecke.users.tests.factories import UserFactory
 
@@ -84,6 +88,34 @@ def test_the_triggers_of_a_copy_wait(stocked, owner, inline):
     assert inline.schedules["trigger:twin:nightly"]["paused"] is True
     [view], _ = trigger_list(project=copied.project)
     assert view.paused
+
+
+def test_no_event_starts_a_trigger_of_a_copy(stocked, owner, inline):
+    events = """\
+  report: {after: nightly, build: [out]}
+  upload: {webhook: true, build: [out]}
+  arrival: {watch: {datasets: [orders], every: 5m}, build: [out]}
+"""
+    repositories.commit_write("shop", "main", {"datenstrecke.yaml": MANIFEST + events}, "Edit", "Olga", "")
+    trigger_webhook_create(project=stocked, name="upload", actor=owner)
+    copied = copy(stocked, owner)
+    twin = copied.project
+    assert copied.paused == ["nightly", "report", "upload", "arrival"]
+    trigger_sync(project=twin)
+    assert {name: found["paused"] for name, found in inline.schedules.items()} == {
+        "trigger:twin:nightly": True, "trigger:twin:arrival": True,
+    }  # fmt: skip
+    before = RunFactory(project=twin, environment="prod", trigger="nightly", status=Run.Status.SUCCEEDED)
+    trigger_follow(run_id=str(before.id))
+    with pytest.raises(ApplicationError, match="The trigger upload is paused"):
+        trigger_start(project=twin, name="upload")
+    # The address of the original leads to the original only.
+    assert not twin.trigger_webhooks.exists()
+    for path in twin.data_folder.rglob("orders.parquet"):
+        for _ in range(3):
+            assert trigger_look(slug="twin", name="arrival", now=timezone.now(), beat=lambda: None) == Look()
+            path.touch()
+    assert [run.id for run in twin.runs.all()] == [before.id]
 
 
 def test_a_copy_builds_from_data_of_its_own(stocked, owner, inline):

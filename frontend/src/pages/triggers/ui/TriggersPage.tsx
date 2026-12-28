@@ -8,6 +8,7 @@ import {
   PlayIcon,
   PlusIcon,
   Trash2Icon,
+  WebhookIcon,
 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -17,7 +18,14 @@ import { manifestSet } from "@/entities/flow";
 import { RunBadge } from "@/entities/run";
 import { useAllowed } from "@/entities/session";
 import { useManifest } from "@/features/file-save";
-import { errorText, graphGetOptions, triggerListOptions, triggerPauseMutation, triggerRunMutation } from "@/shared/api";
+import {
+  errorText,
+  graphGetOptions,
+  triggerListOptions,
+  type TriggerListOutputTriggers,
+  triggerPauseMutation,
+  triggerRunMutation,
+} from "@/shared/api";
 import {
   ActionButton,
   Ago,
@@ -38,15 +46,9 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Switch } from "@/shared/ui/switch";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
 
-import { type Draft, inWords, TriggerSheet } from "./TriggerSheet";
-
-const FRESH: Draft = {
-  name: "",
-  cron: "0 5 * * *",
-  timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-  build: [],
-  params: {},
-};
+import { type Draft, draftOf, everyText, FRESH, startText, type Written } from "../model/draft";
+import { TriggerSheet } from "./TriggerSheet";
+import { WebhookDialog } from "./WebhookDialog";
 
 export function TriggersPage() {
   const { path, project, branch, isMain, locked } = useEnvironment();
@@ -59,6 +61,7 @@ export function TriggersPage() {
   const manifest = useManifest();
   const [draft, setDraft] = useState<Draft | null>(null);
   const [deleting, setDeleting] = useState<string | null>(null);
+  const [addressed, setAddressed] = useState<string | null>(null);
   const failed = (error: unknown) => toast.error(errorText(error));
   const pause = useMutation({
     ...triggerPauseMutation(),
@@ -72,8 +75,8 @@ export function TriggersPage() {
     onError: failed,
   });
   // What is written on the branch, next to what runs from main.
-  const written = (manifest.value.triggers ?? {}) as Record<string, Omit<Draft, "name">>;
-  const edit = (name: string) => setDraft({ ...FRESH, ...written[name], params: written[name]?.params ?? {}, name });
+  const written = (manifest.value.triggers ?? {}) as Record<string, Written>;
+  const edit = (name: string) => setDraft(draftOf(name, written[name] ?? {}));
   const create = (
     <ActionButton blocked={locked} onClick={() => setDraft(FRESH)}>
       <PlusIcon /> New trigger
@@ -83,7 +86,7 @@ export function TriggersPage() {
     <Page>
       <PageHeader
         title="Triggers"
-        description="Schedules that build datasets in prod. A build with nothing stale does nothing and records no run."
+        description="What builds datasets in prod without a person: a schedule, new data, another trigger or a call. With nothing stale, nothing runs and no run is recorded."
         actions={create}
       />
       <Loaded query={triggers}>
@@ -96,7 +99,7 @@ export function TriggersPage() {
               <EmptyState icon={CalendarClockIcon} title="No triggers yet" action={create}>
                 {isMain
                   ? "Switch to a branch to add one, then publish it."
-                  : "Build scores every Monday, or retrain a model once a month."}
+                  : "Build scores every Monday, or as soon as a new file arrives."}
               </EmptyState>
             );
           }
@@ -116,7 +119,7 @@ export function TriggersPage() {
                   <TableHeader>
                     <TableRow>
                       <TableHead>Trigger</TableHead>
-                      <TableHead>Schedule</TableHead>
+                      <TableHead>Starts</TableHead>
                       <TableHead>Builds</TableHead>
                       <TableHead>Next run</TableHead>
                       <TableHead>Last run</TableHead>
@@ -129,16 +132,18 @@ export function TriggersPage() {
                       <TableRow key={trigger.name} className="h-14">
                         <TableCell className="font-mono text-[0.8125rem] font-bold">{trigger.name}</TableCell>
                         <TableCell className="whitespace-normal">
-                          {inWords(trigger.cron) ?? trigger.cron}
-                          <div className="text-xs text-muted-foreground">
-                            <span className="font-mono">{trigger.cron}</span> · {trigger.timezone}
-                          </div>
+                          {startText(startedBy(trigger))}
+                          <StartDetail trigger={trigger} />
                         </TableCell>
                         <TableCell className="max-w-48 truncate font-mono text-[0.8125rem]">
                           {trigger.build.join(", ")}
                         </TableCell>
                         <TableCell className="text-muted-foreground">
-                          {trigger.paused ? "Paused" : trigger.next_run_at ? moment(trigger.next_run_at) : "–"}
+                          {trigger.paused
+                            ? "Paused"
+                            : trigger.next_run_at
+                              ? `${trigger.watch ? "Looks " : ""}${moment(trigger.next_run_at)}`
+                              : "–"}
                         </TableCell>
                         <TableCell>
                           {trigger.last_run ? (
@@ -185,6 +190,11 @@ export function TriggersPage() {
                               >
                                 <PlayIcon /> Run now
                               </DropdownMenuItem>
+                              {trigger.webhook && (
+                                <DropdownMenuItem onSelect={() => setAddressed(trigger.name)}>
+                                  <WebhookIcon /> Address
+                                </DropdownMenuItem>
+                              )}
                               <DropdownMenuItem disabled={Boolean(locked)} onSelect={() => edit(trigger.name)}>
                                 <PencilIcon /> Edit{isMain && " on a branch"}
                               </DropdownMenuItem>
@@ -203,10 +213,8 @@ export function TriggersPage() {
                     {drafts.map((name) => (
                       <TableRow key={name} className="h-14">
                         <TableCell className="font-mono text-[0.8125rem] font-bold">{name}</TableCell>
-                        <TableCell className="whitespace-normal">
-                          {inWords(written[name]?.cron ?? "") ?? written[name]?.cron}
-                        </TableCell>
-                        <TableCell className="font-mono text-[0.8125rem]">{written[name]?.build.join(", ")}</TableCell>
+                        <TableCell className="whitespace-normal">{startText(written[name] ?? {})}</TableCell>
+                        <TableCell className="font-mono text-[0.8125rem]">{written[name]?.build?.join(", ")}</TableCell>
                         <TableCell colSpan={3}>
                           <StatusBadge tone="info">Starts after {branch} is published</StatusBadge>
                         </TableCell>
@@ -222,7 +230,7 @@ export function TriggersPage() {
               </Card>
               {!isMain && (
                 <p className="text-sm text-muted-foreground">
-                  Changes to a schedule are saved on <Name>{branch}</Name> and take effect when you publish it. Pausing
+                  Changes to a trigger are saved on <Name>{branch}</Name> and take effect when you publish it. Pausing
                   takes effect at once.
                 </p>
               )}
@@ -234,8 +242,13 @@ export function TriggersPage() {
         draft={draft}
         targets={(graph?.nodes ?? [])
           .filter((node) => node.role === "dataset")
-          .map((node) => ({ name: node.node, kind: node.kind }))}
+          .map((node) => ({ name: node.node, kind: node.kind, read: node.type === "input" }))}
         onClose={() => setDraft(null)}
+      />
+      <WebhookDialog
+        trigger={triggers.data?.triggers.find((trigger) => trigger.name === addressed)}
+        blocked={allowed("trigger:write")}
+        onClose={() => setAddressed(null)}
       />
       <Confirm
         open={deleting !== null}
@@ -252,5 +265,51 @@ export function TriggersPage() {
         }
       />
     </Page>
+  );
+}
+
+/** A trigger of the server in the words of the manifest. */
+const startedBy = ({ cron, watch, after, webhook }: TriggerListOutputTriggers): Written => ({
+  cron,
+  after,
+  webhook,
+  ...(watch
+    ? { watch: { datasets: watch.datasets, connection: watch.connection ?? "", query: watch.query ?? "" } }
+    : {}),
+});
+
+/** The second line below what starts a trigger: how it is written, how it goes, or what is missing. */
+function StartDetail({ trigger }: { trigger: TriggerListOutputTriggers }) {
+  const { cron, watch, webhook, webhook_address: address, timezone, looked_at, error } = trigger;
+  if (error) return <StatusBadge tone="destructive">{error.slice(0, 80)}</StatusBadge>;
+  if (webhook && !address) return <StatusBadge tone="warning">No address yet</StatusBadge>;
+  return (
+    <div className="text-xs text-muted-foreground">
+      {cron && (
+        <>
+          <span className="font-mono">{cron}</span> · {timezone}
+        </>
+      )}
+      {watch && (
+        <>
+          {everyText(watch.every)} ·{" "}
+          {looked_at ? (
+            <>
+              looked <Ago at={looked_at} />
+            </>
+          ) : (
+            "not looked yet"
+          )}
+        </>
+      )}
+      {address &&
+        (address.used_at ? (
+          <>
+            Last call <Ago at={address.used_at} />
+          </>
+        ) : (
+          "Never called"
+        ))}
+    </div>
   );
 }

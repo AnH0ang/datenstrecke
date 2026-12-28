@@ -225,14 +225,54 @@ class Approval(BaseModel):
 
 
 class TriggerState(BaseModel):
-    """Whether a trigger is paused. Its schedule is in the manifest."""
+    """What the server knows about a trigger. The trigger itself is in the manifest."""
 
     project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="trigger_states")
     name = models.CharField(max_length=64)
     paused = models.BooleanField(default=False)
+    due_at = models.DateTimeField(null=True, blank=True)
+    """The next time in its schedule, as of the last time that somebody looked."""
+    fired_at = models.DateTimeField(null=True, blank=True)
+    """The time in its schedule that it last did its work for. For a watch, that is a look at the data."""
+    watched = models.CharField(max_length=32, blank=True)
+    """The definition of the watch that `seen` belongs to."""
+    seen = models.CharField(max_length=32, blank=True)
+    """The state of the data when it last started a run, or when it looked for the first time."""
+    candidate = models.CharField(max_length=32, blank=True)
+    """A newer state that was seen once. A file that is still being written looks different the next time."""
+    error = models.CharField(max_length=500, blank=True)
+    """Why the last look failed."""
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["project", "name"], name="trigger_state_name")]
+
+
+class TriggerWebhook(BaseModel):
+    """The address that starts a trigger from outside. Its secret is shown once and stored as a hash."""
+
+    project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="trigger_webhooks")
+    name = models.CharField(max_length=64)
+    """The trigger."""
+    digest = models.CharField(max_length=64)
+    used_at = models.DateTimeField(null=True, blank=True)
+    created_by = models.ForeignKey(User, on_delete=models.PROTECT, related_name="+")
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["project", "name"], name="trigger_webhook_name")]
+
+
+class Alert(BaseModel):
+    """Something in `prod` that is wrong and not over yet. While it lasts, no channel hears of it twice."""
+
+    project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="alerts")
+    event = models.CharField(max_length=32)
+    subject = models.CharField(max_length=300)
+    """What it is about: a build, a check, a run or a trigger, depending on the event."""
+    told = models.JSONField(default=list, blank=True)
+    """The names of the channels that took the message."""
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["project", "event", "subject"], name="alert_subject")]
 
 
 class Pool(BaseModel):

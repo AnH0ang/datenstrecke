@@ -1,5 +1,5 @@
 import { useEnvironment } from "@/entities/environment";
-import { type Files, manifestSet, type Value } from "@/entities/flow";
+import { type Files, isNumber, manifestSet, paramProblem, paramTyped, type Value } from "@/entities/flow";
 import { useManifest } from "@/features/file-save";
 import { type Check, every, Form, identifier, required, useAppForm } from "@/shared/form";
 import { Button } from "@/shared/ui/button";
@@ -24,20 +24,10 @@ const VALUES = [
   ["dev", "On branches"],
 ] as const;
 
-const isNumber = (type: string) => type === "int" || type === "float";
-const typed = (type: string, text: string): unknown =>
-  isNumber(type) ? Number(text) : type === "bool" ? text === "true" : text;
-
-/** A text can be left over from another type, which its input then does not show. */
 const suits =
   (type: string): Check =>
-  ({ value }) => {
-    if (!value) return undefined;
-    if (isNumber(type) && !Number.isFinite(Number(value))) return "Enter a number";
-    if (type === "date" && !/^\d{4,}-\d\d-\d\d$/.test(value)) return "Enter a date";
-    if (type === "bool" && value !== "true" && value !== "false") return "Enter true or false";
-    return undefined;
-  };
+  ({ value }) =>
+    paramProblem(type, value);
 
 /** Adds a parameter or changes one, with its values for prod and for branches. */
 export function ParameterForm({
@@ -58,7 +48,7 @@ export function ParameterForm({
         (before) => {
           let after: Files = manifestSet(before, ["params", name], {
             type,
-            default: typed(type, value),
+            default: paramTyped(type, value),
             ...(description ? { description } : {}),
           });
           for (const [kind, text] of [
@@ -66,7 +56,7 @@ export function ParameterForm({
             ["dev", dev],
           ] as const) {
             const existing = environments[kind]?.params?.[name];
-            if (text !== "") after = manifestSet(after, ["environments", kind, "params", name], typed(type, text));
+            if (text !== "") after = manifestSet(after, ["environments", kind, "params", name], paramTyped(type, text));
             else if (existing !== undefined)
               after = manifestSet(after, ["environments", kind, "params", name], undefined);
           }

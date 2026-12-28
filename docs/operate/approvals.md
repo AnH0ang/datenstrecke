@@ -60,7 +60,7 @@ You need the `run:approve` scope in the environment. The preset `operator` role 
 
 ## Get notified
 
-To hear about a waiting approval without watching the inbox, add the event **A snapshot waits for an approval** to the notification rule of the project. See [Send notifications](notifications.md).
+To hear about a waiting approval without watching the inbox, add the event **An approval waits** to a notification rule of the project. See [Send notifications](notifications.md).
 
 ## Approve on the command line
 

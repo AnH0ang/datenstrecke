@@ -112,5 +112,5 @@ To start the build on a server instead, add `--remote`. The command then needs `
 ## Related pages
 
 - See [Snapshots and builds](../concepts/snapshots.md) for how a plan is made.
-- See [Run builds on a schedule](triggers.md) to build `prod` without a person.
+- See [Start builds with triggers](triggers.md) to build `prod` without a person.
 - See [Look at datasets](datasets.md) to inspect what a build wrote.

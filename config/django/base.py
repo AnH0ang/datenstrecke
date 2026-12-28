@@ -5,6 +5,8 @@ SECRET_KEY = env.str("DJANGO_SECRET_KEY", default="only-for-development" if DEBU
 HOST = env.str("DATENSTRECKE_HOST", default="")
 # In development Django accepts every .localhost name when the list is empty.
 ALLOWED_HOSTS = [HOST, "localhost"] if HOST and not HOST.startswith(":") else []
+# Where people reach the Studio, for links in messages. Development does not know its own name.
+STUDIO_URL = f"https://{HOST}" if ALLOWED_HOSTS else ""
 
 INSTALLED_APPS = [
     "django.contrib.admin",

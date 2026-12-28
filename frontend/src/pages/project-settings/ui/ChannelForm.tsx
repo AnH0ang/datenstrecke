@@ -4,11 +4,11 @@ import { useEnvironment } from "@/entities/environment";
 import { channelListOptions, channelSetMutation, errorText } from "@/shared/api";
 import { email, every, Form, key, required, url, useAppForm } from "@/shared/form";
 import { Button } from "@/shared/ui/button";
-import { Field, FieldError, FieldGroup, FieldLabel } from "@/shared/ui/field";
+import { FieldError, FieldGroup } from "@/shared/ui/field";
 import { SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/shared/ui/sheet";
-import { ToggleGroup, ToggleGroupItem } from "@/shared/ui/toggle-group";
 
-export type ChannelKind = "slack" | "webhook" | "email";
+import { CHANNEL_KINDS, type ChannelKind } from "../model/channel-kinds";
+
 export type ChannelDraft = { known: boolean; name: string; kind: ChannelKind; target: string; url: string };
 
 /** Adds a channel or changes one. */
@@ -30,7 +30,7 @@ export function ChannelForm({ draft: { known, ...channel }, onClose }: { draft: 
     <Form form={form} className="flex h-full min-h-0 flex-col">
       <SheetHeader>
         <SheetTitle>{known ? `Edit ${channel.name}` : "Add a channel"}</SheetTitle>
-        <SheetDescription>A webhook may also start something, such as a retraining when data drifts.</SheetDescription>
+        <SheetDescription>Stored on the server. The rules of the manifest refer to it by name.</SheetDescription>
       </SheetHeader>
       <FieldGroup className="min-h-0 flex-1 overflow-auto p-5">
         <form.AppField name="name" validators={{ onSubmit: every(required, key) }}>
@@ -44,27 +44,25 @@ export function ChannelForm({ draft: { known, ...channel }, onClose }: { draft: 
             />
           )}
         </form.AppField>
-        <form.Field name="kind">
+        <form.AppField name="kind">
           {(field) => (
-            <Field>
-              <FieldLabel>Kind</FieldLabel>
-              <ToggleGroup
-                type="single"
-                variant="outline"
-                size="sm"
-                value={field.state.value}
-                onValueChange={(kind) => kind && field.handleChange(kind as ChannelKind)}
-              >
-                <ToggleGroupItem value="slack">Slack</ToggleGroupItem>
-                <ToggleGroupItem value="webhook">Webhook</ToggleGroupItem>
-                <ToggleGroupItem value="email">E-mail</ToggleGroupItem>
-              </ToggleGroup>
-            </Field>
+            <field.SelectField
+              id="channel-kind"
+              label="Kind"
+              options={Object.entries(CHANNEL_KINDS).map(([value, { label, icon: Icon }]) => ({
+                value,
+                label: (
+                  <>
+                    <Icon /> {label}
+                  </>
+                ),
+              }))}
+            />
           )}
-        </form.Field>
-        <form.Subscribe selector={(state) => state.values.kind === "email"}>
-          {(mail) =>
-            mail ? (
+        </form.AppField>
+        <form.Subscribe selector={(state) => state.values.kind}>
+          {(kind) =>
+            kind === "email" ? (
               <form.AppField name="target" validators={{ onSubmit: every(required, email) }}>
                 {(field) => <field.TextField id="channel-target" label="Address" type="email" />}
               </form.AppField>
@@ -74,10 +72,10 @@ export function ChannelForm({ draft: { known, ...channel }, onClose }: { draft: 
                   <field.TextField
                     id="channel-url"
                     label="Webhook address"
-                    description="Whoever has it can post, so it is stored encrypted and only its host is shown."
+                    description={`${CHANNEL_KINDS[kind].help} Whoever has it can post, so it is stored encrypted and only its host is shown.`}
                     type="url"
                     autoComplete="off"
-                    placeholder={known ? "Unchanged" : "https://hooks.slack.com/services/…"}
+                    placeholder={known ? "Unchanged" : CHANNEL_KINDS[kind].example}
                   />
                 )}
               </form.AppField>

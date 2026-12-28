@@ -207,11 +207,16 @@ class Rest(BaseConnection):
     def sink(self, frame: pl.LazyFrame, place: Place) -> None:
         raise DefinitionError("A rest connection can only be read", field="connection")
 
-    def state(self, place: Place) -> str:
+    def tells(self, place: Place) -> bool:
         """A file tells when it changed. What else a service has nobody knows without asking for all of it."""
-        request = self.request(place)
-        url = self.address(request, {})
-        if request.pages or place.refresh != "always" or format_known(url.path) is None:
+        request = place.request
+        if request is None or request.pages or place.refresh != "always":
+            return False
+        return format_known(request.path.partition("?")[0] or httpx.URL(self.url).path) is not None
+
+    def state(self, place: Place) -> str:
+        url = self.address(self.request(place), {})
+        if not self.tells(place):
             return ""
         with (web := self.web(1)).client:
             try:

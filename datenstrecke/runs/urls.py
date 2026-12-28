@@ -8,7 +8,14 @@ from datenstrecke.runs.apis.pools import PoolDeleteApi, PoolListApi, PoolSetApi
 from datenstrecke.runs.apis.publishing import BranchPublishApi
 from datenstrecke.runs.apis.runs import LogListApi, RunCancelApi, RunCreateApi, RunGetApi, RunListApi
 from datenstrecke.runs.apis.system import SystemGetApi
-from datenstrecke.runs.apis.triggers import TriggerListApi, TriggerPauseApi, TriggerRunApi
+from datenstrecke.runs.apis.triggers import (
+    TriggerListApi,
+    TriggerPauseApi,
+    TriggerRunApi,
+    TriggerWebhookCallApi,
+    TriggerWebhookCreateApi,
+    TriggerWebhookDeleteApi,
+)
 
 urlpatterns = [
     path("inbox", InboxListApi.as_view(), name="inbox-list"),
@@ -39,4 +46,15 @@ urlpatterns = [
     path("projects/<slug:project>/triggers", TriggerListApi.as_view(), name="trigger-list"),
     path("projects/<slug:project>/triggers/<slug:name>/pause", TriggerPauseApi.as_view(), name="trigger-pause"),
     path("projects/<slug:project>/triggers/<slug:name>/run", TriggerRunApi.as_view(), name="trigger-run"),
+    path(
+        "projects/<slug:project>/triggers/<slug:name>/webhook",
+        TriggerWebhookCreateApi.as_view(),
+        name="trigger-webhook-create",
+    ),
+    path(
+        "projects/<slug:project>/triggers/<slug:name>/webhook/delete",
+        TriggerWebhookDeleteApi.as_view(),
+        name="trigger-webhook-delete",
+    ),
+    path("webhooks/<uuid:webhook>/<str:secret>", TriggerWebhookCallApi.as_view(), name="trigger-webhook-call"),
 ]
