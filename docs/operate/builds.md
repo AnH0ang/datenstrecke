@@ -38,7 +38,7 @@ To follow the build, click **Open run** in the message that appears, or go to **
 | --- | --- |
 | A parameter | Overrides the value of the parameter for this build. See [Use parameters](../build/parameters.md). |
 | **Date of the run** | Sets `${run.date}`. If you leave it empty, the date is today. |
-| **Build the targets even if they are current** | Runs the targets again, even though a snapshot with the same fingerprint exists. Use it when something outside the fingerprint changed, such as the contents of a database with `refresh: never`. |
+| **Build the targets even if they are current** | Runs the targets again, even though nothing in their fingerprint changed. Use it when something outside the fingerprint changed, such as the contents of a database with `refresh: never`. The new rows are a [snapshot of their own](../concepts/snapshots.md#what-goes-into-a-fingerprint), so the next build also runs what reads them. |
 
 ## Follow a run
 

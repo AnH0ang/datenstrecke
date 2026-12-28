@@ -112,8 +112,8 @@ export function versionMarks(builds: { built_at: string; version: string }[]) {
 }
 
 /**
- * The builds whose rows are still there, the newest first. A forced build of the same definition has replaced the rows of
- * the one before it, so of these only the last one can be looked at.
+ * The builds whose rows are still there, the newest first. A forced build once replaced the rows of the one before it, and
+ * an old history still names both. Of these, only the last one can be looked at.
  */
 export const buildsKept = (builds: DriftBuild[]): DriftBuild[] =>
   builds

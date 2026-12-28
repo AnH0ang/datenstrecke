@@ -70,7 +70,7 @@ class Runtime:
         plan, node = self.payload.plan, self.payload.node
         assert plan
         workspace = self.workspace.under(plan.fingerprints())
-        result = step_run(workspace, plan.step(node), commit=self.payload.commit, forced=plan.forced(node))
+        result = step_run(workspace, plan.step(node), commit=self.payload.commit)
         return result.model_dump(mode="json")
 
     def run_plan(self) -> dict[str, Any]:

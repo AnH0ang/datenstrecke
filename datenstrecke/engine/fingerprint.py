@@ -27,6 +27,18 @@ def parts_of(workspace: Workspace, name: str, inputs: dict[str, str], now: datet
     return parts.model_copy(update={"definition": short(definition), "variables": variables})
 
 
+def parts_chosen(workspace: Workspace, stored: list[str], parts: Parts) -> Parts:
+    """Which build of the same definition counts: the current one, or else the newest one that was good."""
+    first = fingerprint_of(parts)
+    if all(workspace.current.get(output) == first for output in stored):
+        return parts
+    for manifest in filter(None, map(workspace.snapshot, stored)):
+        again = parts.model_copy(update={"rebuilt": manifest.parts.rebuilt})
+        if fingerprint_of(again) == manifest.fingerprint:
+            return again
+    return parts.model_copy(update={"rebuilt": workspace.store.rebuilt_get(stored[0], first)})
+
+
 def fingerprint_of(parts: Parts) -> str:
     # Raise the number when the engine starts to compute different data from the same definition.
     return short([2, parts.model_dump()])

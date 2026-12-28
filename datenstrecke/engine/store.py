@@ -13,6 +13,7 @@ from pydantic import BaseModel, BeforeValidator, Field
 from datenstrecke.engine.checks import CheckResult
 from datenstrecke.engine.dataset import Kind
 from datenstrecke.engine.errors import StepError
+from datenstrecke.engine.family import unset
 from datenstrecke.engine.history import KEPT, Build
 from datenstrecke.engine.learning.model import ModelManifest
 from datenstrecke.engine.learning.report import Report
@@ -40,6 +41,9 @@ class Parts(BaseModel):
     source: str = ""
     code: str = ""
     lock: str = ""
+    rebuilt: str = Field(default="", exclude_if=unset)
+    """When the step was built once more although nothing else had changed. The new rows are a snapshot of their own,
+    because checks, approvals and other environments count on the ones from before."""
 
 
 class Manifest(BaseModel):
@@ -124,6 +128,15 @@ class Store:
         merged = self.checks_get(node, fingerprint) | {result.key: result for result in results}
         content = json.dumps([result.model_dump(mode="json") for result in merged.values()])
         self.write(f"{self.folder(node, fingerprint)}/checks.json", content.encode())
+
+    def rebuilt_get(self, node: str, fingerprint: str) -> str:
+        """Which build of a definition is the newest good one, if it was built more than once. `fingerprint` is the one
+        of its first build."""
+        return (self.read(f"{self.folder(node, fingerprint)}/rebuilt.txt") or b"").decode()
+
+    def rebuilt_put(self, node: str, fingerprint: str, rebuilt: str) -> None:
+        if rebuilt > self.rebuilt_get(node, fingerprint):
+            self.write(f"{self.folder(node, fingerprint)}/rebuilt.txt", rebuilt.encode())
 
     def history_folder(self, environment: str) -> str:
         """What the builds of an environment measured. A name of a branch can have a slash."""

@@ -7,7 +7,7 @@ from typing import Any, Literal
 from pydantic import BaseModel
 
 from datenstrecke.engine.errors import DefinitionError
-from datenstrecke.engine.fingerprint import fingerprint_of, parts_of
+from datenstrecke.engine.fingerprint import fingerprint_of, parts_chosen, parts_of
 from datenstrecke.engine.project import Project
 from datenstrecke.engine.store import Parts
 from datenstrecke.engine.verify import checks_open
@@ -55,9 +55,6 @@ class Plan(BaseModel):
 
     def step(self, node: str) -> Step:
         return next(step for step in self.steps if step.node == node)
-
-    def forced(self, node: str) -> bool:
-        return self.force and node in self.targets
 
 
 def targets_resolve(project: Project, targets: list[str]) -> list[str]:
@@ -160,9 +157,9 @@ def step_plan(workspace: Workspace, name: str, steps: dict[str, Step], *, forced
     """What has to happen to a step, after `steps`, which are the ones it reads from."""
     project, store, current = workspace.project, workspace.store, workspace.current
     above = {dataset: steps[project.step_of(dataset)].fingerprint for dataset in project.needs[name]}
-    parts = parts_of(workspace, name, above, now)
-    fingerprint = fingerprint_of(parts)
     stored = stored_outputs(project, name)
+    parts = parts_chosen(workspace, stored, parts_of(workspace, name, above, now))
+    fingerprint = fingerprint_of(parts)
     awaited = [steps[step] for step in project.awaited.get(name, []) if step in steps]
     manifests = [store.manifest_get(output, fingerprint) for output in stored]
     settled = False
@@ -173,6 +170,10 @@ def step_plan(workspace: Workspace, name: str, steps: dict[str, Step], *, forced
     elif forced or not all(manifests):
         action = "build"
         reason = "forced" if all(manifests) else reason_build(workspace, stored[0], parts, steps)
+        if any(manifests):
+            # What is there stays as it is, so the new rows get a fingerprint of their own.
+            parts = parts.model_copy(update={"rebuilt": now.isoformat()})
+            fingerprint = fingerprint_of(parts)
     else:
         action = "reuse"
         here = all(current.get(output) == fingerprint for output in stored)
