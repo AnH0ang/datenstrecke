@@ -61,7 +61,8 @@ export function Breadcrumbs() {
         {crumbs.map((crumb, index) => (
           <Fragment key={crumb.title}>
             {index > 0 && <BreadcrumbSeparator />}
-            <BreadcrumbItem className="min-w-0">
+            {/* Only the last one gives way. The others would run into the arrow behind them. */}
+            <BreadcrumbItem className={crumb.to ? "shrink-0" : "min-w-0"}>
               {crumb.to ? (
                 <BreadcrumbLink asChild>
                   <Link to={crumb.to as "/"} params={{ project } as never}>

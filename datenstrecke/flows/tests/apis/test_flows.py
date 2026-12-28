@@ -1,5 +1,17 @@
+import pytest
 from django.urls import reverse
 from rest_framework.test import APIClient
+
+from datenstrecke.engine.templates import TEMPLATES
+from datenstrecke.projects.services.projects import project_create
+
+
+@pytest.mark.parametrize("template", TEMPLATES)
+def test_the_graph_of_every_template(server, owner, client_of, template):
+    project_create(slug="mine", actor=owner, template=template)
+    answer = client_of(owner).get(reverse("api:flows:graph-get", args=["mine"]))
+    # A transform such as a transpose has a field of the same name, which is no description of its columns.
+    assert {node["role"] for node in answer.json()["nodes"] if node["columns"]} <= {"dataset"}
 
 
 def test_a_plan_is_shown_without_a_run(shop, owner, client_of, inline):
