@@ -71,6 +71,8 @@ The setting is a part of the [manifest](../reference/manifest.md#review), and th
 1. Optional: Under **Review**, enter a comment.
 1. Click **Approve**.
 
+![The Changes page of a branch that waits for an approval, with the Review section between the conditions and the plan for prod: a comment and the button Approve](../images/branch-review.png)
+
 Whoever has the `flow:publish` scope can approve, and publish afterwards. The preset roles `operator` and `admin` have it. A service account can't approve.
 
 An approval counts for the commit that you looked at. After a newer commit, the branch needs a new one. That includes an update from `main`, and whoever clicks **Update from main** has a commit on the branch.

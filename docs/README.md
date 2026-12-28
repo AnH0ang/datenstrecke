@@ -54,7 +54,7 @@ The pictures in `images/` come from a script, not from a person. Take them again
 just screenshots
 ```
 
-The first run creates the projects `churn` and `playground` from the example and brings them into the state that the pictures show. Later runs use them again. To start over, delete both projects in the Studio.
+The first run takes a few minutes. It creates the projects `churn`, `bikeshare`, and `playground` from the examples, and builds them until they are in the state that the pictures show. Later runs use them again. To start over, delete the three projects in the Studio.
 
 To take the pictures of one page only, name its file:
 
@@ -66,6 +66,8 @@ The code is in `frontend/screenshots/`:
 
 - `<page>.shot.ts` takes the pictures of one page of the Studio. `shot("name", ready)` waits until `ready` shows and writes `images/name.png`.
 - `setup.ts` signs in and prepares the projects. A picture that needs other data gets it here, because the pages run side by side and change nothing.
+
+What the projects don't have is played in the browser instead: the answers of a language model and of a web service, the leaderboard of a `train_auto` transform, and the weeks between two builds of a forecast.
 
 ## Style
 

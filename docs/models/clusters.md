@@ -75,6 +75,8 @@ It's measured on up to 5,000 rows. The best silhouette isn't always the most use
 
 The page of the model opens with the **Clusters** tab:
 
+![The Clusters tab of trip_kinds_model: a list of six clusters with their size and what sets each one apart, a map of the rows, and the silhouettes](../images/model-clusters.png)
+
 - **The list** shows the size of each cluster and what sets it apart. `minutes 51.8 else 17.4` means that its trips take 51.8 minutes on average, and all others 17.4. Click a cluster to single it out in the pictures below.
 - **Map** shows up to 1,000 rows. Rows that are alike lie close together. A flat map can't show every difference, and the line above it says how much it does.
 - **Silhouettes** shows the rows of each cluster from the best one to the worst. A wide shape is a clear cluster. What lies left of zero would fit another cluster better.

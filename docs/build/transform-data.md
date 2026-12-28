@@ -18,7 +18,7 @@ Both have the same form and give the same rows. Choose by what you want to see:
 To add a node, click the plus on the edge of a dataset and choose the type, such as **join** under **Combine**.
 The inspector shows its settings. To see its rows while you edit, click **Open it with its rows**.
 
-![A join on the canvas with two inputs, and its form in the inspector: the key columns, the rows to keep, and a switch for the rows without a match](../images/join-node.png)
+![A join on the canvas with two inputs, and its form in the inspector: the key columns, one more condition, the rows to keep, and a switch for the rows without a match](../images/join-node.png)
 
 Each node keeps a snapshot of its result. For an intermediate result that nobody looks at, turn off **Keep a snapshot** on its dataset, and nothing is stored twice.
 
@@ -57,6 +57,8 @@ A condition is a list of rows, each with a column, an operator, and a value. Cho
 Click the value to see the most frequent ones of the column, with how often they occur. You can also choose a parameter or another column, or type any value.
 
 To combine **and** with **or**, click **Add a group**. A group is a condition of its own, and you choose whether **all of these** or **any of these** must be true. A group can hold more groups.
+
+![A condition in rows: a date in the last 12 months, and a group of which any must be true. It holds a comparison and another group, of which all must be true](../images/condition-groups.png)
 
 For a date, the operators **is in the last** and **is in this** compare with the date of the run: **is in the last** 3 months, or **is in this** year. They don't count from today, so that a build for an earlier date gives the same rows again. See [Relative dates](../reference/expressions.md#relative-dates).
 

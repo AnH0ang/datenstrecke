@@ -45,6 +45,8 @@ train_churn:
 
 In the Studio, open the transform and click **Set up every column**:
 
+![The table with a line for each column of train_churn: whether it is used, how it is read, what a missing value becomes, what the model gets, and the scale. Three columns have settings of their own](../images/feature-table.png)
+
 1. The table has a line for each column. To leave a column out, clear its checkbox.
 2. Choose how a column is read, what a missing value becomes, and what the model gets. What is bold is set in the transform, and everything else happens by itself.
 3. To undo the settings of a column, click the arrow at the end of its line.

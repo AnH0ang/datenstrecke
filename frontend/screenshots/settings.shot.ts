@@ -1,4 +1,4 @@
-import { test } from "./fixtures";
+import { BIKES, test } from "./fixtures";
 
 test("connections", async ({ open, page, shot }) => {
   await open("/settings/connections");
@@ -18,8 +18,8 @@ test("parameters", async ({ open, page, shot }) => {
 });
 
 test("notifications", async ({ open, page, shot }) => {
-  await open("/settings/notifications");
-  await shot("notifications", page.getByRole("button", { name: "Actions for ml-alerts" }));
+  await open("/settings/notifications", "prod", BIKES);
+  await shot("notifications", page.getByRole("button", { name: "Actions for workshop" }));
 });
 
 test("members", async ({ open, page, shot }) => {

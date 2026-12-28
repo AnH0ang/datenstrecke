@@ -96,6 +96,8 @@ A dataset of a `rest` connection says what to ask the service for. In the Studio
 1. If the rows aren't the whole answer, click the list that holds them under **Lists in the answer**.
 1. If the service hands out its rows in parts, choose under **Next page** how to go on, and click **Try it** again. It says how the next page would be asked for.
 
+![The form of a dataset that reads from a web service: the connection, the address, two parameters, and the answer to Try it, with its status, the lists in it, and its text](../images/web-service.png)
+
 ```yaml title="flows/sources.yaml"
 datasets:
   trips:

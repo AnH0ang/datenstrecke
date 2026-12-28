@@ -1,6 +1,12 @@
-import { test } from "./fixtures";
+import { ENVIRONMENTS, test } from "./fixtures";
 
 test("runs", async ({ open, page, shot }) => {
+  // A warning in the log names the file that it is from.
+  await page.route("**/runs/*/logs?*", async (route) => {
+    const answer = await route.fetch();
+    const body = (await answer.text()).replaceAll(/\/[^\s"]+(?=\/[0-9a-f]+\/lib\/python)/g, ENVIRONMENTS);
+    await route.fulfill({ response: answer, body });
+  });
   await open("/runs");
   const runs = page.getByRole("table").getByRole("link");
   await shot("runs", runs.first());

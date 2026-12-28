@@ -65,6 +65,8 @@ trips_marked:
 
 The page of the model opens with the **Anomalies** tab:
 
+![The Anomalies tab of odd_trips_model: how many rows have which score, with a line from which on they are marked, and the strangest rows with what moved their score](../images/model-anomalies.png)
+
 - **Scores** shows how many rows have which score. The rows right of the line are marked. If the line cuts through a hill, the marked rows are hardly stranger than the ones beside them, so try a smaller share.
 - **The strangest rows** lists 50 rows that the version learned from, with their reasons. Click a row to see all of its values. **What if it were different?** opens it in the [what-if form](explain.md#try-a-row), which also finds the smallest change that would make it a usual row.
 
