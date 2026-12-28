@@ -11,15 +11,15 @@ import {
   WorkflowIcon,
 } from "lucide-react";
 import { type ReactNode, useMemo, useState } from "react";
-import { Line, LineChart, XAxis, YAxis } from "recharts";
 import { toast } from "sonner";
 
 import { columnKind, type Filter } from "@/entities/dataset";
 import { useEnvironment } from "@/entities/environment";
 import { flowName, nodeColor, NodeIcon, useCheck } from "@/entities/flow";
-import { CheckBadge, CheckList } from "@/entities/run";
+import { CheckBadge, CheckChart, CheckList, hasRows, valueText } from "@/entities/run";
 import { BuildButton } from "@/features/build-start";
 import {
+  type CheckMeasure,
   type CheckResult,
   errorText,
   graphGetOptions,
@@ -33,7 +33,6 @@ import { bytes, count, duration, metric, moment } from "@/shared/lib/format";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
-import { type ChartConfig, ChartContainer, ChartTooltip, ChartTooltipContent } from "@/shared/ui/chart";
 import { Spinner } from "@/shared/ui/spinner";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/tabs";
@@ -148,7 +147,6 @@ function Detail({ data }: { data: NodeGetOutput }) {
     },
     onError: (error) => toast.error(errorText(error)),
   });
-  const singles = ["not_null", "unique", "expr", "accepted_values"];
   return (
     <>
       <PageHeader
@@ -375,6 +373,7 @@ function Detail({ data }: { data: NodeGetOutput }) {
               <PreviewPane
                 key={broken.label}
                 request={{ node: state.node, violations: broken.index }}
+                broken={broken.label}
                 className="h-full"
                 actions={
                   <Button size="xs" variant="outline" onClick={() => setBroken(null)}>
@@ -435,8 +434,7 @@ function Detail({ data }: { data: NodeGetOutput }) {
                 <CheckList
                   checks={state.checks}
                   action={(item) =>
-                    item.status === "failed" &&
-                    singles.includes(item.type) && (
+                    hasRows(item) && (
                       <Button
                         size="sm"
                         variant="outline"
@@ -506,7 +504,7 @@ function Detail({ data }: { data: NodeGetOutput }) {
 }
 
 /** The measured value of each check over time. */
-function CheckHistory({ results }: { results: CheckResult[] }) {
+function CheckHistory({ results }: { results: CheckMeasure[] }) {
   const series = [
     ...Map.groupBy(
       results.filter((item) => item.value !== null),
@@ -514,30 +512,16 @@ function CheckHistory({ results }: { results: CheckResult[] }) {
     ),
   ].filter(([, items]) => items.length > 1);
   if (!series.length) return null;
-  const config = { value: { label: "Value", color: "var(--chart-2)" } } satisfies ChartConfig;
   return (
     <div className="grid gap-4 md:grid-cols-2">
       {series.map(([label, items]) => (
         <Card key={label} className="gap-4 py-5">
           <CardHeader className="px-5">
             <CardTitle className="truncate font-mono text-[0.9375rem]">{label}</CardTitle>
-            <CardDescription>{metric(items.at(-1)?.value)} now</CardDescription>
+            <CardDescription>{valueText(items.at(-1))} now</CardDescription>
           </CardHeader>
           <CardContent className="px-5">
-            <ChartContainer config={config} className="aspect-auto h-28 w-full">
-              <LineChart data={items.map((item) => ({ at: moment(item.created_at), value: item.value }))}>
-                <XAxis dataKey="at" hide />
-                <YAxis hide domain={["auto", "auto"]} />
-                <ChartTooltip content={<ChartTooltipContent />} />
-                <Line
-                  dataKey="value"
-                  stroke="var(--color-value)"
-                  strokeWidth={3}
-                  dot={items.length < 20}
-                  isAnimationActive={false}
-                />
-              </LineChart>
-            </ChartContainer>
+            <CheckChart results={items} className="h-28" />
           </CardContent>
         </Card>
       ))}

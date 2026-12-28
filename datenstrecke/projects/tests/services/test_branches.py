@@ -2,6 +2,7 @@ import pytest
 
 from datenstrecke.conftest import FLOW
 from datenstrecke.core.exceptions import ApplicationError
+from datenstrecke.integrations.store import store_open
 from datenstrecke.projects import repositories
 from datenstrecke.projects.selectors.changes import change_get
 from datenstrecke.projects.services.branches import branch_create, branch_delete, branch_merge, branch_update
@@ -37,3 +38,13 @@ def test_deleting_a_branch_keeps_main(shop):
     assert [branch.name for branch in repositories.branch_list("shop")] == ["main"]
     with pytest.raises(ApplicationError, match="cannot be deleted"):
         branch_delete(project=shop, name="main")
+
+
+def test_deleting_a_branch_forgets_what_was_usual_on_it(shop, django_capture_on_commit_callbacks):
+    store = store_open("shop")
+    for branch in ("work", "prod"):
+        store.write(f"{store.history_folder(branch)}/totals/1.json", b"{}")
+    with django_capture_on_commit_callbacks(execute=True):
+        branch_delete(project=shop, name="work")
+    assert not store.files.exists(store.history_folder("work"))
+    assert store.files.exists(store.history_folder("prod"))

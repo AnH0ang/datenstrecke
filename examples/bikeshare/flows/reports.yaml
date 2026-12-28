@@ -24,6 +24,8 @@ datasets:
       - unique: [report_id]
       - not_null: [received, bike_id]
       - accepted_values: {sent_by: [app, website, phone]}
+      - exists_in: {dataset: bikes, columns: {bike_id: bike_id}}
+        tolerance: {share: 0.3, warn: 0.15}   # some people misread the number of the bike
 
   reports_unknown_bikes:
     description: The number in the message belongs to no bike of the fleet.

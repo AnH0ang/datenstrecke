@@ -23,6 +23,8 @@ export type * from "./generated/types.gen";
 export type {
   BranchListOutputBranches as Branch,
   CheckListOutputCurrent as CheckResult,
+  CheckListOutputHistory as CheckMeasure,
+  CheckProposalListOutputProposals as CheckProposal,
   CheckRunOutputDiagnostics as Diagnostic,
   ConnectionListOutputConnections as Connection,
   ConnectionListOutputConnectionsBindings as BindingView,

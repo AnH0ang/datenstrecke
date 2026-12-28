@@ -121,7 +121,22 @@ def dataset_check(project: Project, name: str) -> Iterator[Diagnostic]:
         if isinstance(check, Metric) and known and kind == "table":
             message = "A metric check belongs to a model or an evaluation"
             yield project.diagnostic(name, message, f"checks.{index}")
-        against = check.reference()
+        against, at = check.reference(), f"checks.{index}.{check.tag()}.{'dataset' if check.waits else 'against'}"
         if against and against != "previous" and against not in project.datasets:
-            message = f"No dataset {against}{suggest(against, project.datasets)}"
-            yield project.diagnostic(name, message, f"checks.{index}.{check.tag()}.against")
+            yield project.diagnostic(name, f"No dataset {against}{suggest(against, project.datasets)}", at)
+        elif against and check.waits:
+            yield from awaited_check(project, name, against, at)
+
+
+def awaited_check(project: Project, name: str, against: str, at: str) -> Iterator[Diagnostic]:
+    """Whether a build can bring another dataset up to date before a check compares with it."""
+    if against == name:
+        yield project.diagnostic(name, "The check compares with another dataset, not with its own", at)
+    elif project.kinds[against] != "table":
+        yield project.diagnostic(name, f"{against} is {article(project.kinds[against])}, not a table", at)
+    elif against in project.descendants(name):
+        message = f"{against} comes from {name}, so it is built after the check"
+        yield project.diagnostic(name, message, at)
+    elif not project.stored(against):
+        message = f"{against} keeps no snapshot to compare with. Set `stored: true` on it"
+        yield project.diagnostic(name, message, at)

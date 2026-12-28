@@ -12,6 +12,7 @@ from pydantic import BaseModel, BeforeValidator, Field
 from datenstrecke.engine.checks import CheckResult
 from datenstrecke.engine.dataset import Kind
 from datenstrecke.engine.errors import StepError
+from datenstrecke.engine.history import KEPT, Build
 from datenstrecke.engine.learning.model import ModelManifest
 from datenstrecke.engine.learning.report import Report
 from datenstrecke.engine.statistics import ColumnStats, statistics
@@ -117,6 +118,31 @@ class Store:
         merged = self.checks_get(node, fingerprint) | {result.key: result for result in results}
         content = json.dumps([result.model_dump(mode="json") for result in merged.values()])
         self.write(f"{self.folder(node, fingerprint)}/checks.json", content.encode())
+
+    def history_folder(self, environment: str) -> str:
+        """What the builds of an environment measured. A name of a branch can have a slash."""
+        return f"{self.root}/.history/{environment.replace('/', '__')}"
+
+    def history_file(self, environment: str, manifest: Manifest) -> str:
+        """The files of a dataset sort by the time of the build."""
+        folder = f"{self.history_folder(environment)}/{manifest.node}"
+        return f"{folder}/{manifest.created_at:%Y%m%dT%H%M%S%f}-{manifest.fingerprint}.json"
+
+    def history_get(self, environment: str, manifest: Manifest, builds: int) -> list[Build]:
+        """The last builds that became current in an environment before a snapshot, the newest last."""
+        own = self.history_file(environment, manifest)
+        files = [file for file in sorted(self.files.glob(f"{own.rsplit('/', 1)[0]}/*.json")) if file < own][-builds:]
+        found = self.files.cat(files) if files else {}
+        return [Build.model_validate_json(found[file]) for file in files]
+
+    def history_put(self, environment: str, manifest: Manifest) -> None:
+        """Remember what a build measured, also once its snapshot is deleted."""
+        if manifest.output:
+            file = self.history_file(environment, manifest)
+            measured = Build.of(manifest.output.rows, manifest.output.columns)
+            self.write(file, measured.model_dump_json().encode())
+            for old in sorted(self.files.glob(f"{file.rsplit('/', 1)[0]}/*.json"))[:-KEPT]:
+                self.delete(old)
 
     def scan(self, manifest: Manifest) -> pl.LazyFrame:
         if manifest.output is None:

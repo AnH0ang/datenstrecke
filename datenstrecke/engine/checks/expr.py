@@ -3,7 +3,8 @@ from typing import Any
 import polars as pl
 from pydantic import Field
 
-from datenstrecke.engine.checks.base import BaseCheck, Subject, Verdict, counted
+from datenstrecke.engine.checks.base import BaseCheck, Subject
+from datenstrecke.engine.checks.bounds import Verdict, counted
 from datenstrecke.engine.expressions import Context
 
 
@@ -21,5 +22,5 @@ class Expression(BaseCheck):
         detail = f"{counted(broken, 'row breaks', 'rows break')} the rule" if broken else ""
         return Verdict.of(not broken, detail, broken)
 
-    def violations(self, frame: pl.LazyFrame, context: Context) -> pl.LazyFrame:
-        return frame.sql(f"SELECT * FROM self WHERE NOT COALESCE(({self.rule(context)}), FALSE)")
+    def violations(self, subject: Subject) -> pl.LazyFrame:
+        return subject.frame.sql(f"SELECT * FROM self WHERE NOT COALESCE(({self.rule(subject.context)}), FALSE)")

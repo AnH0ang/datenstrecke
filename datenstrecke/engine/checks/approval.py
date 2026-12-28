@@ -2,7 +2,8 @@ from typing import Any
 
 from pydantic import Field
 
-from datenstrecke.engine.checks.base import BaseCheck, Subject, Verdict
+from datenstrecke.engine.checks.base import BaseCheck, Subject
+from datenstrecke.engine.checks.bounds import Verdict
 from datenstrecke.engine.expressions import Context
 
 

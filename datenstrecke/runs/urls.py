@@ -1,7 +1,7 @@
 from django.urls import path
 
 from datenstrecke.runs.apis.approvals import ApprovalDecideApi
-from datenstrecke.runs.apis.checks import CheckListApi
+from datenstrecke.runs.apis.checks import CheckListApi, CheckProposalListApi
 from datenstrecke.runs.apis.inbox import InboxListApi
 from datenstrecke.runs.apis.nodes import NodeExportApi, NodeGetApi, NodeListApi
 from datenstrecke.runs.apis.pools import PoolDeleteApi, PoolListApi, PoolSetApi
@@ -30,6 +30,11 @@ urlpatterns = [
     path("projects/<slug:project>/nodes", NodeListApi.as_view(), name="node-list"),
     path("projects/<slug:project>/nodes/<slug:node>", NodeGetApi.as_view(), name="node-get"),
     path("projects/<slug:project>/nodes/<slug:node>/data", NodeExportApi.as_view(), name="node-export"),
+    path(
+        "projects/<slug:project>/nodes/<slug:node>/checks/proposed",
+        CheckProposalListApi.as_view(),
+        name="check-proposal-list",
+    ),
     path("projects/<slug:project>/checks", CheckListApi.as_view(), name="check-list"),
     path("projects/<slug:project>/triggers", TriggerListApi.as_view(), name="trigger-list"),
     path("projects/<slug:project>/triggers/<slug:name>/pause", TriggerPauseApi.as_view(), name="trigger-pause"),

@@ -155,6 +155,10 @@ export const SHARED = new Set(["enabled", "comment", "color", "group"]);
 /** The key that says what an op does. */
 export const opKey = (op: Value) => Object.keys(op).find((key) => !SHARED.has(key)) ?? "";
 
+/** The key that says what a check asserts. */
+export const checkKey = (check: Value) =>
+  Object.keys(check).find((key) => !["severity", "tolerance"].includes(key)) ?? "";
+
 /** The ports that the settings of a transform name, with the place where each is written. */
 export function mentionsOf(value: Value): { port: string; path: (string | number)[] }[] {
   if (!Array.isArray(value.ops)) return [];
@@ -175,9 +179,12 @@ export function mentionsOf(value: Value): { port: string; path: (string | number
 export function namingsOf(value: Value): { data: string; path: (string | number)[] }[] {
   if (!Array.isArray(value.checks)) return [];
   return value.checks.flatMap((check: unknown, index) => {
-    const against = isObject(check) && isObject(check.drift) ? check.drift.against : undefined;
-    return typeof against === "string" && against !== "previous"
-      ? [{ data: against, path: ["checks", index, "drift", "against"] }]
+    if (!isObject(check)) return [];
+    const { drift, exists_in: found } = check;
+    if (isObject(drift) && typeof drift.against === "string" && drift.against !== "previous")
+      return [{ data: drift.against, path: ["checks", index, "drift", "against"] }];
+    return isObject(found) && typeof found.dataset === "string"
+      ? [{ data: found.dataset, path: ["checks", index, "exists_in", "dataset"] }]
       : [];
   });
 }

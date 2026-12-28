@@ -64,7 +64,7 @@ const RULES: Record<string, Rule> = {
       "function estimator metric metrics seed task tune rows " +
       "preset algorithms ensemble balance calibrate interval " +
       "with how suffix keep value strategy tolerance on_columns aggregate limit " +
-      "severity approval row_count against max_psi max_age " +
+      "severity approval row_count against max_psi max_age dataset " +
       "connection path table request format options refresh mode stored " +
       "name rest unmatched unmatched_with method factor action edges equal quantiles labels decimals min max " +
       "find match ignore_case trim single_spaces accents case empty pattern salt first last character formats " +
@@ -75,12 +75,14 @@ const RULES: Record<string, Rule> = {
   ),
 };
 
-/** Fields that mean something else in one op than in the others. */
+/** Fields that mean something else in one op or check than in the others. */
 const IN_OP: Record<string, Record<string, Rule>> = {
   across: { columns: {} },
   clean_text: { columns: {} },
   clip: { columns: {} },
   date_diff: { from: { text: "sql" }, to: { text: "sql" } },
+  // Its values are columns of the other dataset, which a rename in this one does not reach.
+  exists_in: { columns: { keys: "name", values: "new" } },
   fill_null: { columns: {} },
   hash: { columns: {} },
   map_values: { to: OTHER },
@@ -177,9 +179,13 @@ export function editsIn(node: FlowNode, value: unknown, path: Path, look: Look):
   return found;
 }
 
-/** The op whose fields stand under a path. */
+/** The op or the check whose fields stand under a path. */
 const opOf = (node: FlowNode, inner: Path): string =>
-  inner[0] === "ops" && inner.length === 3 ? String(inner[2]) : !inner.length && isSingle(node.type) ? node.type : "";
+  (inner[0] === "ops" || inner[0] === "checks") && inner.length === 3
+    ? String(inner[2])
+    : !inner.length && isSingle(node.type)
+      ? node.type
+      : "";
 
 function ruleOf(node: FlowNode, key: string, inner: Path): Rule {
   const own = IN_OP[opOf(node, inner)]?.[key];

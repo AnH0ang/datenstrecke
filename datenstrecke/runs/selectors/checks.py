@@ -4,8 +4,11 @@ from datetime import timedelta
 from django.db.models import QuerySet
 from django.utils import timezone
 
+from datenstrecke.engine.proposals import Proposal, proposals
+from datenstrecke.engine.store import Manifest
 from datenstrecke.projects.models import Project
 from datenstrecke.runs.models import CheckResult, Run
+from datenstrecke.runs.selectors.snapshots import snapshot_current
 
 
 def checks_latest(*, project: Project, environment: str, node: str = "") -> dict[str, list[CheckResult]]:
@@ -32,3 +35,9 @@ def check_list_warned(*, run: Run) -> QuerySet[CheckResult]:
     """The checks that failed in a run without stopping anything."""
     warned = run.check_results.filter(severity=CheckResult.Severity.WARN, status=CheckResult.Status.FAILED)
     return warned.order_by("node", "index")
+
+
+def check_proposals(*, project: Project, environment: str, node: str) -> list[Proposal]:
+    """Checks that fit the current snapshot of a dataset. Without a snapshot, nothing is known."""
+    snapshot = snapshot_current(project=project, environment=environment, node=node)
+    return proposals(Manifest.model_validate(snapshot.manifest)) if snapshot else []

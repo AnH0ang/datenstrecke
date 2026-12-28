@@ -7,7 +7,7 @@ import polars as pl
 from polars.exceptions import PolarsError
 from pydantic import BaseModel
 
-from datenstrecke.engine.checks.base import counted
+from datenstrecke.engine.checks.bounds import counted
 from datenstrecke.engine.expressions import literal
 from datenstrecke.engine.statistics import ColumnStats
 

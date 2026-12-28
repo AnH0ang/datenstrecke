@@ -84,7 +84,7 @@ class BaseKeyed(BaseFamily):
     """Selected by the key that only this member has, as in `{limit: 5}`."""
 
     shared: ClassVar[set[str]] = set()
-    """The fields that every member of the family has."""
+    """The fields that a member can have beside the one that selects it."""
 
     @classmethod
     def tag(cls) -> str:

@@ -49,9 +49,13 @@ export const metric = (value: number | null | undefined, beside = value) =>
 
 const short = new Intl.NumberFormat("en", { maximumSignificantDigits: 4 });
 
-/** A number out of the data, with as many digits as help to read it. */
-export const figure = (value: number) =>
-  Number.isInteger(value) || Math.abs(value) >= 10_000 ? whole.format(Math.round(value)) : short.format(value);
+/** A number out of the data, with as many digits as help to read it, or with more. */
+export function figure(value: number, more = 0): string {
+  if (Number.isInteger(value)) return whole.format(value);
+  if (!more) return Math.abs(value) >= 10_000 ? whole.format(Math.round(value)) : short.format(value);
+  const digits = Math.max(4, Math.trunc(Math.abs(value)).toString().length) + more;
+  return new Intl.NumberFormat("en", { maximumSignificantDigits: Math.min(digits, 21) }).format(value);
+}
 
 /** A share of a whole, "12.5%". What is there but rounds to nothing still shows. */
 export function share(part: number, total: number): string {

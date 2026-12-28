@@ -14,8 +14,7 @@ datasets:
   demand_model:
     group: models
     checks:
-      - metric: {name: r2, min_delta: -0.05}
-        severity: warn
+      - metric: {name: r2, min_delta: -0.2, warn: {min_delta: -0.05}}
 
   baseline_model:
     description: Expects what was usual on the same weekday.
@@ -23,7 +22,7 @@ datasets:
 
   demand_evaluation:
     checks:
-      - metric: {name: r2, min: 0.3}
+      - metric: {name: r2, min: 0.3, warn: {min: 0.4}}
       - metric: {name: mae, max: 5}
 
   demand_comparison:

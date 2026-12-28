@@ -10,6 +10,7 @@ from datenstrecke.engine.payload import PreviewRequest
 from datenstrecke.engine.plan import plan_create
 from datenstrecke.engine.transforms import BaseLazyTransform
 from datenstrecke.engine.transforms.query import Query
+from datenstrecke.engine.verify import subject_of
 from datenstrecke.engine.workspace import Workspace
 
 
@@ -85,7 +86,7 @@ def violations_preview(workspace: Workspace, request: PreviewRequest, index: int
     if manifest is None or manifest.output is None:
         raise StepError(f"{request.node} has no snapshot with this definition")
     check = workspace.project.datasets[request.node].checks[index]
-    rows = check.violations(workspace.store.scan(manifest), workspace.context)
+    rows = check.violations(subject_of(workspace, manifest, [check]))
     if rows is None:
         raise StepError(f"A {check.tag()} check looks at the whole snapshot, not at single rows")
     return rows, PreviewAnswer(limit=request.rows)

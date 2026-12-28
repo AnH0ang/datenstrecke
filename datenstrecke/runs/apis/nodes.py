@@ -201,6 +201,15 @@ class NodeGetApi(BaseApi):
                 "status": serializers.ChoiceField(choices=["passed", "failed", "waiting"]),
                 "detail": serializers.CharField(allow_blank=True),
                 "value": serializers.FloatField(allow_null=True),
+                "bounds": inline_serializer(
+                    help_text="What the value was compared with. Beyond the bounds that warn, a check only warns",
+                    fields={
+                        "min": serializers.FloatField(allow_null=True),
+                        "max": serializers.FloatField(allow_null=True),
+                        "warn_min": serializers.FloatField(allow_null=True),
+                        "warn_max": serializers.FloatField(allow_null=True),
+                    },
+                ),
                 "fingerprint": serializers.CharField(),
                 "run": serializers.UUIDField(source="run_id", allow_null=True),
                 "created_at": serializers.DateTimeField(),

@@ -123,6 +123,9 @@ def step_run(
             result.checks += checks_run(workspace, manifest, approved=dataset in approved)
         failed = [f"{check.node} {check.index}:{check.type}" for check in result.checks if check.blocks]
         waiting = any(check.status == "waiting" for check in result.checks)
+        # Only what becomes current says what is usual. Bad data that a check stops every day must not.
+        for manifest in manifests.values() if not failed and not waiting else ():
+            workspace.store.history_put(workspace.context.environment, manifest)
         # A dataset that is read from its connection keeps a snapshot at most. Its source is never written.
         writes = step.node in workspace.project.transforms and not failed and not waiting
         for dataset, manifest in manifests.items() if writes else ():

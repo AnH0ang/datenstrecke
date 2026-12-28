@@ -2,6 +2,7 @@ from django.db import transaction
 
 from datenstrecke.common.services import model_update
 from datenstrecke.core.exceptions import ApplicationError
+from datenstrecke.integrations.store import store_open
 from datenstrecke.projects import repositories
 from datenstrecke.projects.models import MAIN, MergeRequest, Project
 from datenstrecke.projects.services.commits import file_format, path_check
@@ -28,6 +29,9 @@ def branch_delete(*, project: Project, name: str) -> None:
     MergeRequest.objects.filter(project=project, branch=name, status=MergeRequest.Status.OPEN).update(
         status=MergeRequest.Status.CLOSED
     )
+    # Another branch with this name starts without knowing what was usual here.
+    store = store_open(project.slug)
+    transaction.on_commit(lambda: store.delete(store.history_folder(name)))
 
 
 def branch_update(*, project: Project, branch: str, resolutions: dict[str, str], actor: User) -> str:

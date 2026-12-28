@@ -6,6 +6,9 @@ datasets:
     description: Tickets that nobody has judged yet have no priority.
     columns:
       priority: What a mechanic decided, `low`, `normal` or `urgent`
+    checks:
+      - not_null: [priority]
+        tolerance: {rows: 500}
 
   tickets_judged:
     stored: false
@@ -41,7 +44,7 @@ datasets:
     path: triage/open_tickets.json
     checks:
       - accepted_values: {prediction: [low, normal, urgent]}
-      - share: {where: brake, expr: prediction = 'urgent', min: 0.9, max: 1}
+      - share: {where: brake, expr: prediction = 'urgent', min: 0.9, max: 1, warn: {min: 1}}
 
 transforms:
   describe_tickets:

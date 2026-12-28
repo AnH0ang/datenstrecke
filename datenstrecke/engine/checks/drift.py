@@ -3,14 +3,18 @@ from typing import Any
 import polars as pl
 from pydantic import Field
 
-from datenstrecke.engine.checks.base import BaseCheck, Subject, Verdict
-from datenstrecke.engine.family import BaseSpec
+from datenstrecke.engine.checks.base import BaseCheck, Subject
+from datenstrecke.engine.checks.bounds import Bounds, Verdict, figure
+from datenstrecke.engine.family import BaseSpec, unset
 
 
 class DriftBound(BaseSpec):
     against: str = Field(description="A model, for its training data, a dataset, or `previous`")
     max_psi: float = Field(default=0.2, gt=0)
     columns: list[str] = Field(default=[], description="Empty means every column both sides have")
+    warn: float | None = Field(
+        default=None, exclude_if=unset, gt=0, description="A smaller PSI, from which it only warns"
+    )
 
 
 class Drift(BaseCheck):
@@ -18,6 +22,9 @@ class Drift(BaseCheck):
 
     def reference(self) -> str:
         return self.drift.against
+
+    def bounds(self) -> Bounds:
+        return Bounds(max=self.drift.max_psi, warn_max=self.drift.warn)
 
     def verdict(self, values: dict[str, Any], subject: Subject) -> Verdict:
         reference = subject.references.get(self.drift.against)
@@ -32,7 +39,7 @@ class Drift(BaseCheck):
         if not columns:
             return Verdict("passed", "no shared column to compare")
         score, worst = max((psi(reference, subject.frame, column), column) for column in columns)
-        return Verdict.of(score <= self.drift.max_psi, f"{worst} has PSI {score:.3f}", score)
+        return self.bounds().judge(score, lambda text: f"{worst} has PSI {text}", figure)
 
 
 def psi(reference: pl.LazyFrame, frame: pl.LazyFrame, column: str) -> float:

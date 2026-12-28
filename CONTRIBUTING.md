@@ -24,7 +24,7 @@ Adding a transform type, an op, a check or a connection means adding one file to
 | --- | --- | --- | --- |
 | A transform type | `transforms` | `BaseLazyTransform` for one that is only a plan, `BaseSingleTransform` for an op that is a node as well, `BaseTrain` for one that fits a model, otherwise `BaseTransform` | Its ports, how its outputs come about, what the static check can tell, and how it reads as code |
 | An op | `ops` | `BaseOp` for one Polars method that has its name, `BaseColumnsOp` for one that changes several columns alike, `BaseComputedOp` for one that adds columns by SQL, otherwise `BaseBuiltOp` | The arguments, the change, the SQL, or the Polars calls. Its exported code follows from them |
-| A check | `checks` | `BaseCheck` | What it aggregates, and its verdict |
+| A check | `checks` | `BaseRowCheck` for a rule about every row, which gets a tolerance, otherwise `BaseCheck` | What it aggregates, its bounds, and its verdict |
 | A warning about a model | `learning/warnings` | `BaseWarning` | When it warns, and what to do about it. The Studio's title for it is in `widgets/evaluation-report/ui/Warnings.tsx` |
 | The trees of another library | `learning/trees` | `BaseTreeReader` | Which estimators it reads, and their nodes |
 | A question about a version that needs the model itself | `questions` | `BaseQuestion` | Its answer. An endpoint in `datenstrecke/registry` asks it on the interactive pool |
@@ -34,6 +34,8 @@ Adding a transform type, an op, a check or a connection means adding one file to
 | A way to the next page of a web service | `connections/pages` | `BasePages` | The parameters or the address of the next page. Its name in the Studio is in `widgets/node-form/ui/RequestField.tsx` |
 
 A Python package can add the same four families from outside, through entry points. `docs/build/plugins.md` says how, and a test runs its example. The base classes are what plugins derive from, so a change to one of them can break a plugin.
+
+A check also needs its title and its starting values in the Studio, in `frontend/src/widgets/node-form/model/checks.ts`, and its fields in `ui/CheckForm.tsx` beside it. Without them, it can only be edited as YAML.
 
 A connection type also needs its name and its group in the Studio: `frontend/src/pages/project-settings/model/connection-types.ts`.
 

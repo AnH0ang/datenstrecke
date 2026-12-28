@@ -19,6 +19,18 @@ When a transform writes a dataset, the checks of the dataset run on the new snap
 
 The **Last results** section shows how each check did on the current snapshot.
 
+## Start from suggested checks
+
+The Studio can suggest checks from the rows that a dataset has now:
+
+1. In the inspector, go to the checks of the dataset. If it has none yet, the list **Suggested checks** is already there. Otherwise, click **Suggest checks**.
+1. Read the reason below each suggestion, such as `No null in 120,000 rows` or `4 distinct values in 120,000 rows`.
+1. Click **Add** next to a suggestion, or **Add all**. Then change its fields like the ones of any other check.
+
+The current snapshot passes every suggested check. Whether new data must pass it too is for you to decide: a column without a null can still be allowed to have one.
+
+The suggestions come from the statistics of the current snapshot, so they need a dataset that was built.
+
 ## Add a check in YAML
 
 Checks are a list under the `checks` field of a dataset. Each check has one key, which names its type:
@@ -31,6 +43,7 @@ datasets:
       - not_null: [customer_id, churned]
       - expr: tenure_days >= 0
       - row_count: {min: 1000}
+      - statistic: {column: spend, name: mean, min: 10, max: 500}
       - accepted_values: {plan: [free, basic, pro]}
         severity: warn
 ```
@@ -46,7 +59,10 @@ The transform that writes `features` names it in its `outputs`. The entry under 
 | **Rule** | `expr` | An expression is true for every row. |
 | **Expected share** | `share` | An expression is true for a share of the rows of a segment, such as 90% of the customers on a plan. |
 | **Accepted values** | `accepted_values` | A column holds only listed values. |
+| **Exists in another dataset** | `exists_in` | Every value of a column is there in another dataset as well. |
+| **Statistic** | `statistic` | The mean, the sum, a quantile, or another statistic of a column is within bounds. |
 | **Row count** | `row_count` | The number of rows is within bounds. |
+| **As usual** | `usual` | The number of rows or a statistic is about the same as in the last builds. |
 | **Freshness** | `freshness` | The newest value of a time column is recent enough. |
 | **Schema contract** | `schema` | Columns and types match a pinned contract. |
 | **Metric** | `metric` | A model metric meets a bound. Use it on a model or an evaluation. |
@@ -75,6 +91,67 @@ A check needs a snapshot:
 - If a dataset has `stored: false`, move its checks to a dataset that is made from it.
 - A dataset that is read from files keeps no snapshot. To check it, set `stored: true` on it.
 
+## Warn before a check fails
+
+A check that compares a number with a bound can have a second bound, `warn`, that is reached first. Beyond `warn` the check only warns, and beyond the other bound it fails:
+
+```yaml
+- row_count: {min: 1000, warn: {min: 5000}}
+- drift: {against: churn_model, max_psi: 0.2, warn: 0.1}
+```
+
+With 3,000 rows, the first check records a warning, and the new snapshot becomes current. With 800 rows, it blocks. The check still has one result, so the pages and the plan show it like any other.
+
+In the Studio, the fields next to the yellow mark hold the bound that warns, and the ones next to the red mark the bound that fails.
+
+The checks `statistic`, `row_count`, `share`, `usual`, `freshness`, `metric`, and `drift` can warn first, and so can a tolerance.
+
+## Allow some rows to break a rule
+
+Real data is rarely perfect. Give the checks `not_null`, `unique`, `accepted_values`, and `exists_in` a `tolerance` next to their key, as a number of rows or as a share of all rows:
+
+```yaml
+- not_null: [email]
+  tolerance: {share: 0.05, warn: 0.01}
+- exists_in: {dataset: stations, columns: {from_station: station_id}}
+  tolerance: {rows: 10}
+```
+
+The first check fails when more than 5% of the rows have no email, and warns when it's more than 1%. The result always says how many rows it found, also when the check passes, and **Show the rows** lists them.
+
+## Compare a build with the ones before it
+
+You often don't know the right bound, but you know that today should look like yesterday. The `usual` check learns its bounds from the last builds:
+
+```yaml
+- usual: {name: rows}
+  severity: warn
+- usual: {name: mean, column: spend}
+  severity: warn
+```
+
+It takes the median of the last 30 builds, and the median of how far they lie from it, which is their usual distance. A value may be up to 6 of these distances away from the median. A few odd builds change neither number much, and the result says what was expected: `6,200 rows, the median of the last 20 builds is 4,002, expected at most 4,617`. With a second bound for a warning, what is expected is the range without a warning.
+
+What to know before you use it:
+
+- **It needs 8 builds.** Until then it passes, and its result says how many builds there are. They count from before you add the check, and each environment has builds of its own.
+- **Only builds that became current count.** Data that a blocking check keeps out every day doesn't become usual by coming back every day.
+- **A change that is meant to stay needs your word.** A check that blocks keeps stopping it. With `severity: warn`, the new snapshots become current, and the new level is the usual one once half of the last builds have it.
+- **It doesn't know the days of the week.** If a dataset has far fewer rows on weekends, the weekends look unusual. Use `row_count` with fixed bounds there.
+
+## Check that values exist in another dataset
+
+The `exists_in` check finds rows that point at nothing, such as trips from a station that the table of the stations doesn't have:
+
+```yaml title="flows/trips.yaml"
+datasets:
+  trips:
+    checks:
+      - exists_in: {dataset: stations, columns: {from_station: station_id}}
+```
+
+A build brings `stations` up to date before it checks `trips`, even though no transform reads it for `trips`. That's also true for a build of `trips` alone. If `stations` changes later, the next build runs the check again.
+
 ## Change checks without rebuilding
 
 Checks aren't part of a fingerprint, so adding or changing a check doesn't run the transform again.
@@ -87,7 +164,9 @@ To follow one check over time, look at its **History** column, and filter by dat
 
 ![The Checks page with the passed checks of the project, the dataset of each one, and the time of its last run](../images/checks.png)
 
-To find the rows that break a check, open the page of the dataset, click the **Checks** tab, and then click **Show the rows** next to the failing check. This works for the checks that judge single rows: **No nulls**, **Unique key**, **Rule**, and **Accepted values**.
+Below the list, every check with a number has a chart of its value. The green range is what was expected at each time, a dashed red line is a bound that blocks, and a yellow or red mark is a build that warned or failed. Point at the line to read the result. A bound that is far away from the values has no line.
+
+To find the rows that break a check, open the page of the dataset, click the **Checks** tab, and then click **Show the rows** next to the check. The **Data** tab then says how many rows break which check, and **Show all rows** brings back the others. This works for the checks that judge single rows: **No nulls**, **Unique key**, **Rule**, **Expected share**, **Accepted values**, **Exists in another dataset**, and a **Statistic** with a bound for the smallest or the largest value.
 
 ## Guard a model
 

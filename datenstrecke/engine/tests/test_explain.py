@@ -343,12 +343,12 @@ def test_an_expectation_on_a_segment() -> None:
         verdict = check.verdict(aggregate(frame, {"check": check}, context)["check"], Subject(frame, context))
         return verdict.status, verdict.detail
 
-    assert judge(where="plan = 'free'", min=0.8) == ("passed", "80.0% of 10 rows")
-    assert judge(where="plan = 'free'", min=0.9) == ("failed", "80.0% of 10 rows, expected at least 90.0%")
-    assert judge(max=0.3) == ("failed", "40.0% of 20 rows, expected at most 30.0%")
+    assert judge(where="plan = 'free'", min=0.8) == ("passed", "80% of 10 rows")
+    assert judge(where="plan = 'free'", min=0.9) == ("failed", "80% of 10 rows, expected at least 90%")
+    assert judge(max=0.3) == ("failed", "40% of 20 rows, expected at most 30%")
     assert judge(where="plan = 'gold'", min=0.9) == ("failed", "No row is in the segment")
     check = BaseCheck.parse({"share": {"where": "plan = 'free'", "expr": "prediction", "min": 0.9}})
-    broken = check.violations(frame, context)
+    broken = check.violations(Subject(frame, context))
     assert broken is not None
     assert broken.collect().height == 2
 
