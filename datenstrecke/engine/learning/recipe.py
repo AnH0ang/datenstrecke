@@ -29,6 +29,7 @@ class Recipe(BaseModel):
     """Everything that decides a model besides its rows. A version keeps it, and its notebook is written from it."""
 
     target: str
+    """Empty for a model that learns without one."""
     features: list[str]
     members: list[Member]
     ensemble: Ensemble | None = None

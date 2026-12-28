@@ -61,7 +61,7 @@ The kind of a dataset follows from the output port that writes it:
 | Kind | Written by |
 | --- | --- |
 | `table` | The `data` output of a `query`, `sql`, `predict`, or `sync` transform, any output of one that is a single op such as `join`, a part of a `split` transform, or a Python function that returns a frame. A dataset that is read from a connection is a table too, and so is a typed one. |
-| `model` | The `model` output of a `train`, `train_auto`, or `train_python` transform, or a Python function that returns a `Model`. |
+| `model` | The `model` output of a transform that trains one, such as `train`, or a Python function that returns a `Model`. |
 | `evaluation` | The `evaluation` output of an `evaluate` transform. |
 
 An input port takes one kind. The check reports a dataset of the wrong kind, such as a table on the `model` input of a `predict` transform.

@@ -4,10 +4,17 @@ from typing import Any
 
 from datenstrecke.core.exceptions import NotFoundError
 from datenstrecke.engine.learning.metrics import metrics_sort
+from datenstrecke.engine.learning.unlabeled.clustering import Clustering
+from datenstrecke.engine.learning.unlabeled.traits import traits_tell
 from datenstrecke.projects.models import Project
 from datenstrecke.registry.models import ModelCard
 from datenstrecke.registry.selectors.versions import Evaluation, Version, evaluation_get, model_version_list
 
+FINDS = {
+    "clustering": "clusters, which are groups of similar rows",
+    "anomalies": "anomalies, which are rows that are unlike the others",
+}
+"""What a model does that learned without a target."""
 FAIRNESS = {
     "demographic_parity": "Gets the outcome as often",
     "equal_opportunity": "Gets the outcome as often when it should",
@@ -35,6 +42,7 @@ def model_card_text(*, project: Project, node: str, fingerprint: str) -> str:
     lines += section("Facts", table(["What", "Value"], facts(project, version, card)))
     lines += section("Parameters", table(["Name", "Value"], list(version.snapshot.manifest["model"]["params"].items())))
     lines += section("Metrics", metrics(version))
+    lines += section("Clusters", clusters(version))
     for evaluation in version.evaluations[:1]:
         lines += evaluation_sections(project, evaluation)
     lines += section("Warnings", [f"- {warning['message']}" for warning in version.warnings])
@@ -62,8 +70,9 @@ def facts(project: Project, version: Version, card: ModelCard) -> list[tuple[str
     snapshot, model = version.snapshot, version.snapshot.manifest["model"]
     found = {
         "Project": project.slug,
-        "Predicts": f"{model['target']}, a {model['task']}",
-        "Classes": ", ".join(version.classes),
+        "Predicts": f"{model['target']}, a {model['task']}" if model["target"] else "",
+        "Finds": FINDS.get(model["task"], ""),
+        "Classes": ", ".join(version.classes) if model["target"] else "",
         "Made of": ", ".join(version.estimators),
         "Features": ", ".join(model["features"]),
         "Trained on": model["trained_on"],
@@ -82,7 +91,19 @@ def metrics(version: Version) -> list[str]:
     names = dict.fromkeys([*version.snapshot.metrics, *(name for item in evaluations for name in item.metrics)])
     sources = [version.snapshot.metrics, *(item.metrics for item in evaluations)]
     rows = [[name, *(source.get(name, "") for source in sources)] for name in names]
-    return table(["Metric", "Validation", *(item.node for item in evaluations)], rows)
+    own = "Validation" if version.snapshot.manifest["model"]["target"] else "Value"
+    return table(["Metric", own, *(item.node for item in evaluations)], rows)
+
+
+def clusters(version: Version) -> list[str]:
+    if not version.report.get("clusters"):
+        return []
+    found = Clustering.model_validate(version.report["clusters"])
+    rows = [
+        [cluster.name, cluster.rows, cluster.silhouette, "; ".join(traits_tell(found.traits, place))]
+        for place, cluster in enumerate(found.clusters)
+    ]
+    return table(["Cluster", "Rows", "Silhouette", "What sets it apart"], rows)
 
 
 def evaluation_sections(project: Project, evaluation: Evaluation) -> list[str]:

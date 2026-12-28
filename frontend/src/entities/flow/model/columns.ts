@@ -64,7 +64,7 @@ const RULES: Record<string, Rule> = {
   ...Object.fromEntries(
     (
       "type description comment color group inputs outputs rebuild enabled pool timeout retries " +
-      "function estimator metric metrics seed task tune rows " +
+      "function estimator algorithm metric metrics seed task tune rows " +
       "preset algorithms ensemble balance calibrate interval " +
       "with how suffix keep value strategy tolerance on_columns aggregate limit " +
       "severity approval row_count against max_psi max_age dataset owner tags trust instead " +
@@ -202,6 +202,8 @@ function ruleOf(node: FlowNode, key: string, inner: Path): Rule {
     if (key === "params" && node.type !== "python") return OTHER;
     // How many columns a model learns from. In a query, `select` is an op.
     if (key === "select") return OTHER;
+    // What clusters are called. A transpose has a column there.
+    if (key === "names" && node.type === "train_clusters") return OTHER;
     if (key === "values") return {};
   }
   // Inside a pivot, `values` is a column. Inside a schema check it is no field at all.

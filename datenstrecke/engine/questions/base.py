@@ -10,6 +10,7 @@ from datenstrecke.engine.dtypes import type_parse
 from datenstrecke.engine.errors import DefinitionError, StepError
 from datenstrecke.engine.family import BaseTyped
 from datenstrecke.engine.learning.model import Model
+from datenstrecke.engine.plan import plan_create
 from datenstrecke.engine.workspace import Workspace
 
 
@@ -51,6 +52,18 @@ class BaseTrial(BaseQuestion, ABC):
             except (PolarsError, ValueError) as error:
                 raise DefinitionError(f"{value} is no value for {name}, which is {kind}", field=name) from error
         return pl.DataFrame(columns)
+
+
+def rows_open(workspace: Workspace, dataset: str, fingerprint: str) -> pl.DataFrame | None:
+    """The very rows of a snapshot. None when they are gone."""
+    found = workspace.store.manifest_get(dataset, fingerprint)
+    if found and found.output:
+        return workspace.store.scan(found).collect()
+    if dataset not in workspace.project.datasets:
+        return None
+    planned = plan_create(workspace, [dataset]).fingerprints()
+    # A dataset without a snapshot is computed again, as long as it would still be the same.
+    return workspace.under(planned).frame(dataset).collect() if planned.get(dataset) == fingerprint else None
 
 
 def model_open(workspace: Workspace, node: str, fingerprint: str) -> Model:

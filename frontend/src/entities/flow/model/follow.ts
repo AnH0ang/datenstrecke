@@ -1,7 +1,7 @@
 /** Where a column comes from, and what comes from it. */
 import { textOf } from "@/shared/lib/text";
 
-import { derived, featuresOf, isTable, type Known, left, partsOf } from "./carry";
+import { derived, featuresOf, isTable, type Known, left, partsOf, TRAINERS } from "./carry";
 import { editsIn } from "./columns";
 import { type FlowGraph, type FlowNode, opKey, type Slot, type Value } from "./graph";
 import { DATA, isSingle, OTHER, SINGLES } from "./ports";
@@ -27,7 +27,6 @@ type Schema = Record<string, string>;
 
 /** A name that no column has, so that every place where a column is meant shows. */
 const MARK = "\u0001";
-const TRAINED = ["train", "train_auto", "train_python"];
 /** How a place is called at which a model learns from a column, also when it is only one of all columns. */
 export const FEATURE = "Feature";
 /** The model or the evaluation as a whole. */
@@ -104,7 +103,9 @@ function follow(graph: FlowGraph, node: FlowNode, port: string, column: string, 
     }
     case "train":
     case "train_auto":
-    case "train_python": {
+    case "train_python":
+    case "train_clusters":
+    case "train_anomalies": {
       const output = node.outputs[0];
       const learned = featuresOf(graph, output?.data ?? "", known)?.has(column) ?? false;
       found.places = named({ ...node.value, features: undefined, exclude: undefined }, []);
@@ -164,7 +165,7 @@ export function checksNaming(graph: FlowGraph, { dataset, column }: Spot): { nod
 }
 
 /** Every transform type that learns from rows. */
-export const isTraining = (type: string) => TRAINED.includes(type);
+export const isTraining = (type: string) => TRAINERS.includes(type);
 
 function opsFollow(
   node: FlowNode,

@@ -335,6 +335,8 @@ const WORDS: Record<BuiltIn, { verb: string; outputs: Record<string, string> }> 
   train: { verb: "train", outputs: { model: "model" } },
   train_auto: { verb: "train", outputs: { model: "model" } },
   train_python: { verb: "train", outputs: { model: "model" } },
+  train_clusters: { verb: "cluster", outputs: { model: "cluster_model" } },
+  train_anomalies: { verb: "inspect", outputs: { model: "anomaly_model" } },
   predict: { verb: "score", outputs: { [DATA]: "scored" } },
   evaluate: { verb: "evaluate", outputs: { evaluation: "evaluation" } },
   sync: { verb: "copy", outputs: { [DATA]: "copy" } },
@@ -376,6 +378,10 @@ function transformTemplate(type: TransformType, name: string, input?: { port: st
       return { target: "", preset: "quick" };
     case "train_python":
       return { target: "", function: "" };
+    case "train_clusters":
+      return { algorithm: "kmeans", clusters: [2, 10] };
+    case "train_anomalies":
+      return { share: 0.01 };
     case "filter":
       return { where: "" };
     case "sort":

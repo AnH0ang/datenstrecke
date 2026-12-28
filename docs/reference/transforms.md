@@ -1,6 +1,6 @@
 ---
 title: "Transforms"
-description: "Every field and every port of every transform type: query, single ops such as join and group_by, sql, python, split, train, train_auto, train_python, predict, evaluate, and sync."
+description: "Every field and every port of every transform type: query, single ops such as join and group_by, sql, python, split, train, train_auto, train_python, train_clusters, train_anomalies, predict, evaluate, and sync."
 ---
 
 A transform is an entry under `transforms` in a flow file. It reads datasets and writes datasets.
@@ -47,6 +47,8 @@ Nothing else in a transform names a dataset: ops, SQL statements, and function a
 | [`train`](#train) | `data`, and optionally `validation` | `model` |
 | [`train_auto`](#train_auto) | `data`, and optionally `validation` | `model` |
 | [`train_python`](#train_python) | `data`, and optionally `validation` | `model` |
+| [`train_clusters`](#train_clusters) | `data` | `model` |
+| [`train_anomalies`](#train_anomalies) | `data` | `model` |
 | [`predict`](#predict) | `model` and `data` | `data` |
 | [`evaluate`](#evaluate) | `model` and `data` | `evaluation` |
 | [`sync`](#sync) | `data` | `data` |
@@ -347,6 +349,66 @@ The ports are the ones of a [`train`](#train) transform. It takes the following 
 | `params` | mapping | | The keyword arguments of the function. A value can use `${params.NAME}` and `${run.date}`. |
 
 A `train_python` transform runs only when it, or its model, is a build target, unless you set `rebuild: auto`.
+
+## train_clusters
+
+Finds groups of similar rows. See [Find clusters](../models/clusters.md).
+
+```yaml
+find_kinds:
+  type: train_clusters
+  inputs: {data: trip_shapes}
+  outputs: {model: trip_kinds_model}
+  exclude: [trip_id]
+  algorithm: kmeans
+  clusters: [3, 8]
+  names: {1: Evening commute, 2: Morning commute}
+```
+
+| Port | Kind | Description |
+| --- | --- | --- |
+| Input `data` | Table | Required. The rows to divide. |
+| Output `model` | Model | The fitted model. Each build is a version. |
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `algorithm` | `kmeans`, `gaussian_mixture`, or `bayesian_mixture` | `kmeans` | How groups are found. |
+| `clusters` | integer from 2 to 50, or a list of two | `[2, 10]` | The number of clusters, or the smallest and the largest number to try. The one with the best silhouette is kept. A `bayesian_mixture` finds the number by itself, up to the largest one. |
+| `names` | mapping | | Maps the number of a cluster to its name. The largest cluster is 1. |
+| `features` | list | | The columns that count. Empty means every column. |
+| `exclude` | list | | Columns to leave out. Not together with `features`. |
+| `prepare` | mapping | | Maps a column to how it becomes a number, as for [`train`](#prepare). The encodings `target` and `native` aren't available. |
+| `params` | mapping | | Arguments for `KMeans`, `GaussianMixture`, or `BayesianGaussianMixture` of scikit-learn. |
+| `seed` | integer | `0` | The random seed. |
+
+The metrics of a version are `silhouette` and `clusters`.
+
+A `train_clusters` transform runs only when it, or its model, is a build target, unless you set `rebuild: auto`.
+
+## train_anomalies
+
+Learns what is usual with an isolation forest. See [Find anomalies](../models/anomalies.md).
+
+```yaml
+learn_usual:
+  type: train_anomalies
+  inputs: {data: trip_shapes}
+  outputs: {model: odd_trips_model}
+  exclude: [trip_id]
+  share: 0.005
+  params: {n_estimators: 200}
+```
+
+The ports are the ones of a [`train_clusters`](#train_clusters) transform. It takes the following fields, and `features`, `exclude`, `prepare`, and `seed` as described there:
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `share` | number above 0, up to 0.5 | `0.01` | Which share of the rows is expected to be unusual. So many of them are marked. |
+| `params` | mapping | | Arguments for `IsolationForest` of scikit-learn. |
+
+The metrics of a version are `anomalies`, the number of marked rows, and `share`.
+
+A `train_anomalies` transform runs only when it, or its model, is a build target, unless you set `rebuild: auto`.
 
 ## predict
 

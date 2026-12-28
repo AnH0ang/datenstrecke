@@ -13,7 +13,8 @@ import { Fairness } from "./Fairness";
 import { Groups } from "./Groups";
 import { Mistakes } from "./Mistakes";
 import { Plot } from "./Plot";
-import { type RowValues, RowsSheet, type Wanted } from "./RowsSheet";
+import type { RowValues } from "./RowDetails";
+import { RowsSheet, type Wanted } from "./RowsSheet";
 import { ThresholdPanel } from "./ThresholdPanel";
 import { Warnings } from "./Warnings";
 

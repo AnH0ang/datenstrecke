@@ -210,6 +210,8 @@ A `predict` transform keeps the columns of its input `data` and adds the followi
 | A regressor | `prediction`, and with an [`interval`](train.md#add-a-range-to-each-prediction) also `prediction_low` and `prediction_high` |
 | A classifier with two classes | `prediction` and `probability`, the probability of the second class |
 | A classifier with more classes | `prediction` and one `probability_CLASS` column per class |
+| A model for [clusters](clusters.md) | `prediction`, the name of the cluster, and with a mixture also `probability` |
+| A model for [anomalies](anomalies.md) | `prediction`, whether the row is one, and `score` |
 
 The input `data` must hold every feature column of the model. Extra columns, such as an identifier, pass through.
 

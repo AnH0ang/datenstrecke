@@ -7,7 +7,7 @@ from typing import Annotated, Literal, Self
 import polars as pl
 from pydantic import Field, model_validator
 
-from datenstrecke.engine.errors import DefinitionError
+from datenstrecke.engine.errors import DefinitionError, column_missing
 from datenstrecke.engine.family import BaseSpec, unset
 
 type Kind = Literal["number", "category", "text", "date"]
@@ -145,6 +145,16 @@ def kind_of(name: str, dtype: pl.DataType, prepare: Mapping[str, Preparation]) -
         message = f"{name} is {dtype}. Turn it into a number or a category in a query node, or exclude it"
         raise DefinitionError(message, field="features")
     return prepare.get(name, USUAL).kind or kinds[0]
+
+
+def preparations_check(prepare: Mapping[str, Preparation], schema: pl.Schema, features: list[str]) -> None:
+    """Raise an error when a column cannot be prepared as somebody wrote it down."""
+    for name, way in prepare.items():
+        if name not in schema:
+            raise DefinitionError(column_missing(name, schema.names()), field=f"prepare.{name}")
+        if name not in features:
+            raise DefinitionError(f"{name} is no feature of the model", field=f"prepare.{name}")
+        way.check(name, schema[name])
 
 
 def columns_of(

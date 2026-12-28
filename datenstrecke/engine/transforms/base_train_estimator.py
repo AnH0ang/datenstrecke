@@ -9,7 +9,7 @@ from datenstrecke.engine.expressions import Context
 from datenstrecke.engine.family import unset
 from datenstrecke.engine.learning.algorithms import Algorithm
 from datenstrecke.engine.learning.balance import Balance
-from datenstrecke.engine.learning.columns import Preparation, columns_of
+from datenstrecke.engine.learning.columns import Preparation, columns_of, preparations_check
 from datenstrecke.engine.learning.estimators import BOOSTERS, package_of, weights_taken
 from datenstrecke.engine.learning.fitting import recipe_fit
 from datenstrecke.engine.learning.monotonic import Direction, monotonic_argument
@@ -67,12 +67,7 @@ class BaseTrainEstimator(BaseTrain, ABC):
         return {name: values for name, values in algorithm.space.items() if name not in found}
 
     def settings_check(self, context: Context, schema: pl.Schema, features: list[str]) -> None:
-        for name, way in self.prepare.items():
-            if name not in schema:
-                raise DefinitionError(column_missing(name, schema.names()), field=f"prepare.{name}")
-            if name not in features:
-                raise DefinitionError(f"{name} is no feature of the model", field=f"prepare.{name}")
-            way.check(name, schema[name])
+        preparations_check(self.prepare, schema, features)
         if self.balance == "smote" and any(way.encode == "native" for way in self.prepare.values()):
             message = "SMOTE makes up rows between two others, and nothing lies between two categories. Use oversample"
             raise DefinitionError(message, field="balance")

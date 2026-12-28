@@ -28,9 +28,11 @@ import { Toggle } from "@/shared/ui/toggle";
 import { ToggleGroup, ToggleGroupItem } from "@/shared/ui/toggle-group";
 
 import type { ColumnInfo } from "../model/context";
+import { UNLABELED } from "../model/field";
 import {
   cyclesOf,
   ENCODINGS,
+  ENCODINGS_UNLABELED,
   type Feature,
   featuresOf,
   featuresUse,
@@ -215,6 +217,7 @@ function FeaturesList({ node, features, scaled, disabled }: Omit<Props, "columns
                   key={item.name}
                   feature={item}
                   scaled={scaled}
+                  encodings={UNLABELED.has(node.type) ? ENCODINGS_UNLABELED : ENCODINGS}
                   error={errorOf(item.name)}
                   use={(next) => use([item.name], next)}
                   set={(next) => set(item, next)}
@@ -232,13 +235,15 @@ function FeaturesList({ node, features, scaled, disabled }: Omit<Props, "columns
 type RowProps = {
   feature: Feature;
   scaled: boolean | undefined;
+  /** What a category can become. */
+  encodings: Option[];
   error: string | undefined;
   use: (on: boolean) => void;
   set: (way: Way | undefined) => void;
   disabled?: boolean | undefined;
 };
 
-function FeatureRow({ feature, scaled, error, use, set, disabled }: RowProps) {
+function FeatureRow({ feature, scaled, encodings, error, use, set, disabled }: RowProps) {
   const { name, type, kind, kinds, way, used, reason } = feature;
   const change = (part: Partial<Record<keyof Way, unknown>>) => set(wayChange(way, part));
   const own = Object.keys(way).length > 0;
@@ -280,7 +285,9 @@ function FeatureRow({ feature, scaled, error, use, set, disabled }: RowProps) {
       </TableCell>
       <TableCell>{used && <Missing {...cell} kind={kind} way={way} change={change} />}</TableCell>
       <TableCell>
-        {used && <Becomes {...cell} kind={kind} type={type} way={way} scaled={scaled} change={change} />}
+        {used && (
+          <Becomes {...cell} kind={kind} type={type} way={way} scaled={scaled} encodings={encodings} change={change} />
+        )}
       </TableCell>
       <TableCell>
         {used && isScaled(kind, way) && (
@@ -403,9 +410,10 @@ function Becomes({
   type,
   way,
   scaled,
+  encodings,
   change,
   ...cell
-}: PartProps & { type: string; scaled: boolean | undefined }) {
+}: PartProps & { type: string; scaled: boolean | undefined; encodings: Option[] }) {
   if (kind === "number") return <Plain>The number</Plain>;
   if (kind === "category")
     return (
@@ -413,7 +421,7 @@ function Becomes({
         {...cell}
         label="Becomes"
         value={way.encode}
-        options={ENCODINGS}
+        options={encodings}
         onChange={(next) => change({ encode: next })}
         className="w-56"
       />

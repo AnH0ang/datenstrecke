@@ -33,8 +33,15 @@ class ModelGetApi(BaseApi):
             fields={
                 "version": serializers.CharField(source="snapshot.manifest.model.version"),
                 "run_id": serializers.CharField(source="snapshot.manifest.model.run_id"),
-                "task": serializers.CharField(source="snapshot.manifest.model.task"),
-                "target": serializers.CharField(source="snapshot.manifest.model.target"),
+                "task": serializers.CharField(
+                    source="snapshot.manifest.model.task",
+                    help_text="classification, regression, clustering or anomalies",
+                ),
+                "target": serializers.CharField(
+                    source="snapshot.manifest.model.target",
+                    allow_blank=True,
+                    help_text="Empty for a clustering and for anomalies",
+                ),
                 "features": serializers.ListField(
                     child=serializers.CharField(), source="snapshot.manifest.model.features"
                 ),
@@ -50,7 +57,10 @@ class ModelGetApi(BaseApi):
                         "choices": serializers.ListField(child=serializers.CharField()),
                     },
                 ),
-                "classes": serializers.ListField(child=serializers.CharField(), help_text="Empty for a regression"),
+                "classes": serializers.ListField(
+                    child=serializers.CharField(),
+                    help_text="The names of the clusters for a clustering. Empty for a regression",
+                ),
                 "params": serializers.DictField(source="snapshot.manifest.model.params"),
                 "trained_on": serializers.CharField(source="snapshot.manifest.model.trained_on"),
                 "metrics": serializers.DictField(child=serializers.FloatField(), source="snapshot.metrics"),

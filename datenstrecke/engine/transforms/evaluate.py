@@ -22,6 +22,10 @@ from datenstrecke.engine.transforms.base import BaseTransform, Execution, Outcom
 from datenstrecke.engine.transforms.ports import DATA, Port
 
 EVALUATION = "evaluation"
+TARGETLESS = (
+    "The model learned without a target, so there is no truth to measure it by. Its page in the Studio shows what it "
+    "found, and a `metric` check on the model guards it"
+)
 
 
 class Evaluate(BaseTransform):
@@ -55,6 +59,8 @@ class Evaluate(BaseTransform):
 
     def check(self, trial: Trial) -> dict[str, pl.LazyFrame | ModelSpec]:
         model, schema = trial.models.get("model"), trial.frames[DATA].collect_schema()
+        if model and not model.target:
+            raise DefinitionError(TARGETLESS, field="inputs.model")
         if model and model.target not in schema:
             message = f"The input has no column {model.target}, which the model predicts"
             raise DefinitionError(message, field=f"inputs.{DATA}")
@@ -76,6 +82,8 @@ class Evaluate(BaseTransform):
 
     def run(self, execution: Execution) -> dict[str, Outcome]:
         model = execution.context.models["model"]
+        if not model.target:
+            raise StepError(TARGETLESS)
         frame = execution.frames[DATA].filter(pl.col(model.target).is_not_null()).collect()
         if frame.is_empty():
             raise StepError(f"No row has a value in {model.target}")

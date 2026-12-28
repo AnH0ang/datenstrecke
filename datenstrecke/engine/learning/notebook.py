@@ -4,11 +4,9 @@ It fits the model in the same way as the engine. The parts that are longer than 
 itself, so that both cannot drift apart. Nothing is imported or run to write it.
 """
 
-import inspect
 import json
 from collections.abc import Callable
 from textwrap import indent
-from typing import Any
 
 import polars as pl
 
@@ -19,7 +17,8 @@ from datenstrecke.engine.learning import encoders
 from datenstrecke.engine.learning.algorithms import BY_ESTIMATOR
 from datenstrecke.engine.learning.balance import oversample
 from datenstrecke.engine.learning.calibration import calibrated_fit
-from datenstrecke.engine.learning.columns import Column, matrix
+from datenstrecke.engine.learning.cells import book_write, call, cell, define, function
+from datenstrecke.engine.learning.columns import Column
 from datenstrecke.engine.learning.dividing import divide_groups, divide_random, divide_time
 from datenstrecke.engine.learning.ensemble import blend_fit, stack_fit
 from datenstrecke.engine.learning.estimators import BOOSTERS, package_of
@@ -30,39 +29,7 @@ from datenstrecke.engine.learning.preparation import MODULES, Preparer, Written
 from datenstrecke.engine.learning.recipe import Member, Recipe
 from datenstrecke.engine.learning.selection import columns_choose
 from datenstrecke.engine.learning.stopping import limited, trees_best, watching
-
-START = """\
-import marimo
-
-app = marimo.App(width="medium")
-
-"""
-END = """\
-if __name__ == "__main__":
-    app.run()
-"""
-INPUTS = '''\
-def inputs(rows: pl.DataFrame) -> pl.DataFrame:
-    """The feature columns in the types that the model learns from."""
-    return matrix(rows, FEATURES)
-'''
-
-
-def cell(body: str, *, reads: str = "", gives: str = "", hidden: bool = False) -> str:
-    """A cell with the names that it takes from other cells and the ones that it gives to them."""
-    head = "@app.cell(hide_code=True)" if hidden else "@app.cell"
-    result = f"return ({gives},)" if gives else "return"
-    return f"{head}\ndef _({reads}):\n{indent(body.strip(), '    ')}\n    {result}\n"
-
-
-def function(source: str | Callable) -> str:
-    return "@app.function\n" + (source if isinstance(source, str) else inspect.getsource(source))
-
-
-def call(name: str, arguments: dict[str, Any]) -> str:
-    """A call with one argument per line."""
-    lines = "".join(f"    {key}={value},\n" for key, value in arguments.items())
-    return f"{name}(\n{lines})" if arguments else f"{name}()"
+from datenstrecke.engine.learning.unlabeled.notebook import unlabeled_write
 
 
 def notebook_write(name: str, manifest: ModelManifest) -> str:
@@ -70,20 +37,15 @@ def notebook_write(name: str, manifest: ModelManifest) -> str:
     recipe = manifest.recipe
     if recipe is None:
         raise DefinitionError(f"{name} comes from a python transform, or from a version before notebooks were written")
+    if not recipe.target:
+        return unlabeled_write(name, manifest, recipe)
     own = ":" in recipe.members[0].estimator
     schema = pl.Schema({column: type_parse(text) for column, text in manifest.schema_.items()})
     imports = sorted({import_of(member, own=own) for member in recipe.members})
     if own:
         # The functions of the project are found from its folder, which is the one above the notebooks.
         imports = ["import sys", "", "sys.path.insert(0, str(mo.notebook_dir().parent))", *imports]
-    dataset, _, fingerprint = manifest.trained_on.partition("@")
-    intro = f'''\
-mo.md("""
-# {name}, version {manifest.version}
-
-How this version was trained. It learned from the snapshot `{fingerprint}` of `{dataset}`.
-This notebook reads the current snapshot, so it gives another model once the rows have changed.
-""")'''
+    dataset = manifest.trained_on.partition("@")[0]
     load = f'rows = ds.dataset("{dataset}").filter(pl.col(TARGET).is_not_null()).collect()\nrows'
     train = "model = ds.Model(estimator=fit(rows), features=FEATURES, target=TARGET)\nmodel.predict(rows)"
     measure = f"""\
@@ -94,32 +56,13 @@ measured = [
 ]
 pl.DataFrame(measured)"""
     functions = "\n\n".join(map(function, functions_of(recipe, manifest.task, schema, own=own)))
-    names = {"TARGET": recipe.target, "FEATURES": recipe.features}
-    setup = [
-        *(["from collections.abc import Callable"] if "Callable" in functions else []),
-        "from typing import Any",
-        "",
-        "import marimo as mo",
-        *(["import numpy as np"] if "    known = np.unique" in functions else []),
-        "import polars as pl",
-        *imports,
-        "",
-        "import datenstrecke as ds",
-        "",
-        # A text in JSON is one in Python, too, and in the usual quotes.
-        *(f"{name} = {json.dumps(value, ensure_ascii=False)}" for name, value in names.items()),
-    ]
-    parts = [
-        "with app.setup:\n" + indent("\n".join(setup), "    ") + "\n",
-        cell(intro, hidden=True),
-        function(matrix),
-        function(INPUTS),
-        functions,
+    cells = [
         cell(load, gives="rows"),
         cell(train, reads="rows", gives="model"),
         cell(measure, reads="rows"),
     ]
-    return START + "\n\n".join(parts) + "\n\n" + END
+    names = {"TARGET": recipe.target, "FEATURES": recipe.features}
+    return book_write(name, manifest, imports=imports, names=names, functions=functions, cells=cells)
 
 
 def import_of(member: Member, *, own: bool) -> str:
@@ -327,16 +270,3 @@ class MemberWriter:
             f'named = VotingClassifier([({member.name!r}, FrozenEstimator(fitted))], voting="soft")',
             "return named.fit(inputs(rows), rows[TARGET].to_numpy())",
         ]
-
-
-def define(name: str, arguments: str, lines: list[str]) -> str:
-    """A function whose imports stand at its top."""
-    modules: dict[str, set[str]] = {}
-    for line in lines:
-        if line.startswith("from "):
-            module, found = line.removeprefix("from ").split(" import ")
-            modules.setdefault(module, set()).add(found)
-    imports = [f"from {module} import {', '.join(sorted(found))}" for module, found in sorted(modules.items())]
-    rest = [line for line in lines if not line.startswith("from ")]
-    body = indent("\n".join([*imports, *([""] if imports else []), *rest]), "    ")
-    return f"def {name}({arguments}) -> Any:\n{body}\n"

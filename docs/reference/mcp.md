@@ -104,7 +104,7 @@ Read a project:
 | `connection_list`, `connection_browse` | Show the connections without their secrets, and the files and tables in them. |
 | `dataset_list`, `dataset_get` | Show what a branch holds: snapshots, statistics, checks, metrics, and lineage. The list can be filtered by [owner, tag, and label](../operate/datasets.md#say-who-answers-for-a-dataset). |
 | `model_get` | Compares the versions of a model. |
-| `model_training_get`, `model_code_get` | Show how a version was trained: the candidates, the best trials, the metrics, and the code. |
+| `model_training_get`, `model_code_get` | Show how a version was trained: the candidates, the best trials, the metrics, what it found without a target, and the code. |
 | `run_list`, `run_get`, `log_get` | Show runs, their steps, and their logs. |
 | `plan_create` | Shows what a build would do, and why. |
 | `change_get` | Shows the diff between a branch and `main`, and whether a person still has to approve it. |

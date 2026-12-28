@@ -14,6 +14,8 @@ export type SchemaOption = {
   space?: Record<string, Record<string, unknown>>;
   /** Of an estimator: whether numbers are brought to the same scale for it. */
   scaled?: boolean;
+  /** Of an algorithm for clusters: whether several numbers of them are tried. If not, it finds the number itself. */
+  searched?: boolean;
   /** Of a preset: what it compares and how. */
   algorithms?: string[];
   trials?: number;

@@ -18,6 +18,7 @@ tickets come first.
 | [Maintenance](flows/maintenance.yaml) | Predicts breakdowns and plans the workshop |
 | [Triage](flows/triage.yaml) | Sorts the open tickets |
 | [Reports](flows/reports.yaml) | Cleans up what citizens have written by hand |
+| [Patterns](flows/patterns.yaml) | Finds kinds of trips, and trips that look odd |
 
 ## Good to know
 

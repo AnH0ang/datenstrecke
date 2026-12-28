@@ -388,6 +388,30 @@ transforms:
     expect(columnCarry(graphDerive(files), "t", "id", "z", known).notes.map((note) => note.node)).toEqual(["both"]);
   });
 
+  test("is found in the features of a model without a target, and not in the names of its clusters", () => {
+    const files = {
+      [FILE]: `
+datasets: {t: {connection: f, path: t.csv}}
+transforms:
+  group:
+    type: train_clusters
+    inputs: {data: t}
+    outputs: {model: groups}
+    algorithm: spend
+    exclude: [spend]
+    prepare: {spend: {scale: robust}}
+    names: {1: spend}
+`,
+    };
+    const { edits } = columnCarry(graphDerive(files), "t", "spend", "paid", { schemas: {}, ops: {} });
+    expect(parsed(editsApply(files, edits)).transforms?.group).toMatchObject({
+      algorithm: "spend",
+      exclude: ["paid"],
+      prepare: { paid: { scale: "robust" } },
+      names: { "1": "spend" },
+    });
+  });
+
   test("is followed through a whole project", () => {
     const names = ["features", "model"];
     const files = Object.fromEntries(

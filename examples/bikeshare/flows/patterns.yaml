@@ -1,0 +1,104 @@
+description: Which kinds of trips there are, and which trips look odd. Nobody has sorted them, so
+  both models learn without a target.
+
+datasets:
+  trip_shapes:
+    description: What a trip looks like, whatever bike it was and wherever it went.
+    columns:
+      hour: When it started, with the minutes as a fraction
+
+  trip_kinds_model:
+    group: kinds
+    checks:
+      - metric: {name: silhouette, min: 0.3}
+
+  trip_kinds:
+    group: kinds
+    stored: false
+
+  odd_trips_model:
+    group: oddities
+
+  trips_marked:
+    group: oddities
+    stored: false
+
+  odd_trips:
+    description: The strangest trips first, for somebody who looks after them.
+    group: oddities
+    connection: warehouse
+    path: patterns/odd_trips.json
+
+transforms:
+  shape_trips:
+    type: query
+    inputs: {data: trips}
+    outputs: {data: trip_shapes}
+    ops:
+      - with_columns:
+          hour: EXTRACT(HOUR FROM started_at) + CAST(EXTRACT(MINUTE FROM started_at) AS DOUBLE) / 60
+          weekend: EXTRACT(ISODOW FROM started_at) >= 6
+      - select: [trip_id, started_at, hour, weekend, minutes, rider]
+
+  find_kinds:
+    type: train_clusters
+    description: Tries three to eight kinds, and keeps the number whose kinds lie the furthest
+      apart.
+    group: kinds
+    inputs: {data: trip_shapes}
+    outputs: {model: trip_kinds_model}
+    exclude: [trip_id, started_at]   # they say which trip it is, and not what kind
+    prepare:
+      rider: {encode: ordinal}   # one column that counts as much as the others
+    algorithm: kmeans
+    clusters: [3, 8]
+    names:   # given after a look at the page. 4 and 5 are equally large, so they could swap places
+      1: Evening commute
+      2: Morning commute
+      3: Weekend member
+      6: Long ride
+
+  sort_trips:
+    type: predict
+    group: kinds
+    inputs: {model: trip_kinds_model, data: trip_shapes}
+    outputs: {data: trip_kinds}
+
+  count_kinds:
+    type: group_by
+    description: How many trips of each kind there are, and how long they take.
+    group: kinds
+    inputs: {data: trip_kinds}
+    outputs: {data: kind_figures}
+    by: [prediction]
+    agg:
+      trips: COUNT(*)
+      minutes: ROUND(AVG(minutes), 1)
+
+  learn_usual:
+    type: train_anomalies
+    description: Learns what is usual for a trip. No single column has to be out of the ordinary.
+    group: oddities
+    inputs: {data: trip_shapes}
+    outputs: {model: odd_trips_model}
+    features: [hour, weekend, minutes, rider]
+    share: 0.005   # five trips of a thousand
+    params: {n_estimators: 200}   # more trees give steadier scores
+    seed: 3
+
+  mark_trips:
+    type: predict
+    group: oddities
+    inputs: {model: odd_trips_model, data: trip_shapes}
+    outputs: {data: trips_marked}
+    reasons: 2
+
+  pick_odd:
+    type: query
+    group: oddities
+    inputs: {data: trips_marked}
+    outputs: {data: odd_trips}
+    ops:
+      - filter: prediction
+      - sort: [score DESC]
+      - drop: [prediction]

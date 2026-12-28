@@ -1,9 +1,9 @@
 ---
 title: "Prepare features"
-description: "Decide how each feature column becomes numbers for a train or train_auto transform: missing values, categories, dates, texts, the scale, and which columns are kept."
+description: "Decide how each feature column becomes numbers for a model: missing values, categories, dates, texts, the scale, and which columns are kept."
 ---
 
-A model learns from numbers. A `train` and a `train_auto` transform turn each feature column into numbers by its type, so you can leave this page aside at first.
+A model learns from numbers. Every transform that trains a model, except `train_python`, turns each feature column into numbers by its type, so you can leave this page aside at first.
 To do better, say for single columns what else should happen.
 
 ## What happens by itself

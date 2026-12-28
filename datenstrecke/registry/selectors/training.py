@@ -42,6 +42,14 @@ class Training:
         return self.report.get("classes", [])
 
     @property
+    def clusters(self) -> dict[str, Any] | None:
+        return self.report.get("clusters")
+
+    @property
+    def anomalies(self) -> dict[str, Any] | None:
+        return self.report.get("anomalies")
+
+    @property
     def metric(self) -> str:
         return next(iter(self.snapshot.metrics), "")
 

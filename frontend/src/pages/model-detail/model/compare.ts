@@ -1,3 +1,6 @@
+/** Metrics of a model without a target that only say what is there. More of it is neither better nor worse. */
+export const COUNTS = new Set(["clusters", "anomalies", "share"]);
+
 /** Which value of a row of the comparison is the best one. */
 export function bestOf(values: (number | undefined)[], minimize: boolean): number | null {
   const known = values.filter((value) => value !== undefined);

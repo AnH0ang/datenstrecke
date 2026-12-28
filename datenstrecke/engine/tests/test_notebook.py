@@ -76,6 +76,22 @@ def test_the_notebook_prepares_features_alike(lab: Folder, monkeypatch: pytest.M
     compare(lab, monkeypatch, fields)
 
 
+@pytest.mark.parametrize(
+    "fields",
+    [
+        "type: train_clusters, clusters: [2, 4], names: {1: 'The \"first\"'}, exclude: [amount, ok], "
+        "prepare: {plan: {encode: frequency}, note: {kind: text, words: 9}}",
+        "type: train_clusters, algorithm: gaussian_mixture, clusters: 3, params: {covariance_type: tied}, "
+        "features: [size, plan]",
+        "type: train_clusters, algorithm: bayesian_mixture, features: [size, day], params: {covariance_type: diag}",
+        "type: train_anomalies, share: 0.05, exclude: [ok], params: {n_estimators: 20}, seed: 4",
+    ],
+)
+def test_the_notebook_of_a_model_without_a_target(lab: Folder, monkeypatch: pytest.MonkeyPatch, fields: str) -> None:
+    rows_make(400).write_parquet(lab.root / "data/lab.parquet")
+    compare(lab, monkeypatch, fields)
+
+
 def compare(lab: Folder, monkeypatch: pytest.MonkeyPatch, fields: str) -> None:
     for package in ("xgboost", "catboost"):
         if package in fields:

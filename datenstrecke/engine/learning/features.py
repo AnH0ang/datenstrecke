@@ -9,9 +9,13 @@ RARE = 0.01
 """A category in fewer than this share of the rows gets no column of its own."""
 
 
-def features_choose(schema: pl.Schema, target: str, features: list[str], exclude: list[str]) -> list[str]:
-    """The feature columns, checked against the input schema."""
-    for place, names in {"target": [target], "features": features, "exclude": exclude}.items():
+def features_choose(schema: pl.Schema, target: str | None, features: list[str], exclude: list[str]) -> list[str]:
+    """The feature columns, checked against the input schema. The target is None for a model that learns without one."""
+    for place, names in {
+        "target": [] if target is None else [target],
+        "features": features,
+        "exclude": exclude,
+    }.items():
         for name in names:
             if name not in schema:
                 raise DefinitionError(column_missing(name, schema.names()), field=place)

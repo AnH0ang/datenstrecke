@@ -48,7 +48,7 @@ class Counterfactual(BaseTrial):
         found = search.run(self.count)
         outputs = model.outputs(pl.DataFrame(found, schema=row.schema)) if found else []
         # Of two classes the model gives the probability of the second one, and the first one has the rest.
-        rest = self.outcome is not None and self.outcome not in model.outcomes
+        rest = model.paired and self.outcome is not None and self.outcome not in model.outcomes
         place = model.outcomes.index(self.outcome) if self.outcome in model.outcomes else 0
         return {
             "already": False,

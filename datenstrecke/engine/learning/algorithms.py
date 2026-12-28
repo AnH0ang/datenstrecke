@@ -7,6 +7,8 @@ from dataclasses import dataclass, field
 from typing import Any, Literal
 
 type Task = Literal["classification", "regression"]
+type Problem = Task | Literal["clustering", "anomalies"]
+"""What a model does. The last two learn without a target."""
 type Name = Literal[
     "linear", "lasso", "decision_tree", "random_forest", "extra_trees", "lightgbm", "xgboost", "catboost", "svm", "knn",
     "neural_net", "baseline",
