@@ -22,6 +22,7 @@ import { Form, useAppForm } from "@/shared/form";
 import { ActionButton, Confirm, EmptyState, ErrorState, IconButton, StatusBadge } from "@/shared/kit";
 import { useCommands } from "@/shared/lib/commands";
 import { bytes } from "@/shared/lib/format";
+import { NARROW, useMedia } from "@/shared/lib/media";
 import { Button } from "@/shared/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/shared/ui/collapsible";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
@@ -106,6 +107,7 @@ function Folder({
 /** The project's files as text. Every save is one commit on the branch. */
 export function FilesPage() {
   const { path, query, branch, project, env, isMain, allowed } = useEnvironment();
+  const narrow = useMedia(NARROW);
   const search = useSearch({ from: "/_app/projects/$project/files" });
   const navigate = useNavigate({ from: "/projects/$project/files" });
   const list = useQuery(fileListOptions({ path, query: { ref: branch } }));
@@ -229,12 +231,16 @@ export function FilesPage() {
           <SaveIcon /> Save
         </ActionButton>
       </HeaderActions>
-      <ResizablePanelGroup orientation="horizontal" className="h-full">
+      <ResizablePanelGroup
+        key={narrow ? "narrow" : "wide"}
+        orientation={narrow ? "vertical" : "horizontal"}
+        className="h-full"
+      >
         <ResizablePanel
           id="tree"
-          defaultSize={260}
-          minSize={180}
-          maxSize="40%"
+          defaultSize={narrow ? "35" : 260}
+          minSize={narrow ? 96 : 180}
+          maxSize={narrow ? "60%" : "40%"}
           groupResizeBehavior="preserve-pixel-size"
         >
           <div className="flex h-full flex-col">
@@ -263,7 +269,7 @@ export function FilesPage() {
           </div>
         </ResizablePanel>
         <ResizableHandle />
-        <ResizablePanel id="text" minSize={320}>
+        <ResizablePanel id="text" minSize={narrow ? 160 : 320}>
           <div className="flex h-full min-h-0 flex-col">
             <div className="flex h-12 shrink-0 items-center gap-2 border-b bg-card px-4 text-sm">
               <span className="truncate font-mono text-[0.8125rem]">{open}</span>

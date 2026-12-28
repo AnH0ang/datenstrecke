@@ -29,7 +29,7 @@ export function Section({ title, description, note, action, blocked, disabled, d
       {children && <CardContent className="px-5">{children}</CardContent>}
       {(note || action) && (
         <CardFooter className="min-h-14 justify-between gap-4 border-t bg-muted px-5 py-3 text-sm text-muted-foreground [.border-t]:pt-3">
-          <span>{note}</span>
+          <span className="min-w-0">{note}</span>
           {action && (
             <ActionButton
               type="submit"

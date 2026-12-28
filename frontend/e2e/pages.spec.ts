@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 
 import { PROJECT } from "./project";
 
@@ -33,6 +33,18 @@ const PAGES = [
   [`${P}/settings/branches`, "Branches"],
   [`${P}/settings/audit`, "Audit log"],
 ] as const;
+/** They have no title, but put their actions into the header. */
+const EDITORS = [P, `${P}/files`, `${P}/edit/summarize_activity`];
+
+const wider = (page: Page) =>
+  page.evaluate(() => {
+    const own = document.documentElement;
+    const bar = document.querySelector("header");
+    const main = bar?.nextElementSibling;
+    return [own, bar, main]
+      .filter((item) => item && item.scrollWidth > item.clientWidth + 1)
+      .map((item) => item?.tagName);
+  });
 
 for (const [width, height] of [
   [1440, 900],
@@ -48,15 +60,12 @@ for (const [width, height] of [
       await page.goto(path);
       await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
       await expect(page.locator("[aria-busy=true]")).toHaveCount(0);
-      const wider = await page.evaluate(() => {
-        const own = document.documentElement;
-        const bar = document.querySelector("header");
-        const main = bar?.nextElementSibling;
-        return [own, bar, main]
-          .filter((item) => item && item.scrollWidth > item.clientWidth + 1)
-          .map((item) => item?.tagName);
-      });
-      expect.soft(wider, `${path} is wider than the window`).toEqual([]);
+      expect.soft(await wider(page), `${path} is wider than the window`).toEqual([]);
+    }
+    for (const path of EDITORS) {
+      await page.goto(path);
+      await expect(page.locator("#header-actions").getByRole("button").first()).toBeVisible();
+      expect.soft(await wider(page), `${path} is wider than the window`).toEqual([]);
     }
     expect(problems).toEqual([]);
   });

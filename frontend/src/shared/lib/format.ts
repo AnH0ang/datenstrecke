@@ -57,6 +57,9 @@ export function figure(value: number, more = 0): string {
   return new Intl.NumberFormat("en", { maximumSignificantDigits: Math.min(digits, 21) }).format(value);
 }
 
+/** A value of a row as text. A number with many digits is cut to the ones that help to read it. */
+export const brief = (text: string) => (/^-?\d+\.\d{4,}(e[+-]?\d+)?$/i.test(text) ? figure(Number(text)) : text);
+
 /** A share of a whole, "12.5%". What is there but rounds to nothing still shows. */
 export function share(part: number, total: number): string {
   if (!part || !total) return "0%";

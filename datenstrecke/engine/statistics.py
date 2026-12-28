@@ -128,10 +128,13 @@ def histogram(frame: pl.LazyFrame, name: str, dtype: pl.DataType, values: dict[s
             low, high = frame.select(column.min().alias("low"), column.max().alias("high")).collect().row(0)
     if low is None or not low < high or math.isinf(high - low):
         return []
-    width = (high - low) / 20
-    place = ((column.to_physical().cast(pl.Float64) - low) / width).floor().clip(0, 19).cast(pl.Int32)
+    # A day can't be divided, so fewer days than bins have one each.
+    bins, width = 20, (high - low) / 20
+    if dtype == pl.Date and high - low < 20:
+        bins, width = round(high - low) + 1, 1
+    place = ((column.to_physical().cast(pl.Float64) - low) / width).floor().clip(0, bins - 1).cast(pl.Int32)
     counts = dict(frame.select(place.alias("bin")).drop_nulls().group_by("bin").len().collect().iter_rows())
-    starts = pl.Series([low + index * width for index in range(20)])
+    starts = pl.Series([low + index * width for index in range(bins)])
     if dtype.is_temporal():
         whole = starts.round().cast(pl.Int32 if dtype == pl.Date else pl.Int64)
         labels = [str(value) for value in whole.cast(dtype)]

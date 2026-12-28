@@ -15,7 +15,7 @@ import {
 } from "@/shared/api";
 import { Form, useAppForm } from "@/shared/form";
 import { ActionButton, Combobox, IconButton, Name } from "@/shared/kit";
-import { metric } from "@/shared/lib/format";
+import { brief, metric } from "@/shared/lib/format";
 import { textOf } from "@/shared/lib/text";
 import { Button } from "@/shared/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/shared/ui/card";
@@ -25,7 +25,17 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Spinner } from "@/shared/ui/spinner";
 import { percent, Reasons, reportRead, type RowValues, short } from "@/widgets/evaluation-report";
 
-import { type Input, isBoolean, isDay, isMoment, isNumeric, rowOf, type Values, valuesOf } from "../model/values";
+import {
+  type Input,
+  isBoolean,
+  isDay,
+  isMoment,
+  isNumeric,
+  rowOf,
+  rowUsual,
+  type Values,
+  valuesOf,
+} from "../model/values";
 
 type ControlProps = { id: string; input: Input; value: string; onChange: (value: string) => void };
 
@@ -169,9 +179,9 @@ const Way = ({ found, chance, noun, onTry }: { found: Found; chance: boolean; no
       {found.changes.map((change) => (
         <li key={change.feature} className="flex flex-wrap items-center gap-1.5 font-mono text-xs">
           <span className="font-bold">{change.feature}</span>
-          <span className="text-muted-foreground line-through">{textOf(change.before, "empty")}</span>
+          <span className="text-muted-foreground line-through">{brief(textOf(change.before, "empty"))}</span>
           <ArrowRightIcon className="size-3" aria-label="to" />
-          <span>{textOf(change.after, "empty")}</span>
+          <span>{brief(textOf(change.after, "empty"))}</span>
         </li>
       ))}
     </ul>
@@ -219,12 +229,14 @@ export function WhatIfTab({ node, version, start }: Props) {
   const threshold = reportRead(measured.data?.report).threshold;
   const score = useMutation(modelScoreMutation());
   const ways = useMutation(modelCounterfactualListMutation());
-  const ask = (values: Values) => {
+  // The form shows fewer digits than its values have.
+  const [exact, setExact] = useState(() => start ?? rowUsual(inputs));
+  const ask = (values: Values, row = exact) => {
     ways.reset();
-    score.mutate({ path, query, body: { row: rowOf(inputs, values), threshold } });
+    score.mutate({ path, query, body: { row: rowOf(inputs, values, row), threshold } });
   };
   const form = useAppForm({
-    defaultValues: valuesOf(inputs, start ?? undefined),
+    defaultValues: valuesOf(inputs, start ?? rowUsual(inputs)),
     onSubmit: ({ value }) => ask(value),
   });
   const said = textOf(score.data?.prediction);
@@ -236,19 +248,22 @@ export function WhatIfTab({ node, version, start }: Props) {
       path,
       query,
       body: {
-        row: rowOf(inputs, form.state.values),
+        row: rowOf(inputs, form.state.values, exact),
         threshold,
         fixed,
         ...(chance ? { outcome: wanted } : { [bound]: Number(wanted) }),
       },
     });
   const fill = (changes: Found["changes"]) => {
+    const row = { ...exact, ...Object.fromEntries(changes.map((item) => [item.feature, item.after])) };
+    const shown = valuesOf(inputs, row);
     const next = {
       ...form.state.values,
-      ...Object.fromEntries(changes.map((item) => [item.feature, textOf(item.after)])),
+      ...Object.fromEntries(changes.map(({ feature }) => [feature, shown[feature] ?? ""])),
     };
+    setExact(row);
     form.reset(next, { keepDefaultValues: true });
-    ask(next);
+    ask(next, row);
   };
   return (
     <Form form={form} className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
@@ -302,7 +317,14 @@ export function WhatIfTab({ node, version, start }: Props) {
           <Button type="submit" disabled={score.isPending}>
             {score.isPending ? <Spinner /> : <FlaskConicalIcon />} Predict
           </Button>
-          <Button type="button" variant="outline" onClick={() => form.reset()}>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => {
+              setExact(start ?? rowUsual(inputs));
+              form.reset();
+            }}
+          >
             <RotateCcwIcon /> Start over
           </Button>
         </CardFooter>

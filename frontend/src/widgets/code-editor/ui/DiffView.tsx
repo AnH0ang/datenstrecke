@@ -16,7 +16,10 @@ export default function DiffView({ path, before, after, className }: Props) {
       monaco.editor.createModel(before, language),
       monaco.editor.createModel(after, language),
     ];
-    const editor = monaco.editor.createDiffEditor(host.current, {
+    const place = document.createElement("div");
+    place.className = "size-full";
+    host.current.append(place);
+    const editor = monaco.editor.createDiffEditor(place, {
       ...OPTIONS,
       ...typeOf(host.current),
       readOnly: true,
@@ -27,10 +30,16 @@ export default function DiffView({ path, before, after, className }: Props) {
       hideUnchangedRegions: { enabled: true },
     });
     editor.setModel({ original, modified });
-    return () => {
+    const end = () => {
       editor.dispose();
       original.dispose();
       modified.dispose();
+    };
+    return () => {
+      place.remove();
+      // As long as a worker still compares the texts, Monaco needs them, or it throws an error that nobody can catch.
+      if (editor.getLineChanges()) end();
+      else editor.onDidUpdateDiff(end);
     };
   }, [path, before, after]);
   return <div ref={host} className={cn(HOST, className)} />;

@@ -1,4 +1,4 @@
-export { type ColumnKind, columnKind } from "./model/column";
+export { type ColumnKind, columnKind, typeShort } from "./model/column";
 export { type Filter, filterReady, filtersRead, OPS, opsOf } from "./model/filter";
 export {
   type LabelSearch,

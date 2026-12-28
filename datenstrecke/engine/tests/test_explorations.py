@@ -1,6 +1,6 @@
 import json
 import math
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -82,6 +82,16 @@ def test_statistics_leave_out_what_is_no_number_or_infinite():
     assert (high.mean, high.median, high.min, low.max) == (math.inf, 2, 0, 3)
     for column in (nan, high, low):
         assert [part.count for part in column.histogram if part.count] == [1, 1, 1, 1]
+
+
+@pytest.mark.parametrize(("days", "bins"), [(1, 0), (2, 2), (14, 14), (20, 20), (21, 20), (90, 20)])
+def test_no_two_bins_are_the_same_day(days, bins):
+    dates = [date(2026, 1, 1) + timedelta(days=index) for index in range(days)]
+    [column] = statistics(pl.LazyFrame({"day": dates}), days)
+    labels = [part.label for part in column.histogram]
+    assert (len(labels), len(set(labels))) == (bins, bins)
+    assert all(part.count for part in column.histogram)
+    assert sum(part.count for part in column.histogram) == (days if bins else 0)
 
 
 def test_a_snapshot_and_a_profile_say_the_same(sales):

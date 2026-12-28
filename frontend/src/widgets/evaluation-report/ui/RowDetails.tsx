@@ -1,5 +1,6 @@
 import { FlaskConicalIcon } from "lucide-react";
 
+import { brief } from "@/shared/lib/format";
 import { textOf } from "@/shared/lib/text";
 import { Button } from "@/shared/ui/button";
 
@@ -35,7 +36,7 @@ export const RowDetails = ({ row, names, title, chance, onTry }: Props) => (
         <div key={name} className="flex justify-between gap-3">
           <dt className="truncate font-mono text-muted-foreground">{name}</dt>
           <dd className="truncate font-mono" title={valueShow(row.values[name])}>
-            {valueShow(row.values[name])}
+            {brief(valueShow(row.values[name]))}
           </dd>
         </div>
       ))}

@@ -1,6 +1,7 @@
 import { PinIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
+import { typeShort } from "@/entities/dataset";
 import type { Column } from "@/shared/api";
 import { MarkdownLine } from "@/shared/kit";
 import { count, figure, share } from "@/shared/lib/format";
@@ -80,8 +81,8 @@ export function SchemaCard({ columns, described, total, pinned, onOpen, note }: 
                 )}
               </TableCell>
               <TableCell>
-                <Badge variant="outline" className="font-normal">
-                  {column.type.split("(")[0]}
+                <Badge variant="outline" className="font-normal" title={column.type}>
+                  {typeShort(column.type)}
                 </Badge>
               </TableCell>
               <TableCell className="text-right tabular-nums">{share(column.nulls, total)}</TableCell>

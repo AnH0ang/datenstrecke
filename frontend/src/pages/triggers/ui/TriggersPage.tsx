@@ -293,8 +293,12 @@ const startedBy = ({ cron, watch, after, webhook }: TriggerListOutputTriggers): 
 /** The second line below what starts a trigger: how it is written, how it goes, or what is missing. */
 function StartDetail({ trigger }: { trigger: TriggerListOutputTriggers }) {
   const { cron, watch, webhook, webhook_address: address, timezone, looked_at, error } = trigger;
-  if (error) return <StatusBadge tone="destructive">{error.slice(0, 80)}</StatusBadge>;
-  if (webhook && !address) return <StatusBadge tone="warning">No address yet</StatusBadge>;
+  if (error || (webhook && !address))
+    return (
+      <div className="mt-1" title={error}>
+        <StatusBadge tone={error ? "destructive" : "warning"}>{error.slice(0, 80) || "No address yet"}</StatusBadge>
+      </div>
+    );
   return (
     <div className="text-xs text-muted-foreground">
       {cron && (

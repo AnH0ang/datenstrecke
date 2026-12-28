@@ -16,7 +16,7 @@ export function SystemPage() {
       <PageHeader title="System" description="The installation, its store and the embedded services." />
       <Loaded query={system} rows={3}>
         {(data) => (
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <Card className="gap-4 py-5">
               <CardHeader className="px-5">
                 <CardTitle>Installation</CardTitle>
