@@ -69,7 +69,8 @@ def test_each_sign_in_is_sent(service, given, header, value):
 
 def test_a_key_in_the_query_is_in_no_error_and_no_log(service, caplog):
     """The service repeats it in a redirect, in the address of the next page and in an error."""
-    caplog.set_level(logging.INFO)
+    # A worker logs each request. The settings of the server would hide that here.
+    caplog.set_level(logging.INFO, logger="httpx")
 
     def answer(path, params, headers):
         assert params.get("key") == "hu/sh"
@@ -85,7 +86,7 @@ def test_a_key_in_the_query_is_in_no_error_and_no_log(service, caplog):
     with pytest.raises(DefinitionError, match="Unknown page for ••• or •••") as failed:
         connection.scan(asked)
     text = f"{failed.value} {caplog.text} {connection.identity()}"
-    assert "orders?page=2" in text
+    assert "orders?page=2" in caplog.text
     assert "hu/sh" not in text
     assert "hu%2Fsh" not in text
 
@@ -107,6 +108,7 @@ def test_another_host_does_not_get_the_sign_in(service):
     ("given", "message"),
     [
         ({"url": "ftp://example.com"}, "starts with https"),
+        ({"url": "https://exa mple.com:x"}, "no address"),
         ({"url": "https://etl:hush@example.com"}, "belong in the sign-in"),
         ({"url": "https://example.com?key=hush"}, "belong in the sign-in"),
         ({"url": "https://example.com", "sign_in": "header", "key": "hush"}, "header needs key_name"),
@@ -125,13 +127,13 @@ def test_variables_reach_the_path_and_the_parameters(service):
     service.answer = lambda path, params, headers: ROWS
     context = Context(run_date=date(2026, 12, 28), params={"city": "Köln", "kinds": "a", "open": True})
     asked = place(
-        path="/${params.city}/trips?sort=id",
+        path="/${params.city}/trips?sort=id&tag=x&tag=y",
         params={"since": "${run.date}", "kind": ["${params.kinds}", "b"], "open": "${params.open}", "none": None},
     )
     Rest(url=service.url).scan(asked.filled(context))
     [(_, path, params, _)] = service.asked
     assert path == "/v1/K%C3%B6ln/trips"
-    assert params == {"sort": "id", "since": "2026-12-28", "kind": ["a", "b"], "open": "true"}
+    assert params == {"sort": "id", "tag": ["x", "y"], "since": "2026-12-28", "kind": ["a", "b"], "open": "true"}
 
 
 @pytest.mark.parametrize("path", ["../admin", "https://example.com/x"])

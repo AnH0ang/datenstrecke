@@ -45,14 +45,17 @@ class Rest(BaseConnection):
     @field_validator("url")
     @classmethod
     def url_plain(cls, url: str) -> str:
-        found = httpx.URL(url)
+        try:
+            found = httpx.URL(url.strip())
+        except httpx.InvalidURL as error:
+            raise ValueError(f"This is no address: {error}") from error
         if found.scheme not in ("http", "https") or not found.host:
             raise ValueError("Give an address that starts with https:// or http://")
         if found.userinfo or found.query:
             raise ValueError(
                 "The address is shown to everybody. The user, the password or the key belong in the sign-in"
             )
-        return url.rstrip("/")
+        return url.strip().rstrip("/")
 
     @model_validator(mode="after")
     def sign_in_complete(self) -> Self:
@@ -95,11 +98,12 @@ class Rest(BaseConnection):
     # -------------------------------------------------------------- one question
 
     def address(self, request: Request, more: dict[str, Any]) -> httpx.URL:
-        path, _, query = request.path.lstrip("/").partition("?")
+        path, _, text = request.path.lstrip("/").partition("?")
         if ".." in PurePosixPath(path).parts or re.match(r"\w+:", path):
             raise DefinitionError(f"{path} must come after the address of the connection", field="request.path")
         url = httpx.URL(f"{self.url}/{path}" if path else self.url)
-        params = {**httpx.QueryParams(query), **request.params, **more}
+        query = httpx.QueryParams(text)
+        params = {**{name: query.get_list(name) for name in query}, **request.params, **more}
         return url.copy_merge_params({name: value for name, value in params.items() if value is not None})
 
     def web(self, attempts: int = ATTEMPTS) -> Web:
