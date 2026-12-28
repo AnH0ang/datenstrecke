@@ -1,13 +1,16 @@
 """Fixtures for the server's tests. The engine's tests do not touch them."""
 
+import asyncio
+import inspect
 import io
 import os
 import sys
 from collections.abc import Callable, Iterator
-from contextlib import chdir, redirect_stdout
+from contextlib import chdir, redirect_stdout, suppress
+from datetime import timedelta
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import pytest
 
@@ -201,6 +204,60 @@ def inline(monkeypatch: pytest.MonkeyPatch, server: Path, engine: None) -> Calla
 
     walk.schedules = schedules  # type: ignore[attr-defined]
     return walk
+
+
+@pytest.fixture
+def stand_ins(settings: Any, monkeypatch: pytest.MonkeyPatch) -> Iterator[Mock]:
+    """The real workflows and workers on a Temporal server of their own, with a mock in the place of every activity.
+
+    A test says what an activity answers with `stand_ins.node_execute.return_value`, and finds in
+    `stand_ins.mock_calls` what the workflows asked for. The SDK downloads the server (about 120 MB) to the
+    temporary folder when it is not there yet.
+    """
+    from temporalio import activity
+    from temporalio.exceptions import ApplicationError as ActivityFailure
+    from temporalio.testing import WorkflowEnvironment
+
+    from datenstrecke.integrations import temporal
+
+    stand_ins, collected = Mock(), temporal.collected
+
+    def stand_in(real: Callable) -> Callable:
+        @activity.defn(name=real.__name__)
+        def execute(*args: Any) -> Any:
+            try:
+                inspect.signature(real).bind(*args)
+                answer = getattr(stand_ins, real.__name__)(*args)
+                assert not isinstance(answer, Mock), "The test does not say what it answers"
+            except (AssertionError, StopIteration, TypeError) as error:
+                # Temporal would try again for ever, and the test would not end.
+                raise ActivityFailure(f"Unexpected call of {real.__name__}{args}", non_retryable=True) from error
+            return answer
+
+        return execute
+
+    def replaced(module: str, attribute: str) -> list[Any]:
+        found = collected(module, attribute)
+        return [stand_in(real) for real in found] if module == "activities" else found
+
+    async def start() -> tuple[WorkflowEnvironment, list[asyncio.Task[None]]]:
+        server = await WorkflowEnvironment.start_local(dev_server_startup_timeout=timedelta(minutes=1))
+        settings.TEMPORAL_ADDRESS = server.client.service_client.config.target_host
+        pools = (temporal.DEFAULT, temporal.INTERACTIVE)
+        return server, [asyncio.create_task(temporal.worker_run(pool=pool)) for pool in pools]
+
+    async def stop() -> None:
+        async with server:
+            for worker in workers:
+                worker.cancel()
+                with suppress(asyncio.CancelledError):
+                    await worker
+
+    monkeypatch.setattr(temporal, "collected", replaced)
+    monkeypatch.setattr(temporal, "CLIENTS", [])
+    server, workers = temporal.waited(start(), timeout=300)
+    yield stand_ins
+    temporal.waited(stop(), timeout=60)
 
 
 @pytest.fixture
