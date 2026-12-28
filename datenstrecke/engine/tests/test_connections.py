@@ -137,6 +137,18 @@ def test_each_row_can_name_its_file(tmp_path, suffix):
     assert folder.scan(Place(path=f"days/2.{suffix}", file_column="file")).collect()["file"].n_unique() == 1
 
 
+def test_the_extension_of_a_file_says_what_stands_between_its_values(tmp_path):
+    folder = Local(root=str(tmp_path))
+    (tmp_path / "in.tsv").write_text("id\tname\n1\ta, b\n")
+    for place in (Place(path="in.tsv"), Place(path="*.tsv", format="csv"), Place(path="in.tsv", file_column="file")):
+        assert folder.scan(place).select("id", "name").collect().rows() == [(1, "a, b")]
+    folder.sink(ORDERS, Place(path="out.TSV"))
+    assert (tmp_path / "out.TSV").read_text().startswith("id\tamount\n1\t1.5\n")
+    # What the options say counts more.
+    folder.sink(ORDERS, Place(path="out.tsv", options={"separator": "|"}))
+    assert folder.scan(Place(path="out.tsv", options={"separator": "|"})).collect().height == 3
+
+
 def test_files_that_are_read_as_a_whole_can_differ_in_their_types(tmp_path):
     for name, text in (("1", '[{"a": 1}]'), ("2", '[{"a": 1.5, "b": "x"}]')):
         (tmp_path / f"{name}.json").write_text(text)

@@ -1012,11 +1012,11 @@ function DatasetForm({ node, errors, disabled }: Props) {
               {format.choices ? (
                 <Choice
                   id={`${node.name}-${format.name}`}
-                  value={textOf(options[format.name], ",")}
-                  options={format.choices}
+                  value={textOf(options[format.name], format.choices.unset)}
+                  options={format.choices.options}
                   onChange={(next) => {
                     const { [format.name]: _, ...rest } = options;
-                    optionSet(next === "," ? rest : { ...options, [format.name]: next });
+                    optionSet(next === format.choices?.unset ? rest : { ...options, [format.name]: next });
                   }}
                   disabled={disabled}
                 />

@@ -47,7 +47,12 @@ const suffixOf = (path: string) =>
 /** Whether a path can lead to more than one file. */
 export const isSeveral = (path: string) => /[*?[]/.test(path) || (path !== "" && suffixOf(path) === "");
 
-type FormatOption = { name: string; label: string; hint: string; choices?: { value: string; label: string }[] };
+type FormatOption = { name: string; label: string; hint: string; choices?: Choices };
+type Choices = {
+  /** What counts as long as nothing is chosen. */
+  unset: string;
+  options: { value: string; label: string }[];
+};
 
 const SHEET = { label: "Sheet", hint: "The name of the sheet. Empty is the first one" };
 const DELIMITERS = [
@@ -69,7 +74,10 @@ export function formatOption(value: Value, written: boolean): FormatOption | und
       name: "separator",
       label: "Delimiter",
       hint: "What stands between two values",
-      choices: other ? [...DELIMITERS, { value: set, label: set }] : DELIMITERS,
+      choices: {
+        unset: suffix === "tsv" ? "\t" : ",",
+        options: other ? [...DELIMITERS, { value: set, label: set }] : DELIMITERS,
+      },
     };
   }
   if (["excel", "xlsx", "xls"].includes(format)) return { name: written ? "worksheet" : "sheet_name", ...SHEET };

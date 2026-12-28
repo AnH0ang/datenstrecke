@@ -195,10 +195,11 @@ def test_an_answer_without_rows_is_an_error(service, body, message):
         read(service, rows="" if body == [] else "x")
 
 
-@pytest.mark.parametrize("suffix", ["parquet", "xlsx", "csv", "ndjson", "json"])
+@pytest.mark.parametrize("suffix", ["parquet", "xlsx", "csv", "tsv", "ndjson", "json"])
 def test_a_file_has_an_address(service, suffix):
     buffer, frame = io.BytesIO(), pl.DataFrame(ROWS)
     writers = {"xlsx": frame.write_excel, "parquet": frame.write_parquet, "csv": frame.write_csv}
+    writers["tsv"] = lambda buffer: frame.write_csv(buffer, separator="\t")
     {**writers, "ndjson": frame.write_ndjson, "json": frame.write_json}[suffix](buffer)
     service.answer = lambda path, params, headers: buffer.getvalue()
     assert read(service, path=f"exports/stations.{suffix}").to_dicts() == ROWS
