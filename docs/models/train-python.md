@@ -45,7 +45,7 @@ The type hints tell datenstrecke what each part is:
 
 `BaseEstimator` is the base class of scikit-learn. The estimators of scikit-learn, LightGBM, and XGBoost derive from it, and so does a pipeline.
 
-The function gets numbers and booleans as `Float64`, and strings, categoricals, and enums as `String`. The model gets the columns in the same types when it scores rows. Missing values aren't replaced and text isn't encoded, so do both in the function and return them as a part of the model, such as in a pipeline.
+The function gets numbers and booleans as `Float64`, and strings, categoricals, and enums as `String`. The model gets the columns in the same types when it scores rows. Missing values aren't replaced and text isn't encoded, so do both in the function and return them as a part of the model, such as in a pipeline. A date column causes an error: take [parts of it](../reference/ops.md#date_parts) in a `query` transform, or exclude it.
 
 ## Run the function in a flow
 

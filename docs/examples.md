@@ -106,6 +106,8 @@ The demo data ends on the day before you create the project. Some days later, th
 | Feature | Where to look |
 | --- | --- |
 | A search for parameters, measured on a dataset of its own | `train_demand` in `demand` |
+| Single features prepared in their own way: a gap that becomes 0 or a flag, a day of the year on a circle, the words of a note, and a category for boosted trees | `train_demand` in `demand` and `train_priority` in `triage` |
+| Only the columns that say more than chance, and boosted trees that stop early | `train_priority` in `triage` |
 | A range around each prediction, rows that count less with age, and a monotonic feature | `train_demand` in `demand` |
 | Cross-validation that keeps the rows of a bike together, corrected probabilities, and training with a Python function | `train_breakdown` in `maintenance` |
 | Several algorithms and their average, balanced classes, and a model that is trained again by itself | `train_priority` in `triage` |

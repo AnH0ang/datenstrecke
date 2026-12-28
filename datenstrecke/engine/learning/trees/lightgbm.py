@@ -25,12 +25,16 @@ class LightGBM(BaseTreeReader):
             # The two below come after everything that is known or waits already.
             left = len(found) + len(waiting) + 1
             waiting += [node["left_child"], node["right_child"]]
+            native = node["decision_type"] == "=="
+            # It writes 0 as 1e-35.
+            at = 0 if native or abs(node["threshold"]) < 1e-30 else float(node["threshold"])
             found.append(
                 Node(
                     value=node["internal_value"],
                     rows=node["internal_count"],
                     column=node["split_feature"],
-                    at=float(node["threshold"]),
+                    at=at,
+                    among=tuple(map(int, str(node["threshold"]).split("||"))) if native else (),
                     left=left,
                     right=left + 1,
                 )

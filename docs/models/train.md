@@ -49,7 +49,10 @@ The `train_churn` transform reads the dataset `churn_train` on its input `data` 
 | `estimator` | The import path of the estimator class, such as `sklearn.linear_model.LogisticRegression`. |
 | `features` | The feature columns. If you leave it out, every column except the target is a feature. |
 | `exclude` | Columns to leave out, such as an identifier. Use `features` or `exclude`, not both. |
+| `prepare` | How [single features become numbers](features.md#set-up-single-columns). |
+| `select` | Whether only the [columns that matter](features.md#keep-only-the-columns-that-matter) are kept. |
 | `params` | The arguments for the estimator class. |
+| `early_stopping` | Whether boosted trees [find out how many are enough](#stop-boosted-trees-early). |
 | `validation` | How the metrics of the version are measured. |
 | `tune` | A search for good hyperparameters. |
 | `metric` | The metric to optimize and to compare versions by. |
@@ -88,19 +91,10 @@ The fractions in `into` must sum to 1.
 
 ## How features are prepared
 
-You don't have to encode features by hand. The `train` transform prepares each feature column by its type:
+You don't have to encode features by hand. The transform prepares each feature column by its type: it fills in missing values, gives each frequent category a column, and takes the year, the month, and other parts of a date.
+What it learns for that, such as a median, comes only from the rows that the model learns from.
 
-| Column type | Preparation |
-| --- | --- |
-| Numbers and booleans | Missing values are replaced with the median. |
-| Strings, categoricals, and enums | One-hot encoded. Categories in fewer than 1% of the rows are grouped, and a category that the model has never seen is treated like a rare one. |
-
-Some estimators compare columns with each other, so a column with large numbers would drown the others: linear models, support vector machines, nearest neighbors, and neural networks. For the ones that the form offers, numbers are also brought to the same scale.
-
-The preparation is fitted with the estimator and stored inside the model, so scoring prepares the rows in the same way.
-A column of another type, such as a date, causes an error that names the column. Turn it into a number or a category in a `query` transform, or exclude it.
-
-Free text and identifiers have no frequent value, so the model learns nothing from them. The log of the transform then warns and names the column. Turn it into categories or numbers in a `query` transform, or exclude it.
+To fill a column in another way, to encode a category by the target, or to learn from the words of a text, see [Prepare features](features.md).
 
 ## Choose how the model is validated
 
@@ -192,6 +186,30 @@ The best of many trials is partly a lucky one, so its own score is too good. The
 | A dataset on the input `validation` | That dataset | A fifth of the training rows |
 
 Because one fold alone gives a less certain number, measure a tuned model on a test dataset as well, with an [`evaluate` transform](evaluate-and-score.md#evaluate-a-model).
+
+## Stop boosted trees early
+
+LightGBM, XGBoost, and CatBoost add one tree after the other. With too few, the model misses something, and with too many, it learns the training rows by heart. `early_stopping` finds the number by itself:
+
+```yaml
+train_churn:
+  type: train
+  inputs: {data: churn_train}
+  outputs: {model: churn_model}
+  target: churned
+  estimator: lightgbm.LGBMClassifier
+  early_stopping: 50
+```
+
+Some of the rows that the model may learn from are held out, by the same rule as in [`validation`](#choose-how-the-model-is-validated): the share in `holdout`, or a fifth with folds. Trees are added until 50 more of them do no better on these rows. Then the model learns from all rows, with the number of trees that did best.
+These rows are never the ones that give the metrics, and the preparation of the features doesn't see them either.
+
+- `n_estimators` in `params`, or `iterations` for CatBoost, becomes the limit. Without it, the limit is 1,000 trees.
+- The trees watch the loss that they learn by, and not the `metric` of the transform.
+- A search with the usual values no longer tries numbers of trees. Each trial finds its own, so a smaller learning rate gets the trees that it needs.
+- Every fit happens twice, which takes longer with few trees and less time than a search for the number.
+
+In a `train_auto` transform, only the boosted trees stop early. The other algorithms don't change.
 
 ## Metrics
 

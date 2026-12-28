@@ -1,13 +1,17 @@
+from collections.abc import Mapping
 from typing import Any, Literal, Self
 
+import polars as pl
 from pydantic import BaseModel
 
 from datenstrecke.engine.learning.balance import Balance
 from datenstrecke.engine.learning.calibration import Calibration
+from datenstrecke.engine.learning.columns import Column, Preparation, columns_of, matrix
 from datenstrecke.engine.learning.monotonic import Direction
 from datenstrecke.engine.learning.validation import Validation
 
 type Ensemble = Literal["blend", "stack"]
+type Selection = int | Literal["useful"]
 
 
 class Member(BaseModel):
@@ -29,6 +33,9 @@ class Recipe(BaseModel):
     members: list[Member]
     ensemble: Ensemble | None = None
     """How several members become one model."""
+    prepare: dict[str, Preparation] = {}
+    select: Selection | None = None
+    early_stopping: int | None = None
     weight: str | None = None
     balance: Balance | None = None
     monotonic: dict[str, Direction] = {}
@@ -46,6 +53,14 @@ class Recipe(BaseModel):
         if not self.ensemble:
             return self.members[0].params
         return {f"{member.name}.{name}": value for member in self.members for name, value in member.params.items()}
+
+    def columns(self, types: Mapping[str, pl.DataType]) -> list[Column]:
+        """The features with how each is prepared."""
+        return columns_of(self.features, types, self.prepare)
+
+    def matrix(self, rows: pl.DataFrame) -> pl.DataFrame:
+        """The features in the types that the preparation takes."""
+        return matrix(rows, self.features)
 
     def tuned(self, params: dict[str, Any]) -> Self:
         """The recipe of one estimator with some other arguments."""

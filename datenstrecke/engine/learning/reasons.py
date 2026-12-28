@@ -5,8 +5,8 @@ from typing import Any
 import polars as pl
 
 from datenstrecke.engine.errors import StepError
-from datenstrecke.engine.learning.features import matrix
 from datenstrecke.engine.learning.model import Model
+from datenstrecke.engine.learning.moments import shown
 from datenstrecke.engine.learning.numbers import rounded
 from datenstrecke.engine.learning.shapley import ORDERS, contributions
 
@@ -33,16 +33,16 @@ def reasons_batch(
 ) -> list[list[dict[str, Any]]]:
     import numpy
 
-    names, rows = model.features, matrix(frame, model.features)
-    _, shares = contributions(model.outputs, rows, matrix(sample, names), orders)
+    names, rows = model.features, model.matrix(frame)
+    _, shares = contributions(model.outputs, rows, model.matrix(sample), orders)
     # With several classes, the reasons are those for the class that is predicted.
     chosen = numpy.argmax(model.outputs(rows), axis=1)
     effects = shares[numpy.arange(rows.height), :, chosen]
     ranked = numpy.argsort(-abs(effects), axis=1, kind="stable")[:, :count]
-    shown = frame.select(pl.col(names).cast(pl.String))
+    texts = frame.select(shown(name, frame.schema[name]) for name in names)
     return [
         [
-            {"feature": names[place], "value": shown.item(row, int(place)), "effect": rounded(effects[row, place])}
+            {"feature": names[place], "value": texts.item(row, int(place)), "effect": rounded(effects[row, place])}
             for place in places
         ]
         for row, places in enumerate(ranked)

@@ -7,6 +7,7 @@ import polars as pl
 import pytest
 
 from datenstrecke.engine.executor import plan_run
+from datenstrecke.engine.learning.columns import columns_of
 from datenstrecke.engine.learning.features import features_lost
 from datenstrecke.engine.learning.fitting import recipe_fit
 from datenstrecke.engine.learning.recipe import Member, Recipe
@@ -117,17 +118,17 @@ def fit(lab: pl.DataFrame, *, strategy: str = "prior") -> Model:
 def test_text_without_a_frequent_value_is_lost() -> None:
     rows = pl.DataFrame(
         {
-            "note": [f"order {i} is late" for i in range(300)],
+            "note": [f"order {i} is late" if i % 10 else None for i in range(300)],
             "plan": ["free", "basic", "pro"] * 100,
             "x": [float(i) for i in range(300)],
             "ok": [i % 2 == 0 for i in range(300)],
         }
     )
-    assert features_lost(rows, ["note", "plan", "x"]) == ["note"]
+    assert features_lost(rows, columns_of(["note", "plan", "x"], rows.schema, {})) == ["note"]
     member = Member(name="linear", estimator="sklearn.linear_model.LogisticRegression")
     recipe = Recipe(target="ok", features=["note", "plan", "x"], members=[member])
     names = recipe_fit(recipe, rows, "classification")[:-1].get_feature_names_out().tolist()
-    assert names == ["x", "note_infrequent_sklearn", "plan_basic", "plan_free", "plan_pro"]
+    assert names == ["x", "note_None", "note_infrequent_sklearn", "plan_basic", "plan_free", "plan_pro"]
 
 
 @pytest.mark.parametrize(

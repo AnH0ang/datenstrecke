@@ -13,12 +13,15 @@ function Shape({ item }: { item: Dependence }) {
   const config = Object.fromEntries(
     names.map((name, index) => [`y${index}`, { label: name || "Prediction", color: LINES[index]?.color ?? "" }]),
   );
+  const numeric = item.values.every((value) => typeof value === "number");
+  // Dates lie on a line as well, as far apart as they are.
+  const dated = item.values.every((value) => typeof value === "string" && /^\d{4}-\d\d-\d\d(T|$)/.test(value));
+  const show = (value: number) => (dated ? new Date(value).toISOString().slice(0, 10) : short(value));
   const rows = item.values.map((value, place) => ({
-    x: value,
+    x: dated ? Date.parse(`${String(value).slice(0, 10)}T00:00Z`) : value,
     ...Object.fromEntries(names.map((name, index) => [`y${index}`, item.average[name]?.[place] ?? null])),
     ...Object.fromEntries(item.lines.map((line, index) => [`line${index}`, line[place]])),
   }));
-  const numeric = item.values.every((value) => typeof value === "number");
   const axes = (
     <>
       <CartesianGrid vertical={false} />
@@ -28,7 +31,7 @@ function Shape({ item }: { item: Dependence }) {
           <ChartTooltipContent
             labelFormatter={(_, items) => {
               const at = items[0]?.payload.x as number | string | undefined;
-              return `${item.feature} ${typeof at === "number" ? short(at) : `is ${at}`}`;
+              return `${item.feature} ${typeof at === "number" ? show(at) : `is ${at}`}`;
             }}
           />
         }
@@ -39,14 +42,14 @@ function Shape({ item }: { item: Dependence }) {
     <div className="space-y-3">
       {names.length > 1 && <Legend names={names} />}
       <ChartContainer config={config} className="aspect-auto h-72 w-full">
-        {numeric ? (
+        {numeric || dated ? (
           <LineChart data={rows} margin={{ left: 0, right: 8, top: 8, bottom: 16 }}>
             {axes}
             <XAxis
               dataKey="x"
               type="number"
               domain={["dataMin", "dataMax"]}
-              tickFormatter={short}
+              tickFormatter={show}
               label={{ value: item.feature, position: "insideBottom", offset: -8, fontSize: 11 }}
             />
             {item.lines.map((_, index) => (

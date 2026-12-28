@@ -11,6 +11,7 @@ from datenstrecke.engine.learning.ensemble import members_of
 from datenstrecke.engine.learning.judge import Judge
 from datenstrecke.engine.learning.model import Model
 from datenstrecke.engine.learning.numbers import rounded
+from datenstrecke.engine.learning.prepared import columns_prepared
 
 REPEATS = 5
 
@@ -43,12 +44,9 @@ def weights_of(estimator: Any, names: list[str]) -> dict[str, float]:
         weights = abs(final.coef_).reshape(-1, final.coef_.shape[-1]).mean(axis=0)
     if weights is None:
         return {}
-    if pipeline and len(estimator) > 1:
-        try:
-            names = [str(name) for name in estimator[:-1].get_feature_names_out()]
-        except AttributeError:
-            # A step such as a FunctionTransformer does not say what it makes of the columns.
-            return {}
+    names = columns_prepared(estimator, names)
+    if not names:
+        return {}
     total = float(sum(weights)) or 1.0
     return {name: float(weight) / total for name, weight in zip(names, weights, strict=True)}
 

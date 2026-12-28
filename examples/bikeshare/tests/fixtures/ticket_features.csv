@@ -1,4 +1,4 @@
-ticket_id,bike_id,opened_at,model,n_faults,brake,chain,priority
-1,7,2026-06-01,cargo,2,true,true,
-2,7,2026-06-02,cargo,1,true,false,urgent
-3,8,2026-05-01,city,1,false,false,low
+ticket_id,bike_id,opened_at,model,n_faults,brake,chain,note,priority
+1,7,2026-06-01,cargo,2,true,true,Does not stop,
+2,7,2026-06-02,cargo,1,true,false,,urgent
+3,8,2026-05-01,city,1,false,false,Rides fine,low

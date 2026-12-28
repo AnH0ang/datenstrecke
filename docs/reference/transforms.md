@@ -237,7 +237,10 @@ train_churn:
 | `estimator` | string | | Required. The import path of a scikit-learn compatible class. |
 | `features` | list | | Feature columns. Empty means every column except the target. |
 | `exclude` | list | | Columns to leave out. Not together with `features`. |
+| `prepare` | mapping | | Maps a feature to how it becomes a number. See [below](#prepare). |
+| `select` | integer or `useful` | | Learns from this many of the best prepared columns only, or from [those that say more than chance](../models/features.md#keep-only-the-columns-that-matter). |
 | `params` | mapping | | Arguments for the class. |
+| `early_stopping` | integer | | LightGBM, XGBoost, and CatBoost stop when so many more trees do no better on [rows that are held out for it](../models/train.md#stop-boosted-trees-early). |
 | `validation` | mapping | `{holdout: 0.2}` | How the metrics are measured, when no dataset is on the input `validation`. |
 | `tune` | mapping | | A hyperparameter search. |
 | `metric` | string | `roc_auc` or `rmse` | The metric to optimize and to compare versions by. One of the [usual metrics](../models/train.md#metrics), or a function of the project as `MODULE:FUNCTION`. |
@@ -248,6 +251,24 @@ train_churn:
 | `interval` | number between 0 and 1 | | Adds the range that holds the true value in this share of the cases. For a regression. |
 | `seed` | integer | `0` | The random seed. |
 | `learning_curve` | boolean | `false` | Also fits the model on parts of the rows, to see [whether more rows would help](../models/train.md#find-out-whether-more-rows-would-help). |
+
+### prepare
+
+Each entry of `prepare` names a feature and takes the following. See [Prepare features](../models/features.md).
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `kind` | `number`, `category`, `text`, or `date` | By the type of the column | What the values are. A column of numbers can be a `category`, and one of strings a `text`. |
+| `missing` | `median`, `mean`, `most_frequent`, or `constant` | `median`, and for a category a value of its own | What a missing value becomes. A category takes only the last two, and a date all but `constant`. |
+| `fill` | number or string | | The value for `missing: constant`. |
+| `flag` | boolean | `false` | Adds a column that says whether the value was missing. For numbers and dates. |
+| `encode` | `one_hot`, `ordinal`, `frequency`, `target`, or `native` | `one_hot` | How a category becomes a number. `native` is for LightGBM, XGBoost, and CatBoost. |
+| `scale` | `standard`, `min_max`, `robust`, or `none` | `standard` for the algorithms that need it | The scale of numbers, of dates, and of categories with the encodings `ordinal`, `frequency`, and `target`. |
+| `parts` | list | By the algorithm | What of a date becomes a number: any of `year`, `quarter`, `month`, `week`, `day`, `day_of_year`, `weekday`, `weekend`, `hour`, and `minute`. |
+| `cycles` | list | By the algorithm | The parts of a date that become a sine and a cosine. All but `year` and `weekend`. |
+| `words` | integer up to 1,000 | `100` | How many words of a text get a column. |
+
+### validation and tune
 
 The `validation` field takes exactly one of `holdout` and `folds`, and at most one of `by` and `order`:
 

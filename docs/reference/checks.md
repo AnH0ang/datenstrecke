@@ -236,9 +236,10 @@ Passes when the distribution of the columns stays close to a reference.
 | `against` | | Required. The name of a dataset, or `previous`. A model compares with its training data, a table with its current snapshot, and `previous` with the snapshot before. |
 | `max_psi` | `0.2` | The largest allowed population stability index. |
 | `warn` | | A smaller index, from which the check [only warns](#two-bounds). |
-| `columns` | Every shared column | The columns to compare. |
+| `columns` | Every shared column with numbers, texts, or booleans | The columns to compare. |
 
 The check computes the population stability index for each column and judges the largest one. Numeric columns are compared over ten buckets with equal shares of the reference. Other columns are compared by value. Nulls and values that the reference doesn't have form buckets of their own.
+A column with free text, in which most values are different, is left out unless you name it, because every new row has a value there that the reference doesn't know.
 
 If there's no reference yet, such as on the first build, the check passes.
 

@@ -14,6 +14,8 @@ class Node:
     """The prepared column that decides. None for a leaf."""
     at: float = 0
     """Rows up to this value go left."""
+    among: tuple[int, ...] = ()
+    """Of a column with categories: rows with one of these go left, whatever `at` says."""
     strict: bool = False
     """Rows with exactly this value go right."""
     left: int = 0

@@ -123,7 +123,11 @@ transforms:
     pool: default   # name a pool with larger machines here
     timeout: 20m
     target: trips
-    exclude: [day, name]
+    exclude: [name]
+    prepare:
+      day: {parts: [weekend], cycles: [day_of_year]}   # the end of December is next to January
+      rain_mm: {missing: constant, fill: 0}   # nothing measured is most often no rain
+      trips_1w: {flag: true}   # a station without a last week is a new one
     estimator: lightgbm.LGBMRegressor
     params: {n_estimators: 150, objective: poisson, n_jobs: 1}   # threads only pay off with more rows
     weight: recency   # last week says more than last winter

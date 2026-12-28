@@ -24,11 +24,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Spinner } from "@/shared/ui/spinner";
 import { percent, Reasons, reportRead, type RowValues, short } from "@/widgets/evaluation-report";
 
-import { type Input, isBoolean, isNumeric, rowOf, type Values, valuesOf } from "../model/values";
+import { type Input, isBoolean, isDay, isMoment, isNumeric, rowOf, type Values, valuesOf } from "../model/values";
 
 type ControlProps = { id: string; input: Input; value: string; onChange: (value: string) => void };
 
-/** The control that fits the column: a number, one of the known texts, or yes and no. */
+/** The control that fits the column: a number, a date, one of the known texts, or yes and no. */
 function Control({ id, input, value, onChange }: ControlProps) {
   if (isBoolean(input)) {
     return (
@@ -61,6 +61,7 @@ function Control({ id, input, value, onChange }: ControlProps) {
   return (
     <TextBox
       id={id}
+      type={isDay(input) ? "date" : isMoment(input) ? "datetime-local" : "text"}
       inputMode={isNumeric(input) ? "decimal" : "text"}
       className="font-mono text-[0.8125rem] md:text-[0.8125rem]"
       placeholder="empty"
@@ -207,7 +208,7 @@ export function WhatIfTab({ node, version, start }: Props) {
     ask(next);
   };
   return (
-    <Form form={form} className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
+    <Form form={form} className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
       <Card className="gap-5 py-5">
         <CardHeader className="px-5">
           <CardTitle>What if…</CardTitle>
@@ -219,7 +220,7 @@ export function WhatIfTab({ node, version, start }: Props) {
               ` The threshold is ${short(threshold)}, as in ${evaluation?.node}.`}
           </CardDescription>
         </CardHeader>
-        <CardContent className="grid gap-4 px-5 sm:grid-cols-2">
+        <CardContent className="grid grid-cols-1 gap-4 px-5 sm:grid-cols-2">
           {inputs.map((input) => {
             const id = `what-if-${input.name}`;
             const held = fixed.includes(input.name);

@@ -12,6 +12,12 @@ from datenstrecke.engine.templates.bikeshare_reports import reports_write, stati
 
 DISTRICTS = ("centre", "north", "south")
 FAULTS = ("brake", "chain", "tyre", "light")
+NOTES = {
+    "low": ("Squeaks a little", "Still rides fine", "Looks a bit worn"),
+    "normal": ("Rides badly", "Gets worse every day", "Hard to pedal"),
+    "urgent": ("Dangerous, please lock it", "Does not stop in time", "Nobody can ride it"),
+}
+"""What people write into a ticket, by how bad it is."""
 STATIONS = (
     "Central Station", "Town Hall", "Market Square", "Opera", "Old Bridge", "Museum Island", "Law Courts", "Exchange",
     "University", "Science Park", "North Gate", "Tram Depot", "Hospital", "Brewery", "Canal Lock", "Trade Fair",
@@ -110,11 +116,14 @@ def bikeshare_seed(
     # Repair tickets. Mechanics have not judged the newest ones yet.
     wear = 0.9 * (use - use.mean()) / use.std() + 0.5 * (age / 365 - 2) + np.where(models == "cargo", 0.7, 0.0)
     broken, when = np.nonzero(random.random((bikes, days)) < np.clip(0.0035 * np.exp(wear), 0, 0.2)[:, None])
-    tickets = []
+    tickets, writer = [], np.random.default_rng(seed + 1)
     for number, (at, on) in enumerate(sorted(zip(broken, when, strict=True), key=lambda pair: pair[1]), start=1):
         several = random.choice([1, 2, 3], p=[0.6, 0.3, 0.1])
         faults = random.choice(FAULTS, several, replace=False, p=[0.3, 0.3, 0.25, 0.15])
         weight = 2.0 * ("brake" in faults) + 1.0 * ("chain" in faults) + 0.8 * len(faults) + random.normal(0, 0.45)
+        priority = "low" if weight < 1.4 else "normal" if weight < 2.9 else "urgent"
+        # Not everybody writes something, and some exaggerate.
+        said = writer.choice(NOTES[priority if writer.random() < 0.8 else str(writer.choice(list(NOTES)))])
         judged = on < days - 14 or random.random() < 0.3
         opened = start + timedelta(days=int(on), seconds=int(random.integers(6 * 3_600, 22 * 3_600)))
         ticket = {
@@ -122,7 +131,8 @@ def bikeshare_seed(
             "bike_id": int(numbers[at]),
             "opened_at": opened.isoformat(),
             "faults": [str(fault) for fault in faults],
-            "priority": ("low" if weight < 1.4 else "normal" if weight < 2.9 else "urgent") if judged else None,
+            "priority": priority if judged else None,
+            "note": f"{said}. Left at {writer.choice(STATIONS)}." if writer.random() < 0.85 else None,
         }
         # The form of the app sometimes sends a ticket twice.
         tickets += [ticket] * (2 if number % 40 == 0 else 1)

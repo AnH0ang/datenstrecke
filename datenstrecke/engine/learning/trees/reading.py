@@ -1,13 +1,14 @@
 """Turns the nodes of a library into branches with rules that a person can read."""
 
+import math
 from typing import Any
 
-from datenstrecke.engine.dtypes import type_parse
 from datenstrecke.engine.errors import StepError
 from datenstrecke.engine.learning.ensemble import members_of
-from datenstrecke.engine.learning.features import treatment
 from datenstrecke.engine.learning.model import Model
 from datenstrecke.engine.learning.numbers import rounded, shown
+from datenstrecke.engine.learning.preparation import PARTS
+from datenstrecke.engine.learning.prepared import categories_prepared, columns_prepared
 from datenstrecke.engine.learning.trees.base import BaseTreeReader, Node
 from datenstrecke.engine.learning.trees.tree import Branch, Tree
 
@@ -48,7 +49,8 @@ def member_read(model: Model, member: Any, number: int, depth: int) -> Tree:
     estimator = estimator_final(member)
     reader = reader_find(estimator)
     assert reader
-    nodes, names = reader.nodes(estimator, number), columns_prepared(model, member)
+    nodes, names = reader.nodes(estimator, number), columns_prepared(member, model.features)
+    values = categories_prepared(member)
     branches: list[Branch] = []
 
     def walk(place: int, parent: int | None, rule: str, left: int) -> None:
@@ -65,35 +67,51 @@ def member_read(model: Model, member: Any, number: int, depth: int) -> Tree:
         )
         if node.column is not None and left:
             name = names[node.column] if names else f"column {node.column + 1}"
-            walk(node.left, here, rule_write(model, name, node, below=True), left - 1)
-            walk(node.right, here, rule_write(model, name, node, below=False), left - 1)
+            walk(node.left, here, rule_write(model, name, node, values.get(name, {}), below=True), left - 1)
+            walk(node.right, here, rule_write(model, name, node, values.get(name, {}), below=False), left - 1)
 
     walk(0, None, "", depth)
     return Tree(nodes=branches, number=number, total=reader.count(estimator), unit=reader.unit)
 
 
-def columns_prepared(model: Model, member: Any) -> list[str]:
-    """The names of the columns that reach the estimator. Empty when a step of the pipeline does not say them."""
-    if not hasattr(member, "steps") or len(member) == 1:
-        return model.features
-    try:
-        return [str(name) for name in member[:-1].get_feature_names_out()]
-    except AttributeError:
-        return []
+def rule_write(model: Model, name: str, node: Node, values: dict[int, str], *, below: bool) -> str:
+    """`plan is basic` for a column that the encoder made of a category, and `spend ≤ 120` for a number.
 
-
-def rule_write(model: Model, name: str, node: Node, *, below: bool) -> str:
-    """`plan is basic` for a column that the encoder made of a text, and `spend ≤ 120` for a number."""
+    `values` says what the numbers of a column stand for when they are categories.
+    """
     if name not in model.schema:
         # A ColumnTransformer can put the name of the step in front.
         name = name.split("__", 1)[-1]
-    if 0 < node.at <= 1 if node.strict else 0 <= node.at < 1:
+    if values:
+        left = {*node.among} or {place for place in values if (place < node.at if node.strict else place <= node.at)}
+        return f"{name} is {values_said([value for place, value in values.items() if (place in left) == below])}"
+    columns = model.columns({}) if model.schema else []
+    encodings = {column.name: column.way.encode for column in columns if column.kind == "category"}
+    # The longest name, because one feature can be called like the start of another one.
+    feature = max((feature for feature in encodings if name.startswith(f"{feature}_")), key=len, default="")
+    value = name.removeprefix(f"{feature}_").replace("infrequent_sklearn", "a rare value")
+    if encodings.get(name) == "target":
+        name = f"{model.target} by {name}"
+    elif encodings.get(name) == "frequency":
+        name = f"share of {name}"
+    elif feature and encodings[feature] == "target":
+        name = f"{value} by {feature}"
+    elif 0 < node.at <= 1 if node.strict else 0 <= node.at < 1:
         if model.schema.get(name) == "Boolean":
             return f"{name} is {'false' if below else 'true'}"
-        texts = [feature for feature, kind in model.schema.items() if treatment(feature, type_parse(kind)) == "text"]
-        found = max((feature for feature in texts if name.startswith(f"{feature}_")), key=len, default="")
-        if found:
-            value = name.removeprefix(f"{found}_").replace("infrequent_sklearn", "a rare value")
-            return f"{found} is {'not ' if below else ''}{value}"
+        if feature:
+            return f"{feature} is {'not ' if below else ''}{value}"
+    if name.endswith(" (missing)"):
+        return f"{name.removesuffix(' (missing)')} is {'not ' if below else ''}missing"
+    at = node.at
+    if name.endswith(tuple(f" ({part.replace('_', ' ')})" for part in PARTS)):
+        # A part of a date is a whole number, and nobody is born in the year 2025.5.
+        at = math.ceil(at) if node.strict else math.floor(at)
     signs = "<≥" if node.strict else "≤>"
-    return f"{name} {signs[0] if below else signs[1]} {shown(node.at)}"
+    return f"{name} {signs[0] if below else signs[1]} {shown(at)}"
+
+
+def values_said(values: list[str]) -> str:
+    """The first few categories in words."""
+    said = [*values[:3], f"{len(values) - 3} others"] if len(values) > 4 else values
+    return " or ".join(filter(None, [", ".join(said[:-1]), said[-1]])) if said else "something else"

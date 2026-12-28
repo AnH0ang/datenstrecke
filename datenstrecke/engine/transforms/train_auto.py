@@ -144,7 +144,7 @@ class TrainAuto(BaseTrainEstimator):
             # What one algorithm leaves of its time goes to the ones after it.
             seconds = max(ends - time.monotonic(), 1) / (len(found) - place) if ends else None
             candidate = recipe.model_copy(update={"members": [self.member(algorithm, rows.height)]})
-            self.enter(contest, candidate, space_parse(algorithm.space), trials, seconds)
+            self.enter(contest, candidate, space_parse(self.space_usual(algorithm)), trials, seconds)
         if not contest.entries:
             raise StepError("No algorithm could learn from these rows. The log says why")
         best = [entry.members[0] for entry in contest.entries if entry.name != "baseline"][:3]

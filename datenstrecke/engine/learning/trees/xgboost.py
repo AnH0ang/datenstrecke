@@ -25,7 +25,7 @@ class XGBoost(BaseTreeReader):
             left = len(found) + len(waiting) + 1
             below = {child["nodeid"]: child for child in node["children"]}
             waiting += [below[node["yes"]], below[node["no"]]]
-            at = float(node["split_condition"])
-            column = names.index(node["split"])
-            found.append(Node(value=None, column=column, at=at, strict=True, left=left, right=left + 1))
+            at, column = node["split_condition"], names.index(node["split"])
+            way: dict[str, Any] = {"among": tuple(at)} if isinstance(at, list) else {"at": float(at)}
+            found.append(Node(value=None, column=column, **way, strict=True, left=left, right=left + 1))
         return found

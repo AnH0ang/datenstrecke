@@ -41,6 +41,7 @@ nav = [
     ] },
     { "Train models" = [
       "models/train.md",
+      "models/features.md",
       "models/train-auto.md",
       "models/train-python.md",
       "models/evaluate-and-score.md",
