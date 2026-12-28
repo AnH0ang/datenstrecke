@@ -1435,6 +1435,51 @@ paths:
               schema:
                 $ref: '#/components/schemas/EvaluationGetOutput'
           description: ''
+  /projects/{project}/evaluations/{node}/{fingerprint}/compare:
+    post:
+      operationId: evaluation_compare
+      description: How good up to four models are on the very same rows, the ones
+        of an evaluation.
+      parameters:
+      - in: query
+        name: env
+        schema:
+          type: string
+        description: Environment name
+        required: true
+      - in: path
+        name: fingerprint
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: node
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - registry
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EvaluationCompareInputRequest'
+        required: true
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EvaluationCompareOutput'
+          description: ''
   /projects/{project}/evaluations/{node}/{fingerprint}/rows:
     post:
       operationId: evaluation_row_list
@@ -2051,6 +2096,84 @@ paths:
               schema:
                 $ref: '#/components/schemas/ModelCodeGetOutput'
           description: ''
+  /projects/{project}/models/{node}/drift:
+    get:
+      operationId: model_drift_list
+      description: The datasets that a model scores, with how far each build was from
+        the training data. The newest comes last.
+      parameters:
+      - in: query
+        name: env
+        schema:
+          type: string
+        description: Environment name
+        required: true
+      - in: path
+        name: node
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - registry
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ModelDriftListOutput'
+          description: ''
+  /projects/{project}/models/{node}/drift/{dataset}/{fingerprint}:
+    get:
+      operationId: model_drift_get
+      description: One build of a dataset beside the training data of a model, column
+        by column, with what the model predicts.
+      parameters:
+      - in: path
+        name: dataset
+        schema:
+          type: string
+        required: true
+      - in: query
+        name: env
+        schema:
+          type: string
+        description: Environment name
+        required: true
+      - in: path
+        name: fingerprint
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: node
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - registry
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ModelDriftGetOutput'
+          description: ''
   /projects/{project}/models/{node}/notebook:
     post:
       operationId: model_notebook_create
@@ -2123,6 +2246,40 @@ paths:
               schema:
                 $ref: '#/components/schemas/ModelPointerMoveOutput'
           description: ''
+  /projects/{project}/models/{node}/quality:
+    get:
+      operationId: model_quality_list
+      description: The evaluations of a model, with the metrics and the bounds of
+        each build. The newest comes last.
+      parameters:
+      - in: query
+        name: env
+        schema:
+          type: string
+        description: Environment name
+        required: true
+      - in: path
+        name: node
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - registry
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ModelQualityListOutput'
+          description: ''
   /projects/{project}/models/{node}/training:
     get:
       operationId: model_training_get
@@ -2168,8 +2325,8 @@ paths:
   /projects/{project}/models/{node}/versions/{fingerprint}/card:
     get:
       operationId: model_card_export
-      description: The card of one version as Markdown, with its metrics, its data
-        and what people wrote.
+      description: The card of one version with its metrics, its data and what people
+        wrote, as Markdown and as a page to print.
       parameters:
       - in: query
         name: env
@@ -2250,6 +2407,62 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ModelCounterfactualListOutput'
+          description: ''
+  /projects/{project}/models/{node}/versions/{fingerprint}/file:
+    post:
+      operationId: model_file_score
+      description: |-
+        The rows of an uploaded CSV, Excel or Parquet file with the predictions of a version, as the same type of file.
+
+        Neither the file nor the answer is kept.
+      parameters:
+      - in: query
+        name: env
+        schema:
+          type: string
+        description: Environment name
+        required: true
+      - in: path
+        name: fingerprint
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: node
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - registry
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ModelFileScoreInputRequest'
+        required: true
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/vnd.apache.parquet:
+              schema:
+                type: string
+                format: binary
+            text/csv; charset=utf-8:
+              schema:
+                type: string
+                format: binary
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: string
+                format: binary
           description: ''
   /projects/{project}/models/{node}/versions/{fingerprint}/note:
     post:
@@ -2379,6 +2592,59 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ModelStrangestListOutput'
+          description: ''
+  /projects/{project}/models/{node}/versions/{fingerprint}/together:
+    get:
+      operationId: model_together_get
+      description: What a version says when two features change at once, on average
+        over some of its training data.
+      parameters:
+      - in: query
+        name: env
+        schema:
+          type: string
+        description: Environment name
+        required: true
+      - in: path
+        name: fingerprint
+        schema:
+          type: string
+        required: true
+      - in: query
+        name: first
+        schema:
+          type: string
+          minLength: 1
+        description: The feature across
+        required: true
+      - in: path
+        name: node
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      - in: query
+        name: second
+        schema:
+          type: string
+          minLength: 1
+        description: The feature up
+        required: true
+      tags:
+      - registry
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ModelTogetherGetOutput'
           description: ''
   /projects/{project}/models/{node}/versions/{fingerprint}/tree:
     get:
@@ -4831,6 +5097,12 @@ components:
           type: string
       required:
       - commit
+    BuildStatus:
+      enum:
+      - passed
+      - warned
+      - failed
+      type: string
     CatalogKind:
       enum:
       - table
@@ -6357,6 +6629,20 @@ components:
       required:
       - after
       - before
+    DriftKind:
+      enum:
+      - number
+      - time
+      - category
+      - text
+      type: string
+    DriftMeasure:
+      enum:
+      - psi
+      - jensen_shannon
+      - kolmogorov_smirnov
+      - total_variation
+      type: string
     EntryKind:
       enum:
       - directory
@@ -6369,6 +6655,67 @@ components:
       - prod
       - dev
       type: string
+    EvaluationCompareInputRequest:
+      type: object
+      properties:
+        versions:
+          type: array
+          items:
+            $ref: '#/components/schemas/EvaluationCompareInputVersionsRequest'
+      required:
+      - versions
+    EvaluationCompareInputVersionsRequest:
+      type: object
+      properties:
+        node:
+          type: string
+          minLength: 1
+        fingerprint:
+          type: string
+          minLength: 1
+      required:
+      - fingerprint
+      - node
+    EvaluationCompareOutput:
+      type: object
+      properties:
+        source:
+          type: string
+          description: The dataset of the rows
+        rows:
+          type: integer
+        models:
+          type: array
+          items:
+            $ref: '#/components/schemas/EvaluationCompareOutputModels'
+      required:
+      - models
+      - rows
+      - source
+    EvaluationCompareOutputModels:
+      type: object
+      properties:
+        node:
+          type: string
+        fingerprint:
+          type: string
+        metrics:
+          type: object
+          additionalProperties:
+            type: number
+            format: double
+        minimized:
+          type: array
+          items:
+            type: string
+        curves:
+          description: By class, and then by the name of the curve
+      required:
+      - curves
+      - fingerprint
+      - metrics
+      - minimized
+      - node
     EvaluationGetOutput:
       type: object
       properties:
@@ -7344,7 +7691,11 @@ components:
       properties:
         markdown:
           type: string
+        html:
+          type: string
+          description: A page that needs nothing else, with the curves of the evaluation
       required:
+      - html
       - markdown
     ModelCardSetInputRequest:
       type: object
@@ -7468,6 +7819,287 @@ components:
       - after
       - before
       - feature
+    ModelDriftGetOutput:
+      type: object
+      properties:
+        version:
+          type: string
+          description: Of the model
+        trained_on:
+          type: string
+        rows:
+          $ref: '#/components/schemas/ModelDriftGetOutputRows'
+        checked:
+          type: boolean
+          description: False when the bounds are the usual ones and nobody chose them
+        columns:
+          type: array
+          items:
+            $ref: '#/components/schemas/ModelDriftGetOutputColumns'
+        predictions:
+          $ref: '#/components/schemas/ModelDriftGetOutputPredictions'
+      required:
+      - checked
+      - columns
+      - predictions
+      - rows
+      - trained_on
+      - version
+    ModelDriftGetOutputColumns:
+      type: object
+      properties:
+        name:
+          type: string
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/DriftKind'
+          description: Of a free text, the length is compared
+        feature:
+          type: boolean
+          description: The model learns from it
+        judged:
+          type: boolean
+          description: The check looks at it
+        importance:
+          type: number
+          format: double
+          nullable: true
+          description: The share of a feature in what the model depends on
+        measure:
+          $ref: '#/components/schemas/DriftMeasure'
+        value:
+          type: number
+          format: double
+        max:
+          type: number
+          format: double
+        warn:
+          type: number
+          format: double
+          nullable: true
+        status:
+          $ref: '#/components/schemas/BuildStatus'
+        bars:
+          type: array
+          items:
+            $ref: '#/components/schemas/ModelDriftGetOutputColumnsBars'
+          description: The share of the rows in each part of the values
+      required:
+      - bars
+      - feature
+      - importance
+      - judged
+      - kind
+      - max
+      - measure
+      - name
+      - status
+      - value
+      - warn
+    ModelDriftGetOutputColumnsBars:
+      type: object
+      properties:
+        label:
+          type: string
+        title:
+          type: string
+        before:
+          type: number
+          format: double
+        after:
+          type: number
+          format: double
+      required:
+      - after
+      - before
+      - label
+      - title
+    ModelDriftGetOutputPredictions:
+      type: object
+      properties:
+        source:
+          type: string
+          description: The dataset whose predictions are the measure
+        learned:
+          type: boolean
+          description: The model learned from these rows
+        rows:
+          type: integer
+        columns:
+          type: array
+          items:
+            $ref: '#/components/schemas/ModelDriftGetOutputPredictionsColumns'
+      required:
+      - columns
+      - learned
+      - rows
+      - source
+    ModelDriftGetOutputPredictionsColumns:
+      type: object
+      properties:
+        name:
+          type: string
+        kind:
+          $ref: '#/components/schemas/DriftKind'
+        measure:
+          $ref: '#/components/schemas/DriftMeasure'
+        value:
+          type: number
+          format: double
+        max:
+          type: number
+          format: double
+        warn:
+          type: number
+          format: double
+          nullable: true
+        status:
+          $ref: '#/components/schemas/BuildStatus'
+        bars:
+          type: array
+          items:
+            $ref: '#/components/schemas/ModelDriftGetOutputPredictionsColumnsBars'
+      required:
+      - bars
+      - kind
+      - max
+      - measure
+      - name
+      - status
+      - value
+      - warn
+    ModelDriftGetOutputPredictionsColumnsBars:
+      type: object
+      properties:
+        label:
+          type: string
+        title:
+          type: string
+        before:
+          type: number
+          format: double
+        after:
+          type: number
+          format: double
+      required:
+      - after
+      - before
+      - label
+      - title
+    ModelDriftGetOutputRows:
+      type: object
+      properties:
+        before:
+          type: integer
+        after:
+          type: integer
+      required:
+      - after
+      - before
+    ModelDriftListOutput:
+      type: object
+      properties:
+        datasets:
+          type: array
+          items:
+            $ref: '#/components/schemas/ModelDriftListOutputDatasets'
+      required:
+      - datasets
+    ModelDriftListOutputDatasets:
+      type: object
+      properties:
+        node:
+          type: string
+        checked:
+          type: boolean
+          description: It has a drift check against the model
+        builds:
+          type: array
+          items:
+            $ref: '#/components/schemas/ModelDriftListOutputDatasetsBuilds'
+      required:
+      - builds
+      - checked
+      - node
+    ModelDriftListOutputDatasetsBuilds:
+      type: object
+      properties:
+        fingerprint:
+          type: string
+        built_at:
+          type: string
+          format: date-time
+        status:
+          $ref: '#/components/schemas/BuildStatus'
+        rows:
+          type: integer
+        version:
+          type: string
+          description: Of the model. Empty for rows that it did not score
+        kept:
+          type: boolean
+          description: The rows are still there
+        columns:
+          type: array
+          items:
+            $ref: '#/components/schemas/ModelDriftListOutputDatasetsBuildsColumns'
+          description: What the drift check measured
+        averages:
+          type: object
+          additionalProperties:
+            type: number
+            format: double
+          description: Of each column that a prediction added
+      required:
+      - averages
+      - built_at
+      - columns
+      - fingerprint
+      - kept
+      - rows
+      - status
+      - version
+    ModelDriftListOutputDatasetsBuildsColumns:
+      type: object
+      properties:
+        name:
+          type: string
+        measure:
+          $ref: '#/components/schemas/DriftMeasure'
+        value:
+          type: number
+          format: double
+        max:
+          type: number
+          format: double
+        warn:
+          type: number
+          format: double
+          nullable: true
+        status:
+          $ref: '#/components/schemas/BuildStatus'
+      required:
+      - max
+      - measure
+      - name
+      - status
+      - value
+      - warn
+    ModelFileScoreInputRequest:
+      type: object
+      properties:
+        file:
+          type: string
+          format: binary
+          description: Up to 20 MB, with a column for each feature
+        threshold:
+          type: number
+          format: double
+          maximum: 0.999
+          minimum: 0.001
+          nullable: true
+      required:
+      - file
     ModelGetOutput:
       type: object
       properties:
@@ -7858,6 +8490,112 @@ components:
       required:
       - environment
       - fingerprint
+    ModelQualityListOutput:
+      type: object
+      properties:
+        evaluations:
+          type: array
+          items:
+            $ref: '#/components/schemas/ModelQualityListOutputEvaluations'
+      required:
+      - evaluations
+    ModelQualityListOutputEvaluations:
+      type: object
+      properties:
+        node:
+          type: string
+        recorded:
+          type: boolean
+          description: It measures what was said before the truth was known, not what
+            the model says now
+        builds:
+          type: array
+          items:
+            $ref: '#/components/schemas/ModelQualityListOutputEvaluationsBuilds'
+      required:
+      - builds
+      - node
+      - recorded
+    ModelQualityListOutputEvaluationsBuilds:
+      type: object
+      properties:
+        fingerprint:
+          type: string
+        built_at:
+          type: string
+          format: date-time
+        status:
+          $ref: '#/components/schemas/BuildStatus'
+        rows:
+          type: integer
+          description: How many measured the model
+        version:
+          type: string
+          description: Of the model
+        kept:
+          type: boolean
+          description: Its report is still there
+        metrics:
+          type: object
+          additionalProperties:
+            type: number
+            format: double
+        minimized:
+          type: array
+          items:
+            type: string
+          description: The metrics of which less is better
+        bounds:
+          type: array
+          items:
+            $ref: '#/components/schemas/ModelQualityListOutputEvaluationsBuildsBounds'
+          description: What the metric checks compared with
+      required:
+      - bounds
+      - built_at
+      - fingerprint
+      - kept
+      - metrics
+      - minimized
+      - rows
+      - status
+      - version
+    ModelQualityListOutputEvaluationsBuildsBounds:
+      type: object
+      properties:
+        metric:
+          type: string
+        status:
+          $ref: '#/components/schemas/CheckStatus'
+        severity:
+          $ref: '#/components/schemas/CheckSeverity'
+        detail:
+          type: string
+        min:
+          type: number
+          format: double
+          nullable: true
+        max:
+          type: number
+          format: double
+          nullable: true
+        warn_min:
+          type: number
+          format: double
+          nullable: true
+        warn_max:
+          type: number
+          format: double
+          nullable: true
+      required:
+      - detail
+      - max
+      - metric
+      - min
+      - severity
+      - status
+      - warn_max
+      - warn_min
     ModelScoreInputRequest:
       type: object
       properties:
@@ -7998,6 +8736,34 @@ components:
       - effect
       - feature
       - value
+    ModelTogetherGetOutput:
+      type: object
+      properties:
+        features:
+          type: array
+          items:
+            type: string
+        values:
+          type: array
+          items:
+            type: array
+            items: {}
+          description: What was tried of each feature
+        average:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: array
+              items:
+                type: number
+                format: double
+          description: 'By outcome: a list for each value of the second feature, with
+            a number for each of the first'
+      required:
+      - average
+      - features
+      - values
     ModelTrainingGetOutput:
       type: object
       properties:

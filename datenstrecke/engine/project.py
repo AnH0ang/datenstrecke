@@ -107,6 +107,11 @@ class Project:
         """The datasets of a step."""
         return list(self.transforms[step].outputs.values()) if step in self.transforms else [step]
 
+    def learned(self, step: str) -> str:
+        """The dataset that a model learns from: the input `data`, or else the first table."""
+        inputs = self.transforms[step].inputs
+        return inputs.get("data") or next((name for name in inputs.values() if self.kinds[name] == "table"), "")
+
     def type_of(self, step: str) -> str:
         """The type of a transform, or `input` for a dataset that is read from its connection."""
         return self.transforms[step].type if step in self.transforms else "input"

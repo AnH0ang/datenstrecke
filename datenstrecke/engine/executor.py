@@ -16,7 +16,7 @@ from datenstrecke.engine.checks import CheckResult
 from datenstrecke.engine.errors import DefinitionError, StepError
 from datenstrecke.engine.plan import Plan, Step
 from datenstrecke.engine.store import Manifest
-from datenstrecke.engine.transforms import DATA, Execution, Outcome
+from datenstrecke.engine.transforms import Execution, Outcome
 from datenstrecke.engine.verify import checks_run
 from datenstrecke.engine.workspace import Workspace
 
@@ -43,9 +43,7 @@ def step_compute(workspace: Workspace, step: Step, commit: str) -> dict[str, Out
     project, transform = workspace.project, workspace.project.transforms.get(step.node)
     if transform is None:
         return {step.node: Outcome(project.datasets[step.node].scan(workspace.context))}
-    # What a model learns from: the input `data`, or else the first table.
-    tables = [dataset for dataset in transform.inputs.values() if project.kinds[dataset] == "table"]
-    learned = transform.inputs.get(DATA) or next(iter(tables), "")
+    learned = project.learned(step.node)
     tags = {
         "datenstrecke.input": f"{learned}@{workspace.planned.get(learned, '')}" if learned else "",
         "datenstrecke.transform": step.node,
@@ -104,6 +102,12 @@ def step_build(workspace: Workspace, step: Step, commit: str) -> dict[str, Manif
     return manifests
 
 
+def versions_of(workspace: Workspace, manifest: Manifest) -> dict[str, str]:
+    """The versions of the models that a snapshot was made with."""
+    found = {name: workspace.store.manifest_get(name, own) for name, own in manifest.parts.inputs.items() if own}
+    return {name: source.model.version for name, source in found.items() if source and source.model}
+
+
 def step_run(
     workspace: Workspace, step: Step, *, commit: str = "", approved: frozenset[str] = frozenset(), forced: bool = False
 ) -> StepResult:
@@ -123,9 +127,11 @@ def step_run(
             result.checks += checks_run(workspace, manifest, approved=dataset in approved)
         failed = [f"{check.node} {check.index}:{check.type}" for check in result.checks if check.blocks]
         waiting = any(check.status == "waiting" for check in result.checks)
-        # Only what becomes current says what is usual. Bad data that a check stops every day must not.
-        for manifest in manifests.values() if not failed and not waiting else ():
-            workspace.store.history_put(workspace.context.environment, manifest)
+        # The checks learn only from what becomes current. Bad data that is stopped every day must not seem usual.
+        for dataset, manifest in manifests.items() if not waiting else ():
+            own = [check for check in result.checks if check.node == dataset]
+            versions = versions_of(workspace, manifest)
+            workspace.store.history_put(workspace.context.environment, manifest, own, versions, stopped=bool(failed))
         # A dataset that is read from its connection keeps a snapshot at most. Its source is never written.
         writes = step.node in workspace.project.transforms and not failed and not waiting
         for dataset, manifest in manifests.items() if writes else ():

@@ -66,5 +66,8 @@ SPECTACULAR_SETTINGS = {
         "ChartEvery": ["auto", "hour", "day", "week", "month", "quarter", "year"],
         "ChartAxis": ["category", "number", "time"],
         "RelationMeasure": ["pearson", "correlation_ratio", "cramers_v"],
+        "DriftMeasure": ["psi", "jensen_shannon", "kolmogorov_smirnov", "total_variation"],
+        "DriftKind": ["number", "time", "category", "text"],
+        "BuildStatus": ["passed", "warned", "failed"],
     },
 }

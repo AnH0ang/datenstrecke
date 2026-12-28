@@ -30,7 +30,8 @@ def test_the_transform_that_makes_the_replacement_may_read_the_old_one() -> None
 
 
 def test_a_check_that_compares_with_a_deprecated_dataset_gets_a_warning() -> None:
-    datasets = OLD + "kept: {checks: [{drift: {against: old_orders, max_psi: 0.2}}]}\n"
+    kept = OLD.replace("trust: deprecated", "trust: deprecated, stored: true")
+    datasets = kept + "kept: {checks: [{drift: {against: old_orders, max_psi: 0.2}}]}\n"
     reads = READS.replace("data: old_orders", "data: orders")
     assert found(datasets, reads) == [
         ("warning", "kept", "checks.0.drift.against", "old_orders is deprecated. Use orders instead"),

@@ -51,8 +51,10 @@ test("a trained model can be judged, questioned and written about", async ({ pag
   await tab("Card");
   await page.getByLabel("Purpose").fill("Whom to call this week");
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.locator("pre")).toContainText("Whom to call this week");
-  await expect(page.locator("pre")).toContainText("The first one");
+  const paper = page.frameLocator('iframe[title^="Model card"]');
+  await expect(paper.getByText("Whom to call this week")).toBeVisible();
+  await expect(paper.getByText("The first one")).toBeVisible();
+  await expect(paper.getByText("ROC curve")).toBeVisible();
 });
 
 test("a chosen threshold goes into the flow", async ({ page, request }) => {

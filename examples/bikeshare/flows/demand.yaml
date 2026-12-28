@@ -45,6 +45,32 @@ datasets:
       - schema: {station_id: Int64, day: Date, prediction: Float64}
       - not_null: [prediction]
 
+      - drift:   # the coming week has the same stations as the rows that the model learned from
+          against: demand_model
+          measure: jensen_shannon
+          max: 0.2
+          columns: [docks, district, trips_usual]
+          bounds: {trips_usual: {measure: kolmogorov_smirnov, max: 0.8, warn: 0.6}}   # follows the season
+        severity: warn
+
+  forecasts_made:
+    description: |
+      The forecasts of the last eight weeks, as they were made at that time.
+      To go on with your own, read the files that `demand_forecast` leaves for each day.
+    group: outcomes
+    connection: lake
+    path: forecasts/*.parquet
+
+  forecasts_judged:
+    description: Each forecast beside the trips of that day, once the day is over.
+    group: outcomes
+
+  forecast_quality:
+    group: outcomes
+    checks:
+      - metric: {name: mae, max: 5, warn: {max: 3.5}}
+        severity: warn
+
   demand_history:
     description: A Delta table that grows. New days are added, and days that changed are updated.
     connection: warehouse
@@ -180,6 +206,23 @@ transforms:
     type: predict
     inputs: {model: demand_model, data: days_ahead}
     outputs: {data: demand_forecast}
+
+  match_outcomes:
+    type: join
+    description: The truth comes later than the forecast. A day that is not over yet finds no match.
+    group: outcomes
+    inputs: {data: forecasts_made, other: station_days}
+    outputs: {data: forecasts_judged}
+    on: [station_id, day]
+
+  evaluate_forecasts:
+    type: evaluate
+    description: How good was what we said? Each build adds a point to the Quality tab.
+    group: outcomes
+    inputs: {model: demand_model, data: forecasts_judged}
+    outputs: {evaluation: forecast_quality}
+    recorded: true   # measures what was said at that time, not what the newest version would say
+    groups: [made_on, district]
 
   smooth_demand:
     type: window

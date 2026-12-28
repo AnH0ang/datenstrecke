@@ -104,6 +104,7 @@ const LABELS: Record<string, string> = {
   overrides: "Rules that override the model",
   groups: "Metrics by group",
   explain: "Explain the model",
+  recorded: "Measure recorded predictions",
   learning_curve: "Learning curve",
 };
 const labelOf = (name: string) => LABELS[name] ?? (name.charAt(0).toUpperCase() + name.slice(1)).replaceAll("_", " ");

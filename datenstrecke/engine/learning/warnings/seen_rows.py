@@ -10,6 +10,9 @@ class SeenRows(BaseWarning):
         sample, columns = subject.model.sample, [*subject.model.features, subject.model.target]
         if subject.learned is not None or sample is None or subject.model.target not in sample.columns:
             return None
+        # Predictions that were made before the truth was known can't have been learned from it.
+        if subject.answers.recorded:
+            return None
         rows = subject.rows.select(columns).cast(dict(sample.select(columns).schema.items()), strict=False)
         # Where many rows look alike anyway, finding one again proves nothing.
         if rows.n_unique() < 0.95 * rows.height:

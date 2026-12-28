@@ -2,6 +2,9 @@ from typing import Any
 
 from pydantic import BaseModel
 
+ENDS = ("prediction_low", "prediction_high")
+"""The columns that a prediction adds for its range."""
+
 
 class Interval(BaseModel):
     """The range around a prediction that holds the truth in a share of the cases.

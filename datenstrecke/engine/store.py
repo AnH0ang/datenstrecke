@@ -2,6 +2,7 @@
 
 import io
 import json
+from collections.abc import Iterable
 from datetime import UTC, datetime
 from typing import Annotated
 
@@ -15,7 +16,12 @@ from datenstrecke.engine.errors import StepError
 from datenstrecke.engine.history import KEPT, Build
 from datenstrecke.engine.learning.model import ModelManifest
 from datenstrecke.engine.learning.report import Report
+from datenstrecke.engine.record import Record
 from datenstrecke.engine.statistics import ColumnStats, statistics
+
+STOPPED = ".stopped.json"
+MOMENT = "%Y%m%dT%H%M%S%f"
+"""How the name of a file in the history starts, so that the files sort by time."""
 
 
 class Output(BaseModel):
@@ -123,26 +129,59 @@ class Store:
         """What the builds of an environment measured. A name of a branch can have a slash."""
         return f"{self.root}/.history/{environment.replace('/', '__')}"
 
-    def history_file(self, environment: str, manifest: Manifest) -> str:
-        """The files of a dataset sort by the time of the build."""
+    def history_file(self, environment: str, manifest: Manifest, *, stopped: bool = False) -> str:
+        """The files of a dataset sort by the time of the build. A build that a check stopped has a name of its own."""
         folder = f"{self.history_folder(environment)}/{manifest.node}"
-        return f"{folder}/{manifest.created_at:%Y%m%dT%H%M%S%f}-{manifest.fingerprint}.json"
+        ending = STOPPED if stopped else ".json"
+        return f"{folder}/{manifest.created_at.strftime(MOMENT)}-{manifest.fingerprint}{ending}"
+
+    def history_files(self, environment: str, node: str, *, stopped: bool = False) -> list[str]:
+        """The files of the builds that became current, or of the ones that a check stopped, the newest last."""
+        files = sorted(self.files.glob(f"{self.history_folder(environment)}/{node}/*.json"))
+        return [file for file in files if file.endswith(STOPPED) == stopped]
 
     def history_get(self, environment: str, manifest: Manifest, builds: int) -> list[Build]:
         """The last builds that became current in an environment before a snapshot, the newest last."""
         own = self.history_file(environment, manifest)
-        files = [file for file in sorted(self.files.glob(f"{own.rsplit('/', 1)[0]}/*.json")) if file < own][-builds:]
+        files = [file for file in self.history_files(environment, manifest.node) if file < own][-builds:]
         found = self.files.cat(files) if files else {}
         return [Build.model_validate_json(found[file]) for file in files]
 
-    def history_put(self, environment: str, manifest: Manifest) -> None:
+    def history_put(
+        self,
+        environment: str,
+        manifest: Manifest,
+        results: Iterable[CheckResult] = (),
+        versions: dict[str, str] | None = None,
+        *,
+        stopped: bool = False,
+    ) -> None:
         """Remember what a build measured, also once its snapshot is deleted."""
-        if manifest.output:
-            file = self.history_file(environment, manifest)
-            measured = Build.of(manifest.output.rows, manifest.output.columns)
-            self.write(file, measured.model_dump_json().encode())
-            for old in sorted(self.files.glob(f"{file.rsplit('/', 1)[0]}/*.json"))[:-KEPT]:
-                self.delete(old)
+        if not manifest.output:
+            return
+        record = Record.measured(manifest, results, versions, stopped=stopped)
+        # The name of the file says when it was built, and what.
+        content = record.model_dump_json(exclude={"fingerprint", "built_at"}).encode()
+        self.write(self.history_file(environment, manifest, stopped=stopped), content)
+        if not stopped:
+            # It passes now, because a person or a new bound let it through.
+            self.delete(self.history_file(environment, manifest, stopped=True))
+        for old in self.history_files(environment, manifest.node, stopped=stopped)[:-KEPT]:
+            self.delete(old)
+
+    def history_list(self, environment: str, node: str) -> list[Record]:
+        """Every build of a dataset that an environment remembers, with the ones that a check stopped."""
+        files = [file for stopped in (False, True) for file in self.history_files(environment, node, stopped=stopped)]
+        found = self.files.cat(files) if files else {}
+        records = {}
+        # What was current and fails with a new bound is there twice. The last one says how it stands now.
+        for file in files:
+            name = file.rsplit("/", 1)[1].removesuffix(STOPPED).removesuffix(".json")
+            built_at, fingerprint = name.split("-")
+            moment = datetime.strptime(built_at, MOMENT).replace(tzinfo=UTC)
+            content = json.loads(found[file])
+            records[name] = Record.model_validate({**content, "fingerprint": fingerprint, "built_at": moment})
+        return [records[name] for name in sorted(records)]
 
     def scan(self, manifest: Manifest) -> pl.LazyFrame:
         if manifest.output is None:

@@ -2,6 +2,8 @@ import type { CheckMeasure, CheckResult } from "@/shared/api";
 import { figure } from "@/shared/lib/format";
 
 type Bounds = CheckMeasure["bounds"];
+/** What a line over time needs of a result. It need not come from a check of its own. */
+export type Judged = Pick<CheckMeasure, "type" | "value" | "status" | "severity" | "detail" | "bounds" | "created_at">;
 
 const SIDES = ["min", "max", "warn_min", "warn_max"] as const;
 /** The checks that judge single rows, and can let some of them through. */
@@ -29,11 +31,11 @@ export const isMeasured = (results: CheckMeasure[]) =>
 const percent = (value: number, more = 0) => `${Number((value * 100).toPrecision(3 + more))}%`;
 /** The age of a value counts from the end of the day of the run, and the words of a check from its start. */
 const days = (value: number, more = 0) => `${Number(Math.max(value - 1, 0).toFixed(1 + more))} days`;
-const isShare = ({ type, bounds: { max } }: CheckMeasure) =>
+const isShare = ({ type, bounds: { max } }: Judged) =>
   type === "share" || (TOLERANT.includes(type) && max !== null && max > 0 && max < 1);
 
 /** Writes the value of a check and its bounds as the text of the result does. */
-function writerOf(result: CheckMeasure): (value: number) => string {
+function writerOf(result: Judged): (value: number) => string {
   const { value, status, bounds } = result;
   const write = result.type === "freshness" ? days : isShare(result) ? percent : figure;
   if (value === null || status !== "failed") return write;
@@ -49,7 +51,7 @@ function writerOf(result: CheckMeasure): (value: number) => string {
 }
 
 /** The value of a check as text. */
-export const valueText = (result: CheckMeasure | undefined) =>
+export const valueText = (result: Judged | undefined) =>
   result && result.value !== null ? writerOf(result)(result.value) : "–";
 
 /** The range without a warning. The bounds that warn are closer, but only one of both may be there. */
@@ -60,7 +62,7 @@ function rangeOf({ min, max, warn_min: low, warn_max: high }: Bounds): [number |
 }
 
 /** The bounds of a check in words: what is expected, and beyond which lines of the chart it fails. */
-export function boundsText(result: CheckMeasure, [bottom, top]: [number, number]) {
+export function boundsText(result: Judged, [bottom, top]: [number, number]) {
   const { min, max, warn_min: low, warn_max: high } = result.bounds;
   const [least, most] = rangeOf(result.bounds);
   if (least === null && most === null) return null;
@@ -103,4 +105,16 @@ export function axisOf(results: Pick<CheckMeasure, "value" | "bounds">[]): [numb
   const [bottom, top] = [Math.min(low, ...near), Math.max(high, ...near)];
   const space = (top - bottom || Math.abs(top) || 1) * 0.08;
   return [bottom - space, top + space];
+}
+
+/** Round numbers on an axis, about five of them. */
+export function ticksOf([bottom, top]: [number, number]): number[] {
+  const rough = (top - bottom) / 5;
+  const size = 10 ** Math.floor(Math.log10(rough));
+  const step = size * ([1, 2, 5, 10].find((part) => size * part >= rough) ?? 10);
+  const first = Math.ceil(bottom / step);
+  return Array.from({ length: Math.floor(top / step) - first + 1 }, (_, place) =>
+    // Without this, 0.3 is 0.30000000000000004.
+    Number(((first + place) * step).toPrecision(12)),
+  );
 }

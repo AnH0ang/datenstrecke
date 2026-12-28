@@ -2,6 +2,7 @@ import polars as pl
 import pytest
 from django.urls import reverse
 
+from datenstrecke.integrations.store import store_open
 from datenstrecke.runs.models import Pointer, Snapshot
 from datenstrecke.runs.selectors.nodes import node_state_list
 from datenstrecke.runs.selectors.runs import run_list
@@ -88,6 +89,17 @@ def test_a_bound_for_a_warning_is_recorded_and_blocks_nothing(shop, owner, inlin
     answer = client_of(owner).get(reverse("api:runs:check-list", args=["shop"], query={"env": "work"})).json()
     assert [item["bounds"] for item in answer["history"]] == [{"min": 1, "max": None, "warn_min": 9, "warn_max": None}]
     assert [item["severity"] for item in answer["current"]] == ["warn"]
+
+
+def test_the_drift_of_every_column_stays_in_the_store(shop, owner, inline):
+    edit(shop, owner, "- unique: [kind]", "- drift: {against: previous}")
+    build(shop, owner, inline)
+    edit(shop, owner, "SUM(amount)", "SUM(amount) * 9")
+    assert build(shop, owner, inline).status == "failed"
+    first, second = store_open("shop").history_list("work", "totals")
+    assert (first.status, second.status) == ("passed", "failed")
+    (check,) = second.checks
+    assert {column.name: column.status for column in check.columns} == {"kind": "passed", "amount": "failed"}
 
 
 def test_a_check_waits_for_the_dataset_it_compares_with(shop, owner, inline):

@@ -6,6 +6,7 @@ from typing import Any
 from pydantic import BaseModel
 
 from datenstrecke.engine.learning.answers import Answers
+from datenstrecke.engine.learning.interval import ENDS
 
 METRICS = (
     "roc_auc", "average_precision", "f1", "precision", "recall", "accuracy", "balanced_accuracy", "mcc", "profit",
@@ -61,10 +62,13 @@ def metrics_measure(answers: Answers) -> dict[str, float]:
         # An error in percent of nothing is no number.
         if (truth != 0).all():
             found["mape"] = metrics.mean_absolute_percentage_error(truth, predicted)
-        if model.interval:
-            low, high = answers.rows["prediction_low"].to_numpy(), answers.rows["prediction_high"].to_numpy()
-            found["interval_coverage"] = ((low <= truth) & (truth <= high)).mean()
-            found["interval_width"] = (high - low).mean()
+        if model.interval and all(name in answers.rows.columns for name in ENDS):
+            ranges = answers.rows.select(model.target, *ENDS).drop_nulls()
+            low, high = (ranges[name].to_numpy() for name in ENDS)
+            if len(ranges):
+                within = ranges[model.target].to_numpy()
+                found["interval_coverage"] = ((low <= within) & (within <= high)).mean()
+                found["interval_width"] = (high - low).mean()
     else:
         classes = model.classes
         average: dict[str, Any] = {"average": "macro"}

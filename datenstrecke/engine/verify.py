@@ -13,11 +13,15 @@ from datenstrecke.engine.workspace import Workspace
 
 def checks_keyed(workspace: Workspace, dataset: str) -> dict[str, BaseCheck]:
     """The checks of a dataset by the key of their result, which changes with the snapshot they compare with."""
-    # `previous` has no fingerprint in the pointers: such a check is judged once, when the snapshot is new.
-    return {
-        check.key(workspace.context, workspace.current.get(check.reference() or "", "")): check
-        for check in workspace.project.datasets[dataset].checks
-    }
+    found, checks = {}, workspace.project.datasets[dataset].checks
+    absent = references_absent(workspace, checks)
+    for check in checks:
+        # `previous` has no fingerprint in the pointers: such a check is judged once, when the snapshot is new.
+        reference = check.reference() or ""
+        # What could not be judged is judged again as soon as there are rows to compare with.
+        salt = workspace.current.get(reference, "") + absent.get(reference, "")
+        found[check.key(workspace.context, salt)] = check
+    return found
 
 
 def checks_open(workspace: Workspace, manifest: Manifest) -> int:
@@ -55,6 +59,8 @@ def checks_run(workspace: Workspace, manifest: Manifest, *, approved: bool = Fal
                 detail=verdict.detail,
                 value=verdict.value,
                 bounds=verdict.bounds,
+                about=check.about(),
+                columns=verdict.columns,
             )
         )
     store.checks_put(dataset, manifest.fingerprint, results)
@@ -74,6 +80,7 @@ def subject_of(
         metrics=manifest.metrics,
         current_metrics=current.metrics if current and current.fingerprint != manifest.fingerprint else {},
         references=reference_frames(workspace, dataset, checks),
+        absent=references_absent(workspace, checks),
         history=store.history_get(workspace.context.environment, manifest, builds) if builds else [],
         approved=approved,
     )
@@ -90,6 +97,34 @@ def reference_frames(workspace: Workspace, dataset: str, checks: Iterable[BaseCh
         if manifest and manifest.output:
             found[reference] = workspace.store.scan(manifest)
     return found
+
+
+def references_absent(workspace: Workspace, checks: Iterable[BaseCheck]) -> dict[str, str]:
+    """The references that will not have any rows either in the next build, each with the reason."""
+    names = {check.reference() for check in checks} & workspace.project.datasets.keys()
+    found = {name: reference_absent(workspace, name) for name in names if name}
+    return {name: reason for name, reason in found.items() if reason}
+
+
+def reference_absent(workspace: Workspace, name: str) -> str:
+    project, manifest = workspace.project, workspace.snapshot(name)
+    if manifest and manifest.model:
+        return training_absent(workspace, manifest)
+    # A model or a table that was never built may still come.
+    kept = project.kinds[name] != "table" or project.stored(name)
+    return "" if kept else f"{name} keeps no snapshot to compare with"
+
+
+def training_absent(workspace: Workspace, model: Manifest) -> str:
+    """Why the rows that a version learned from are not there. Empty when they are."""
+    rows, _, fingerprint = model.model.trained_on.partition("@") if model.model else ("", "", "")
+    if not rows:
+        return f"{model.node} does not say which rows it learned from"
+    if workspace.store.manifest_get(rows, fingerprint):
+        return ""
+    if rows in workspace.project.datasets and not workspace.project.stored(rows):
+        return f"{model.node} learned from {rows}, which keeps no snapshot to compare with"
+    return f"The rows that {model.node} learned from are not there any more. Train it again"
 
 
 def aggregate(frame: pl.LazyFrame, checks: dict[str, BaseCheck], context: Context) -> dict[str, dict[str, Any]]:

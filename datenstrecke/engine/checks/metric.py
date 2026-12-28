@@ -42,6 +42,9 @@ class Metric(BaseCheck):
         compared = [self.metric.min_delta, self.metric.warn and self.metric.warn.min_delta]
         return "previous" if any(delta is not None for delta in compared) else None
 
+    def about(self) -> str:
+        return self.metric.name
+
     def verdict(self, values: dict[str, Any], subject: Subject) -> Verdict:
         bound = self.metric
         if bound.name not in subject.metrics:

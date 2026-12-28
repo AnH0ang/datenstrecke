@@ -137,6 +137,33 @@ def bikeshare_seed(
         # The form of the app sometimes sends a ticket twice.
         tickets += [ticket] * (2 if number % 40 == 0 else 1)
     (folder / "lake/tickets.ndjson").write_text("".join(f"{json.dumps(ticket)}\n" for ticket in tickets))
+    forecasts_write(folder / "lake/forecasts", counts, first, weeks=8)
+
+
+def forecasts_write(folder: Path, counts: Any, first: date, weeks: int) -> None:
+    """What was forecast in each of the last weeks. The older half came from a version that did not know the season."""
+    import numpy as np
+
+    folder.mkdir(parents=True, exist_ok=True)
+    random, days = np.random.default_rng(5), counts.shape[1]
+    for week in range(weeks, 0, -1):
+        ahead = np.arange(days - 7 * week, days - 7 * week + 7)
+        station, day = (index.ravel() for index in np.meshgrid(np.arange(len(STATIONS)), ahead, indexing="ij"))
+        # Between the mean of the four weeks before and what came true, and too much from the older version.
+        usual = np.mean([counts[station, day - 7 * back] for back in range(1, 5)], axis=0)
+        near = (usual + counts[station, day]) / 2
+        said = np.clip(near * (1.25 if week > weeks / 2 else 1.0) + random.normal(0, 0.8, station.size), 0, None)
+        made = first + timedelta(days=int(ahead[0]) - 1)
+        pl.DataFrame(
+            {
+                "station_id": 100 + station,
+                "day": [first + timedelta(days=int(at)) for at in day],
+                "made_on": [made] * station.size,
+                "prediction": np.round(said, 2),
+                "prediction_low": np.round(np.clip(said - 4, 0, None), 2),
+                "prediction_high": np.round(said + 5, 2),
+            }
+        ).write_parquet(folder / f"{made}.parquet")
 
 
 def fleet_write(path: Path, stations: list[tuple], bikes: list[tuple]) -> None:

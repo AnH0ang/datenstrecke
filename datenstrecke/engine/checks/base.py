@@ -7,6 +7,7 @@ import polars as pl
 from pydantic import BaseModel, model_validator
 
 from datenstrecke.engine.checks.bounds import Bounds, Severity, Status, Verdict
+from datenstrecke.engine.drift import ColumnDrift
 from datenstrecke.engine.expressions import Context
 from datenstrecke.engine.family import BaseKeyed
 from datenstrecke.engine.hashing import digest
@@ -22,6 +23,8 @@ class Subject:
     metrics: dict[str, float] = field(default_factory=dict)
     current_metrics: dict[str, float] = field(default_factory=dict)
     references: dict[str, pl.LazyFrame] = field(default_factory=dict)
+    absent: dict[str, str] = field(default_factory=dict)
+    """Why a reference has no rows, where waiting for the next build does not help."""
     history: list[Build] = field(default_factory=list)
     """The builds before this one, the newest last."""
     approved: bool = False
@@ -40,6 +43,10 @@ class CheckResult(BaseModel):
     detail: str = ""
     value: float | None = None
     bounds: Bounds = Bounds()
+    about: str = ""
+    """Which metric was judged, or what the snapshot was compared with."""
+    columns: list[ColumnDrift] = []
+    """The drift of every column that was compared, not only of the worst one."""
 
     @property
     def blocks(self) -> bool:
@@ -77,6 +84,10 @@ class BaseCheck(BaseKeyed, ABC):
     def reference(self) -> str | None:
         """What the check compares with: a dataset, or `previous` for the snapshot before."""
         return None
+
+    def about(self) -> str:
+        """What a list of results needs to know to find the ones that belong together."""
+        return self.reference() or ""
 
     def learns(self) -> int:
         """How many of the builds before this one the check looks at."""

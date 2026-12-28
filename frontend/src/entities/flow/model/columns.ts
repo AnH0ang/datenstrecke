@@ -40,6 +40,7 @@ const RULES: Record<string, Rule> = {
   cast: { keys: "name", values: "other" },
   accepted_values: { keys: "name", values: "other" },
   schema: { keys: "name", values: "other" },
+  bounds: { keys: "name" },
   columns: { text: "name", keys: "name", values: "other" },
   types: { keys: "name", values: "other" },
   variable_name: { text: "new" },
@@ -67,7 +68,7 @@ const RULES: Record<string, Rule> = {
       "function estimator algorithm metric metrics seed task tune rows " +
       "preset algorithms ensemble balance calibrate interval " +
       "with how suffix keep value strategy tolerance on_columns aggregate limit " +
-      "severity approval row_count against max_psi max_age dataset owner tags trust instead " +
+      "severity approval row_count against measure max_psi max_age dataset owner tags trust instead " +
       "connection path table request format options refresh mode stored " +
       "name rest unmatched unmatched_with method factor action edges equal quantiles labels decimals min max " +
       "find match ignore_case trim single_spaces accents case empty pattern salt first last character formats " +

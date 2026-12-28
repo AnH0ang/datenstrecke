@@ -1,20 +1,77 @@
-from typing import Any
+from typing import Any, Self
 
 import polars as pl
-from pydantic import Field
+from pydantic import Field, model_validator
 
 from datenstrecke.engine.checks.base import BaseCheck, Subject
 from datenstrecke.engine.checks.bounds import Bounds, Verdict, figure
+from datenstrecke.engine.drift import DISTANCE, PSI, ColumnDrift, Measure, column_compare
+from datenstrecke.engine.drift.measures import NAMES
+from datenstrecke.engine.drift.values import columns_shared
+from datenstrecke.engine.errors import DefinitionError, column_missing
 from datenstrecke.engine.family import BaseSpec, unset
+
+
+class ColumnLimit(BaseSpec):
+    """What counts for one column. It takes what it leaves out from the check, as long as both measure the same."""
+
+    measure: Measure | None = None
+    max: float | None = Field(default=None, gt=0)
+    warn: float | None = Field(default=None, gt=0)
+
+    @model_validator(mode="after")
+    def nested(self) -> Self:
+        if self.max is not None and self.warn is not None and self.warn > self.max:
+            raise ValueError("`warn` has to be smaller than `max`, or it never warns")
+        return self
 
 
 class DriftBound(BaseSpec):
     against: str = Field(description="A model, for its training data, a dataset, or `previous`")
-    max_psi: float = Field(default=0.2, gt=0)
-    columns: list[str] = Field(default=[], description="Empty means every column both sides have, without free text")
-    warn: float | None = Field(
-        default=None, exclude_if=unset, gt=0, description="A smaller PSI, from which it only warns"
+    max_psi: float = Field(default=PSI, gt=0, description="The same as `max`, for the measure psi")
+    columns: list[str] = Field(
+        default=[], description="Empty means every column both sides have, without times and free text"
     )
+    warn: float | None = Field(
+        default=None, exclude_if=unset, gt=0, description="A smaller value, from which it only warns"
+    )
+    measure: Measure = Field(
+        default="psi",
+        exclude_if=lambda name: name == "psi",
+        description="How the distance is measured. kolmogorov_smirnov is for numbers, and texts get total_variation",
+    )
+    max: float | None = Field(
+        default=None,
+        exclude_if=unset,
+        gt=0,
+        description="The largest value. Empty is 0.2 for psi and 0.1 for the others",
+    )
+    bounds: dict[str, ColumnLimit] = Field(
+        default={}, exclude_if=unset, description="Columns with a measure or with bounds of their own"
+    )
+
+    @model_validator(mode="after")
+    def one_limit(self) -> Self:
+        if self.max_psi != PSI and (self.max is not None or self.measure != "psi"):
+            raise ValueError("`max_psi` belongs to the measure psi. Give `max` alone")
+        left = [name for name in self.bounds if self.columns and name not in self.columns]
+        if left:
+            raise ValueError(f"`bounds` names {', '.join(left)}, which `columns` leaves out")
+        return self
+
+    @property
+    def limit(self) -> float:
+        return self.max or (self.max_psi if self.measure == "psi" else DISTANCE)
+
+    def compare(self, reference: pl.LazyFrame, frame: pl.LazyFrame, column: str) -> ColumnDrift:
+        """The drift of a column with the bounds that count for it."""
+        own = self.bounds.get(column, ColumnLimit())
+        same = own.measure in (None, self.measure)
+        most = own.max or (self.limit if same else PSI if own.measure == "psi" else DISTANCE)
+        # A warning of the check would never come where the column fails earlier.
+        warn = own.warn or (self.warn if same and self.warn is not None and self.warn <= most else None)
+        measure, value = column_compare(reference, frame, column, own.measure or self.measure)
+        return ColumnDrift(name=column, measure=measure, value=value, max=most, warn=warn)
 
 
 class Drift(BaseCheck):
@@ -24,55 +81,48 @@ class Drift(BaseCheck):
         return self.drift.against
 
     def bounds(self) -> Bounds:
-        return Bounds(max=self.drift.max_psi, warn_max=self.drift.warn)
+        return Bounds(max=self.drift.limit, warn_max=self.drift.warn)
+
+    def named(self) -> list[str]:
+        return list(dict.fromkeys([*self.drift.columns, *self.drift.bounds]))
+
+    def trial(self, subject: Subject) -> None:
+        reference = subject.references.get(self.drift.against)
+        for frame in [subject.frame, *([] if reference is None else [reference])]:
+            known = frame.collect_schema().names()
+            for name in self.named():
+                if name not in known:
+                    raise DefinitionError(column_missing(name, known))
 
     def verdict(self, values: dict[str, Any], subject: Subject) -> Verdict:
         reference = subject.references.get(self.drift.against)
         if reference is None:
-            return Verdict("passed", "nothing to compare with yet")
-        before, after = reference.collect_schema(), subject.frame.collect_schema()
-        columns = self.drift.columns or [
-            name
-            for name, dtype in after.items()
-            if name in before and (dtype.is_numeric() or dtype in (pl.String, pl.Boolean, pl.Categorical, pl.Enum))
-        ]
-        if not self.drift.columns:
-            free = texts_free(reference, columns)
-            columns = [name for name in columns if name not in free]
+            absent = subject.absent.get(self.drift.against)
+            # A build that went through until now does not stop because of it, but it is no pass either.
+            return (
+                Verdict("failed", absent, severity="warn")
+                if absent
+                else Verdict("passed", "nothing to compare with yet")
+            )
+        known = reference.collect_schema().names()
+        missing = [name for name in self.named() if name not in known]
+        if missing:
+            return Verdict("failed", f"{self.drift.against} has no column {', '.join(missing)} to compare with")
+        # A column with a bound of its own is compared as well, also when nobody else would.
+        chosen = self.drift.columns or [*columns_shared(reference, subject.frame), *self.drift.bounds]
+        columns = list(dict.fromkeys(chosen))
         if not columns:
             return Verdict("passed", "no shared column to compare")
-        score, worst = max((psi(reference, subject.frame, column), column) for column in columns)
-        return self.bounds().judge(score, lambda text: f"{worst} has PSI {text}", figure)
+        found = [self.drift.compare(reference, subject.frame, column) for column in columns]
+        return self.judge(found)
 
-
-def texts_free(reference: pl.LazyFrame, columns: list[str]) -> set[str]:
-    """The texts of which hardly two are alike. Every new row has a value there that the reference does not know."""
-    schema = reference.collect_schema()
-    texts = [name for name in columns if schema[name] == pl.String]
-    if not texts:
-        return set()
-    counts = reference.select(pl.col(texts).n_unique(), pl.len().alias("__rows")).collect().row(0, named=True)
-    return {name for name in texts if counts["__rows"] >= 100 and counts[name] > counts["__rows"] / 2}
-
-
-def psi(reference: pl.LazyFrame, frame: pl.LazyFrame, column: str) -> float:
-    """Population stability index. Nulls are a bucket of their own, and so is every new category."""
-    bucket = pl.col(column).cast(pl.String)
-    if reference.collect_schema()[column].is_numeric():
-        # NaN counts as null, or it would land in the highest bucket.
-        number = pl.col(column).cast(pl.Float64).fill_nan(None)
-        deciles = reference.select(number.quantile(tenth / 10).alias(str(tenth)) for tenth in range(1, 10))
-        breaks = sorted({value for value in deciles.collect().row(0) if value is not None})
-        bucket = number.bin_intervals(breaks, labels=False, right_closed=True)
-    before, after = (
-        side.group_by(bucket.alias("bucket")).agg((pl.len() / side.select(pl.len()).collect().item()).alias(name))
-        for side, name in ((reference, "before"), (frame, "after"))
-    )
-    shares = before.join(after, on="bucket", how="full", nulls_equal=True).select(
-        pl.col("before", "after").fill_null(0).clip(lower_bound=1e-4)
-    )
-    return (
-        shares.select(((pl.col("after") - pl.col("before")) * (pl.col("after") / pl.col("before")).log()).sum())
-        .collect()
-        .item()
-    )
+    def judge(self, found: list[ColumnDrift]) -> Verdict:
+        """The verdict about the worst column, which carries the results of all."""
+        rank = {"passed": 0, "warned": 1, "failed": 2}
+        ordered = sorted(found, key=lambda column: (rank[column.status], column.reach, column.name), reverse=True)
+        worst, others = ordered[0], [column.name for column in ordered[1:] if column.status != "passed"]
+        bounds = Bounds(max=worst.max, warn_max=worst.warn)
+        verdict = bounds.judge(worst.value, lambda text: f"{worst.name} has {NAMES[worst.measure]} {text}", figure)
+        more = f" and {len(others) - 3} more" if len(others) > 3 else ""
+        detail = f"{verdict.detail}. Also {', '.join(others[:3])}{more}" if others else verdict.detail
+        return Verdict(verdict.status, detail, verdict.value, bounds, verdict.severity, found)

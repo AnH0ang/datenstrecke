@@ -110,7 +110,9 @@ def node_record(*, execution: NodeExecution, result: StepResult, stored: list[st
     snapshots = snapshots_record(run=run, datasets=stored, fingerprint=fingerprint)
     run.check_results.filter(node__in=execution.outputs).delete()
     for check in result.checks:
-        values = {**check.model_dump(), "label": check.label[:500], "detail": check.detail[:500]}
+        # The history in the store holds the drift of every column.
+        known = check.model_dump(exclude={"about", "columns"})
+        values = {**known, "label": check.label[:500], "detail": check.detail[:500]}
         found = CheckResult(
             project=run.project, environment=run.environment, fingerprint=fingerprint, run=run, **values
         )

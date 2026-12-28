@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 
 import type { CheckMeasure } from "@/shared/api";
 
-import { axisOf, boundsText, expectedOf, hasRows, isMeasured, valueText } from "./checks";
+import { axisOf, boundsText, expectedOf, hasRows, isMeasured, ticksOf, valueText } from "./checks";
 
 const NONE = { min: null, max: null, warn_min: null, warn_max: null };
 const result = (values: Partial<CheckMeasure>): CheckMeasure => ({
@@ -110,4 +110,10 @@ describe("bounds", () => {
     expect(bottom).toBeLessThan(0);
     expect(top).toBeGreaterThan(0);
   });
+});
+
+test("an axis has round numbers", () => {
+  expect(ticksOf([0.7436, 0.8361])).toEqual([0.76, 0.78, 0.8, 0.82]);
+  expect(ticksOf([-3, 12])).toEqual([0, 5, 10]);
+  expect(ticksOf([0.08, 0.42])).toEqual([0.1, 0.2, 0.3, 0.4]);
 });

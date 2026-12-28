@@ -5,7 +5,9 @@ from datenstrecke.access.scopes import Scope
 from datenstrecke.api.base import BaseApi
 from datenstrecke.api.request import Request
 from datenstrecke.projects.selectors.projects import project_get
-from datenstrecke.registry.selectors.cards import model_card_text
+from datenstrecke.registry.documents.markdown import markdown_write
+from datenstrecke.registry.documents.page import page_write
+from datenstrecke.registry.selectors.cards import model_card_document
 from datenstrecke.registry.selectors.versions import model_version_get
 from datenstrecke.registry.services.cards import model_card_set
 from datenstrecke.registry.services.notes import model_note_set
@@ -40,16 +42,17 @@ class ModelCardSetApi(BaseApi):
 
 
 class ModelCardExportApi(BaseApi):
-    """The card of one version as Markdown, with its metrics, its data and what people wrote."""
+    """The card of one version with its metrics, its data and what people wrote, as Markdown and as a page to print."""
 
     scope = Scope.MODEL_READ
 
     class OutputSerializer(serializers.Serializer):
         markdown = serializers.CharField()
+        html = serializers.CharField(help_text="A page that needs nothing else, with the curves of the evaluation")
 
     def get(self, request: Request, project: str, node: str, fingerprint: str) -> Response:
-        text = model_card_text(project=project_get(slug=project), node=node, fingerprint=fingerprint)
-        data = self.OutputSerializer({"markdown": text}).data
+        document = model_card_document(project=project_get(slug=project), node=node, fingerprint=fingerprint)
+        data = self.OutputSerializer({"markdown": markdown_write(document), "html": page_write(document)}).data
         return Response(data)
 
 

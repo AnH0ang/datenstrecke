@@ -1,6 +1,6 @@
 ---
 title: "Manage model versions"
-description: "See the versions of a model, compare up to four of them, write notes and a model card, and promote or roll back the version that an environment uses."
+description: "See the versions of a model, compare up to four of them or different models, write notes and a model card, and promote or roll back the version that an environment uses."
 ---
 
 Every build of a transform that trains a model, such as `train` or `train_clusters`, is a version of that model.
@@ -58,6 +58,18 @@ Below the table, the curves of the evaluations lie over each other.
 
 ![The Compare tab with what two versions were trained from, and their curves over each other](../images/model-compare.png)
 
+### Compare different models
+
+Two evaluations are hard to compare when they read different rows. **On the same rows** on the **Compare** tab asks each model about the very same rows:
+
+1. Select a version on the **Versions** tab, and then click the **Compare** tab. If you ticked versions, those are compared.
+1. Under **Add a model…**, choose another model of the project. Its current version is added, and up to four fit beside each other.
+1. If the version has several evaluations, choose at the top right whose rows to use.
+
+The models have to predict the same column, and the rows need the features of all of them. The table marks the best value of each metric, and with two models the difference. Below it, their curves lie over each other. The metrics are the ones of the `evaluate` transform, with its threshold, its profit, and your own functions.
+
+This takes a few seconds, because every model is loaded on a worker. With more than 50,000 rows, a sample is used.
+
 ## Write notes and tags
 
 A number doesn't say why a version was kept. To write it down, select the version on the **Versions** tab and click **Add** under **Notes**. Tags are short words, such as `candidate`, that show up in the list of versions.
@@ -72,7 +84,10 @@ A model card tells others whether they can use a model. Most of it is known alre
 1. Enter the purpose of the model, its limitations, and a contact. They hold for all versions.
 1. Click **Save**.
 
-The page beside the form is the card of the version that you selected. To keep it beside a decision or to send it to somebody, click **Download**. It's a Markdown file.
+The page beside the form is the card of the version that you selected, with the curves of its newest evaluation. To print it or to save it as a PDF, click **Print**. To keep it beside a decision or to send it to somebody, click **Download** and choose a format:
+
+- **As a page (HTML)** is one file that opens in every browser and needs no connection.
+- **As Markdown** fits into a repository or a wiki. It has the same content without the curves.
 
 ## Promote or roll back a version
 
@@ -97,4 +112,5 @@ To see the run, its parameters, the trials of a hyperparameter search, and the s
 - See [Train a model](train.md) for when a new version is trained.
 - See [Evaluate and score](evaluate-and-score.md) for the checks that gate a version.
 - See [Explain a model](explain.md) for what a version depends on.
+- See [Watch a model in use](monitor.md) to notice when the current version gets worse.
 - See [Members and roles](../manage/members.md) to decide who can promote a model.
