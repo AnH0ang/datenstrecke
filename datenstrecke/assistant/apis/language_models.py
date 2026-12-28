@@ -93,6 +93,8 @@ class LanguageModelSetApi(BaseApi):
 
 
 class LanguageModelDeleteApi(BaseApi):
+    """Disconnect a language model and forget its secrets. The conversations with it stay."""
+
     scope = Scope.CONNECTION_WRITE
 
     class OutputSerializer(serializers.Serializer):

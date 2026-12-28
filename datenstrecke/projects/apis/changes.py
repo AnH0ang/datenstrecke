@@ -64,6 +64,8 @@ class ChangeGetApi(BaseApi):
 
 
 class MergeRequestSetApi(BaseApi):
+    """Open a merge request for a branch, or change the open one. Its text becomes the message of the merge."""
+
     scope = Scope.FLOW_WRITE
 
     class InputSerializer(serializers.Serializer):

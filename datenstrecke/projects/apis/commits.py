@@ -14,6 +14,8 @@ from datenstrecke.projects.services.commits import FileWrite, commit_create, com
 
 
 class CommitListApi(BaseApi):
+    """The last 50 commits up to a branch or commit, newest first."""
+
     scope = Scope.FLOW_READ
 
     class FilterSerializer(serializers.Serializer):
@@ -97,6 +99,8 @@ class CommitCreateApi(BaseApi):
 
 
 class CommitRevertApi(BaseApi):
+    """Undo a commit with a new one on a branch other than `main`. To undo code takes the scope `code:write` as well."""
+
     scope = Scope.FLOW_WRITE
 
     class InputSerializer(serializers.Serializer):

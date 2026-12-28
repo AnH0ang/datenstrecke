@@ -21,6 +21,8 @@ ARROW = "application/vnd.apache.arrow.stream"
 
 
 class GraphGetApi(BaseApi):
+    """The datasets and transforms of a branch or commit, with the problems that show without looking at data."""
+
     scope = Scope.FLOW_READ
 
     class FilterSerializer(serializers.Serializer):

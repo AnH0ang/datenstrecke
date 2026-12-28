@@ -12,6 +12,8 @@ from datenstrecke.runs.services.triggers import trigger_pause, trigger_run
 
 
 class TriggerListApi(BaseApi):
+    """The triggers in the manifest on `main`, each with its last run and the time of the next one."""
+
     scope = Scope.FLOW_READ
 
     class OutputSerializer(serializers.Serializer):
@@ -46,6 +48,8 @@ class TriggerListApi(BaseApi):
 
 
 class TriggerPauseApi(BaseApi):
+    """Pause a trigger, or let it go on. A paused trigger can still be started by hand."""
+
     scope = Scope.TRIGGER_WRITE
 
     class InputSerializer(serializers.Serializer):

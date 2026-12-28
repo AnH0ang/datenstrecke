@@ -10,6 +10,8 @@ from datenstrecke.runs.services.approvals import approval_decide
 
 
 class ApprovalDecideApi(BaseApi):
+    """Approve or reject the new snapshot of a dataset, which a run waits for. A rejection fails the step."""
+
     scope = Scope.RUN_APPROVE
 
     class InputSerializer(serializers.Serializer):

@@ -12,6 +12,8 @@ from datenstrecke.projects.services.commits import file_merge
 
 
 class FileListApi(BaseApi):
+    """The path, hash and size of every file of a branch or commit, without the text."""
+
     scope = Scope.FLOW_READ
 
     class FilterSerializer(serializers.Serializer):
@@ -66,6 +68,8 @@ class FlowFileListApi(BaseApi):
 
 
 class FileGetApi(BaseApi):
+    """The text of one file of a branch or commit, with the hash that a commit of an edit has to carry."""
+
     scope = Scope.FLOW_READ
 
     class FilterSerializer(serializers.Serializer):

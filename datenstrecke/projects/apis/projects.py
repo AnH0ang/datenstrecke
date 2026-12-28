@@ -54,6 +54,8 @@ class ProjectListApi(BaseApi):
 
 
 class ProjectCreateApi(BaseApi):
+    """Create a project from a template or from a git repository. The caller becomes its administrator."""
+
     scope = Scope.PROJECT_CREATE
 
     class InputSerializer(serializers.Serializer):
@@ -84,6 +86,8 @@ class ProjectCreateApi(BaseApi):
 
 
 class ProjectGetApi(BaseApi):
+    """One project, with the git host it is connected to and which old snapshots it keeps."""
+
     scope = Scope.PROJECT_READ
 
     class OutputSerializer(serializers.Serializer):
@@ -104,6 +108,8 @@ class ProjectGetApi(BaseApi):
 
 
 class HealthGetApi(BaseApi):
+    """The last run of an environment, and how many checks fail and approvals wait in it. Warnings are not counted."""
+
     scope = Scope.RUN_READ
 
     class OutputSerializer(serializers.Serializer):
@@ -127,6 +133,8 @@ class HealthGetApi(BaseApi):
 
 
 class ProjectUpdateApi(BaseApi):
+    """Change the git host of a project and which old snapshots it keeps. What is left out keeps its value."""
+
     scope = Scope.PROJECT_UPDATE
 
     class InputSerializer(serializers.Serializer):
@@ -179,6 +187,8 @@ class ProjectSyncApi(BaseApi):
 
 
 class ProjectDeleteApi(BaseApi):
+    """Delete a project with its repository, runs, snapshots and uploads. The body repeats its key to confirm that."""
+
     scope = Scope.PROJECT_DELETE
 
     class InputSerializer(serializers.Serializer):

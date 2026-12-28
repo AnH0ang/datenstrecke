@@ -139,6 +139,8 @@ class AccountCreateApi(BaseApi):
 
 
 class SessionDeleteApi(BaseApi):
+    """Sign out. Other sessions and the tokens of the caller stay valid."""
+
     class OutputSerializer(serializers.Serializer):
         signed_out = serializers.BooleanField()
 
@@ -175,6 +177,11 @@ class TokenListApi(BaseApi):
 
 
 class TokenCreateApi(BaseApi):
+    """Create a personal token for one project, with scopes that the caller holds there.
+
+    Only this answer holds the secret. A token cannot create tokens, so this takes a session.
+    """
+
     class InputSerializer(serializers.Serializer):
         name = serializers.CharField(max_length=64)
         scopes = serializers.ListField(child=serializers.CharField(), allow_empty=False)
@@ -213,6 +220,8 @@ class TokenCreateApi(BaseApi):
 
 
 class TokenRevokeApi(BaseApi):
+    """Revoke a personal token of the caller, which stops working at once."""
+
     class OutputSerializer(serializers.Serializer):
         revoked = serializers.BooleanField()
 
@@ -223,6 +232,8 @@ class TokenRevokeApi(BaseApi):
 
 
 class ServiceAccountListApi(BaseApi):
+    """The service accounts of a project, and their tokens without the secrets."""
+
     scope = Scope.MEMBER_READ
 
     class OutputSerializer(serializers.Serializer):
@@ -260,6 +271,8 @@ class ServiceAccountListApi(BaseApi):
 
 
 class ServiceAccountCreateApi(BaseApi):
+    """Create an account for a machine that works in a project. It can do nothing until it is given a role."""
+
     scope = Scope.TOKEN_WRITE
 
     class InputSerializer(serializers.Serializer):
@@ -279,6 +292,8 @@ class ServiceAccountCreateApi(BaseApi):
 
 
 class ServiceAccountDeleteApi(BaseApi):
+    """Switch a service account off, and delete its tokens and roles. The one that triggers run as has to stay."""
+
     scope = Scope.TOKEN_WRITE
 
     class OutputSerializer(serializers.Serializer):
@@ -291,6 +306,8 @@ class ServiceAccountDeleteApi(BaseApi):
 
 
 class ServiceTokenCreateApi(BaseApi):
+    """Create a token for a service account, with scopes that the account holds. Only this answer has the secret."""
+
     scope = Scope.TOKEN_WRITE
 
     class InputSerializer(serializers.Serializer):
@@ -327,6 +344,8 @@ class ServiceTokenCreateApi(BaseApi):
 
 
 class ServiceTokenRevokeApi(BaseApi):
+    """Revoke a token of a service account, which stops working at once."""
+
     scope = Scope.TOKEN_WRITE
 
     class OutputSerializer(serializers.Serializer):

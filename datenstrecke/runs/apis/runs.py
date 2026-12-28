@@ -13,6 +13,8 @@ from datenstrecke.runs.services.runs import run_cancel, run_create
 
 
 class RunListApi(BaseApi):
+    """The runs of an environment, newest first, each with how many of its steps are done."""
+
     scope = Scope.RUN_READ
     pagination_class = Pagination
 
@@ -57,6 +59,8 @@ class RunListApi(BaseApi):
 
 
 class RunCreateApi(BaseApi):
+    """Start a build in an environment. Without targets, it takes everything but what runs only on request."""
+
     scope = Scope.FLOW_RUN
 
     class InputSerializer(serializers.Serializer):
@@ -101,6 +105,8 @@ class RunCreateApi(BaseApi):
 
 
 class RunGetApi(BaseApi):
+    """One run with its steps, checks and approvals, and how long the last build of each step took."""
+
     scope = Scope.RUN_READ
 
     class OutputSerializer(serializers.Serializer):
@@ -199,6 +205,8 @@ class LogListApi(BaseApi):
 
 
 class RunCancelApi(BaseApi):
+    """Stop a run that is queued or running. The answer can come before the run has stopped."""
+
     scope = Scope.RUN_CANCEL
 
     class OutputSerializer(serializers.Serializer):
