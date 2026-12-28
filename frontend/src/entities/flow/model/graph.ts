@@ -179,10 +179,11 @@ export function mentionsOf(value: Value): { port: string; path: (string | number
   });
 }
 
-/** The datasets that the checks of a dataset compare with. A rename follows them. */
+/** The datasets that a dataset names: what its checks compare with, and what to use instead of it. A rename follows. */
 export function namingsOf(value: Value): { data: string; path: (string | number)[] }[] {
-  if (!Array.isArray(value.checks)) return [];
-  return value.checks.flatMap((check: unknown, index) => {
+  const instead = typeof value.instead === "string" ? [{ data: value.instead, path: ["instead"] }] : [];
+  if (!Array.isArray(value.checks)) return instead;
+  const compared = value.checks.flatMap((check: unknown, index) => {
     if (!isObject(check)) return [];
     const { drift, exists_in: found } = check;
     if (isObject(drift) && typeof drift.against === "string" && drift.against !== "previous")
@@ -191,6 +192,7 @@ export function namingsOf(value: Value): { data: string; path: (string | number)
       ? [{ data: found.dataset, path: ["checks", index, "exists_in", "dataset"] }]
       : [];
   });
+  return [...instead, ...compared];
 }
 
 export const isFlow = (path: string) => path.startsWith("flows/") && /\.ya?ml$/.test(path);

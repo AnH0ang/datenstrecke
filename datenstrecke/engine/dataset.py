@@ -1,19 +1,23 @@
 """Datasets: the named results of a flow. A transform writes one, or it is read from a connection."""
 
 from datetime import datetime, timedelta
-from typing import Any, Literal, Self
+from typing import Annotated, Any, Literal, Self
 
 import polars as pl
-from pydantic import Field, model_validator
+from pydantic import Field, StringConstraints, model_validator
 
 from datenstrecke.engine.checks import BaseCheck
 from datenstrecke.engine.connections import BaseConnection, Place
 from datenstrecke.engine.durations import duration_parse
 from datenstrecke.engine.errors import DefinitionError
 from datenstrecke.engine.expressions import Context
+from datenstrecke.engine.family import unset
+from datenstrecke.engine.names import Name
 from datenstrecke.engine.values import Values
 
 Kind = Literal["table", "model", "evaluation"]
+Trust = Literal["certified", "deprecated"]
+Tag = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=50)]
 
 
 class Dataset(Place):
@@ -21,6 +25,18 @@ class Dataset(Place):
 
     description: str = Field(default="", description="Markdown, shown on the canvas and in search")
     columns: dict[str, str] = Field(default={}, description="Descriptions of columns")
+    owner: str = Field(
+        default="", max_length=200, exclude_if=unset, description="Who answers for it: a person, a team or an address"
+    )
+    tags: list[Tag] = Field(default=[], exclude_if=unset, description="Words to find it by")
+    trust: Trust | None = Field(
+        default=None,
+        exclude_if=unset,
+        description="Whether others should build on it. What reads a deprecated dataset gets a warning",
+    )
+    instead: Name | None = Field(
+        default=None, exclude_if=unset, description="The dataset to use in the place of this deprecated one"
+    )
     group: str | None = Field(default=None, description="Draws a frame around the nodes that share it")
     checks: list[BaseCheck] = Field(default=[], description="Assertions on a new snapshot")
     values: Values | None = Field(default=None, description="The rows themselves, for a small table that is typed in")
@@ -40,6 +56,12 @@ class Dataset(Place):
             raise ValueError("file_column needs a path, because it names the files behind it")
         if self.mode == "merge" and not self.keys:
             raise ValueError("merge needs keys")
+        return self
+
+    @model_validator(mode="after")
+    def instead_of_a_deprecated_one(self) -> Self:
+        if self.instead and self.trust != "deprecated":
+            raise ValueError("instead needs trust: deprecated")
         return self
 
     @property

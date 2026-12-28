@@ -14,6 +14,7 @@ APPS = (
     "notebooks",
     "packages",
     "assistant",
+    "catalog",
 )
 
 urlpatterns = [

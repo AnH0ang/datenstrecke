@@ -38,6 +38,8 @@ SPECTACULAR_SETTINGS = {
             "failed",
             "skipped",
         ],
+        "Trust": ["certified", "deprecated"],
+        "CatalogKind": ["table", "evaluation", "model", "report", "flow", "column"],
         "ApprovalStatus": ["waiting", "approved", "rejected", "expired"],
         "SessionStatus": [(name, name.title()) for name in ("starting", "running", "stopped", "failed")],
         "PackageAction": [(name, name.title()) for name in ("set", "remove")],

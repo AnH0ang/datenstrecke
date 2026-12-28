@@ -102,12 +102,12 @@ Read a project:
 | `graph_get` | Shows the datasets and transforms, and how they connect. |
 | `schema_get` | Explains the fields of flow files, the manifest, checks, and reports. |
 | `connection_list`, `connection_browse` | Show the connections without their secrets, and the files and tables in them. |
-| `dataset_list`, `dataset_get` | Show what a branch holds: snapshots, statistics, checks, metrics, and lineage. |
+| `dataset_list`, `dataset_get` | Show what a branch holds: snapshots, statistics, checks, metrics, and lineage. The list can be filtered by [owner, tag, and label](../operate/datasets.md#say-who-answers-for-a-dataset). |
 | `model_get` | Compares the versions of a model. |
 | `model_training_get`, `model_code_get` | Show how a version was trained: the candidates, the best trials, the metrics, and the code. |
 | `run_list`, `run_get`, `log_get` | Show runs, their steps, and their logs. |
 | `plan_create` | Shows what a build would do, and why. |
-| `change_get` | Shows the diff between a branch and `main`. |
+| `change_get` | Shows the diff between a branch and `main`, and whether a person still has to approve it. |
 | `test_run` | Runs the [flow tests](../build/flow-tests.md). |
 
 [Explore the data](../operate/explore-data.md):
@@ -143,7 +143,7 @@ Change data or `prod`:
 
 Each tool tells the client whether it only reads, and whether it can change something for good. Many clients use this to decide when they ask you first.
 
-An agent can't decide [approvals](../operate/approvals.md), because they wait for a person. There are also no tools for members, tokens, the secrets of connections, and the deletion of projects.
+An agent can't decide [approvals](../operate/approvals.md) or [approve a branch](../operate/publish.md#ask-for-a-second-person), because both wait for a person. There are also no tools for members, tokens, the secrets of connections, and the deletion of projects.
 
 ## Troubleshoot
 

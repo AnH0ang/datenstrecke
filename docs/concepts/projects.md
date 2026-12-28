@@ -14,6 +14,7 @@ The churn example shows most kinds of files that a project can hold:
 
 ```text
 churn/
+├── README.md                # What the project is for
 ├── datenstrecke.yaml        # The manifest: parameters, triggers, notifications
 ├── connections.yaml         # Connections for local runs
 ├── flows/
@@ -32,6 +33,7 @@ churn/
 
 | Path | Holds |
 | --- | --- |
+| `README.md` | What the project is for and where to start, as Markdown. The **Overview** page shows it. See [Describe a project](#describe-a-project). |
 | `datenstrecke.yaml` | The manifest. It names the project and defines parameters, triggers, and the notification rules. See the [manifest reference](../reference/manifest.md). |
 | `flows/*.yaml` | The flows. Each file holds a description, datasets, and transforms. See [Flows and nodes](flows-and-nodes.md). |
 | `steps/*.py` | Python functions that `python` and `train_python` transforms run, and that notebooks and tests can use. A `python` transform can also hold its code itself. See [Write a Python transform](../build/python-steps.md). |
@@ -54,6 +56,30 @@ In the Studio, click **New project** on the **Projects** page and choose where t
 | **Example** | A project with demo data. Choose between **Churn**, which is small, and **Bike share**, which uses every feature. See [Example projects](../examples.md). |
 
 On the command line, `datenstrecke init` creates the same files in a folder. See [Quickstart on a laptop](../quickstart-cli.md).
+
+## Describe a project
+
+A project opens on its **Overview** page, which shows the file `README.md` of the branch, the flows, and the [certified datasets](../operate/datasets.md#say-who-answers-for-a-dataset).
+To write a README, switch to a branch, and then click **Start one**, or **Edit** if there is one already.
+
+A README is Markdown, as on a git host. Link to a part of the project by its file, and the link works in both places:
+
+```markdown title="README.md"
+Start with [`features`](flows/features.yaml#features), which has one row per customer.
+The [model](flows/model.yaml) reads it. The functions are in [`steps/features.py`](steps/features.py).
+```
+
+| A link to | Leads in the Studio to |
+| --- | --- |
+| `flows/model.yaml` | The flow on the canvas. |
+| `flows/features.yaml#features` | The page of the dataset, or the transform on the canvas. |
+| Any other file of the project | The file on the **Files** page. |
+
+The name of a dataset or a transform in backticks is a link as well.
+
+The descriptions of flows, datasets, transforms, columns, and parameters are Markdown, too, and their links work the same way. Where a description has only one line, such as in a list, only its emphasis is shown.
+
+HTML in such a text isn't run, and a picture is replaced by its description, so that a text can't tell another server who reads it.
 
 ## Copy a project
 

@@ -1,19 +1,22 @@
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { PlugIcon, SearchIcon, Table2Icon } from "lucide-react";
 import { useState } from "react";
 
+import { labelsFit, TagLinks, TrustBadge } from "@/entities/dataset";
 import { useEnvironment } from "@/entities/environment";
 import { flowName, NodeIcon, NodeTile, useCheck } from "@/entities/flow";
 import { CheckBadge } from "@/entities/run";
 import { BuildButton } from "@/features/build-start";
 import { nodeListOptions, type NodeState } from "@/shared/api";
-import { Ago, EmptyState, Hint, Loaded, Name, Page, PageHeader, StatusBadge } from "@/shared/kit";
+import { Ago, EmptyState, Hint, Loaded, MarkdownLine, Name, Page, PageHeader, StatusBadge } from "@/shared/kit";
 import { bytes, count, metric } from "@/shared/lib/format";
 import { Card } from "@/shared/ui/card";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/shared/ui/input-group";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
 import { ToggleGroup, ToggleGroupItem } from "@/shared/ui/toggle-group";
+
+import { LabelFilters } from "./LabelFilters";
 
 /** The step that brings a dataset up to date: the transform that writes it, or its own read. */
 const stepOf = (node: NodeState) => node.transform || node.node;
@@ -29,6 +32,9 @@ export function DatasetListPage() {
   const check = useCheck();
   const [search, setSearch] = useState("");
   const [state, setState] = useState("all");
+  const { owner, tag, trust } = useSearch({ from: "/_app/projects/$project/datasets/" });
+  const navigate = useNavigate();
+  const filter = { ...(owner ? { owner } : {}), ...(tag ? { tag } : {}), ...(trust ? { trust } : {}) };
   return (
     <Page>
       <PageHeader
@@ -62,10 +68,11 @@ export function DatasetListPage() {
               ({ node, hits }) =>
                 !typed ||
                 hits.length > 0 ||
-                `${node.node} ${node.description} ${node.flow} ${node.transform} ${node.connection}`
+                `${node.node} ${node.description} ${node.flow} ${node.transform} ${node.connection} ${node.owner} ${node.tags.join(" ")}`
                   .toLowerCase()
                   .includes(typed),
             )
+            .filter(({ node }) => labelsFit(node, filter))
             .filter(
               ({ node }) =>
                 state === "all" ||
@@ -73,6 +80,7 @@ export function DatasetListPage() {
                   ? step(node)?.settled === false
                   : node.check_status === "failed" || node.check_status === "warned"),
             );
+          const labelled = datasets.some((node) => node.owner || node.tags.length);
           return (
             <>
               <div className="flex flex-wrap items-center gap-2">
@@ -97,6 +105,13 @@ export function DatasetListPage() {
                   <ToggleGroupItem value="stale">Stale</ToggleGroupItem>
                   <ToggleGroupItem value="failing">Failing checks</ToggleGroupItem>
                 </ToggleGroup>
+                <LabelFilters
+                  datasets={datasets}
+                  filter={filter}
+                  onFilter={(next) =>
+                    void navigate({ to: ".", search: ({ env: kept }) => ({ ...(kept ? { env: kept } : {}), ...next }) })
+                  }
+                />
               </div>
               <Card className="overflow-hidden py-0">
                 <Table>
@@ -104,6 +119,7 @@ export function DatasetListPage() {
                     <TableRow>
                       <TableHead>Dataset</TableHead>
                       <TableHead>Comes from</TableHead>
+                      {labelled && <TableHead>Owner</TableHead>}
                       <TableHead>State</TableHead>
                       <TableHead>Checks</TableHead>
                       <TableHead className="text-right">Rows</TableHead>
@@ -116,11 +132,11 @@ export function DatasetListPage() {
                       const current = step(node);
                       return (
                         <TableRow key={node.node} className="relative h-14">
-                          <TableCell className="max-w-88">
+                          <TableCell className="max-w-84">
                             <span className="flex items-center gap-2">
                               <NodeTile type={node.kind} className="size-6" />
                               <span className="min-w-0">
-                                <span className="flex items-baseline gap-2">
+                                <span className="flex items-center gap-2">
                                   <Link
                                     to="/projects/$project/datasets/$node"
                                     params={{ project, node: node.node }}
@@ -130,9 +146,14 @@ export function DatasetListPage() {
                                     {node.node}
                                   </Link>
                                   <span className="text-xs text-muted-foreground">{flowName(node.flow)}</span>
+                                  <TrustBadge trust={node.trust} />
                                 </span>
                                 <span className="block truncate text-xs text-muted-foreground">
-                                  {hits.length ? `Columns: ${hits.join(", ")}` : node.description || measured(node)}
+                                  {hits.length ? (
+                                    `Columns: ${hits.join(", ")}`
+                                  ) : (
+                                    <MarkdownLine text={node.description || measured(node)} />
+                                  )}
                                 </span>
                               </span>
                             </span>
@@ -166,6 +187,12 @@ export function DatasetListPage() {
                               </div>
                             )}
                           </TableCell>
+                          {labelled && (
+                            <TableCell className="max-w-44 min-w-34">
+                              <span className="block truncate">{node.owner}</span>
+                              <TagLinks project={project} env={env} tags={node.tags} />
+                            </TableCell>
+                          )}
                           <TableCell>
                             {!current ? (
                               <StatusBadge tone="neutral">

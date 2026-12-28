@@ -1,6 +1,7 @@
 export { Combobox, type Option } from "./Combobox";
 export { Confirm } from "./Confirm";
 export { ActionButton, Hint, IconButton } from "./Hint";
+export { Markdown, MarkdownLine } from "./Markdown";
 export { Ago } from "./Moment";
 export { Code, Name } from "./Name";
 export { Facts, Page, PageHeader } from "./Page";

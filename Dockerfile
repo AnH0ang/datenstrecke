@@ -89,4 +89,7 @@ USER app
 # This comes last, so that the cache of the build is not the cache of the workers.
 ENV UV_CACHE_DIR=/var/cache/uv/cache
 
+# Where the processes of the server add up how many requests they have answered.
+ENV PROMETHEUS_MULTIPROC_DIR=/tmp/prometheus
+
 CMD ["granian", "--interface", "wsgi", "--host", "0.0.0.0", "--port", "8000", "--workers", "2", "--blocking-threads", "16", "config.wsgi:application"]

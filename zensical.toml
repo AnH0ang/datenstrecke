@@ -78,6 +78,7 @@ nav = [
     { "Administer" = [
       "self-hosting/access.md",
       "self-hosting/pools.md",
+      "self-hosting/metrics.md",
     ] },
   ] },
   { "Reference" = [

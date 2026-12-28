@@ -1,10 +1,10 @@
 ---
 title: "Manifest"
-description: "Every field of datenstrecke.yaml: the project, its parameters, environment overrides, triggers, and the notification rules."
+description: "Every field of datenstrecke.yaml: the project, its parameters, environment overrides, triggers, the notification rules, and what takes a second person."
 ---
 
 The manifest is the file `datenstrecke.yaml` in the root of a project.
-It names the project and holds the settings that belong in git: parameters, triggers, and the notification rules.
+It names the project and holds the settings that belong in git: parameters, triggers, the notification rules, and what takes a second person.
 A field that the manifest doesn't know is an error.
 
 ```yaml title="datenstrecke.yaml"
@@ -51,6 +51,7 @@ notify:
 | `environments` | No | Overrides for `prod` and for `dev`. |
 | `triggers` | No | What builds datasets in `prod` without a person, by name. |
 | `notify` | No | A rule or a list of rules that say when to send notifications, and to which channels. |
+| `review` | No | What takes a second person. |
 
 ## params
 
@@ -119,6 +120,24 @@ One rule, or a list of rules. Each rule has two fields:
 | --- | --- | --- |
 | `when` | Yes | A list of events: `run_failed`, `run_recovered`, `run_slow`, `run_succeeded`, `check_failed`, `check_warned`, `approval_waiting`, and `trigger_missed`. |
 | `to` | Yes | A list of channel names. The channels are configured on the server. |
+
+## review
+
+What nobody can do alone. See [Ask for a second person](../operate/publish.md#ask-for-a-second-person).
+
+```yaml
+review:
+  publish: true
+  approval: true
+```
+
+| Field | Default | Description |
+| --- | --- | --- |
+| `publish` | `false` | A branch is published only after somebody without a commit on it has approved it. |
+| `approval` | `false` | Whoever started a run can't decide its [approvals](../operate/approvals.md). |
+
+The manifest on `main` counts, for every branch and in every environment. A branch that changes these fields is still published by the rules on `main`.
+The command line doesn't look at them, because it builds for one person on a laptop.
 
 ## Format version
 

@@ -4,9 +4,17 @@ description: How many trips will start at each station in the coming week. A reg
 datasets:
   station_days:
     description: One row per station and day, also for days without a trip.
+    owner: Data team
+    tags: [trips, stations]
+    trust: certified
     checks:
       - unique: [station_id, day]
       - expr: trips >= 0
+
+  station_days_sample:
+    description: From the time before the Studio could show a sample. Nothing reads it any more.
+    trust: deprecated
+    instead: station_days
 
   days_ahead:
     stored: false

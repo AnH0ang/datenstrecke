@@ -139,6 +139,25 @@ def pool_workers(pool: str) -> list[dict[str, Any]]:
     return waited(describe(), 10)
 
 
+def pool_waiting(pool: str) -> int:
+    """How many tasks wait for a worker of a pool. Temporal counts them roughly."""
+
+    async def describe() -> int:
+        client = await connected()
+        queue = TaskQueue(name=pool)
+        kinds = (TaskQueueType.TASK_QUEUE_TYPE_ACTIVITY, TaskQueueType.TASK_QUEUE_TYPE_WORKFLOW)
+        requests = [
+            DescribeTaskQueueRequest(
+                namespace=client.namespace, task_queue=queue, task_queue_type=kind, report_stats=True
+            )
+            for kind in kinds
+        ]
+        answers = await asyncio.gather(*map(client.workflow_service.describe_task_queue, requests))
+        return sum(answer.stats.approximate_backlog_count for answer in answers)
+
+    return waited(describe(), 10)
+
+
 def schedule_set(
     id: str,
     *,

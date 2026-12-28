@@ -56,15 +56,15 @@ def branch_update(*, project: Project, branch: str, resolutions: dict[str, str],
     return merged.commit
 
 
-def branch_merge(*, project: Project, branch: str, actor: User) -> str:
-    """Merge a branch into `main`. Callers check the result first."""
+def branch_merge(*, project: Project, branch: str, commit: str, actor: User) -> str:
+    """Merge a commit of a branch into `main`: the one that the caller has checked, also if there is a newer one now."""
     if branch == MAIN:
         raise ApplicationError("Publish a branch, not main", code="protected_branch")
     request = MergeRequest.objects.filter(project=project, branch=branch, status=MergeRequest.Status.OPEN).first()
     title = request.title if request else f"Publish {branch}"
     message = f"{title}\n\n{request.description}".strip() if request else title
     merged = repositories.merge(
-        project.slug, source=branch, target=MAIN, message=message, author=actor.label, email=actor.email
+        project.slug, source=commit, target=MAIN, message=message, author=actor.label, email=actor.email
     )
     if merged.commit is None:
         paths = [{"code": "conflict", "detail": path, "attr": None} for path in merged.conflicts]

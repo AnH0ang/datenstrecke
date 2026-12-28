@@ -101,7 +101,7 @@ The rows are kept in the flow file, so they have a history and are published wit
 
     | Node | The inspector shows |
     | --- | --- |
-    | A dataset | **Settings**, with the description, where it lives, and whether it keeps a snapshot. **Schema**, with a description for each column. The [assistant](assistant.md#write-missing-descriptions) can propose them. **Checks**. See [Check your data](checks.md). |
+    | A dataset | **Settings**, with the description, the [owner, tags, and label](../operate/datasets.md#say-who-answers-for-a-dataset), where it lives, and whether it keeps a snapshot. **Schema**, with a description for each column. The [assistant](assistant.md#write-missing-descriptions) can propose them. **Checks**. See [Check your data](checks.md). |
     | A transform | **Form**, with its inputs and outputs first, and then the settings of its type. For a transform of rows, such as `query`, `join`, or `sql`, **Code** shows it as Polars code. A `python` transform opens with its **Code**, which you [edit in place](python-steps.md#write-the-code-in-the-studio). |
 
     Both also have a **YAML** tab with the entry of the node in its file.
@@ -248,7 +248,7 @@ If somebody saved a newer version of a file while you edited it, the dialog offe
 
 ## Work faster with the keyboard
 
-To find a page, a node, or an action, press <kbd>Cmd+K</kbd>. The command bar opens.
+To find a page, a node, or an action, press <kbd>Cmd+K</kbd>. The command bar opens. It also finds the [datasets of other projects](../operate/datasets.md#search-all-projects).
 
 ![The command bar with the actions for the selected node, most of them with a keyboard shortcut](../images/command-bar.png)
 

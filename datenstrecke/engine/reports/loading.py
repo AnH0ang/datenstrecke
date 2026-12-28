@@ -4,7 +4,7 @@ import re
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, field
 from pathlib import PurePosixPath
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import ValidationError
 
@@ -34,9 +34,11 @@ class ReportFile:
         """What the report is called in an address."""
         return PurePosixPath(self.file).stem
 
-    def diagnostic(self, message: str, *path: Any, code: str = "invalid") -> Diagnostic:
+    def diagnostic(
+        self, message: str, *path: Any, code: str = "invalid", severity: Literal["error", "warning"] = "error"
+    ) -> Diagnostic:
         line, shown = place(self.document, path)
-        return Diagnostic(message=message, file=self.file, field=shown, line=line, code=code)
+        return Diagnostic(message=message, file=self.file, field=shown, line=line, code=code, severity=severity)
 
 
 def reports_load(project: Project) -> dict[str, ReportFile]:

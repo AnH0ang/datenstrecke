@@ -2,6 +2,7 @@ import { PinIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import type { Column } from "@/shared/api";
+import { MarkdownLine } from "@/shared/kit";
 import { count, figure, share } from "@/shared/lib/format";
 import { Badge } from "@/shared/ui/badge";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
@@ -73,7 +74,9 @@ export function SchemaCard({ columns, described, total, pinned, onOpen, note }: 
                   {column.name}
                 </button>
                 {described[column.name] && (
-                  <div className="max-w-56 truncate text-xs text-muted-foreground">{described[column.name]}</div>
+                  <div className="max-w-56 truncate text-xs text-muted-foreground">
+                    <MarkdownLine text={described[column.name] ?? ""} />
+                  </div>
                 )}
               </TableCell>
               <TableCell>

@@ -11,13 +11,19 @@ from datenstrecke.runs.services.publishing import branch_publish
 
 
 class BranchPublishApi(BaseApi):
-    """Merge a branch into `main`, after its flow tests and its check with the connections of `prod` pass."""
+    """Merge a branch into `main`, after its flow tests and its check with the connections of `prod` pass.
+
+    If the project asks for it, somebody who has no commit on the branch has to approve it first.
+    """
 
     scope = Scope.FLOW_PUBLISH
 
     class InputSerializer(serializers.Serializer):
         branch = serializers.CharField()
         build = serializers.BooleanField(default=False, help_text="Build prod afterwards")
+        unreviewed = serializers.BooleanField(
+            default=False, help_text="Without the approval that the project asks for. Takes the scope `instance:admin`"
+        )
 
     class OutputSerializer(serializers.Serializer):
         commit = serializers.CharField()
@@ -28,7 +34,12 @@ class BranchPublishApi(BaseApi):
         serializer.is_valid(raise_exception=True)
 
         values = serializer.validated_data
-        for scope in (Scope.FLOW_RUN, Scope.CONNECTION_USE) if values["build"] else ():
+        self.audit_target = f"{values['branch']} without a review" if values["unreviewed"] else values["branch"]
+        needed = [
+            *([Scope.FLOW_RUN, Scope.CONNECTION_USE] if values["build"] else []),
+            *([Scope.INSTANCE_ADMIN] if values["unreviewed"] else []),
+        ]
+        for scope in needed:
             if not scope_granted(user=request.user, scope=scope, project=project, environment=PROD, token=request.auth):
                 self.permission_denied(request, message=f"Missing scope {scope}")
         commit, run = branch_publish(project=project_get(slug=project), actor=request.user, **values)

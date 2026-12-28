@@ -3,6 +3,7 @@
 from collections.abc import Iterator
 from graphlib import CycleError
 
+from datenstrecke.engine.catalog import catalog_diagnostics
 from datenstrecke.engine.checks.metric import Metric
 from datenstrecke.engine.dataset import Kind
 from datenstrecke.engine.diagnostic import Diagnostic
@@ -19,6 +20,7 @@ def graph_diagnostics(project: Project) -> Iterator[Diagnostic]:
         yield from inputs_check(project, name)
     for name in project.datasets:
         yield from dataset_check(project, name)
+    yield from catalog_diagnostics(project)
     try:
         _ = project.order
     except CycleError as error:

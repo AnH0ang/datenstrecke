@@ -12,6 +12,7 @@ const PAGES = [
   ["/access", "Access"],
   ["/pools", "Pools"],
   ["/system", "System"],
+  [`${P}/overview`, PROJECT],
   [`${P}/runs`, "Runs"],
   [`${P}/datasets`, "Datasets"],
   [`${P}/datasets/features`, "features"],

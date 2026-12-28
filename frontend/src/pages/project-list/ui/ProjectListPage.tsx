@@ -17,7 +17,18 @@ import { RunBadge } from "@/entities/run";
 import { useInstanceAllowed } from "@/entities/session";
 import { ProjectCopy } from "@/features/project-copy";
 import { projectListOptions, type ProjectRow } from "@/shared/api";
-import { ActionButton, Ago, EmptyState, IconButton, Loaded, Page, PageHeader, popAt, StatusBadge } from "@/shared/kit";
+import {
+  ActionButton,
+  Ago,
+  EmptyState,
+  IconButton,
+  Loaded,
+  MarkdownLine,
+  Page,
+  PageHeader,
+  popAt,
+  StatusBadge,
+} from "@/shared/kit";
 import { plural } from "@/shared/lib/format";
 import { useStored } from "@/shared/lib/storage";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/shared/ui/input-group";
@@ -171,7 +182,7 @@ export function ProjectListPage() {
                         <div className="flex items-center justify-between gap-2">
                           <CardTitle className="truncate font-mono text-base">
                             <Link
-                              to="/projects/$project"
+                              to="/projects/$project/overview"
                               params={{ project: project.slug }}
                               search={{}}
                               className="after:absolute after:inset-0"
@@ -186,7 +197,7 @@ export function ProjectListPage() {
                           </span>
                         </div>
                         <CardDescription className="line-clamp-2 min-h-10">
-                          {project.description || "No description"}
+                          <MarkdownLine text={project.description || "No description"} />
                         </CardDescription>
                       </CardHeader>
                       <CardContent className="space-y-4 px-5 py-4">
@@ -217,14 +228,16 @@ export function ProjectListPage() {
                         <TableRow key={project.slug} className="h-14">
                           <TableCell className="max-w-md">
                             <Link
-                              to="/projects/$project"
+                              to="/projects/$project/overview"
                               params={{ project: project.slug }}
                               search={{}}
                               className="font-mono text-[0.8125rem] font-bold hover:underline"
                             >
                               {project.slug}
                             </Link>
-                            <div className="truncate text-xs text-muted-foreground">{project.description}</div>
+                            <div className="truncate text-xs text-muted-foreground">
+                              <MarkdownLine text={project.description} />
+                            </div>
                           </TableCell>
                           <TableCell>
                             <Health project={project} />

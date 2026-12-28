@@ -7,7 +7,9 @@ from datenstrecke.common.utils import get_object
 from datenstrecke.integrations.store import log_read, store_open
 from datenstrecke.projects.models import Project
 from datenstrecke.runs.filters import RunFilter
-from datenstrecke.runs.models import NodeExecution, Run
+from datenstrecke.runs.models import Approval, NodeExecution, Run
+from datenstrecke.runs.selectors.approvals import approval_needs_other
+from datenstrecke.users.models import User
 
 
 def run_list(*, project: Project, environment: str, filters: dict[str, Any] | None = None) -> QuerySet[Run]:
@@ -28,10 +30,12 @@ def run_get(*, project: Project, environment: str, run: str) -> Run:
     return get_object(related, project=project, environment=environment, id=run)
 
 
-def run_get_detail(*, project: Project, environment: str, run: str) -> Run:
-    """The same with how long each step usually takes, to compare with."""
+def run_get_detail(*, project: Project, environment: str, run: str, user: User) -> Run:
+    """The same with how long each step usually takes, to compare with, and whether the user may decide."""
     found = run_get(project=project, environment=environment, run=run)
     found.usual_durations = durations_usual(project=project, nodes=[item.node for item in found.nodes.all()])
+    waiting = any(approval.status == Approval.Status.WAITING for approval in found.approvals.all())
+    found.needs_other = waiting and approval_needs_other(run=found, user=user)
     return found
 
 

@@ -19,7 +19,7 @@ def test_conflicts_are_shown_and_resolved(shop, owner):
     branch_create(project=shop, name="other")
     save(shop, owner, FLOW.replace("SUM(amount)", "MAX(amount)"))
     save(shop, owner, FLOW.replace("SUM(amount)", "MIN(amount)"), branch="other")
-    branch_merge(project=shop, branch="other", actor=owner)
+    branch_merge(project=shop, branch="other", commit="other", actor=owner)
     change = change_get(project=shop, branch="work")
     assert "<<<<<<<" in change.conflicts[PATH]
     with pytest.raises(ApplicationError, match="Both sides"):
@@ -29,7 +29,7 @@ def test_conflicts_are_shown_and_resolved(shop, owner):
     fixed = FLOW.replace("SUM(amount)", "AVG(amount)")
     branch_update(project=shop, branch="work", resolutions={PATH: fixed}, actor=owner)
     assert change_get(project=shop, branch="work").conflicts == {}
-    branch_merge(project=shop, branch="work", actor=owner)
+    branch_merge(project=shop, branch="work", commit="work", actor=owner)
     assert "AVG(amount)" in repositories.file_read("shop", "main", PATH)[0]
 
 

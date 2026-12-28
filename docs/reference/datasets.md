@@ -27,8 +27,12 @@ A dataset and a transform can't have the same name, and a name is used only once
 
 | Field | Type | Default | Description |
 | --- | --- | --- | --- |
-| `description` | string | | Markdown, shown on the canvas and found by the search. |
+| `description` | string | | [Markdown](../concepts/projects.md#describe-a-project), shown in the Studio and found by the search. |
 | `columns` | mapping | | Descriptions of columns, by column name. |
+| `owner` | string | | Who answers for the dataset: a person, a team, or an address. |
+| `tags` | list | | Words to find the dataset by. |
+| `trust` | `certified` or `deprecated` | | Whether others should build on the dataset. The check warns about everything that reads a deprecated one. |
+| `instead` | string | | The dataset to use in the place of this one. Needs `trust: deprecated`. |
 | `group` | string | | Draws a frame around the nodes that share the value. |
 | `checks` | list | | Assertions on a new snapshot. See the [check reference](checks.md). |
 | `stored` | boolean | | `false` keeps no snapshot. See [Snapshots](#snapshots). |
@@ -46,7 +50,7 @@ A dataset and a transform can't have the same name, and a name is used only once
 | `keys` | list | | The key columns for `merge`. |
 
 The fields from `path` to `keys` need a `connection`.
-None of `description`, `columns`, `group`, and `checks` is part of a fingerprint, so changing one rebuilds nothing.
+None of `description`, `columns`, `owner`, `tags`, `trust`, `instead`, `group`, and `checks` is part of a fingerprint, so changing one rebuilds nothing.
 
 A duration is a whole number with a unit: `s`, `m`, `h`, `d`, or `w`. Examples: `90s`, `30m`, `2d`.
 

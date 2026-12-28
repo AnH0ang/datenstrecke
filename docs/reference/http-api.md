@@ -86,9 +86,12 @@ Both answer with `nodes`, a list that holds datasets and transforms. Each entry 
 | `type` | The type of the transform that writes it, or `input` if it's read from its connection. | Its type. |
 | `kind` | `table`, `model`, or `evaluation`. | Empty. |
 
+Both also give a dataset its `owner`, its `tags`, its label as `trust`, and `instead`, which names the replacement of a deprecated one.
 In the answer of `GET /projects/PROJECT/nodes`, a dataset also has its `snapshot`, its `checks` with their results, the `transform` that writes it, and its `connection`. A transform has its `outputs`, the datasets that it writes.
 
 Snapshots, check results, and approvals belong to datasets. `GET /projects/PROJECT/nodes/NODE` therefore answers for a dataset and with the status code 404 for a transform, and the address of an approval, `/projects/PROJECT/runs/RUN/approvals/NODE`, names the dataset that waits.
+
+To find datasets, models, flows, and columns without knowing the project, use `GET /catalog/search?text=TEXT`. See [Search all projects](../operate/datasets.md#search-all-projects) for what the text can hold. A token finds only what is in its own project.
 
 ### Steps
 

@@ -173,10 +173,13 @@ class RunGetApi(BaseApi):
                 "created_at": serializers.DateTimeField(),
             },
         )
+        needs_other = serializers.BooleanField(
+            help_text="An approval waits, and the project wants somebody to decide who did not start the run"
+        )
         usual_durations = serializers.DictField(child=serializers.FloatField(), read_only=True)
 
     def get(self, request: Request, project: str, run: str) -> Response:
-        found = run_get_detail(project=project_get(slug=project), environment=self.env, run=run)
+        found = run_get_detail(project=project_get(slug=project), environment=self.env, run=run, user=request.user)
         data = self.OutputSerializer(found).data
         return Response(data)
 

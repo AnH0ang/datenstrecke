@@ -26,6 +26,42 @@ paths:
               schema:
                 $ref: '#/components/schemas/AccountCreateOutput'
           description: ''
+  /catalog/search:
+    get:
+      operationId: catalog_search
+      description: |-
+        Datasets, columns, models, reports and flows on `main` of every project that the caller may read.
+
+        Every word of the text has to be in the name, the description, the tags, the owner or the label. `tag:money`,
+        `owner:anna` and `trust:certified` look only there.
+      parameters:
+      - in: query
+        name: limit
+        schema:
+          type: integer
+          maximum: 50
+          minimum: 1
+          default: 8
+        description: Of each kind
+      - in: query
+        name: text
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 200
+        required: true
+      tags:
+      - catalog
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogSearchOutput'
+          description: ''
   /gates/mlflow:
     get:
       operationId: gate_mlflow
@@ -398,6 +434,35 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/BranchListOutput'
+          description: ''
+  /projects/{project}/branches/approve:
+    post:
+      operationId: branch_approve
+      description: Approve a branch, so that it can be published. It takes a person
+        who has no commit on it.
+      parameters:
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - projects
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BranchApproveInputRequest'
+        required: true
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BranchApproveOutput'
           description: ''
   /projects/{project}/branches/create:
     post:
@@ -1851,8 +1916,10 @@ paths:
   /projects/{project}/merges:
     post:
       operationId: branch_publish
-      description: Merge a branch into `main`, after its flow tests and its check
-        with the connections of `prod` pass.
+      description: |-
+        Merge a branch into `main`, after its flow tests and its check with the connections of `prod` pass.
+
+        If the project asks for it, somebody who has no commit on the branch has to approve it first.
       parameters:
       - in: path
         name: project
@@ -4535,6 +4602,36 @@ components:
       - scope
       - target
       - token
+    BlankEnum:
+      enum:
+      - ''
+    BranchApproveInputRequest:
+      type: object
+      properties:
+        branch:
+          type: string
+          minLength: 1
+        commit:
+          type: string
+          minLength: 1
+          description: The last commit of the branch, which was looked at
+        comment:
+          type: string
+          default: ''
+          maxLength: 2000
+      required:
+      - branch
+      - commit
+    BranchApproveOutput:
+      type: object
+      properties:
+        reviewer:
+          type: string
+        commit:
+          type: string
+      required:
+      - commit
+      - reviewer
     BranchCreateInputRequest:
       type: object
       properties:
@@ -4648,6 +4745,11 @@ components:
           type: boolean
           default: false
           description: Build prod afterwards
+        unreviewed:
+          type: boolean
+          default: false
+          description: Without the approval that the project asks for. Takes the scope
+            `instance:admin`
       required:
       - branch
     BranchPublishOutput:
@@ -4682,6 +4784,63 @@ components:
           type: string
       required:
       - commit
+    CatalogKind:
+      enum:
+      - table
+      - evaluation
+      - model
+      - report
+      - flow
+      - column
+      type: string
+    CatalogSearchOutput:
+      type: object
+      properties:
+        entries:
+          type: array
+          items:
+            $ref: '#/components/schemas/CatalogSearchOutputEntries'
+      required:
+      - entries
+    CatalogSearchOutputEntries:
+      type: object
+      properties:
+        kind:
+          $ref: '#/components/schemas/CatalogKind'
+        project:
+          type: string
+        name:
+          type: string
+          description: Of a flow, its file
+        flow:
+          type: string
+          description: The file in which it stands
+        description:
+          type: string
+          description: Of a report, with its title
+        dataset:
+          type: string
+          description: Of a column
+        owner:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+        trust:
+          oneOf:
+          - $ref: '#/components/schemas/Trust'
+          - $ref: '#/components/schemas/BlankEnum'
+      required:
+      - dataset
+      - description
+      - flow
+      - kind
+      - name
+      - owner
+      - project
+      - tags
+      - trust
     ChangeGetOutput:
       type: object
       properties:
@@ -4711,6 +4870,8 @@ components:
           allOf:
           - $ref: '#/components/schemas/ChangeGetOutputRequest'
           nullable: true
+        review:
+          $ref: '#/components/schemas/ChangeGetOutputReview'
       required:
       - ahead
       - base
@@ -4721,6 +4882,7 @@ components:
       - head
       - nodes
       - request
+      - review
     ChangeGetOutputFiles:
       type: object
       properties:
@@ -4776,6 +4938,50 @@ components:
       - created_at
       - description
       - title
+    ChangeGetOutputReview:
+      type: object
+      properties:
+        required:
+          type: boolean
+          description: As `main` says, whatever the branch says
+        missing:
+          type: boolean
+          description: Nobody has approved the last commit yet
+        authors:
+          type: array
+          items:
+            type: string
+          description: Addresses of everybody with a commit on the branch
+        approvals:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChangeGetOutputReviewApprovals'
+      required:
+      - approvals
+      - authors
+      - missing
+      - required
+    ChangeGetOutputReviewApprovals:
+      type: object
+      properties:
+        reviewer:
+          type: string
+        comment:
+          type: string
+        commit:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        counts:
+          type: boolean
+          description: False once there is a newer commit
+      required:
+      - comment
+      - commit
+      - counts
+      - created_at
+      - reviewer
     ChangeStatus:
       enum:
       - added
@@ -6440,6 +6646,20 @@ components:
           description: 'Of a dataset: table, model or evaluation'
         description:
           type: string
+        owner:
+          type: string
+          description: 'Of a dataset: who answers for it'
+        tags:
+          type: array
+          items:
+            type: string
+        trust:
+          oneOf:
+          - $ref: '#/components/schemas/Trust'
+          - $ref: '#/components/schemas/BlankEnum'
+        instead:
+          type: string
+          description: What to use for a deprecated dataset
         group:
           type: string
           nullable: true
@@ -6457,10 +6677,14 @@ components:
       - description
       - flow
       - group
+      - instead
       - kind
       - needs
       - node
+      - owner
       - role
+      - tags
+      - trust
       - type
     HealthGetOutput:
       type: object
@@ -6536,11 +6760,16 @@ components:
           format: date-time
         can_decide:
           type: boolean
+        needs_other:
+          type: boolean
+          description: The project wants somebody to decide who did not start the
+            run
       required:
       - can_decide
       - created_at
       - environment
       - kind
+      - needs_other
       - node
       - project
       - run
@@ -8109,6 +8338,20 @@ components:
           description: 'Of a dataset: table, model or evaluation'
         description:
           type: string
+        owner:
+          type: string
+          description: 'Of a dataset: who answers for it'
+        tags:
+          type: array
+          items:
+            type: string
+        trust:
+          oneOf:
+          - $ref: '#/components/schemas/Trust'
+          - $ref: '#/components/schemas/BlankEnum'
+        instead:
+          type: string
+          description: What to use for a deprecated dataset
         transform:
           type: string
           description: 'Of a dataset: the transform that writes it'
@@ -8159,6 +8402,7 @@ components:
       - connection
       - description
       - flow
+      - instead
       - kind
       - last_duration
       - last_error
@@ -8167,9 +8411,12 @@ components:
       - metrics
       - node
       - outputs
+      - owner
       - role
       - snapshot
+      - tags
       - transform
+      - trust
       - type
       - version
     NodeGetOutputStateChecks:
@@ -8276,6 +8523,20 @@ components:
           description: 'Of a dataset: table, model or evaluation'
         description:
           type: string
+        owner:
+          type: string
+          description: 'Of a dataset: who answers for it'
+        tags:
+          type: array
+          items:
+            type: string
+        trust:
+          oneOf:
+          - $ref: '#/components/schemas/Trust'
+          - $ref: '#/components/schemas/BlankEnum'
+        instead:
+          type: string
+          description: What to use for a deprecated dataset
         transform:
           type: string
           description: 'Of a dataset: the transform that writes it'
@@ -8326,6 +8587,7 @@ components:
       - connection
       - description
       - flow
+      - instead
       - kind
       - last_duration
       - last_error
@@ -8334,9 +8596,12 @@ components:
       - metrics
       - node
       - outputs
+      - owner
       - role
       - snapshot
+      - tags
       - transform
+      - trust
       - type
       - version
     NodeListOutputNodesChecks:
@@ -10503,6 +10768,10 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/RunGetOutputApprovals'
+        needs_other:
+          type: boolean
+          description: An approval waits, and the project wants somebody to decide
+            who did not start the run
         usual_durations:
           type: object
           additionalProperties:
@@ -10520,6 +10789,7 @@ components:
       - finished_at
       - force
       - id
+      - needs_other
       - nodes
       - params
       - run_date
@@ -11706,6 +11976,11 @@ components:
           type: boolean
       required:
       - deleted
+    Trust:
+      enum:
+      - certified
+      - deprecated
+      type: string
     TypeEnum:
       enum:
       - openai

@@ -13,6 +13,8 @@ import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
 
+import { ReviewSettings } from "./ReviewSettings";
+
 export function BranchesSettings() {
   const { path, project, branch: here, allowed } = useEnvironment();
   const client = useQueryClient();
@@ -102,6 +104,7 @@ export function BranchesSettings() {
           </Card>
         )}
       </Loaded>
+      <ReviewSettings />
       <BranchCreate open={creating} onOpenChange={setCreating} />
       <Confirm
         open={deleting !== null}

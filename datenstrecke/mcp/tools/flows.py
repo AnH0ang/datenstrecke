@@ -5,6 +5,7 @@ from pydantic import BaseModel, Field
 
 from datenstrecke.mcp.answers import STATISTICS, picked, rows_read
 from datenstrecke.mcp.arguments import MAIN, Branch, Params, RunDate, Server, Targets, Texts, environment_of
+from datenstrecke.mcp.tools.datasets import LABELS
 
 
 class Sample(BaseModel):
@@ -43,7 +44,7 @@ def schema_get(
 def graph_get(api: Server, branch: Branch = MAIN) -> dict[str, Any]:
     """All datasets and transforms on a branch, how they connect, and what is wrong with the files."""
     graph = api.get("graph", ref=branch)
-    fields = ("node", "role", "flow", "type", "kind", "description", "group", "needs")
+    fields = ("node", "role", "flow", "type", "kind", "description", *LABELS, "group", "needs")
     return {**graph, "nodes": [picked(node, *fields) for node in graph["nodes"]]}
 
 

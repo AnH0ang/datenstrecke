@@ -45,6 +45,11 @@ data:
         }
       }
 
+      # The numbers for Prometheus have no sign-in. It reads them inside the cluster, from the service of the API.
+      handle /metrics {
+        respond 404
+      }
+
       handle {
         reverse_proxy {{ $name }}-api:8000
       }

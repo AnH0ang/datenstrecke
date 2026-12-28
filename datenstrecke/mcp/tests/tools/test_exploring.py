@@ -3,7 +3,11 @@
 import pytest
 from mcp.server.mcpserver.exceptions import ToolError
 
+from datenstrecke.conftest import FLOW
+from datenstrecke.mcp.tools.datasets import dataset_get, dataset_list
 from datenstrecke.mcp.tools.explorations import Filter, profile_get, query_run, relation_list, row_list
+from datenstrecke.mcp.tools.flows import graph_get
+from datenstrecke.projects.tests.utils import save
 
 
 def test_rows_are_filtered_sorted_and_paged(api, inline):
@@ -34,3 +38,20 @@ def test_statistics_need_no_scope_for_rows(api_with, inline):
     assert profile_get(api, "orders", "work")["rows"] == 3
     with pytest.raises(ToolError, match="Missing scope dataset:preview"):
         query_run(api, "SELECT * FROM orders", "work")
+
+
+def test_datasets_are_found_by_their_labels(api, shop, owner):
+    labels = "  totals:\n    owner: Anna\n    tags: [money, daily]\n    trust: certified\n"
+    old = "  orders:\n    trust: deprecated\n    instead: totals\n"
+    save(shop, owner, FLOW.replace("  totals:\n", labels).replace("  orders:\n", old))
+
+    def names(**filters):
+        return [dataset["node"] for dataset in dataset_list(api, "work", **filters)["datasets"]]
+
+    assert len(names()) == 3
+    assert names(owner="Anna") == names(tag="daily") == names(trust="certified") == ["totals"]
+    assert names(tag="nope") == []
+    found = dataset_get(api, "orders", "work")
+    assert (found["trust"], found["instead"]) == ("deprecated", "totals")
+    node = next(node for node in graph_get(api, "work")["nodes"] if node["node"] == "totals")
+    assert (node["owner"], node["tags"], node["trust"]) == ("Anna", ["money", "daily"], "certified")

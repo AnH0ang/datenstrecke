@@ -14,7 +14,7 @@ export const PageHeader = ({ title, description, actions, badges }: HeaderProps)
         <h1 className="truncate text-2xl font-extrabold tracking-tight">{title}</h1>
         {badges}
       </div>
-      {description && <p className="max-w-2xl text-sm text-muted-foreground">{description}</p>}
+      {description && <div className="max-w-2xl text-sm text-muted-foreground">{description}</div>}
     </div>
     {actions && <div className="flex max-w-full flex-wrap items-center gap-2">{actions}</div>}
   </div>

@@ -24,6 +24,11 @@ nodeSelector:
 tolerations:
   - key: data
     operator: Exists
+networkPolicy:
+  metricsFrom:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: monitoring
 serviceAccount:
   annotations:
     iam.gke.io/gcp-service-account: datenstrecke@acme.iam.gserviceaccount.com

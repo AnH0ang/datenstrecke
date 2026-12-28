@@ -10,6 +10,7 @@ from datenstrecke.engine.checks import CheckResult as EngineCheck
 from datenstrecke.integrations import temporal
 from datenstrecke.integrations.store import store_open
 from datenstrecke.runs.models import Approval, CheckResult, NodeExecution, Run
+from datenstrecke.runs.selectors.approvals import approval_needs_other
 from datenstrecke.users.models import User
 
 logger = structlog.get_logger(__name__)
@@ -23,6 +24,8 @@ def approval_decide(*, run: Run, node: str, approve: bool, comment: str, actor: 
         )
         if approval is None:
             raise ApplicationError(f"{node} does not wait for an approval", code="not_waiting")
+        if approval_needs_other(run=run, user=actor):
+            raise ApplicationError("A person who did not start the run has to decide", code="own_run")
         data = {
             "status": Approval.Status.APPROVED if approve else Approval.Status.REJECTED,
             "comment": comment,

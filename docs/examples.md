@@ -146,6 +146,10 @@ The demo data ends on the day before you create the project. Some days later, th
 | Tests with several inputs, several outputs, and lists | `tests/` |
 | A notebook that reads datasets and a model | `notebooks/explore_demand.py` |
 | Reports with every kind of chart, one of them for viewers | `reports/demand.yaml` and `reports/fleet.yaml` |
+| Owners, tags, and certified datasets | `trips` in `sources` and `station_days` in `demand` |
+| A deprecated dataset that names its replacement | `station_days_sample` in `demand` |
+| What takes a second person, turned off | `review` in `datenstrecke.yaml` |
+| A README with links to flows and datasets | `README.md` |
 
 The example leaves out what needs an account or a server, such as the [connections](reference/connections.md) to S3, Google Cloud Storage, and Azure, to an SFTP server, and to a web service. To try one, change where the connection `warehouse` leads. The flows stay as they are.
 

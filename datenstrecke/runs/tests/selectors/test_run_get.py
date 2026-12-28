@@ -36,4 +36,5 @@ def test_the_detail_knows_the_usual_durations():
     run = RunFactory(project=earlier.project)
     NodeExecutionFactory(run=run, node="sum_up")
     NodeExecutionFactory(run=run, node="export")
-    assert run_get_detail(project=run.project, environment="work", run=run.id).usual_durations == {"sum_up": 20.0}
+    found = run_get_detail(project=run.project, environment="work", run=run.id, user=run.created_by)
+    assert found.usual_durations == {"sum_up": 20.0}

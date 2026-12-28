@@ -145,4 +145,4 @@ PyPI needs no token. It trusts the workflow, once the owner of the project on Py
 ## Not built yet
 
 - Partitions and backfills
-- Online serving, lineage across projects, search across projects, OpenLineage events and shared datasets
+- Online serving, lineage across projects, OpenLineage events and shared datasets

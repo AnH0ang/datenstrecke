@@ -40,6 +40,10 @@ class GraphGetApi(BaseApi):
                 ),
                 "kind": serializers.CharField(allow_blank=True, help_text="Of a dataset: table, model or evaluation"),
                 "description": serializers.CharField(allow_blank=True),
+                "owner": serializers.CharField(allow_blank=True, help_text="Of a dataset: who answers for it"),
+                "tags": serializers.ListField(child=serializers.CharField()),
+                "trust": serializers.ChoiceField(choices=["certified", "deprecated"], allow_blank=True),
+                "instead": serializers.CharField(allow_blank=True, help_text="What to use for a deprecated dataset"),
                 "group": serializers.CharField(allow_null=True),
                 "needs": serializers.ListField(
                     child=serializers.CharField(),

@@ -17,7 +17,7 @@ Scope names are stable: new ones are added, and none is renamed.
 | `flow:read` | Read files, the graph, and diffs. |
 | `flow:write` | Commit YAML files to branches other than `main`. |
 | `code:write` | Commit Python files, notebooks, and dependencies, change the packages of the project, and write the code of `python` transforms. |
-| `flow:publish` | Merge a branch into `main`. |
+| `flow:publish` | Merge a branch into `main`, and approve a branch of somebody else. |
 | `flow:run` | Start builds. |
 | `run:read` | See runs, plans, and logs. |
 | `run:cancel` | Cancel runs. |
@@ -52,7 +52,7 @@ These scopes apply to the installation, not to one project. Give them on the **A
 | `project:create` | Create projects, and [copy](../concepts/projects.md#copy-a-project) those that you can read. |
 | `role:write` | Create and change custom roles. |
 | `pool:write` | Name and describe pools. |
-| `instance:admin` | Administer the instance. |
+| `instance:admin` | Administer the instance, and publish a branch [without the approval](../operate/publish.md#publish-without-an-approval) that its project asks for. |
 
 ## Scopes that depend on the environment
 

@@ -20,4 +20,25 @@ spec:
         - podSelector:
             matchLabels:
               {{- include "datenstrecke.selectorLabels" . | nindent 14 }}
+{{- with .Values.networkPolicy.metricsFrom }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "datenstrecke.fullname" $ }}-metrics
+  labels:
+    {{- include "datenstrecke.labels" $ | nindent 4 }}
+spec:
+  # Policies add up, so this one only opens the API to more peers.
+  podSelector:
+    matchLabels:
+      {{- include "datenstrecke.selectorLabels" $ | nindent 6 }}
+      app.kubernetes.io/component: api
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        {{- toYaml . | nindent 8 }}
+      ports:
+        - port: http
+{{- end }}
 {{- end }}

@@ -211,6 +211,8 @@ The chart sets no resource requests or limits. Set the memory of the workers to 
 MLflow, Temporal, and notebook sessions have no sign-in of their own. The proxy asks the API before each request to them.
 A network policy keeps other pods of the cluster from going around the proxy. It has an effect only if the network plugin of your cluster enforces policies, such as Calico or Cilium.
 
+To let Prometheus read the numbers of the API, name its pods in `networkPolicy.metricsFrom`. See [Monitor an installation](metrics.md#on-kubernetes).
+
 ## Update
 
 Update one release after another. Temporal supports an upgrade only from one minor version to the next, and a release can bring a new one.

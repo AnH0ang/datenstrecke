@@ -7,10 +7,11 @@ from typing import Annotated, Any, Literal, Self
 from pydantic import BeforeValidator, Field, StringConstraints, model_validator
 
 from datenstrecke.engine.dataset import Dataset
-from datenstrecke.engine.family import BaseSpec
+from datenstrecke.engine.family import BaseSpec, unset
 from datenstrecke.engine.names import Name
 from datenstrecke.engine.note import Note
 from datenstrecke.engine.notify import Notify
+from datenstrecke.engine.review import Review
 from datenstrecke.engine.transforms import BaseTransform
 from datenstrecke.engine.trigger import Trigger
 
@@ -75,6 +76,7 @@ class Manifest(BaseSpec):
     version: Literal[2]
     project: Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9_-]*$")]
     description: str = ""
+    review: Review | None = Field(default=None, exclude_if=unset, description="What takes a second person")
     params: dict[Name, Param] = {}
     environments: dict[Literal["prod", "dev"], Overrides] = {}
     triggers: dict[Name, Trigger] = {}

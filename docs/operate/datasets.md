@@ -16,6 +16,7 @@ To narrow it down, do one of the following:
 - Enter a name, a part of a description, or a column name in the search field. The search also finds columns.
 - Click **Stale** to see the datasets whose snapshot doesn't match their definition.
 - Click **Failing checks** to see the datasets with a failed check.
+- Choose an owner, a tag, or a label. These filters show up once a dataset of the project has one. They are part of the address, so you can send the filtered list to somebody.
 
 The **State** column shows one of the following values:
 
@@ -28,6 +29,22 @@ The **State** column shows one of the following values:
 | **Typed in** | A [typed table](../reference/datasets.md#typed-tables). Its rows stand in the flow file, so there's no snapshot. |
 
 To bring everything up to date, click **Build all**.
+
+### Search all projects
+
+To find something without knowing which project has it, press <kbd>Cmd+K</kbd> and enter a part of its name.
+The search finds the datasets, models, reports, flows, and columns on `main` of every project whose flows you can read. It looks at names, descriptions, owners, tags, and labels.
+
+With several words, all of them must fit, in any order. The name of a project is one of them, as in `churn customers`.
+To look in one place only, write it before the word:
+
+| Enter | To find |
+| --- | --- |
+| `tag:finance` | Datasets with a tag that contains `finance`. |
+| `owner:anna` | Datasets whose owner contains `anna`. |
+| `trust:certified` | Certified datasets. `trust:deprecated` works the same way. |
+
+A column is found if it has a description, or once `prod` has a snapshot that holds it. The latter needs the `dataset:read` scope in `prod`.
 
 ## Inspect a dataset
 
@@ -48,6 +65,27 @@ Click the name of a dataset to open its page.
 On the **Snapshots** tab, you can also [open an older snapshot](compare-data.md#open-an-older-snapshot) and [compare any two](compare-data.md#compare-two-snapshots-of-a-dataset).
 
 An evaluation has metrics and no rows, so it doesn't have the tabs **Data**, **Charts**, and **Correlations**.
+
+## Say who answers for a dataset
+
+A dataset can name its owner, have tags to find it by, and carry a label that says whether others should build on it:
+
+| Label | Meaning |
+| --- | --- |
+| **Certified** | Somebody has checked it, and others can rely on it. |
+| **Deprecated** | Nobody should build on it any more. It can name the dataset to use instead. |
+
+1. Switch to a branch, and open the page of the dataset.
+1. On the **Overview** tab, under **Owner and tags**, click **Add** or **Edit**.
+1. Enter the owner: a person, a team, or an address.
+1. Optional: Enter tags, separated by commas.
+1. Optional: Choose a label. For a deprecated dataset, choose what to **Use instead**.
+1. Click **Save**.
+
+The Studio writes them to the flow file as a commit. You can also change them in the inspector of the canvas, under **Owner, tags and label**. For a model, they are on its **Card** tab.
+They count for everybody once you [publish the branch](publish.md). They aren't part of a fingerprint, so changing them rebuilds nothing.
+
+The check warns about each transform, each check, and each [report](reports.md) that reads a deprecated dataset, and names the replacement. Only the transform that makes the replacement out of the old dataset gets none. A warning doesn't stop a build or a publish.
 
 ## See the profile of a column
 

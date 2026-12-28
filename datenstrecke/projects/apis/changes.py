@@ -8,6 +8,7 @@ from datenstrecke.api.utils import inline_serializer
 from datenstrecke.projects.selectors.changes import change_get
 from datenstrecke.projects.selectors.projects import project_get
 from datenstrecke.projects.services.merge_requests import merge_request_set
+from datenstrecke.projects.services.reviews import branch_approve
 
 
 class ChangeGetApi(BaseApi):
@@ -53,6 +54,25 @@ class ChangeGetApi(BaseApi):
                 "created_at": serializers.DateTimeField(),
             },
         )
+        review = inline_serializer(
+            fields={
+                "required": serializers.BooleanField(help_text="As `main` says, whatever the branch says"),
+                "missing": serializers.BooleanField(help_text="Nobody has approved the last commit yet"),
+                "authors": serializers.ListField(
+                    child=serializers.CharField(), help_text="Addresses of everybody with a commit on the branch"
+                ),
+                "approvals": inline_serializer(
+                    many=True,
+                    fields={
+                        "reviewer": serializers.CharField(source="approval.reviewer.label"),
+                        "comment": serializers.CharField(source="approval.comment"),
+                        "commit": serializers.CharField(source="approval.commit"),
+                        "created_at": serializers.DateTimeField(source="approval.created_at"),
+                        "counts": serializers.BooleanField(help_text="False once there is a newer commit"),
+                    },
+                ),
+            },
+        )
 
     def get(self, request: Request, project: str) -> Response:
         filters_serializer = self.FilterSerializer(data=request.query_params)
@@ -60,6 +80,31 @@ class ChangeGetApi(BaseApi):
 
         change = change_get(project=project_get(slug=project), **filters_serializer.validated_data)
         data = self.OutputSerializer(change).data
+        return Response(data)
+
+
+class BranchApproveApi(BaseApi):
+    """Approve a branch, so that it can be published. It takes a person who has no commit on it."""
+
+    scope = Scope.FLOW_PUBLISH
+
+    class InputSerializer(serializers.Serializer):
+        branch = serializers.CharField()
+        commit = serializers.CharField(help_text="The last commit of the branch, which was looked at")
+        comment = serializers.CharField(allow_blank=True, default="", max_length=2000)
+
+    class OutputSerializer(serializers.Serializer):
+        reviewer = serializers.CharField(source="reviewer.label")
+        commit = serializers.CharField()
+
+    def post(self, request: Request, project: str) -> Response:
+        serializer = self.InputSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        values = serializer.validated_data
+        self.audit_target = f"{values['branch']} at {values['commit'][:7]}"
+        approval = branch_approve(project=project_get(slug=project), actor=request.user, **values)
+        data = self.OutputSerializer(approval).data
         return Response(data)
 
 
