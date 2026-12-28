@@ -52,6 +52,12 @@ def test_an_installed_package_leads_a_new_project_to_pypi(name: str, monkeypatch
     assert files["uv.lock"] == lock.replace(f'name = "{template.example}"', 'name = "mine"')
 
 
+@pytest.mark.parametrize("name", TEMPLATES)
+def test_a_new_project_can_open_every_object_store(name: str) -> None:
+    lock = tomllib.loads(template_get(name).files("mine")["uv.lock"])
+    assert {"adlfs", "gcsfs", "s3fs"} <= {package["name"] for package in lock["package"]}
+
+
 def test_an_unknown_template_is_refused() -> None:
     with pytest.raises(DefinitionError, match="empty, churn, bikeshare"):
         template_get("shop")

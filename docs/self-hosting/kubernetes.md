@@ -38,7 +38,7 @@ The chart reads every secret value from a Kubernetes Secret that you create. It 
       --from-literal=POSTGRES_PASSWORD="$(openssl rand -hex 24)"
     ```
 
-    Every key of the Secret becomes an environment variable of the API and the workers. Add other secret values, such as `OIDC_CLIENT_SECRET`, in the same way.
+    Every key of the Secret becomes an environment variable of the API and the workers. Add other secret values, such as `OIDC_CLIENT_SECRET` and `SMTP_PASSWORD`, in the same way.
 
 !!! warning
 

@@ -100,7 +100,7 @@ See [Send notifications](../operate/notifications.md).
 
 | Field | Required | Description |
 | --- | --- | --- |
-| `when` | Yes | A list of events: `run_failed`, `run_succeeded`, `check_failed`, and `approval_waiting`. |
+| `when` | Yes | A list of events: `run_failed`, `run_succeeded`, `check_failed`, `check_warned`, and `approval_waiting`. |
 | `to` | Yes | A list of channel names. The channels are configured on the server. |
 
 ## Format version

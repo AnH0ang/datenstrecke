@@ -1,3 +1,5 @@
+from datetime import UTC, date, datetime
+
 import pytest
 from django.utils import timezone
 
@@ -15,7 +17,7 @@ pytestmark = pytest.mark.django_db
 
 def test_publishing_checks_prod_and_syncs_triggers(shop, owner, inline):
     manifest = repositories.file_read("shop", "work", "datenstrecke.yaml")[0]
-    trigger = '\ntriggers:\n  nightly:\n    cron: "0 5 * * *"\n    build: [out]\n'
+    trigger = '\ntriggers:\n  nightly:\n    cron: "0 5 * * *"\n    timezone: Europe/Berlin\n    build: [out]\n'
     hashes = {file.path: file.hash for file in repositories.file_list("shop", "work")}
     files = [FileWrite("datenstrecke.yaml", manifest + trigger, hashes["datenstrecke.yaml"])]
     commit_create(project=shop, branch="work", message="Schedule", files=files, actor=owner)
@@ -64,6 +66,13 @@ def test_a_trigger_with_nothing_to_do_records_no_run(shop, owner, inline):
     second = trigger_fire(slug="shop", name="nightly", scheduled_at=timezone.now())
     assert inline(second) == "nothing"
     assert Run.objects.count() == 1
+
+
+def test_the_date_of_a_triggered_run_is_the_date_in_its_time_zone(shop, owner, inline):
+    test_publishing_checks_prod_and_syncs_triggers(shop, owner, inline)
+    # Half past midnight in Berlin is still the day before in UTC.
+    run = trigger_fire(slug="shop", name="nightly", scheduled_at=datetime(2026, 7, 1, 22, 30, tzinfo=UTC))
+    assert Run.objects.get(id=run).run_date == date(2026, 7, 2)
 
 
 def test_a_trigger_is_paused_by_its_name(shop, owner, inline):

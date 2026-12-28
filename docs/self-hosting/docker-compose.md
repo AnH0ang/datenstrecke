@@ -122,6 +122,7 @@ DATENSTRECKE_STORE=s3://acme-datenstrecke/store
 ```
 
 The API and the workers read and write the store with the credentials that their containers find, such as the role of the machine that they run on.
+The projects read it as well, so each one needs the [package for its kind of storage](../reference/connections.md#azure). New projects have it.
 
 ## Back up
 

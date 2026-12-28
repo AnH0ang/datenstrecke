@@ -5,7 +5,7 @@ from django.db.models import QuerySet
 from django.utils import timezone
 
 from datenstrecke.projects.models import Project
-from datenstrecke.runs.models import CheckResult
+from datenstrecke.runs.models import CheckResult, Run
 
 
 def checks_latest(*, project: Project, environment: str, node: str = "") -> dict[str, list[CheckResult]]:
@@ -26,3 +26,9 @@ def check_history(*, project: Project, environment: str, node: str = "", days: i
         project=project, environment=environment, created_at__gte=timezone.now() - timedelta(days=days)
     )
     return (results.filter(node=node) if node else results).order_by("created_at")
+
+
+def check_list_warned(*, run: Run) -> QuerySet[CheckResult]:
+    """The checks that failed in a run without stopping anything."""
+    warned = run.check_results.filter(severity=CheckResult.Severity.WARN, status=CheckResult.Status.FAILED)
+    return warned.order_by("node", "index")

@@ -2,7 +2,7 @@
 name = "bikeshare"
 version = "0.1.0"
 requires-python = ">=3.12"
-dependencies = ["datenstrecke[databases,lakes,ml,notebooks]"]
+dependencies = ["datenstrecke[cloud,databases,lakes,ml,notebooks]"]
 
 [tool.uv]
 package = false
