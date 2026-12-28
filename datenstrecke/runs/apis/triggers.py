@@ -58,7 +58,7 @@ class TriggerListApi(BaseApi):
                 "build": serializers.ListField(child=serializers.CharField()),
                 "params": serializers.DictField(child=serializers.CharField()),
                 "paused": serializers.BooleanField(),
-                "error": serializers.CharField(help_text="Why the last look at the data failed"),
+                "error": serializers.CharField(help_text="Why it could not look at its data, or start a run"),
                 "looked_at": serializers.DateTimeField(allow_null=True, help_text="The last look at the data"),
                 "next_run_at": serializers.DateTimeField(
                     allow_null=True, help_text="The next time of a schedule, or the next look at the data"

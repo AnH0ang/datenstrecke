@@ -114,6 +114,16 @@ export function TriggersPage() {
                   </AlertDescription>
                 </Alert>
               )}
+              {live.length > 0 && live.every((trigger) => trigger.paused && !trigger.last_run) && (
+                <Alert>
+                  <InfoIcon />
+                  <AlertTitle>No trigger is active yet</AlertTitle>
+                  <AlertDescription>
+                    The triggers of a new project are paused, so that nothing runs before you want it to. Switch on the
+                    ones that you need.
+                  </AlertDescription>
+                </Alert>
+              )}
               <Card className="overflow-hidden py-0">
                 <Table>
                   <TableHeader>
@@ -143,7 +153,9 @@ export function TriggersPage() {
                             ? "Paused"
                             : trigger.next_run_at
                               ? `${trigger.watch ? "Looks " : ""}${moment(trigger.next_run_at)}`
-                              : "–"}
+                              : online && (trigger.cron || trigger.watch)
+                                ? "Not scheduled. Pause and resume it"
+                                : "–"}
                         </TableCell>
                         <TableCell>
                           {trigger.last_run ? (

@@ -5,7 +5,7 @@ from django.db.models.functions import Coalesce
 
 from datenstrecke.common.utils import get_object
 from datenstrecke.integrations.store import log_read, store_open
-from datenstrecke.projects.models import Project
+from datenstrecke.projects.models import PROD, Project
 from datenstrecke.runs.filters import RunFilter
 from datenstrecke.runs.models import Approval, NodeExecution, Run
 from datenstrecke.runs.selectors.approvals import approval_needs_other
@@ -33,17 +33,24 @@ def run_get(*, project: Project, environment: str, run: str) -> Run:
 def run_get_detail(*, project: Project, environment: str, run: str, user: User) -> Run:
     """The same with how long each step usually takes, to compare with, and whether the user may decide."""
     found = run_get(project=project, environment=environment, run=run)
-    found.usual_durations = durations_usual(project=project, nodes=[item.node for item in found.nodes.all()])
+    nodes = [item.node for item in found.nodes.all()]
+    found.usual_durations = durations_usual(project=project, nodes=nodes, environment=environment)
     waiting = any(approval.status == Approval.Status.WAITING for approval in found.approvals.all())
     found.needs_other = waiting and approval_needs_other(run=found, user=user)
     return found
 
 
-def durations_usual(*, project: Project, nodes: list[str], environment: str = "") -> dict[str, float]:
-    """The duration of the last build of each step, in seconds. Without an environment, it can be from any of them."""
-    where = {"run__environment": environment} if environment else {}
+def durations_usual(*, project: Project, nodes: list[str], environment: str) -> dict[str, float]:
+    """The duration of the last build of each step, in seconds. A branch that has not built a step yet takes `prod`."""
+    durations: dict[str, float] = {}
+    for place in dict.fromkeys([PROD, environment]):
+        durations |= durations_last(project=project, nodes=nodes, environment=place)
+    return durations
+
+
+def durations_last(*, project: Project, nodes: list[str], environment: str) -> dict[str, float]:
     built = NodeExecution.objects.filter(
-        **where,
+        run__environment=environment,
         run__project=project,
         node__in=nodes,
         status=NodeExecution.Status.BUILT,

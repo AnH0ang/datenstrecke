@@ -19,6 +19,7 @@ from datenstrecke.integrations.store import store_open
 from datenstrecke.projects import repositories
 from datenstrecke.projects.models import MAIN, Project
 from datenstrecke.projects.services.remotes import remote_check
+from datenstrecke.runs.services.triggers import triggers_hold
 from datenstrecke.users.models import User
 from datenstrecke.users.services import service_account_create
 
@@ -42,6 +43,7 @@ def project_create(
     project.save()
     try:
         repository_fill(project=project, template=template, actor=actor)
+        triggers_hold(project=project)
     except Exception:
         # The database rolls back by itself, the disk does not.
         repositories.repository_delete(slug)

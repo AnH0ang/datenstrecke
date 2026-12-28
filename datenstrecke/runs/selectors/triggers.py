@@ -73,7 +73,7 @@ def trigger_list(*, project: Project) -> tuple[list[TriggerView], bool]:
                 build=list(trigger.build),
                 params={key: str(value) for key, value in trigger.params.items()},
                 paused=state.paused,
-                error=state.error if trigger.watch else "",
+                error=state.error,
                 looked_at=state.fired_at if trigger.watch else None,
                 next_run_at=None if state.paused else following.get(schedule_id(slug=project.slug, name=name)),
                 last_run=runs.filter(trigger=name).first(),

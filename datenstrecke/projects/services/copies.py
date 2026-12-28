@@ -13,8 +13,7 @@ from datenstrecke.projects import repositories
 from datenstrecke.projects.models import MAIN, Project
 from datenstrecke.projects.selectors.projects import definition_get
 from datenstrecke.projects.services.projects import project_describe, project_members_create
-from datenstrecke.runs.models import TriggerState
-from datenstrecke.runs.selectors.triggers import triggers_get
+from datenstrecke.runs.services.triggers import triggers_hold
 from datenstrecke.users.models import User
 
 logger = structlog.get_logger(__name__)
@@ -47,11 +46,7 @@ def project_copy(*, source: Project, slug: str, description: str, data: bool, ac
         if data and source.data_folder.exists():
             shutil.copytree(source.data_folder, project.data_folder, symlinks=True, dirs_exist_ok=True)
         without_secrets = connections_copy(source=source, target=project)
-        paused = [*triggers_get(project=project)]
-        for name in paused:
-            state = TriggerState(project=project, name=name, paused=True)
-            state.full_clean()
-            state.save()
+        paused = triggers_hold(project=project)
         project_describe(project=project)
         project_members_create(project=project, actor=actor)
     except Exception as error:
