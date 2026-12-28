@@ -25,7 +25,8 @@ class Sftp(BaseFileConnection):
     host: str = Field(description="Such as sftp.example.com")
     port: int = 22
     host_key: str = Field(
-        default="", description="The key of the server or its fingerprint, as SHA256:…. A test shows which one it has"
+        default="",
+        description="The key of the server, or its fingerprint with SHA256 in front. A test shows it",
     )
     root: str = Field(default="", description="The folder, such as /exports. Empty is the one of the user")
     user: str
@@ -118,9 +119,9 @@ class Sftp(BaseFileConnection):
                 if key.fingerprint in stated or key.get_base64() in stated:
                     return
                 advice = (
-                    "This is not the one in the connection. Ask who runs the server before you change it"
+                    "This is not the one in the connection. Ask its operator before you change it"
                     if stated
-                    else "Compare it with what the one who runs the server says, and enter it as the host key"
+                    else "Compare it with the one that its operator gives you, and enter it as the host key"
                 )
                 raise DefinitionError(
                     f"{host} shows the host key {key.fingerprint} ({key.get_name()}). {advice}", field="connection"
