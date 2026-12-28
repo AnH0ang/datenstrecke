@@ -134,7 +134,7 @@ export function AssistantPane({
             </p>
             {assistant.asked.codes.map(({ name, code }) => (
               <div key={name}>
-                <p className="font-mono text-[13px] font-bold">{name}</p>
+                <p className="font-mono text-[0.8125rem] font-bold">{name}</p>
                 <pre className="max-h-64 overflow-auto rounded-md border bg-secondary-background p-2 font-mono text-xs">
                   {code}
                 </pre>

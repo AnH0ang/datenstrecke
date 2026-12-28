@@ -140,7 +140,7 @@ export function CommandBar() {
                       )}
                     >
                       <NodeTile type={node.kind || "table"} className="size-6" />
-                      <span className="font-mono text-[13px]">{node.node}</span>
+                      <span className="font-mono text-[0.8125rem]">{node.node}</span>
                       <span className="ml-auto text-xs text-muted-foreground">{node.kind}</span>
                     </CommandItem>
                   ))}
@@ -162,7 +162,7 @@ export function CommandBar() {
                       )}
                     >
                       <NodeTile type={node.type} className="size-6" />
-                      <span className="font-mono text-[13px]">{node.node}</span>
+                      <span className="font-mono text-[0.8125rem]">{node.node}</span>
                       <span className="ml-auto text-xs text-muted-foreground">{node.type}</span>
                     </CommandItem>
                   ))}
@@ -184,7 +184,7 @@ export function CommandBar() {
                       )}
                     >
                       <Table2Icon />
-                      <span className="font-mono text-[13px]">{column}</span>
+                      <span className="font-mono text-[0.8125rem]">{column}</span>
                       <span className="ml-auto font-mono text-xs text-muted-foreground">{node}</span>
                     </CommandItem>
                   ))}
@@ -206,7 +206,7 @@ export function CommandBar() {
                       )}
                     >
                       <PlayIcon />
-                      <span className="font-mono text-[13px]">{item.id.slice(-6)}</span> {item.status}
+                      <span className="font-mono text-[0.8125rem]">{item.id.slice(-6)}</span> {item.status}
                       <span className="ml-auto text-xs text-muted-foreground">{ago(item.created_at)}</span>
                     </CommandItem>
                   ))}
@@ -222,7 +222,7 @@ export function CommandBar() {
                     )}
                   >
                     <FolderKanbanIcon />
-                    <span className="font-mono text-[13px]">{slug}</span>
+                    <span className="font-mono text-[0.8125rem]">{slug}</span>
                   </CommandItem>
                 ))}
               </CommandGroup>

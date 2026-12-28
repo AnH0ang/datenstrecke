@@ -4,6 +4,7 @@ import { LayersIcon, PowerOffIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { nodeColor, NodeIcon } from "@/entities/flow";
+import { colorsOf } from "@/shared/lib/color";
 import { xmlOf } from "@/shared/lib/markup";
 import type { Point } from "@/shared/lib/layout";
 
@@ -318,8 +319,9 @@ export function pictureOf(nodes: AnyNode[], wires: WireEdge[], vertical: boolean
   const text = xmlOf(
     <Picture nodes={nodes.filter((node) => node.type !== "draft")} wires={wires} vertical={vertical} />,
   );
-  const page = getComputedStyle(document.documentElement);
   const names = new Set([...text.matchAll(/var\((--[\w-]+)/g)].map((match) => match[1]!));
-  const colours = [...names].map((name) => `${name}:${page.getPropertyValue(name).trim()}`).join(";");
+  const colours = Object.entries(colorsOf([...names]))
+    .map(([name, hex]) => `${name}:${hex}`)
+    .join(";");
   return text.replace("<svg ", `<svg style="${colours}" `);
 }

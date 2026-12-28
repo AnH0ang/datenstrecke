@@ -261,7 +261,7 @@ export function FilesPage() {
         <ResizablePanel id="text" minSize={320}>
           <div className="flex h-full min-h-0 flex-col">
             <div className="flex h-12 shrink-0 items-center gap-2 border-b bg-card px-4 text-sm">
-              <span className="truncate font-mono text-[13px]">{open}</span>
+              <span className="truncate font-mono text-[0.8125rem]">{open}</span>
               {entry && <span className="text-xs text-muted-foreground">{bytes(entry.size)}</span>}
               {lock && (
                 <StatusBadge tone="neutral">

@@ -114,7 +114,7 @@ function Detail({ data }: { data: NodeGetOutput }) {
               params={{ project }}
               search={{ env, node: state.transform }}
               title={`The ${state.type} transform ${state.transform}`}
-              className="inline-flex max-w-full items-baseline gap-1.5 font-mono text-[13px] text-info-ink hover:underline"
+              className="inline-flex max-w-full items-baseline gap-1.5 font-mono text-[0.8125rem] text-info-ink hover:underline"
             >
               <NodeIcon type={state.type} className="size-3.5 shrink-0 self-center" />
               <span className="truncate">{state.transform}</span>
@@ -125,13 +125,13 @@ function Detail({ data }: { data: NodeGetOutput }) {
     ...(place
       ? {
           [place.written ? "Written to" : "Read from"]: (
-            <span className="font-mono text-[13px]">{place.connection}</span>
+            <span className="font-mono text-[0.8125rem]">{place.connection}</span>
           ),
           Target:
             place.target === "query" ? (
               "a query"
             ) : (
-              <span className="font-mono text-[13px]" title={place.target}>
+              <span className="font-mono text-[0.8125rem]" title={place.target}>
                 {place.target}
               </span>
             ),
@@ -322,8 +322,8 @@ function Detail({ data }: { data: NodeGetOutput }) {
                       Size: bytes(state.snapshot.size),
                       Built: <Ago at={state.snapshot.built_at} />,
                       Took: duration(state.snapshot.duration),
-                      "Built in": <span className="font-mono text-[13px]">{state.snapshot.environment}</span>,
-                      Fingerprint: <span className="font-mono text-[13px]">{state.snapshot.fingerprint}</span>,
+                      "Built in": <span className="font-mono text-[0.8125rem]">{state.snapshot.environment}</span>,
+                      Fingerprint: <span className="font-mono text-[0.8125rem]">{state.snapshot.fingerprint}</span>,
                       ...(state.snapshot.run
                         ? {
                             Run: (
@@ -331,7 +331,7 @@ function Detail({ data }: { data: NodeGetOutput }) {
                                 to="/projects/$project/runs/$run"
                                 params={{ project, run: state.snapshot.run }}
                                 search={{ env: state.snapshot.environment }}
-                                className="font-mono text-[13px] text-info-ink hover:underline"
+                                className="font-mono text-[0.8125rem] text-info-ink hover:underline"
                               >
                                 {state.snapshot.run.slice(-6)}
                               </Link>
@@ -476,9 +476,9 @@ function Detail({ data }: { data: NodeGetOutput }) {
                 <TableBody>
                   {data.history.map((snapshot) => (
                     <TableRow key={snapshot.fingerprint} className="h-14">
-                      <TableCell className="font-mono text-[13px]">{snapshot.fingerprint}</TableCell>
+                      <TableCell className="font-mono text-[0.8125rem]">{snapshot.fingerprint}</TableCell>
                       <TableCell className="text-muted-foreground">{moment(snapshot.built_at)}</TableCell>
-                      <TableCell className="font-mono text-[13px]">{snapshot.environment}</TableCell>
+                      <TableCell className="font-mono text-[0.8125rem]">{snapshot.environment}</TableCell>
                       <TableCell className="text-right tabular-nums">
                         {snapshot.rows === null ? "–" : count(snapshot.rows)}
                       </TableCell>
@@ -520,7 +520,7 @@ function CheckHistory({ results }: { results: CheckResult[] }) {
       {series.map(([label, items]) => (
         <Card key={label} className="gap-4 py-5">
           <CardHeader className="px-5">
-            <CardTitle className="truncate font-mono text-[15px]">{label}</CardTitle>
+            <CardTitle className="truncate font-mono text-[0.9375rem]">{label}</CardTitle>
             <CardDescription>{metric(items.at(-1)?.value)} now</CardDescription>
           </CardHeader>
           <CardContent className="px-5">

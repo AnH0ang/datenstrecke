@@ -106,7 +106,7 @@ export function TextEditor({ node, locked }: { node: FlowNode; locked: string | 
         {others(kind).map((other) => (
           <DropdownMenuItem
             key={other.name}
-            className="font-mono text-[13px]"
+            className="font-mono text-[0.8125rem]"
             onSelect={() => edit((before) => edgeAdd(before, other.name, node.name, port))}
           >
             {other.name}
@@ -128,7 +128,7 @@ export function TextEditor({ node, locked }: { node: FlowNode; locked: string | 
         <div className="h-full space-y-5 overflow-auto p-4 text-sm">
           {node.inputs.map((slot) => (
             <div key={slot.port}>
-              <div className="mb-1 font-mono text-[13px] font-bold">
+              <div className="mb-1 font-mono text-[0.8125rem] font-bold">
                 {slot.port}{" "}
                 {slot.data && slot.port !== slot.data && (
                   <span className="font-normal text-muted-foreground">= {slot.data}</span>

@@ -49,7 +49,7 @@ export function OutputSwitch({
           )}
           {outputs[port] && (
             <>
-              into the dataset <span className="font-mono text-[13px] text-foreground">{outputs[port]}</span>
+              into the dataset <span className="font-mono text-[0.8125rem] text-foreground">{outputs[port]}</span>
             </>
           )}
         </div>

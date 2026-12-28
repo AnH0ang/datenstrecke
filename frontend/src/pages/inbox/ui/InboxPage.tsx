@@ -86,7 +86,7 @@ export function InboxPage() {
                       </ItemMedia>
                       <ItemContent>
                         <ItemTitle>
-                          <span className="font-mono text-[13px]">{item.project}</span>
+                          <span className="font-mono text-[0.8125rem]">{item.project}</span>
                           {item.kind === "check" ? "A check failed in prod" : "The last run failed in prod"}
                         </ItemTitle>
                         <ItemDescription>

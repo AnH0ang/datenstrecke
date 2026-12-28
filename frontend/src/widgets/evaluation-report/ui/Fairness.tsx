@@ -74,7 +74,7 @@ export const Fairness = ({ item }: { item: Comparison }) => (
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead className="font-mono text-[13px]">{item.column}</TableHead>
+            <TableHead className="font-mono text-[0.8125rem]">{item.column}</TableHead>
             <TableHead className="text-right">Rows</TableHead>
             {RATES.map(([name, title, hint]) => (
               <TableHead key={name} className="text-right" title={hint}>
@@ -86,7 +86,7 @@ export const Fairness = ({ item }: { item: Comparison }) => (
         <TableBody>
           {item.groups.map((group) => (
             <TableRow key={group.value}>
-              <TableCell className="max-w-56 truncate font-mono text-[13px]" title={group.value}>
+              <TableCell className="max-w-56 truncate font-mono text-[0.8125rem]" title={group.value}>
                 {group.value}
                 {group.rows < FEWEST && (
                   <span className="ml-2 font-sans text-xs text-muted-foreground">too few to compare</span>

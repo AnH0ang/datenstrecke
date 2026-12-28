@@ -60,6 +60,7 @@ nav = [
       "manage/members.md",
       "manage/tokens.md",
       "manage/audit-log.md",
+      "manage/appearance.md",
     ] },
   ] },
   { "Self-hosting" = [

@@ -55,7 +55,7 @@ export function FunctionHelp({ onPick }: { onPick: (item: SqlFunction) => void }
                   >
                     <span className="min-w-0 space-y-0.5">
                       <span className="flex flex-wrap items-baseline gap-x-2">
-                        <span className="font-mono text-[13px] font-bold">{item.name}</span>
+                        <span className="font-mono text-[0.8125rem] font-bold">{item.name}</span>
                         <span className="text-xs text-muted-foreground">{item.hint}</span>
                       </span>
                       <Example of={item} />

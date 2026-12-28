@@ -98,7 +98,7 @@ export function ExpressionInput({
         aria-controls={listId}
         placeholder={placeholder}
         value={value}
-        className="min-h-9 resize-none py-1.75 pr-9 font-mono text-[13px] md:text-[13px]"
+        className="min-h-9 resize-none py-1.75 pr-9 font-mono text-[0.8125rem] md:text-[0.8125rem]"
         onChange={(event) => {
           onChange(event.target.value);
           requestAnimationFrame(read);
@@ -117,7 +117,7 @@ export function ExpressionInput({
                 tabIndex={-1}
                 aria-selected={index === at}
                 className={cn(
-                  "flex cursor-pointer items-center justify-between gap-3 rounded-sm border border-transparent px-2 py-1 font-mono text-[13px]",
+                  "flex cursor-pointer items-center justify-between gap-3 rounded-sm border border-transparent px-2 py-1 font-mono text-[0.8125rem]",
                   index === at && "border-border on-main",
                 )}
                 onMouseDown={(event) => {

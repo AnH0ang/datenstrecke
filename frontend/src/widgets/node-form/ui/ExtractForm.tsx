@@ -77,11 +77,11 @@ export function ExtractForm({ inner, patch, errors }: Props) {
                     value={value}
                     aria-label="A value of the column"
                     disabled={disabled}
-                    className="h-8 border-0 bg-transparent font-mono text-[13px] shadow-none md:text-[13px]"
+                    className="h-8 border-0 bg-transparent font-mono text-[0.8125rem] shadow-none md:text-[0.8125rem]"
                     onMouseUp={(event) => mark(event.currentTarget)}
                     onKeyUp={(event) => event.key === "Shift" && mark(event.currentTarget)}
                   />
-                  <span className="truncate pr-3 font-mono text-[13px]" title="What the pattern finds">
+                  <span className="truncate pr-3 font-mono text-[0.8125rem]" title="What the pattern finds">
                     {parts.some((part) => part !== null) ? (
                       parts.map((part, at) => (
                         <mark key={at} className="mr-1 rounded-sm bg-main px-1 text-main-foreground">
@@ -114,7 +114,7 @@ export function ExtractForm({ inner, patch, errors }: Props) {
                 size="sm"
                 onClick={() => use(item.pattern)}
               >
-                <span className="font-mono text-[13px]">{item.pattern}</span>
+                <span className="font-mono text-[0.8125rem]">{item.pattern}</span>
                 <span className={cn("text-xs", item.pattern !== pattern && "text-muted-foreground")}>
                   {item.hits} of {texts.length}
                 </span>

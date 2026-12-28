@@ -108,7 +108,7 @@ export function ChecksPage() {
                     {shown.map((check) => (
                       <TableRow key={`${idOf(check)}-${check.index}`} className="h-14">
                         <TableCell className="max-w-80">
-                          <div className="truncate font-mono text-[13px]">{check.label}</div>
+                          <div className="truncate font-mono text-[0.8125rem]">{check.label}</div>
                           {check.detail && <div className="truncate text-xs text-muted-foreground">{check.detail}</div>}
                         </TableCell>
                         <TableCell>
@@ -116,7 +116,7 @@ export function ChecksPage() {
                             to="/projects/$project"
                             params={{ project }}
                             search={{ env, node: check.node, tab: "checks" }}
-                            className="font-mono text-[13px] hover:underline"
+                            className="font-mono text-[0.8125rem] hover:underline"
                           >
                             {check.node}
                           </Link>
@@ -183,7 +183,7 @@ function Series({ items }: { items: CheckResult[] }) {
     <Card className="gap-4 py-5">
       <CardHeader className="px-5">
         <CardDescription className="truncate font-mono text-xs">{last?.node}</CardDescription>
-        <CardTitle className="truncate font-mono text-[15px]">{last?.label}</CardTitle>
+        <CardTitle className="truncate font-mono text-[0.9375rem]">{last?.label}</CardTitle>
       </CardHeader>
       <CardContent className="px-5">
         <div className="mb-2 text-2xl font-bold tabular-nums">{metric(last?.value)}</div>

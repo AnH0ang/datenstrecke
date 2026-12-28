@@ -74,7 +74,7 @@ export function ColumnsMenu({
                     checked={!view.hidden.includes(name)}
                     onCheckedChange={(checked) => show([name], checked === true)}
                   />
-                  <span className="truncate font-mono text-[13px]">{name}</span>
+                  <span className="truncate font-mono text-[0.8125rem]">{name}</span>
                   <span className="ml-auto shrink-0 text-xs text-muted-foreground">{types[name]}</span>
                 </label>
               </SortableRow>

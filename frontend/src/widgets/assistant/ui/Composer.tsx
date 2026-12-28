@@ -101,7 +101,7 @@ export function Composer({
               }}
             >
               <NodeTile type={typeOf(graph, name)} />
-              <span className="truncate font-mono text-[13px]">{name}</span>
+              <span className="truncate font-mono text-[0.8125rem]">{name}</span>
             </div>
           ))}
         </div>

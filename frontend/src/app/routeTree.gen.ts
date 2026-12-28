@@ -15,6 +15,7 @@ import { Route as SignUpRouteImport } from "./routes/sign-up";
 import { Route as AppIndexRouteImport } from "./routes/_app/index";
 import { Route as AppAccessRouteImport } from "./routes/_app/access";
 import { Route as AppAccountRouteImport } from "./routes/_app/account";
+import { Route as AppAppearanceRouteImport } from "./routes/_app/appearance";
 import { Route as AppInboxRouteImport } from "./routes/_app/inbox";
 import { Route as AppPoolsRouteImport } from "./routes/_app/pools";
 import { Route as AppRolesRouteImport } from "./routes/_app/roles";
@@ -72,6 +73,11 @@ const AppAccessRoute = AppAccessRouteImport.update({
 const AppAccountRoute = AppAccountRouteImport.update({
   id: "/account",
   path: "/account",
+  getParentRoute: () => AppRoute,
+} as any);
+const AppAppearanceRoute = AppAppearanceRouteImport.update({
+  id: "/appearance",
+  path: "/appearance",
   getParentRoute: () => AppRoute,
 } as any);
 const AppInboxRoute = AppInboxRouteImport.update({
@@ -247,6 +253,7 @@ export interface FileRoutesByFullPath {
   "/sign-up": typeof SignUpRoute;
   "/access": typeof AppAccessRoute;
   "/account": typeof AppAccountRoute;
+  "/appearance": typeof AppAppearanceRoute;
   "/inbox": typeof AppInboxRoute;
   "/pools": typeof AppPoolsRoute;
   "/roles": typeof AppRolesRoute;
@@ -282,6 +289,7 @@ export interface FileRoutesByTo {
   "/sign-up": typeof SignUpRoute;
   "/access": typeof AppAccessRoute;
   "/account": typeof AppAccountRoute;
+  "/appearance": typeof AppAppearanceRoute;
   "/inbox": typeof AppInboxRoute;
   "/pools": typeof AppPoolsRoute;
   "/roles": typeof AppRolesRoute;
@@ -319,6 +327,7 @@ export interface FileRoutesById {
   "/sign-up": typeof SignUpRoute;
   "/_app/access": typeof AppAccessRoute;
   "/_app/account": typeof AppAccountRoute;
+  "/_app/appearance": typeof AppAppearanceRoute;
   "/_app/inbox": typeof AppInboxRoute;
   "/_app/pools": typeof AppPoolsRoute;
   "/_app/roles": typeof AppRolesRoute;
@@ -358,6 +367,7 @@ export interface FileRouteTypes {
     | "/sign-up"
     | "/access"
     | "/account"
+    | "/appearance"
     | "/inbox"
     | "/pools"
     | "/roles"
@@ -393,6 +403,7 @@ export interface FileRouteTypes {
     | "/sign-up"
     | "/access"
     | "/account"
+    | "/appearance"
     | "/inbox"
     | "/pools"
     | "/roles"
@@ -429,6 +440,7 @@ export interface FileRouteTypes {
     | "/sign-up"
     | "/_app/access"
     | "/_app/account"
+    | "/_app/appearance"
     | "/_app/inbox"
     | "/_app/pools"
     | "/_app/roles"
@@ -509,6 +521,13 @@ declare module "@tanstack/react-router" {
       path: "/account";
       fullPath: "/account";
       preLoaderRoute: typeof AppAccountRouteImport;
+      parentRoute: typeof AppRoute;
+    };
+    "/_app/appearance": {
+      id: "/_app/appearance";
+      path: "/appearance";
+      fullPath: "/appearance";
+      preLoaderRoute: typeof AppAppearanceRouteImport;
       parentRoute: typeof AppRoute;
     };
     "/_app/inbox": {
@@ -785,6 +804,7 @@ const AppProjectsProjectRouteWithChildren =
 interface AppRouteChildren {
   AppAccessRoute: typeof AppAccessRoute;
   AppAccountRoute: typeof AppAccountRoute;
+  AppAppearanceRoute: typeof AppAppearanceRoute;
   AppInboxRoute: typeof AppInboxRoute;
   AppPoolsRoute: typeof AppPoolsRoute;
   AppRolesRoute: typeof AppRolesRoute;
@@ -796,6 +816,7 @@ interface AppRouteChildren {
 const AppRouteChildren: AppRouteChildren = {
   AppAccessRoute: AppAccessRoute,
   AppAccountRoute: AppAccountRoute,
+  AppAppearanceRoute: AppAppearanceRoute,
   AppInboxRoute: AppInboxRoute,
   AppPoolsRoute: AppPoolsRoute,
   AppRolesRoute: AppRolesRoute,

@@ -150,7 +150,7 @@ function ReplaceForm({ replacing, graph, flow, known, onClose, onSubmit }: Props
           {(field) => (
             <Label className="font-normal">
               <Checkbox checked={field.state.value} onCheckedChange={(on) => field.handleChange(on === true)} />
-              Also in the other flows, not only in <span className="font-mono text-[13px]">{flowName(flow)}</span>
+              Also in the other flows, not only in <span className="font-mono text-[0.8125rem]">{flowName(flow)}</span>
             </Label>
           )}
         </form.Field>
@@ -198,7 +198,7 @@ function ReplaceForm({ replacing, graph, flow, known, onClose, onSubmit }: Props
         )}
         {nodes.map((node) => (
           <section key={node} className="border-b last:border-b-0">
-            <h3 className="flex items-center gap-2 bg-secondary/60 px-3 py-1.5 font-mono text-[13px] font-bold">
+            <h3 className="flex items-center gap-2 bg-secondary/60 px-3 py-1.5 font-mono text-[0.8125rem] font-bold">
               <NodeIcon type={graph.byName[node]?.kind || (graph.byName[node]?.type ?? "")} className="size-3.5" />
               {node}
             </h3>
@@ -216,7 +216,7 @@ function ReplaceForm({ replacing, graph, flow, known, onClose, onSubmit }: Props
                       }
                     />
                     <span className="w-36 shrink-0 text-xs leading-5 text-muted-foreground">{edit.label}</span>
-                    <span className="min-w-0 flex-1 font-mono text-[13px] leading-5 wrap-break-word">
+                    <span className="min-w-0 flex-1 font-mono text-[0.8125rem] leading-5 wrap-break-word">
                       {changed(edit.before, edit.after).map(([before, after], index) => (
                         <span key={index} className="block">
                           {to ? (

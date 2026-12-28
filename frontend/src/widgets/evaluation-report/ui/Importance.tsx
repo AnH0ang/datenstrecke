@@ -11,7 +11,7 @@ function Bars({ rows, shown }: { rows: Row[]; shown: (value: number) => string }
     <ul className="space-y-1.5">
       {rows.map(({ name, value, spread = 0 }) => (
         <li key={name} className="grid grid-cols-[9rem_minmax(0,1fr)_3.5rem] items-center gap-3 text-xs">
-          <span className="truncate text-right font-mono text-[11px]" title={name}>
+          <span className="truncate text-right font-mono text-[0.6875rem]" title={name}>
             {name}
           </span>
           <span className="relative h-4" aria-hidden>

@@ -99,7 +99,7 @@ export function NotificationsSettings() {
                     const Icon = ICONS[channel.kind as ChannelKind];
                     return (
                       <TableRow key={channel.name} className="h-14">
-                        <TableCell className="font-mono text-[13px] font-bold">{channel.name}</TableCell>
+                        <TableCell className="font-mono text-[0.8125rem] font-bold">{channel.name}</TableCell>
                         <TableCell>
                           <span className="flex items-center gap-2">
                             <Icon className="size-4 text-muted-foreground" /> {channel.target}
@@ -194,7 +194,7 @@ export function NotificationsSettings() {
                   disabled={Boolean(locked) || manifest.saving}
                   onCheckedChange={(on) => change({ ...rule, to: flip(rule.to, name, on === true) })}
                 />
-                <span className="font-mono text-[13px]">{name}</span>
+                <span className="font-mono text-[0.8125rem]">{name}</span>
                 {channels.data && !channels.data.channels.some((channel) => channel.name === name) && (
                   <StatusBadge tone="warning">No such channel yet</StatusBadge>
                 )}

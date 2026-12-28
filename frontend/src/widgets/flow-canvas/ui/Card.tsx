@@ -55,8 +55,8 @@ const BLOCKS: Record<Tone, string> = {
   neutral: "bg-card",
 };
 
-/** The width of a card's border. What is placed inside a card is measured from the inner side of it. */
-const BORDER = 2;
+/** What is placed inside a card is measured from the inner side of its border. */
+const inside = (distance: number) => `calc(${distance}px - var(--line))`;
 
 type MarkProps = HandleProps & {
   kind: string | null | undefined;
@@ -163,7 +163,9 @@ function DataCard({ data, selected }: NodeProps<CardNode>) {
           <div
             className={cn(
               "on-bright flex items-center gap-2 px-2.5 text-foreground",
-              detail === "name" ? "h-full rounded-[3px]" : "h-7 shrink-0 rounded-t-[3px] border-b",
+              detail === "name"
+                ? "h-full rounded-[calc(var(--radius)-var(--line))]"
+                : "h-7 shrink-0 rounded-t-[calc(var(--radius)-var(--line))] border-b",
               (card.look === "stub" || card.hollow) && "border-dashed",
             )}
             style={{ background: card.tint ?? nodeColor(card.type) }}
@@ -257,7 +259,7 @@ function PortHandle({
       open={open}
       faded={faded}
       color={port.wired ? nodeColor(port.kind ?? "table") : undefined}
-      style={{ [vertical ? "left" : "top"]: at - BORDER }}
+      style={{ [vertical ? "left" : "top"]: inside(at) }}
     />
   );
 }
@@ -342,7 +344,7 @@ function TransformCard({ id, data, selected }: NodeProps<CardNode>) {
         </div>
       ) : (
         <>
-          <div className="flex shrink-0 items-center gap-1.5 px-2.5" style={{ height: rows ? HEAD - BORDER : "100%" }}>
+          <div className="flex shrink-0 items-center gap-1.5 px-2.5" style={{ height: rows ? inside(HEAD) : "100%" }}>
             <span
               className="on-bright flex size-5 shrink-0 items-center justify-center rounded-full border"
               style={{ background: card.tint ?? "var(--muted)" }}

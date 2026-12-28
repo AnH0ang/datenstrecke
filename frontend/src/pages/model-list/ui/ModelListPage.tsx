@@ -66,7 +66,7 @@ export function ModelListPage() {
                                 to="/projects/$project/models/$node"
                                 params={{ project, node: node.node }}
                                 search={{ env }}
-                                className="font-mono text-[13px] font-bold after:absolute after:inset-0 hover:underline"
+                                className="font-mono text-[0.8125rem] font-bold after:absolute after:inset-0 hover:underline"
                               >
                                 {node.node}
                               </Link>

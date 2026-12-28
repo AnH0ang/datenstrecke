@@ -15,15 +15,12 @@ import {
   tokenRevokeMutation,
 } from "@/shared/api";
 import { Code, Combobox, Confirm, EmptyState, Facts, Loaded, Page, PageHeader } from "@/shared/kit";
-import { setTheme, type Theme, useTheme } from "@/shared/lib/theme";
 import { Button } from "@/shared/ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
 import { Field, FieldLabel } from "@/shared/ui/field";
-import { ToggleGroup, ToggleGroupItem } from "@/shared/ui/toggle-group";
 
 export function AccountPage() {
   const { data: session } = useSession();
-  const { theme } = useTheme();
   const client = useQueryClient();
   const tokens = useQuery(tokenListOptions());
   const { data: projects } = useQuery(projectListOptions());
@@ -68,7 +65,7 @@ export function AccountPage() {
         <CardHeader className="px-5">
           <CardTitle>Profile</CardTitle>
         </CardHeader>
-        <CardContent className="space-y-5 px-5">
+        <CardContent className="px-5">
           <Facts
             items={{
               Name: user?.name ?? "",
@@ -76,20 +73,6 @@ export function AccountPage() {
               Groups: user?.groups.join(", ") || "None",
             }}
           />
-          <div className="flex items-center justify-between text-sm">
-            <span className="text-muted-foreground">Theme</span>
-            <ToggleGroup
-              type="single"
-              variant="outline"
-              size="sm"
-              value={theme}
-              onValueChange={(value) => value && setTheme(value as Theme)}
-            >
-              <ToggleGroupItem value="system">System</ToggleGroupItem>
-              <ToggleGroupItem value="light">Light</ToggleGroupItem>
-              <ToggleGroupItem value="dark">Dark</ToggleGroupItem>
-            </ToggleGroup>
-          </div>
         </CardContent>
       </Card>
       <Card className="gap-4 overflow-hidden pt-5 pb-0">

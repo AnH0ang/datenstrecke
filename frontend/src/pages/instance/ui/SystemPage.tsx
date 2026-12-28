@@ -24,9 +24,9 @@ export function SystemPage() {
               <CardContent className="px-5">
                 <Facts
                   items={{
-                    Version: <span className="font-mono text-[13px]">{data.version}</span>,
+                    Version: <span className="font-mono text-[0.8125rem]">{data.version}</span>,
                     Store: (
-                      <span className="font-mono text-[13px]" title={data.store}>
+                      <span className="font-mono text-[0.8125rem]" title={data.store}>
                         {data.store}
                       </span>
                     ),

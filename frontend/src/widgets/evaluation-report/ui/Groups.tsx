@@ -26,10 +26,10 @@ export function Groups({ item, report, metrics }: { item: Grouping; report: Repo
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead className="font-mono text-[13px]">{item.column}</TableHead>
+            <TableHead className="font-mono text-[0.8125rem]">{item.column}</TableHead>
             <TableHead className="text-right">Rows</TableHead>
             {shown.map((name) => (
-              <TableHead key={name} className="text-right font-mono text-[13px]">
+              <TableHead key={name} className="text-right font-mono text-[0.8125rem]">
                 {name}
               </TableHead>
             ))}
@@ -42,7 +42,7 @@ export function Groups({ item, report, metrics }: { item: Grouping; report: Repo
             const worse = report.minimized.includes(main) ? change > 0 : change < 0;
             return (
               <TableRow key={group.value}>
-                <TableCell className="max-w-56 truncate font-mono text-[13px]" title={group.value}>
+                <TableCell className="max-w-56 truncate font-mono text-[0.8125rem]" title={group.value}>
                   {group.value}
                 </TableCell>
                 <TableCell className="text-right tabular-nums">{count(group.rows)}</TableCell>

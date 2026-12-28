@@ -125,7 +125,7 @@ export function DatasetListPage() {
                                     to="/projects/$project/datasets/$node"
                                     params={{ project, node: node.node }}
                                     search={{ env }}
-                                    className="truncate font-mono text-[13px] font-bold after:absolute after:inset-0 hover:underline"
+                                    className="truncate font-mono text-[0.8125rem] font-bold after:absolute after:inset-0 hover:underline"
                                   >
                                     {node.node}
                                   </Link>
@@ -144,7 +144,7 @@ export function DatasetListPage() {
                                   to="/projects/$project"
                                   params={{ project }}
                                   search={{ env, node: node.transform }}
-                                  className="relative flex items-center gap-1.5 font-mono text-[13px] hover:underline"
+                                  className="relative flex items-center gap-1.5 font-mono text-[0.8125rem] hover:underline"
                                 >
                                   <NodeIcon type={node.type} className="size-3.5 shrink-0" />
                                   <span className="truncate">{node.transform}</span>
@@ -154,7 +154,7 @@ export function DatasetListPage() {
                               <span className="flex items-center gap-1.5 text-muted-foreground">
                                 <PlugIcon className="size-3.5 shrink-0" aria-hidden />
                                 <span className="truncate">
-                                  read from <span className="font-mono text-[13px]">{node.connection}</span>
+                                  read from <span className="font-mono text-[0.8125rem]">{node.connection}</span>
                                 </span>
                               </span>
                             ) : (

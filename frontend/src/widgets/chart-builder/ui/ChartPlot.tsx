@@ -178,7 +178,7 @@ export function ChartPlot({ spec, answer }: { spec: ChartSpec; answer: ChartCrea
 function PlaceTick({ x = 0, y = 0, payload }: { x?: number; y?: number; payload?: { value: string } }) {
   const text = payload?.value ?? "";
   return (
-    <text x={x} y={y} dy={4} textAnchor="end" className="fill-muted-foreground font-mono text-[11px]">
+    <text x={x} y={y} dy={4} textAnchor="end" className="fill-muted-foreground font-mono text-[0.6875rem]">
       <title>{text}</title>
       {text.length > 18 ? `${text.slice(0, 17)}…` : text}
     </text>

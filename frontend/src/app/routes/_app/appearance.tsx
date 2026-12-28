@@ -1,0 +1,5 @@
+import { createFileRoute } from "@tanstack/react-router";
+
+import { AppearancePage } from "@/pages/appearance";
+
+export const Route = createFileRoute("/_app/appearance")({ component: AppearancePage });
