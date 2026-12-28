@@ -32,6 +32,7 @@ import { Section } from "./Section";
 const EVENTS = {
   run_failed: "A run fails",
   check_failed: "A check fails",
+  check_warned: "A check warns",
   approval_waiting: "A snapshot waits for an approval",
   run_succeeded: "A run succeeds",
 };

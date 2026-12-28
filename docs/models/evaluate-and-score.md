@@ -289,7 +289,7 @@ datasets:
         severity: warn
 ```
 
-The check computes the population stability index of each shared column and fails when the largest one is greater than `max_psi`. With `severity: warn`, the scores are still published, and a [notification](../operate/notifications.md) can tell you to retrain.
+The check computes the population stability index of each shared column and fails when the largest one is greater than `max_psi`. With `severity: warn`, the scores are still published, and a [notification](../operate/notifications.md) for the event `check_warned` can tell you to retrain.
 
 ## Related pages
 

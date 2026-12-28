@@ -66,6 +66,21 @@ DATENSTRECKE_ENCRYPTION_KEYS=new-key,datenstrecke
 
 See [Sign-in](sign-in.md) for how these values work together.
 
+## Email
+
+[Notifications](../operate/notifications.md) by email need a mail server. The API and the workers connect to it.
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `SMTP_HOST` | | The address of the mail server. An empty value turns email off. |
+| `SMTP_PORT` | `587` | The port of the mail server. |
+| `SMTP_SECURITY` | `starttls` | How the connection is encrypted: `starttls`, `tls` for a server that expects encryption from the start, usually on port 465, or `none`. |
+| `SMTP_USER` | | The user name. Leave it empty for a server without a sign-in. |
+| `SMTP_PASSWORD` | | The password of that user. |
+| `SMTP_FROM` | `datenstrecke@` and `DATENSTRECKE_HOST` | The address that messages come from. Many servers accept only addresses of their own domain. |
+
+To check the values, add a channel of the kind **E-mail** to a project and click **Test**.
+
 ## Assistant
 
 | Variable | Default | Description |

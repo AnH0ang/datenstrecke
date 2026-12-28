@@ -62,5 +62,5 @@ triggers:
     build: [demand_model, baseline_model, breakdown_model]
 
 notify:
-  when: [run_failed, run_succeeded, check_failed, approval_waiting]
+  when: [run_failed, run_succeeded, check_failed, check_warned, approval_waiting]
   to: [operations]

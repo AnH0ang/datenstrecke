@@ -50,6 +50,8 @@ Azure Blob Storage and Azure Data Lake Storage.
 | `account_name` | No | Required. The name of the storage account. |
 | `account_key` | Yes | The key of the storage account. Empty uses the credentials of the machine. |
 
+The types `s3`, `gcs`, and `azure` need the packages `s3fs`, `gcsfs`, and `adlfs`. New projects have all of them. In an older project, an error names the package that is missing: add it to the [Python environment](../concepts/projects.md#the-python-environment) of the project.
+
 ## Databases
 
 A dataset is read from a database with `table` or `query`, and a transform writes one with `table`. A table name has up to three parts, such as `schema.table`.

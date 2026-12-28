@@ -1,6 +1,7 @@
 """Triggers are written in the manifest on `main`. Temporal keeps their schedules."""
 
 from datetime import datetime
+from zoneinfo import ZoneInfo
 
 import structlog
 from django.utils import timezone
@@ -57,7 +58,7 @@ def trigger_run(*, project: Project, name: str, actor: User, scheduled_at: datet
         actor=actor,
         targets=trigger.build,
         params={key: str(value) for key, value in trigger.params.items()},
-        run_date=scheduled_at.astimezone(timezone.get_current_timezone()).date() if scheduled_at else None,
+        run_date=(scheduled_at or timezone.now()).astimezone(ZoneInfo(trigger.timezone)).date(),
         trigger=name if scheduled_at else "",
     )
 

@@ -112,4 +112,4 @@ The `metric` check fails when the model is worse than the bound. The `drift` che
 
 - See the [check reference](../reference/checks.md) for every field.
 - See [Snapshots and builds](../concepts/snapshots.md#pointers) for how pointers keep the last good data.
-- See [Send notifications](../operate/notifications.md) to hear about a failed check in `prod`.
+- See [Send notifications](../operate/notifications.md) to hear about a check that fails or warns in `prod`.

@@ -29,7 +29,7 @@ Whoever has the address of a webhook can post to it. The Studio stores the addre
 
 !!! note
 
-    Email channels use the mail settings of the server. The Docker Compose deployment doesn't configure a mail server, so use Slack or a webhook unless your administrator has set one up.
+    Email channels need a mail server, which an administrator sets up with the [`SMTP_` variables](../self-hosting/configuration.md#email). Without one, the test of the channel shows an error.
 
 ## Choose when to send
 
@@ -51,8 +51,12 @@ notify:
 | --- | --- |
 | **A run fails** | `run_failed` |
 | **A check fails** | `check_failed` |
+| **A check warns** | `check_warned` |
 | **A snapshot waits for an approval** | `approval_waiting` |
 | **A run succeeds** | `run_succeeded` |
+
+`check_failed` is about checks that block. `check_warned` is about checks with `severity: warn`: the run goes on, so it can also send `run_succeeded`.
+A warning is sent by the run that checks a new snapshot, and not again while that snapshot stays current.
 
 Only events of `prod` are sent. A build on a branch never notifies anybody.
 
@@ -74,9 +78,9 @@ A channel of the kind **Webhook** receives an HTTP POST request with a JSON body
 }
 ```
 
-The `text` lists each failed step with its error. The `node` field names the dataset that waits, for the event `approval_waiting`, and is empty otherwise.
+The `text` lists each failed step with its error, and each check that warns. The `node` field names the dataset that waits, for the event `approval_waiting`, and is empty otherwise.
 
-Because the body names the event and the project, a webhook can also start something, such as a retraining when a drift check fails.
+Because the body names the event and the project, a webhook can also start something, such as a retraining when a drift check fails or warns.
 
 ## When a message doesn't arrive
 

@@ -20,6 +20,7 @@ from datenstrecke.projects import repositories
 from datenstrecke.projects.models import Project
 from datenstrecke.projects.selectors.projects import definition_get, environment_commit
 from datenstrecke.runs.models import Approval, NodeExecution, Run
+from datenstrecke.runs.selectors.checks import check_list_warned
 from datenstrecke.runs.selectors.payloads import payload_get
 from datenstrecke.runs.services.notifications import run_notify
 from datenstrecke.users.models import User
@@ -129,8 +130,8 @@ def run_plan(*, run_id: str, beat: Callable[[], None]) -> list[Step]:
     try:
         plan = Plan.model_validate(run_task(run=run, task="plan", beat=beat))
     except ApplicationError as error:
-        data = {"status": Run.Status.FAILED, "error": error.message[:1000], "finished_at": timezone.now()}
-        model_update(instance=run, fields=[*data], data=data)
+        # `run_finish` ends a run with an error as failed, and tells who wants to know.
+        model_update(instance=run, fields=["error"], data={"error": error.message[:1000]})
         log.warning("run could not be planned", code=error.code)
         return []
     if run.trigger and not plan.work:
@@ -199,4 +200,6 @@ def run_finish(*, run_id: str, cancelled: bool) -> str:
     elif run.status == Run.Status.FAILED:
         checks = run.nodes.filter(status=status.FAILED, error__startswith="checks failed").exists()
         run_notify(run=run, event="check_failed" if checks else "run_failed")
+    if not cancelled and check_list_warned(run=run).exists():
+        run_notify(run=run, event="check_warned")
     return run.status

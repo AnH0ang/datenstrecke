@@ -6,7 +6,7 @@ from urllib.parse import urlsplit
 
 import httpx
 import structlog
-from django.core.mail import send_mail
+from django.core.mail import mailers, send_mail
 from django.db import transaction
 from django.utils import timezone
 from pydantic import ValidationError
@@ -138,6 +138,8 @@ def channel_send(*, channel: Channel, title: str, text: str, event: dict[str, An
     failure = ""
     try:
         if channel.kind == Channel.Kind.EMAIL:
+            if "default" not in mailers:
+                raise OSError("No mail server is set up. An administrator can set SMTP_HOST")
             send_mail(title, text, None, [channel.target])
         else:
             slack = channel.kind == Channel.Kind.SLACK

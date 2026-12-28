@@ -81,7 +81,7 @@ class Trigger(BaseSpec):
 
 
 class Notify(BaseSpec):
-    when: list[Literal["run_failed", "run_succeeded", "check_failed", "approval_waiting"]]
+    when: list[Literal["run_failed", "run_succeeded", "check_failed", "check_warned", "approval_waiting"]]
     to: list[str] = Field(description="Names of channels, which are configured on the server")
 
 
