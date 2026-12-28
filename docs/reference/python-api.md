@@ -152,6 +152,7 @@ def locate(reports: pl.LazyFrame, stations: pl.LazyFrame) -> pl.LazyFrame:
 | `resample(frame, column, *, every, values, by=())` | One row for each step of time, without gaps. `values` maps each column to a dictionary with `aggregate` and `fill`. |
 | `sample(frame, *, rows=None, fraction=None, by=(), seed=0)` | Draws the same random rows each time. |
 | `unpack(frame, column, fields=None, prefix="")` | Turns the fields of JSON objects into columns. |
+| `with_sql(frame, columns)` | Adds or replaces columns, as the op `with_columns` does. `columns` maps each name to its SQL expression. |
 
 The others take and return an expression:
 

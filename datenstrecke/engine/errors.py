@@ -28,6 +28,13 @@ def column_missing(name: str, columns: Iterable[str]) -> str:
     return f"Column {name} not found" + suggest(name, known, f". Valid columns: {', '.join(known)}")
 
 
+def column_lacking(error: Exception) -> str:
+    """The column that Polars did not find. Empty for any other error."""
+    # A function that needs the type of a column says the second one.
+    found = re.search(r'(?:unable to find column |cannot determine the type of col\()"([^"]+)"', str(error))
+    return found[1] if found else ""
+
+
 def message_of(error: Exception) -> str:
     """The first line of an error. Polars lists every column when one is missing, so the closest is named instead."""
     text = str(error).split("\n")[0]

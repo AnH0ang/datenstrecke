@@ -362,19 +362,23 @@ import polars as pl
 
 def summarize_activity(data: pl.LazyFrame) -> pl.LazyFrame:
     lf = data
-    lf = lf.filter(pl.sql_expr("ts >= DATE '2026-01-01'"))
-    lf = lf.group_by(['customer_id']).agg(
-        pl.sql_expr('COUNT(*)').alias('n_events'),
-        pl.sql_expr("COUNT(*) FILTER (WHERE kind = 'purchase')").alias('n_purchases'),
-        pl.sql_expr('SUM(amount)').alias('spend'),
-        pl.sql_expr('MAX(ts)').alias('last_seen'),
-    )
+    lf = lf.sql("SELECT * FROM self WHERE ts >= DATE '2026-01-01'")
+    lf = lf.sql("""
+        SELECT
+            "customer_id",
+            COUNT(*) AS "n_events",
+            COUNT(*) FILTER (WHERE kind = 'purchase') AS "n_purchases",
+            SUM(amount) AS "spend",
+            MAX(ts) AS "last_seen"
+        FROM self
+        GROUP BY "customer_id"
+    """)
     return lf
 ```
 
 The arguments of the function are the input ports of the transform, so a `python` transform can run it with the same `inputs`.
 A transform with several outputs becomes a function that returns a `TypedDict`, with one field for each output.
-Some ops, such as `join_fuzzy`, use [functions of the `datenstrecke` package](../reference/python-api.md#functions-on-tables).
+Some ops, such as `with_columns` and `join_fuzzy`, use [functions of the `datenstrecke` package](../reference/python-api.md#functions-on-tables).
 
 ## Related pages
 

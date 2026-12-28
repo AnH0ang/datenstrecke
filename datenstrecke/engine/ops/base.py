@@ -14,11 +14,6 @@ def options_show(options: dict[str, Any]) -> str:
     return ", ".join(f"{name}={value!r}" for name, value in options.items())
 
 
-def expressions_show(expressions: dict[str, str]) -> str:
-    lines = [f"        pl.sql_expr({sql!r}).alias({name!r}),\n" for name, sql in expressions.items()]
-    return f"\n{''.join(lines)}    "
-
-
 class BaseOp(BaseKeyed, ABC):
     """One step of a query.
 

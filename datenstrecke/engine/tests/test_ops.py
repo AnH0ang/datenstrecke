@@ -616,10 +616,48 @@ def test_every_op_has_a_case() -> None:
     assert {*IDS, "cast", "explode"} == set(BaseOp.registry)
 
 
+MONTH = "DATE_TRUNC('month', at)"
+
+
+@pytest.mark.parametrize(
+    "definition",
+    [
+        {"filter": f"{MONTH} = '2026-12-01'"},
+        {"with_columns": {"at": MONTH, "late": "start > '2026-06-01'", "text": r"REGEXP_LIKE('a b', '\bb')"}},
+        {"group_by": {"by": ["start"], "agg": {"last": f"MAX({MONTH})", "late": "COUNT(*) FILTER (WHERE at > '2026-06-01')"}}},  # noqa: E501
+        {"case": {"into": "x", "when": [{"if": f"{MONTH} > '2026-06-01'", "then": {"expr": MONTH}}]}},
+        {"across": {"columns": ["at", "start"], "expression": "DATE_TRUNC('month', {column})", "name": "{column}_m"}},
+        {"map_values": {"column": "start", "to": {"2026-01-01": "new"}, "otherwise": {"expr": f"STRFTIME({MONTH}, '%Y-%m')"}}},  # noqa: E501
+        {"date_diff": {"from": "CAST('2026-10-01' AS DATE)", "to": MONTH, "unit": "working_day", "into": "days"}},
+    ],
+    ids=lambda definition: next(iter(definition)),
+)  # fmt: skip
+def test_an_expression_can_need_the_type_of_a_column(definition: dict) -> None:
+    op = BaseOp.parse(definition)
+    applied = op.apply(DAYS, {}, CONTEXT).collect()
+    exported = eval(f"lf.{op.export(CONTEXT)}", {"lf": DAYS, "pl": pl, "ds": ds}).collect()
+    assert_frame_equal(applied, exported, check_row_order=op.tag() not in UNORDERED)
+
+
+def test_an_expression_for_many_columns_can_be_an_aggregate() -> None:
+    share = {"columns": ["m"], "expression": "{column} / SUM({column})", "name": "{column}_share"}
+    assert BaseOp.parse({"across": share}).apply(NUMBERS, {}, CONTEXT).collect()["m_share"].to_list() == [
+        0.1,
+        0.2,
+        0.3,
+        0.4,
+    ]
+    with pytest.raises(DefinitionError, match="the name of 2 columns"):
+        ds.across(NUMBERS, ["n", "m"], "{column} * 2", name="twice")
+
+
 def test_rows_that_an_op_leaves_out() -> None:
     kit = Kit(NUMBERS, INPUTS, CONTEXT)
     rest = BaseOp.parse({"filter": {"where": "n > 1", "rest": "small"}}).others(kit)["small"].collect()
     assert rest["n"].to_list() == [1, None]
+    old = BaseOp.parse({"filter": {"where": f"{MONTH} = '2026-12-01'", "rest": "old"}})
+    assert old.others(Kit(DAYS, {}, CONTEXT))["old"].collect()["at"].to_list() == [None]
+    assert eval(repr(written(old)["old"]), {"lf": DAYS}).collect().height == 1
     join = {"with": "r", "on": ["k"], "unmatched": "lost", "unmatched_with": "idle"}
     others = BaseOp.parse({"join": join}).others(Kit(LEFT, INPUTS, CONTEXT))
     assert others["lost"].collect()["k"].to_list() == ["b"]

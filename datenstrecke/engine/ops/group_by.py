@@ -3,9 +3,10 @@ from typing import Annotated
 import polars as pl
 from pydantic import Field
 
+from datenstrecke.engine.code import query_written
 from datenstrecke.engine.expressions import Context, Frames
 from datenstrecke.engine.family import BaseSpec
-from datenstrecke.engine.ops.base import BaseOp, expressions_show
+from datenstrecke.engine.ops.base import BaseOp
 
 
 class Grouping(BaseSpec):
@@ -16,15 +17,19 @@ class Grouping(BaseSpec):
 class GroupBy(BaseOp):
     group_by: Grouping = Field(description="One row per group")
 
-    def apply(self, frame: pl.LazyFrame, frames: Frames, context: Context) -> pl.LazyFrame:
+    def statement(self, context: Context) -> list[str]:
+        """The query, line by line."""
         keys = [f'"{column}"' for column in self.group_by.by]
         aggregates = [f'{context.render(sql)} AS "{name}"' for name, sql in self.group_by.agg.items()]
-        grouped = f" GROUP BY {', '.join(keys)}" if keys else ""
-        return frame.sql(f"SELECT {', '.join(keys + aggregates)} FROM self{grouped}")
+        *others, last = [f"    {column}," for column in keys + aggregates]
+        grouped = [f"GROUP BY {', '.join(keys)}"] if keys else []
+        return ["SELECT", *others, last.removesuffix(","), "FROM self", *grouped]
+
+    def apply(self, frame: pl.LazyFrame, frames: Frames, context: Context) -> pl.LazyFrame:
+        return frame.sql("\n".join(self.statement(context)))
 
     def export(self, context: Context) -> str:
-        aggregates = {name: context.render(sql) for name, sql in self.group_by.agg.items()}
-        return f"group_by({self.group_by.by!r}).agg({expressions_show(aggregates)})"
+        return f"sql({query_written(self.statement(context))})"
 
     def expressions(self) -> dict[str, str]:
         return {f"agg.{name}": sql for name, sql in self.group_by.agg.items()}

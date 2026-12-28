@@ -3,6 +3,7 @@ from typing import ClassVar, Literal
 import polars as pl
 from pydantic import Field
 
+from datenstrecke.engine.code import query_written
 from datenstrecke.engine.expressions import Context, Frames
 from datenstrecke.engine.transforms.base import BaseLazyTransform
 from datenstrecke.engine.transforms.ports import DATA, Port
@@ -26,7 +27,6 @@ class Sql(BaseLazyTransform):
         return {DATA: tables.execute(context.render(self.query), eager=False)}
 
     def body(self, context: Context) -> list[str]:
-        query = context.render(self.query).strip().replace('"""', '\\"\\"\\"')
-        lines = [f"        {line}" for line in query.splitlines()]
+        query = query_written(context.render(self.query).strip().splitlines())
         tables = ", ".join(f"{port!r}: {port}" for port in self.inputs)
-        return ['    query = """', *lines, '    """', f"    return pl.SQLContext({{{tables}}}).execute(query)"]
+        return [f"    query = {query}", f"    return pl.SQLContext({{{tables}}}).execute(query)"]

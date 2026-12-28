@@ -72,6 +72,17 @@ def test_the_code_of_several_outputs_is_a_step(shop: Folder) -> None:
     assert found["data"].collect().equals(shop.frame("large").collect())
 
 
+def test_the_code_of_a_statement_is_a_step(shop: Folder) -> None:
+    query = r"SELECT id FROM o WHERE REGEXP_LIKE(kind, '\ba\b')"
+    pick = f"  pick:\n    type: sql\n    inputs: {{o: orders}}\n    outputs: {{data: found}}\n    query: {query}\n"
+    orders = "datasets:\n  orders: {connection: files, path: orders.parquet}\n"
+    shop.write("flows/main.yaml", f"{orders}transforms:\n{pick}")
+    workspace = shop.workspace()
+    space: dict = {}
+    exec(workspace.project.transforms["pick"].export("pick", workspace.context), space)
+    assert space["pick"](shop.frame("orders")).collect()["id"].to_list() == [1, 3]
+
+
 def test_an_output_is_written_once() -> None:
     project = flow(
         "orders: {connection: files, path: orders.parquet}",

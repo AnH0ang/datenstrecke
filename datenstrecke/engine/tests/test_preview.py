@@ -1,5 +1,7 @@
 """Which rows a preview reads, and what is told about their columns."""
 
+from datetime import datetime
+
 import polars as pl
 import pytest
 
@@ -75,11 +77,19 @@ def test_a_dataset_can_be_sampled_too(events: Folder) -> None:
     assert rows(events, node="events", kind="filter", by="id >= 990").height == 10
 
 
+def test_a_filter_can_compare_a_time(events: Folder) -> None:
+    times = pl.DataFrame({"customer": [1, 2], "at": [datetime(2026, 1, 9), datetime(2026, 2, 9)]})
+    times.write_parquet(events.root / "data/events.parquet")
+    for by in ("at < '2026-02-01'", "DATE_TRUNC('month', at) = '2026-01-01'"):
+        assert rows(events, kind="filter", by=by).select("customer", "plan").rows() == [(1, "pro")]
+
+
 @pytest.mark.parametrize(
     ("kind", "by", "message"),
     [
         ("key", "custmer", "Column custmer not found. Did you mean customer?"),
         ("filter", "knd = 'rare'", "Column knd not found. Did you mean kind?"),
+        ("filter", "DATE_TRUNC('day', knd) > '2026-01-01'", "Column knd not found. Did you mean kind?"),
     ],
 )
 def test_a_sample_names_a_column_that_is_missing(events: Folder, kind: str, by: str, message: str) -> None:
