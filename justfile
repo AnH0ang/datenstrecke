@@ -151,6 +151,10 @@ test-backend *args:
 test-frontend *args:
     pnpm --dir frontend test "$@"
 
+# Run all tests and fail if they cover too little, as CI does. The reports are in htmlcov and frontend/coverage
+[group('test')]
+coverage: (test-backend "--cov" "--cov-report=term" "--cov-report=html") (test-frontend "--coverage")
+
 # --- e2e ----------------------------------------------------------------
 
 # Run e2e tests against the running app

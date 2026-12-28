@@ -24,5 +24,13 @@ export default defineConfig({
     manifest: "manifest.json",
     rolldownOptions: { input: "src/app/main.tsx" },
   },
-  test: { include: ["src/**/*.test.{ts,tsx}"] },
+  test: {
+    include: ["src/**/*.test.{ts,tsx}"],
+    // Only the logic. Playwright tests the components, and its runs are not measured.
+    coverage: {
+      include: ["src/**/{model,lib}/**/*.{ts,tsx}"],
+      reporter: ["text", "html"],
+      thresholds: { statements: 70, branches: 67, functions: 62, lines: 72 },
+    },
+  },
 });
