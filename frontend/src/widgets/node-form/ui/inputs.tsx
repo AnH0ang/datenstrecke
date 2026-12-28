@@ -171,7 +171,7 @@ export function ColumnsSelect({
               <CommandList>
                 <CommandEmpty>No {noun} left</CommandEmpty>
                 <CommandGroup>
-                  {left.length > 1 && !search && (
+                  {left.length > 1 && !search && noun !== "tag" && (
                     <CommandItem onSelect={() => onChange([...value, ...left.map((column) => column.name)])}>
                       Add all {left.length}
                     </CommandItem>

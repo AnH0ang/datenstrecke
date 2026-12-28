@@ -1,0 +1,32 @@
+import structlog
+
+from datenstrecke.core.exceptions import ApplicationError
+from datenstrecke.projects import repositories
+from datenstrecke.projects.models import MAIN, BranchApproval, Project
+from datenstrecke.projects.selectors.reviews import author_is, branch_review_get
+from datenstrecke.users.models import User
+
+logger = structlog.get_logger(__name__)
+
+
+def branch_approve(*, project: Project, branch: str, commit: str, comment: str, actor: User) -> BranchApproval:
+    """Say that a branch may be published as it is at a commit, which is the one that the reviewer has looked at."""
+    if branch == MAIN or not repositories.branch_exists(project.slug, branch):
+        raise ApplicationError(f"No branch {branch}", code="unknown_ref")
+    if commit != repositories.commit_get(project.slug, branch).id:
+        raise ApplicationError(f"{branch} has a newer commit. Look at it first", code="stale_branch")
+    authors = branch_review_get(project=project, branch=branch, commit=commit).authors
+    if not authors:
+        raise ApplicationError("The branch changes nothing", code="nothing_to_do")
+    if actor.kind != User.Kind.PERSON:
+        raise ApplicationError("Only a person can approve a branch", code="not_a_person")
+    if author_is(user=actor, authors=authors):
+        message = f"You have a commit on {branch}, so somebody else has to approve it"
+        raise ApplicationError(message, code="own_branch")
+    values = {"project": project, "branch": branch, "commit": commit, "reviewer": actor}
+    approval = BranchApproval.objects.filter(**values).first() or BranchApproval(**values)
+    approval.comment = comment
+    approval.full_clean()
+    approval.save()
+    logger.info("branch approved", project=project.slug, branch=branch, commit=commit)
+    return approval

@@ -22,6 +22,9 @@ class InboxListApi(BaseApi):
                 "text": serializers.CharField(),
                 "created_at": serializers.DateTimeField(),
                 "can_decide": serializers.BooleanField(),
+                "needs_other": serializers.BooleanField(
+                    help_text="The project wants somebody to decide who did not start the run"
+                ),
             },
         )
 

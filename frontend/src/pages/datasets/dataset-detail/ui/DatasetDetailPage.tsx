@@ -13,9 +13,9 @@ import {
 import { type ReactNode, useMemo, useState } from "react";
 import { toast } from "sonner";
 
-import { columnKind, type Filter } from "@/entities/dataset";
+import { columnKind, type Filter, TrustBadge } from "@/entities/dataset";
 import { useEnvironment } from "@/entities/environment";
-import { flowName, nodeColor, NodeIcon, useCheck } from "@/entities/flow";
+import { flowName, nodeColor, NodeIcon, ProjectMarkdown, useCheck } from "@/entities/flow";
 import { CheckBadge, CheckChart, CheckList, hasRows, valueText } from "@/entities/run";
 import { BuildButton } from "@/features/build-start";
 import {
@@ -37,6 +37,7 @@ import { Spinner } from "@/shared/ui/spinner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/tabs";
 import { ChartBuilder, specMissing, specPair, specStart, specTitle } from "@/widgets/chart-builder";
 import { FilterBar, PreviewPane, RowsPane } from "@/widgets/data-table";
+import { DeprecatedNote, LabelsCard } from "@/widgets/dataset-labels";
 import { EvaluationReport, reportRead } from "@/widgets/evaluation-report";
 import { AddToReport } from "@/widgets/report-add";
 
@@ -188,6 +189,7 @@ function Detail({ data, older }: { data: NodeGetOutput; older?: SnapshotGetOutpu
             <Badge className="on-bright gap-1.5" style={{ background: nodeColor(state.kind) }}>
               <NodeIcon type={state.kind} className="size-3" /> {state.kind}
             </Badge>
+            <TrustBadge trust={state.trust} />
             {older && <StatusBadge tone="info">{moment(older.built_at)}</StatusBadge>}
             {!older && step && step.action !== "inline" && (
               <StatusBadge tone={step.settled ? "success" : "warning"}>
@@ -196,7 +198,7 @@ function Detail({ data, older }: { data: NodeGetOutput; older?: SnapshotGetOutpu
             )}
           </>
         }
-        description={state.description}
+        description={state.description && <ProjectMarkdown text={state.description} />}
         actions={
           <>
             {!older && (
@@ -229,6 +231,7 @@ function Detail({ data, older }: { data: NodeGetOutput; older?: SnapshotGetOutpu
         }
       />
       {older && <OlderNote snapshot={older} onClose={() => show({ snapshot: "" })} />}
+      <DeprecatedNote state={state} />
       <Problem error={asked ? profile.error : null} blocked={undefined} />
       <ColumnSheet
         columns={columns}
@@ -387,6 +390,7 @@ function Detail({ data, older }: { data: NodeGetOutput; older?: SnapshotGetOutpu
                 </CardContent>
               </Card>
             )}
+            <LabelsCard state={state} />
             <Card className="gap-4 py-5">
               <CardHeader className="px-5">
                 <CardTitle>Where it comes from</CardTitle>

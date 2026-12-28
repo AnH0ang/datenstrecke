@@ -32,7 +32,7 @@ import {
 } from "@/entities/flow";
 import { CheckList } from "@/entities/run";
 import { type CheckRunOutput, codeGet, errorText, type NodeState } from "@/shared/api";
-import { ActionButton, EmptyState, IconButton, StatusBadge } from "@/shared/kit";
+import { ActionButton, EmptyState, IconButton, MarkdownLine, StatusBadge } from "@/shared/kit";
 import { plural } from "@/shared/lib/format";
 import { textOf } from "@/shared/lib/text";
 import { Badge } from "@/shared/ui/badge";
@@ -179,7 +179,9 @@ function FlowInspector({ graph, flow, locked, check, onClose, onDescribe }: Prop
                 >
                   {flowName(item.file)}
                 </Link>
-                <p className="text-muted-foreground">{item.description || "No description"}</p>
+                <p className="text-muted-foreground">
+                  <MarkdownLine text={item.description || "No description"} />
+                </p>
               </li>
             ))}
           </ul>

@@ -54,6 +54,7 @@ server = [
   "granian>=2.8",
   "mlflow-skinny>=3.19",
   "numpy>=2.3",
+  "prometheus-client>=0.24",
   "psycopg[binary,pool]>=3.3",
   "pydantic-ai-slim[anthropic,openai,ui]>=2.84",
   "pygit2>=1.21",

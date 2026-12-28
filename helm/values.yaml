@@ -48,6 +48,12 @@ tolerations: []
 # It needs a network plugin that enforces policies.
 networkPolicy:
   enabled: true
+  # Who else may connect to the API, as peers of a network policy. Prometheus needs it to read /metrics there, which has
+  # no sign-in.
+  metricsFrom: []
+    # - namespaceSelector:
+    #     matchLabels:
+    #       kubernetes.io/metadata.name: monitoring
 
 # For the access of the API and the workers to a bucket through the identity of the cloud.
 serviceAccount:

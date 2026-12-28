@@ -50,6 +50,41 @@ The **Before publishing** section shows three conditions, and whether [columns g
 - **The flow tests pass.** They run with the parameters of the branch. A branch without tests passes. See [Test a flow](../build/flow-tests.md).
 - **The branch is up to date with `main`.** If `main` has newer commits, click **Update from main**. If both sides changed the same lines, the page shows the conflict. Keep what is right, remove the conflict markers, and click **Update with this**.
 
+If the project [asks for a second person](#ask-for-a-second-person), an approval is needed as well.
+
+## Ask for a second person
+
+A project can ask that nobody publishes alone. A branch then needs the approval of a person who has no commit on it.
+
+To turn this on:
+
+1. Switch to a branch, and go to **Settings** > **Branches**.
+1. Under **A second person**, turn on **Publishing a branch**.
+1. Click **Save**, and then publish the branch.
+
+The setting is a part of the [manifest](../reference/manifest.md#review), and the one on `main` counts. A branch that turns it off therefore needs an approval itself.
+
+### Approve a branch
+
+1. Switch to the branch, and click **Changes** in the sidebar.
+1. Look at what the branch changes.
+1. Optional: Under **Review**, enter a comment.
+1. Click **Approve**.
+
+Whoever has the `flow:publish` scope can approve, and publish afterwards. The preset roles `operator` and `admin` have it. A service account can't approve.
+
+An approval counts for the commit that you looked at. After a newer commit, the branch needs a new one. That includes an update from `main`, and whoever clicks **Update from main** has a commit on the branch.
+Who has a commit is told by the email address of the commit.
+
+### Publish without an approval
+
+At least two people have to hold the `flow:publish` scope. If the other one is away, or if you are the only person on the instance, an administrator of the instance can go on alone:
+
+1. On the **Changes** page, select **Publish without a review**.
+1. Click **Publish to prod**.
+
+This takes the `instance:admin` scope. The administrator of a project can't do it. The [audit log](../manage/audit-log.md) records each approval, and each publish without one.
+
 ## Publish
 
 1. Optional: Under **Describe it**, enter a title and a description. The title becomes the message of the merge.
@@ -87,4 +122,5 @@ To delete it, click **Delete branch** on the **Changes** page, or go to **Settin
 
 - See [Branches and environments](../concepts/environments.md) for how `prod` and branches differ.
 - See [Approve a snapshot](approvals.md) to let a person decide before data reaches `prod`.
+- See the [`review` field](../reference/manifest.md#review) of the manifest for the settings that ask for a second person.
 - See [Members and roles](../manage/members.md) to separate who builds from who publishes.

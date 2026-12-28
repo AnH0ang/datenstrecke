@@ -1,11 +1,12 @@
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { FolderKanbanIcon, PlayIcon, Table2Icon } from "lucide-react";
 import { useMemo, useState } from "react";
 
+import { labelsText, TrustBadge } from "@/entities/dataset";
 import { useEnvironment } from "@/entities/environment";
 import { NodeTile } from "@/entities/flow";
-import { nodeListOptions, projectListOptions, runListOptions } from "@/shared/api";
+import { catalogSearchOptions, nodeListOptions, projectListOptions, runListOptions } from "@/shared/api";
 import { ago } from "@/shared/lib/format";
 import {
   type Command as Entry,
@@ -14,10 +15,13 @@ import {
   useCommands,
   useShortcuts,
 } from "@/shared/lib/commands";
+import { useSettled } from "@/shared/lib/hooks/use-settled";
 import { rank } from "@/shared/lib/rank";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/shared/ui/command";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
 import { Kbd, KbdGroup } from "@/shared/ui/kbd";
+
+import { CatalogGroups } from "./CatalogGroups";
 
 const Keys = ({ shortcut }: { shortcut: string }) => (
   <KbdGroup className="ml-auto">
@@ -62,6 +66,13 @@ export function CommandBar() {
   });
 
   const typed = search.trim().toLowerCase();
+  const text = useSettled(typed, 200);
+  const catalog = useQuery({
+    ...catalogSearchOptions({ query: { text } }),
+    enabled: open && text.length > 1,
+    placeholderData: keepPreviousData,
+  });
+  const searching = typed.length > 1 && (typed !== text || catalog.isFetching);
   const columns = useMemo(
     () =>
       typed.length < 2
@@ -95,12 +106,12 @@ export function CommandBar() {
             className="**:data-[slot=command-input-wrapper]:h-12 **:[[cmdk-group-heading]]:px-2 **:[[cmdk-group-heading]]:font-bold **:[[cmdk-group-heading]]:text-muted-foreground **:[[cmdk-group]]:px-2 [&_[cmdk-group]:not([hidden])_~[cmdk-group]]:pt-0 [&_[cmdk-input-wrapper]_svg]:h-5 [&_[cmdk-input-wrapper]_svg]:w-5 **:[[cmdk-input]]:h-12 **:[[cmdk-item]]:px-2 **:[[cmdk-item]]:py-3 [&_[cmdk-item]_svg]:h-5 [&_[cmdk-item]_svg]:w-5"
           >
             <CommandInput
-              placeholder={project ? `Find in ${project}, or run an action…` : "Find a project, or run an action…"}
+              placeholder="Find something in all projects, or run an action…"
               value={search}
               onValueChange={setSearch}
             />
             <CommandList className="max-h-105">
-              <CommandEmpty>Nothing found</CommandEmpty>
+              <CommandEmpty>{searching ? "Searching all projects…" : "Nothing found"}</CommandEmpty>
               {grouped(listed).map(([group, items]) => (
                 <CommandGroup key={group} heading={group}>
                   {items.map((command) => (
@@ -126,7 +137,7 @@ export function CommandBar() {
                   {data.map((node) => (
                     <CommandItem
                       key={node.node}
-                      value={`${node.node} dataset ${node.kind} ${node.description}`}
+                      value={`${node.node} dataset ${node.kind} ${node.description} ${labelsText(node)}`}
                       onSelect={run(
                         () =>
                           void navigate({
@@ -141,6 +152,7 @@ export function CommandBar() {
                     >
                       <NodeTile type={node.kind || "table"} className="size-6" />
                       <span className="font-mono text-[0.8125rem]">{node.node}</span>
+                      <TrustBadge trust={node.trust} />
                       <span className="ml-auto text-xs text-muted-foreground">{node.kind}</span>
                     </CommandItem>
                   ))}
@@ -190,6 +202,14 @@ export function CommandBar() {
                   ))}
                 </CommandGroup>
               )}
+              {typed.length > 1 && (
+                <CatalogGroups
+                  entries={catalog.data?.entries ?? []}
+                  text={catalog.isPlaceholderData ? "" : text}
+                  project={project}
+                  run={run}
+                />
+              )}
               {project && (runs?.results.length ?? 0) > 0 && (
                 <CommandGroup heading="Recent runs">
                   {runs?.results.slice(0, 5).map((item) => (
@@ -218,7 +238,7 @@ export function CommandBar() {
                     key={slug}
                     value={`project ${slug} ${description}`}
                     onSelect={run(
-                      () => void navigate({ to: "/projects/$project", params: { project: slug }, search: {} }),
+                      () => void navigate({ to: "/projects/$project/overview", params: { project: slug }, search: {} }),
                     )}
                   >
                     <FolderKanbanIcon />

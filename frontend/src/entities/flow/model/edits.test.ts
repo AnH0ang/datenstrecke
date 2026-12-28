@@ -44,6 +44,12 @@ transforms:
     agg: {spend: SUM(amount)}
 `;
 
+  test("a rename follows a deprecated dataset that names it as its replacement", () => {
+    const flow = "datasets:\n  old: {trust: deprecated, instead: orders}\n  orders: {}\n";
+    const renamed = edits.nodeRename({ "flows/main.yaml": flow }, "orders", "sales");
+    expect(renamed["flows/main.yaml"]).toContain("instead: sales");
+  });
+
   test("new ones go into the file, and nothing else changes", () => {
     const after = edits.nodesSet(files, "flows/features.yaml", recent);
     expect(after.names).toEqual(["recent", "sum_recent"]);

@@ -21,7 +21,7 @@ def test_a_branch_has_one_open_request(shop, owner):
 def test_the_request_names_the_merge(shop, owner):
     save(shop, owner, FLOW.replace("SUM(amount)", "MAX(amount)"))
     request = merge_request_set(project=shop, branch="work", title="Take the largest", description="", actor=owner)
-    commit = branch_merge(project=shop, branch="work", actor=owner)
+    commit = branch_merge(project=shop, branch="work", commit="work", actor=owner)
     request.refresh_from_db()
     assert (request.status, request.merged_by, request.merged_commit) == ("merged", owner, commit)
     assert "Take the largest" in [item.message for item in repositories.commit_list("shop", "main")]

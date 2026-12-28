@@ -1,4 +1,4 @@
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from pydantic import Field
 
@@ -7,11 +7,21 @@ from datenstrecke.mcp.arguments import MAIN, Branch, Server, environment_of
 
 SNAPSHOT = ("fingerprint", "rows", "size", "commit", "run", "built_at")
 CHECK = ("index", "label", "severity", "status", "detail", "value")
+LABELS = ("owner", "tags", "trust", "instead")
 
 
-def dataset_list(api: Server, branch: Branch = MAIN) -> dict[str, Any]:
-    """What a branch holds for every dataset: when it was built, its rows, its metrics, its checks, its last error."""
-    fields = ("node", "flow", "kind", "description", "transform", "connection", "metrics", "check_status")
+def dataset_list(
+    api: Server,
+    branch: Branch = MAIN,
+    owner: Annotated[str, Field(description="Only datasets of this owner")] = "",
+    tag: Annotated[str, Field(description="Only datasets with this tag")] = "",
+    trust: Annotated[Literal["certified", "deprecated", ""], Field(description="Only datasets with this label")] = "",
+) -> dict[str, Any]:
+    """What a branch holds for every dataset: when it was built, its rows, its metrics, its checks, its last error.
+
+    `trust` says whether others should build on it. A deprecated dataset names in `instead` what to use in its place.
+    """
+    fields = ("node", "flow", "kind", "description", *LABELS, "transform", "connection", "metrics", "check_status")
     nodes = api.get("nodes", env=environment_of(branch))["nodes"]
     datasets = [
         {
@@ -20,6 +30,9 @@ def dataset_list(api: Server, branch: Branch = MAIN) -> dict[str, Any]:
         }
         for node in nodes
         if node["role"] == "dataset"
+        and owner in ("", node["owner"])
+        and trust in ("", node["trust"])
+        and (not tag or tag in node["tags"])
     ]
     return {"datasets": datasets}
 
@@ -32,7 +45,7 @@ def dataset_get(api: Server, dataset: str, branch: Branch = MAIN) -> dict[str, A
     found = api.get("nodes", dataset, env=environment_of(branch))
     state = found["state"]
     return {
-        **picked(state, "node", "flow", "type", "kind", "description", "transform", "metrics", "version"),
+        **picked(state, "node", "flow", "type", "kind", "description", *LABELS, "transform", "metrics", "version"),
         **picked(state, "last_status", "last_error", "last_run"),
         **picked(found, "described", "upstream", "downstream", "place", "target"),
         "checks": [picked(check, *CHECK) for check in state["checks"]],

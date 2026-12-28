@@ -75,7 +75,9 @@ function ProjectSwitch({ project }: { project: string }) {
                 <CommandItem
                   key={slug}
                   value={`${slug} ${description}`}
-                  onSelect={() => void navigate({ to: "/projects/$project", params: { project: slug }, search: {} })}
+                  onSelect={() =>
+                    void navigate({ to: "/projects/$project/overview", params: { project: slug }, search: {} })
+                  }
                 >
                   <span className="truncate font-mono text-[0.8125rem]">{slug}</span>
                 </CommandItem>

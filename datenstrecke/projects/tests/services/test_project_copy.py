@@ -9,16 +9,19 @@ from datenstrecke.flows.services import task_run
 from datenstrecke.projects import repositories
 from datenstrecke.projects.models import Project
 from datenstrecke.projects.selectors.projects import definition_get
+from datenstrecke.projects.selectors.reviews import review_rules_get
 from datenstrecke.projects.services.branches import branch_create
 from datenstrecke.projects.services.copies import project_copy
 from datenstrecke.projects.services.projects import project_create, project_update
+from datenstrecke.projects.services.reviews import branch_approve
+from datenstrecke.projects.tests.utils import rules_set
 from datenstrecke.runs.models import Run, Snapshot
 from datenstrecke.runs.selectors.triggers import trigger_list
 from datenstrecke.runs.services.triggers import trigger_follow, trigger_start, trigger_sync
 from datenstrecke.runs.services.watches import Look, trigger_look
 from datenstrecke.runs.services.webhooks import trigger_webhook_create
 from datenstrecke.runs.tests.factories import RunFactory
-from datenstrecke.runs.tests.utils import build
+from datenstrecke.runs.tests.utils import build, edit
 from datenstrecke.users.tests.factories import UserFactory
 
 MANIFEST = """\
@@ -116,6 +119,17 @@ def test_no_event_starts_a_trigger_of_a_copy(stocked, owner, inline):
             assert trigger_look(slug="twin", name="arrival", now=timezone.now(), beat=lambda: None) == Look()
             path.touch()
     assert [run.id for run in twin.runs.all()] == [before.id]
+
+
+def test_a_copy_has_the_rules_for_a_second_person_and_no_approval(stocked, owner):
+    rules_set(stocked, "publish: true")
+    edit(stocked, owner, "SUM(amount)", "MAX(amount)")
+    commit = repositories.commit_get("shop", "work").id
+    branch_approve(project=stocked, branch="work", commit=commit, comment="", actor=UserFactory())
+    twin = copy(stocked, owner).project
+    assert stocked.branch_approvals.exists()
+    assert not twin.branch_approvals.exists()
+    assert review_rules_get(project=twin).publish
 
 
 def test_a_copy_builds_from_data_of_its_own(stocked, owner, inline):

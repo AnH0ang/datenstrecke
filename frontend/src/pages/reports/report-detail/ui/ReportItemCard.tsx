@@ -2,11 +2,10 @@ import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
 import { LockIcon, SquareArrowOutUpRightIcon } from "lucide-react";
 import { type ReactNode, useRef } from "react";
-import Markdown from "react-markdown";
-import remarkGfm from "remark-gfm";
 
 import { filtersRead } from "@/entities/dataset";
 import { useEnvironment } from "@/entities/environment";
+import { ProjectMarkdown } from "@/entities/flow";
 import { type ReportItem, type Width, widthOf } from "@/entities/report";
 import { type Cell, nestedText } from "@/shared/lib/arrow";
 import { ago, count, figure, moment } from "@/shared/lib/format";
@@ -55,19 +54,11 @@ export function ReportItemCard(props: Props) {
     return (
       <section className={cn("py-1", spanOf(item))}>
         {item.title && <h2 className="mb-1 text-lg font-extrabold">{item.title}</h2>}
-        <div className={PROSE}>
-          {/* No pictures, because the address of one could tell another server who reads the page. */}
-          <Markdown remarkPlugins={[remarkGfm]} disallowedElements={["img"]}>
-            {String(item.text ?? "")}
-          </Markdown>
-        </div>
+        <ProjectMarkdown text={String(item.text ?? "")} page className="max-w-3xl" />
       </section>
     );
   return <DataItem {...props} />;
 }
-
-const PROSE =
-  "max-w-3xl space-y-2 text-sm wrap-break-word [&_a]:underline [&_code]:font-mono [&_code]:text-[0.8125rem] [&_h1]:text-xl [&_h1]:font-extrabold [&_h2]:text-lg [&_h2]:font-extrabold [&_h3]:font-bold [&_li]:my-0.5 [&_ol]:list-decimal [&_ol]:pl-5 [&_td]:border [&_td]:px-2 [&_td]:py-1 [&_th]:border [&_th]:px-2 [&_th]:py-1 [&_ul]:list-disc [&_ul]:pl-5";
 
 function DataItem({ item, answer, hidden, pending, aged }: Props) {
   const plot = useRef<HTMLDivElement>(null);

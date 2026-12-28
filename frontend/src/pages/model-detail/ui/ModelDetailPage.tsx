@@ -5,6 +5,7 @@ import { BrainCircuitIcon, ExternalLinkIcon, WorkflowIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { TrustBadge } from "@/entities/dataset";
 import { useEnvironment } from "@/entities/environment";
 import { useInstanceAllowed } from "@/entities/session";
 import { BuildButton } from "@/features/build-start";
@@ -13,6 +14,7 @@ import {
   type ModelGetOutput,
   modelGetOptions,
   modelPointerMoveMutation,
+  nodeGetOptions,
   nodeListQueryKey,
   type Version,
 } from "@/shared/api";
@@ -21,6 +23,7 @@ import { count, metric, moment } from "@/shared/lib/format";
 import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/tabs";
+import { DeprecatedNote, LabelsCard } from "@/widgets/dataset-labels";
 import type { RowValues } from "@/widgets/evaluation-report";
 
 import { CardTab } from "./CardTab";
@@ -66,6 +69,7 @@ function Detail({ node, versions, card }: DetailProps) {
   const { project, env, path, query } = useEnvironment();
   const instance = useInstanceAllowed();
   const client = useQueryClient();
+  const state = useQuery(nodeGetOptions({ path: { project, node }, query })).data?.state;
   const current = versions.find((version) => version.environments.includes(env));
   const [picked, setPicked] = useState<string | null>(null);
   const [compared, setCompared] = useState<string[]>([]);
@@ -108,11 +112,14 @@ function Detail({ node, versions, card }: DetailProps) {
       <PageHeader
         title={<span className="font-mono">{node}</span>}
         badges={
-          current ? (
-            <StatusBadge tone="success">{`${env}: version ${current.version}`}</StatusBadge>
-          ) : (
-            <StatusBadge tone="neutral">{`No version in ${env}`}</StatusBadge>
-          )
+          <>
+            {current ? (
+              <StatusBadge tone="success">{`${env}: version ${current.version}`}</StatusBadge>
+            ) : (
+              <StatusBadge tone="neutral">{`No version in ${env}`}</StatusBadge>
+            )}
+            <TrustBadge trust={state?.trust ?? ""} />
+          </>
         }
         description={
           <>
@@ -138,6 +145,7 @@ function Detail({ node, versions, card }: DetailProps) {
           </>
         }
       />
+      {state && <DeprecatedNote state={state} />}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {[
           [
@@ -217,7 +225,8 @@ function Detail({ node, versions, card }: DetailProps) {
         <TabsContent value="compare">
           <CompareTab versions={picks} />
         </TabsContent>
-        <TabsContent value="card">
+        <TabsContent value="card" className="space-y-6">
+          {state && <LabelsCard state={state} />}
           <CardTab node={node} version={shown} card={card} />
         </TabsContent>
       </Tabs>

@@ -20,6 +20,12 @@ class NodeState:
     kind: str
     """Of a dataset: table, model or evaluation."""
     description: str
+    owner: str = ""
+    tags: list[str] = field(default_factory=list)
+    trust: str = ""
+    """Of a dataset: `certified`, `deprecated` or nothing."""
+    instead: str = ""
+    """Of a deprecated dataset: the one to use in its place."""
     transform: str = ""
     """Of a dataset: the transform that writes it."""
     outputs: list[str] = field(default_factory=list)
@@ -99,6 +105,10 @@ def node_state_list(*, project: Project, environment: str, definition: Definitio
                 type=definition.type_of(step),
                 kind=snapshot.kind if snapshot else definition.kinds[name],
                 description=dataset.description,
+                owner=dataset.owner,
+                tags=dataset.tags,
+                trust=dataset.trust or "",
+                instead=dataset.instead or "",
                 transform=step if step != name else "",
                 connection=dataset.connection or "",
                 snapshot=snapshot,

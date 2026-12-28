@@ -5,6 +5,7 @@ description: "The services of an installation, what each one keeps, and how a bu
 
 An installation has a small number of services with clear roles.
 This page describes them, so that you know what to watch, what to back up, and where to add capacity.
+For the numbers to watch, see [Monitor an installation](metrics.md).
 
 ## Services
 

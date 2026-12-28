@@ -59,6 +59,7 @@ export {
   type TransformType,
   type Value,
 } from "./model/graph";
+export { linkRead } from "./model/links";
 export { isNumber, type Param, paramProblem, paramsOf, paramTyped } from "./model/params";
 export { type Plugin, flowSchemaOptions, pluginOf } from "./model/plugins";
 export {
@@ -98,3 +99,4 @@ export { isTraining, type Place, WHOLE } from "./model/follow";
 export { type ColumnLineage, columnLineage, type Gap, type Hop, type Use } from "./model/lineage";
 export { columnsLost, type Impact, type Loss, type Reader } from "./model/impact";
 export { KINDS, nodeColor, NodeIcon, nodeLabel, NodeTile } from "./ui/NodeIcon";
+export { ProjectMarkdown } from "./ui/ProjectMarkdown";

@@ -1,21 +1,13 @@
 import { keepPreviousData, queryOptions, useQuery } from "@tanstack/react-query";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 
 import { useEnvironment } from "@/entities/environment/@x/flow";
 import { checkRun, type CheckRunOutput } from "@/shared/api";
+import { useSettled } from "@/shared/lib/hooks/use-settled";
 
 import { overridesOf, useFlowDocument } from "./store";
 
 const PAUSE = 600;
-
-function useSettled<T>(value: T, delay: number): T {
-  const [settled, setSettled] = useState(value);
-  useEffect(() => {
-    const timer = setTimeout(() => setSettled(value), delay);
-    return () => clearTimeout(timer);
-  }, [value, delay]);
-  return settled;
-}
 
 /** The unsaved text of this branch, or nothing when the open document belongs to another one. */
 export function useOverrides(): Record<string, string> {

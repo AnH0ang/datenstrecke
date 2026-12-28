@@ -186,7 +186,10 @@ function Detail({ run }: { run: RunGetOutput }) {
             env={env}
             run={run.id}
             node={item.node}
-            blocked={allowed("run:approve")}
+            blocked={
+              allowed("run:approve") ??
+              (run.needs_other ? "A person who did not start the run has to decide" : undefined)
+            }
           >
             {checks.length > 0 && <CheckList checks={checks} />}
           </ApprovalCard>

@@ -242,6 +242,14 @@ def commit_list(slug: str, ref: str, limit: int = 50) -> list[Commit]:
     return [described(commit) for commit, _ in zip(walker, range(limit), strict=False)]
 
 
+def commit_list_ahead(slug: str, ref: str) -> list[Commit]:
+    """Every commit that a branch or commit has and `main` has not, newest first."""
+    repo = repository_open(slug)
+    walker = repo.walk(resolve(repo, ref).id, SortMode.TOPOLOGICAL | SortMode.TIME)
+    walker.hide(resolve(repo, MAIN).id)
+    return [described(commit) for commit in walker]
+
+
 def merge_base(slug: str, one: str, other: str) -> str:
     repo = repository_open(slug)
     base = repo.merge_base(resolve(repo, one).id, resolve(repo, other).id)

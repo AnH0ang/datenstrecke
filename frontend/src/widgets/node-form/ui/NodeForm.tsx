@@ -50,6 +50,7 @@ import { useVariables } from "../model/variables";
 import { UNSET, VALUES } from "../model/words";
 import { FairnessField } from "./FairnessField";
 import { FieldRow } from "./FieldRow";
+import { LabelFields } from "./LabelFields";
 import { SingleForm } from "./SingleForm";
 import { TableEditor } from "./TableEditor";
 import {
@@ -636,12 +637,16 @@ function Description({
 }) {
   return (
     <FieldRow id={`${node.name}-description`} label="Description">
-      <TextInput
+      <Textarea
         id={`${node.name}-description`}
+        rows={1}
         value={textOf(node.value.description)}
-        onCommit={(next) => set(next || undefined)}
-        placeholder={node.role === "dataset" ? "What these rows are" : "What this transform does"}
-        className="font-sans text-sm md:text-sm"
+        onChange={(event) => set(event.target.value || undefined)}
+        onBlur={(event) => event.target.value !== event.target.value.trim() && set(event.target.value.trim())}
+        placeholder={
+          node.role === "dataset" ? "What these rows are, as Markdown" : "What this transform does, as Markdown"
+        }
+        className="min-h-9 py-1.5"
         disabled={disabled}
       />
     </FieldRow>
@@ -926,6 +931,7 @@ function DatasetForm({ node, errors, disabled }: Props) {
   return (
     <FieldGroup className="gap-5">
       <Description node={node} set={set("description")} disabled={disabled} />
+      <LabelFields node={node} set={set} own={own} disabled={disabled} />
       <FieldRow
         label="Where it lives"
         hint={

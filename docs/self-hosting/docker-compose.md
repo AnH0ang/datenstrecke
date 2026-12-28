@@ -112,6 +112,8 @@ The proxy serves everything under one hostname:
 
 The proxy asks the API before each request to MLflow, Temporal, and notebook sessions, so these services aren't reachable without a session.
 
+The API also has numbers for Prometheus at `/metrics`. The proxy doesn't pass this address on. See [Monitor an installation](metrics.md).
+
 ## Keep the snapshots in a bucket
 
 By default, snapshots are files in a Docker volume.

@@ -2,12 +2,13 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { BrainCircuitIcon } from "lucide-react";
 
+import { TrustBadge } from "@/entities/dataset";
 import { useEnvironment } from "@/entities/environment";
 import { flowName, NodeTile, useCheck } from "@/entities/flow";
 import { CheckBadge } from "@/entities/run";
 import { BuildButton } from "@/features/build-start";
 import { nodeListOptions } from "@/shared/api";
-import { Ago, EmptyState, Hint, Loaded, Name, Page, PageHeader, StatusBadge } from "@/shared/kit";
+import { Ago, EmptyState, Hint, Loaded, MarkdownLine, Name, Page, PageHeader, StatusBadge } from "@/shared/kit";
 import { metric } from "@/shared/lib/format";
 import { Card } from "@/shared/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
@@ -69,8 +70,11 @@ export function ModelListPage() {
                                 className="font-mono text-[0.8125rem] font-bold after:absolute after:inset-0 hover:underline"
                               >
                                 {node.node}
-                              </Link>
-                              <span className="block text-xs text-muted-foreground">{node.description || origin}</span>
+                              </Link>{" "}
+                              <TrustBadge trust={node.trust} />
+                              <span className="block text-xs text-muted-foreground">
+                                <MarkdownLine text={node.description || origin} />
+                              </span>
                             </span>
                           </span>
                         </TableCell>

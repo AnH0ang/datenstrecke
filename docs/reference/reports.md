@@ -99,7 +99,7 @@ A `chart` and a `table` also say what they show:
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `text` | Text | Required. Markdown, without pictures. |
+| `text` | Text | Required. Markdown, without pictures. [Links to flows and datasets](../concepts/projects.md#describe-a-project) work as in a README. |
 
 ## Related pages
 

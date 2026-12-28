@@ -16,7 +16,7 @@ import { toast } from "sonner";
 
 import { useEnvironment } from "@/entities/environment";
 import { type FlowGraph, type FlowNode, NodeIcon, useCheck } from "@/entities/flow";
-import { useAllowed } from "@/entities/session";
+import { useAllowed, useInstanceAllowed } from "@/entities/session";
 import {
   branchDeleteMutation,
   branchPublishMutation,
@@ -49,6 +49,7 @@ import { type CanvasCard, cardEdges, cardShape, FlowCanvas } from "@/widgets/flo
 import { useGraphs, useImpact } from "../model/graphs";
 import { DataChanges } from "./DataChanges";
 import { ImpactCard } from "./ImpactCard";
+import { ReviewCard } from "./ReviewCard";
 
 const TONE = { added: "success", changed: "warning", removed: "destructive" } as const;
 const TINT = { added: "var(--success)", changed: "var(--warning)", removed: "var(--destructive)" } as const;
@@ -85,6 +86,10 @@ export function ChangesPage() {
 function Changes({ change }: { change: ChangeGetOutput }) {
   const { path, project, branch, env, allowed } = useEnvironment();
   const prod = useAllowed(project, "prod");
+  const instance = useInstanceAllowed();
+  /** The commit that an administrator of the instance publishes without the approval that is missing. */
+  const [alone, setAlone] = useState("");
+  const unreviewed = alone === change.head;
   const client = useQueryClient();
   const navigate = useNavigate();
   const check = useCheck();
@@ -141,7 +146,7 @@ function Changes({ change }: { change: ChangeGetOutput }) {
     },
     onSubmit: async ({ value }) => {
       await describe(value);
-      publish.mutate({ path, body: { branch, build: value.build && !prod("flow:run") } });
+      publish.mutate({ path, body: { branch, build: value.build && !prod("flow:run"), unreviewed } });
     },
   });
   const keep = () => void describe(form.state.values).catch(failed);
@@ -174,7 +179,9 @@ function Changes({ change }: { change: ChangeGetOutput }) {
           ? "Fix the flow tests first"
           : !change.ahead
             ? "Nothing to publish"
-            : undefined);
+            : change.review.missing && !unreviewed
+              ? "Somebody else has to approve it first"
+              : undefined);
 
   if (!change.files.length && !change.behind) {
     return (
@@ -405,6 +412,7 @@ function Changes({ change }: { change: ChangeGetOutput }) {
               />
             </CardContent>
           </Card>
+          <ReviewCard change={change} />
           <Card className="gap-4 py-5">
             <CardHeader className="px-5">
               <CardTitle>
@@ -443,6 +451,17 @@ function Changes({ change }: { change: ChangeGetOutput }) {
                   </Label>
                 )}
               </form.Field>
+              {change.review.missing && !instance("instance:admin") && (
+                <Label className="items-start leading-snug font-normal">
+                  <Checkbox checked={unreviewed} onCheckedChange={(on) => setAlone(on === true ? change.head : "")} />
+                  <span>
+                    Publish without a review
+                    <span className="block text-muted-foreground">
+                      You may, as an administrator. The audit log says that you did.
+                    </span>
+                  </span>
+                </Label>
+              )}
               <ActionButton
                 className="w-full"
                 blocked={blocked}

@@ -39,6 +39,9 @@ class Run(BaseTimed, BaseModel):
 
     usual_durations: dict[str, float]
     """By step, in seconds. Only `run_get_detail` sets it."""
+    created_by_id: uuid.UUID
+    needs_other: bool
+    """Whether somebody else than the reader has to decide its approvals. Only `run_get_detail` sets it."""
 
     project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="runs")
     environment = models.CharField(max_length=128)

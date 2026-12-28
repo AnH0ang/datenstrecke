@@ -24,6 +24,7 @@ import {
   ErrorState,
   IconButton,
   Loading,
+  MarkdownLine,
   Page,
   PageHeader,
   Problem,
@@ -127,7 +128,7 @@ function Detail({ name }: { name: string }) {
             </span>
           )
         }
-        description={shown?.description}
+        description={shown?.description && <MarkdownLine text={shown.description} />}
         actions={
           <div className="flex flex-wrap items-center gap-2 print:hidden">
             {editing ? (

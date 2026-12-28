@@ -6,6 +6,7 @@ from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.flows.services import task_run
 from datenstrecke.projects import repositories
 from datenstrecke.projects.models import MAIN, PROD, Project
+from datenstrecke.projects.selectors.reviews import branch_review_get
 from datenstrecke.projects.services.branches import branch_merge
 from datenstrecke.projects.services.remotes import remote_push
 from datenstrecke.runs.models import Run
@@ -16,8 +17,13 @@ from datenstrecke.users.models import User
 logger = structlog.get_logger(__name__)
 
 
-def branch_publish(*, project: Project, branch: str, build: bool, actor: User) -> tuple[str, Run | None]:
-    """Check a branch as `prod` would see it, test it, merge it, and bring schedules and `prod` up to date."""
+def branch_publish(
+    *, project: Project, branch: str, build: bool, actor: User, unreviewed: bool = False
+) -> tuple[str, Run | None]:
+    """Check a branch as `prod` would see it, test it, merge it, and bring schedules and `prod` up to date.
+
+    `unreviewed` goes on without the approval that the project asks for. The caller checks who may do that.
+    """
     current = next((item for item in repositories.branch_list(project.slug) if item.name == branch), None)
     if current is None or branch == MAIN:
         raise ApplicationError(f"No branch {branch}", code="unknown_ref")
@@ -25,6 +31,9 @@ def branch_publish(*, project: Project, branch: str, build: bool, actor: User) -
         raise ApplicationError("main has newer commits. Update the branch first", code="behind_main")
     if not current.ahead:
         raise ApplicationError("The branch changes nothing", code="nothing_to_do")
+    if not unreviewed and branch_review_get(project=project, branch=branch, commit=current.commit.id).missing:
+        message = f"{branch} needs the approval of somebody who has no commit on it"
+        raise ApplicationError(message, code="review_missing")
     answer = task_run(project=project, environment=PROD, commit=current.commit.id, task="inspect")
     wrong = [item for item in answer["diagnostics"] if item["severity"] == "error"]
     if wrong:
@@ -39,8 +48,8 @@ def branch_publish(*, project: Project, branch: str, build: bool, actor: User) -
         name, reason = broken[0]["name"] or broken[0]["file"], broken[0]["message"].split("\n")[0]
         message = f"{len(broken)} of {len(tests)} flow tests fail. {name}: {reason}"
         raise ApplicationError(message, code="tests_failed", extra=rest)
-    commit = branch_merge(project=project, branch=branch, actor=actor)
-    logger.info("branch published", project=project.slug, branch=branch, commit=commit)
+    commit = branch_merge(project=project, branch=branch, commit=current.commit.id, actor=actor)
+    logger.info("branch published", project=project.slug, branch=branch, commit=commit, unreviewed=unreviewed)
     trigger_sync(project=project)
     remote_push(project=project)
     return commit, run_create(project=project, environment=PROD, actor=actor) if build else None

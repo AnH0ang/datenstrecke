@@ -5,6 +5,7 @@ from datenstrecke.access.scopes import Scope
 from datenstrecke.access.selectors import project_list_granted, project_list_readable, scope_granted
 from datenstrecke.projects.models import PROD
 from datenstrecke.runs.models import Approval, NodeExecution, Run
+from datenstrecke.runs.selectors.approvals import approval_needs_other
 from datenstrecke.users.models import User
 
 
@@ -18,6 +19,8 @@ class InboxItem:
     text: str
     created_at: datetime
     can_decide: bool
+    needs_other: bool = False
+    """The project wants somebody to decide who did not start the run."""
 
 
 def inbox_list(*, user: User) -> list[InboxItem]:
@@ -30,6 +33,7 @@ def inbox_list(*, user: User) -> list[InboxItem]:
         granted = scope_granted(
             user=user, scope=Scope.RUN_APPROVE, project=run.project.slug, environment=run.environment
         )
+        other = approval_needs_other(run=run, user=user)
         items.append(
             InboxItem(
                 kind="approval",
@@ -39,7 +43,8 @@ def inbox_list(*, user: User) -> list[InboxItem]:
                 node=approval.node,
                 text=f"{approval.node} waits for an approval",
                 created_at=approval.created_at,
-                can_decide=granted,
+                can_decide=granted and not other,
+                needs_other=other,
             )
         )
     watched = projects & project_list_granted(user=user, scope=Scope.RUN_READ, environment=PROD)

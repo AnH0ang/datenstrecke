@@ -27,6 +27,9 @@ datasets:
 
   trips:
     description: Every trip that can be true. **Start here** to look at the data.
+    owner: Data team
+    tags: [trips, core]
+    trust: certified
     columns:
       trip_id: Counted across both systems
       minutes: From the start to the return

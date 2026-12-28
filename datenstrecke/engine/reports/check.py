@@ -4,6 +4,7 @@ from dataclasses import dataclass, field
 import polars as pl
 from polars.exceptions import PolarsError
 
+from datenstrecke.engine.catalog import deprecation
 from datenstrecke.engine.diagnostic import Diagnostic
 from datenstrecke.engine.errors import DefinitionError, StepError, message_of
 from datenstrecke.engine.reports.loading import ReportFile, reports_load
@@ -30,11 +31,16 @@ def reports_check(workspace: Workspace, schemas: Mapping[str, pl.Schema]) -> Ite
 def items_check(loaded: ReportFile, outline: Outline) -> Iterator[Diagnostic]:
     for index, item in enumerate(loaded.report.items if loaded.report else []):
         asked = item.exploration()
+        if asked is None:
+            continue
+        read, source = asked.datasets(outline), "query" if asked.query else "dataset"
+        for message in filter(None, (deprecation(outline.project, name) for name in read)):
+            yield loaded.diagnostic(message, "items", index, source, code="deprecated", severity="warning")
         # What needs data shows its columns only after its first build.
-        if asked is None or not all(name in outline.schemas for name in asked.datasets(outline)):
+        if not all(name in outline.schemas for name in read):
             continue
         try:
             asked.explore(outline)
         except (PolarsError, DefinitionError, StepError) as error:
             at = error.field if isinstance(error, DefinitionError) else ""
-            yield loaded.diagnostic(message_of(error), "items", index, at or ("query" if asked.query else "dataset"))
+            yield loaded.diagnostic(message_of(error), "items", index, at or source)

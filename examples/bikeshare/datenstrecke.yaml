@@ -2,6 +2,11 @@ version: 2
 project: bikeshare
 description: Demand, repairs and tickets of a city bike share.
 
+# What takes a second person. Both are off, so that the example can be tried alone.
+review:
+  publish: false   # true: a branch is published only after somebody without a commit on it approves
+  approval: false   # true: whoever started a run cannot decide its approvals
+
 # One parameter of each type. Flows read them as ${params.name}.
 params:
   history_start:

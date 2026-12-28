@@ -1,6 +1,7 @@
 import {
   BellIcon,
   BookOpenIcon,
+  BookOpenTextIcon,
   BoxesIcon,
   BrainCircuitIcon,
   CalendarClockIcon,
@@ -46,6 +47,7 @@ const P = "/projects/$project";
 
 /** Twelve destinations. Each object type has one list and one page. */
 export const PROJECT: Group[] = [
+  { entries: [{ title: "Overview", to: `${P}/overview`, icon: BookOpenTextIcon, keywords: ["readme", "start"] }] },
   {
     title: "Build",
     entries: [

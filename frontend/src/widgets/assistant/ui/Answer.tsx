@@ -1,12 +1,10 @@
 import { isToolUIPart, getToolName, type UIMessage } from "ai";
 import { CheckIcon, ChevronRightIcon, CircleAlertIcon, Undo2Icon } from "lucide-react";
 import { memo, type ReactNode } from "react";
-import Markdown from "react-markdown";
-import remarkGfm from "remark-gfm";
 import { stringify } from "yaml";
 
 import type { FlowGraph } from "@/entities/flow";
-import { ActionButton } from "@/shared/kit";
+import { ActionButton, Markdown } from "@/shared/kit";
 import { plural } from "@/shared/lib/format";
 import { textOf } from "@/shared/lib/text";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/shared/ui/collapsible";
@@ -18,41 +16,23 @@ import type { Edited } from "../model/use-assistant";
 
 type Pick = (name: string) => void;
 
-const PROSE =
-  "space-y-2 text-sm wrap-break-word [&_a]:underline [&_code]:font-mono [&_code]:text-[0.8125rem] [&_h1]:font-bold [&_h2]:font-bold [&_h3]:font-bold [&_li]:my-0.5 [&_ol]:list-decimal [&_ol]:pl-5 [&_pre]:overflow-auto [&_pre]:rounded-md [&_pre]:border [&_pre]:bg-secondary-background [&_pre]:p-2 [&_table]:text-xs [&_td]:border [&_td]:px-2 [&_td]:py-1 [&_th]:border [&_th]:px-2 [&_th]:py-1 [&_ul]:list-disc [&_ul]:pl-5";
-
-/** Text of the model. No pictures, because the address of one could carry data to another server. */
+/** Text of the model. The names of nodes in it select them. */
 const Prose = memo(function Prose({ text, graph, onPick }: { text: string; graph: FlowGraph; onPick: Pick }) {
   return (
-    <div className={PROSE}>
-      <Markdown
-        remarkPlugins={[remarkGfm]}
-        disallowedElements={["img"]}
-        components={{
-          a: ({ href, children }) => (
-            <a href={href} target="_blank" rel="noreferrer">
-              {children}
-            </a>
-          ),
-          code: ({ children }) => {
-            const name = textOf(children);
-            return graph.byName[name] ? (
-              <button
-                type="button"
-                className="font-mono text-[0.8125rem] font-bold hover:underline"
-                onClick={() => onPick(name)}
-              >
-                {name}
-              </button>
-            ) : (
-              <code>{children}</code>
-            );
-          },
-        }}
-      >
-        {text}
-      </Markdown>
-    </div>
+    <Markdown
+      text={text}
+      name={(name) =>
+        graph.byName[name] && (
+          <button
+            type="button"
+            className="font-mono text-[0.8125rem] font-bold hover:underline"
+            onClick={() => onPick(name)}
+          >
+            {name}
+          </button>
+        )
+      }
+    />
   );
 });
 

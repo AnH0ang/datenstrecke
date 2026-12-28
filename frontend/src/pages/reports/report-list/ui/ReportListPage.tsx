@@ -5,7 +5,7 @@ import { useState } from "react";
 
 import { useEnvironment } from "@/entities/environment";
 import { reportListOptions } from "@/shared/api";
-import { ActionButton, EmptyState, Loaded, Name, Page, PageHeader, StatusBadge } from "@/shared/kit";
+import { ActionButton, EmptyState, Loaded, MarkdownLine, Name, Page, PageHeader, StatusBadge } from "@/shared/kit";
 import { plural } from "@/shared/lib/format";
 import { Button } from "@/shared/ui/button";
 import { Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@/shared/ui/item";
@@ -49,7 +49,11 @@ export function ReportListPage() {
                     </ItemMedia>
                     <ItemContent>
                       <ItemTitle>{report.title}</ItemTitle>
-                      {report.description && <ItemDescription>{report.description}</ItemDescription>}
+                      {report.description && (
+                        <ItemDescription>
+                          <MarkdownLine text={report.description} />
+                        </ItemDescription>
+                      )}
                     </ItemContent>
                     <ItemActions>
                       {report.problem && <StatusBadge tone="destructive">Has an error</StatusBadge>}

@@ -2,8 +2,9 @@
 
 A tool is a function: its docstring and its arguments are all that an agent knows about it.
 
-Left out on purpose: deciding approvals, which wait for a person, and everything about members, tokens, secrets and
-the deletion of projects. There is no tool for charts either, because query_run gives the same numbers.
+Left out on purpose: deciding approvals and approving branches, which wait for a person, and everything about members,
+tokens, secrets and the deletion of projects. There is no tool for charts either, because query_run gives the same
+numbers.
 """
 
 from collections.abc import Callable

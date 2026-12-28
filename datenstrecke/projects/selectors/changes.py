@@ -5,6 +5,7 @@ from datenstrecke.engine.loading import project_load
 from datenstrecke.engine.project import Project as Definition
 from datenstrecke.projects import repositories
 from datenstrecke.projects.models import MAIN, MergeRequest, Project
+from datenstrecke.projects.selectors.reviews import BranchReview, branch_review_get
 
 
 @dataclass(frozen=True)
@@ -39,6 +40,7 @@ class Change:
     nodes: list[NodeChange] = field(default_factory=list)
     conflicts: dict[str, str] = field(default_factory=dict)
     request: MergeRequest | None = None
+    review: BranchReview | None = None
 
 
 def node_changes(*, before: Definition, after: Definition) -> list[NodeChange]:
@@ -97,4 +99,5 @@ def change_get(*, project: Project, branch: str) -> Change:
         request=MergeRequest.objects.filter(project=project, branch=branch, status=MergeRequest.Status.OPEN)
         .select_related("author")
         .first(),
+        review=branch_review_get(project=project, branch=branch, commit=head),
     )

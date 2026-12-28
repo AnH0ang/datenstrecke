@@ -1,7 +1,7 @@
 from django.urls import path
 
 from datenstrecke.projects.apis.branches import BranchCreateApi, BranchDeleteApi, BranchListApi, BranchUpdateApi
-from datenstrecke.projects.apis.changes import ChangeGetApi, MergeRequestSetApi
+from datenstrecke.projects.apis.changes import BranchApproveApi, ChangeGetApi, MergeRequestSetApi
 from datenstrecke.projects.apis.commits import CommitCreateApi, CommitListApi, CommitRevertApi
 from datenstrecke.projects.apis.files import FileGetApi, FileListApi, FileMergeApi, FlowFileListApi
 from datenstrecke.projects.apis.projects import (
@@ -37,6 +37,7 @@ urlpatterns = [
     path("projects/<slug:project>/commits", CommitCreateApi.as_view(), name="commit-create"),
     path("projects/<slug:project>/commits/revert", CommitRevertApi.as_view(), name="commit-revert"),
     path("projects/<slug:project>/change", ChangeGetApi.as_view(), name="change-get"),
+    path("projects/<slug:project>/branches/approve", BranchApproveApi.as_view(), name="branch-approve"),
     path("projects/<slug:project>/merge-request", MergeRequestSetApi.as_view(), name="merge-request-set"),
     path("projects/<slug:project>/uploads", UploadListApi.as_view(), name="upload-list"),
     path("projects/<slug:project>/uploads/create", UploadCreateApi.as_view(), name="upload-create"),

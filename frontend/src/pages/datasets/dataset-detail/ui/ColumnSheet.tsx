@@ -9,7 +9,7 @@ import {
 
 import { columnKind, type Filter } from "@/entities/dataset";
 import type { Column } from "@/shared/api";
-import { IconButton } from "@/shared/kit";
+import { IconButton, MarkdownLine } from "@/shared/kit";
 import { count, figure, share } from "@/shared/lib/format";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
@@ -66,7 +66,9 @@ export function ColumnSheet({
                   {column.type.split("(")[0]}
                 </Badge>
               </SheetTitle>
-              <SheetDescription>{described[column.name] ?? `Column ${at + 1} of ${columns.length}`}</SheetDescription>
+              <SheetDescription>
+                <MarkdownLine text={described[column.name] ?? `Column ${at + 1} of ${columns.length}`} />
+              </SheetDescription>
               <div className="absolute top-3 right-12 flex">
                 <IconButton
                   label="Previous column"

@@ -59,7 +59,13 @@ export function InboxPage() {
                       env={item.environment}
                       run={item.run}
                       node={item.node}
-                      blocked={item.can_decide ? undefined : "Missing scope run:approve"}
+                      blocked={
+                        item.can_decide
+                          ? undefined
+                          : item.needs_other
+                            ? "A person who did not start the run has to decide"
+                            : "Missing scope run:approve"
+                      }
                       description={
                         <>
                           In <Name>{item.project}</Name>, environment <Name>{item.environment}</Name>, since{" "}

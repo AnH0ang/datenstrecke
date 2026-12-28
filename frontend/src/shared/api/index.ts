@@ -22,6 +22,7 @@ export type * from "./generated/types.gen";
 /** Types that several pages share. Each operation has types of its own, so these take the ones of a list. */
 export type {
   BranchListOutputBranches as Branch,
+  CatalogSearchOutputEntries as CatalogEntry,
   CheckListOutputCurrent as CheckResult,
   CheckListOutputHistory as CheckMeasure,
   CheckProposalListOutputProposals as CheckProposal,

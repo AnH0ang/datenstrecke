@@ -265,6 +265,11 @@ configs:
           }
         }
 
+        # The numbers for Prometheus have no sign-in. It reads them inside the network, at http://api:8000/metrics.
+        handle /metrics {
+          respond 404
+        }
+
         # The files of the Studio. Development gets them from Vite.
         handle /static/studio/* {
           reverse_proxy {$$DATENSTRECKE_STUDIO:api:8000}
