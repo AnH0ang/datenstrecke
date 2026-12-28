@@ -58,6 +58,7 @@ const RULES: Record<string, Rule> = {
   code: { text: "code" },
   params: { text: "name", keys: "other", values: "name" },
   monotonic: { keys: "name", values: "other" },
+  prepare: { keys: "name", values: "other" },
   ...Object.fromEntries(
     (
       "type description comment color group inputs outputs rebuild enabled pool timeout retries " +
@@ -194,6 +195,8 @@ function ruleOf(node: FlowNode, key: string, inner: Path): Rule {
     // The query of a dataset runs in its database, which knows nothing of a new name.
     if (key === "query") return node.type === "sql" && node.role === "transform" ? { text: "sql" } : OTHER;
     if (key === "params" && node.type !== "python") return OTHER;
+    // How many columns a model learns from. In a query, `select` is an op.
+    if (key === "select") return OTHER;
     if (key === "values") return {};
   }
   // Inside a pivot, `values` is a column. Inside a schema check it is no field at all.

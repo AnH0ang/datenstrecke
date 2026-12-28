@@ -209,6 +209,7 @@ def estimator_options() -> list[Any]:
             "task": item.task,
             "params": [*dict.fromkeys([*item.space, *item.params])],
             "space": item.space,
+            "scaled": item.scaled,
         }
         for path, item in ((item.estimator, item) for item in ALGORITHMS)
         if BY_ESTIMATOR[path] is item

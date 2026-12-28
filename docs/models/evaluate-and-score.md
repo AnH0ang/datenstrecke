@@ -166,6 +166,7 @@ After a training and after an evaluation, datenstrecke looks for signs that the 
 | Too good to be true | The main metric is almost perfect, or nearly everything depends on one feature. A column may follow from the outcome. |
 | No better than a guess | The model does no better than chance, the average, or the most frequent class. |
 | Learned by heart | After a training: the main metric is much better on the rows that the model learned from. |
+| Texts that are not used | After a training: no value of a string column is in 1% of the rows, so the model learns nothing from it. [Read it as a text](features.md#read-a-text), or leave it out. |
 | Features without use | After a training: a feature has one value only, is mostly empty, or looks like a key. |
 | Measured on rows it knows | After an evaluation: rows of the training data are in the evaluated dataset. |
 | Worse than when it was validated | After an evaluation: the main metric is much lower than during the training. |

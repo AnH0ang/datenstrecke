@@ -12,10 +12,10 @@ from datenstrecke.engine.checks import BaseCheck, Subject
 from datenstrecke.engine.errors import StepError
 from datenstrecke.engine.expressions import Context
 from datenstrecke.engine.learning.answers import Answers
+from datenstrecke.engine.learning.columns import matrix
 from datenstrecke.engine.learning.counterfactuals import Search
 from datenstrecke.engine.learning.effects import dependence_compute, effects_compute
 from datenstrecke.engine.learning.fairness import Fairness, fairness_compare, ratio
-from datenstrecke.engine.learning.features import matrix
 from datenstrecke.engine.learning.fitting import recipe_fit
 from datenstrecke.engine.learning.groups import groups_count, groups_name
 from datenstrecke.engine.learning.importance import importance_permuted

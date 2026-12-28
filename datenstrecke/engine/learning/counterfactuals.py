@@ -2,6 +2,7 @@
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Any
 
 import polars as pl
@@ -51,15 +52,15 @@ class Search:
         return [name for name, value in row.items() if value != self.row[name]]
 
     def far(self, name: str, value: Any) -> float:
-        """How large a change is, from 0 to 1. For a number it is measured by the numbers that exist."""
-        before = self.row[name]
-        if value == before:
+        """How large a change is, from 0 to 1. A number or a date is measured by the ones that exist."""
+        if value == self.row[name]:
             return 0
-        if isinstance(value, float) and isinstance(before, float):
-            known = self.sample[name].drop_nulls()
-            width = max(known, default=0) - min(known, default=0)
-            return min(abs(value - before) / width, 1) if width else 1
-        return 1
+        before, after = measured(self.row[name]), measured(value)
+        if before is None or after is None:
+            return 1
+        low, high = (measured(end) or 0 for end in (self.sample[name].min(), self.sample[name].max()))
+        width = high - low
+        return min(abs(after - before) / width, 1) if width else 1
 
     def cost(self, row: Row) -> float:
         """Fewer changes come before smaller ones."""
@@ -72,11 +73,18 @@ class Search:
         return row
 
     def near(self, row: Row) -> Row:
-        """Move every changed number as close to its old value as the result allows."""
+        """Move every changed number and date as close to its old value as the result allows."""
         for name in self.changed(row):
             before, after = self.row[name], row[name]
-            if isinstance(before, float) and isinstance(after, float):
+            if measured(before) is not None and measured(after) is not None:
                 low, high = sorted((before, after))
                 between = self.sample[name].filter(self.sample[name].is_between(low, high)).unique().to_list()
                 row = min([row, *self.good([{**row, name: value} for value in between])], key=self.cost)
         return row
+
+
+def measured(value: Any) -> float | None:
+    """What a value is compared by: itself, or the seconds of a date. None for a category."""
+    if isinstance(value, datetime):
+        return (value - datetime(1970, 1, 1)).total_seconds()
+    return value if isinstance(value, float) else None

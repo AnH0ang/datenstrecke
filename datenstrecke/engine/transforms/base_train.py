@@ -16,7 +16,7 @@ from datenstrecke.engine.learning.algorithms import Task
 from datenstrecke.engine.learning.answers import Answers
 from datenstrecke.engine.learning.calibration import Calibration, calibrated_fit
 from datenstrecke.engine.learning.contest import Contest, metrics_average
-from datenstrecke.engine.learning.features import RARE, features_choose, matrix
+from datenstrecke.engine.learning.features import features_choose
 from datenstrecke.engine.learning.importance import importance_compute
 from datenstrecke.engine.learning.inputs import sample_take
 from datenstrecke.engine.learning.interval import Interval
@@ -130,10 +130,6 @@ class BaseTrain(BaseTransform, ABC):
         """Whether there is something to choose from."""
         return self.tune is not None
 
-    def unused(self, rows: pl.DataFrame, features: list[str]) -> list[str]:
-        """The features that this way of fitting can learn nothing from."""
-        return []
-
     def reserved(self) -> list[str]:
         """Columns with a task of their own. They are features only when `features` names them."""
         return self.rule.columns
@@ -178,11 +174,6 @@ class BaseTrain(BaseTransform, ABC):
         rows = rows.filter(pl.col(self.target).is_not_null())
         if rows.is_empty():
             raise StepError(f"No row has a value in {self.target}")
-        for name in self.unused(rows, features):
-            logging.getLogger("datenstrecke").warning(
-                f"The model learns nothing from {name}: each of its values is in fewer than {RARE:.0%} of the rows. "
-                "Turn it into categories or numbers in a query transform, or exclude it"
-            )
         recipe, judge, fit = self.recipe(features, context), self.judge(context), partial(self.fit, context)
         parts, contest = [], Contest(fit, judge, [], self.seed)
         if self.competitive:
@@ -262,8 +253,8 @@ class BaseTrain(BaseTransform, ABC):
         fit = partial(self.estimator_fit, recipe, context)
         if recipe.calibrate:
             [part] = recipe.validation.once().divide(rows, self.target, self.learns(), self.seed)
-            inputs = partial(matrix, features=recipe.features)
-            estimator = calibrated_fit(fit, rows, inputs=inputs, target=self.target, part=part, method=recipe.calibrate)
+            given: dict[str, Any] = {"inputs": recipe.matrix, "target": self.target}
+            estimator = calibrated_fit(fit, rows, **given, part=part, method=recipe.calibrate)
         else:
             estimator = fit(rows)
         schema = {name: str(rows.schema[name]) for name in recipe.features}

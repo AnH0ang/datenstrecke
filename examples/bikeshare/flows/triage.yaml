@@ -60,6 +60,7 @@ transforms:
         ARRAY_LENGTH(tickets.faults) AS n_faults,
         ARRAY_CONTAINS(tickets.faults, 'brake') AS brake,
         ARRAY_CONTAINS(tickets.faults, 'chain') AS chain,
+        tickets.note,
         tickets.priority
       FROM tickets
       JOIN bikes ON tickets.bike_id = bikes.bike_id
@@ -87,11 +88,17 @@ transforms:
     outputs: {model: priority_model}
     rebuild: auto
     target: priority
-    features: [model, n_faults, brake, chain]
+    features: [model, n_faults, brake, chain, note]
+    prepare:   # the other features are prepared by their type
+      model: {encode: native}   # boosted trees take a category as it is
+      n_faults: {scale: min_max}
+      note: {kind: text, words: 40}   # learns from single words, because no two notes are alike
+    select: useful   # leaves out words that say no more than chance
     task: classification
     preset: best   # with a search and an ensemble, but only for the algorithms below
-    algorithms: [linear, decision_tree, random_forest]
+    algorithms: [linear, lightgbm, random_forest]
     ensemble: blend
+    early_stopping: 20   # the boosted trees find out by themselves how many are enough
     tune: {trials: 4}
     balance: weights
     validation: {holdout: 0.25, order: opened_at}   # measured on what came later

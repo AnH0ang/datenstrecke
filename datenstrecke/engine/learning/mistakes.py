@@ -3,6 +3,7 @@
 import polars as pl
 
 from datenstrecke.engine.learning.answers import Answers
+from datenstrecke.engine.learning.columns import Preparation
 from datenstrecke.engine.learning.fitting import recipe_fit
 from datenstrecke.engine.learning.inputs import sample_take
 from datenstrecke.engine.learning.model import Model
@@ -24,6 +25,9 @@ def mistakes_find(answers: Answers, frame: pl.DataFrame) -> Tree | None:
     # A segment of a few rows would only repeat the chance.
     params = {"max_depth": 3, "min_samples_leaf": max(marked.height // 50, 10), "random_state": 0}
     member = Member(name="mistakes", estimator=f"sklearn.tree.DecisionTree{kind}", params=params)
-    recipe = Recipe(target=WRONG, features=model.features, members=[member])
+    # What a column is read as counts here as well. How it becomes a number does not, or nobody could read the rules.
+    read = {column.name: Preparation(kind=column.kind) for column in model.columns(marked.schema)}
+    recipe = Recipe(target=WRONG, features=model.features, members=[member], prepare=read)
     schema = {name: str(marked.schema[name]) for name in model.features}
-    return tree_read(Model(recipe_fit(recipe, marked, model.task), model.features, WRONG, schema=schema))
+    fitted = recipe_fit(recipe, marked, model.task)
+    return tree_read(Model(fitted, model.features, WRONG, schema=schema, recipe=recipe))

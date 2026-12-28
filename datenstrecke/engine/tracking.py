@@ -163,7 +163,7 @@ def signature_of(model: Model) -> Any:
             return ColSpec(DataType.integer if small else DataType.long, name)
         if dtype.is_numeric():
             return ColSpec(DataType.float if dtype == pl.Float32 else DataType.double, name)
-        return ColSpec(DataType.string, name)
+        return ColSpec(DataType.datetime if dtype in (pl.Date, pl.Datetime) else DataType.string, name)
 
     inputs: list[Any] = [spec(name, type_parse(text)) for name, text in model.schema.items()]
     return ModelSignature(inputs=Schema(inputs), outputs=Schema([spec("prediction", model.added()["prediction"])]))

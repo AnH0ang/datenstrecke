@@ -12,6 +12,8 @@ export type SchemaOption = {
   /** Of an estimator: the arguments that are usually set, and the values that a search tries. */
   params?: string[];
   space?: Record<string, Record<string, unknown>>;
+  /** Of an estimator: whether numbers are brought to the same scale for it. */
+  scaled?: boolean;
   /** Of a preset: what it compares and how. */
   algorithms?: string[];
   trials?: number;

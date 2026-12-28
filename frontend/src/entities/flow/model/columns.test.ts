@@ -361,6 +361,8 @@ transforms:
     validation: {folds: 3, by: [day]}
     weight: day
     monotonic: {day: increasing}
+    prepare: {day: {parts: [day], missing: constant, fill: day}}
+    select: day
     metric: day
   measure:
     type: evaluate
@@ -382,6 +384,8 @@ transforms:
         validation: { folds: 3, by: ["date"] },
         weight: "date",
         monotonic: { date: "increasing" },
+        prepare: { date: { parts: ["day"], missing: "constant", fill: "day" } },
+        select: "day",
         metric: "day",
       },
       measure: { metrics: ["day:day", "day"] },

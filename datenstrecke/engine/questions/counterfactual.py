@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import Any, Literal, Self
 
 import polars as pl
@@ -6,8 +7,8 @@ from pydantic import Field, model_validator
 from datenstrecke.engine.dtypes import type_parse
 from datenstrecke.engine.errors import DefinitionError, StepError
 from datenstrecke.engine.learning.counterfactuals import Search
-from datenstrecke.engine.learning.features import matrix
 from datenstrecke.engine.learning.model import Model
+from datenstrecke.engine.learning.moments import moment_shown
 from datenstrecke.engine.learning.numbers import rounded
 from datenstrecke.engine.questions.base import BaseTrial, model_open
 from datenstrecke.engine.workspace import Workspace
@@ -35,10 +36,10 @@ class Counterfactual(BaseTrial):
             raise StepError("This version was trained before changes could be searched. Train the model again")
         if self.outcome is not None and self.outcome not in map(str, model.classes):
             raise DefinitionError(f"The model never predicts {self.outcome}", field="outcome")
-        row = matrix(self.frame(model), model.features)
+        row = model.matrix(self.frame(model))
         search = Search(
             row=row.row(0, named=True),
-            sample=matrix(model.sample, model.features),
+            sample=model.matrix(model.sample),
             wanted=lambda rows: self.wanted(model, rows),
             fixed=frozenset(self.fixed) & frozenset(model.features),
         )
@@ -78,8 +79,9 @@ class Counterfactual(BaseTrial):
 
     def shown(self, model: Model, name: str, row: dict[str, Any]) -> Any:
         """A value in the type of the column: the model works with numbers where a person sees true or 3."""
-        value = row[name]
+        value, kind = row[name], type_parse(model.schema.get(name, "Float64"))
+        if isinstance(value, datetime):
+            return moment_shown(value, kind)
         if value is None or isinstance(value, str):
             return value
-        kind = type_parse(model.schema.get(name, "Float64"))
         return bool(value) if kind == pl.Boolean else int(value) if kind.is_integer() else rounded(value)

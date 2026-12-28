@@ -1,4 +1,5 @@
 from abc import ABC, abstractmethod
+from datetime import datetime
 from typing import Any, ClassVar
 
 import polars as pl
@@ -38,10 +39,16 @@ class BaseTrial(BaseQuestion, ABC):
         for name in model.features:
             kind, value = type_parse(model.schema.get(name, "String")), self.row.get(name)
             try:
+                if kind.is_temporal():
+                    # Somebody types the time of the place, so a time zone does not move it.
+                    moment = datetime.fromisoformat(value) if isinstance(value, str) else None
+                    typed = pl.Series(name, [moment], dtype=pl.Datetime("us"))
+                    columns.append(typed.cast(pl.Date) if kind == pl.Date else typed)
+                    continue
                 # Whole numbers arrive as text or as 3.0, so they pass through a number first.
                 read = pl.Series(name, [value], strict=False)
                 columns.append(read.cast(pl.Float64).cast(kind) if kind.is_numeric() else read.cast(kind))
-            except PolarsError as error:
+            except (PolarsError, ValueError) as error:
                 raise DefinitionError(f"{value} is no value for {name}, which is {kind}", field=name) from error
         return pl.DataFrame(columns)
 

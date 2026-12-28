@@ -66,7 +66,7 @@ import {
 import { OverridesField } from "./OverridesField";
 import { ProfitField } from "./ProfitField";
 import { RequestField } from "./RequestField";
-import { SetCount, TRAIN_FIELDS, TRAIN_MORE, TRAIN_ORDER, TRAIN_TASK, useTask } from "./TrainFields";
+import { isBoosted, SetCount, TRAIN_FIELDS, TRAIN_MORE, TRAIN_ORDER, TRAIN_TASK, useTask } from "./TrainFields";
 import { textOf } from "@/shared/lib/text";
 
 /** Fields that every transform accepts. They come last and folded, because defaults are right for most. */
@@ -87,6 +87,9 @@ const LABELS: Record<string, string> = {
   monotonic: "Monotonic features",
   order: "Order by time",
   preset: "What to compare",
+  prepare: "How they become numbers",
+  select: "Prepared columns",
+  early_stopping: "Stop early",
   weight: "Weight of a row",
   by: "Key columns",
   into: "Parts",
@@ -702,7 +705,12 @@ function TransformForm({ node, errors, disabled, children }: Props) {
   const single = isSingle(node.type);
   const shown = single
     ? []
-    : Object.keys(schema.properties).filter((name) => !HIDDEN.has(name) && !(name === "function" && inline));
+    : Object.keys(schema.properties).filter(
+        (name) =>
+          !HIDDEN.has(name) &&
+          !(name === "function" && inline) &&
+          !(name === "early_stopping" && node.value[name] === undefined && !isBoosted(node)),
+      );
   const field = (name: string) => {
     const inner = resolved(schema.properties?.[name] ?? {}, definitions);
     const found = own(name);

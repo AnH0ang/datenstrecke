@@ -10,11 +10,13 @@ import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Label } from "@/shared/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/shared/ui/radio-group";
+import { Switch } from "@/shared/ui/switch";
 import { Toggle } from "@/shared/ui/toggle";
 
 import { isNumber, isTime } from "../model/context";
 import { type FieldProps, useMeasures, useSteps } from "../model/field";
 import { nodeSchema, optionsOf, useFlowSchema } from "../model/schema";
+import { FeaturesTable } from "./FeaturesTable";
 import { Choice, ColumnSelect, ColumnsSelect, Rows, TextInput, toMapping, valueParse, valueShow } from "./inputs";
 
 const list = (value: unknown): string[] => (Array.isArray(value) ? value.map(String) : []);
@@ -421,6 +423,76 @@ function WeightField({ value, set, columns, disabled, invalid, id }: FieldProps)
   );
 }
 
+/** How the columns become numbers. A single algorithm says whether numbers need the same size. */
+function PrepareField({ node, columns, disabled }: FieldProps) {
+  const estimators = useOptions("train", "estimator");
+  const known = estimators.find((item) => item.value === node.value.estimator);
+  const scaled = node.type === "train" ? (known?.scaled ?? false) : undefined;
+  return <FeaturesTable node={node} columns={columns} scaled={scaled} disabled={disabled} />;
+}
+
+const BEST = 20;
+
+/** How many of the prepared columns the model learns from. */
+function SelectField({ value, set, disabled, id }: FieldProps) {
+  const kind = value === undefined ? "all" : value === "useful" ? "useful" : "best";
+  return (
+    <div className="flex items-center gap-2">
+      <Choice
+        id={id}
+        value={kind}
+        options={[
+          { value: "all", label: "Learn from all of them" },
+          { value: "useful", label: "Those that say more than chance" },
+          { value: "best", label: "The best ones" },
+        ]}
+        onChange={(next) => set(next === "all" ? undefined : next === "best" ? BEST : next)}
+        disabled={disabled}
+      />
+      {kind === "best" && (
+        <TextInput
+          type="number"
+          value={valueShow(value)}
+          onCommit={(next) => set(Math.max(Math.round(Number(next)), 1) || BEST)}
+          aria-label="How many"
+          className="w-24 shrink-0"
+          disabled={disabled}
+        />
+      )}
+    </div>
+  );
+}
+
+const PATIENCE = 50;
+
+/** Whether boosted trees find out by themselves how many of them are enough. */
+function StoppingField({ value, set, disabled, id }: FieldProps) {
+  return (
+    <div className="flex h-9 items-center gap-3 text-sm">
+      <Switch
+        id={id}
+        checked={value !== undefined}
+        onCheckedChange={(on) => set(on ? PATIENCE : undefined)}
+        disabled={disabled ?? false}
+      />
+      {value !== undefined && (
+        <>
+          after
+          <TextInput
+            type="number"
+            value={valueShow(value)}
+            onCommit={(next) => set(Math.max(Math.round(Number(next)), 1) || PATIENCE)}
+            aria-label="Trees without a gain"
+            className="w-20"
+            disabled={disabled}
+          />
+          trees without a gain
+        </>
+      )}
+    </div>
+  );
+}
+
 export const TRAIN_FIELDS: Record<string, (props: FieldProps) => ReactNode> = {
   estimator: (props) => <EstimatorField {...props} />,
   preset: (props) => <PresetField {...props} />,
@@ -429,6 +501,9 @@ export const TRAIN_FIELDS: Record<string, (props: FieldProps) => ReactNode> = {
   metrics: (props) => <MetricsField {...props} />,
   validation: (props) => <ValidationField {...props} />,
   tune: (props) => <TuneField {...props} />,
+  prepare: (props) => <PrepareField {...props} />,
+  select: (props) => <SelectField {...props} />,
+  early_stopping: (props) => <StoppingField {...props} />,
   monotonic: (props) => <MonotonicField {...props} />,
   weight: (props) => <WeightField {...props} />,
 };
@@ -444,7 +519,10 @@ export const TRAIN_ORDER = [
   "ensemble",
   "features",
   "exclude",
+  "prepare",
+  "select",
   "params",
+  "early_stopping",
   "tune",
   "validation",
   "metric",
@@ -457,6 +535,10 @@ export const TRAIN_TASK: Record<string, string> = {
   calibrate: "classification",
   interval: "regression",
 };
+
+/** Whether trees are added one after the other, so that they can stop. An algorithm that is compared may do so. */
+export const isBoosted = (node: FieldProps["node"]) =>
+  node.type !== "train" || /^(lightgbm|xgboost|catboost)\./.test(textOf(node.value.estimator));
 
 export const SetCount = ({ count }: { count: number }) =>
   count > 0 ? (

@@ -8,9 +8,9 @@ from datenstrecke.engine.errors import DefinitionError, StepError
 from datenstrecke.engine.expressions import Context
 from datenstrecke.engine.hashing import digest
 from datenstrecke.engine.learning.algorithms import Task
+from datenstrecke.engine.learning.columns import columns_of
 from datenstrecke.engine.learning.contest import Contest
 from datenstrecke.engine.learning.estimators import task_of
-from datenstrecke.engine.learning.features import matrix
 from datenstrecke.engine.learning.recipe import Member, Recipe
 from datenstrecke.engine.steps.code import code_hash
 from datenstrecke.engine.steps.context import RunContext
@@ -36,6 +36,10 @@ class TrainPython(BaseTrain):
         return self.task
 
     def settings_check(self, context: Context, schema: pl.Schema, features: list[str]) -> None:
+        for name in features:
+            if columns_of([name], schema, {})[0].kind == "date":
+                message = f"{name} is {schema[name]}, and a function gets only numbers and texts"
+                raise DefinitionError(f"{message}. Take parts of it in a query node, or exclude it", field="features")
         label = schema[self.target]
         if label.is_float() if self.task == "classification" else not label.is_numeric():
             other = "regression" if self.task == "classification" else "classification"
@@ -62,7 +66,7 @@ class TrainPython(BaseTrain):
         trainer = trainer_of(function, self.function)
         # The columns come in the types in which they come for a prediction, so the model meets nothing new later.
         arguments: dict[Any, Any] = {
-            next(iter(trainer.inputs)): matrix(rows, recipe.features),
+            next(iter(trainer.inputs)): recipe.matrix(rows),
             trainer.labels: rows.get_column(self.target),
         }
         if trainer.context:

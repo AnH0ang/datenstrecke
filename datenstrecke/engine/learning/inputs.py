@@ -2,8 +2,8 @@
 
 import polars as pl
 
-from datenstrecke.engine.learning.features import treatment
 from datenstrecke.engine.learning.model import ModelInput
+from datenstrecke.engine.learning.moments import moment_shown
 from datenstrecke.engine.learning.numbers import rounded
 
 SAMPLE = 500
@@ -21,7 +21,12 @@ def inputs_describe(frame: pl.DataFrame, features: list[str]) -> list[ModelInput
     for name in features:
         column, kind = frame[name], str(frame.schema[name])
         frequent = column.drop_nulls().value_counts(sort=True)[name].head(CHOICES).to_list()
-        if treatment(name, column.dtype) == "text":
+        if column.dtype in (pl.Date, pl.Datetime):
+            # The middle one of the values, because no day is frequent.
+            days = column.drop_nulls().sort()
+            typical = moment_shown(days[len(days) // 2], column.dtype) if len(days) else None
+            found.append(ModelInput(name=name, type=kind, typical=typical))
+        elif column.dtype in (pl.String, pl.Categorical, pl.Enum):
             choices = [str(value) for value in frequent]
             found.append(ModelInput(name=name, type=kind, typical=choices[0] if choices else None, choices=choices))
         elif not column.dtype.is_numeric() or not frequent:

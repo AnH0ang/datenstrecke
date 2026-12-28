@@ -239,7 +239,7 @@ def test_a_split_by_time(lab: Folder) -> None:
         (tree("target: ok, features: [x], weight: w"), "Column w not found"),
         (tree("target: ok, features: [x], weight: g"), "g is String and no number"),
         (tree("target: ok, features: [x], monotonic: {y: increasing}"), "y is no feature of the model"),
-        (tree("target: ok, features: [g], monotonic: {g: increasing}"), "g is text, which neither rises nor falls"),
+        (tree("target: ok, features: [g], monotonic: {g: increasing}"), "g is read as category, and only a number"),
         (tree("target: ok, features: [x], validation: {folds: 3, order: day}"), "Column day not found"),
         (tree("target: ok, features: [x], validation: {folds: 3, order: x, by: [g]}"), "Give one of by or order"),
         (

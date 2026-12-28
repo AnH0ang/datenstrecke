@@ -11,7 +11,7 @@ from datenstrecke.engine.family import BaseSpec, unset
 class DriftBound(BaseSpec):
     against: str = Field(description="A model, for its training data, a dataset, or `previous`")
     max_psi: float = Field(default=0.2, gt=0)
-    columns: list[str] = Field(default=[], description="Empty means every column both sides have")
+    columns: list[str] = Field(default=[], description="Empty means every column both sides have, without free text")
     warn: float | None = Field(
         default=None, exclude_if=unset, gt=0, description="A smaller PSI, from which it only warns"
     )
@@ -36,10 +36,23 @@ class Drift(BaseCheck):
             for name, dtype in after.items()
             if name in before and (dtype.is_numeric() or dtype in (pl.String, pl.Boolean, pl.Categorical, pl.Enum))
         ]
+        if not self.drift.columns:
+            free = texts_free(reference, columns)
+            columns = [name for name in columns if name not in free]
         if not columns:
             return Verdict("passed", "no shared column to compare")
         score, worst = max((psi(reference, subject.frame, column), column) for column in columns)
         return self.bounds().judge(score, lambda text: f"{worst} has PSI {text}", figure)
+
+
+def texts_free(reference: pl.LazyFrame, columns: list[str]) -> set[str]:
+    """The texts of which hardly two are alike. Every new row has a value there that the reference does not know."""
+    schema = reference.collect_schema()
+    texts = [name for name in columns if schema[name] == pl.String]
+    if not texts:
+        return set()
+    counts = reference.select(pl.col(texts).n_unique(), pl.len().alias("__rows")).collect().row(0, named=True)
+    return {name for name in texts if counts["__rows"] >= 100 and counts[name] > counts["__rows"] / 2}
 
 
 def psi(reference: pl.LazyFrame, frame: pl.LazyFrame, column: str) -> float:
