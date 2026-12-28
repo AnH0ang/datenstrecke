@@ -1,7 +1,9 @@
 # The production stack, from the images that a release publishes. Only the proxy publishes a port.
+# The file works on its own, next to a .env file with the secrets: each release has it as a download. So keep out of it
+# whatever needs another file of the repository.
 # Development adds docker-compose.dev.yml, which builds the images from the checkout instead.
 x-server: &server
-  image: ghcr.io/anh0ang/datenstrecke-server:${DATENSTRECKE_VERSION:-latest}
+  image: ghcr.io/anh0ang/datenstrecke-server:v0.3.0   # x-release-please-version
   restart: unless-stopped
   environment: &environment
     DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?Set DJANGO_SECRET_KEY in .env}
@@ -9,7 +11,7 @@ x-server: &server
     DATABASE_URL: postgres://postgres:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/datenstrecke
     DATENSTRECKE_HOST: ${DATENSTRECKE_HOST:-localhost}
     DATENSTRECKE_STORE: ${DATENSTRECKE_STORE:-/var/lib/datenstrecke/store}
-    DATENSTRECKE_ENCRYPTION_KEYS: ${DATENSTRECKE_ENCRYPTION_KEYS:?Set DATENSTRECKE_ENCRYPTION_KEYS in .env}
+    DATENSTRECKE_ENCRYPTION_KEYS: ${DATENSTRECKE_ENCRYPTION_KEYS:-datenstrecke}
     DATENSTRECKE_PASSWORD_SIGN_IN: ${DATENSTRECKE_PASSWORD_SIGN_IN:-false}
     DATENSTRECKE_ADMIN_EMAIL: ${DATENSTRECKE_ADMIN_EMAIL:-}
     DATENSTRECKE_ADMIN_PASSWORD: ${DATENSTRECKE_ADMIN_PASSWORD:-}
@@ -43,9 +45,14 @@ services:
     environment:
       DATENSTRECKE_HOST: ${DATENSTRECKE_HOST:-localhost}
       DATENSTRECKE_TRUSTED_PROXIES: ${DATENSTRECKE_TRUSTED_PROXIES:-127.0.0.1/32}
+    # Compose does not notice a changed config, but it does notice a label. So each release gets a new proxy.
+    labels:
+      datenstrecke.version: v0.3.0   # x-release-please-version
+    configs:
+      - source: caddyfile
+        target: /etc/caddy/Caddyfile
     volumes:
       - caddy:/data
-      - ./docker/proxy/Caddyfile:/etc/caddy/Caddyfile:ro
     depends_on:
       api:
         condition: service_healthy
@@ -53,7 +60,7 @@ services:
         condition: service_started
 
   frontend:
-    image: ghcr.io/anh0ang/datenstrecke-frontend:${DATENSTRECKE_VERSION:-latest}
+    image: ghcr.io/anh0ang/datenstrecke-frontend:v0.3.0   # x-release-please-version
     restart: unless-stopped
 
   api:
@@ -108,9 +115,11 @@ services:
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    configs:
+      - source: databases
+        target: /docker-entrypoint-initdb.d/databases.sql
     volumes:
       - pgdata:/var/lib/postgresql
-      - ./docker/postgres/databases.sh:/docker-entrypoint-initdb.d/databases.sh:ro
     # Over TCP, because the temporary server that creates the databases on the first start listens on the socket only.
     healthcheck:
       test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "mlflow"]
@@ -200,3 +209,62 @@ volumes:
   repos:
   store:
   uv-cache:
+
+configs:
+  # Runs once, on an empty volume. One Postgres instance holds all state, and Temporal keeps its search index in a
+  # database of its own.
+  databases:
+    content: |
+      CREATE DATABASE datenstrecke;
+      CREATE DATABASE temporal;
+      CREATE DATABASE temporal_visibility;
+      CREATE DATABASE mlflow;
+
+  # Compose reads $$ as a plain $. A change needs a new container: `docker compose up -d --force-recreate proxy`.
+  caddyfile:
+    content: |
+      {
+        servers {
+          trusted_proxies static {$$DATENSTRECKE_TRUSTED_PROXIES:127.0.0.1/32}
+        }
+      }
+
+      {$$DATENSTRECKE_HOST:localhost} {
+        encode zstd gzip
+
+        @api path /api/* /accounts/* /admin/* /static/*
+        handle @api {
+          reverse_proxy api:8000
+        }
+
+        handle /mlflow/* {
+          forward_auth api:8000 {
+            uri /api/v1/gates/mlflow
+          }
+          reverse_proxy mlflow:5000
+        }
+
+        handle /temporal/* {
+          forward_auth api:8000 {
+            uri /api/v1/gates/temporal
+          }
+          reverse_proxy temporal-ui:8080
+        }
+
+        # Notebooks run on the Studio's origin, and only the Studio may show them in a frame.
+        handle /notebooks/* {
+          forward_auth api:8000 {
+            uri /api/v1/gates/notebook
+            copy_headers X-Upstream
+          }
+          reverse_proxy {http.request.header.X-Upstream} {
+            header_up -X-Upstream
+            header_down Content-Security-Policy "frame-ancestors 'self'"
+            header_down -X-Frame-Options
+          }
+        }
+
+        handle {
+          reverse_proxy frontend:5173
+        }
+      }
