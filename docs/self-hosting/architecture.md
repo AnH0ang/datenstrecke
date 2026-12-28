@@ -63,6 +63,7 @@ If a worker stops in the middle of a step, Temporal gives the task to another wo
 
 A worker installs the environment of a project from its `uv.lock` the first time that it needs it, and keeps it in a cache.
 The first task of a project after a change to the lockfile therefore takes longer.
+Once a day, it deletes the environments that no branch has any more and that nothing has used for a week. If one is needed again, it's installed again.
 Versions are never resolved for a build, so every worker and every laptop runs a transform with the same packages.
 
 A worker resolves versions only when somebody [changes the packages of a project](../concepts/projects.md#change-packages-in-the-studio) in the Studio. That runs `uv` on a worker of the `interactive` pool, which needs access to the package index, such as `https://pypi.org`.
