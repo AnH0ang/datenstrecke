@@ -80,7 +80,7 @@ export function Composer({
           id="assistant-names"
           role="listbox"
           aria-label="Datasets and transforms"
-          className="absolute inset-x-3 bottom-full mb-1 overflow-hidden rounded-lg border bg-popover shadow-sm"
+          className="absolute inset-x-3 bottom-full mb-1 rounded-lg border bg-popover p-1 shadow-md"
         >
           {names.map((name, index) => (
             <div
@@ -89,7 +89,10 @@ export function Composer({
               role="option"
               tabIndex={-1}
               aria-selected={index === at}
-              className={cn("flex cursor-pointer items-center gap-2 px-3 py-1.5", index === at && "bg-accent")}
+              className={cn(
+                "flex cursor-pointer items-center gap-2 rounded-sm border border-transparent px-2 py-1",
+                index === at && "border-border on-main",
+              )}
               onMouseEnter={() => setAt(index)}
               onMouseDown={(event) => {
                 // The field keeps the focus.
@@ -103,7 +106,7 @@ export function Composer({
           ))}
         </div>
       )}
-      <div className="rounded-lg border bg-secondary-background focus-within:ring-2 focus-within:ring-ring">
+      <div className="rounded-lg border bg-secondary-background has-[textarea:focus-visible]:ring-2 has-[textarea:focus-visible]:ring-ring has-[textarea:focus-visible]:ring-offset-2 has-[textarea:focus-visible]:ring-offset-background">
         {selected.length > 0 && (
           <div className="flex flex-wrap gap-1 px-3 pt-2" title="What is selected on the canvas goes along">
             {selected.slice(0, 3).map((name) => (

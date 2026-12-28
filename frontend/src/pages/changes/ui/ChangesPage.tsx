@@ -291,8 +291,9 @@ function Changes({ change }: { change: ChangeGetOutput }) {
                     <Button
                       key={item.path}
                       size="xs"
-                      variant={item === shown ? "secondary" : "ghost"}
-                      className="font-mono"
+                      variant="ghost"
+                      className="font-mono aria-current:border-border aria-current:on-main"
+                      aria-current={item === shown}
                       onClick={() => setFile(item.path)}
                     >
                       {item.path}
@@ -606,7 +607,7 @@ function Commits({ limit }: { limit?: number }) {
   return (
     <Loaded query={commits} rows={3}>
       {({ commits: all }) => (
-        <ul className="divide-y">
+        <ul className="divide-y divide-border/20">
           {all.slice(0, limit ?? 30).map((commit) => (
             <li key={commit.id} className="flex items-center gap-4 py-2.5 text-sm">
               <span className="font-mono text-[13px] text-muted-foreground">{shortHash(commit.id)}</span>

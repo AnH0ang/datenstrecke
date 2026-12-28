@@ -1,4 +1,4 @@
-import { PlusIcon, Trash2Icon } from "lucide-react";
+import { PlusIcon, SparklesIcon, Trash2Icon } from "lucide-react";
 import { Fragment, type ReactNode } from "react";
 
 import type { Value } from "@/entities/flow";
@@ -214,11 +214,11 @@ export function CheckEditor({ checks, onChange, columns, kind, errors, variables
             {!disabled && columns.length > 0 && (
               <Button
                 type="button"
-                variant="ghost"
+                variant="secondary"
                 size="sm"
                 onClick={() => set(Object.fromEntries(columns.map((column) => [column.name, column.type])))}
               >
-                Pin the current schema
+                <SparklesIcon /> Pin the current schema
               </Button>
             )}
           </div>

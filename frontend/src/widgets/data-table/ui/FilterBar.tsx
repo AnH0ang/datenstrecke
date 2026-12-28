@@ -98,7 +98,7 @@ export function FilterBar({ filters, onChange, columns }: Props) {
         <Button
           type="button"
           size="xs"
-          variant="ghost"
+          variant="outline"
           disabled={!first}
           onClick={() =>
             first && setDraft([...draft, { column: first.name, op: opsOf(first.type)[0] ?? "eq", value: "" }])

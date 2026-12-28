@@ -1,7 +1,16 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { cn } from "cn";
-import { ChevronRightIcon, FileIcon, FolderIcon, LockIcon, PlusIcon, SaveIcon, Trash2Icon } from "lucide-react";
+import {
+  ChevronRightIcon,
+  FileIcon,
+  FlaskConicalIcon,
+  FolderIcon,
+  LockIcon,
+  PlusIcon,
+  SaveIcon,
+  Trash2Icon,
+} from "lucide-react";
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
@@ -62,7 +71,7 @@ function Folder({
       {[...tree.folders].map(([name, inner]) => (
         <Collapsible key={name} defaultOpen={name !== "fixtures"}>
           <CollapsibleTrigger
-            className="flex h-7 w-full items-center gap-1.5 rounded-md px-2 text-sm hover:bg-accent [&[data-state=open]>svg:first-child]:rotate-90"
+            className="flex h-7 w-full items-center gap-1.5 rounded-md border border-transparent px-2 text-sm hover:bg-accent [&[data-state=open]>svg:first-child]:rotate-90"
             style={{ paddingLeft: 8 + depth * 14 }}
           >
             <ChevronRightIcon className="size-3.5 text-muted-foreground transition-transform" />
@@ -79,7 +88,7 @@ function Folder({
           type="button"
           aria-current={path === open}
           onClick={() => onOpen(path)}
-          className="flex h-7 w-full items-center gap-1.5 rounded-md px-2 text-left text-sm hover:bg-accent aria-current:font-bold aria-current:on-main"
+          className="flex h-7 w-full items-center gap-1.5 rounded-md border border-transparent px-2 text-left text-sm hover:bg-accent aria-current:border-border aria-current:font-bold aria-current:on-main"
           style={{ paddingLeft: 28 + depth * 14 }}
         >
           <FileIcon className="size-4 shrink-0 text-muted-foreground" />
@@ -209,7 +218,7 @@ export function FilesPage() {
           disabled={tests.isPending}
           onClick={() => tests.mutate({ path, query })}
         >
-          {tests.isPending ? "Testing…" : "Run flow tests"}
+          <FlaskConicalIcon /> {tests.isPending ? "Testing…" : "Run flow tests"}
         </ActionButton>
         <ActionButton size="sm" blocked={lock} disabled={!dirty || save.isPending} onClick={commit}>
           <SaveIcon /> Save

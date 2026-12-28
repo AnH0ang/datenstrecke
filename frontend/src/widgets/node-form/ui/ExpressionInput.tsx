@@ -117,8 +117,8 @@ export function ExpressionInput({
                 tabIndex={-1}
                 aria-selected={index === at}
                 className={cn(
-                  "flex cursor-pointer items-center justify-between gap-3 rounded-sm px-2 py-1 font-mono text-[13px]",
-                  index === at && "on-main",
+                  "flex cursor-pointer items-center justify-between gap-3 rounded-sm border border-transparent px-2 py-1 font-mono text-[13px]",
+                  index === at && "border-border on-main",
                 )}
                 onMouseDown={(event) => {
                   event.preventDefault();

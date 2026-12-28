@@ -23,7 +23,7 @@ The channels are stored on the server. The rule that says when to use them is pa
     | **E-mail** | An email address. |
 
 1. Click **Save**.
-1. To check that the channel works, click **Test** in its row.
+1. To check that the channel works, click its **Actions** button, and then click **Test**.
 
 Whoever has the address of a webhook can post to it. The Studio stores the address encrypted and shows only its host.
 
@@ -81,7 +81,7 @@ Because the body names the event and the project, a webhook can also start somet
 ## When a message doesn't arrive
 
 A notification never fails a run.
-If a message can't be delivered, the **Last message** column of the channel shows the error. Fix the address, and click **Test** to try again.
+If a message can't be delivered, the **Last message** column of the channel shows the error. Fix the address, and test the channel again.
 
 ## Related pages
 

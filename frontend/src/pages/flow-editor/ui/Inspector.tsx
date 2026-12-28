@@ -295,7 +295,7 @@ function SchemaTab({
       <table className="w-full text-sm">
         <tbody>
           {columns.map(([name, type]) => (
-            <tr key={name} className="group/column border-b last:border-b-0">
+            <tr key={name} className="group/column border-b border-border/20 last:border-b-0">
               <td className="py-1.5 pr-3 font-mono text-[13px]">
                 {renames ? (
                   <button

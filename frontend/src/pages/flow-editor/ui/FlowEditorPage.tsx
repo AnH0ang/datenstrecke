@@ -10,11 +10,12 @@ import {
   FileTextIcon,
   FolderInputIcon,
   FoldHorizontalIcon,
+  GitMergeIcon,
   KeyboardIcon,
   LockIcon,
   type LucideIcon,
   MoreHorizontalIcon,
-  PanelBottomIcon,
+  PanelBottomCloseIcon,
   PanelRightCloseIcon,
   PencilIcon,
   PlayIcon,
@@ -917,7 +918,7 @@ function Editor() {
                   <LockIcon className="size-4 text-muted-foreground" />
                   <span>{isMain ? "main is read-only" : locked}</span>
                   {!allowed("flow:write") && (
-                    <Button size="xs" variant="secondary" onClick={() => setBranching(true)}>
+                    <Button size="xs" variant="outline" onClick={() => setBranching(true)}>
                       Edit on a branch
                     </Button>
                   )}
@@ -1041,10 +1042,11 @@ function Editor() {
     inspectorView
   ) : (
     <div className="flex h-full min-h-0 flex-col bg-card">
-      <div className="flex h-10 shrink-0 items-center gap-1 border-b px-2">
+      <div className="flex h-12 shrink-0 items-center gap-2 border-b px-4">
         <ToggleGroup
           type="single"
           size="sm"
+          variant="outline"
           value={side}
           onValueChange={(value) => value && setSide(value as "inspector" | "assistant")}
           aria-label="What the pane shows"
@@ -1141,7 +1143,8 @@ function Editor() {
         {!isMain && (
           <Button size="sm" variant="outline" asChild className="hidden lg:inline-flex">
             <Link to="/projects/$project/changes" params={{ project }} search={{ env }}>
-              Publish
+              {/* A narrower header needs the space for the name of the flow. */}
+              <GitMergeIcon className="hidden xl:block" /> Publish
             </Link>
           </Button>
         )}
@@ -1183,6 +1186,7 @@ function Editor() {
                       <ToggleGroup
                         type="single"
                         size="sm"
+                        variant="outline"
                         value={drawer}
                         onValueChange={(value) => value && setDrawer(value as "preview" | "problems")}
                       >
@@ -1199,7 +1203,7 @@ function Editor() {
                       )}
                       <div className="ml-auto flex">
                         <IconButton label="Close" onClick={() => setDrawer(null)}>
-                          <PanelBottomIcon />
+                          <PanelBottomCloseIcon />
                         </IconButton>
                       </div>
                     </div>

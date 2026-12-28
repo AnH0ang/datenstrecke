@@ -66,7 +66,7 @@ export function SystemPage() {
         )}
       </Loaded>
       <section className="space-y-4">
-        <h2 className="text-lg font-bold">Audit log of the instance</h2>
+        <h2 className="text-lg font-extrabold tracking-tight">Audit log of the instance</h2>
         <Loaded query={audit}>{({ results }) => <AuditTable entries={results} showProject />}</Loaded>
       </section>
     </Page>

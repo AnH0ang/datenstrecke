@@ -1,10 +1,10 @@
 /** The controls of the transforms that fit a model. */
 import { cn } from "cn";
-import { CheckIcon, PlusIcon } from "lucide-react";
+import { CheckIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import type { Value } from "@/entities/flow";
-import { Combobox } from "@/shared/kit";
+import { Combobox, IconButton } from "@/shared/kit";
 import { textOf } from "@/shared/lib/text";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
@@ -58,7 +58,7 @@ function PresetField({ node, value, set, schema, disabled, id }: FieldProps) {
           htmlFor={`${id}-${preset.value}`}
           className={cn(
             "flex cursor-pointer items-start gap-3 rounded-lg border p-3 font-normal",
-            preset.value === chosen ? "on-main" : "bg-secondary-background hover:bg-accent",
+            preset.value === chosen ? "on-main shadow-sm" : "bg-secondary-background hover:bg-accent",
             disabled && "cursor-default",
           )}
         >
@@ -270,7 +270,7 @@ function TuneField({ node, value, set, disabled }: FieldProps) {
     );
   }
   return (
-    <div className="space-y-3 rounded-lg border p-3">
+    <div className="space-y-3 rounded-lg border bg-secondary-background p-3">
       <div className="flex items-center gap-2 text-sm">
         <TextInput
           type="number"
@@ -292,16 +292,13 @@ function TuneField({ node, value, set, disabled }: FieldProps) {
           aria-label="Stop after"
           disabled={disabled}
         />
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          className="ml-auto"
-          disabled={disabled}
-          onClick={() => set(undefined)}
-        >
-          Remove
-        </Button>
+        {!disabled && (
+          <div className="ml-auto flex">
+            <IconButton label="Remove the search" type="button" onClick={() => set(undefined)}>
+              <Trash2Icon />
+            </IconButton>
+          </div>
+        )}
       </div>
       {!own && !auto && open && (
         <>

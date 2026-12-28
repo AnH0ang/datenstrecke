@@ -151,7 +151,7 @@ export function AssistantPane({
           </div>
         )}
         {assistant.problem && !busy && (
-          <div role="alert" className="space-y-2 rounded-lg border bg-card p-3 text-sm">
+          <div role="alert" className="space-y-2 rounded-lg border bg-card p-3 text-sm shadow-xs">
             <p className="wrap-break-word text-destructive-ink">{assistant.problem}</p>
             <Button size="xs" variant="outline" onClick={assistant.retry}>
               <RotateCcwIcon /> Try again
@@ -159,7 +159,7 @@ export function AssistantPane({
           </div>
         )}
         {assistant.capped && (
-          <div className="flex items-center justify-between gap-3 rounded-lg border bg-card p-3 text-sm">
+          <div className="flex items-center justify-between gap-3 rounded-lg border bg-card p-3 text-sm shadow-xs">
             It took many steps and is not done yet.
             <Button size="xs" onClick={assistant.goOn}>
               Go on

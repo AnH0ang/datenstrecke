@@ -46,7 +46,7 @@ export function NoteCard({ node, version }: { node: string; version: Version }) 
         <CardTitle>Notes</CardTitle>
         {!editing && (
           <CardAction>
-            <ActionButton size="xs" variant="outline" blocked={allowed("model:write")} onClick={() => setEditing(true)}>
+            <ActionButton size="sm" variant="outline" blocked={allowed("model:write")} onClick={() => setEditing(true)}>
               <PencilIcon /> {empty ? "Add" : "Edit"}
             </ActionButton>
           </CardAction>
@@ -70,7 +70,7 @@ export function NoteCard({ node, version }: { node: string; version: Version }) 
                 )}
               </form.AppField>
               <div className="flex justify-end gap-2">
-                <Button type="button" size="sm" variant="ghost" onClick={() => setEditing(false)}>
+                <Button type="button" size="sm" variant="outline" onClick={() => setEditing(false)}>
                   Cancel
                 </Button>
                 <Button type="submit" size="sm" disabled={save.isPending}>

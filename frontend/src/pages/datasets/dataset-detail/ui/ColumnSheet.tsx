@@ -40,7 +40,7 @@ export function ColumnSheet({ columns, open, onOpen, described, total, onChart, 
       >
         {column && (
           <>
-            <SheetHeader className="border-b pr-24">
+            <SheetHeader className="pr-24">
               <SheetTitle className="flex items-center gap-2">
                 <span className="truncate font-mono">{column.name}</span>
                 <Badge variant="outline" className="font-normal">
@@ -65,7 +65,7 @@ export function ColumnSheet({ columns, open, onOpen, described, total, onChart, 
                 </IconButton>
               </div>
             </SheetHeader>
-            <div className="space-y-6 p-4">
+            <div className="space-y-6 p-5">
               <div className="flex flex-wrap gap-2">
                 <Button size="sm" variant="outline" onClick={() => onChart(column)}>
                   <ChartColumnIcon /> Chart
