@@ -24,7 +24,10 @@ test.describe("canvas", () => {
     await shot("flow-canvas", inspector(page).getByRole("tab", { name: "Settings" }));
 
     await inspector(page).getByRole("tab", { name: "Checks" }).click();
+    // Higher than the other pictures, so that the last results are on it.
+    await page.setViewportSize({ width: 1280, height: 900 });
     await shot("node-checks", inspector(page).getByRole("button", { name: "Add check" }));
+    await page.setViewportSize({ width: 1280, height: 800 });
 
     await page.keyboard.press("ControlOrMeta+k");
     await shot("command-bar", page.getByRole("option", { name: "Preview the selection" }));
@@ -93,7 +96,7 @@ test.describe("canvas", () => {
       .getByLabel("Text of the note")
       .fill("The model reads this one.\nAsk the retention team before you change the bins.");
     await page.keyboard.press("Escape");
-    await inspector(page).getByRole("button", { name: "Close the inspector" }).click();
+    await page.getByRole("button", { name: "Close the pane" }).click();
     await page.getByRole("button", { name: "Fit the graph" }).click();
     await page.locator("[data-canvas] .react-flow__pane").click({ position: { x: 20, y: 300 } });
     await expect(page.getByRole("button", { name: "Check passed" })).toBeVisible();

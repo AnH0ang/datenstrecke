@@ -160,7 +160,7 @@ export function ChecksPage() {
               </Card>
               {series.length > 0 && (
                 <section className="space-y-4">
-                  <h2 className="text-lg font-bold">Measured over time</h2>
+                  <h2 className="text-lg font-extrabold tracking-tight">Measured over time</h2>
                   <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
                     {series.map(([id, items]) => (
                       <Series key={id} items={items} />
@@ -183,7 +183,7 @@ function Series({ items }: { items: CheckResult[] }) {
     <Card className="gap-4 py-5">
       <CardHeader className="px-5">
         <CardDescription className="truncate font-mono text-xs">{last?.node}</CardDescription>
-        <CardTitle className="truncate font-mono text-[0.8125rem]">{last?.label}</CardTitle>
+        <CardTitle className="truncate font-mono text-[0.9375rem]">{last?.label}</CardTitle>
       </CardHeader>
       <CardContent className="px-5">
         <div className="mb-2 text-2xl font-bold tabular-nums">{metric(last?.value)}</div>

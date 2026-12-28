@@ -1,5 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BellIcon, MailIcon, MessageSquareIcon, PlusIcon, WebhookIcon } from "lucide-react";
+import {
+  BellIcon,
+  MailIcon,
+  MessageSquareIcon,
+  MoreHorizontalIcon,
+  PencilIcon,
+  PlugZapIcon,
+  PlusIcon,
+  Trash2Icon,
+  WebhookIcon,
+} from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -11,6 +21,7 @@ import { ActionButton, Ago, Confirm, EmptyState, Loaded, Name, Page, PageHeader,
 import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
 import { Checkbox } from "@/shared/ui/checkbox";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/shared/ui/dropdown-menu";
 import { Label } from "@/shared/ui/label";
 import { Sheet, SheetContent } from "@/shared/ui/sheet";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
@@ -80,7 +91,7 @@ export function NotificationsSettings() {
                     <TableHead>Channel</TableHead>
                     <TableHead>Goes to</TableHead>
                     <TableHead>Last message</TableHead>
-                    <TableHead className="w-48" />
+                    <TableHead className="w-12" />
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -101,39 +112,43 @@ export function NotificationsSettings() {
                             <Ago at={channel.sent_at} className="text-muted-foreground" />
                           )}
                         </TableCell>
-                        <TableCell className="space-x-1 text-right">
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            disabled={Boolean(blocked) || test.isPending}
-                            onClick={() => test.mutate({ path: { ...path, name: channel.name } })}
-                          >
-                            Test
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            disabled={Boolean(blocked)}
-                            onClick={() =>
-                              setDraft({
-                                known: true,
-                                name: channel.name,
-                                kind: channel.kind as ChannelKind,
-                                target: channel.kind === "email" ? channel.target : "",
-                                url: "",
-                              })
-                            }
-                          >
-                            Edit
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            disabled={Boolean(blocked)}
-                            onClick={() => setDeleting(channel.name)}
-                          >
-                            Delete
-                          </Button>
+                        <TableCell>
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button variant="ghost" size="icon-sm" aria-label={`Actions for ${channel.name}`}>
+                                <MoreHorizontalIcon />
+                              </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                              <DropdownMenuItem
+                                disabled={Boolean(blocked)}
+                                onSelect={() =>
+                                  setDraft({
+                                    known: true,
+                                    name: channel.name,
+                                    kind: channel.kind as ChannelKind,
+                                    target: channel.kind === "email" ? channel.target : "",
+                                    url: "",
+                                  })
+                                }
+                              >
+                                <PencilIcon /> Edit
+                              </DropdownMenuItem>
+                              <DropdownMenuItem
+                                disabled={Boolean(blocked) || test.isPending}
+                                onSelect={() => test.mutate({ path: { ...path, name: channel.name } })}
+                              >
+                                <PlugZapIcon /> Test
+                              </DropdownMenuItem>
+                              <DropdownMenuItem
+                                variant="destructive"
+                                disabled={Boolean(blocked)}
+                                onSelect={() => setDeleting(channel.name)}
+                              >
+                                <Trash2Icon /> Delete
+                              </DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
                         </TableCell>
                       </TableRow>
                     );

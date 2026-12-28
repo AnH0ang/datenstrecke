@@ -19,7 +19,7 @@ test("parameters", async ({ open, page, shot }) => {
 
 test("notifications", async ({ open, page, shot }) => {
   await open("/settings/notifications");
-  await shot("notifications", page.getByRole("cell", { name: "ml-alerts" }));
+  await shot("notifications", page.getByRole("button", { name: "Actions for ml-alerts" }));
 });
 
 test("members", async ({ open, page, shot }) => {

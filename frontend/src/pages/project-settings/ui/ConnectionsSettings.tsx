@@ -280,7 +280,7 @@ function Uploads() {
       </CardHeader>
       <CardContent className="px-5">
         {data?.files.length ? (
-          <ul className="divide-y text-sm">
+          <ul className="divide-y divide-border/20 text-sm">
             {data.files.map((file) => (
               <li key={file.name} className="flex items-center gap-3 py-1.5">
                 <span className="flex-1 truncate font-mono text-[0.8125rem]">{file.name}</span>

@@ -520,7 +520,7 @@ function CheckHistory({ results }: { results: CheckResult[] }) {
       {series.map(([label, items]) => (
         <Card key={label} className="gap-4 py-5">
           <CardHeader className="px-5">
-            <CardTitle className="truncate font-mono text-[0.8125rem]">{label}</CardTitle>
+            <CardTitle className="truncate font-mono text-[0.9375rem]">{label}</CardTitle>
             <CardDescription>{metric(items.at(-1)?.value)} now</CardDescription>
           </CardHeader>
           <CardContent className="px-5">

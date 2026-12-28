@@ -215,7 +215,7 @@ function Detail({ run }: { run: RunGetOutput }) {
                   <ExecutionBadge status={step.status} />
                 </CardTitle>
                 <CardAction>
-                  <Button variant="ghost" size="sm" onClick={() => void download()}>
+                  <Button variant="outline" size="sm" onClick={() => void download()}>
                     <DownloadIcon /> Log
                   </Button>
                 </CardAction>
@@ -377,7 +377,7 @@ function StepTimeline({
               type="button"
               aria-current={step.node === selected}
               onClick={() => onSelect(step.node)}
-              className="grid min-h-11 w-full grid-cols-[minmax(0,13rem)_5.5rem_minmax(0,1fr)_4rem] items-center gap-3 rounded-md px-2 py-1 text-left text-sm hover:bg-accent aria-current:on-main"
+              className="grid min-h-11 w-full grid-cols-[minmax(0,13rem)_5.5rem_minmax(0,1fr)_4rem] items-center gap-3 rounded-md border border-transparent px-2 py-1 text-left text-sm hover:bg-accent aria-current:border-border aria-current:on-main"
             >
               <span className="min-w-0">
                 <span className="block truncate font-mono text-[0.8125rem]">{step.node}</span>

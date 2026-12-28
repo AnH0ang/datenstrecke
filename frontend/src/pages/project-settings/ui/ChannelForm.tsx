@@ -51,6 +51,7 @@ export function ChannelForm({ draft: { known, ...channel }, onClose }: { draft: 
               <ToggleGroup
                 type="single"
                 variant="outline"
+                size="sm"
                 value={field.state.value}
                 onValueChange={(kind) => kind && field.handleChange(kind as ChannelKind)}
               >

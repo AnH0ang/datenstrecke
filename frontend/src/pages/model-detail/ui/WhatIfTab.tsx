@@ -258,7 +258,7 @@ export function WhatIfTab({ node, version, start }: Props) {
           <Button type="submit" disabled={score.isPending}>
             {score.isPending ? <Spinner /> : <FlaskConicalIcon />} Predict
           </Button>
-          <Button type="button" variant="ghost" onClick={() => form.reset()}>
+          <Button type="button" variant="outline" onClick={() => form.reset()}>
             <RotateCcwIcon /> Start over
           </Button>
         </CardFooter>

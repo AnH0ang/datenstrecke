@@ -74,11 +74,11 @@ export function RolesPage() {
                     </CardTitle>
                     <CardDescription>{role.description}</CardDescription>
                     {!role.preset && !blocked && (
-                      <CardAction className="space-x-1">
-                        <Button size="sm" variant="ghost" onClick={() => setDraft(role)}>
+                      <CardAction className="flex gap-2">
+                        <Button size="sm" variant="outline" onClick={() => setDraft(role)}>
                           Edit
                         </Button>
-                        <Button size="sm" variant="ghost" onClick={() => setDeleting(role)}>
+                        <Button size="sm" variant="outline" onClick={() => setDeleting(role)}>
                           Delete
                         </Button>
                       </CardAction>
