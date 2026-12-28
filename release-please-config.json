@@ -19,6 +19,7 @@
   "packages": {
     ".": {
       "extra-files": [
+        { "type": "generic", "path": "docker-compose.yml" },
         {
           "type": "toml",
           "path": "uv.lock",

@@ -27,14 +27,15 @@ A pool has two parts: a name on the instance, and at least one worker that serve
 1. Click **New pool**.
 1. Enter a name, such as `highmem`, and a description, such as "64 GB machines for wide joins".
 1. Click **Save**.
-1. Start a worker for the pool. In a Compose deployment, add a service to `docker-compose.yml`:
+1. Start a worker for the pool. In a Compose deployment, add a service to a `docker-compose.override.yml` file next to `docker-compose.yml`. An update leaves this file alone:
 
-    ```yaml title="docker-compose.yml"
+    ```yaml title="docker-compose.override.yml"
+    services:
       worker-highmem:
-        <<: *server
+        extends:
+          file: docker-compose.yml
+          service: worker
         command: ["python", "manage.py", "worker", "--pool", "highmem"]
-        depends_on: *after-migrate
-        stop_grace_period: 40s
     ```
 
 1. Apply the change:
