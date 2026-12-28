@@ -35,6 +35,16 @@ def test_wrong_passwords_and_closed_doors(settings):
     assert sign_in(APIClient()).json()["errors"][0]["code"] == "password_disabled"
 
 
+def test_the_providers_are_the_buttons_of_the_sign_in_page(providers):
+    found = APIClient().get(reverse("api:authentication:session-get")).json()["providers"]
+    assert found == [
+        {"id": "oidc", "name": "Single sign-on", "url": "/accounts/oidc/oidc/login/"},
+        {"id": "google", "name": "Google", "url": "/accounts/oidc/google/login/"},
+        {"id": "gitlab", "name": "GitLab", "url": "/accounts/oidc/gitlab/login/"},
+        {"id": "github", "name": "GitHub", "url": "/accounts/github/login/"},
+    ]
+
+
 def test_a_service_account_has_no_session():
     account = service_account_create(project=ProjectFactory(), name="ci")
     account.set_password("correct-horse")

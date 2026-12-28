@@ -46,6 +46,20 @@ def owner(roles: None) -> "User":
 
 
 @pytest.fixture
+def providers(settings: Any) -> None:
+    """Every provider is configured: the one of the company, Google, GitLab and GitHub."""
+    keys = {"client_id": "x", "secret": "y"}
+    company = {**settings.OIDC_APP, "settings": {"server_url": "https://login.test"}}
+    settings.SOCIALACCOUNT_PROVIDERS = {
+        "openid_connect": {
+            "OAUTH_PKCE_ENABLED": True,
+            "APPS": [{**app, **keys} for app in (company, settings.GOOGLE_APP, settings.GITLAB_APP)],
+        },
+        "github": {"OAUTH_PKCE_ENABLED": True, "APPS": [{**settings.GITHUB_APP, **keys}]},
+    }
+
+
+@pytest.fixture
 def server(settings: Any, tmp_path: Path) -> Path:
     """Folders of their own for one test."""
     settings.DATENSTRECKE_STORE = str(tmp_path / "store")

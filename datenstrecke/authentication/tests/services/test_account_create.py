@@ -10,15 +10,13 @@ VALUES = {"name": "Pat Doe", "email": "pat@example.com", "password": "correct-ho
 pytestmark = pytest.mark.django_db
 
 
-def test_anybody_can_sign_up_where_there_is_no_provider(settings):
-    settings.OIDC_SERVER_URL = ""
+def test_anybody_can_sign_up_where_there_is_no_provider():
     assert account_create(**VALUES).check_password(VALUES["password"])
     with pytest.raises(ValidationError):
         account_create(**{**VALUES, "email": "other@example.com", "password": "password"})
     assert User.objects.count() == 1
 
 
-def test_the_rule_holds_without_the_endpoint(settings):
-    settings.OIDC_SERVER_URL = "https://login.example.com"
+def test_the_rule_holds_without_the_endpoint(providers):
     with pytest.raises(ApplicationError, match="identity provider"):
         account_create(**VALUES)

@@ -1,9 +1,8 @@
 import hashlib
 import secrets
 from datetime import timedelta
-from typing import Any
 
-from allauth.socialaccount.models import SocialAccount
+from allauth.socialaccount.models import SocialLogin
 from django.conf import settings
 from django.contrib.auth.password_validation import validate_password
 from django.db import transaction
@@ -32,18 +31,22 @@ def account_create(*, name: str, email: str, password: str) -> User:
 
 @transaction.atomic
 def sign_in_record(*, user: User) -> None:
-    """What happens at every sign-in, whatever the way. Only a provider can vouch for the administrator's address."""
-    account = SocialAccount.objects.filter(user=user).first()
-    claims: dict[str, Any] = account.extra_data if account else {}
-    claims = claims.get("userinfo", claims)
-    groups = claims.get(settings.OIDC_GROUP_CLAIM)
-    if isinstance(groups, list):
-        group_sync(user=user, names=[str(name) for name in groups])
-    admin, email = settings.DATENSTRECKE_ADMIN_EMAIL.lower(), str(claims.get("email")).lower()
-    verified = settings.OIDC_EMAIL_VERIFIED or str(claims.get("email_verified")).lower() == "true"
-    if admin and admin == email and verified:
-        instance_admin_ensure(user=user)
+    """What happens at every sign-in, whatever the way."""
     audit_record(actor=user, operation="sign_in")
+
+
+@transaction.atomic
+def provider_claims_apply(*, user: User, login: SocialLogin) -> None:
+    """What a provider says about a person who signs in through it: the groups, and who the administrator is."""
+    claims = login.account.extra_data.get("userinfo", login.account.extra_data)
+    groups = claims.get(settings.OIDC_GROUP_CLAIM)
+    # Anybody can make a group with any name at a public provider, and GitLab sends them along.
+    if login.account.provider == "oidc" and isinstance(groups, list):
+        group_sync(user=user, names=[str(name) for name in groups])
+    if settings.DATENSTRECKE_ADMIN_EMAIL.lower() in {
+        address.email.lower() for address in login.email_addresses if address.verified
+    }:
+        instance_admin_ensure(user=user)
 
 
 def token_digest(secret: str) -> str:

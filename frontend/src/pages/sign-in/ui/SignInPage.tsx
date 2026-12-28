@@ -8,11 +8,15 @@ import { Button } from "@/shared/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
 import { FieldDescription, FieldError, FieldGroup, FieldSeparator } from "@/shared/ui/field";
 
+import { ProviderIcon } from "./ProviderIcon";
+
 const csrf = () => /csrftoken=([^;]+)/.exec(document.cookie)?.[1] ?? "";
 
 export function SignInPage() {
   const { to = "/", refused } = useSearch({ from: "/sign-in" });
   const { data: session } = useSession();
+  const providers = session?.providers ?? [];
+  const company = providers.some(({ id }) => id === "oidc");
   const client = useQueryClient();
   const signIn = useMutation({
     ...sessionCreateMutation(),
@@ -39,19 +43,24 @@ export function SignInPage() {
           <FieldGroup>
             {refused && (
               <FieldError>
-                You were not let in. If you have an account with this address already, ask an administrator.
+                You were not let in. Check that the provider has verified your e-mail address, or ask an administrator.
               </FieldError>
             )}
-            {session?.provider && (
-              // The provider's flow is a page load, not a request of the Studio.
-              <form method="post" action={`/accounts/oidc/oidc/login/?next=${encodeURIComponent(to)}`}>
-                <input type="hidden" name="csrfmiddlewaretoken" value={csrf()} />
-                <Button type="submit" className="w-full">
-                  Continue with {session.provider}
-                </Button>
-              </form>
+            {providers.length > 0 && (
+              <div className="flex flex-col gap-3">
+                {providers.map(({ id, name, url }) => (
+                  // The provider's flow is a page load, not a request of the Studio.
+                  <form key={id} method="post" action={`${url}?next=${encodeURIComponent(to)}`}>
+                    <input type="hidden" name="csrfmiddlewaretoken" value={csrf()} />
+                    <Button type="submit" variant={id === "oidc" ? "default" : "outline"} className="w-full">
+                      <ProviderIcon id={id} />
+                      Continue with {name}
+                    </Button>
+                  </form>
+                ))}
+              </div>
             )}
-            {session?.provider && session.password_sign_in && <FieldSeparator>or</FieldSeparator>}
+            {providers.length > 0 && session?.password_sign_in && <FieldSeparator>or</FieldSeparator>}
             {session?.password_sign_in && (
               <Form form={form}>
                 <FieldGroup>
@@ -69,7 +78,7 @@ export function SignInPage() {
                       />
                     )}
                   </form.AppField>
-                  <Button type="submit" variant={session.provider ? "outline" : "default"} disabled={signIn.isPending}>
+                  <Button type="submit" variant={company ? "outline" : "default"} disabled={signIn.isPending}>
                     Sign in
                   </Button>
                   {session.sign_up && (
@@ -80,7 +89,7 @@ export function SignInPage() {
                 </FieldGroup>
               </Form>
             )}
-            {session && !session.provider && !session.password_sign_in && (
+            {session && providers.length === 0 && !session.password_sign_in && (
               <p className="text-sm text-muted-foreground">
                 No way to sign in is configured. Set an identity provider in the environment of the server.
               </p>

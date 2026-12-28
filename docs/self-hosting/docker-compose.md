@@ -17,7 +17,7 @@ Make sure that you have the following:
 - A server with [Docker](https://docs.docker.com/engine/install/) and Docker Compose 5.3 or newer, which `docker compose version` shows
 - A hostname that points to the server, such as `datenstrecke.example.com`
 - Ports 80 and 443 of the server reachable from the internet, so that the proxy can get a certificate
-- Optional: An identity provider that speaks OpenID Connect
+- Optional: An identity provider that speaks OpenID Connect, or an application at Google, GitHub, or GitLab
 
 ## Configure the installation
 
@@ -47,7 +47,7 @@ Make sure that you have the following:
     DATENSTRECKE_ADMIN_EMAIL=you@example.com
     ```
 
-1. Choose how people sign in. For an identity provider, set the `OIDC_` variables and turn password sign-in off. See [Sign-in](sign-in.md).
+1. Choose how people sign in. For an identity provider, set the `OIDC_` variables and turn password sign-in off. For Google, GitHub, or GitLab, set their client ID and secret. See [Sign-in](sign-in.md).
 
 For every variable, see [Configuration](configuration.md).
 

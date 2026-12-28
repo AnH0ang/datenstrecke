@@ -9188,15 +9188,30 @@ components:
           type: boolean
         sign_up:
           type: boolean
-        provider:
-          type: string
-          nullable: true
+        providers:
+          type: array
+          items:
+            $ref: '#/components/schemas/SessionGetOutputProviders'
       required:
       - instance_scopes
       - password_sign_in
-      - provider
+      - providers
       - sign_up
       - user
+    SessionGetOutputProviders:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        url:
+          type: string
+          description: Where a form of the sign-in page posts to
+      required:
+      - id
+      - name
+      - url
     SessionGetOutputUser:
       type: object
       properties:
