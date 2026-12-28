@@ -252,7 +252,7 @@ class TriggerState(BaseModel):
     candidate = models.CharField(max_length=32, blank=True)
     """A newer state that was seen once. A file that is still being written looks different the next time."""
     error = models.CharField(max_length=500, blank=True)
-    """Why the last look failed."""
+    """Why it could not look at its data, or start a run, the last time."""
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["project", "name"], name="trigger_state_name")]

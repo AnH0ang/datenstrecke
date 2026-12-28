@@ -55,6 +55,8 @@ In the Studio, click **New project** on the **Projects** page and choose where t
 | **Empty** | A project with a manifest and a Python environment. Start with an upload or a connection. |
 | **Example** | A project with demo data. Choose between **Churn**, which is small, and **Bike share**, which uses every feature. See [Example projects](../examples.md). |
 
+Triggers that the project comes with are [paused](../operate/triggers.md#create-a-trigger-in-the-studio) until you resume them.
+
 On the command line, `datenstrecke init` creates the same files in a folder. See [Quickstart on a laptop](../quickstart-cli.md).
 
 ## Describe a project

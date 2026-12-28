@@ -101,3 +101,11 @@ def test_the_columns_of_a_sample_come_with_steps_that_fit(shop, owner, inline, c
     preview = reverse("api:flows:preview-create", args=["shop"], query={"env": "work"})
     response = client_of(owner).post(preview, body, format="json")
     assert pl.read_ipc_stream(response.content)["id"].to_list() == [1, 3]
+
+
+def test_a_profile_has_nothing_to_say_about_what_is_infinite(shop, owner, inline, client_of):
+    edit(shop, owner, "SUM(amount)", "SUM(amount) / 0")
+    address = reverse("api:flows:profile-run", args=["shop"], query={"env": "work"})
+    found = client_of(owner).post(address, {"node": "sum_up"}, format="json").json()
+    amount = next(column for column in found["columns"] if column["name"] == "amount")
+    assert (amount["max"], amount["mean"], amount["histogram"]) == (None, None, [])

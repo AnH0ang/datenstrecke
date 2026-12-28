@@ -60,5 +60,8 @@ def test_the_code_has_the_comments_and_no_disabled_step(shop: Folder) -> None:
     shop.write("flows/main.yaml", text)
     workspace = shop.workspace()
     code = workspace.project.transforms["prepare"].export("prepare", workspace.context)
-    assert "    # Small orders\n    # are tests.\n    lf = lf.filter(" in code
+    assert (
+        '    # Small orders\n    # are tests.\n    lf = lf.sql("SELECT * FROM self WHERE amount > 10")'
+        in code.replace("'", '"')
+    )
     assert "limit" not in code

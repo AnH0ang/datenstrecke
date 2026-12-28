@@ -38,3 +38,20 @@ def test_the_detail_knows_the_usual_durations():
     NodeExecutionFactory(run=run, node="export")
     found = run_get_detail(project=run.project, environment="work", run=run.id, user=run.created_by)
     assert found.usual_durations == {"sum_up": 20.0}
+
+
+def test_a_branch_does_not_say_what_is_usual_in_prod():
+    """It can have less data, or other parameters. A branch without a build of its own is compared with prod."""
+    prod, now = RunFactory(environment="prod"), timezone.now()
+    work, other = (RunFactory(project=prod.project, environment=name) for name in ("work", "other"))
+    for run, node, seconds in ((prod, "sum_up", 90), (prod, "export", 60), (work, "sum_up", 2), (other, "sum_up", 1)):
+        built = {"status": NodeExecution.Status.BUILT, "finished_at": now}
+        NodeExecutionFactory(run=run, node=node, started_at=now - timedelta(seconds=seconds), **built)
+    NodeExecutionFactory(run=work, node="export")
+
+    def usual(run):
+        user, environment = run.created_by, run.environment
+        return run_get_detail(project=run.project, environment=environment, run=run.id, user=user).usual_durations
+
+    assert usual(prod) == {"sum_up": 90.0, "export": 60.0}
+    assert usual(work) == {"sum_up": 2.0, "export": 60.0}

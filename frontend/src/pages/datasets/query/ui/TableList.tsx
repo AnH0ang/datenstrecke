@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ChevronRightIcon, SearchIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 
+import { typeShort } from "@/entities/dataset";
 import { useEnvironment } from "@/entities/environment";
 import { NodeIcon, useCheck } from "@/entities/flow";
 import { nodeListOptions } from "@/shared/api";
@@ -85,7 +86,7 @@ export function TableList({ sources: { data, error }, onInsert }: Props) {
                     >
                       <span className="truncate font-mono text-xs">{column.name}</span>
                       <span className="ml-auto shrink-0 text-[0.6875rem] text-muted-foreground">
-                        {column.type.split("(")[0]}
+                        {typeShort(column.type)}
                       </span>
                     </button>
                   </li>

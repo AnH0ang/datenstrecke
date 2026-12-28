@@ -23,6 +23,7 @@ if TYPE_CHECKING:
         unpack,
         url_param,
         url_part,
+        with_sql,
         working_days,
     )
     from datenstrecke.engine.learning.model import Model
@@ -54,6 +55,7 @@ __all__ = [
     "unpack",
     "url_param",
     "url_part",
+    "with_sql",
     "working_days",
 ]
 

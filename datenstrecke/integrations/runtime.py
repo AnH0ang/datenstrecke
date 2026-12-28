@@ -22,6 +22,9 @@ from datenstrecke.integrations.uv import problem_of
 
 logger = structlog.get_logger(__name__)
 
+READY = ".ready"
+"""Marks an environment that is complete. Its time says when somebody needed the environment last."""
+
 
 class InfrastructureError(Exception):
     """The process, the disk or the network failed. Temporal tries again."""
@@ -32,13 +35,13 @@ def nothing(*_: Any) -> None:
 
 
 @contextmanager
-def file_lock(path: Path, beat: Callable[[], None]) -> Generator[None]:
-    """One process at a time. The others wait, and say that they are alive."""
+def file_lock(path: Path, beat: Callable[[], None], *, shared: bool = False) -> Generator[None]:
+    """One process at a time, or many that share it. The others wait, and say that they are alive."""
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w") as file:
         while True:
             try:
-                fcntl.flock(file, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                fcntl.flock(file, (fcntl.LOCK_SH if shared else fcntl.LOCK_EX) | fcntl.LOCK_NB)
                 break
             except BlockingIOError:
                 beat()
@@ -63,28 +66,52 @@ def uv_environment(folder: Path) -> dict[str, str]:
     return {**given, "UV_PROJECT_ENVIRONMENT": str(folder)}
 
 
+def environment_name(lock: bytes) -> str:
+    """Environments are cached by the hash of the lockfile."""
+    return hashlib.blake2b(lock, digest_size=8).hexdigest()
+
+
+def environment_use(folder: Path) -> bool:
+    """Whether an environment is complete. What is needed now is not old, so nobody deletes it soon."""
+    try:
+        os.utime(folder / READY)
+    except FileNotFoundError:
+        return False
+    return True
+
+
 def environment_ensure(
     checkout: Path, beat: Callable[[], None] = nothing, output: Callable[[str], None] = nothing
 ) -> Path:
-    """The Python of the project's environment. Environments are cached by the hash of the lockfile."""
+    """The Python of the project's environment, which is installed first if it is not there."""
     lock = checkout / "uv.lock"
     if not lock.exists():
         raise ApplicationError("The project has no uv.lock. Lock its dependencies first", code="no_lock")
-    digest = hashlib.blake2b(lock.read_bytes(), digest_size=8).hexdigest()
-    folder = settings.ENVIRONMENTS_DIR / digest
-    python, ready = folder / "bin" / "python", folder / ".ready"
-    if ready.exists():
-        return python
-    with file_lock(settings.ENVIRONMENTS_DIR / f"{digest}.lock", beat):
-        if not ready.exists():
-            # The engine comes from the server, and everything it needs from the lockfile.
-            command = ["uv", "sync", "--frozen", "--no-dev", "--no-install-package", "datenstrecke"]
-            code, printed = process_wait(command, checkout, uv_environment(folder), beat, output)
-            if code:
-                reason = problem_of(printed)
-                raise ApplicationError(f"The Python environment cannot be installed: {reason}", code="environment")
-            ready.touch()
-    return python
+    folder = settings.ENVIRONMENTS_DIR / environment_name(lock.read_bytes())
+    if not environment_use(folder):
+        with file_lock(folder.with_suffix(".lock"), beat):
+            if not environment_use(folder):
+                # The engine comes from the server, and everything it needs from the lockfile.
+                command = ["uv", "sync", "--frozen", "--no-dev", "--no-install-package", "datenstrecke"]
+                code, printed = process_wait(command, checkout, uv_environment(folder), beat, output)
+                if code:
+                    reason = problem_of(printed)
+                    raise ApplicationError(f"The Python environment cannot be installed: {reason}", code="environment")
+                (folder / READY).touch()
+    return folder / "bin" / "python"
+
+
+@contextmanager
+def environment_open(checkout: Path, beat: Callable[[], None] = nothing) -> Generator[Path]:
+    """The Python of the project's environment, for as long as a process uses it. Nobody deletes it meanwhile."""
+    while True:
+        python = environment_ensure(checkout, beat)
+        folder = settings.ENVIRONMENTS_DIR / environment_name((checkout / "uv.lock").read_bytes())
+        with file_lock(folder.with_suffix(".lock"), beat, shared=True):
+            # It may have been deleted just before.
+            if python.exists():
+                yield python
+                return
 
 
 def last_line(text: str) -> str:
@@ -177,8 +204,7 @@ def runtime_run(
     output: Callable[[str], None] = nothing,
 ) -> dict[str, Any]:
     """Run one task and return its answer. An error in the project is an ApplicationError."""
-    python = environment_ensure(checkout, beat)
-    with tempfile.TemporaryDirectory(prefix="datenstrecke-") as home:
+    with environment_open(checkout, beat) as python, tempfile.TemporaryDirectory(prefix="datenstrecke-") as home:
         result, file = Path(home) / "result.json", Path(home) / "payload.json"
         file.write_text(json.dumps({**payload, "checkout": str(checkout), "result": str(result)}, default=str))
         environment = {**process_environment(home, secrets), PAYLOAD: str(file)}

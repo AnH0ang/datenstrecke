@@ -33,6 +33,13 @@ Settings that don't change the data, such as `description`, `checks`, and `pool`
 
 For files, the source part comes from the size and the modification time or ETag of each file, so the engine notices new data without reading it.
 
+If you [force a build](../operate/builds.md#options-of-a-build), the step runs again although no part has changed.
+The new snapshot then gets a fingerprint of its own, because a snapshot is never overwritten:
+
+- Its checks run on the new rows, and it needs an approval of its own. If a check fails, the old rows stay current.
+- What reads the dataset is stale afterwards, as after any other new snapshot.
+- Other environments keep the rows that they point at. An environment that needs the dataset for the first time takes the newest snapshot that passed its checks.
+
 ## The plan
 
 A build starts with a plan.

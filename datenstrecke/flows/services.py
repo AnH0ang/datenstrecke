@@ -91,7 +91,8 @@ def plan_create(
         params=params,
         **day,
     )
-    usual = durations_usual(project=project, nodes=[step["node"] for step in plan["steps"]])
+    nodes = [step["node"] for step in plan["steps"]]
+    usual = durations_usual(project=project, nodes=nodes, environment=environment)
     steps = [{**step, "usual_duration": usual.get(step["node"])} for step in plan["steps"]]
     return {**plan, "steps": steps}
 

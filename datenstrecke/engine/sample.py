@@ -3,9 +3,10 @@
 from typing import Literal
 
 import polars as pl
+from polars.exceptions import PolarsError
 from pydantic import BaseModel
 
-from datenstrecke.engine.errors import DefinitionError, column_missing
+from datenstrecke.engine.errors import DefinitionError, column_lacking, column_missing
 from datenstrecke.engine.expressions import Context, Frames
 
 
@@ -14,25 +15,29 @@ class Sample(BaseModel):
     by: str = ""
     """For `key` the column whose values stay complete, for `filter` a Polars SQL expression."""
 
-    def columns(self, context: Context) -> set[str]:
-        """The columns that an input must have to be sampled this way."""
-        match self.kind:
-            case "key":
-                return {self.by}
-            case "filter":
-                return set(pl.sql_expr(context.render(self.by)).meta.root_names())
-            case _:
-                return set()
+    def lacking(self, frame: pl.LazyFrame, context: Context) -> str:
+        """A column that an input must have to be sampled this way, and that it does not have."""
+        if self.kind == "key":
+            return "" if self.by in frame.collect_schema() else self.by
+        if self.kind == "filter":
+            try:
+                self.cut(frame, 1, context).collect_schema()
+            except PolarsError as error:
+                if name := column_lacking(error):
+                    return name
+                raise
+        return ""
 
     def take(self, inputs: Frames, limit: int, context: Context) -> Frames:
         """About `limit` rows of each input. One that lacks the columns gives its first rows."""
-        wanted = self.columns(context)
-        known = {port: set(frame.collect_schema()) for port, frame in inputs.items()} if wanted else {}
-        if wanted and not any(wanted <= columns for columns in known.values()):
-            every = sorted(set().union(*known.values()))
-            raise DefinitionError(column_missing(min(wanted - set(every), default=min(wanted)), every))
+        lacking = {port: self.lacking(frame, context) for port, frame in inputs.items()}
+        if inputs and all(lacking.values()):
+            every = {name for frame in inputs.values() for name in frame.collect_schema()}
+            # No input may have all of the columns, although each one is in some input.
+            name = next((name for name in lacking.values() if name not in every), min(lacking.values()))
+            raise DefinitionError(column_missing(name, sorted(every)))
         return {
-            port: self.cut(frame, limit, context) if wanted <= known.get(port, set()) else frame.head(limit)
+            port: frame.head(limit) if lacking[port] else self.cut(frame, limit, context)
             for port, frame in inputs.items()
         }
 

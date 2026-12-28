@@ -9,7 +9,7 @@ The format follows from the file extension. To choose it yourself, or for a form
 | Format | Extensions | Read | Write | Notes |
 | --- | --- | --- | --- | --- |
 | `parquet` | `.parquet`, `.pq` | Yes | Yes | |
-| `csv` | `.csv`, `.tsv` | Yes | Yes | |
+| `csv` | `.csv`, `.tsv` | Yes | Yes | A tab stands between the values of a `.tsv` file, and a comma in any other one, unless `separator` says otherwise. |
 | `ndjson` | `.ndjson`, `.jsonl` | Yes | Yes | One JSON document per line. |
 | `ipc` | `.arrow`, `.ipc`, `.feather` | Yes | Yes | The Arrow IPC format. |
 | `delta` | None | Yes | Yes | A Delta table. Set `format: delta`. Supports the modes `append` and `merge`. |

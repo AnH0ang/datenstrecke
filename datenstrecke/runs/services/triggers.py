@@ -29,8 +29,8 @@ def trigger_sync(*, project: Project) -> None:
     triggers = triggers_get(project=project)
     project.trigger_webhooks.exclude(name__in=[name for name, trigger in triggers.items() if trigger.webhook]).delete()
     project.alerts.filter(event="trigger_missed").exclude(subject__in=triggers).delete()
-    # The next times can be others now.
-    project.trigger_states.update(due_at=None)
+    # The next times can be others now, and what was wrong can be right.
+    project.trigger_states.update(due_at=None, error="")
     timed = {name: trigger for name, trigger in triggers.items() if trigger.cron or trigger.watch}
     paused = set(project.trigger_states.filter(paused=True).values_list("name", flat=True))
     for name, trigger in timed.items():
@@ -46,6 +46,19 @@ def trigger_sync(*, project: Project) -> None:
     for known in temporal.schedule_list(schedule_id(slug=project.slug)):
         if known.removeprefix(schedule_id(slug=project.slug)) not in timed:
             temporal.schedule_delete(known)
+
+
+def triggers_hold(*, project: Project) -> list[str]:
+    """Pause every trigger of a project that has just been made, and say which ones there are.
+
+    Whoever made it has not asked for any build yet, and the project that it comes from can write to the same places.
+    """
+    names = [*triggers_get(project=project)]
+    for name in names:
+        state = TriggerState(project=project, name=name, paused=True)
+        state.full_clean()
+        state.save()
+    return names
 
 
 def trigger_pause(*, project: Project, name: str, paused: bool) -> TriggerState:
@@ -87,13 +100,24 @@ def trigger_account_get(*, project: Project) -> User:
 
 
 def trigger_fire(*, slug: str, name: str, scheduled_at: datetime) -> str | None:
-    """What a schedule does."""
+    """What a schedule does. Without a run, the trigger waits for its next time."""
     project = Project.objects.filter(slug=slug).first()
     if project is None:
         logger.warning("trigger of a deleted project fired", project=slug, trigger=name)
         temporal.schedule_delete(schedule_id(slug=slug, name=name))
         return None
-    run = trigger_run(project=project, name=name, actor=trigger_account_get(project=project), scheduled_at=scheduled_at)
+    # A worker can stop between making a run and saying so.
+    left = Run.Status.QUEUED
+    run = project.runs.filter(environment=PROD, trigger=name, status=left, created_at__gte=scheduled_at).first()
+    try:
+        actor = trigger_account_get(project=project)
+        run = run or trigger_run(project=project, name=name, actor=actor, scheduled_at=scheduled_at)
+    except ApplicationError as error:
+        # Such as an error in the files on `main`. Another attempt would find the same.
+        logger.warning("trigger did not fire", project=slug, trigger=name, error=error.message)
+        values = {"error": error.message[:500]}
+        TriggerState.objects.update_or_create(project=project, name=name, defaults=values)
+        return None
     trigger_fired(project=project, name=name, scheduled_at=scheduled_at)
     logger.info("trigger fired", run=str(run.id), project=slug, trigger=name)
     return str(run.id)
@@ -101,7 +125,8 @@ def trigger_fire(*, slug: str, name: str, scheduled_at: datetime) -> str | None:
 
 def trigger_fired(*, project: Project, name: str, scheduled_at: datetime) -> None:
     """Remember that a trigger did what its schedule wants. If it was missed before, that is over."""
-    TriggerState.objects.update_or_create(project=project, name=name, defaults={"fired_at": scheduled_at})
+    values = {"fired_at": scheduled_at, "error": ""}
+    TriggerState.objects.update_or_create(project=project, name=name, defaults=values)
     alert_close(project=project, events=["trigger_missed"], subject=name)
 
 

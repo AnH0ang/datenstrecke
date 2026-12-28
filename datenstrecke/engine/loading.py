@@ -13,6 +13,7 @@ from datenstrecke.engine.diagnostic import Diagnostic
 from datenstrecke.engine.documents import DocumentError, document_read, place, plain
 from datenstrecke.engine.errors import suggest
 from datenstrecke.engine.flow import MANIFEST, Flow, Manifest, flow_files
+from datenstrecke.engine.plugins import broken_shown
 from datenstrecke.engine.project import Entry, Project
 from datenstrecke.engine.transforms import BaseTransform
 from datenstrecke.engine.wiring import graph_diagnostics
@@ -136,9 +137,8 @@ def message_of(error: ErrorDetails) -> str:
             return f"{last} is empty"
         case "union_tag_invalid":
             known = [tag.strip("'") for tag in context["expected_tags"].split(", ")]
-            return f"Unknown type {context['tag']}" + suggest(
-                str(context["tag"]), known, f". Use one of: {', '.join(sorted(known))}"
-            )
+            otherwise = broken_shown() or f". Use one of: {', '.join(sorted(known))}"
+            return f"Unknown type {context['tag']}" + suggest(str(context["tag"]), known, otherwise)
         case "union_tag_not_found":
             return "Say what this is: a transform needs `type`, an op or a check needs one key"
         case "string_pattern_mismatch" if "[a-z][a-z0-9_]*" in context["pattern"]:

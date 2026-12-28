@@ -17,6 +17,7 @@ from datenstrecke.engine.functions.sample import sample
 from datenstrecke.engine.functions.unpack import unpack
 from datenstrecke.engine.functions.url_param import url_param
 from datenstrecke.engine.functions.url_part import url_part
+from datenstrecke.engine.functions.with_sql import with_sql
 from datenstrecke.engine.functions.working_days import working_days
 
 __all__ = [
@@ -37,5 +38,6 @@ __all__ = [
     "unpack",
     "url_param",
     "url_part",
+    "with_sql",
     "working_days",
 ]

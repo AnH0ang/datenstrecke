@@ -2,8 +2,9 @@ from abc import ABC, abstractmethod
 
 import polars as pl
 
-from datenstrecke.engine.expressions import Context, Frames, quoted
-from datenstrecke.engine.ops.base import BaseOp, expressions_show
+from datenstrecke.engine.expressions import Context, Frames
+from datenstrecke.engine.functions import with_sql
+from datenstrecke.engine.ops.base import BaseOp
 
 
 class BaseComputedOp(BaseOp, ABC):
@@ -14,15 +15,8 @@ class BaseComputedOp(BaseOp, ABC):
         """The columns with their SQL."""
 
     def apply(self, frame: pl.LazyFrame, frames: Frames, context: Context) -> pl.LazyFrame:
-        # Computed beside the original columns first, so that expressions read the old values.
-        columns = self.computed(context)
-        new = {f"__new_{index}": name for index, name in enumerate(columns)}
-        computed = [f"({columns[name]}) AS {quoted(key)}" for key, name in new.items()]
-        return (
-            frame.sql(f"SELECT *, {', '.join(computed)} FROM self")
-            .with_columns(pl.col(key).alias(name) for key, name in new.items())
-            .drop(list(new))
-        )
+        return with_sql(frame, self.computed(context))
 
     def export(self, context: Context) -> str:
-        return f"with_columns({expressions_show(self.computed(context))})"
+        columns = [f"        {name!r}: {sql!r},\n" for name, sql in self.computed(context).items()]
+        return f"pipe(ds.with_sql, {{\n{''.join(columns)}    }})"

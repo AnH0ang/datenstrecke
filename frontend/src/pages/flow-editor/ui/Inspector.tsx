@@ -15,6 +15,7 @@ import {
 import { type ReactNode, Suspense } from "react";
 import { parseDocument } from "yaml";
 
+import { typeShort } from "@/entities/dataset";
 import { useEnvironment } from "@/entities/environment";
 import {
   columnRename,
@@ -148,8 +149,9 @@ function FlowInspector({ graph, flow, locked, check, onClose, onDescribe }: Prop
   const file = flow || (graph.flows.length === 1 ? graph.flows[0]?.file : undefined);
   const about = graph.flows.find((item) => item.file === file);
   // A broken report stops no build.
-  const errors =
-    check?.diagnostics.filter((item) => item.severity === "error" && !item.file.startsWith("reports/")) ?? [];
+  const found = check?.diagnostics.filter((item) => !item.file.startsWith("reports/")) ?? [];
+  const errors = found.filter((item) => item.severity === "error").length;
+  const warnings = found.length - errors;
   return (
     <Shell
       icon={<WorkflowIcon className="size-4 text-muted-foreground" />}
@@ -195,11 +197,13 @@ function FlowInspector({ graph, flow, locked, check, onClose, onDescribe }: Prop
           onDescribe={onDescribe}
         />
         <p className="text-muted-foreground">
-          {errors.length
-            ? `${errors.length} ${errors.length === 1 ? "problem" : "problems"} to fix before a build.`
-            : check
-              ? "The check found no problem."
-              : "Checking…"}{" "}
+          {errors
+            ? `${plural(errors, "problem")} to fix before a build.`
+            : warnings
+              ? `The check has ${plural(warnings, "warning")}, which ${warnings === 1 ? "stops" : "stop"} no build.`
+              : check
+                ? "The check found no problem."
+                : "Checking…"}{" "}
           Select a dataset to see its schema and its checks, or a transform to see what it reads and writes.
         </p>
       </div>
@@ -363,7 +367,9 @@ function SchemaTab({
                   name
                 )}
               </td>
-              <td className="pr-3 text-xs whitespace-nowrap text-muted-foreground">{type}</td>
+              <td className="pr-3 text-xs whitespace-nowrap text-muted-foreground" title={type}>
+                {typeShort(type)}
+              </td>
               <td className="w-1/2">
                 <input
                   className="w-full truncate bg-transparent text-xs outline-none placeholder:text-muted-foreground/60 focus-visible:underline"

@@ -1,5 +1,7 @@
 """Triggers without a schedule: after another one, and by a call."""
 
+from datetime import timedelta
+
 import pytest
 from django.utils import timezone
 
@@ -8,6 +10,7 @@ from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.integrations import temporal
 from datenstrecke.projects import repositories
 from datenstrecke.runs.models import Run, TriggerState
+from datenstrecke.runs.selectors.triggers import trigger_list
 from datenstrecke.runs.services import notifications
 from datenstrecke.runs.services.alerts import alert_open
 from datenstrecke.runs.services.triggers import (
@@ -105,6 +108,29 @@ def test_the_address_and_the_alert_of_a_trigger_that_is_gone_end_with_it(shop, s
     trigger_sync(project=shop)
     assert not shop.trigger_webhooks.exists()
     assert [alert.subject for alert in shop.alerts.all()] == ["nightly"]
+
+
+def test_a_trigger_waits_for_its_next_time_while_main_has_an_error(shop, started):
+    flow = repositories.file_read("shop", "main", "flows/main.yaml")[0]
+    repositories.commit_write("shop", "main", {"flows/main.yaml": flow.replace("query", "qery")}, "x", "Olga", "")
+    assert trigger_fire(slug="shop", name="nightly", scheduled_at=timezone.now()) is None
+    nightly = trigger_list(project=shop)[0][0]
+    assert (nightly.name, nightly.error.split(":")[0]) == ("nightly", "flows/main.yaml")
+    # It did not do what its schedule wants, so a rule for missed triggers still tells.
+    assert TriggerState.objects.get(name="nightly").fired_at is None
+    repositories.commit_write("shop", "main", {"flows/main.yaml": flow}, "x", "Olga", "")
+    assert trigger_fire(slug="shop", name="nightly", scheduled_at=timezone.now())
+    assert trigger_list(project=shop)[0][0].error == ""
+
+
+def test_a_run_that_is_there_already_is_not_made_again(shop, started):
+    """A worker can stop between making a run and saying so. Temporal then asks once more for the same time."""
+    earlier, now = timezone.now() - timedelta(days=1), timezone.now()
+    first = trigger_fire(slug="shop", name="nightly", scheduled_at=now)
+    assert trigger_fire(slug="shop", name="nightly", scheduled_at=now) == first
+    # What another time has left behind is built for another day.
+    Run.objects.update(created_at=earlier)
+    assert trigger_fire(slug="shop", name="nightly", scheduled_at=now) != first
 
 
 def test_the_schedule_of_a_deleted_project_ends_when_it_fires(started, inline):

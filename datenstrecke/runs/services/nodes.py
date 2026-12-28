@@ -78,8 +78,8 @@ def node_execute(*, run_id: str, node: str, beat: Callable[[], None]) -> str:
     plan = Plan.model_validate(run.plan)
     step = plan.step(node)
     with fingerprint_lock(project=project, node=node, fingerprint=step.fingerprint, beat=beat):
-        there = all(store.manifest_get(dataset, step.fingerprint) for dataset in step.stored)
-        if there and (resumed or not plan.forced(node)):
+        # Also a forced build finds only its own snapshots here, from an attempt before: it has a new fingerprint.
+        if all(store.manifest_get(dataset, step.fingerprint) for dataset in step.stored):
             step.action = "reuse"
         try:
             answer = run_task(

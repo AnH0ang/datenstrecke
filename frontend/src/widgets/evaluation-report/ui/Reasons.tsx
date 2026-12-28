@@ -1,3 +1,5 @@
+import { brief } from "@/shared/lib/format";
+
 import { short, signed } from "../model/report";
 
 export type Reason = { feature: string; value: string | null; effect: number };
@@ -17,7 +19,7 @@ export function Reasons({ reasons, chance }: Props) {
         <li key={feature} className="grid grid-cols-[minmax(0,1fr)_7rem_3.5rem] items-center gap-3 text-xs">
           <span className="truncate" title={`${feature} is ${value ?? "empty"}`}>
             <span className="font-mono">{feature}</span>{" "}
-            <span className="text-muted-foreground">{value === null ? "is empty" : `= ${value}`}</span>
+            <span className="text-muted-foreground">{value === null ? "is empty" : `= ${brief(value)}`}</span>
           </span>
           <span className="relative h-3.5" aria-hidden>
             <span className="absolute inset-y-0 left-1/2 w-px bg-foreground" />

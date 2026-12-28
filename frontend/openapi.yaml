@@ -12811,7 +12811,7 @@ components:
           type: boolean
         error:
           type: string
-          description: Why the last look at the data failed
+          description: Why it could not look at its data, or start a run
         looked_at:
           type: string
           format: date-time

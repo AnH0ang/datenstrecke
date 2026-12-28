@@ -23,6 +23,8 @@ Triggers are part of the manifest, so a trigger is reviewed and published like a
 
 The trigger starts to work in `prod` once the branch is published.
 
+A new project can have triggers already, because it was made from an example, from a Git repository, or as a copy. They are paused, so that nothing runs before you want it to. [Resume](#pause-resume-or-run-a-trigger) the ones that you need.
+
 ## Define a trigger in the manifest
 
 Triggers live under `triggers` in `datenstrecke.yaml`. Each one has exactly one of the fields `cron`, `watch`, `after`, and `webhook`:
@@ -62,6 +64,8 @@ See the [manifest reference](../reference/manifest.md#triggers) for every field.
 
 A schedule is a cron expression with five fields: minute, hour, day of the month, month, and day of the week.
 In the Studio, click **hourly**, **daily**, **weekly**, or **monthly**, or enter an expression. The dialog shows it in words, such as "At 05:00, only on Monday".
+
+If the files on `main` have an error at that time, no run starts. The Triggers page then says what is wrong, and the trigger tries again at its next time.
 
 ## On new data
 

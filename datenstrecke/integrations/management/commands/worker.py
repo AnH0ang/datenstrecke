@@ -6,7 +6,7 @@ import structlog
 from django.core.management.base import BaseCommand, CommandParser
 
 from datenstrecke.integrations.temporal import DEFAULT, INTERACTIVE, worker_run
-from datenstrecke.runs.services.environments import environments_warm
+from datenstrecke.runs.services.environments import environments_warm, environments_watch
 from datenstrecke.runs.services.lateness import lateness_schedule
 from datenstrecke.runs.services.snapshots import retention_schedule
 
@@ -27,5 +27,6 @@ class Command(BaseCommand):
             lateness_schedule()
         if pool == DEFAULT:
             retention_schedule()
+        threading.Thread(target=environments_watch, daemon=True).start()
         logger.info("worker started", pool=pool)
         asyncio.run(worker_run(pool=pool))

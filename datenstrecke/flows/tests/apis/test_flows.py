@@ -23,7 +23,7 @@ def test_a_plan_is_shown_without_a_run(shop, owner, client_of, inline):
 def test_the_code_of_a_transform(shop, owner, client_of):
     address = reverse("api:flows:code-get", args=["shop"], query={"env": "work"})
     answer = client_of(owner).post(address, {"node": "sum_up"}, format="json").json()
-    assert "group_by" in answer["code"]
+    assert "GROUP BY" in answer["code"]
 
 
 def test_the_schemas_are_public():

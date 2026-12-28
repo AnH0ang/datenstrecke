@@ -197,6 +197,8 @@ On a laptop, the environment of the project is enough.
 
 If the server lacks the plugin, it refuses to save a flow that uses it, with a message such as `Unknown type fill_days`. If only the project lacks it, the flow can be saved, and its check and its builds fail with the same message. Use the same version in both places.
 
+A package that can't be imported is left out, and everything else goes on working. The check of each project says which package it is and why, and so do the logs of the server. A flow that uses what the package adds gets an error.
+
 The image of the server takes a package in three lines:
 
 ```dockerfile title="Dockerfile"

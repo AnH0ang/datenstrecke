@@ -9,6 +9,12 @@ SIGNS = {
 }  # fmt: skip
 
 
+def query_written(lines: list[str]) -> str:
+    """A query in triple quotes, as an argument inside of a function."""
+    text = "".join(f"        {line}\n" for line in lines)
+    return '"""\n' + text.replace("\\", "\\\\").replace('"""', '\\"\\"\\"') + '    """'
+
+
 class Code:
     """Stands in for Polars or for a frame, and writes down what is done with it."""
 

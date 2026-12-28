@@ -20,6 +20,8 @@ class ColumnStats(BaseModel):
     name: str
     type: str
     nulls: int
+    nans: int = 0
+    """Values that are no number. The mean and what follows it don't count them."""
     distinct: int | None = None
     min: str | float | None = None
     max: str | float | None = None
@@ -67,7 +69,10 @@ def numbers(name: str, dtype: pl.DataType, rows: int) -> list[pl.Expr]:
     if dtype.is_numeric() or dtype.is_temporal() or dtype == pl.String:
         found += [column.min().alias("min"), column.max().alias("max")]
     if dtype.is_numeric():
-        found += [column.mean().alias("mean"), column.std().alias("std"), (column == 0).sum().alias("zeros")]
+        value = decimal(name)
+        found += [value.mean().alias("mean"), value.std().alias("std"), (column == 0).sum().alias("zeros")]
+    if dtype.is_float():
+        found.append(column.is_nan().sum().alias("nans"))
     return found
 
 
@@ -116,13 +121,20 @@ def histogram(frame: pl.LazyFrame, name: str, dtype: pl.DataType, values: dict[s
         return [Bin(**row) for row in top.iter_rows(named=True)]
     ends = pl.Series([values["min"], values["max"]], dtype=dtype).to_physical().cast(pl.Float64)
     low, high = ends
-    # What is infinite has no bins of equal width.
+    if dtype.is_float():
+        # What is infinite or no number has no place in bins of equal width.
+        frame = frame.filter(column.is_finite())
+        if low is not None and math.isinf(high - low):
+            low, high = frame.select(column.min().alias("low"), column.max().alias("high")).collect().row(0)
     if low is None or not low < high or math.isinf(high - low):
         return []
-    width = (high - low) / 20
-    place = ((column.to_physical().cast(pl.Float64) - low) / width).floor().clip(0, 19).cast(pl.Int32)
+    # A day can't be divided, so fewer days than bins have one each.
+    bins, width = 20, (high - low) / 20
+    if dtype == pl.Date and high - low < 20:
+        bins, width = round(high - low) + 1, 1
+    place = ((column.to_physical().cast(pl.Float64) - low) / width).floor().clip(0, bins - 1).cast(pl.Int32)
     counts = dict(frame.select(place.alias("bin")).drop_nulls().group_by("bin").len().collect().iter_rows())
-    starts = pl.Series([low + index * width for index in range(20)])
+    starts = pl.Series([low + index * width for index in range(bins)])
     if dtype.is_temporal():
         whole = starts.round().cast(pl.Int32 if dtype == pl.Date else pl.Int64)
         labels = [str(value) for value in whole.cast(dtype)]

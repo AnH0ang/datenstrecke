@@ -255,7 +255,7 @@ export function GeneralSettings() {
                       onBlur={field.handleBlur}
                       placeholder={`Type ${project} to confirm`}
                       aria-label={`Type ${project} to confirm`}
-                      className="w-64"
+                      className="w-64 max-w-full"
                       disabled={Boolean(allowed("project:delete"))}
                     />
                   )}

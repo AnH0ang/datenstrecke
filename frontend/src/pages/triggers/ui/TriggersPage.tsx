@@ -114,6 +114,16 @@ export function TriggersPage() {
                   </AlertDescription>
                 </Alert>
               )}
+              {live.length > 0 && live.every((trigger) => trigger.paused && !trigger.last_run) && (
+                <Alert>
+                  <InfoIcon />
+                  <AlertTitle>No trigger is active yet</AlertTitle>
+                  <AlertDescription>
+                    The triggers of a new project are paused, so that nothing runs before you want it to. Switch on the
+                    ones that you need.
+                  </AlertDescription>
+                </Alert>
+              )}
               <Card className="overflow-hidden py-0">
                 <Table>
                   <TableHeader>
@@ -143,7 +153,9 @@ export function TriggersPage() {
                             ? "Paused"
                             : trigger.next_run_at
                               ? `${trigger.watch ? "Looks " : ""}${moment(trigger.next_run_at)}`
-                              : "–"}
+                              : online && (trigger.cron || trigger.watch)
+                                ? "Not scheduled. Pause and resume it"
+                                : "–"}
                         </TableCell>
                         <TableCell>
                           {trigger.last_run ? (
@@ -281,8 +293,12 @@ const startedBy = ({ cron, watch, after, webhook }: TriggerListOutputTriggers): 
 /** The second line below what starts a trigger: how it is written, how it goes, or what is missing. */
 function StartDetail({ trigger }: { trigger: TriggerListOutputTriggers }) {
   const { cron, watch, webhook, webhook_address: address, timezone, looked_at, error } = trigger;
-  if (error) return <StatusBadge tone="destructive">{error.slice(0, 80)}</StatusBadge>;
-  if (webhook && !address) return <StatusBadge tone="warning">No address yet</StatusBadge>;
+  if (error || (webhook && !address))
+    return (
+      <div className="mt-1" title={error}>
+        <StatusBadge tone={error ? "destructive" : "warning"}>{error.slice(0, 80) || "No address yet"}</StatusBadge>
+      </div>
+    );
   return (
     <div className="text-xs text-muted-foreground">
       {cron && (

@@ -14,6 +14,7 @@ from pydantic import BaseModel
 
 from datenstrecke.engine.checks import CheckResult
 from datenstrecke.engine.errors import DefinitionError, StepError
+from datenstrecke.engine.fingerprint import fingerprint_of
 from datenstrecke.engine.plan import Plan, Step
 from datenstrecke.engine.store import Manifest
 from datenstrecke.engine.transforms import Execution, Outcome
@@ -109,7 +110,7 @@ def versions_of(workspace: Workspace, manifest: Manifest) -> dict[str, str]:
 
 
 def step_run(
-    workspace: Workspace, step: Step, *, commit: str = "", approved: frozenset[str] = frozenset(), forced: bool = False
+    workspace: Workspace, step: Step, *, commit: str = "", approved: frozenset[str] = frozenset()
 ) -> StepResult:
     """One step: build or reuse its snapshots, check them, then write what lives outside the store.
 
@@ -137,8 +138,12 @@ def step_run(
         for dataset, manifest in manifests.items() if writes else ():
             spec = workspace.project.datasets[dataset]
             # A pointer that is there says that the place was written.
-            if spec.external and (forced or workspace.current.get(dataset) != step.fingerprint):
+            if spec.external and (built or workspace.current.get(dataset) != step.fingerprint):
                 spec.write(workspace.store.scan(manifest), workspace.context)
+        if step.parts.rebuilt and not failed and not waiting:
+            first = fingerprint_of(step.parts.model_copy(update={"rebuilt": ""}))
+            for dataset in manifests:
+                workspace.store.rebuilt_put(dataset, first, step.parts.rebuilt)
         counts = [manifest.rows for manifest in manifests.values() if manifest.rows is not None]
         result.rows = sum(counts) if counts else None
         result.peak_memory = next(iter(manifests.values())).peak_memory if built else None
@@ -174,7 +179,7 @@ def plan_run(
             if step.settled:
                 result.status, result.fingerprint, result.reason = settled[step.action], step.fingerprint, step.reason
             else:
-                result = step_run(workspace, step, approved=approved, forced=plan.forced(step.node))
+                result = step_run(workspace, step, approved=approved)
                 for output in step.stored if result.status in good else []:
                     publish(output, step.fingerprint)
                     workspace.current[output] = step.fingerprint

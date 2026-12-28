@@ -5,6 +5,7 @@ import socket
 import subprocess
 import time
 from collections.abc import Callable
+from contextlib import ExitStack
 from pathlib import Path
 
 import httpx
@@ -19,7 +20,7 @@ from datenstrecke.common.services import model_update
 from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.engine.payload import PAYLOAD
 from datenstrecke.integrations import temporal
-from datenstrecke.integrations.runtime import environment_ensure, last_line, process_environment, process_kill
+from datenstrecke.integrations.runtime import environment_open, last_line, process_environment, process_kill
 from datenstrecke.notebooks.models import NotebookSession
 from datenstrecke.projects import repositories
 from datenstrecke.projects.models import MAIN, Project, branch_of
@@ -119,15 +120,21 @@ def notebook_serve(*, session_id: str, beat: Callable[[], None]) -> str:
     session = NotebookSession.objects.select_related("project", "owner").get(id=session_id)
     project = session.project
     folder = settings.ENVIRONMENTS_DIR / "sessions" / str(session.id)
-    try:
-        commit = environment_commit(project=project, environment=session.environment)
-        checkout = repositories.checkout(project.slug, commit)
-        python = environment_ensure(checkout, beat)
-        shutil.copytree(checkout, folder, dirs_exist_ok=True)
-    except ApplicationError as error:
-        notebook_session_end(session=session, status=NotebookSession.Status.FAILED, error=error.message)
-        return "failed"
-    home = folder / ".home"
+    with ExitStack() as held:
+        try:
+            commit = environment_commit(project=project, environment=session.environment)
+            checkout = repositories.checkout(project.slug, commit)
+            python = held.enter_context(environment_open(checkout, beat))
+            shutil.copytree(checkout, folder, dirs_exist_ok=True)
+        except ApplicationError as error:
+            notebook_session_end(session=session, status=NotebookSession.Status.FAILED, error=error.message)
+            return "failed"
+        return notebook_run(session=session, python=python, folder=folder, commit=commit, beat=beat)
+
+
+def notebook_run(*, session: NotebookSession, python: Path, folder: Path, commit: str, beat: Callable[[], None]) -> str:
+    """Serve the files of a session, and keep what changed once the server has ended."""
+    project, home = session.project, folder / ".home"
     home.mkdir(exist_ok=True)
     payload, _ = payload_get(
         project=project, environment=session.environment, commit=commit, task="session", checkout=str(folder), result=""
@@ -162,7 +169,9 @@ def notebook_serve(*, session_id: str, beat: Callable[[], None]) -> str:
             host = os.environ.get("DATENSTRECKE_WORKER_HOST") or socket.gethostname()
             data = {"status": NotebookSession.Status.RUNNING, "address": f"{host}:{port}"}
             model_update(instance=session, fields=["status", "address"], data=data)
-            logger.info("notebook session started", session=session_id, project=project.slug, address=session.address)
+            logger.info(
+                "notebook session started", session=str(session.id), project=project.slug, address=session.address
+            )
             while process.poll() is None:
                 beat()
                 NotebookSession.objects.filter(id=session.id).update(seen_at=timezone.now())

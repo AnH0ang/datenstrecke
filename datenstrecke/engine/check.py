@@ -10,6 +10,7 @@ from datenstrecke.engine.checks import Subject
 from datenstrecke.engine.diagnostic import Diagnostic
 from datenstrecke.engine.errors import DefinitionError, StepError, column_missing, message_of
 from datenstrecke.engine.learning.model import ModelSpec
+from datenstrecke.engine.plugins import BROKEN
 from datenstrecke.engine.reports.check import reports_check
 from datenstrecke.engine.transforms import BaseLazyTransform, BaseTransform, Trial
 from datenstrecke.engine.verify import aggregate
@@ -56,6 +57,7 @@ class Checker:
                     self.report(name, error, "")
         return Checked(
             diagnostics=[
+                *(Diagnostic(severity="warning", message=text, code="broken_package") for text in BROKEN),
                 *project.diagnostics,
                 *self.diagnostics,
                 *watches_check(self.workspace),

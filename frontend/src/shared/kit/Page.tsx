@@ -22,7 +22,7 @@ export const PageHeader = ({ title, description, actions, badges }: HeaderProps)
 
 /** Name and value pairs in a side column. */
 export const Facts = ({ items }: { items: Record<string, ReactNode> }) => (
-  <dl className="grid gap-3 text-sm">
+  <dl className="grid grid-cols-1 gap-3 text-sm">
     {Object.entries(items).map(([name, value]) => (
       <div key={name} className="flex items-baseline justify-between gap-4">
         <dt className="shrink-0 text-muted-foreground">{name}</dt>

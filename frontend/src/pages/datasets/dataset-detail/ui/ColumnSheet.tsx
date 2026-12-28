@@ -7,7 +7,7 @@ import {
   WaypointsIcon,
 } from "lucide-react";
 
-import { columnKind, type Filter } from "@/entities/dataset";
+import { columnKind, type Filter, typeShort } from "@/entities/dataset";
 import type { Column } from "@/shared/api";
 import { IconButton, MarkdownLine } from "@/shared/kit";
 import { count, figure, share } from "@/shared/lib/format";
@@ -63,7 +63,7 @@ export function ColumnSheet({
               <SheetTitle className="flex items-center gap-2">
                 <span className="truncate font-mono">{column.name}</span>
                 <Badge variant="outline" className="font-normal">
-                  {column.type.split("(")[0]}
+                  {typeShort(column.type)}
                 </Badge>
               </SheetTitle>
               <SheetDescription>

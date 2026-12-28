@@ -36,9 +36,9 @@ test("a pattern and a folder lead to several files", () => {
 
 test("each format has the option that most files need", () => {
   expect(formatOption({ path: "a.CSV" }, false)?.name).toBe("separator");
-  expect(formatOption({ path: "a", format: "csv", options: { separator: "~" } }, false)?.choices?.at(-1)?.value).toBe(
-    "~",
-  );
+  const other = formatOption({ path: "a", format: "csv", options: { separator: "~" } }, false)?.choices;
+  expect([other?.unset, other?.options.at(-1)?.value]).toEqual([",", "~"]);
+  expect(formatOption({ path: "days/*.tsv", format: "csv" }, false)?.choices?.unset).toBe("\t");
   expect(formatOption({ path: "a.xlsx" }, false)?.name).toBe("sheet_name");
   expect(formatOption({ path: "a.xlsx" }, true)?.name).toBe("worksheet");
   expect(formatOption({ request: { path: "export.csv?year=2026" } }, false)?.name).toBe("separator");

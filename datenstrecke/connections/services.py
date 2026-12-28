@@ -18,6 +18,7 @@ from datenstrecke.connections.selectors import BUILT_IN, connection_list, enviro
 from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.engine.connections import BaseConnection
 from datenstrecke.engine.payload import secret_name
+from datenstrecke.engine.plugins import broken_shown
 from datenstrecke.flows.services import task_run
 from datenstrecke.projects.models import Project
 
@@ -49,7 +50,7 @@ def connection_set(
 def connection_binding_set(*, connection: Connection, kind: str, values: dict[str, Any]) -> Binding:
     type_name = values.pop("type", "")
     if type_name not in BaseConnection.registry:
-        raise ApplicationError(f"Unknown connection type {type_name}", code="unknown_type")
+        raise ApplicationError(f"Unknown connection type {type_name}{broken_shown()}", code="unknown_type")
     if type_name == "local":
         values["root"] = local_root_resolve(project=connection.project, given=str(values.get("root", "")))
     secret_fields = BaseConnection.registry[type_name].secrets

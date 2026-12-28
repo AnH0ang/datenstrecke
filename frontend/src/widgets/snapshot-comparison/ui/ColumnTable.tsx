@@ -2,6 +2,7 @@ import { cn } from "cn";
 import { ArrowRightIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
 
+import { typeShort } from "@/entities/dataset";
 import type { ComparisonCreateOutput } from "@/shared/api";
 import { StatusBadge } from "@/shared/kit";
 import { count, figure, share } from "@/shared/lib/format";
@@ -20,7 +21,6 @@ type Props = {
   onChoose: (column: string) => void;
 };
 
-const typeOf = (type: string) => type.split("(")[0] ?? type;
 const value = (item: unknown) =>
   typeof item === "number" ? figure(item) : typeof item === "string" ? item.slice(0, 19) : "–";
 const FIGURES: { title: string; of: (stats: Stats, rows: number) => string }[] = [
@@ -117,9 +117,9 @@ function Row({
         )}
       </TableCell>
       <TableCell>
-        <Before was={before && after && before.type !== after.type ? typeOf(before.type) : null}>
+        <Before was={before && after && before.type !== after.type ? typeShort(before.type) : null}>
           <Badge variant="outline" className="font-normal">
-            {typeOf((after ?? before)?.type ?? "")}
+            {typeShort((after ?? before)?.type ?? "")}
           </Badge>
         </Before>
       </TableCell>

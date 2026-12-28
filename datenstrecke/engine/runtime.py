@@ -17,9 +17,11 @@ from pathlib import Path
 from typing import Any
 
 import polars as pl
+from pydantic import BaseModel
 
 from datenstrecke.engine.check import project_check
 from datenstrecke.engine.connections import BaseConnection
+from datenstrecke.engine.connections.missing import MissingConnection
 from datenstrecke.engine.errors import DefinitionError, StepError, message_of
 from datenstrecke.engine.executor import step_run
 from datenstrecke.engine.expressions import Context
@@ -27,6 +29,7 @@ from datenstrecke.engine.flowtest import flow_tests_run
 from datenstrecke.engine.loading import files_read, project_load
 from datenstrecke.engine.payload import Payload, secret_name
 from datenstrecke.engine.plan import plan_create
+from datenstrecke.engine.plugins import broken_shown
 from datenstrecke.engine.preview import preview_read
 from datenstrecke.engine.profile import profile_read
 from datenstrecke.engine.questions import BaseQuestion
@@ -56,8 +59,11 @@ class Runtime:
 
     def connections(self) -> dict[str, BaseConnection]:
         """Bindings from the payload, with their secrets from the environment."""
-        found = {}
+        found: dict[str, Any] = {}
         for name, values in self.payload.connections.items():
+            if values["type"] not in BaseConnection.registry:
+                found[name] = MissingConnection(f"Unknown connection type {values['type']}{broken_shown()}")
+                continue
             keys = {field: secret_name(name, field) for field in BaseConnection.registry[values["type"]].secrets}
             secrets = {field: os.environ[key] for field, key in keys.items() if key in os.environ}
             found[name] = BaseConnection.parse({**values, **secrets})
@@ -70,7 +76,7 @@ class Runtime:
         plan, node = self.payload.plan, self.payload.node
         assert plan
         workspace = self.workspace.under(plan.fingerprints())
-        result = step_run(workspace, plan.step(node), commit=self.payload.commit, forced=plan.forced(node))
+        result = step_run(workspace, plan.step(node), commit=self.payload.commit)
         return result.model_dump(mode="json")
 
     def run_plan(self) -> dict[str, Any]:
@@ -112,8 +118,7 @@ class Runtime:
         return {**found.values(), "datasets": exploration.datasets(self.workspace)}
 
     def run_report(self) -> dict[str, Any]:
-        # As JSON, which has null for what is infinite or no number.
-        return json.loads(report_read(self.workspace, self.payload.report).model_dump_json())
+        return values_of(report_read(self.workspace, self.payload.report))
 
     def rows_write(self, rows: pl.DataFrame) -> None:
         buffer = io.BytesIO()
@@ -122,7 +127,7 @@ class Runtime:
 
     def run_profile(self) -> dict[str, Any]:
         assert self.payload.preview
-        return profile_read(self.workspace, self.payload.preview).model_dump(mode="json")
+        return values_of(profile_read(self.workspace, self.payload.preview))
 
     def run_browse(self) -> dict[str, Any]:
         connection = self.connections()[self.payload.connection]
@@ -136,6 +141,11 @@ class Runtime:
 
     def run_test(self) -> dict[str, Any]:
         return {"tests": [result.model_dump(mode="json") for result in flow_tests_run(self.workspace)]}
+
+
+def values_of(answer: BaseModel) -> dict[str, Any]:
+    """An answer as JSON holds it, with null for what is infinite or no number."""
+    return json.loads(answer.model_dump_json())
 
 
 def main(path: str) -> None:
