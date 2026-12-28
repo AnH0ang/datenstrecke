@@ -91,7 +91,7 @@ After the run succeeds, look at what it produced:
 - To see the metrics and the curves of the model, click **Models**, click `churn_model`, and then click the **Evaluation** tab.
 - To see which checks ran, click **Checks**.
 
-![The Evaluation tab of the churn_model page with seven metrics, a ROC curve, and a calibration curve](images/model-evaluation.png)
+![The Evaluation tab of the churn_model page with a slider for the threshold and the metrics at it, the confusion matrix, and the ROC curve](images/model-evaluation.png)
 
 ## Build again
 

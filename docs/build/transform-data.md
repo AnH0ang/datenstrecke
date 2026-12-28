@@ -18,7 +18,7 @@ Both have the same form and give the same rows. Choose by what you want to see:
 To add a node, click the plus on the edge of a dataset and choose the type, such as **join** under **Combine**.
 The inspector shows its settings. To see its rows while you edit, click **Open it with its rows**.
 
-![A join on the canvas with two inputs, and its form in the inspector: the key columns, the rows to keep, and a switch for the rows without a match](../images/join-node.png)
+![A join on the canvas with two inputs, and its form in the inspector: the key columns, one more condition, the rows to keep, and a switch for the rows without a match](../images/join-node.png)
 
 Each node keeps a snapshot of its result. For an intermediate result that nobody looks at, turn off **Keep a snapshot** on its dataset, and nothing is stored twice.
 

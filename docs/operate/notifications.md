@@ -7,7 +7,7 @@ A failed run should reach a person.
 A project sends notifications about what happens in `prod` to channels that you set up: Slack, Microsoft Teams, Discord, a webhook, or email.
 The channels are stored on the server. The rules that say when to use them are part of the manifest.
 
-![The Notifications settings page with the webhook channel ml-alerts and the rule that sends a message when a run or a check fails](../images/notifications.png)
+![The Notifications settings page with a Slack channel for operations, an email channel for the workshop, and two rules that say which events go to which channel](../images/notifications.png)
 
 ## Add a channel
 

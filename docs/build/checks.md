@@ -15,7 +15,7 @@ When a transform writes a dataset, the checks of the dataset run on the new snap
 1. Optional: To let a failing check warn instead of block, change **blocks** to **only warns**.
 1. [Save your edits](edit-flows.md#save-your-edits).
 
-![The checks of the features dataset: a unique key, a no nulls check, a rule, and a row count, followed by their last results](../images/node-checks.png)
+![The checks of the features dataset: a unique key, a no nulls check, a rule, and a row count with a bound that fails and one that warns, followed by their last results](../images/node-checks.png)
 
 The **Last results** section shows how each check did on the current snapshot.
 

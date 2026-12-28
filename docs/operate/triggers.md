@@ -7,7 +7,7 @@ A trigger starts a build of `prod` without a person: on a schedule, when data ha
 It names the datasets to build, and datenstrecke brings everything that they need up to date as well.
 Triggers are part of the manifest, so a trigger is reviewed and published like any other change.
 
-![The Triggers page with two triggers, weekly_scores and monthly_retrain, their schedules, the datasets that they build, and their next runs](../images/triggers.png)
+![The Triggers page of the bike share example with eight triggers: four on a schedule, two on new data, one after another trigger, and one on a call. Each one has a switch, and the active ones show when they run next](../images/triggers.png)
 
 ## Create a trigger in the Studio
 

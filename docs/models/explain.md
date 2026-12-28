@@ -17,7 +17,7 @@ The **Explanations** tab shows what the [`evaluate` transform](evaluate-and-scor
 | **Effects on single predictions** | In which direction does a feature push, and with which values? Each dot is a row. |
 | **Partial dependence** | What does the model predict on average when one feature takes other values and everything else stays? Each thin line is a single row. |
 
-![The Explanations tab of a model page with the permutation importance of each feature and its effects on single predictions](../images/model-explanations.png)
+![The Explanations tab of a model page with the permutation importance of each feature, and beside it the importance of each prepared column inside the estimator](../images/model-explanations.png)
 
 Below the plots, **Two features at once** shows the average prediction for each pair of values of two features. Choose the features and click **Show**. When the best value of one feature depends on the other, the plot of a single feature can't show it, and this one can. The version answers it from a sample of its training data, so it needs no evaluation.
 
