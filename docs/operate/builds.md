@@ -55,14 +55,14 @@ A run has one of the following states:
 | `queued` | The run waits to be planned. |
 | `running` | Steps are running, or a dataset waits for an approval. |
 | `succeeded` | Every step finished and every blocking check passed. |
-| `failed` | A step failed, or a blocking check failed. |
+| `failed` | The run could not be planned, a step failed, or a blocking check failed. |
 | `cancelled` | Somebody cancelled the run. |
 
 Each step of a run ends in one of these states: `built`, `reused`, `kept`, `inlined`, `failed`, or `skipped`. A step is skipped when a step that it needs failed.
 
 The datasets of one step become current together. If a blocking check fails on one of them, the step fails, and none of them becomes current.
 
-To stop a run, click **Cancel run**. Snapshots that are already written stay, so a later build reuses them.
+To stop a run, click **Cancel run**. The run ends when all of its running steps have stopped, which can take a few seconds. Snapshots that are already written stay, so a later build reuses them.
 
 ## Fix a failed run
 

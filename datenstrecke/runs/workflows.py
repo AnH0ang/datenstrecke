@@ -1,5 +1,7 @@
 import asyncio
+from collections.abc import Callable
 from datetime import timedelta
+from typing import Any
 
 from temporalio import workflow
 from temporalio.common import RetryPolicy, SearchAttributeKey
@@ -11,6 +13,7 @@ with workflow.unsafe.imports_passed_through():
 
 BEAT = timedelta(seconds=30)
 SHORT = timedelta(minutes=5)
+WAIT = workflow.ActivityCancellationType.WAIT_CANCELLATION_COMPLETED
 SCHEDULED = SearchAttributeKey.for_datetime("TemporalScheduledStartTime")
 
 
@@ -20,6 +23,7 @@ class BuildWorkflow:
 
     def __init__(self) -> None:
         self.decided: set[str] = set()
+        self.patient = True
 
     @workflow.signal
     def decide(self, node: str) -> None:
@@ -27,17 +31,12 @@ class BuildWorkflow:
 
     @workflow.run
     async def run(self, run_id: str) -> str:
+        # False for a build that began before a cancelled run waited for its activities. Temporal replays the history
+        # of such a build with this code, which then has to do what it did at that time.
+        self.patient = workflow.patched("wait-for-activities")
         cancelled = False
         try:
-            # The first plan of a project may install its Python environment.
-            steps = await workflow.execute_activity(
-                activities.run_plan,
-                run_id,
-                start_to_close_timeout=timedelta(minutes=30),
-                heartbeat_timeout=BEAT,
-                retry_policy=RetryPolicy(maximum_attempts=3),
-            )
-            await self.walk(run_id, steps)
+            await self.build(run_id)
         except BaseException as error:
             if not is_cancelled_exception(error):
                 raise
@@ -49,6 +48,34 @@ class BuildWorkflow:
             cancellation_type=workflow.ActivityCancellationType.ABANDON,
         )
 
+    async def activity_run(self, activity: Callable, *args: Any, **options: Any) -> Any:
+        """Wait for the end of an activity, also after a cancel. Whatever it answers then, nothing may follow."""
+        if self.patient:
+            options["cancellation_type"] = WAIT
+        try:
+            return await workflow.execute_activity(activity, args=args, **options)
+        finally:
+            if self.patient and workflow.cancellation_reason() is not None:
+                raise asyncio.CancelledError
+
+    async def build(self, run_id: str) -> None:
+        try:
+            # The first plan of a project may install its Python environment.
+            steps = await self.activity_run(
+                activities.run_plan,
+                run_id,
+                start_to_close_timeout=timedelta(minutes=30),
+                heartbeat_timeout=BEAT,
+                retry_policy=RetryPolicy(maximum_attempts=3),
+            )
+        except ActivityError as error:
+            if is_cancelled_exception(error):
+                raise
+            reason = str(error.cause or error)
+            await self.activity_run(activities.run_fail, run_id, reason, start_to_close_timeout=SHORT)
+        else:
+            await self.walk(run_id, steps)
+
     async def walk(self, run_id: str, steps: list[Step]) -> None:
         results: dict[str, asyncio.Task[bool]] = {}
 
@@ -58,6 +85,9 @@ class BuildWorkflow:
 
         for step in steps:
             results[step.node] = asyncio.create_task(step_run(step))
+        if self.patient:
+            # Without this, the first step that a cancel stops would end the wait for the others.
+            await asyncio.gather(*results.values(), return_exceptions=True)
         await asyncio.gather(*results.values())
 
     async def node_run(self, run_id: str, step: Step) -> bool:
@@ -66,8 +96,8 @@ class BuildWorkflow:
             # No worker is held while a person decides. A step waits for every dataset that needs a decision.
             await workflow.wait_condition(lambda: step.node in self.decided)
             self.decided.discard(step.node)
-            outcome = await workflow.execute_activity(
-                activities.approval_apply, args=[run_id, step.node], start_to_close_timeout=SHORT
+            outcome = await self.activity_run(
+                activities.approval_apply, run_id, step.node, start_to_close_timeout=SHORT
             )
             if outcome == "approved":
                 outcome = await self.node_execute(run_id, step)
@@ -75,22 +105,21 @@ class BuildWorkflow:
 
     async def node_execute(self, run_id: str, step: Step) -> str:
         try:
-            return await workflow.execute_activity(
+            return await self.activity_run(
                 activities.node_execute,
-                args=[run_id, step.node],
+                run_id,
+                step.node,
                 task_queue=step.pool,
                 start_to_close_timeout=timedelta(seconds=step.timeout),
                 heartbeat_timeout=BEAT,
                 retry_policy=RetryPolicy(maximum_attempts=step.retries + 1),
-                cancellation_type=workflow.ActivityCancellationType.WAIT_CANCELLATION_COMPLETED,
+                cancellation_type=WAIT,
             )
         except ActivityError as error:
             if is_cancelled_exception(error):
                 raise
             reason = str(error.cause or error)
-            await workflow.execute_activity(
-                activities.node_fail, args=[run_id, step.node, reason], start_to_close_timeout=SHORT
-            )
+            await self.activity_run(activities.node_fail, run_id, step.node, reason, start_to_close_timeout=SHORT)
             return "failed"
 
 
