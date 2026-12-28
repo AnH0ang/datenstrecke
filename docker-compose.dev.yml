@@ -19,13 +19,18 @@ services:
     environment:
       DATENSTRECKE_HOST: ":80"                      # plain HTTP for any host name, such as the one from portless
       DATENSTRECKE_TRUSTED_PROXIES: private_ranges  # keep the scheme and client address that portless forwards
+      DATENSTRECKE_STUDIO: frontend:5173            # the Vite server, for live reload
+    depends_on:
+      frontend:
+        condition: service_started
 
   frontend:
     image: ${COMPOSE_PROJECT_NAME:-datenstrecke}-frontend
     build:
       context: .
-      dockerfile: docker/frontend/Dockerfile
-      target: dev
+      dockerfile: docker/server/Dockerfile
+      target: studio-dev
+    restart: unless-stopped
     volumes:
       - node-modules:/studio/node_modules
     develop:

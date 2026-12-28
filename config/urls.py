@@ -17,4 +17,6 @@ urlpatterns = [
         for name in ("socialaccount_signup", "socialaccount_login_cancelled", "account_inactive")
     ),
     path("admin/", admin.site.urls),
+    # Last, because it takes every other address.
+    path("", include(("datenstrecke.frontend.urls", "frontend"))),
 ]

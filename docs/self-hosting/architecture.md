@@ -11,8 +11,7 @@ This page describes them, so that you know what to watch, what to back up, and w
 ```mermaid
 flowchart LR
   browser[Browser and CLI] --> proxy[Proxy]
-  proxy --> studio[Studio]
-  proxy --> api[API]
+  proxy --> api[API and Studio]
   proxy --> mlflow[MLflow]
   api --> postgres[(PostgreSQL)]
   api --> temporal[Temporal]
@@ -27,9 +26,8 @@ flowchart LR
 
 | Service | Role | Keeps |
 | --- | --- | --- |
-| Proxy | Ends TLS and routes requests to the Studio, the API, MLflow, Temporal, and notebook sessions. Asks the API whether a request to an embedded service is allowed. | TLS certificates |
-| Studio | The web app. | Nothing |
-| API | Answers the Studio and the command line. Reads and writes projects, starts runs, and enforces access. | Nothing itself |
+| Proxy | Ends TLS and routes requests to the API, MLflow, Temporal, and notebook sessions. Asks the API whether a request to an embedded service is allowed. | TLS certificates |
+| API | Serves the Studio, which is the web app, and answers it and the command line. Reads and writes projects, starts runs, and enforces access. | Nothing itself |
 | Workers | Run the steps of builds, previews, checks, and notebook sessions in the Python environment of each project. | A cache of Python environments |
 | Temporal | Orchestrates runs, retries, approvals, and schedules. | Its state, in PostgreSQL |
 | MLflow | Tracks models, their versions, and their metrics. | Its registry in PostgreSQL, and the stored models |
