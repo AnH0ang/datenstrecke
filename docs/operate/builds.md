@@ -66,7 +66,7 @@ To stop a run, click **Cancel run**. Snapshots that are already written stay, so
 
 ## Fix a failed run
 
-1. On the page of the run, click the failed step and read its log and its error.
+1. On the page of the run, click the failed step and read its log and its error. If the project has a language model, click **Explain** to let the [assistant](../build/assistant.md#find-out-why-a-build-failed) say what the cause is.
 1. Fix the cause: the flow, the code, or the data.
 1. Click **Build again**.
 

@@ -7,7 +7,7 @@ Left out on purpose, as in the MCP server: approvals, members, tokens and secret
 for the person as well.
 """
 
-from datenstrecke.assistant.tools import datasets, nodes
+from datenstrecke.assistant.tools import datasets, descriptions, nodes, runs
 from datenstrecke.assistant.tools.base import BaseTool
 
 TOOLS: list[type[BaseTool]] = [
@@ -19,4 +19,11 @@ TOOLS: list[type[BaseTool]] = [
     datasets.PreviewCreate,
     datasets.ConnectionList,
     datasets.ConnectionBrowse,
+    runs.RunList,
+    runs.RunGet,
+    runs.LogGet,
+    runs.PlanCreate,
+    runs.CheckList,
+    descriptions.DescriptionsMissing,
+    descriptions.DescriptionsPropose,
 ]

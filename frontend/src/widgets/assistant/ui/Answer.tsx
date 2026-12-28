@@ -1,8 +1,9 @@
 import { isToolUIPart, getToolName, type UIMessage } from "ai";
 import { CheckIcon, ChevronRightIcon, CircleAlertIcon, Undo2Icon } from "lucide-react";
-import { memo } from "react";
+import { memo, type ReactNode } from "react";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { stringify } from "yaml";
 
 import type { FlowGraph } from "@/entities/flow";
 import { ActionButton } from "@/shared/kit";
@@ -78,19 +79,36 @@ function ToolLine({ part }: { part: Extract<UIMessage["parts"][number], { toolCa
   if (!detail || running) {
     return <div className="flex items-center gap-2 text-xs text-muted-foreground">{title}</div>;
   }
-  return (
-    <Collapsible>
-      <CollapsibleTrigger className="group flex w-full items-center gap-2 text-left text-xs text-muted-foreground hover:text-foreground">
-        {title}
-      </CollapsibleTrigger>
-      <CollapsibleContent>
-        <pre className="mt-1 max-h-64 overflow-auto rounded-md border bg-secondary-background p-2 font-mono text-xs whitespace-pre-wrap">
-          {detail}
-        </pre>
-      </CollapsibleContent>
-    </Collapsible>
-  );
+  return <Detail title={title}>{detail}</Detail>;
 }
+
+/** A quiet line that opens for a text. */
+const Detail = ({ title, children }: { title: ReactNode; children: ReactNode }) => (
+  <Collapsible>
+    <CollapsibleTrigger className="group flex w-full items-center gap-2 text-left text-xs text-muted-foreground hover:text-foreground">
+      {title}
+    </CollapsibleTrigger>
+    <CollapsibleContent>
+      <pre className="mt-1 max-h-64 overflow-auto rounded-md border bg-secondary-background p-2 font-mono text-xs whitespace-pre-wrap">
+        {children}
+      </pre>
+    </CollapsibleContent>
+  </Collapsible>
+);
+
+/** What the model was told about a build that failed. It can quote a log, so the person can look at it. */
+const Sent = ({ failure }: { failure: Record<string, unknown> }) => (
+  <Detail
+    title={
+      <>
+        <ChevronRightIcon className="size-3.5 shrink-0 transition-transform group-data-[state=open]:rotate-90" />
+        What the model was told about the build
+      </>
+    }
+  >
+    {stringify(failure, { lineWidth: 0 })}
+  </Detail>
+);
 
 const SIGNS = {
   added: { sign: "+", label: "Added", ink: "text-success-ink" },
@@ -143,7 +161,7 @@ function Changes({
 
 /** A question, and all that was said and done after it. */
 export function Answer({
-  exchange: { question, parts },
+  exchange: { question, parts, failure },
   edited,
   busy,
   graph,
@@ -175,6 +193,7 @@ export function Answer({
           ),
         )}
       </p>
+      {failure && <Sent failure={failure} />}
       {parts.map((part, index) =>
         part.type === "text" ? (
           <Prose key={index} text={part.text} graph={graph} onPick={onPick} />

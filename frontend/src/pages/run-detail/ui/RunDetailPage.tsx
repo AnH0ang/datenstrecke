@@ -19,6 +19,7 @@ import {
 } from "@/entities/run";
 import { ApprovalCard } from "@/features/approval-decide";
 import { BuildDialog, type BuildRequest } from "@/features/build-start";
+import { ExplainButton } from "@/features/run-explain";
 import {
   errorText,
   type Execution,
@@ -156,7 +157,12 @@ function Detail({ run }: { run: RunGetOutput }) {
         <Alert variant="destructive">
           <TriangleAlertIcon />
           <AlertTitle>The run could not be planned</AlertTitle>
-          <AlertDescription>{run.error}</AlertDescription>
+          <AlertDescription>
+            {run.error}
+            <div className="pt-2">
+              <ExplainButton run={run.id} step="" />
+            </div>
+          </AlertDescription>
         </Alert>
       )}
       {failed.length > 0 && !active && (
@@ -165,6 +171,9 @@ function Detail({ run }: { run: RunGetOutput }) {
           <AlertTitle>{failed.map((item) => item.node).join(", ")} failed</AlertTitle>
           <AlertDescription>
             Fix it and build again. Finished steps are reused, so the run goes on where it stopped.
+            <div className="pt-2">
+              <ExplainButton run={run.id} step={failed[0]?.node ?? ""} />
+            </div>
           </AlertDescription>
         </Alert>
       )}
@@ -237,9 +246,12 @@ function Detail({ run }: { run: RunGetOutput }) {
                     ))}
                 </p>
                 {step.error && step.status !== "skipped" && (
-                  <p className="text-sm text-destructive-ink" role="alert">
-                    {step.error}
-                  </p>
+                  <div className="flex items-start justify-between gap-3">
+                    <p className="min-w-0 text-sm wrap-break-word text-destructive-ink" role="alert">
+                      {step.error}
+                    </p>
+                    {step.status === "failed" && <ExplainButton run={run.id} step={step.node} />}
+                  </div>
                 )}
                 {checked.map(({ name, checks }) => (
                   <div key={name} className="space-y-3">

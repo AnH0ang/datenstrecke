@@ -1,24 +1,30 @@
 import { Chat, useChat } from "@ai-sdk/react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { DefaultChatTransport, lastAssistantMessageIsCompleteWithToolCalls, type UIMessage } from "ai";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { useEnvironment } from "@/entities/environment";
-import { type Files, useFlowDocument } from "@/entities/flow";
+import { checkOptions, type Files, overridesOf, useFlowDocument } from "@/entities/flow";
+import { type Handover, useHandover } from "@/features/run-explain";
 import {
+  branchListOptions,
   conversationDelete,
+  conversationGet,
   conversationLatestOptions,
+  conversationListQueryKey,
   csrfHeaders,
   errorText,
-  isMissing,
   languageModelListOptions,
 } from "@/shared/api";
 import { useStored } from "@/shared/lib/storage";
 
 import { type Change, changesOf } from "./changes";
+import type { Proposal } from "./descriptions";
+import type { Code, Desk } from "./desk";
 import { brokenDrop, type Exchange, exchangesOf, sightWrite, stepsOf, unsentOf, wordsOf } from "./messages";
-import { type Code, type Desk, TOOLS } from "./tools";
+import { type Failure, failureRead, shownAs } from "./runs";
+import { TOOLS } from "./tools";
 
 /** Steps of the model for one question, before somebody has to say that it may go on. */
 const MOST_STEPS = 25;
@@ -33,16 +39,23 @@ type Turn = {
 };
 export type Edited = { changes: Change[]; undone: boolean; blocked: string | undefined };
 
-/** What the callbacks of a chat share while it runs. */
-const FRESH = () => ({
-  turn: "",
-  stopped: false,
-  saved: true,
-  limit: MOST_STEPS,
-  queue: Promise.resolve(),
-  /** Says no to an open question about code. */
-  refuse: () => {},
-});
+/** A conversation that this page has open or had open, and what its callbacks share while it runs. */
+type Talk = {
+  chat: Chat<UIMessage>;
+  turn: string;
+  stopped: boolean;
+  saved: boolean;
+  limit: number;
+  queue: Promise<void>;
+  /** Says no to an open question, such as the one about code. */
+  refuse: () => void;
+};
+type Sending = {
+  talk?: Talk;
+  failure?: Failure | undefined;
+  /** Lets the assistant change the flow, because the question asks for exactly that. */
+  build?: boolean;
+};
 
 type Looking = {
   /** The flow that is open, and the file that new nodes go to. */
@@ -62,9 +75,9 @@ function problemOf(error: Error | undefined): string | undefined {
   }
 }
 
-/** The conversation about the open project. It goes on while its pane is closed, and ends with the page. */
+/** The conversations about the open project. One goes on while its pane is closed, and stops with the page. */
 export function useAssistant({ open, flow, file, selected, problems }: Looking & { open: boolean }) {
-  const { project, env, branch, path, allowed, locked } = useEnvironment();
+  const { project, env, branch, isMain, path, allowed, locked } = useEnvironment();
   const client = useQueryClient();
   const denied = allowed("assistant:use");
   const [wanted, setWanted] = useStored(`assistant-model:${project}`, "");
@@ -85,25 +98,34 @@ export function useAssistant({ open, flow, file, selected, problems }: Looking &
     refetchOnReconnect: false,
   });
   useEffect(() => () => client.removeQueries({ queryKey: latest.queryKey }), [client, project]); // oxlint-disable-line react/exhaustive-deps
+  // Nobody can edit `main`, so the assistant has to know where somebody can go on.
+  const { data: branched } = useQuery({ ...branchListOptions({ path }), enabled: enabled && isMain });
+  const branches = isMain ? branched?.branches.flatMap((item) => (item.protected ? [] : [item.name])) : undefined;
 
   const [turns, setTurns] = useState<Record<string, Turn>>({});
   const [running, setRunning] = useState(0);
   const [asked, setAsked] = useState<{ codes: Code[]; answer: (allowed: boolean) => void } | null>(null);
-  const [limit, setLimit] = useState(MOST_STEPS);
+  const [reviewed, setReviewed] = useState<{ proposals: Proposal[]; answer: (taken: Proposal[]) => void } | null>(null);
+  const [listing, setListing] = useState(false);
   const files = useFlowDocument((state) => state.files);
 
+  const [talks] = useState(() => new Map<string, Talk>());
+  const [first] = useState(() => crypto.randomUUID());
+  /** The conversation that somebody chose or began. Until then, it is the last one. */
+  const [picked, setPicked] = useState<string | null>(null);
+
   // What the callbacks of the chat need as it is when they run, and not as it was when the chat began.
-  const now = useRef(FRESH());
-  const desk: Desk = {
+  const deskOf = (talk: Talk): Desk => ({
     project,
     env,
     branch,
+    open: flow,
     flow: file,
-    seesRows: model?.sees_rows ?? false,
+    seesRows: (model?.sees_rows ?? false) && !allowed("dataset:preview"),
     client,
     edit: (change) => {
       const document = useFlowDocument.getState();
-      const id = now.current.turn;
+      const id = talk.turn;
       document.edit(change);
       const after = useFlowDocument.getState().files;
       setTurns((all) => {
@@ -119,35 +141,49 @@ export function useAssistant({ open, flow, file, selected, problems }: Looking &
           setAsked(null);
           resolve(allowed);
         };
-        now.current.refuse = () => answer(false);
+        talk.refuse = () => answer(false);
         setAsked({ codes, answer });
       }),
-  };
-  const live = useRef({ desk, model: "", editing: false });
-  live.current = { desk, model: model?.name ?? "", editing: building && !locked };
+    review: (proposals) =>
+      new Promise((resolve) => {
+        const answer = (taken: Proposal[]) => {
+          setReviewed(null);
+          resolve(taken);
+        };
+        talk.refuse = () => answer([]);
+        setReviewed({ proposals, answer });
+      }),
+  });
+  const live = useRef({ deskOf, model: "", editing: false });
+  live.current = { deskOf, model: model?.name ?? "", editing: building && !locked };
 
-  const chat = useMemo(() => {
-    const made: Chat<UIMessage> = new Chat({
-      id: known.data?.id ?? crypto.randomUUID(),
-      messages: (known.data?.messages ?? []) as unknown as UIMessage[],
+  /** A conversation of this page, which is made when it is not there yet. */
+  const talkOf = (id: string, messages: UIMessage[] = []): Talk => {
+    const found = talks.get(id);
+    if (found) return found;
+    const chat: Chat<UIMessage> = new Chat({
+      id,
+      messages,
       transport: new DefaultChatTransport({
-        prepareSendMessagesRequest: ({ id, messages }) => ({
+        prepareSendMessagesRequest: ({ messages: all }) => ({
           api: `/api/v1/projects/${project}/conversations/${id}/answers`,
           credentials: "include",
           headers: csrfHeaders(),
           body: {
             language_model: live.current.model,
             editing: live.current.editing,
-            messages: unsentOf(messages),
+            messages: unsentOf(all),
           },
         }),
       }),
-      sendAutomaticallyWhen: ({ messages }) =>
-        !now.current.stopped &&
-        stepsOf(messages.at(-1)) < now.current.limit &&
-        lastAssistantMessageIsCompleteWithToolCalls({ messages }),
+      sendAutomaticallyWhen: ({ messages: all }) =>
+        !talk.stopped &&
+        stepsOf(all.at(-1)) < talk.limit &&
+        lastAssistantMessageIsCompleteWithToolCalls({ messages: all }),
       onData: ({ type }) => {
-        if (type === "data-conversation-saved") now.current.saved = true;
+        if (type !== "data-conversation-saved") return;
+        talk.saved = true;
+        void client.invalidateQueries({ queryKey: conversationListQueryKey({ path: { project } }) });
       },
       onToolCall: ({ toolCall: { toolName, toolCallId, input } }) => {
         const tool = TOOLS[toolName];
@@ -155,48 +191,66 @@ export function useAssistant({ open, flow, file, selected, problems }: Looking &
         if (!tool) return;
         setRunning((count) => count + 1);
         // One after the other, because each edit starts from the one before.
-        now.current.queue = now.current.queue.then(async () => {
+        talk.queue = talk.queue.then(async () => {
           try {
-            if (now.current.stopped) throw new Error("The person stopped this");
-            const output = await tool.run(tool.input.parse(input), live.current.desk);
-            void made.addToolOutput({ tool: toolName, toolCallId, output });
+            if (talk.stopped) throw new Error("The person stopped this");
+            const output = await tool.run(tool.input.parse(input), live.current.deskOf(talk));
+            void chat.addToolOutput({ tool: toolName, toolCallId, output });
           } catch (error) {
-            void made.addToolOutput({ state: "output-error", tool: toolName, toolCallId, errorText: errorText(error) });
+            void chat.addToolOutput({ state: "output-error", tool: toolName, toolCallId, errorText: errorText(error) });
           } finally {
             setRunning((count) => count - 1);
           }
         });
       },
     });
-    return made;
-  }, [known.data, project]);
+    const talk: Talk = {
+      chat,
+      turn: "",
+      stopped: false,
+      saved: true,
+      limit: MOST_STEPS,
+      queue: Promise.resolve(),
+      refuse: () => {},
+    };
+    talks.set(id, talk);
+    return talk;
+  };
+  const talk = picked
+    ? talkOf(picked)
+    : talkOf(known.data?.id ?? first, (known.data?.messages ?? []) as unknown as UIMessage[]);
+  const { chat } = talk;
   const { messages, status, error, setMessages } = useChat({ chat, throttle: 50 });
   // The page takes the unsaved flow along, so an answer that goes on would have nothing to work on.
   useEffect(() => () => void chat.stop(), [chat]);
 
   const busy = status === "submitted" || status === "streaming" || running > 0;
   const capped =
-    !busy && !error && stepsOf(messages.at(-1)) >= limit && lastAssistantMessageIsCompleteWithToolCalls({ messages });
+    !busy &&
+    !error &&
+    stepsOf(messages.at(-1)) >= talk.limit &&
+    lastAssistantMessageIsCompleteWithToolCalls({ messages });
 
-  const begin = () => {
-    now.current = { ...now.current, stopped: false, saved: false };
-  };
-  const send = (text: string) => {
-    const unanswered = now.current.saved
-      ? undefined
-      : wordsOf(messages.findLast((item) => item.role === "user") ?? { id: "", role: "user", parts: [] });
+  const send = async (text: string, { talk: to = talk, failure, build = false }: Sending = {}) => {
+    const last = to.chat.messages.findLast((item) => item.role === "user");
+    const unanswered = to.saved || !last ? undefined : wordsOf(last);
     const id = crypto.randomUUID();
-    begin();
-    now.current.turn = id;
-    now.current.limit = MOST_STEPS;
-    setLimit(MOST_STEPS);
+    if (build) {
+      setBuilding(true);
+      live.current = { ...live.current, editing: !locked };
+    }
+    Object.assign(to, { turn: id, stopped: false, saved: false, limit: MOST_STEPS });
     setUsed(true);
+    setListing(false);
     setTurns((all) => ({ ...all, [id]: { before: files, after: null, mixed: false, undone: false } }));
-    void chat.sendMessage({
+    await to.chat.sendMessage({
       id,
       role: "user",
       parts: [
-        { type: "text", text: sightWrite({ branch, flow, selected, problems, unanswered }) },
+        {
+          type: "text",
+          text: sightWrite({ branch, flow, selected, problems, branches, failure, unanswered }),
+        },
         { type: "text", text },
       ],
     });
@@ -204,33 +258,83 @@ export function useAssistant({ open, flow, file, selected, problems }: Looking &
   /** Ask the server again for what broke off, with the results of the tools so far. */
   const retry = () => {
     setMessages(brokenDrop(messages));
-    begin();
+    Object.assign(talk, { stopped: false, saved: false });
     void chat.sendMessage();
   };
   const goOn = () => {
-    now.current.limit += MOST_STEPS;
-    setLimit(now.current.limit);
-    begin();
+    Object.assign(talk, { stopped: false, saved: false, limit: talk.limit + MOST_STEPS });
     void chat.sendMessage();
   };
   const stop = () => {
-    now.current.stopped = true;
-    now.current.refuse();
+    talk.stopped = true;
+    talk.refuse();
     void chat.stop();
   };
-  /** Forget the conversation, here at once and then on the server. */
-  const reset = () => {
-    stop();
-    const old = messages.length ? chat.id : undefined;
-    now.current = FRESH();
-    setTurns({});
-    client.setQueryData(latest.queryKey, { id: null, messages: [] });
-    if (!old) return;
-    conversationDelete({ path: { project, conversation: old }, throwOnError: true }).catch((failure: unknown) => {
-      // The server never got to know a conversation whose first answer broke off.
-      if (!isMissing(failure)) toast.error("The old chat could not be deleted", { description: errorText(failure) });
-    });
+  /** Begins another conversation. The one before stays in the list. */
+  const begin = (): Talk => {
+    const id = crypto.randomUUID();
+    setPicked(id);
+    setListing(false);
+    return talkOf(id);
   };
+  const opening = useMutation({
+    mutationFn: async (id: string) => {
+      // What this page knows of a conversation is newer than what the server has.
+      if (talks.has(id)) return id;
+      const { data } = await conversationGet({ path: { project, conversation: id }, throwOnError: true });
+      talkOf(id, data.messages as unknown as UIMessage[]);
+      return id;
+    },
+    onSuccess: (id) => {
+      setPicked(id);
+      setListing(false);
+    },
+    onError: (failure) => toast.error("The chat could not be opened", { description: errorText(failure) }),
+  });
+  const removing = useMutation({
+    mutationFn: (id: string) => conversationDelete({ path: { project, conversation: id }, throwOnError: true }),
+    onSuccess: (_, id) => {
+      if (id === chat.id) setPicked(crypto.randomUUID());
+      talks.delete(id);
+      void client.invalidateQueries({ queryKey: conversationListQueryKey({ path }) });
+    },
+    onError: (failure) => toast.error("The chat could not be deleted", { description: errorText(failure) }),
+  });
+
+  /** Reads everything about a failed step, and asks for the cause in a conversation of its own. */
+  const explain = useMutation({
+    mutationFn: async ({ run, step }: { run: string; step: string }) => {
+      const { base, files: open } = useFlowDocument.getState();
+      // The names of columns are no values, also where only the check knows them.
+      const check = await client
+        .fetchQuery(checkOptions({ path, query: { env } }, overridesOf(base, open)))
+        .catch(() => null);
+      const columns = Object.values(check?.schemas ?? {}).flatMap(Object.keys);
+      const failure = await failureRead(deskOf(talk), { run, step }, columns);
+      return { run, step, failure };
+    },
+    onSuccess: ({ run, step, failure }) => {
+      const subject = step ? `\`${step}\` failed in run ${shownAs(run)}` : `Run ${shownAs(run)} could not be planned`;
+      const wish = live.current.editing ? "Fix it in the flow if you can." : "What would fix it?";
+      void send(`${subject}. What is the cause? ${wish}`, { talk: begin(), failure });
+    },
+    onError: (failure) => toast.error("The run could not be read", { description: errorText(failure) }),
+  });
+  const loading = enabled && (listed.isPending || (model !== undefined && known.isPending));
+  const { waiting, taken } = useHandover();
+  const handed = waiting?.project === project && waiting.env === env ? waiting : null;
+  const receive = useRef<(handover: Handover) => void>(() => {});
+  receive.current = (handover) => {
+    taken();
+    // Without a model, the pane says how to connect one.
+    if (!model) return;
+    if ("run" in handover) explain.mutate(handover);
+    else void send(handover.text, { talk: handover.goesOn ? talk : begin(), build: true });
+  };
+  // An answer that is still being written comes to its end first.
+  useEffect(() => {
+    if (handed && enabled && !loading && !busy) receive.current(handed);
+  }, [handed, enabled, loading, busy]);
 
   const editedBy = useMemo(() => {
     const found: Record<string, Edited> = {};
@@ -258,12 +362,14 @@ export function useAssistant({ open, flow, file, selected, problems }: Looking &
   const last = editedBy[exchanges.at(-1)?.id ?? ""];
   return {
     denied,
-    loading: enabled && (listed.isPending || (model !== undefined && known.isPending)),
+    loading: loading || opening.isPending || explain.isPending,
     failure: listed.error ?? known.error,
     models,
     model,
     setModel: setWanted,
     building: building && !locked,
+    /** Branches to go on with, while `main` is open. */
+    branches,
     setBuilding,
     locked,
     exchanges,
@@ -276,14 +382,21 @@ export function useAssistant({ open, flow, file, selected, problems }: Looking &
     ),
     busy,
     asked,
+    reviewed,
     capped,
     problem: problemOf(error),
-    send,
+    send: (text: string) => void send(text),
     stop,
     retry,
     goOn,
-    reset,
     undo,
+    /** The conversation that is open, and the list of all. */
+    id: chat.id,
+    begin: () => void begin(),
+    listing,
+    setListing,
+    open: opening.mutate,
+    remove: removing.mutate,
   };
 }
 

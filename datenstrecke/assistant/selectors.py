@@ -32,6 +32,11 @@ def provider_get(*, type: str, config: dict[str, Any], secrets: dict[str, Any]) 
         raise ApplicationError(field + first["msg"].removeprefix("Value error, "), code="invalid_model") from error
 
 
+def conversation_list(*, project: Project, user: User) -> QuerySet[Conversation]:
+    """What somebody talked about with the assistant, without what was said."""
+    return project.conversations.filter(user=user).defer("record")
+
+
 def conversation_latest(*, project: Project, user: User) -> Conversation | None:
     """The conversation that somebody goes on with, also in another browser."""
     return project.conversations.filter(user=user).order_by("-updated_at").first()

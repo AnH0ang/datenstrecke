@@ -22,8 +22,11 @@ ENTRY = TypeAdapter(ConversationEntry)
 class DatabaseStore(ConversationStore):
     """The conversations of one person about one project, for Pydantic AI."""
 
-    def __init__(self, *, project: Project, user: User, relay: Relay) -> None:
+    def __init__(self, *, project: Project, user: User, relay: Relay, title: str, sees_rows: bool) -> None:
         self.project, self.user, self.relay = project, user, relay
+        self.title = title
+        """For a conversation that has none."""
+        self.sees_rows = sees_rows
 
     async def read_record(self, conversation_id: str) -> ConversationRecord | None:
         def read() -> ConversationRecord | None:
@@ -75,6 +78,8 @@ class DatabaseStore(ConversationStore):
             if not mine or (stored.revision if stored else None) != expected_revision:
                 raise ConversationConflict(id)
             conversation = stored or Conversation(id=id, project=self.project, user=self.user)
+            conversation.title = conversation.title or self.title
+            conversation.sees_rows = conversation.sees_rows or self.sees_rows
             conversation.revision, conversation.record = record.revision, RECORD.dump_json(record).decode()
             conversation.save()
             Message.objects.bulk_create(

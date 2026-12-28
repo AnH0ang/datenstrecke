@@ -1,9 +1,10 @@
 ---
 title: "Build with the assistant"
-description: "Connect a language model of your choice, and let it explain a flow or change it for you on the canvas."
+description: "Connect a language model of your choice, and let it explain a flow or a failed run, write descriptions, or change the flow for you on the canvas."
 ---
 
 The assistant is a chat beside the canvas. You describe what a flow should do, and it adds, changes, and connects datasets and transforms while you watch.
+It also says why a build failed, and writes the descriptions that are missing.
 It uses a language model that you connect yourself, from a provider or on a server of your own.
 
 ![The Flow page with the assistant on the right: a question, the steps of the answer, and a list of the changes with an Undo button](../images/assistant.png)
@@ -51,7 +52,40 @@ Nothing is saved. The edits are in your browser, like your own:
 
 To let it only answer questions, switch from **Build** to **Ask**. On `main` it can only answer.
 
-The conversation stays until you click **New chat**, which deletes it. Only you can read it.
+## Find out why a build failed
+
+1. Open the page of the failed run.
+1. Click **Explain** in the red message, or next to the error of a step.
+
+The **Flow** page opens with the failed step selected, and the assistant says what the cause is.
+If the cause is in the flow and you're on a branch, it also changes the flow. The change is an edit like every other: it's on the canvas, you can undo it, and nothing runs until you save and build.
+
+You can't edit `main`. After it explained a run of `prod`, click **Fix it on a branch** and choose a branch, or create one. The chat goes on there.
+
+To see what the assistant sent, click **What the model was told about the build**: the error, the checks that failed, the end of the log, and the definition of the step when it ran.
+
+You can also ask about builds in your own words, such as "Which checks failed last night on `main`?" or "What would the next build run?". The assistant reads runs, logs, plans, and the results of checks. It can't start a build.
+
+## Write missing descriptions
+
+1. Switch to a branch, and open the flow.
+1. Select nothing, and click **Describe** in the inspector. To describe one dataset and its columns, select it and click **Describe** on its **Schema** tab.
+1. Read the proposed texts. Change what is wrong, and clear the checkbox of each text that you don't want.
+1. Click **Accept**.
+
+Only what you accept gets into the flow, as one change that you can undo. **Describe** never replaces a description that's already there.
+A long list comes in parts of about 40 texts.
+
+The texts come from names, types, code, and statistics. To get them in another language or shorter, say so in the chat. Descriptions don't change any data, so nothing is built again.
+
+## Keep several chats
+
+Every chat stays, with its name and its answers, until you delete it. Only you can read your chats.
+
+- To start another one, click **New chat** above the chat.
+- To go back to an older one, click **Chats** and choose it. A chat gets its first question as its name. You can rename and delete it in the list.
+
+Chats belong to the project and not to a branch. The answer to a question always looks at the branch that is open.
 
 ## What the model sees
 
@@ -61,8 +95,17 @@ The assistant sends what a question needs to the address of the model:
 - Names, columns, types, descriptions, and the YAML of flows, with the values that you typed there.
 - The problems that the check finds, and counts such as the number of missing values.
 - The names of connections, and of the files and tables in them. Never their secrets.
+- Of a build: its steps, errors, and plan, the results of checks, and the Python file of a step that failed. Never who started it.
 
 Rows, and values such as the smallest and the largest one, are sent only if **It may see rows** is on for the model, and if you have `dataset:preview` yourself.
+
+An error or a log can quote a row. If the model may not see rows, it gets no log, and an error only with the words that are in the flow or in every error. Everything else, and every number, is replaced by `…`:
+
+```text
+conversion from `str` to `i64` failed in column 'plan' for … out of … values: ["…", "…"]
+```
+
+A chat with a model that may see rows can hold some of them. You can't go on with it with a model that may not.
 
 The assistant works with your permissions. It can't do or read anything that you couldn't, and what it asks the API for is in the [audit log](../manage/audit-log.md) under your name.
 

@@ -101,7 +101,7 @@ The rows are kept in the flow file, so they have a history and are published wit
 
     | Node | The inspector shows |
     | --- | --- |
-    | A dataset | **Settings**, with the description, where it lives, and whether it keeps a snapshot. **Schema**, with a description for each column. **Checks**. See [Check your data](checks.md). |
+    | A dataset | **Settings**, with the description, where it lives, and whether it keeps a snapshot. **Schema**, with a description for each column. The [assistant](assistant.md#write-missing-descriptions) can propose them. **Checks**. See [Check your data](checks.md). |
     | A transform | **Form**, with its inputs and outputs first, and then the settings of its type. For a transform of rows, such as `query`, `join`, or `sql`, **Code** shows it as Polars code. A `python` transform opens with its **Code**, which you [edit in place](python-steps.md#write-the-code-in-the-studio). |
 
     Both also have a **YAML** tab with the entry of the node in its file.
