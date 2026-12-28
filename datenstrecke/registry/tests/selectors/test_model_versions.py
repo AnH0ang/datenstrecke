@@ -59,3 +59,16 @@ def test_an_evaluation_says_of_which_metrics_less_is_better():
     found = {evaluation.fingerprint: evaluation.minimized for evaluation in version.evaluations}
     # The older one is from before a function of the project could be named.
     assert found == {old.fingerprint: ["log_loss"], new.fingerprint: ["cost", "log_loss"]}
+
+
+def test_an_evaluation_says_whether_it_measured_recorded_predictions():
+    model = ModelFactory()
+    old, held_out, recorded = (EvaluationFactory(model=model, node=node) for node in ("old", "held_out", "recorded"))
+    held_out.manifest["report"]["recorded"] = False
+    recorded.manifest["report"]["recorded"] = True
+    for snapshot in (held_out, recorded):
+        snapshot.save()
+    [version] = model_version_list(project=model.project, node=model.node)
+    found = {evaluation.node: evaluation.recorded for evaluation in version.evaluations}
+    # The older one is from before predictions could be recorded.
+    assert found == {old.node: False, "held_out": False, "recorded": True}

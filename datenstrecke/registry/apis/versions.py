@@ -131,6 +131,9 @@ class ModelGetApi(BaseApi):
                         "minimized": serializers.ListField(
                             child=serializers.CharField(), help_text="The metrics of which less is better"
                         ),
+                        "recorded": serializers.BooleanField(
+                            help_text="It measured what had been said before the truth was known, not held-out rows"
+                        ),
                     },
                 ),
             },
