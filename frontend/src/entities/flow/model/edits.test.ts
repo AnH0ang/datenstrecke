@@ -152,6 +152,24 @@ test("every way of training has the same ports", () => {
   }
 });
 
+test("a model without a target is trained from one table, and takes nothing to be measured on", () => {
+  for (const type of ["train_clusters", "train_anomalies"] as const) {
+    const { files: after, name } = edits.transformCreate(files, "flows/model.yaml", type, "features");
+    const node = graphDerive(after).byName[name]!;
+    expect(node.inputs.map((slot) => [slot.port, slot.data])).toEqual([["data", "features"]]);
+    expect(node.outputs.map((slot) => [slot.port, slot.kind])).toEqual([["model", "model"]]);
+  }
+});
+
+test("the names of clusters stand behind their numbers, which need no quotes", () => {
+  const { files: after, name } = edits.transformCreate(files, "flows/model.yaml", "train_clusters", "features");
+  const named = edits.nodeSet(after, name, ["names"], { "2": "Savers" });
+  expect(diff(after, named).added).toEqual(["2: Savers", "names:"]);
+  const more = edits.nodeSet(named, name, ["names"], { "1": "Spenders", "2": "Savers" });
+  expect(diff(named, more)).toEqual({ removed: [], added: ["1: Spenders"] });
+  expect(graphDerive(more).byName[name]?.value.names).toEqual({ "1": "Spenders", "2": "Savers" });
+});
+
 test("a python transform takes and gives what its function says", () => {
   const functions = {
     "steps.features:bin_recency": { inputs: { features: "lazy", old: "model" }, ports: { model: "model" } },

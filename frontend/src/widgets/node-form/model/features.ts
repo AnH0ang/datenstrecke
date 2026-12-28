@@ -57,6 +57,8 @@ export const ENCODINGS: Option[] = [
   { value: "target", label: "Average of the target" },
   { value: "native", label: "As it is, for boosted trees" },
 ];
+/** The ones that need neither a target nor boosted trees. */
+export const ENCODINGS_UNLABELED = ENCODINGS.filter((item) => !["target", "native"].includes(item.value));
 
 const SCALES: Record<string, string> = {
   standard: "Standard",

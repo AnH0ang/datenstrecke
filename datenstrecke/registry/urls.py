@@ -6,6 +6,7 @@ from datenstrecke.registry.apis.questions import (
     EvaluationRowListApi,
     ModelCounterfactualListApi,
     ModelScoreApi,
+    ModelStrangestListApi,
     ModelTreeGetApi,
 )
 from datenstrecke.registry.apis.training import ModelCodeGetApi, ModelNotebookCreateApi, ModelTrainingGetApi
@@ -26,6 +27,7 @@ urlpatterns = [
     path(f"{VERSION}/note", ModelNoteSetApi.as_view(), name="model-note-set"),
     path(f"{VERSION}/score", ModelScoreApi.as_view(), name="model-score"),
     path(f"{VERSION}/counterfactuals", ModelCounterfactualListApi.as_view(), name="model-counterfactual-list"),
+    path(f"{VERSION}/strangest", ModelStrangestListApi.as_view(), name="model-strangest-list"),
     path(f"{VERSION}/tree", ModelTreeGetApi.as_view(), name="model-tree-get"),
     path(EVALUATION, EvaluationGetApi.as_view(), name="evaluation-get"),
     path(f"{EVALUATION}/rows", EvaluationRowListApi.as_view(), name="evaluation-row-list"),

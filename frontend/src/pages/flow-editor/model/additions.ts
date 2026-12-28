@@ -86,6 +86,14 @@ const ABOUT: Record<BuiltIn | "dataset" | "table", { family: Family; words: stri
     words: ["learn", "classification", "regression", "machine learning", "automl", "leaderboard", "ensemble", "tune"],
   },
   train_python: { family: "models", words: ["learn", "classification", "regression", "machine learning", "custom"] },
+  train_clusters: {
+    family: "models",
+    words: ["learn", "clustering", "segments", "groups", "similar", "k-means", "gaussian mixture", "machine learning"],
+  },
+  train_anomalies: {
+    family: "models",
+    words: ["learn", "outliers", "unusual", "strange", "fraud", "isolation forest", "machine learning"],
+  },
   predict: { family: "models", words: ["inference", "apply", "forecast"] },
   evaluate: { family: "models", words: ["metrics", "accuracy", "test", "compare"] },
   sync: { family: "connections", words: ["export", "write", "load", "publish", "database", "file"] },
@@ -123,7 +131,19 @@ const PLACES: Record<Place, string> = {
 const USUAL: Record<Place, Partial<Record<Addition, number>>> = {
   nothing: { dataset: 60, table: 15, query: 10, sql: 8, python: 7 },
   source: { query: 40, join: 14, filter: 12, sql: 10, python: 8, group_by: 7, concat: 4, split: 3, sync: 2 },
-  table: { query: 28, join: 14, group_by: 12, split: 10, train: 10, sql: 8, python: 7, sync: 5, predict: 4, filter: 2 },
+  table: {
+    query: 28,
+    join: 14,
+    group_by: 12,
+    split: 10,
+    train: 10,
+    sql: 8,
+    python: 7,
+    sync: 5,
+    predict: 4,
+    train_clusters: 3,
+    filter: 2,
+  },
   learn: { train: 50, train_python: 20, train_auto: 15, query: 10, python: 5 },
   measure: { evaluate: 60, predict: 25, python: 10, query: 5 },
   scored: { query: 30, sync: 28, top: 14, evaluate: 12, sql: 9, python: 7 },
@@ -150,12 +170,18 @@ export const EVERYTHING: Addition[] = ["dataset", "table", ...TRANSFORM_TYPES];
 const takes = ({ ports: { inputs, more } }: Plugin, kind: string) =>
   [...Object.values(inputs), ...(more ? [more] : [])].some((port) => !port.kind || port.kind === kind);
 
+/** The transforms whose models learn without a target, so that nothing can be measured by one. */
+const UNLABELED = new Set(["train_clusters", "train_anomalies"]);
+
 /** The transforms that can read a dataset. Without one, everything that a flow is made of. */
 export function additionsAfter(source: FlowNode | undefined, plugins: Plugin[] = []): Addition[] {
   if (!source) return [...EVERYTHING, ...plugins.map(({ type }) => type)];
   if (!isReadable(source)) return [];
   const kind = source.kind || "table";
-  return [...(READERS[kind] ?? []), ...plugins.filter((plugin) => takes(plugin, kind)).map(({ type }) => type)];
+  const known = (READERS[kind] ?? []).filter(
+    (type) => type !== "evaluate" || kind !== "model" || !UNLABELED.has(source.type),
+  );
+  return [...known, ...plugins.filter((plugin) => takes(plugin, kind)).map(({ type }) => type)];
 }
 
 export type Suggestion = { choice: Addition; reason: string };

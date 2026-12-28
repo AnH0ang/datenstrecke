@@ -125,6 +125,12 @@ function dataStatus(node: FlowNode, { check, states, run }: Known): Status {
 export const statusOf = (node: FlowNode, known: Known): Status =>
   node.role === "transform" ? transformStatus(node, known) : dataStatus(node, known);
 
+/** The share of odd rows that a `train_anomalies` transform expects without a setting. */
+const SHARE = 0.01;
+/** How many clusters are looked for: a number, or a range of which the best one is kept. */
+const clustersShow = (value: unknown): string =>
+  Array.isArray(value) ? `${value.join(" to ")} clusters` : value === undefined ? "" : `${textOf(value)} clusters`;
+
 /** The second line of a card: one fact about what the node holds or does. */
 function detailOf(node: FlowNode, state: NodeState | undefined): string {
   const { value, type } = node;
@@ -161,9 +167,13 @@ function detailOf(node: FlowNode, state: NodeState | undefined): string {
               ? typeof value.code === "string"
                 ? plural(value.code.trimEnd().split("\n").length, "line")
                 : textOf(value.function).split(":").at(-1)
-              : isSingle(type)
-                ? opSummary(singleOp(node))
-                : "";
+              : type === "train_clusters"
+                ? clustersShow(value.clusters)
+                : type === "train_anomalies"
+                  ? `${Number(((Number(value.share) || SHARE) * 100).toPrecision(3))}% of the rows`
+                  : isSingle(type)
+                    ? opSummary(singleOp(node))
+                    : "";
   return fact ? `${type} · ${textOf(fact)}` : type || "unknown type";
 }
 

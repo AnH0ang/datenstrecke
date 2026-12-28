@@ -106,7 +106,7 @@ class Python(BaseLazyTransform):
 
     def model_log(self, model: Model, port: str, execution: Execution) -> Outcome:
         """A model that a function returns is logged, versioned and gated like one of a train transform."""
-        frame = next(iter(execution.frames.values())).select(*model.features, model.target).collect()
+        frame = next(iter(execution.frames.values())).select(*model.features, *filter(None, [model.target])).collect()
         model.schema = model.schema or {name: str(frame.schema[name]) for name in model.features}
         manifest = execution.tracker.model_log(name=self.outputs[port], model=model, frame=frame, tags=execution.tags)
         return Outcome(model=manifest, metrics=model.metrics, sample=sample_take(frame))

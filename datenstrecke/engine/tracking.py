@@ -132,6 +132,7 @@ class Tracker:
             interval=manifest.interval,
             recipe=manifest.recipe,
             sample=sample,
+            names=manifest.classes if manifest.task == "clustering" else [],
         )
 
     def evaluation_log(

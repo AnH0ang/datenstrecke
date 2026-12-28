@@ -10,17 +10,19 @@ from pydantic import BaseModel
 
 from datenstrecke.engine.dtypes import type_parse
 from datenstrecke.engine.errors import StepError
-from datenstrecke.engine.learning.algorithms import Task
+from datenstrecke.engine.learning.algorithms import Problem
 from datenstrecke.engine.learning.columns import Column, columns_of, matrix
-from datenstrecke.engine.learning.estimators import task_of
+from datenstrecke.engine.learning.estimators import problem_of
 from datenstrecke.engine.learning.interval import Interval
 from datenstrecke.engine.learning.recipe import Recipe
+from datenstrecke.engine.learning.unlabeled.names import clusters_name
 
 
 class ModelSpec(BaseModel):
     """What scoring needs to know about a model before it is loaded."""
 
     target: str
+    """Empty for one that learned without a target."""
     features: list[str]
     added: dict[str, str] = {}
     """The columns that a prediction adds, with their types. Empty as long as only a fitted model can tell."""
@@ -47,6 +49,7 @@ class ModelManifest(ModelSpec):
     run_id: str
     task: str
     classes: list[Any] = []
+    """Of a classifier, the names of the clusters, or for anomalies whether a row is one."""
     schema_: dict[str, str] = {}
     inputs: list[ModelInput] = []
     params: dict[str, Any] = {}
@@ -69,7 +72,8 @@ class Model:
 
     estimator: Any
     features: list[str]
-    target: str
+    target: str = ""
+    """Empty for a model that learns without a target."""
     metrics: dict[str, float] = field(default_factory=dict)
     params: dict[str, Any] = field(default_factory=dict)
     schema: dict[str, str] = field(default_factory=dict)
@@ -78,13 +82,26 @@ class Model:
     manifest: ModelManifest | None = None
     sample: pl.DataFrame | None = None
     """A few of the rows it learned from. Predictions are explained by comparing a row with them."""
+    names: list[str] = field(default_factory=list)
+    """What the clusters of a clustering are called, in their order."""
 
     @property
-    def task(self) -> Task:
-        return task_of(self.estimator)
+    def task(self) -> Problem:
+        return problem_of(self.estimator)
+
+    @property
+    def final(self) -> Any:
+        """The estimator behind the preparation."""
+        return self.estimator[-1] if hasattr(self.estimator, "steps") else self.estimator
 
     @property
     def classes(self) -> list[Any]:
+        """What a prediction can be. Empty for a regression."""
+        if self.task == "anomalies":
+            return [False, True]
+        if self.task == "clustering":
+            number = self.final.n_clusters if hasattr(self.final, "n_clusters") else self.final.n_components
+            return self.names or clusters_name(number, {})
         return [value.item() if hasattr(value, "item") else value for value in getattr(self.estimator, "classes_", [])]
 
     @cached_property
@@ -113,39 +130,62 @@ class Model:
 
         With a threshold, the second of two classes is predicted from this probability on.
         """
-        if threshold is None:
-            return self.estimator.predict(self.matrix(frame))
         import numpy
 
-        scores = self.scores(frame) if len(self.classes) == 2 else None
+        if threshold is None:
+            if self.task == "anomalies":
+                return self.outputs(frame)[:, 0] > self.limit
+            found = self.estimator.predict(self.matrix(frame))
+            return numpy.array(self.classes)[found] if self.task == "clustering" else found
+        scores = self.scores(frame) if self.paired else None
         if scores is None:
             raise StepError("A threshold needs a model with two classes that gives probabilities")
         return numpy.array(self.classes)[(scores[:, 1] >= threshold).astype(int)]
 
     @property
+    def limit(self) -> float:
+        """The score from which on a row is an anomaly."""
+        return -float(self.final.offset_)
+
+    @property
+    def paired(self) -> bool:
+        """Whether there are two classes, of which one probability says it all."""
+        return self.task == "classification" and len(self.classes) == 2
+
+    @property
     def outcomes(self) -> list[str]:
         """The names of the columns of `outputs`."""
-        if self.task == "regression":
+        if self.task in ("regression", "anomalies"):
             return [""]
-        return [str(name) for name in (self.classes[1:] if len(self.classes) == 2 else self.classes)]
+        return [str(name) for name in (self.classes[1:] if self.paired else self.classes)]
 
     def outputs(self, frame: pl.DataFrame) -> Any:
-        """What explanations explain: the predicted value, the probability of the second of two classes, or of each."""
+        """What explanations explain: the predicted value, the probability of the second of two classes, or of each.
+
+        For anomalies it is the score, from 0 to 1. A stranger row has a higher one.
+        """
         import numpy
 
         if self.task == "regression":
             return numpy.asarray(self.labels(frame), dtype=float).reshape(-1, 1)
+        if self.task == "anomalies":
+            return -self.estimator.score_samples(self.matrix(frame)).reshape(-1, 1)
         scores = self.scores(frame)
         if scores is None:
             # A model without probabilities is sure of what it says.
             scores = (self.labels(frame)[:, None] == numpy.array(self.classes)[None, :]).astype(float)
-        return scores[:, 1:] if len(self.classes) == 2 else scores
+        return scores[:, 1:] if self.paired else scores
 
     def added(self) -> dict[str, pl.DataType]:
         """Names and types of the columns that `predict` adds."""
         if self.task == "regression":
             ends = ["prediction_low", "prediction_high"] if self.interval else []
             return dict.fromkeys(["prediction", *ends], pl.Float64())
+        if self.task == "anomalies":
+            return {"prediction": pl.Boolean(), "score": pl.Float64()}
+        if self.task == "clustering":
+            graded = hasattr(self.estimator, "predict_proba")
+            return {"prediction": pl.String(), **({"probability": pl.Float64()} if graded else {})}
         names = ["probability"] if len(self.classes) == 2 else [f"probability_{name}" for name in self.classes]
         probabilities = names if hasattr(self.estimator, "predict_proba") else []
         return {"prediction": pl.Series(self.classes).dtype, **dict.fromkeys(probabilities, pl.Float64())}
@@ -159,6 +199,10 @@ class Model:
         if frame.is_empty():
             return frame.with_columns(pl.lit(None, dtype=dtype).alias(name) for name, dtype in added.items())
         columns = [self.labels(frame, threshold)]
+        if self.task == "anomalies":
+            columns += [self.outputs(frame)[:, 0]]
+        if self.task == "clustering" and (scores := self.scores(frame)) is not None:
+            columns += [scores.max(axis=1)]
         if self.task == "classification" and (scores := self.scores(frame)) is not None:
             columns += [scores[:, 1]] if len(self.classes) == 2 else list(scores.T)
         if self.interval:
@@ -172,4 +216,6 @@ class Model:
         from datenstrecke.engine.learning.answers import Answers
         from datenstrecke.engine.learning.metrics import metrics_measure
 
+        if not self.target:
+            raise StepError("The model learned without a target, so nothing says whether it is right")
         return metrics_measure(Answers.of(self, frame.filter(pl.col(self.target).is_not_null())))

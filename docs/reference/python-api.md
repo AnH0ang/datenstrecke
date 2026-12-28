@@ -40,7 +40,7 @@ Returns the current version of a model.
 
 | Parameter | Description |
 | --- | --- |
-| `name` | The name of a dataset that holds a model: the `model` output of a `train`, `train_auto`, or `train_python` transform, or of a `python` transform whose function returns a model. |
+| `name` | The name of a dataset that holds a model: the `model` output of a transform that trains one, such as `train`, or of a `python` transform whose function returns a model. |
 
 ## Which environment is read
 
@@ -56,13 +56,14 @@ A fitted estimator with what is needed to use it.
 
 | Attribute | Type | Description |
 | --- | --- | --- |
-| `estimator` | Any | The fitted scikit-learn compatible estimator. For a model of a `train` or `train_auto` transform, a pipeline that includes the preparation of the features. For a `train_python` transform, what the function returned. |
+| `estimator` | Any | The fitted scikit-learn compatible estimator. For a model of any other transform than `train_python`, a pipeline that includes the preparation of the features. For a `train_python` transform, what the function returned. |
 | `features` | `list[str]` | The feature columns. |
-| `target` | `str` | The label column. |
+| `target` | `str` | The label column. Empty for a model that learned without one. |
 | `metrics` | `dict[str, float]` | The metrics of the version. |
 | `params` | `dict` | The arguments that the estimator was built with. |
-| `task` | `str` | `classification` or `regression`. |
-| `classes` | `list` | The classes of a classifier. |
+| `task` | `str` | `classification`, `regression`, `clustering`, or `anomalies`. |
+| `classes` | `list` | The classes of a classifier, or the names of the clusters. |
+| `names` | `list[str]` | What the clusters of a clustering are called, in the order of their numbers. Empty means `Cluster 1`, `Cluster 2`, and so on. |
 
 ### predict
 
@@ -70,7 +71,7 @@ A fitted estimator with what is needed to use it.
 model.predict(frame: polars.DataFrame, threshold: float | None = None) -> polars.DataFrame
 ```
 
-Returns the frame with a `prediction` column. For a classifier with two classes, it also adds `probability`. For more classes, it adds one `probability_CLASS` column per class. For a regression with an [`interval`](../models/train.md#add-a-range-to-each-prediction), it adds `prediction_low` and `prediction_high`.
+Returns the frame with a `prediction` column. For a classifier with two classes, it also adds `probability`. For more classes, it adds one `probability_CLASS` column per class. For a regression with an [`interval`](../models/train.md#add-a-range-to-each-prediction), it adds `prediction_low` and `prediction_high`. For [clusters](../models/clusters.md#what-a-prediction-adds), `prediction` is the name of the cluster, and for [anomalies](../models/anomalies.md#what-a-prediction-adds), it says whether the row is one, beside its `score`.
 The frame must hold every feature column. With `threshold`, a classifier with two classes predicts the second one from this probability on.
 
 ### measure
@@ -79,7 +80,7 @@ The frame must hold every feature column. With `threshold`, a classifier with tw
 model.measure(frame: polars.DataFrame) -> dict[str, float]
 ```
 
-Returns the [usual metrics](../models/train.md#metrics) of the model on rows with a label. Rows without a label are left out.
+Returns the [usual metrics](../models/train.md#metrics) of the model on rows with a label. Rows without a label are left out. A model without a target has none, so that's an error.
 
 ### Create a model in a function
 
@@ -88,6 +89,8 @@ from datenstrecke import Model
 
 Model(estimator=fitted, features=["n_events", "spend"], target="churned")
 ```
+
+An estimator that finds clusters or anomalies has no `target`, so leave it out. To call the clusters something, give `names`.
 
 See [Train a model in a function](../build/python-steps.md#train-a-model-in-a-function).
 

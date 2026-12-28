@@ -9,6 +9,7 @@ import {
   modelCounterfactualListMutation,
   type ModelCounterfactualListOutput,
   modelScoreMutation,
+  modelTrainingGetOptions,
   type ModelScoreOutput,
   type Version,
 } from "@/shared/api";
@@ -71,20 +72,43 @@ function Control({ id, input, value, onChange }: ControlProps) {
   );
 }
 
-function Prediction({ answer, chance }: { answer: ModelScoreOutput; chance: boolean }) {
+type PredictionProps = {
+  answer: ModelScoreOutput;
+  task: string;
+  /** Of a model that finds anomalies: the score from which on a row is one. */
+  limit?: number | undefined;
+};
+
+function Prediction({ answer, task, limit }: PredictionProps) {
+  const chance = isShare(task);
   const [first] = answer.outputs;
   const said = textOf(answer.prediction);
   // With several classes, the probability of the one that is predicted counts.
   const output = answer.outputs.find((item) => item.outcome === said) ?? first;
   const show = (value: number) => (chance ? percent(value, 1) : short(value));
+  // An algorithm that only names a cluster is never more or less sure of it.
+  const graded =
+    chance && !(task === "clustering" && answer.outputs.every((item) => item.value === 0 || item.value === 1));
   return (
     <div className="space-y-5">
       <div className="on-bright rounded-lg border bg-main p-4">
         <div className="text-sm">The model says</div>
         <div className="truncate font-mono text-3xl font-extrabold tracking-tight">
-          {typeof answer.prediction === "number" && !chance ? metric(answer.prediction) : said}
+          {task === "anomalies"
+            ? answer.prediction === true
+              ? "An anomaly"
+              : "Nothing odd"
+            : typeof answer.prediction === "number" && !chance
+              ? metric(answer.prediction)
+              : said}
         </div>
-        {chance && output && (
+        {task === "anomalies" && output && (
+          <div className="mt-1 text-xs">
+            Its score is {show(output.value)}
+            {limit !== undefined && `. Above ${show(limit)}, a row is an anomaly`}
+          </div>
+        )}
+        {graded && (
           <div className="mt-2 space-y-1">
             {answer.outputs.map((item) => (
               <div
@@ -105,14 +129,20 @@ function Prediction({ answer, chance }: { answer: ModelScoreOutput; chance: bool
         <div className="space-y-2">
           <h4 className="text-sm font-bold">Why</h4>
           <p className="text-xs text-muted-foreground">
-            {chance ? (
+            {task === "clustering" ? (
+              <>
+                <Name>{output.outcome}</Name> gets {show(output.usual)} of the usual rows. These values move that to{" "}
+                {show(output.value)}, in percentage points.
+              </>
+            ) : chance ? (
               <>
                 <Name>{output.outcome}</Name> has a probability of {show(output.usual)} on average. These values move it
                 to {show(output.value)}, in percentage points.
               </>
             ) : (
               <>
-                The average prediction is {show(output.usual)}. These values move it to {show(output.value)}.
+                The average {task === "anomalies" ? "score" : "prediction"} is {show(output.usual)}. These values move
+                it to {show(output.value)}.
               </>
             )}
           </p>
@@ -127,10 +157,13 @@ function Prediction({ answer, chance }: { answer: ModelScoreOutput; chance: bool
   );
 }
 
+/** Whether the outputs are shares of a whole: the probabilities of classes, or how sure a row is of each cluster. */
+const isShare = (task: string) => task === "classification" || task === "clustering";
+
 type Found = ModelCounterfactualListOutput["found"][number];
 
 /** One way to another result: what would have to be different. */
-const Way = ({ found, chance, onTry }: { found: Found; chance: boolean; onTry: () => void }) => (
+const Way = ({ found, chance, noun, onTry }: { found: Found; chance: boolean; noun: string; onTry: () => void }) => (
   <li className="flex items-center gap-3 rounded-md border bg-secondary-background p-3">
     <ul className="min-w-0 flex-1 space-y-1">
       {found.changes.map((change) => (
@@ -143,7 +176,7 @@ const Way = ({ found, chance, onTry }: { found: Found; chance: boolean; onTry: (
       ))}
     </ul>
     <span className="shrink-0 text-right text-xs">
-      <span className="block font-mono text-muted-foreground">{found.outcome || "prediction"}</span>
+      <span className="block font-mono text-muted-foreground">{found.outcome || noun}</span>
       <span className="font-bold tabular-nums">{chance ? percent(found.value, 1) : short(found.value)}</span>
     </span>
     <Button type="button" size="xs" variant="outline" onClick={onTry}>
@@ -158,11 +191,21 @@ type Props = { node: string; version: Version; start: RowValues | null };
 export function WhatIfTab({ node, version, start }: Props) {
   const { project, query, allowed } = useEnvironment();
   const { inputs } = version;
-  const chance = version.task === "classification";
+  const { task } = version;
+  const chance = isShare(task);
   const [fixed, setFixed] = useState<string[]>([]);
-  const [wish, setWish] = useState("");
-  const [bound, setBound] = useState<"min" | "max">("min");
+  const [wish, setWish] = useState<string | null>(null);
+  // Of an odd row somebody asks what would make it a usual one.
+  const [bound, setBound] = useState<"min" | "max">(task === "anomalies" ? "max" : "min");
   const path = { project, node, fingerprint: version.snapshot.fingerprint };
+  const training = useQuery({
+    ...modelTrainingGetOptions({
+      path: { project, node },
+      query: { ...query, fingerprint: version.snapshot.fingerprint },
+    }),
+    enabled: task === "anomalies",
+  });
+  const limit = training.data?.anomalies?.limit;
   const evaluation = version.evaluations[0];
   const measured = useQuery({
     ...evaluationGetOptions({
@@ -187,7 +230,7 @@ export function WhatIfTab({ node, version, start }: Props) {
   const said = textOf(score.data?.prediction);
   // The other class of two is what somebody asks for, so it is offered first.
   const others = version.classes.filter((name) => name.toLowerCase() !== said.toLowerCase());
-  const wanted = chance ? (others.includes(wish) ? wish : (others[0] ?? "")) : wish;
+  const wanted = chance ? (others.find((name) => name === wish) ?? others[0] ?? "") : (wish ?? textOf(limit));
   const search = () =>
     ways.mutate({
       path,
@@ -275,7 +318,7 @@ export function WhatIfTab({ node, version, start }: Props) {
                 {errorText(score.error)}
               </p>
             ) : score.data ? (
-              <Prediction answer={score.data} chance={chance} />
+              <Prediction answer={score.data} task={task} limit={limit} />
             ) : (
               <p className="text-sm text-muted-foreground">
                 {score.isPending
@@ -295,7 +338,10 @@ export function WhatIfTab({ node, version, start }: Props) {
               <div className="flex items-center gap-2">
                 {chance ? (
                   <Select value={wanted} onValueChange={setWish}>
-                    <SelectTrigger aria-label="Wanted class" className="w-full font-mono text-[0.8125rem]">
+                    <SelectTrigger
+                      aria-label={task === "clustering" ? "Wanted cluster" : "Wanted class"}
+                      className="w-full font-mono text-[0.8125rem]"
+                    >
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -320,7 +366,7 @@ export function WhatIfTab({ node, version, start }: Props) {
                     <TextBox
                       inputMode="decimal"
                       aria-label="Wanted value"
-                      value={wish}
+                      value={wanted}
                       onChange={(event) => setWish(event.target.value)}
                     />
                   </>
@@ -344,7 +390,13 @@ export function WhatIfTab({ node, version, start }: Props) {
                 (ways.data.found.length ? (
                   <ul className="space-y-2">
                     {ways.data.found.map((found, index) => (
-                      <Way key={index} found={found} chance={chance} onTry={() => fill(found.changes)} />
+                      <Way
+                        key={index}
+                        found={found}
+                        chance={chance}
+                        noun={task === "anomalies" ? "score" : "prediction"}
+                        onTry={() => fill(found.changes)}
+                      />
                     ))}
                   </ul>
                 ) : (

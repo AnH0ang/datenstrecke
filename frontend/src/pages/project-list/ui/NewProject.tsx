@@ -29,7 +29,7 @@ const WAYS: { key: Way; icon: LucideIcon; title: string; hint: string }[] = [
 
 const EXAMPLES: { key: Example; title: string; hint: string }[] = [
   { key: "churn", title: "Churn", hint: "Two flows with features, a model and scores. A good first project." },
-  { key: "bikeshare", title: "Bike share", hint: "Four flows and four models that use every feature." },
+  { key: "bikeshare", title: "Bike share", hint: "Six flows and six models that use every feature." },
 ];
 
 export function NewProject({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {

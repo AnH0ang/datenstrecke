@@ -350,6 +350,25 @@ describe("what a branch takes away", () => {
   });
 });
 
+test("a model without a target learns from every column that it does not leave out", () => {
+  const train = `type: train_clusters
+inputs: {data: orders}
+outputs: {model: groups}
+algorithm: name
+exclude: [id]
+names: {1: name}
+prepare: {amount: {scale: robust}}`;
+  const known = { schemas: { orders: columns("id", "name", "amount") } };
+  const from = (column: string) => {
+    const { uses, after, gapsAfter } = lineage(train, column, known);
+    return [uses[0]?.places.map((place) => place.label), hops(after), gapsAfter];
+  };
+  expect(from("amount")).toEqual([["prepare", "Feature"], ["groups. made"], []]);
+  // The algorithm and the names of the clusters only look like the column.
+  expect(from("name")).toEqual([["Feature"], ["groups. made"], []]);
+  expect(from("id")).toEqual([undefined, [], []]);
+});
+
 test("the settings of a feature name its column", () => {
   const train = `type: train
 inputs: {data: orders}

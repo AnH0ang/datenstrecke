@@ -13,6 +13,8 @@ export type BuiltIn =
   | "train"
   | "train_auto"
   | "train_python"
+  | "train_clusters"
+  | "train_anomalies"
   | "predict"
   | "evaluate"
   | "sync"
@@ -121,6 +123,8 @@ export const TRANSFORM_TYPES: BuiltIn[] = [
   "train",
   "train_auto",
   "train_python",
+  "train_clusters",
+  "train_anomalies",
   "predict",
   "evaluate",
   "sync",

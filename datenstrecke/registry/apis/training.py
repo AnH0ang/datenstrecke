@@ -11,7 +11,8 @@ from datenstrecke.registry.services.notebooks import model_notebook_create
 
 
 class ModelTrainingGetApi(BaseApi):
-    """What a version was chosen from, what the search tried, and how it did on each part of the rows."""
+    """What a version was chosen from, what the search tried, how it did on each part of the rows, and for one that
+    learned without a target, what it found in them."""
 
     scope = Scope.MODEL_READ
 
@@ -63,6 +64,69 @@ class ModelTrainingGetApi(BaseApi):
                 "recall": serializers.FloatField(),
                 "f1": serializers.FloatField(),
                 "rows": serializers.IntegerField(),
+            },
+        )
+        clusters = inline_serializer(
+            allow_null=True,
+            help_text="Of a clustering",
+            fields={
+                "clusters": inline_serializer(
+                    many=True,
+                    help_text="The largest one first",
+                    fields={
+                        "name": serializers.CharField(),
+                        "rows": serializers.IntegerField(),
+                        "silhouette": serializers.FloatField(
+                            help_text="From -1 to 1. Near 1, its rows are much closer to each other than to the others"
+                        ),
+                        "silhouettes": serializers.ListField(
+                            child=serializers.FloatField(), help_text="Of some rows, the best first"
+                        ),
+                    },
+                ),
+                "traits": inline_serializer(
+                    many=True,
+                    help_text="What sets the clusters apart, the strongest first. Each list has a value per cluster",
+                    fields={
+                        "feature": serializers.CharField(),
+                        "value": serializers.CharField(allow_blank=True, help_text="Of a category"),
+                        "kind": serializers.ChoiceField(
+                            choices=["number", "share", "date"],
+                            help_text="An average, the share of the rows with the value, or days since 1970",
+                        ),
+                        "inside": serializers.ListField(child=serializers.FloatField(allow_null=True)),
+                        "outside": serializers.ListField(
+                            child=serializers.FloatField(allow_null=True), help_text="In all other clusters together"
+                        ),
+                        "apart": serializers.ListField(
+                            child=serializers.FloatField(), help_text="The distance in standard deviations"
+                        ),
+                    },
+                ),
+                "picture": inline_serializer(
+                    help_text="Rows on a flat map on which similar ones are close to each other",
+                    fields={
+                        "points": serializers.ListField(
+                            child=serializers.ListField(child=serializers.FloatField()),
+                            help_text="Two places and the number of the cluster, from 0 on",
+                        ),
+                        "kept": serializers.FloatField(
+                            help_text="The share of the differences between the rows that the map shows"
+                        ),
+                    },
+                ),
+            },
+        )
+        anomalies = inline_serializer(
+            allow_null=True,
+            help_text="Of a model that finds anomalies",
+            fields={
+                "rows": serializers.IntegerField(help_text="How many are marked"),
+                "limit": serializers.FloatField(help_text="Rows with a higher score are marked"),
+                "edges": serializers.ListField(child=serializers.FloatField()),
+                "counts": serializers.ListField(
+                    child=serializers.IntegerField(), help_text="How many rows have a score between two edges"
+                ),
             },
         )
 

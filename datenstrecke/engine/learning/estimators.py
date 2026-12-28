@@ -4,7 +4,7 @@ import importlib
 from typing import Any
 
 from datenstrecke.engine.errors import DefinitionError
-from datenstrecke.engine.learning.algorithms import BY_ESTIMATOR, Task
+from datenstrecke.engine.learning.algorithms import BY_ESTIMATOR, Problem, Task
 
 BOOSTERS = ("lightgbm", "xgboost", "catboost")
 """Packages whose classes take more arguments than they list."""
@@ -14,14 +14,30 @@ def package_of(path: str) -> str:
     return path.split(".")[0]
 
 
-def task_of(estimator: Any) -> Task:
-    from sklearn.base import is_classifier, is_regressor
+def problem_of(estimator: Any) -> Problem:
+    from sklearn.utils import get_tags  # type: ignore[attr-defined]
 
-    if is_classifier(estimator):
-        return "classification"
-    if is_regressor(estimator):
-        return "regression"
+    match get_tags(estimator).estimator_type:
+        case "classifier":
+            return "classification"
+        case "regressor":
+            return "regression"
+        case "outlier_detector":
+            return "anomalies"
+        # A mixture estimates a density, and says to which part of it a row belongs.
+        case "clusterer" | "density_estimator" if hasattr(estimator, "predict"):
+            return "clustering"
     raise DefinitionError("The estimator is neither a classifier nor a regressor", field="estimator")
+
+
+def task_of(estimator: Any) -> Task:
+    """The task of an estimator that learns from a target."""
+    found = problem_of(estimator)
+    if found == "classification" or found == "regression":
+        return found
+    kind = "train_clusters" if found == "clustering" else "train_anomalies"
+    name = type(estimator).__name__
+    raise DefinitionError(f"{name} learns without a target. Use a {kind} transform for that", field="estimator")
 
 
 def estimator_class(path: str) -> Any:

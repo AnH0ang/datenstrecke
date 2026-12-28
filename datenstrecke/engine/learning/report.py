@@ -21,6 +21,8 @@ from datenstrecke.engine.learning.model import Model
 from datenstrecke.engine.learning.profit import Profit
 from datenstrecke.engine.learning.thresholds import thresholds_count
 from datenstrecke.engine.learning.trees import Tree
+from datenstrecke.engine.learning.unlabeled.anomalies import Anomalies
+from datenstrecke.engine.learning.unlabeled.clustering import Clustering
 from datenstrecke.engine.learning.warnings import Finding, Subject, warnings_find
 
 EXPLAINED = 10
@@ -75,6 +77,10 @@ class Report(BaseModel):
     trees: int = 0
     """How many trees the model has, so that nobody is offered to look at none."""
     warnings: list[Finding] = []
+    clusters: Clustering | None = None
+    """Of a version of a clustering."""
+    anomalies: Anomalies | None = None
+    """Of a version that finds anomalies."""
 
 
 @dataclass(frozen=True)

@@ -8,8 +8,7 @@ from datenstrecke.engine.learning.answers import Answers
 from datenstrecke.engine.learning.model import Model
 from datenstrecke.engine.learning.numbers import rounded
 from datenstrecke.engine.learning.reasons import reasons_give
-from datenstrecke.engine.plan import plan_create
-from datenstrecke.engine.questions.base import BaseQuestion, model_open
+from datenstrecke.engine.questions.base import BaseQuestion, model_open, rows_open
 from datenstrecke.engine.statistics import scalar
 from datenstrecke.engine.store import Manifest
 from datenstrecke.engine.workspace import Workspace
@@ -75,13 +74,8 @@ class ShowRows(BaseQuestion):
             found = workspace.store.manifest_get(dataset, fingerprint)
             if found and found.model:
                 model = model_open(workspace, dataset, fingerprint)
-            elif found and found.output:
-                frame = workspace.store.scan(found).collect()
-            elif dataset in workspace.project.datasets:
-                planned = plan_create(workspace, [dataset]).fingerprints()
-                # A dataset without a snapshot is computed again, as long as it would still be the same.
-                if planned.get(dataset) == fingerprint:
-                    frame = workspace.under(planned).frame(dataset).collect()
+            else:
+                frame = rows_open(workspace, dataset, fingerprint)
         if model is None or frame is None:
             raise StepError("The rows of this evaluation are not there any more. Build it again to see them")
         return model, frame

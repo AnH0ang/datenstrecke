@@ -22,7 +22,7 @@ Adding a transform type, an op, a check or a connection means adding one file to
 
 | To add | Folder in `datenstrecke/engine` | Derive from | The class says |
 | --- | --- | --- | --- |
-| A transform type | `transforms` | `BaseLazyTransform` for one that is only a plan, `BaseSingleTransform` for an op that is a node as well, `BaseTrain` for one that fits a model, otherwise `BaseTransform` | Its ports, how its outputs come about, what the static check can tell, and how it reads as code |
+| A transform type | `transforms` | `BaseLazyTransform` for one that is only a plan, `BaseSingleTransform` for an op that is a node as well, `BaseTrain` for one that fits a model, `BaseTrainUnlabeled` for one that does so without a target, otherwise `BaseTransform` | Its ports, how its outputs come about, what the static check can tell, and how it reads as code |
 | An op | `ops` | `BaseOp` for one Polars method that has its name, `BaseColumnsOp` for one that changes several columns alike, `BaseComputedOp` for one that adds columns by SQL, otherwise `BaseBuiltOp` | The arguments, the change, the SQL, or the Polars calls. Its exported code follows from them |
 | A check | `checks` | `BaseRowCheck` for a rule about every row, which gets a tolerance, otherwise `BaseCheck` | What it aggregates, its bounds, and its verdict |
 | A warning about a model | `learning/warnings` | `BaseWarning` | When it warns, and what to do about it. The Studio's title for it is in `widgets/evaluation-report/ui/Warnings.tsx` |
@@ -39,7 +39,7 @@ A check also needs its title and its starting values in the Studio, in `frontend
 
 A connection type also needs its name and its group in the Studio: `frontend/src/pages/project-settings/model/connection-types.ts`.
 
-A file format is an entry in the list of `connections/formats.py`. An algorithm that the form offers and that `train_auto` compares is an entry in the list of `learning/algorithms.py`.
+A file format is an entry in the list of `connections/formats.py`. An algorithm that the form offers and that `train_auto` compares is an entry in the list of `learning/algorithms.py`, and one for clusters in `learning/unlabeled/clusterers.py`.
 
 A kind of language model for the assistant is a class in `datenstrecke/assistant/providers` that derives from `BaseProvider`. Name it in `TYPES` of `assistant/apis/language_models.py` and in the Studio's `LanguageModelForm.tsx`. A tool of the assistant is a class in `datenstrecke/assistant/tools`, which is what the model knows about it, and a function in `frontend/src/widgets/assistant/model/tools.ts`, which does it in the browser. A test compares the two. What can quote a value of a row, such as an error or a log, goes through `model/masking.ts` when the model may not see rows.
 

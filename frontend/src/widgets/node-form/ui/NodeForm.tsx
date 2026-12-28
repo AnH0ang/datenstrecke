@@ -43,7 +43,7 @@ import { Switch } from "@/shared/ui/switch";
 import { Textarea } from "@/shared/ui/textarea";
 
 import { isNumber, isTime, useColumnsOf } from "../model/context";
-import { type FieldProps, TRAINING, useSteps } from "../model/field";
+import { type FieldProps, TRAINING, UNLABELED, useSteps } from "../model/field";
 import { formatOption, isSeveral, type PlaceKind, placeKind, placeKindOf, placeMove } from "../model/place";
 import { nodeSchema, optionsOf, resolved, useFlowSchema } from "../model/schema";
 import { useVariables } from "../model/variables";
@@ -82,14 +82,17 @@ const NOTHING = "-";
 const LABELS: Record<string, string> = {
   balance: "Rare classes",
   calibrate: "Probabilities",
+  clusters: "Number of clusters",
   ensemble: "Best ones together",
   interval: "Prediction interval",
   metrics: "More metrics",
   monotonic: "Monotonic features",
+  names: "Names of the clusters",
   order: "Order by time",
   preset: "What to compare",
   prepare: "How they become numbers",
   select: "Prepared columns",
+  share: "Expected share",
   early_stopping: "Stop early",
   weight: "Weight of a row",
   by: "Key columns",
@@ -385,17 +388,22 @@ function Wiring({ node, errors, disabled }: { node: FlowNode; errors: Diagnostic
 }
 
 /** Values of a mapping: Polars options, estimator parameters, or the settings of a step. */
-function MappingField({ node, name, value, set, disabled }: FieldProps) {
+function MappingField({ node, name, schema, value, set, disabled }: FieldProps) {
   const { step } = useSteps(node);
   const { data } = useFlowSchema();
   const estimators = optionsOf(nodeSchema("train", data?.$defs ?? {})?.properties?.estimator);
+  const clusterers = optionsOf(nodeSchema("train_clusters", data?.$defs ?? {})?.properties?.algorithm);
   const entries = Object.entries((value ?? {}) as Value);
   const known =
     name !== "params"
       ? []
       : node.type === "train"
         ? (estimators.find((item) => item.value === node.value.estimator)?.params ?? [])
-        : (step?.params.map((item) => item.name) ?? codeRead(textOf(node.value.code))?.params ?? []);
+        : node.type === "train_clusters"
+          ? (clusterers.find((item) => item.value === textOf(node.value.algorithm, "kmeans"))?.params ?? [])
+          : node.type === "train_anomalies"
+            ? (schema.options ?? []).filter((item) => typeof item === "string")
+            : (step?.params.map((item) => item.name) ?? codeRead(textOf(node.value.code))?.params ?? []);
   const open = known.filter((item) => !entries.some(([key]) => key === item));
   return (
     <Rows
@@ -745,7 +753,9 @@ function TransformForm({ node, errors, disabled, children }: Props) {
   };
   const training = TRAINING.has(node.type);
   const place = (name: string) => (TRAIN_ORDER.includes(name) ? TRAIN_ORDER.indexOf(name) : TRAIN_ORDER.length);
-  const more = training
+  // A model without a target has so few settings that none has to be folded.
+  const folded = training && !UNLABELED.has(node.type);
+  const more = folded
     ? TRAIN_MORE.filter(
         (name) =>
           shown.includes(name) &&
@@ -753,7 +763,7 @@ function TransformForm({ node, errors, disabled, children }: Props) {
       )
     : [];
   const main = training
-    ? shown.filter((name) => !TRAIN_MORE.includes(name)).toSorted((a, b) => place(a) - place(b))
+    ? shown.filter((name) => !folded || !TRAIN_MORE.includes(name)).toSorted((a, b) => place(a) - place(b))
     : shown;
   const first = training ? [] : main.filter((name) => required.has(name));
   const rest = training ? main : main.filter((name) => !required.has(name));

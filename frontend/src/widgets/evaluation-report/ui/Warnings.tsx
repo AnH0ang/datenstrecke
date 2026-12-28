@@ -10,6 +10,7 @@ const TITLES: Record<string, string> = {
   free_text: "Texts that are not used",
   imbalance: "A rare class",
   leakage: "Too good to be true",
+  names: "Names without a cluster",
   no_skill: "No better than a guess",
   overfitting: "Learned by heart",
   seen_rows: "Measured on rows it knows",

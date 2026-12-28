@@ -128,3 +128,16 @@ def test_the_training_of_a_version_is_shown_and_saved(api, snapshot):
     assert "n_neighbors=7" in code
     path = model_notebook_create(api, snapshot.node, snapshot.fingerprint, "work", "churn_again")["path"]
     assert file_get(api, path, "work")["content"] == code
+
+
+def test_an_agent_reads_what_a_clustering_found(api, snapshot):
+    cluster = {"name": "Cluster 1", "rows": 9, "silhouette": 0.4, "silhouettes": [0.5, 0.3]}
+    trait = {"feature": "age", "value": "", "kind": "number", "inside": [30], "outside": [50], "apart": [-1.2]}
+    snapshot.manifest["report"] = {
+        "clusters": {"clusters": [cluster], "traits": [trait], "picture": {"points": [[0, 1, 0]], "kept": 0.8}}
+    }
+    snapshot.save()
+    training = model_training_get(api, snapshot.node, snapshot.fingerprint)
+    assert training["clusters"] == [{"name": "Cluster 1", "rows": 9, "silhouette": 0.4}]
+    assert training["traits"] == [trait]
+    assert "anomalies" not in training

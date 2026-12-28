@@ -8,7 +8,7 @@ datenstrecke comes with two example projects. Both create their own demo data, s
 | Example | Use it to | Size |
 | --- | --- | --- |
 | **Churn** (`churn`) | Learn how a project works. The [quickstart](quickstart.md) walks through it. | 2 flows, 8 transforms, 1 model |
-| **Bike share** (`bikeshare`) | See a larger project, or look up how to write something. | 5 flows, 62 transforms, 4 models |
+| **Bike share** (`bikeshare`) | See a larger project, or look up how to write something. | 6 flows, 69 transforms, 6 models |
 
 To create one in the Studio, click **New project** on the **Projects** page, select **Example**, and choose one under **Which example**. On a laptop, name it as the template:
 
@@ -20,7 +20,7 @@ The rest of this page is a tour of the bike share example.
 
 ## What the project does
 
-A city runs a bike share with 24 stations and 300 bikes. The project answers four questions, and each one has a flow of its own that reads what the first flow cleans:
+A city runs a bike share with 24 stations and 300 bikes. The project answers five questions, and each one has a flow of its own that reads what the first flow cleans:
 
 ```mermaid
 flowchart LR
@@ -29,10 +29,12 @@ flowchart LR
   maintenance["<b>maintenance</b><br>Which bikes will break down soon?"]
   triage["<b>triage</b><br>How urgent is an open repair ticket?"]
   reports["<b>reports</b><br>What do citizens report, and where?"]
+  patterns["<b>patterns</b><br>Which kinds of trips are there, and which ones are odd?"]
   sources --> demand
   sources --> maintenance
   sources --> triage
   sources --> reports
+  sources --> patterns
 ```
 
 | Flow | Model | Writes |
@@ -41,6 +43,7 @@ flowchart LR
 | `maintenance` | A classifier with two classes, trained by a Python function | Work orders into a database, after a person approves them |
 | `triage` | A classifier with three classes, chosen from three algorithms again whenever there are new tickets | The open tickets with their priority as JSON |
 | `reports` | None. It brings texts that people wrote by hand into order, without a line of code | Figures for each district as CSV |
+| `patterns` | Two that learn without a target: one for clusters, and one for anomalies | The oddest trips as JSON |
 
 ## Build it
 
@@ -118,6 +121,8 @@ The demo data ends on the day before you create the project. Some days later, th
 | A range around each prediction, rows that count less with age, and a monotonic feature | `train_demand` in `demand` |
 | Cross-validation that keeps the rows of a bike together, corrected probabilities, and training with a Python function | `train_breakdown` in `maintenance` |
 | Several algorithms and their average, balanced classes, and a model that is trained again by itself | `train_priority` in `triage` |
+| Clusters, with the best number of them and names | `find_kinds` in `patterns` |
+| Anomalies, with the reasons of each | `learn_usual` and `mark_trips` in `patterns` |
 | A metric of your own | `evaluate_breakdown` in `maintenance` |
 | A Python function that returns a model, and one that compares two models | `fit_baseline` and `compare_models` in `demand` |
 | Metrics by district and weekday, and a learning curve | `evaluate_demand` and `train_demand` in `demand` |

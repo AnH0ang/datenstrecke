@@ -2126,8 +2126,9 @@ paths:
   /projects/{project}/models/{node}/training:
     get:
       operationId: model_training_get
-      description: What a version was chosen from, what the search tried, and how
-        it did on each part of the rows.
+      description: |-
+        What a version was chosen from, what the search tried, how it did on each part of the rows, and for one that
+        learned without a target, what it found in them.
       parameters:
       - in: query
         name: env
@@ -2332,6 +2333,52 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ModelScoreOutput'
+          description: ''
+  /projects/{project}/models/{node}/versions/{fingerprint}/strangest:
+    get:
+      operationId: model_strangest_list
+      description: The training rows that are the most unlike the others, for a version
+        that finds anomalies.
+      parameters:
+      - in: query
+        name: env
+        schema:
+          type: string
+        description: Environment name
+        required: true
+      - in: path
+        name: fingerprint
+        schema:
+          type: string
+        required: true
+      - in: query
+        name: limit
+        schema:
+          type: integer
+          maximum: 200
+          minimum: 1
+          default: 50
+      - in: path
+        name: node
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - registry
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ModelStrangestListOutput'
           description: ''
   /projects/{project}/models/{node}/versions/{fingerprint}/tree:
     get:
@@ -7468,8 +7515,10 @@ components:
           type: string
         task:
           type: string
+          description: classification, regression, clustering or anomalies
         target:
           type: string
+          description: Empty for a clustering and for anomalies
         features:
           type: array
           items:
@@ -7483,7 +7532,7 @@ components:
           type: array
           items:
             type: string
-          description: Empty for a regression
+          description: The names of the clusters for a clustering. Empty for a regression
         params:
           type: object
           additionalProperties: {}
@@ -7846,11 +7895,11 @@ components:
       properties:
         outcome:
           type: string
-          description: The class. Empty for a regression
+          description: The class or the cluster. Empty for a regression and for anomalies
         value:
           type: number
           format: double
-          description: Its probability, or the predicted value
+          description: Its probability, the predicted value or the score
         usual:
           type: number
           format: double
@@ -7861,6 +7910,80 @@ components:
       - usual
       - value
     ModelScoreOutputReasons:
+      type: object
+      properties:
+        feature:
+          type: string
+        value:
+          type: string
+          nullable: true
+        effect:
+          type: number
+          format: double
+      required:
+      - effect
+      - feature
+      - value
+    ModelStrangestListOutput:
+      type: object
+      properties:
+        total:
+          type: integer
+          description: How many rows the version learned from
+        marked:
+          type: integer
+          description: How many of them are marked
+        columns:
+          type: array
+          items:
+            $ref: '#/components/schemas/ModelStrangestListOutputColumns'
+        features:
+          type: array
+          items:
+            type: string
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/ModelStrangestListOutputRows'
+          description: The strangest first
+      required:
+      - columns
+      - features
+      - marked
+      - rows
+      - total
+    ModelStrangestListOutputColumns:
+      type: object
+      properties:
+        name:
+          type: string
+        type:
+          type: string
+      required:
+      - name
+      - type
+    ModelStrangestListOutputRows:
+      type: object
+      properties:
+        values:
+          type: object
+          additionalProperties:
+            nullable: true
+        score:
+          type: number
+          format: double
+        marked:
+          type: boolean
+        reasons:
+          type: array
+          items:
+            $ref: '#/components/schemas/ModelStrangestListOutputRowsReasons'
+      required:
+      - marked
+      - reasons
+      - score
+      - values
+    ModelStrangestListOutputRowsReasons:
       type: object
       properties:
         feature:
@@ -7907,13 +8030,50 @@ components:
           items:
             $ref: '#/components/schemas/ModelTrainingGetOutputClasses'
           description: How well each class is found
+        clusters:
+          allOf:
+          - $ref: '#/components/schemas/ModelTrainingGetOutputClusters'
+          nullable: true
+          description: Of a clustering
+        anomalies:
+          allOf:
+          - $ref: '#/components/schemas/ModelTrainingGetOutputAnomalies'
+          nullable: true
+          description: Of a model that finds anomalies
       required:
+      - anomalies
       - classes
+      - clusters
       - folds
       - leaderboard
       - metric
       - minimize
       - trials
+    ModelTrainingGetOutputAnomalies:
+      type: object
+      properties:
+        rows:
+          type: integer
+          description: How many are marked
+        limit:
+          type: number
+          format: double
+          description: Rows with a higher score are marked
+        edges:
+          type: array
+          items:
+            type: number
+            format: double
+        counts:
+          type: array
+          items:
+            type: integer
+          description: How many rows have a score between two edges
+      required:
+      - counts
+      - edges
+      - limit
+      - rows
     ModelTrainingGetOutputClasses:
       type: object
       properties:
@@ -7936,6 +8096,116 @@ components:
       - precision
       - recall
       - rows
+    ModelTrainingGetOutputClusters:
+      type: object
+      properties:
+        clusters:
+          type: array
+          items:
+            $ref: '#/components/schemas/ModelTrainingGetOutputClustersClusters'
+          description: The largest one first
+        traits:
+          type: array
+          items:
+            $ref: '#/components/schemas/ModelTrainingGetOutputClustersTraits'
+          description: What sets the clusters apart, the strongest first. Each list
+            has a value per cluster
+        picture:
+          allOf:
+          - $ref: '#/components/schemas/ModelTrainingGetOutputClustersPicture'
+          description: Rows on a flat map on which similar ones are close to each
+            other
+      required:
+      - clusters
+      - picture
+      - traits
+    ModelTrainingGetOutputClustersClusters:
+      type: object
+      properties:
+        name:
+          type: string
+        rows:
+          type: integer
+        silhouette:
+          type: number
+          format: double
+          description: From -1 to 1. Near 1, its rows are much closer to each other
+            than to the others
+        silhouettes:
+          type: array
+          items:
+            type: number
+            format: double
+          description: Of some rows, the best first
+      required:
+      - name
+      - rows
+      - silhouette
+      - silhouettes
+    ModelTrainingGetOutputClustersPicture:
+      type: object
+      properties:
+        points:
+          type: array
+          items:
+            type: array
+            items:
+              type: number
+              format: double
+          description: Two places and the number of the cluster, from 0 on
+        kept:
+          type: number
+          format: double
+          description: The share of the differences between the rows that the map
+            shows
+      required:
+      - kept
+      - points
+    ModelTrainingGetOutputClustersTraits:
+      type: object
+      properties:
+        feature:
+          type: string
+        value:
+          type: string
+          description: Of a category
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/ModelTrainingGetOutputClustersTraitsKindEnum'
+          description: An average, the share of the rows with the value, or days since
+            1970
+        inside:
+          type: array
+          items:
+            type: number
+            format: double
+            nullable: true
+        outside:
+          type: array
+          items:
+            type: number
+            format: double
+            nullable: true
+          description: In all other clusters together
+        apart:
+          type: array
+          items:
+            type: number
+            format: double
+          description: The distance in standard deviations
+      required:
+      - apart
+      - feature
+      - inside
+      - kind
+      - outside
+      - value
+    ModelTrainingGetOutputClustersTraitsKindEnum:
+      enum:
+      - number
+      - share
+      - date
+      type: string
     ModelTrainingGetOutputLeaderboard:
       type: object
       properties:

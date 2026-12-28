@@ -3,7 +3,7 @@ title: "Manage model versions"
 description: "See the versions of a model, compare up to four of them, write notes and a model card, and promote or roll back the version that an environment uses."
 ---
 
-Every build of a `train`, `train_auto`, or `train_python` transform is a version of its model.
+Every build of a transform that trains a model, such as `train` or `train_clusters`, is a version of that model.
 An environment uses one version at a time, the current one, and every transform of the environment that reads the model gets it.
 The **Models** page is where you see the versions and decide which one is current.
 
@@ -24,6 +24,8 @@ The **Versions** tab lists every version with its estimator, its metric, the tim
 - The parameters of the estimator and the feature columns
 
 With this record, you can tell exactly which data and which code led to a version.
+
+A model that learned without a target opens with what it found: the [**Clusters**](clusters.md#read-the-page-of-a-clustering) or the [**Anomalies**](anomalies.md#read-the-page-of-the-model). It has no tabs for a training, an evaluation, and explanations.
 
 ## See how a version came about
 

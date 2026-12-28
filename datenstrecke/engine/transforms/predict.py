@@ -82,7 +82,8 @@ class Predict(BaseLazyTransform):
         threshold_resolve(self.threshold, trial.context)
         if not model.added:
             return {}
-        if self.threshold is not None and "probability" not in model.added:
+        # A clustering says with `probability` how sure it is of the cluster.
+        if self.threshold is not None and not (model.target and "probability" in model.added):
             message = "A threshold needs a model with two classes that gives probabilities"
             raise DefinitionError(message, field="threshold")
         added = [pl.lit(None, dtype=type_parse(text)).alias(name) for name, text in model.added.items()]

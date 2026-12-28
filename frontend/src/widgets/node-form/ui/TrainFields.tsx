@@ -15,7 +15,8 @@ import { Toggle } from "@/shared/ui/toggle";
 
 import { isNumber, isTime } from "../model/context";
 import { type FieldProps, useMeasures, useSteps } from "../model/field";
-import { nodeSchema, optionsOf, useFlowSchema } from "../model/schema";
+import { nodeSchema, optionsOf, type SchemaOption, useFlowSchema } from "../model/schema";
+import { ClustersField, NamesField } from "./ClusterFields";
 import { FeaturesTable } from "./FeaturesTable";
 import { Choice, ColumnSelect, ColumnsSelect, Rows, TextInput, toMapping, valueParse, valueShow } from "./inputs";
 
@@ -49,33 +50,43 @@ function EstimatorField({ value, set, schema, disabled, invalid, id }: FieldProp
   );
 }
 
-function PresetField({ node, value, set, schema, disabled, id }: FieldProps) {
-  const labels = useAlgorithms(node);
+/** A few choices that each need a sentence. `more` is what else there is to say about one. */
+function Cards({
+  value,
+  set,
+  schema,
+  disabled,
+  id,
+  more,
+}: FieldProps & { more?: (option: SchemaOption) => string | undefined }) {
   const chosen = textOf(value ?? schema.default);
   return (
     <RadioGroup value={chosen} onValueChange={set} disabled={disabled ?? false} className="gap-2" id={id}>
-      {optionsOf(schema).map((preset) => (
+      {optionsOf(schema).map((option) => (
         <Label
-          key={preset.value}
-          htmlFor={`${id}-${preset.value}`}
+          key={option.value}
+          htmlFor={`${id}-${option.value}`}
           className={cn(
             "flex cursor-pointer items-start gap-3 rounded-lg border p-3 font-normal",
-            preset.value === chosen ? "on-main shadow-sm" : "bg-secondary-background hover:bg-accent",
+            option.value === chosen ? "on-main shadow-sm" : "bg-secondary-background hover:bg-accent",
             disabled && "cursor-default",
           )}
         >
-          <RadioGroupItem id={`${id}-${preset.value}`} value={preset.value} className="mt-0.5" />
+          <RadioGroupItem id={`${id}-${option.value}`} value={option.value} className="mt-0.5" />
           <span className="min-w-0 space-y-1.5">
-            <span className="block text-sm font-bold">{preset.label}</span>
-            <span className="block text-xs leading-snug text-muted-foreground">{preset.hint}</span>
-            <span className="block text-xs leading-snug text-muted-foreground">
-              {preset.algorithms?.map((name) => labels[name] ?? name).join(", ")}
-            </span>
+            <span className="block text-sm font-bold">{option.label}</span>
+            <span className="block text-xs leading-snug text-muted-foreground">{option.hint}</span>
+            {more && <span className="block text-xs leading-snug text-muted-foreground">{more(option)}</span>}
           </span>
         </Label>
       ))}
     </RadioGroup>
   );
+}
+
+function PresetField(props: FieldProps) {
+  const labels = useAlgorithms(props.node);
+  return <Cards {...props} more={(preset) => preset.algorithms?.map((name) => labels[name] ?? name).join(", ")} />;
 }
 
 /** The algorithms for the task of the transform, by name. */
@@ -423,11 +434,14 @@ function WeightField({ value, set, columns, disabled, invalid, id }: FieldProps)
   );
 }
 
+/** Clusters are found by distances, which need numbers of the same size. The trees that find odd rows do not. */
+const SCALED: Record<string, boolean> = { train_clusters: true, train_anomalies: false };
+
 /** How the columns become numbers. A single algorithm says whether numbers need the same size. */
 function PrepareField({ node, columns, disabled }: FieldProps) {
   const estimators = useOptions("train", "estimator");
   const known = estimators.find((item) => item.value === node.value.estimator);
-  const scaled = node.type === "train" ? (known?.scaled ?? false) : undefined;
+  const scaled = node.type === "train" ? (known?.scaled ?? false) : SCALED[node.type];
   return <FeaturesTable node={node} columns={columns} scaled={scaled} disabled={disabled} />;
 }
 
@@ -495,6 +509,9 @@ function StoppingField({ value, set, disabled, id }: FieldProps) {
 
 export const TRAIN_FIELDS: Record<string, (props: FieldProps) => ReactNode> = {
   estimator: (props) => <EstimatorField {...props} />,
+  algorithm: (props) => <Cards {...props} />,
+  clusters: (props) => <ClustersField {...props} />,
+  names: (props) => <NamesField {...props} />,
   preset: (props) => <PresetField {...props} />,
   algorithms: (props) => <AlgorithmsField {...props} />,
   metric: (props) => <MetricField {...props} />,
@@ -513,6 +530,9 @@ export const TRAIN_ORDER = [
   "target",
   "task",
   "estimator",
+  "algorithm",
+  "clusters",
+  "share",
   "function",
   "preset",
   "algorithms",

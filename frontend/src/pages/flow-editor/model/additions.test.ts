@@ -13,6 +13,7 @@ transforms:
   write_log: {type: query, inputs: {data: orders}, outputs: {data: log}, ops: []}
   parts: {type: split, inputs: {data: prepared}, outputs: {train: train, test: test}, into: {train: 0.8, test: 0.2}}
   fit: {type: train, inputs: {data: train}, outputs: {model: churn}, target: churned}
+  find: {type: train_clusters, inputs: {data: orders}, outputs: {model: kinds}}
 `;
 const graph = graphDerive({ "flows/main.yaml": FLOW });
 const { byName } = graph;
@@ -21,6 +22,8 @@ test("the example is valid", () => expect(fileParse(FLOW).error).toBeFalsy());
 
 test("a dataset offers only what can read it", () => {
   expect(additionsAfter(byName.churn)).toEqual(["predict", "evaluate", "python"]);
+  // Nothing measures a model that learned without a target.
+  expect(additionsAfter(byName.kinds)).toEqual(["predict", "python"]);
   expect(additionsAfter(byName.orders)).not.toContain("dataset");
   expect(additionsAfter(byName.log)).toEqual([]);
   expect(additionsAfter(undefined)).toEqual(EVERYTHING);
@@ -84,6 +87,8 @@ test("every choice is in one family", () => {
 test("a text finds a choice by its name first, and by what it is for", () => {
   expect(additionsFind(EVERYTHING, "train").slice(0, 3)).toEqual(["train", "train_auto", "train_python"]);
   expect(additionsFind(EVERYTHING, "automl")).toEqual(["train_auto"]);
+  expect(additionsFind(EVERYTHING, "segments")).toEqual(["train_clusters"]);
+  expect(additionsFind(EVERYTHING, "outliers")).toEqual(["train_anomalies"]);
   expect(additionsFind(EVERYTHING, "join")[0]).toBe("join");
   expect(additionsFind(EVERYTHING, "join")).toEqual(expect.arrayContaining(["join_fuzzy", "query", "sql"]));
   expect(additionsFind(EVERYTHING, "distinct")[0]).toBe("unique");

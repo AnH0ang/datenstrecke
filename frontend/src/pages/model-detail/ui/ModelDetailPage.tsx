@@ -26,7 +26,10 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/tabs";
 import { DeprecatedNote, LabelsCard } from "@/widgets/dataset-labels";
 import type { RowValues } from "@/widgets/evaluation-report";
 
+import { figuresOf, FOUND, purposeOf, tabOf } from "../model/unlabeled";
+import { AnomaliesTab } from "./AnomaliesTab";
 import { CardTab } from "./CardTab";
+import { ClustersTab } from "./ClustersTab";
 import { CompareTab } from "./CompareTab";
 import { EvaluationTab } from "./EvaluationTab";
 import { TrainingCode } from "./TrainingCode";
@@ -75,7 +78,7 @@ function Detail({ node, versions, card }: DetailProps) {
   const [compared, setCompared] = useState<string[]>([]);
   const [moving, setMoving] = useState<Version | null>(null);
   const [reading, setReading] = useState(false);
-  const [tab, setTab] = useState("versions");
+  const [chosen, setTab] = useState<string | null>(null);
   /** The row that the what-if form starts with. Without one it is a usual row. */
   const [start, setStart] = useState<RowValues | null>(null);
   const shown = versions.find((version) => version.snapshot.fingerprint === picked) ?? current ?? versions[0];
@@ -96,6 +99,9 @@ function Detail({ node, versions, card }: DetailProps) {
   });
   if (!shown) return null;
   const main = Object.keys(shown.metrics)[0] ?? "";
+  /** The name of the tab with what a model without a target found. */
+  const found = FOUND[shown.task];
+  const tab = tabOf(chosen, shown.task);
   const forward = (version: Version) => !current || Number(version.version) > Number(current.version);
   const evaluation = shown.evaluations[0];
   const picks = versions.filter((version) => compared.includes(version.snapshot.fingerprint));
@@ -122,10 +128,14 @@ function Detail({ node, versions, card }: DetailProps) {
           </>
         }
         description={
-          <>
-            Predicts <Name>{shown.target}</Name> from {count(shown.features.length)} features.{" "}
-            {shown.task === "classification" ? "A classifier." : "A regressor."}
-          </>
+          found ? (
+            purposeOf(shown)
+          ) : (
+            <>
+              Predicts <Name>{shown.target}</Name> from {count(shown.features.length)} features.{" "}
+              {shown.task === "classification" ? "A classifier." : "A regressor."}
+            </>
+          )
         }
         actions={
           <>
@@ -148,14 +158,22 @@ function Detail({ node, versions, card }: DetailProps) {
       {state && <DeprecatedNote state={state} />}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {[
-          [
-            `${main}, validation`,
-            metric(shown.metrics[main]),
-            `Version ${shown.version}, on rows it did not learn from`,
-          ],
-          evaluation
-            ? [`${main}, ${evaluation.node}`, metric(evaluation.metrics[main]), "On the held-out rows of the flow"]
-            : ["Evaluation", "–", "Add an evaluate transform to measure it"],
+          ...(found
+            ? figuresOf(shown)
+            : [
+                [
+                  `${main}, validation`,
+                  metric(shown.metrics[main]),
+                  `Version ${shown.version}, on rows it did not learn from`,
+                ],
+                evaluation
+                  ? [
+                      `${main}, ${evaluation.node}`,
+                      metric(evaluation.metrics[main]),
+                      "On the held-out rows of the flow",
+                    ]
+                  : ["Evaluation", "–", "Add an evaluate transform to measure it"],
+              ]),
           [
             "Checks",
             shown.checks.length
@@ -178,10 +196,11 @@ function Detail({ node, versions, card }: DetailProps) {
       </div>
       <Tabs value={tab} onValueChange={setTab} className="gap-6">
         <TabsList variant="line" className="max-w-full justify-start overflow-x-auto overflow-y-hidden">
+          {found && <TabsTrigger value="found">{found}</TabsTrigger>}
           <TabsTrigger value="versions">Versions</TabsTrigger>
-          <TabsTrigger value="training">Training</TabsTrigger>
-          <TabsTrigger value="evaluation">Evaluation</TabsTrigger>
-          <TabsTrigger value="explanations">Explanations</TabsTrigger>
+          {!found && <TabsTrigger value="training">Training</TabsTrigger>}
+          {!found && <TabsTrigger value="evaluation">Evaluation</TabsTrigger>}
+          {!found && <TabsTrigger value="explanations">Explanations</TabsTrigger>}
           <TabsTrigger value="what-if">What if</TabsTrigger>
           {shown.trees > 0 && <TabsTrigger value="trees">Trees</TabsTrigger>}
           <TabsTrigger value="compare">
@@ -189,6 +208,13 @@ function Detail({ node, versions, card }: DetailProps) {
           </TabsTrigger>
           <TabsTrigger value="card">Card</TabsTrigger>
         </TabsList>
+        <TabsContent value="found">
+          {shown.task === "clustering" ? (
+            <ClustersTab key={shown.snapshot.fingerprint} node={node} version={shown} />
+          ) : (
+            <AnomaliesTab key={shown.snapshot.fingerprint} node={node} version={shown} onTry={trying} />
+          )}
+        </TabsContent>
         <TabsContent value="versions">
           <VersionsTab
             node={node}

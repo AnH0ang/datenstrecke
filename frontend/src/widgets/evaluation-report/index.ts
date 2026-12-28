@@ -9,6 +9,6 @@ export { LearningCurve } from "./ui/LearningCurve";
 export { Lines } from "./ui/Lines";
 export { Plot } from "./ui/Plot";
 export { Reasons } from "./ui/Reasons";
-export type { RowValues } from "./ui/RowsSheet";
+export { RowDetails, type RowValues, valueShow } from "./ui/RowDetails";
 export { TreeView } from "./ui/TreeView";
 export { Warnings } from "./ui/Warnings";

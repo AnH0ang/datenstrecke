@@ -17,6 +17,8 @@ type Names = Map<string, string>;
 export type CarryNote = { node: string; message: string };
 export type Carried = { edits: ColumnEdit[]; notes: CarryNote[] };
 
+/** The transforms that write down which columns a model learns from. */
+export const TRAINERS = ["train", "train_auto", "train_python", "train_clusters", "train_anomalies"];
 const NONE: Names = new Map();
 const list = (value: unknown): string[] => (Array.isArray(value) ? value.map(String) : []);
 const only = <T>(names: Map<string, T>, kept: (name: string) => boolean): Map<string, T> =>
@@ -97,6 +99,8 @@ function transformCarry(
     case "train":
     case "train_auto":
     case "train_python":
+    case "train_clusters":
+    case "train_anomalies":
       own(main);
       if (node.inputs.some((slot) => slot.port === "validation" && slot.data) && ports.size === 1)
         note("its inputs data and validation no longer have the same columns");
@@ -127,7 +131,7 @@ function transformCarry(
 /** The columns that a model learned from, as far as its transform says. Null for one that a function returns. */
 export function featuresOf(graph: FlowGraph, model: string, known: Known): Set<string> | null {
   const writer = graph.byName[graph.byName[model]?.writer?.name ?? ""];
-  if (!writer || !["train", "train_auto", "train_python"].includes(writer.type)) return null;
+  if (!writer || !TRAINERS.includes(writer.type)) return null;
   const { features, exclude, target, weight } = writer.value;
   if (list(features).length) return new Set(list(features));
   // What says how rows count and how they are divided is no feature by itself.
