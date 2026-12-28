@@ -9,7 +9,7 @@ from datenstrecke.access.scopes import Scope
 from datenstrecke.api.base import BaseApi
 from datenstrecke.api.request import Request
 from datenstrecke.api.utils import inline_serializer
-from datenstrecke.explorations.services import exploration_rows, exploration_run
+from datenstrecke.explorations.services import exploration_rows, exploration_run, request_try
 from datenstrecke.projects.selectors.projects import project_get
 
 ARROW = "application/vnd.apache.arrow.stream"
@@ -241,4 +241,47 @@ class RelationListApi(BaseApi):
             **filters_serializer.validated_data,
         )
         data = self.OutputSerializer(found).data
+        return Response(data)
+
+
+class RequestTryApi(BaseApi):
+    """Send one request to a web service through its connection, and see the answer as it came.
+
+    It helps to find out where the rows are. A secret that the service repeats is blanked out.
+    """
+
+    scope = Scope.DATASET_PREVIEW
+
+    class InputSerializer(serializers.Serializer):
+        request = serializers.DictField(help_text="As in a dataset: path, params, rows and pages")
+        format = serializers.CharField(allow_null=True, default=None, help_text="Told by the answer when omitted")
+        options = serializers.DictField(default=dict)
+
+    class OutputSerializer(serializers.Serializer):
+        address = serializers.CharField()
+        status = serializers.IntegerField()
+        reason = serializers.CharField(allow_blank=True)
+        seconds = serializers.FloatField()
+        size = serializers.IntegerField(help_text="Bytes")
+        text = serializers.CharField(allow_blank=True, help_text="The answer. JSON is indented, with shortened lists")
+        lists = inline_serializer(
+            many=True,
+            fields={"path": serializers.CharField(allow_blank=True), "rows": serializers.IntegerField()},
+            help_text="The lists in a JSON answer, where the rows can be",
+        )
+        rows = serializers.IntegerField(allow_null=True, help_text="Rows that were found. null after an error")
+        columns = inline_serializer(
+            many=True, fields={"name": serializers.CharField(), "type": serializers.CharField()}
+        )
+        next = serializers.CharField(allow_blank=True, help_text="How the next page would be asked for")
+        error = serializers.CharField(allow_blank=True, help_text="Why the answer cannot be read like this")
+
+    def post(self, request: Request, project: str, name: str) -> Response:
+        serializer = self.InputSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        answer = request_try(
+            project=project_get(slug=project), environment=self.env, connection=name, **serializer.validated_data
+        )
+        data = self.OutputSerializer(answer).data
         return Response(data)

@@ -102,6 +102,9 @@ def dataset_check(project: Project, name: str) -> Iterator[Diagnostic]:
         yield project.diagnostic(name, f"{writer} writes {name}, so it cannot have values of its own", "values")
     for field_name, message in spec.values.problems() if spec.values else []:
         yield project.diagnostic(name, message, f"values.{field_name}")
+    if writer and spec.request is not None:
+        message = f"A request reads from a web service, but {writer} writes {name}. Give a table or a path"
+        yield project.diagnostic(name, message, "request")
     if writer and spec.query is not None:
         message = f"A query reads from a database, but {writer} writes {name}. Give a table or a path"
         yield project.diagnostic(name, message, "query")

@@ -6,6 +6,8 @@ from django.urls import reverse
 
 from datenstrecke.access.models import AuditEntry
 from datenstrecke.access.tests.factories import BindingFactory
+from datenstrecke.connections.services import connection_set
+from datenstrecke.engine.tests.web_service import serving
 from datenstrecke.runs.tests.utils import build
 from datenstrecke.users.tests.factories import UserFactory
 
@@ -67,12 +69,31 @@ def test_statistics_need_no_snapshot(shop, owner, inline, client_of):
     ]
 
 
-@pytest.mark.parametrize("name", ["row-list", "query-run", "chart-create"])
+def test_a_request_is_tried_without_its_secret(shop, owner, inline, client_of):
+    client = client_of(owner)
+    with serving() as service:
+        service.answer = lambda path, params, headers: {"items": [{"id": 1}], "you": headers["authorization"]}
+        binding = {"type": "rest", "url": service.url, "sign_in": "bearer", "token": "hush"}
+        connection_set(project=shop, name="api", description="", bindings={"dev": binding})
+        asked = {"request": {"path": "orders", "rows": "items"}}
+        found = client.post(address("request-try", "api"), asked, format="json")
+        assert found.json()["lists"] == [{"path": "items", "rows": 1}]
+        assert (found.json()["status"], found.json()["rows"]) == (200, 1)
+        assert "Bearer •••" in found.json()["text"]
+        assert "hush" not in found.content.decode()
+        assert service.asked[0][3]["authorization"] == "Bearer hush"
+        wrong = client.post(address("request-try", "api"), {"request": {"pages": {"type": "x"}}}, format="json")
+        assert (wrong.status_code, len(service.asked)) == (400, 1)
+        assert "request.pages" in wrong.json()["errors"][0]["detail"]
+        assert client.post(address("request-try", "other"), asked, format="json").status_code == 400
+
+
+@pytest.mark.parametrize("name", ["row-list", "query-run", "chart-create", "request-try"])
 def test_a_viewer_sees_statistics_and_no_rows(shop, inline, client_of, name):
     viewer = UserFactory()
     BindingFactory(user=viewer, role_name="viewer", project=shop, environments="dev")
     client = client_of(viewer)
-    args = ["orders"] if name == "row-list" else []
+    args = ["orders"] if name in ("row-list", "request-try") else []
     refused = client.post(address(name, *args), {}, format="json")
     assert (refused.status_code, refused.json()["errors"][0]["detail"]) == (403, "Missing scope dataset:preview")
     assert client.get(address("profile-get", "orders")).status_code == 200

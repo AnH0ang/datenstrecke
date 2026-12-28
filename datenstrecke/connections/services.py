@@ -60,8 +60,8 @@ def connection_binding_set(*, connection: Connection, kind: str, values: dict[st
         BaseConnection.parse({"type": type_name, **values, **secrets})
     except ValidationError as error:
         first = error.errors()[0]
-        field = str(first["loc"][-1]) if first["loc"] else "type"
-        raise ApplicationError(f"{field}: {first['msg']}", code="invalid_connection") from error
+        field = f"{first['loc'][-1]}: " if first["loc"] else ""
+        raise ApplicationError(field + first["msg"].removeprefix("Value error, "), code="invalid_connection") from error
     binding.type, binding.config, binding.secrets = type_name, values, secrets
     binding.tested_at, binding.test_error = None, ""
     binding.full_clean()

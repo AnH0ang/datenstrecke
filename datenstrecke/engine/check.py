@@ -69,7 +69,9 @@ class Checker:
         transform = project.transforms.get(name)
         try:
             if transform is None:
-                self.schemas[name] = project.datasets[name].scan(self.workspace.context).collect_schema()
+                workspace, known = self.workspace, self.workspace.snapshot_asked(name)
+                frame = workspace.store.scan(known) if known else project.datasets[name].head(workspace.context, 1)
+                self.schemas[name] = frame.collect_schema()
             else:
                 self.transform_check(name, transform)
         except (PolarsError, DefinitionError, StepError, ValueError, ImportError, OSError) as error:

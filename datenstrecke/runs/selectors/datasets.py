@@ -45,7 +45,7 @@ def dataset_get(*, project: Project, environment: str, node: str) -> DatasetDeta
     dataset, lineage = definition.datasets[node], lineage_get(definition=definition, node=node)
     place = {
         "connection": dataset.connection,
-        "target": dataset.path or dataset.table or "query",
+        "target": dataset.path or dataset.table or (dataset.request.path if dataset.request else "query"),
         "mode": dataset.mode,
         "written": node in definition.origins,
     }

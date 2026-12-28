@@ -73,7 +73,7 @@ def dataset_preview(workspace: Workspace, request: PreviewRequest) -> tuple[pl.L
     name, project = request.node, workspace.project
     if project.kinds[name] == "model":
         raise StepError(f"{name} is a model and has no rows to show")
-    manifest = workspace.snapshot_planned(name) if project.stored(name) else None
+    manifest = workspace.snapshot_shown(name)
     total = manifest.rows if manifest else None
     frame = request.sample.take({name: workspace.frame(name)}, request.limit, workspace.context)[name]
     return frame, PreviewAnswer(limit=request.limit, sampled=manifest is None, total=total)
