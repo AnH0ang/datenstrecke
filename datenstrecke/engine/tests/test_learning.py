@@ -40,10 +40,16 @@ def rows_make(count: int = 400) -> pl.DataFrame:
     )
 
 
+# Few trees on one core, because the tests run side by side.
+SMALL = {
+    "lightgbm": {"n_estimators": 40, "n_jobs": 1},
+    "xgboost": {"n_estimators": 40, "n_jobs": 1},
+    "catboost": {"iterations": 40, "thread_count": 1},
+}
+
+
 def recipe_make(algorithm: Algorithm, target: str, **more: object) -> Recipe:
-    # Few trees on one core, because the tests run side by side.
-    small = {"n_estimators": 40, "n_jobs": 1} if algorithm.name in ("lightgbm", "xgboost") else {}
-    params = {**algorithm.params, **small}
+    params = {**algorithm.params, **SMALL.get(algorithm.name, {})}
     fixed = estimator_defaults(algorithm.estimator, 0)
     member = Member(name=algorithm.name or "other", estimator=algorithm.estimator, params=params, fixed=fixed)
     return Recipe.model_validate({"target": target, "features": ["x", "noise", "plan"], "members": [member], **more})
@@ -113,7 +119,7 @@ def test_an_ensemble_is_as_good_as_its_members(ensemble: str, target: str) -> No
 def test_a_monotonic_feature_never_turns(path: str) -> None:
     pytest.importorskip(path.split(".")[0])
     rows = rows_make().with_columns(ok=(pl.col("x") > 0) ^ (pl.col("noise") > 1))
-    member = Member(name="trees", estimator=path)
+    member = Member(name="trees", estimator=path, params=SMALL.get(path.split(".")[0], {}))
     recipe = Recipe(target="ok", features=["plan", "x", "noise"], members=[member], monotonic={"x": "increasing"})
     line = pl.DataFrame({"x": np.linspace(-3, 3, 200), "noise": 1.5, "plan": "pro"})
     scores = model_make(recipe, rows).predict(line)["probability"].to_list()

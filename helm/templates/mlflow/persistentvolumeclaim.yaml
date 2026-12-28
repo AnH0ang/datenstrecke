@@ -1,0 +1,11 @@
+# Helm keeps the claims with data in them when it uninstalls the release, as Kubernetes does with the one of PostgreSQL.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ include "datenstrecke.fullname" . }}-mlflow
+  labels:
+    {{- include "datenstrecke.labels" . | nindent 4 }}
+  annotations:
+    helm.sh/resource-policy: keep
+spec:
+  {{- include "datenstrecke.claim" (pick .Values.mlflow "size" "storageClass") | nindent 2 }}

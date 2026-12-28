@@ -3,6 +3,8 @@ import tempfile
 from pathlib import Path
 
 os.environ["DJANGO_DEBUG"] = "on"
+# The pytest workers share the processor. With a thread per core in each of them, they wait for each other.
+os.environ.update(POLARS_MAX_THREADS="1", OMP_NUM_THREADS="1")
 
 from config.django.base import *  # noqa: F403
 

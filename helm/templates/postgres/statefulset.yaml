@@ -1,0 +1,65 @@
+{{- if not .Values.database.host -}}
+{{- $name := printf "%s-postgres" (include "datenstrecke.fullname" .) -}}
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "datenstrecke.labels" . | nindent 4 }}
+    app.kubernetes.io/component: postgres
+spec:
+  serviceName: {{ $name }}
+  selector:
+    matchLabels:
+      {{- include "datenstrecke.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: postgres
+  template:
+    metadata:
+      labels:
+        {{- include "datenstrecke.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: postgres
+    spec:
+      {{- include "datenstrecke.pod" (dict "root" . "user" 999) | nindent 6 }}
+      containers:
+        - name: postgres
+          image: "{{ .Values.postgres.image.repository }}:{{ .Values.postgres.image.tag }}"
+          {{- include "datenstrecke.container" . | nindent 10 }}
+          env:
+            - name: POSTGRES_USER
+              value: {{ .Values.database.user }}
+            - name: POSTGRES_PASSWORD
+              {{- include "datenstrecke.database.password" . | nindent 14 }}
+          ports:
+            - name: postgres
+              containerPort: 5432
+          # Over TCP, because the temporary server that creates the databases on the first start listens on the socket only.
+          readinessProbe:
+            exec:
+              command: [pg_isready, -h, 127.0.0.1, -d, mlflow]
+            timeoutSeconds: 3
+          {{- with .Values.postgres.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql
+            - name: databases
+              mountPath: /docker-entrypoint-initdb.d
+            - name: memory
+              mountPath: /dev/shm
+      volumes:
+        - name: databases
+          configMap:
+            name: {{ $name }}
+        # Kubernetes gives a container 64 MB, too little for the parallel queries of PostgreSQL.
+        - name: memory
+          emptyDir:
+            medium: Memory
+            sizeLimit: 256Mi
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        {{- include "datenstrecke.claim" (pick .Values.postgres "size" "storageClass") | nindent 8 }}
+{{- end }}

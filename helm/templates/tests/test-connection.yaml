@@ -1,0 +1,19 @@
+# `helm test` asks for the sign-in state through the proxy, which needs the proxy, the API and the database.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: {{ include "datenstrecke.fullname" . }}-test-connection
+  labels:
+    {{- include "datenstrecke.labels" . | nindent 4 }}
+    app.kubernetes.io/component: test
+  annotations:
+    helm.sh/hook: test
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+spec:
+  {{- include "datenstrecke.pod" (dict "root" . "user" 1000) | nindent 2 }}
+  restartPolicy: Never
+  containers:
+    - name: wget
+      image: "{{ .Values.proxy.image.repository }}:{{ .Values.proxy.image.tag }}"
+      {{- include "datenstrecke.container" . | nindent 6 }}
+      command: [wget, -q, -O, "-", --header, "Host: {{ .Values.host }}", "http://{{ include "datenstrecke.fullname" . }}/api/v1/session"]

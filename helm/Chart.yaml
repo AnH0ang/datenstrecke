@@ -1,0 +1,12 @@
+apiVersion: v2
+name: datenstrecke
+description: Build Polars pipelines and machine learning models from files, in the browser or on a laptop
+type: application
+home: https://anh0ang.github.io/datenstrecke/
+icon: https://raw.githubusercontent.com/AnH0ang/datenstrecke/main/docs/assets/logo.svg
+sources:
+  - https://github.com/AnH0ang/datenstrecke
+kubeVersion: ">=1.27.0-0"
+# release-please writes both. The chart has the version of the release that it installs.
+version: 0.3.0 # x-release-please-version
+appVersion: "0.3.0" # x-release-please-version

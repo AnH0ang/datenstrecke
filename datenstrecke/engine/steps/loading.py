@@ -1,6 +1,7 @@
 """Imports the steps of a project, and of no other."""
 
 import importlib
+import os
 import sys
 from collections.abc import Callable
 from pathlib import Path
@@ -15,13 +16,18 @@ ENTERED: list[Path] = []
 
 def modules_of(root: Path) -> dict[str, ModuleType]:
     """The imported modules that belong to a project."""
-    found = {}
+    found, folder = {}, str(root)
     for name, module in list(sys.modules.items()):
         # A folder without __init__.py is a module too. It has no file, only a path.
         file = getattr(module, "__file__", None)
-        places = [Path(place) for place in ([file] if file else getattr(module, "__path__", None) or [])]
-        if any(place.is_relative_to(root) and ".venv" not in place.parts for place in places):
-            found[name] = module
+        for place in [file] if file else getattr(module, "__path__", None) or []:
+            # Text is compared first. There are thousands of modules, and a Path for each would take long.
+            if (
+                os.fspath(place).startswith(folder)
+                and Path(place).is_relative_to(root)
+                and ".venv" not in Path(place).parts
+            ):
+                found[name] = module
     return found
 
 
