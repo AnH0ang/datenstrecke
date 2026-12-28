@@ -23,6 +23,8 @@ from datenstrecke.projects.selectors.projects import project_get
 
 
 class ConnectionListApi(BaseApi):
+    """The connections of a project, and the datasets on `main` that use them. Of a secret, only the name is shown."""
+
     scope = Scope.CONNECTION_READ
 
     class OutputSerializer(serializers.Serializer):
@@ -99,6 +101,8 @@ class ConnectionSetApi(BaseApi):
 
 
 class ConnectionDeleteApi(BaseApi):
+    """Delete a connection with its bindings and secrets, also when datasets still use it."""
+
     scope = Scope.CONNECTION_WRITE
 
     class OutputSerializer(serializers.Serializer):
@@ -168,6 +172,8 @@ class ConnectionBrowseApi(BaseApi):
 
 
 class ChannelListApi(BaseApi):
+    """Where the notifications of a project can go, and how the last message to each channel ended."""
+
     scope = Scope.CONNECTION_READ
 
     class OutputSerializer(serializers.Serializer):
@@ -188,6 +194,8 @@ class ChannelListApi(BaseApi):
 
 
 class ChannelSetApi(BaseApi):
+    """Create or change a channel for notifications. The address of a webhook keeps its value when it is left out."""
+
     scope = Scope.CONNECTION_WRITE
 
     class InputSerializer(serializers.Serializer):
@@ -212,6 +220,8 @@ class ChannelSetApi(BaseApi):
 
 
 class ChannelDeleteApi(BaseApi):
+    """Delete a channel. A manifest that still names it is no error, and the notifications to it end."""
+
     scope = Scope.CONNECTION_WRITE
 
     class OutputSerializer(serializers.Serializer):
@@ -224,6 +234,8 @@ class ChannelDeleteApi(BaseApi):
 
 
 class ChannelTestApi(BaseApi):
+    """Send a test message to a channel. When that fails, `send_error` in the answer says why."""
+
     scope = Scope.CONNECTION_WRITE
 
     class OutputSerializer(serializers.Serializer):

@@ -39,6 +39,8 @@ class PoolListApi(BaseApi):
 
 
 class PoolSetApi(BaseApi):
+    """Add a pool, or change the description of one. The workers that serve it are started separately."""
+
     scope = Scope.POOL_WRITE
 
     class InputSerializer(serializers.Serializer):
@@ -59,6 +61,8 @@ class PoolSetApi(BaseApi):
 
 
 class PoolDeleteApi(BaseApi):
+    """Take a pool off the list, which stops none of its workers. The two built-in pools cannot be deleted."""
+
     scope = Scope.POOL_WRITE
 
     class OutputSerializer(serializers.Serializer):

@@ -36,6 +36,8 @@ class ConversationLatestApi(BaseApi):
 
 
 class ConversationDeleteApi(BaseApi):
+    """Delete a conversation of the caller with all of its messages."""
+
     scope = Scope.ASSISTANT_USE
 
     class OutputSerializer(serializers.Serializer):

@@ -8,6 +8,8 @@ from datenstrecke.runs.selectors.system import system_get
 
 
 class SystemGetApi(BaseApi):
+    """The version of the installation, where it stores snapshots, and how many snapshots and runs it holds."""
+
     scope = Scope.INSTANCE_ADMIN
 
     class OutputSerializer(serializers.Serializer):

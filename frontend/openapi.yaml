@@ -63,8 +63,8 @@ paths:
   /gates/temporal:
     get:
       operationId: gate_temporal
-      description: 'One operation: who may call it, and that the call is in the audit
-        log.'
+      description: Caddy asks before each request to the Temporal UI, which shows
+        the workflows of every project.
       tags:
       - access
       security:
@@ -96,8 +96,8 @@ paths:
   /instance/audit:
     get:
       operationId: instance_audit_list
-      description: 'One operation: who may call it, and that the call is in the audit
-        log.'
+      description: The audit log of the instance and of every project, newest entry
+        first.
       parameters:
       - name: cursor
         required: false
@@ -132,8 +132,8 @@ paths:
   /instance/members:
     get:
       operationId: instance_member_list
-      description: 'One operation: who may call it, and that the call is in the audit
-        log.'
+      description: The roles that were given on the instance, everybody who could
+        get one, and the roles to choose from.
       tags:
       - access
       security:
@@ -149,8 +149,8 @@ paths:
   /instance/members/{binding}/delete:
     post:
       operationId: instance_member_delete
-      description: 'One operation: who may call it, and that the call is in the audit
-        log.'
+      description: Take away a role that was given on the instance, unless no administrator
+        would be left.
       parameters:
       - in: path
         name: binding
@@ -173,8 +173,8 @@ paths:
   /instance/members/create:
     post:
       operationId: instance_member_create
-      description: 'One operation: who may call it, and that the call is in the audit
-        log.'
+      description: Give a person or a group a role on the instance, where it counts
+        in every project.
       tags:
       - access
       requestBody:
@@ -196,8 +196,8 @@ paths:
   /instance/system:
     get:
       operationId: system_get
-      description: 'One operation: who may call it, and that the call is in the audit
-        log.'
+      description: The version of the installation, where it stores snapshots, and
+        how many snapshots and runs it holds.
       tags:
       - runs
       security:
@@ -230,8 +230,8 @@ paths:
   /pools/{pool}/delete:
     post:
       operationId: pool_delete
-      description: 'One operation: who may call it, and that the call is in the audit
-        log.'
+      description: Take a pool off the list, which stops none of its workers. The
+        two built-in pools cannot be deleted.
       parameters:
       - in: path
         name: pool
@@ -254,8 +254,8 @@ paths:
   /pools/set:
     post:
       operationId: pool_set
-      description: 'One operation: who may call it, and that the call is in the audit
-        log.'
+      description: Add a pool, or change the description of one. The workers that
+        serve it are started separately.
       tags:
       - runs
       requestBody:
@@ -293,8 +293,8 @@ paths:
   /projects/{project}:
     get:
       operationId: project_get
-      description: 'One operation: who may call it, and that the call is in the audit
-        log.'
+      description: One project, with the git host it is connected to and which old
+        snapshots it keeps.
       parameters:
       - in: path
         name: project
@@ -316,8 +316,8 @@ paths:
   /projects/{project}/audit:
     get:
       operationId: audit_list
-      description: 'One operation: who may call it, and that the call is in the audit
-        log.'
+      description: The audit log of a project, newest entry first. It also holds what
+        was refused or has failed.
       parameters:
       - name: cursor
         required: false
@@ -379,8 +379,8 @@ paths:
   /projects/{project}/branches:
     get:
       operationId: branch_list
-      description: 'One operation: who may call it, and that the call is in the audit
-        log.'
+      description: Every branch with its last commit, its distance to `main`, and
+        what its environment stores.
       parameters:
       - in: path
         name: project
@@ -402,8 +402,8 @@ paths:
   /projects/{project}/branches/create:
     post:
       operationId: branch_create
-      description: 'One operation: who may call it, and that the call is in the audit
-        log.'
+      description: Create a branch. Its environment starts with the snapshots of the
+        one it comes from, and copies no data.
       parameters:
       - in: path
         name: project
@@ -431,8 +431,8 @@ paths:
   /projects/{project}/branches/delete:
     post:
       operationId: branch_delete
-      description: 'One operation: who may call it, and that the call is in the audit
-        log.'
+      description: Delete a branch and its environment, and close its open merge request.
+        `main` cannot be deleted.
       parameters:
       - in: path
         name: project
@@ -489,8 +489,8 @@ paths:
   /projects/{project}/build:
     post:
       operationId: run_create
-      description: 'One operation: who may call it, and that the call is in the audit
-        log.'
+      description: Start a build in an environment. Without targets, it takes everything
+        but what runs only on request.
       parameters:
       - in: query
         name: env
@@ -551,8 +551,8 @@ paths:
   /projects/{project}/channels:
     get:
       operationId: channel_list
-      description: 'One operation: who may call it, and that the call is in the audit
-        log.'
+      description: Where the notifications of a project can go, and how the last message
+        to each channel ended.
       parameters:
       - in: path
         name: project
@@ -574,8 +574,8 @@ paths:
   /projects/{project}/channels/{name}:
     post:
       operationId: channel_set
-      description: 'One operation: who may call it, and that the call is in the audit
-        log.'
+      description: Create or change a channel for notifications. The address of a
+        webhook keeps its value when it is left out.
       parameters:
       - in: path
         name: name
@@ -608,8 +608,8 @@ paths:
   /projects/{project}/channels/{name}/delete:
     post:
       operationId: channel_delete
-      description: 'One operation: who may call it, and that the call is in the audit
-        log.'
+      description: Delete a channel. A manifest that still names it is no error, and
+        the notifications to it end.
       parameters:
       - in: path
         name: name
@@ -636,8 +636,8 @@ paths:
   /projects/{project}/channels/{name}/test:
     post:
       operationId: channel_test
-      description: 'One operation: who may call it, and that the call is in the audit
-        log.'
+      description: Send a test message to a channel. When that fails, `send_error`
+        in the answer says why.
       parameters:
       - in: path
         name: name
@@ -834,8 +834,8 @@ paths:
   /projects/{project}/commits/revert:
     post:
       operationId: commit_revert
-      description: 'One operation: who may call it, and that the call is in the audit
-        log.'
+      description: Undo a commit with a new one on a branch other than `main`. To
+        undo code takes the scope `code:write` as well.
       parameters:
       - in: path
         name: project
@@ -863,8 +863,8 @@ paths:
   /projects/{project}/connections:
     get:
       operationId: connection_list
-      description: 'One operation: who may call it, and that the call is in the audit
-        log.'
+      description: The connections of a project, and the datasets on `main` that use
+        them. Of a secret, only the name is shown.
       parameters:
       - in: path
         name: project
@@ -958,8 +958,8 @@ paths:
   /projects/{project}/connections/{name}/delete:
     post:
       operationId: connection_delete
-      description: 'One operation: who may call it, and that the call is in the audit
-        log.'
+      description: Delete a connection with its bindings and secrets, also when datasets
+        still use it.
       parameters:
       - in: path
         name: name
@@ -1054,8 +1054,7 @@ paths:
   /projects/{project}/conversations/{conversation}/delete:
     post:
       operationId: conversation_delete
-      description: 'One operation: who may call it, and that the call is in the audit
-        log.'
+      description: Delete a conversation of the caller with all of its messages.
       parameters:
       - in: path
         name: conversation
@@ -1105,8 +1104,8 @@ paths:
   /projects/{project}/delete:
     post:
       operationId: project_delete
-      description: 'One operation: who may call it, and that the call is in the audit
-        log.'
+      description: Delete a project with its repository, runs, snapshots and uploads.
+        The body repeats its key to confirm that.
       parameters:
       - in: path
         name: project
@@ -1216,8 +1215,8 @@ paths:
   /projects/{project}/files:
     get:
       operationId: file_list
-      description: 'One operation: who may call it, and that the call is in the audit
-        log.'
+      description: The path, hash and size of every file of a branch or commit, without
+        the text.
       parameters:
       - in: path
         name: project
@@ -1246,8 +1245,8 @@ paths:
   /projects/{project}/files/{path}:
     get:
       operationId: file_get
-      description: 'One operation: who may call it, and that the call is in the audit
-        log.'
+      description: The text of one file of a branch or commit, with the hash that
+        a commit of an edit has to carry.
       parameters:
       - in: path
         name: path
@@ -1340,8 +1339,8 @@ paths:
   /projects/{project}/graph:
     get:
       operationId: graph_get
-      description: 'One operation: who may call it, and that the call is in the audit
-        log.'
+      description: The datasets and transforms of a branch or commit, with the problems
+        that show without looking at data.
       parameters:
       - in: path
         name: project
@@ -1370,8 +1369,8 @@ paths:
   /projects/{project}/health:
     get:
       operationId: health_get
-      description: 'One operation: who may call it, and that the call is in the audit
-        log.'
+      description: The last run of an environment, and how many checks fail and approvals
+        wait in it. Warnings are not counted.
       parameters:
       - in: query
         name: env
@@ -1399,8 +1398,7 @@ paths:
   /projects/{project}/history:
     get:
       operationId: commit_list
-      description: 'One operation: who may call it, and that the call is in the audit
-        log.'
+      description: The last 50 commits up to a branch or commit, newest first.
       parameters:
       - in: path
         name: project
@@ -1485,8 +1483,8 @@ paths:
   /projects/{project}/language-models/{name}/delete:
     post:
       operationId: language_model_delete
-      description: 'One operation: who may call it, and that the call is in the audit
-        log.'
+      description: Disconnect a language model and forget its secrets. The conversations
+        with it stay.
       parameters:
       - in: path
         name: name
@@ -1541,8 +1539,8 @@ paths:
   /projects/{project}/members:
     get:
       operationId: member_list
-      description: 'One operation: who may call it, and that the call is in the audit
-        log.'
+      description: The roles that were given in a project, everybody who could get
+        one, and the roles to choose from.
       parameters:
       - in: path
         name: project
@@ -1564,8 +1562,8 @@ paths:
   /projects/{project}/members/{binding}/delete:
     post:
       operationId: member_delete
-      description: 'One operation: who may call it, and that the call is in the audit
-        log.'
+      description: Take away a role that was given in a project. The account or the
+        group stays.
       parameters:
       - in: path
         name: binding
@@ -1593,8 +1591,8 @@ paths:
   /projects/{project}/members/create:
     post:
       operationId: member_create
-      description: 'One operation: who may call it, and that the call is in the audit
-        log.'
+      description: Give a person, a group or a service account a role in a project.
+        The caller has to hold all of its scopes.
       parameters:
       - in: path
         name: project
@@ -1622,8 +1620,8 @@ paths:
   /projects/{project}/merge-request:
     post:
       operationId: merge_request_set
-      description: 'One operation: who may call it, and that the call is in the audit
-        log.'
+      description: Open a merge request for a branch, or change the open one. Its
+        text becomes the message of the merge.
       parameters:
       - in: path
         name: project
@@ -2354,8 +2352,8 @@ paths:
   /projects/{project}/notebooks:
     get:
       operationId: notebook_list
-      description: 'One operation: who may call it, and that the call is in the audit
-        log.'
+      description: The notebooks on the branch of an environment, and everybody's
+        open sessions in it.
       parameters:
       - in: query
         name: env
@@ -2384,8 +2382,8 @@ paths:
   /projects/{project}/notebooks/create:
     post:
       operationId: notebook_create
-      description: 'One operation: who may call it, and that the call is in the audit
-        log.'
+      description: Commit a new notebook to a branch, empty or with a dataset already
+        loaded.
       parameters:
       - in: path
         name: project
@@ -2413,8 +2411,8 @@ paths:
   /projects/{project}/notebooks/sessions:
     post:
       operationId: notebook_session_start
-      description: 'One operation: who may call it, and that the call is in the audit
-        log.'
+      description: Open a notebook in an editor on a worker. If the caller has an
+        open session for it, that one is returned.
       parameters:
       - in: query
         name: env
@@ -2448,8 +2446,8 @@ paths:
   /projects/{project}/notebooks/sessions/{session}:
     get:
       operationId: notebook_session_get
-      description: 'One operation: who may call it, and that the call is in the audit
-        log.'
+      description: The state of a session of the caller, which says when the editor
+        is ready.
       parameters:
       - in: query
         name: env
@@ -2483,8 +2481,11 @@ paths:
   /projects/{project}/notebooks/sessions/{session}/stop:
     post:
       operationId: notebook_session_stop
-      description: 'One operation: who may call it, and that the call is in the audit
-        log.'
+      description: |-
+        Stop a session of the caller.
+
+        The worker then commits the notebooks that were changed in it, unless the branch is `main` or the caller may not
+        write code.
       parameters:
       - in: query
         name: env
@@ -2595,8 +2596,8 @@ paths:
   /projects/{project}/principals/{principal}/scopes:
     get:
       operationId: principal_scope_list
-      description: 'One operation: who may call it, and that the call is in the audit
-        log.'
+      description: 'What a person or a service account may do in a project: in `prod`,
+        and in the environment of a branch.'
       parameters:
       - in: path
         name: principal
@@ -2697,8 +2698,8 @@ paths:
   /projects/{project}/runs:
     get:
       operationId: run_list
-      description: 'One operation: who may call it, and that the call is in the audit
-        log.'
+      description: The runs of an environment, newest first, each with how many of
+        its steps are done.
       parameters:
       - name: cursor
         required: false
@@ -2764,8 +2765,8 @@ paths:
   /projects/{project}/runs/{run}:
     get:
       operationId: run_get
-      description: 'One operation: who may call it, and that the call is in the audit
-        log.'
+      description: One run with its steps, checks and approvals, and how long the
+        last build of each step took.
       parameters:
       - in: query
         name: env
@@ -2799,8 +2800,8 @@ paths:
   /projects/{project}/runs/{run}/approvals/{node}:
     post:
       operationId: approval_decide
-      description: 'One operation: who may call it, and that the call is in the audit
-        log.'
+      description: Approve or reject the new snapshot of a dataset, which a run waits
+        for. A rejection fails the step.
       parameters:
       - in: query
         name: env
@@ -2845,8 +2846,8 @@ paths:
   /projects/{project}/runs/{run}/cancel:
     post:
       operationId: run_cancel
-      description: 'One operation: who may call it, and that the call is in the audit
-        log.'
+      description: Stop a run that is queued or running. The answer can come before
+        the run has stopped.
       parameters:
       - in: query
         name: env
@@ -2949,8 +2950,8 @@ paths:
   /projects/{project}/service-accounts:
     get:
       operationId: service_account_list
-      description: 'One operation: who may call it, and that the call is in the audit
-        log.'
+      description: The service accounts of a project, and their tokens without the
+        secrets.
       parameters:
       - in: path
         name: project
@@ -2972,8 +2973,8 @@ paths:
   /projects/{project}/service-accounts/{account}/delete:
     post:
       operationId: service_account_delete
-      description: 'One operation: who may call it, and that the call is in the audit
-        log.'
+      description: Switch a service account off, and delete its tokens and roles.
+        The one that triggers run as has to stay.
       parameters:
       - in: path
         name: account
@@ -3001,8 +3002,8 @@ paths:
   /projects/{project}/service-accounts/{account}/tokens:
     post:
       operationId: service_token_create
-      description: 'One operation: who may call it, and that the call is in the audit
-        log.'
+      description: Create a token for a service account, with scopes that the account
+        holds. Only this answer has the secret.
       parameters:
       - in: path
         name: account
@@ -3036,8 +3037,8 @@ paths:
   /projects/{project}/service-accounts/create:
     post:
       operationId: service_account_create
-      description: 'One operation: who may call it, and that the call is in the audit
-        log.'
+      description: Create an account for a machine that works in a project. It can
+        do nothing until it is given a role.
       parameters:
       - in: path
         name: project
@@ -3145,8 +3146,7 @@ paths:
   /projects/{project}/tokens/{token}/revoke:
     post:
       operationId: service_token_revoke
-      description: 'One operation: who may call it, and that the call is in the audit
-        log.'
+      description: Revoke a token of a service account, which stops working at once.
       parameters:
       - in: path
         name: project
@@ -3174,8 +3174,8 @@ paths:
   /projects/{project}/triggers:
     get:
       operationId: trigger_list
-      description: 'One operation: who may call it, and that the call is in the audit
-        log.'
+      description: The triggers in the manifest on `main`, each with its last run
+        and the time of the next one.
       parameters:
       - in: path
         name: project
@@ -3197,8 +3197,8 @@ paths:
   /projects/{project}/triggers/{name}/pause:
     post:
       operationId: trigger_pause
-      description: 'One operation: who may call it, and that the call is in the audit
-        log.'
+      description: Pause a trigger, or let it go on. A paused trigger can still be
+        started by hand.
       parameters:
       - in: path
         name: name
@@ -3264,8 +3264,8 @@ paths:
   /projects/{project}/update:
     post:
       operationId: project_update
-      description: 'One operation: who may call it, and that the call is in the audit
-        log.'
+      description: Change the git host of a project and which old snapshots it keeps.
+        What is left out keeps its value.
       parameters:
       - in: path
         name: project
@@ -3314,8 +3314,8 @@ paths:
   /projects/{project}/uploads/create:
     post:
       operationId: upload_create
-      description: 'One operation: who may call it, and that the call is in the audit
-        log.'
+      description: Upload a file to the built-in `project` connection. It replaces
+        a file with the same name.
       parameters:
       - in: path
         name: project
@@ -3343,8 +3343,8 @@ paths:
   /projects/{project}/uploads/delete:
     post:
       operationId: upload_delete
-      description: 'One operation: who may call it, and that the call is in the audit
-        log.'
+      description: Delete a file of the built-in `project` connection, also when a
+        dataset still reads it.
       parameters:
       - in: path
         name: project
@@ -3372,8 +3372,8 @@ paths:
   /projects/create:
     post:
       operationId: project_create
-      description: 'One operation: who may call it, and that the call is in the audit
-        log.'
+      description: Create a project from a template or from a git repository. The
+        caller becomes its administrator.
       tags:
       - projects
       requestBody:
@@ -3412,8 +3412,8 @@ paths:
   /roles/{role}/delete:
     post:
       operationId: role_delete
-      description: 'One operation: who may call it, and that the call is in the audit
-        log.'
+      description: Delete a role that nobody has any more. Preset roles cannot be
+        deleted.
       parameters:
       - in: path
         name: role
@@ -3436,8 +3436,8 @@ paths:
   /roles/{role}/update:
     post:
       operationId: role_update
-      description: 'One operation: who may call it, and that the call is in the audit
-        log.'
+      description: Replace the name, description and scopes of a role for everybody
+        who has it. Preset roles cannot be edited.
       parameters:
       - in: path
         name: role
@@ -3466,8 +3466,8 @@ paths:
   /roles/create:
     post:
       operationId: role_create
-      description: 'One operation: who may call it, and that the call is in the audit
-        log.'
+      description: Define a role as a set of scopes. The caller has to hold each of
+        them on the instance.
       tags:
       - access
       requestBody:
@@ -3599,8 +3599,7 @@ paths:
   /session/delete:
     post:
       operationId: session_delete
-      description: 'One operation: who may call it, and that the call is in the audit
-        log.'
+      description: Sign out. Other sessions and the tokens of the caller stay valid.
       tags:
       - authentication
       security:
@@ -3632,8 +3631,7 @@ paths:
   /tokens/{token}/revoke:
     post:
       operationId: token_revoke
-      description: 'One operation: who may call it, and that the call is in the audit
-        log.'
+      description: Revoke a personal token of the caller, which stops working at once.
       parameters:
       - in: path
         name: token
@@ -3656,8 +3654,10 @@ paths:
   /tokens/create:
     post:
       operationId: token_create
-      description: 'One operation: who may call it, and that the call is in the audit
-        log.'
+      description: |-
+        Create a personal token for one project, with scopes that the caller holds there.
+
+        Only this answer holds the secret. A token cannot create tokens, so this takes a session.
       tags:
       - authentication
       requestBody:

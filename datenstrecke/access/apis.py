@@ -56,6 +56,8 @@ class RoleListApi(BaseApi):
 
 
 class RoleCreateApi(BaseApi):
+    """Define a role as a set of scopes. The caller has to hold each of them on the instance."""
+
     scope = Scope.ROLE_WRITE
 
     class InputSerializer(serializers.Serializer):
@@ -81,6 +83,8 @@ class RoleCreateApi(BaseApi):
 
 
 class RoleUpdateApi(BaseApi):
+    """Replace the name, description and scopes of a role for everybody who has it. Preset roles cannot be edited."""
+
     scope = Scope.ROLE_WRITE
 
     class InputSerializer(serializers.Serializer):
@@ -106,6 +110,8 @@ class RoleUpdateApi(BaseApi):
 
 
 class RoleDeleteApi(BaseApi):
+    """Delete a role that nobody has any more. Preset roles cannot be deleted."""
+
     scope = Scope.ROLE_WRITE
 
     class OutputSerializer(serializers.Serializer):
@@ -118,6 +124,8 @@ class RoleDeleteApi(BaseApi):
 
 
 class MemberListApi(BaseApi):
+    """The roles that were given in a project, everybody who could get one, and the roles to choose from."""
+
     scope = Scope.MEMBER_READ
 
     class OutputSerializer(serializers.Serializer):
@@ -168,6 +176,8 @@ class MemberListApi(BaseApi):
 
 
 class MemberCreateApi(BaseApi):
+    """Give a person, a group or a service account a role in a project. The caller has to hold all of its scopes."""
+
     scope = Scope.MEMBER_WRITE
 
     class InputSerializer(serializers.Serializer):
@@ -199,6 +209,8 @@ class MemberCreateApi(BaseApi):
 
 
 class MemberDeleteApi(BaseApi):
+    """Take away a role that was given in a project. The account or the group stays."""
+
     scope = Scope.MEMBER_WRITE
 
     class OutputSerializer(serializers.Serializer):
@@ -212,6 +224,8 @@ class MemberDeleteApi(BaseApi):
 
 
 class InstanceMemberListApi(BaseApi):
+    """The roles that were given on the instance, everybody who could get one, and the roles to choose from."""
+
     scope = Scope.INSTANCE_ADMIN
 
     class OutputSerializer(serializers.Serializer):
@@ -261,6 +275,8 @@ class InstanceMemberListApi(BaseApi):
 
 
 class InstanceMemberCreateApi(BaseApi):
+    """Give a person or a group a role on the instance, where it counts in every project."""
+
     scope = Scope.INSTANCE_ADMIN
 
     class InputSerializer(serializers.Serializer):
@@ -292,6 +308,8 @@ class InstanceMemberCreateApi(BaseApi):
 
 
 class InstanceMemberDeleteApi(BaseApi):
+    """Take away a role that was given on the instance, unless no administrator would be left."""
+
     scope = Scope.INSTANCE_ADMIN
 
     class OutputSerializer(serializers.Serializer):
@@ -317,6 +335,8 @@ class ScopeListApi(BaseApi):
 
 
 class PrincipalScopeListApi(BaseApi):
+    """What a person or a service account may do in a project: in `prod`, and in the environment of a branch."""
+
     scope = Scope.MEMBER_READ
 
     class OutputSerializer(serializers.Serializer):
@@ -330,6 +350,8 @@ class PrincipalScopeListApi(BaseApi):
 
 
 class AuditListApi(BaseApi):
+    """The audit log of a project, newest entry first. It also holds what was refused or has failed."""
+
     scope = Scope.AUDIT_READ
     pagination_class = Pagination
 
@@ -364,6 +386,8 @@ class AuditListApi(BaseApi):
 
 
 class InstanceAuditListApi(BaseApi):
+    """The audit log of the instance and of every project, newest entry first."""
+
     scope = Scope.INSTANCE_ADMIN
     pagination_class = Pagination
 
@@ -441,6 +465,8 @@ class GateMlflowApi(BaseApi):
 
 
 class GateTemporalApi(BaseApi):
+    """Caddy asks before each request to the Temporal UI, which shows the workflows of every project."""
+
     scope = Scope.INSTANCE_ADMIN
 
     class OutputSerializer(serializers.Serializer):

@@ -31,6 +31,8 @@ class UploadListApi(BaseApi):
 
 
 class UploadCreateApi(BaseApi):
+    """Upload a file to the built-in `project` connection. It replaces a file with the same name."""
+
     scope = Scope.FLOW_WRITE
     parser_classes = [MultiPartParser]
 
@@ -50,6 +52,8 @@ class UploadCreateApi(BaseApi):
 
 
 class UploadDeleteApi(BaseApi):
+    """Delete a file of the built-in `project` connection, also when a dataset still reads it."""
+
     scope = Scope.CONNECTION_WRITE
 
     class InputSerializer(serializers.Serializer):

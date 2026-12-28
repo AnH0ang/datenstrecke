@@ -14,6 +14,8 @@ from datenstrecke.projects.selectors.projects import project_get
 
 
 class NotebookListApi(BaseApi):
+    """The notebooks on the branch of an environment, and everybody's open sessions in it."""
+
     scope = Scope.FLOW_READ
 
     class FilterSerializer(serializers.Serializer):
@@ -59,6 +61,8 @@ class NotebookListApi(BaseApi):
 
 
 class NotebookCreateApi(BaseApi):
+    """Commit a new notebook to a branch, empty or with a dataset already loaded."""
+
     scope = Scope.CODE_WRITE
 
     class InputSerializer(serializers.Serializer):
@@ -79,6 +83,8 @@ class NotebookCreateApi(BaseApi):
 
 
 class NotebookSessionStartApi(BaseApi):
+    """Open a notebook in an editor on a worker. If the caller has an open session for it, that one is returned."""
+
     scope = Scope.NOTEBOOK_RUN
 
     class InputSerializer(serializers.Serializer):
@@ -109,6 +115,8 @@ class NotebookSessionStartApi(BaseApi):
 
 
 class NotebookSessionGetApi(BaseApi):
+    """The state of a session of the caller, which says when the editor is ready."""
+
     scope = Scope.NOTEBOOK_RUN
 
     class OutputSerializer(serializers.Serializer):
@@ -131,6 +139,12 @@ class NotebookSessionGetApi(BaseApi):
 
 
 class NotebookSessionStopApi(BaseApi):
+    """Stop a session of the caller.
+
+    The worker then commits the notebooks that were changed in it, unless the branch is `main` or the caller may not
+    write code.
+    """
+
     scope = Scope.NOTEBOOK_RUN
 
     class OutputSerializer(serializers.Serializer):
