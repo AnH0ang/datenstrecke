@@ -35,9 +35,11 @@ def run_get_detail(*, project: Project, environment: str, run: str) -> Run:
     return found
 
 
-def durations_usual(*, project: Project, nodes: list[str]) -> dict[str, float]:
-    """The duration of the last build of each step, in seconds."""
+def durations_usual(*, project: Project, nodes: list[str], environment: str = "") -> dict[str, float]:
+    """The duration of the last build of each step, in seconds. Without an environment, it can be from any of them."""
+    where = {"run__environment": environment} if environment else {}
     built = NodeExecution.objects.filter(
+        **where,
         run__project=project,
         node__in=nodes,
         status=NodeExecution.Status.BUILT,

@@ -5,8 +5,9 @@ from temporalio import activity
 from temporalio.exceptions import CancelledError
 
 from datenstrecke.projects.models import Project
-from datenstrecke.runs.services import approvals, nodes, runs, snapshots, triggers
+from datenstrecke.runs.services import approvals, lateness, nodes, runs, snapshots, triggers, watches
 from datenstrecke.runs.services.runs import Step
+from datenstrecke.runs.services.watches import Look
 
 
 def beat() -> None:
@@ -47,6 +48,21 @@ def trigger_fire(slug: str, name: str, scheduled_at: str) -> str | None:
 
 
 @activity.defn
+def trigger_look(slug: str, name: str, now: str) -> Look:
+    return watches.trigger_look(slug=slug, name=name, now=datetime.fromisoformat(now), beat=beat)
+
+
+@activity.defn
+def trigger_follow(run_id: str) -> None:
+    triggers.trigger_follow(run_id=run_id)
+
+
+@activity.defn
+def lateness_check() -> None:
+    lateness.lateness_check()
+
+
+@activity.defn
 def snapshots_collect() -> int:
     return sum(snapshots.snapshots_collect(project=project) for project in Project.objects.all())
 
@@ -58,5 +74,8 @@ ACTIVITIES: list[Callable] = [
     approval_apply,
     run_finish,
     trigger_fire,
+    trigger_look,
+    trigger_follow,
+    lateness_check,
     snapshots_collect,
 ]

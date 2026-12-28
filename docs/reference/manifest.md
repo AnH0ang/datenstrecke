@@ -1,10 +1,10 @@
 ---
 title: "Manifest"
-description: "Every field of datenstrecke.yaml: the project, its parameters, environment overrides, triggers, and the notification rule."
+description: "Every field of datenstrecke.yaml: the project, its parameters, environment overrides, triggers, and the notification rules."
 ---
 
 The manifest is the file `datenstrecke.yaml` in the root of a project.
-It names the project and holds the settings that belong in git: parameters, triggers, and the notification rule.
+It names the project and holds the settings that belong in git: parameters, triggers, and the notification rules.
 A field that the manifest doesn't know is an error.
 
 ```yaml title="datenstrecke.yaml"
@@ -49,8 +49,8 @@ notify:
 | `description` | No | What the project is for. The list of projects shows it. |
 | `params` | No | The parameters of the project, by name. |
 | `environments` | No | Overrides for `prod` and for `dev`. |
-| `triggers` | No | Schedules that build datasets in `prod`, by name. |
-| `notify` | No | When to send notifications, and to which channels. |
+| `triggers` | No | What builds datasets in `prod` without a person, by name. |
+| `notify` | No | A rule or a list of rules that say when to send notifications, and to which channels. |
 
 ## params
 
@@ -83,24 +83,41 @@ The value of a parameter for a build is the default, then the override of the en
 
 ## triggers
 
-Each entry defines one trigger. See [Run builds on a schedule](../operate/triggers.md).
+Each entry defines one trigger. See [Start builds with triggers](../operate/triggers.md).
+A trigger needs exactly one of `cron`, `watch`, `after`, and `webhook`.
 
 | Field | Required | Default | Description |
 | --- | --- | --- | --- |
-| `cron` | Yes | | Five fields: minute, hour, day of the month, month, and day of the week. |
-| `timezone` | No | `UTC` | An IANA time zone name, such as `Europe/Berlin`. |
+| `cron` | One of them | | Starts on a schedule. Five fields: minute, hour, day of the month, month, and day of the week. |
+| `watch` | One of them | | Starts when data has changed. See [watch](#watch). |
+| `after` | One of them | | Starts when a run of this trigger has succeeded. The name of another trigger. |
+| `webhook` | One of them | `false` | `true` starts it by a [call to an address](../operate/triggers.md#by-a-call-from-outside) that you make on the server. |
+| `timezone` | No | `UTC` | An IANA time zone name, such as `Europe/Berlin`. For the schedule, and for the day that `${run.date}` stands for. |
 | `build` | Yes | | A list of at least one dataset to build. The name of a transform also works and stands for its outputs. |
 | `params` | No | | Parameter values for the builds of this trigger. |
 
-The check reports a trigger that names a dataset that doesn't exist.
+The check reports a trigger that names a dataset or a trigger that doesn't exist, and triggers that wait for each other.
+
+### watch
+
+Give either `datasets`, or `connection` and `query`.
+
+| Field | Default | Description |
+| --- | --- | --- |
+| `datasets` | | A list of datasets that the project reads from files, Delta tables, or Iceberg tables. |
+| `connection` | | The name of a connection to a database. |
+| `query` | | A query in the SQL of that database, whose result is compared. Up to 1,000 rows. It can use `${params.NAME}` and `${run.date}`. |
+| `every` | `10m` | How often to look, such as `5m`, `1h`, or `1d`. At least `1m`. |
 
 ## notify
 
 See [Send notifications](../operate/notifications.md).
 
+One rule, or a list of rules. Each rule has two fields:
+
 | Field | Required | Description |
 | --- | --- | --- |
-| `when` | Yes | A list of events: `run_failed`, `run_succeeded`, `check_failed`, `check_warned`, and `approval_waiting`. |
+| `when` | Yes | A list of events: `run_failed`, `run_recovered`, `run_slow`, `run_succeeded`, `check_failed`, `check_warned`, `approval_waiting`, and `trigger_missed`. |
 | `to` | Yes | A list of channel names. The channels are configured on the server. |
 
 ## Format version

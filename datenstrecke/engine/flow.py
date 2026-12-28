@@ -3,15 +3,16 @@
 from collections.abc import Iterable
 from datetime import date, datetime
 from typing import Annotated, Any, Literal, Self
-from zoneinfo import ZoneInfo
 
-from pydantic import AfterValidator, BeforeValidator, Field, StringConstraints, model_validator
+from pydantic import BeforeValidator, Field, StringConstraints, model_validator
 
 from datenstrecke.engine.dataset import Dataset
 from datenstrecke.engine.family import BaseSpec
 from datenstrecke.engine.names import Name
 from datenstrecke.engine.note import Note
+from datenstrecke.engine.notify import Notify
 from datenstrecke.engine.transforms import BaseTransform
+from datenstrecke.engine.trigger import Trigger
 
 MANIFEST = "datenstrecke.yaml"
 
@@ -63,26 +64,9 @@ class Overrides(BaseSpec):
     params: dict[Name, Any] = {}
 
 
-def timezone_check(name: str) -> str:
-    try:
-        ZoneInfo(name)
-    except (KeyError, ValueError) as error:
-        raise ValueError(f"Unknown time zone {name}") from error
-    return name
-
-
-class Trigger(BaseSpec):
-    cron: Annotated[str, StringConstraints(pattern=r"^\s*(\S+\s+){4}\S+\s*$")] = Field(
-        description="Five fields, such as 0 5 * * 1"
-    )
-    timezone: Annotated[str, AfterValidator(timezone_check)] = "UTC"
-    build: Annotated[list[Name], Field(min_length=1, description="The datasets to build")]
-    params: dict[Name, Any] = {}
-
-
-class Notify(BaseSpec):
-    when: list[Literal["run_failed", "run_succeeded", "check_failed", "check_warned", "approval_waiting"]]
-    to: list[str] = Field(description="Names of channels, which are configured on the server")
+def rules_read(value: Any) -> Any:
+    """A project with one rule may write it without a list."""
+    return [value] if isinstance(value, dict) else value or []
 
 
 class Manifest(BaseSpec):
@@ -94,7 +78,9 @@ class Manifest(BaseSpec):
     params: dict[Name, Param] = {}
     environments: dict[Literal["prod", "dev"], Overrides] = {}
     triggers: dict[Name, Trigger] = {}
-    notify: Notify | None = None
+    notify: Annotated[list[Notify], BeforeValidator(rules_read, json_schema_input_type=Notify | list[Notify])] = Field(
+        default=[], description="Rules that say which events go to which channels"
+    )
 
     def values(self, environment: str, given: dict[str, Any]) -> dict[str, Any]:
         """Parameter values for a run: defaults, then the environment, then what the caller gives."""

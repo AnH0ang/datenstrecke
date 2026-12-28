@@ -32,7 +32,9 @@ class PreviewRequest(BaseModel):
 
 
 class Payload(BaseModel):
-    task: Literal["node", "plan", "inspect", "preview", "profile", "explore", "ask", "browse", "test", "session"]
+    task: Literal[
+        "node", "plan", "inspect", "preview", "profile", "explore", "ask", "browse", "test", "watch", "session"
+    ]
     project: str
     checkout: str
     store: str
@@ -56,6 +58,8 @@ class Payload(BaseModel):
     """What is asked about a version of a model. The runtime knows the questions."""
     connection: str = ""
     prefix: str = ""
+    trigger: str = ""
+    """The trigger whose data is looked at."""
     result: str
     """Where the runtime writes its answer as JSON."""
     frame: str = ""

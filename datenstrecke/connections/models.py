@@ -49,6 +49,8 @@ class Channel(BaseModel):
     class Kind(models.TextChoices):
         WEBHOOK = "webhook"
         SLACK = "slack"
+        TEAMS = "teams"
+        DISCORD = "discord"
         EMAIL = "email"
 
     project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="channels")

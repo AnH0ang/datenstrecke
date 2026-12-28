@@ -3486,6 +3486,62 @@ paths:
               schema:
                 $ref: '#/components/schemas/TriggerRunOutput'
           description: ''
+  /projects/{project}/triggers/{name}/webhook:
+    post:
+      operationId: trigger_webhook_create
+      description: Make the address that starts a trigger from outside. It is shown
+        once, and an older one stops to work.
+      parameters:
+      - in: path
+        name: name
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - runs
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TriggerWebhookCreateOutput'
+          description: ''
+  /projects/{project}/triggers/{name}/webhook/delete:
+    post:
+      operationId: trigger_webhook_delete
+      description: Take the address of a trigger back. Calls to it are refused from
+        now on.
+      parameters:
+      - in: path
+        name: name
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - runs
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TriggerWebhookDeleteOutput'
+          description: ''
   /projects/{project}/update:
     post:
       operationId: project_update
@@ -3900,6 +3956,39 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/TokenCreateOutput'
+          description: ''
+  /webhooks/{webhook}/{secret}:
+    post:
+      operationId: trigger_webhook_call
+      description: |-
+        Start the trigger that an address belongs to. The address is all that a caller needs, and starts nothing else.
+
+        The body may set parameters of the project. Anything else in it is ignored.
+      parameters:
+      - in: path
+        name: secret
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: webhook
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - runs
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TriggerWebhookCallInputRequest'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TriggerWebhookCallOutput'
           description: ''
 components:
   schemas:
@@ -4334,6 +4423,8 @@ components:
       enum:
       - webhook
       - slack
+      - teams
+      - discord
       - email
       type: string
     ChannelSetInputRequest:
@@ -10180,6 +10271,21 @@ components:
           type: string
         cron:
           type: string
+          description: Empty for a trigger without a schedule
+        watch:
+          allOf:
+          - $ref: '#/components/schemas/TriggerListOutputTriggersWatch'
+          nullable: true
+        after:
+          type: string
+          description: The trigger that it comes after, or empty
+        webhook:
+          type: boolean
+        webhook_address:
+          allOf:
+          - $ref: '#/components/schemas/TriggerListOutputTriggersWebhookAddress'
+          nullable: true
+          description: Null until somebody makes one
         timezone:
           type: string
         build:
@@ -10192,23 +10298,38 @@ components:
             type: string
         paused:
           type: boolean
+        error:
+          type: string
+          description: Why the last look at the data failed
+        looked_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: The last look at the data
         next_run_at:
           type: string
           format: date-time
           nullable: true
+          description: The next time of a schedule, or the next look at the data
         last_run:
           allOf:
           - $ref: '#/components/schemas/TriggerListOutputTriggersLastRun'
           nullable: true
       required:
+      - after
       - build
       - cron
+      - error
       - last_run
+      - looked_at
       - name
       - next_run_at
       - params
       - paused
       - timezone
+      - watch
+      - webhook
+      - webhook_address
     TriggerListOutputTriggersLastRun:
       type: object
       properties:
@@ -10232,6 +10353,42 @@ components:
       - id
       - status
       - trigger
+    TriggerListOutputTriggersWatch:
+      type: object
+      properties:
+        datasets:
+          type: array
+          items:
+            type: string
+        connection:
+          type: string
+          nullable: true
+        query:
+          type: string
+          nullable: true
+        every:
+          type: string
+      required:
+      - connection
+      - datasets
+      - every
+      - query
+    TriggerListOutputTriggersWebhookAddress:
+      type: object
+      properties:
+        created_at:
+          type: string
+          format: date-time
+        created_by:
+          type: string
+        used_at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - created_at
+      - created_by
+      - used_at
     TriggerPauseInputRequest:
       type: object
       properties:
@@ -10310,6 +10467,40 @@ components:
       - status
       - targets
       - trigger
+    TriggerWebhookCallInputRequest:
+      type: object
+      properties:
+        params:
+          type: object
+          additionalProperties: {}
+          description: Parameters of the project, by name
+    TriggerWebhookCallOutput:
+      type: object
+      properties:
+        run:
+          type: string
+          format: uuid
+      required:
+      - run
+    TriggerWebhookCreateOutput:
+      type: object
+      properties:
+        url:
+          type: string
+          description: The address with its secret, which cannot be read again
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - created_at
+      - url
+    TriggerWebhookDeleteOutput:
+      type: object
+      properties:
+        deleted:
+          type: boolean
+      required:
+      - deleted
     TypeEnum:
       enum:
       - openai

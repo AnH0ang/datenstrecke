@@ -12,6 +12,7 @@ from datenstrecke.engine.errors import DefinitionError, StepError, column_missin
 from datenstrecke.engine.learning.model import ModelSpec
 from datenstrecke.engine.transforms import BaseLazyTransform, BaseTransform, Trial
 from datenstrecke.engine.verify import aggregate
+from datenstrecke.engine.watching import watches_check
 from datenstrecke.engine.workspace import Workspace
 
 type Schema = dict[str, str]
@@ -53,7 +54,7 @@ class Checker:
                 except (PolarsError, DefinitionError, StepError) as error:
                     self.report(name, error, "")
         return Checked(
-            diagnostics=[*project.diagnostics, *self.diagnostics],
+            diagnostics=[*project.diagnostics, *self.diagnostics, *watches_check(self.workspace)],
             schemas={name: shown(schema) for name, schema in self.schemas.items()},
             ops=self.ops,
         )

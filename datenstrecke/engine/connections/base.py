@@ -40,5 +40,17 @@ class BaseConnection(BaseTyped, ABC):
     def state(self, place: Place) -> str:
         """Changes when the data at the place changes. Empty when nobody can tell, and `refresh` decides."""
 
+    def tells(self, place: Place) -> bool:
+        """Whether `state` knows that the data at the place has changed."""
+        return True
+
+    def exists(self, place: Place) -> bool:
+        """Whether something is there. Only asked of what `state` answers for in either case."""
+        return True
+
+    def settled(self, place: Place) -> bool:
+        """Whether a new state is complete as soon as it can be seen. A file can be read while it is still written."""
+        return True
+
     @abstractmethod
     def browse(self, prefix: str = "") -> list[Entry]: ...

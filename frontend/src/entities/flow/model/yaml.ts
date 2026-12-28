@@ -90,9 +90,12 @@ export const keyOf = (pair: Pair) => String(isScalar(pair.key) ? pair.key.value 
 export function valueCreate(document: Document, value: unknown, path: Path): unknown {
   const node = document.createNode(value);
   const key = String(path.at(-1) ?? "");
-  // A typed table: its columns on one line, and a line for each row.
-  if (key === "values" && isMap(node) && isRecord(value))
+  // A typed table: its columns on one line, and a line for each row. A trigger or a rule: a line for each field.
+  const listed = path[0] === "triggers" || path[0] === "notify";
+  if ((key === "values" || listed) && isMap(node) && isRecord(value))
     for (const pair of node.items) pair.value = valueCreate(document, value[keyOf(pair)], [...path, keyOf(pair)]);
+  if (listed && isSeq(node) && Array.isArray(value) && !value.every(plain))
+    node.items = value.map((item, index) => valueCreate(document, item, [...path, index]));
   const short = JSON.stringify(value)?.length < 80;
   if (isSeq(node) && Array.isArray(value) && value.length && value.every(plain) && short && key !== "sort")
     node.flow = true;

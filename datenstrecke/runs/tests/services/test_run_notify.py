@@ -6,14 +6,13 @@ from datenstrecke.runs.models import NodeExecution, Run
 from datenstrecke.runs.services import notifications
 from datenstrecke.runs.services.notifications import run_notify
 from datenstrecke.runs.tests.factories import NodeExecutionFactory, RunFactory
+from datenstrecke.runs.tests.utils import manifest_add
 
 
 @pytest.fixture
 def sent(shop, monkeypatch):
     """What goes out for a project whose manifest asks for failed runs."""
-    manifest = repositories.file_read("shop", "main", "datenstrecke.yaml")[0]
-    text = f"{manifest}\nnotify:\n  when: [run_failed]\n  to: [team]\n"
-    repositories.commit_write("shop", "main", {"datenstrecke.yaml": text}, "Notify", "Olga", "")
+    manifest_add("notify:\n  when: [run_failed]\n  to: [team]\n")
     for name in ("team", "other"):
         channel_set(project=shop, name=name, kind="email", target=f"{name}@example.com", url="")
     messages = []

@@ -32,7 +32,7 @@ churn/
 
 | Path | Holds |
 | --- | --- |
-| `datenstrecke.yaml` | The manifest. It names the project and defines parameters, triggers, and the notification rule. See the [manifest reference](../reference/manifest.md). |
+| `datenstrecke.yaml` | The manifest. It names the project and defines parameters, triggers, and the notification rules. See the [manifest reference](../reference/manifest.md). |
 | `flows/*.yaml` | The flows. Each file holds a description, datasets, and transforms. See [Flows and nodes](flows-and-nodes.md). |
 | `steps/*.py` | Python functions that `python` and `train_python` transforms run, and that notebooks and tests can use. A `python` transform can also hold its code itself. See [Write a Python transform](../build/python-steps.md). |
 | `notebooks/*.py` | marimo notebooks for exploring the data of the project. See [Explore data in a notebook](../build/notebooks.md). |
@@ -70,7 +70,7 @@ What the copy gets:
 | Files | Everything on `main`, with its history. The first commit of the copy changes the name in the manifest. Other branches stay behind. |
 | Uploaded files, and the folders of `local` connections | Copied if you choose it. The copy has its own files, so a change in one project doesn't reach the other. |
 | Connections | Copied with their settings and without their secrets. Except for `local` folders, they lead to the same places as before. |
-| Triggers | Copied and paused, so that nothing runs by itself. Resume them on the **Triggers** page. |
+| Triggers | Copied and paused, so that nothing runs by itself. Resume them on the **Triggers** page. A trigger that is [started by a call](../operate/triggers.md#by-a-call-from-outside) needs a new address. |
 | Snapshots, models, and runs | Not copied. A build makes the data and the models again. |
 | Members, tokens, notification channels, and models of the assistant | Not copied. You're the administrator of the copy. |
 | The git remote | Not copied, because two projects would push over each other. |

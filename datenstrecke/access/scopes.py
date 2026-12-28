@@ -22,7 +22,7 @@ class Scope(models.TextChoices):
     MODEL_WRITE = "model:write", "Write notes, tags and the card of a model"
     MODEL_PROMOTE = "model:promote", "Move a model pointer forward or back"
     NOTEBOOK_RUN = "notebook:run", "Open notebook sessions"
-    TRIGGER_WRITE = "trigger:write", "Pause and resume triggers"
+    TRIGGER_WRITE = "trigger:write", "Pause and resume triggers, and make the addresses that start them"
     CONNECTION_READ = "connection:read", "See connection names and non-secret settings"
     CONNECTION_USE = "connection:use", "Run builds that read or write through connections"
     CONNECTION_WRITE = "connection:write", "Create and change connections and their secrets"

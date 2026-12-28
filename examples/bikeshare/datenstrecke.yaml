@@ -60,7 +60,28 @@ triggers:
     cron: "0 2 1 * *"
     timezone: Europe/Berlin
     build: [demand_model, baseline_model, breakdown_model]
+  new_reports:
+    watch: {datasets: [reports_file], every: 5m}   # as soon as somebody has uploaded more forms
+    timezone: Europe/Berlin
+    build: [report_figures]
+  fleet_changed:
+    watch:
+      connection: fleet
+      query: SELECT COUNT(*), MAX(in_service_since) FROM bikes WHERE retired = 0
+      every: 1d   # the flow reads the bikes once a day
+    build: [bike_risks]
+  repair_times:
+    after: weekly_workshop
+    timezone: Europe/Berlin
+    build: [repair_list]
+  tickets_sent:
+    webhook: true   # the app calls an address when it has written the file
+    timezone: Europe/Berlin
+    build: [ticket_priorities]
 
+# One group hears what is broken, and the other one what it can look at or decide.
 notify:
-  when: [run_failed, run_succeeded, check_failed, check_warned, approval_waiting]
-  to: [operations]
+  - when: [run_failed, run_recovered, run_slow, check_failed, trigger_missed]
+    to: [operations]
+  - when: [approval_waiting, check_warned, run_succeeded]
+    to: [workshop, operations]

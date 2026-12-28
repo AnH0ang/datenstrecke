@@ -20,9 +20,8 @@ from datenstrecke.projects import repositories
 from datenstrecke.projects.models import Project
 from datenstrecke.projects.selectors.projects import definition_get, environment_commit
 from datenstrecke.runs.models import Approval, NodeExecution, Run
-from datenstrecke.runs.selectors.checks import check_list_warned
 from datenstrecke.runs.selectors.payloads import payload_get
-from datenstrecke.runs.services.notifications import run_notify
+from datenstrecke.runs.services.notifications import run_end_notify, run_recover
 from datenstrecke.users.models import User
 
 logger = structlog.get_logger(__name__)
@@ -86,8 +85,12 @@ def run_create(
 
 
 def run_start(*, run: Run) -> None:
+    """The run of a trigger starts inside a workflow of the trigger, which knows what comes after it."""
     try:
-        temporal.workflow_start("build", str(run.id), id=str(run.id))
+        if run.trigger:
+            temporal.workflow_start("trigger", run.project.slug, run.trigger, str(run.id), id=f"trigger:{run.id}")
+        else:
+            temporal.workflow_start("build", str(run.id), id=str(run.id))
     except ApplicationError as error:
         Run.objects.filter(id=run.id).update(status=Run.Status.FAILED, error=error.message, finished_at=timezone.now())
         logger.error("run could not be started", run=str(run.id), project=run.project.slug, error=error.message)
@@ -123,7 +126,7 @@ def run_task(
 
 def run_plan(*, run_id: str, beat: Callable[[], None]) -> list[Step]:
     """Compute and store the plan. Returns the steps that have something to do."""
-    run = Run.objects.select_related("project").get(id=run_id)
+    run = Run.objects.select_related("project", "created_by").get(id=run_id)
     data = {"status": Run.Status.RUNNING, "started_at": run.started_at or timezone.now()}
     model_update(instance=run, fields=[*data], data=data)
     log = logger.bind(run=run_id, project=run.project.slug, environment=run.environment)
@@ -136,6 +139,7 @@ def run_plan(*, run_id: str, beat: Callable[[], None]) -> list[Step]:
         return []
     if run.trigger and not plan.work:
         # A frequent trigger is cheap: nothing is stale, so nothing is recorded.
+        run_recover(run=run, kept=False)
         run.delete()
         log.info("trigger had nothing to build", trigger=run.trigger)
         return []
@@ -195,11 +199,5 @@ def run_finish(*, run_id: str, cancelled: bool) -> str:
         status=run.status,
         duration=round(run.duration or 0, 2),
     )
-    if run.status == Run.Status.SUCCEEDED:
-        run_notify(run=run, event="run_succeeded")
-    elif run.status == Run.Status.FAILED:
-        checks = run.nodes.filter(status=status.FAILED, error__startswith="checks failed").exists()
-        run_notify(run=run, event="check_failed" if checks else "run_failed")
-    if not cancelled and check_list_warned(run=run).exists():
-        run_notify(run=run, event="check_warned")
+    run_end_notify(run=run)
     return run.status

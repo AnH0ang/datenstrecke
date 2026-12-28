@@ -13,7 +13,7 @@ if TYPE_CHECKING:
 
     from datenstrecke.assistant.models import Conversation, LanguageModel
     from datenstrecke.connections.models import Channel, Connection
-    from datenstrecke.runs.models import CheckResult, Pointer, Run, Snapshot, TriggerState
+    from datenstrecke.runs.models import Alert, CheckResult, Pointer, Run, Snapshot, TriggerState, TriggerWebhook
 
 MAIN = "main"
 PROD = "prod"
@@ -23,6 +23,7 @@ class Project(BaseModel):
     """A git repository. The unit of collaboration and access."""
 
     # Reverse relations, which Django adds at run time.
+    alerts: "RelatedManager[Alert]"
     channels: "RelatedManager[Channel]"
     check_results: "RelatedManager[CheckResult]"
     connections: "RelatedManager[Connection]"
@@ -32,6 +33,7 @@ class Project(BaseModel):
     runs: "RelatedManager[Run]"
     snapshots: "RelatedManager[Snapshot]"
     trigger_states: "RelatedManager[TriggerState]"
+    trigger_webhooks: "RelatedManager[TriggerWebhook]"
 
     slug = models.CharField(
         max_length=64,

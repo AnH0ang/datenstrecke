@@ -8,13 +8,12 @@ from datenstrecke.projects import repositories
 from datenstrecke.runs.models import CheckResult, Run
 from datenstrecke.runs.services import notifications, runs
 from datenstrecke.runs.tests.factories import CheckResultFactory, RunFactory
+from datenstrecke.runs.tests.utils import manifest_add
 
 
 @pytest.fixture
 def sent(shop, monkeypatch):
-    manifest = repositories.file_read("shop", "main", "datenstrecke.yaml")[0]
-    text = f"{manifest}\nnotify:\n  when: [run_failed, check_warned]\n  to: [team]\n"
-    repositories.commit_write("shop", "main", {"datenstrecke.yaml": text}, "Notify", "Olga", "")
+    manifest_add("notify:\n  when: [run_failed, check_warned]\n  to: [team]\n")
     channel_set(project=shop, name="team", kind="email", target="team@example.com", url="")
     messages = []
     monkeypatch.setattr(notifications, "channel_send", lambda **values: messages.append(values))

@@ -21,6 +21,7 @@ from datenstrecke.engine.explorations import BaseExploration
 from datenstrecke.engine.expressions import Context
 from datenstrecke.engine.tests.conftest import Folder
 from datenstrecke.engine.tests.web_service import Service, serving
+from datenstrecke.engine.watching import watch_look
 
 ROWS = [{"id": index, "name": f"n{index}"} for index in range(1, 8)]
 
@@ -411,6 +412,34 @@ def test_a_request_is_not_written_and_not_mixed_with_a_path(service, shop: Folde
     assert any("A request reads from a web service" in message for message in messages)
     shop.write("flows/main.yaml", FLOW.replace("    request:", "    path: x.csv\n    request:"))
     assert any("Give one of path" in item.message for item in shop.project().diagnostics)
+
+
+def test_a_trigger_watches_only_what_tells_when_it_changes(service, shop: Folder):
+    tag = {"ETag": '"one"'}
+    service.answer = lambda path, params, headers: (200, "id\n1\n", tag)
+    shop.write("connections.yaml", f"api: {{type: rest, url: '{service.url}'}}\n")
+    shop.write("flows/main.yaml", "datasets:\n  sales: {connection: api, request: {path: sales.csv}}\n")
+    shop.write(
+        "datenstrecke.yaml",
+        "version: 2\nproject: shop\ntriggers:\n  new: {watch: {datasets: [sales]}, build: [sales]}\n",
+    )
+
+    def look() -> str:
+        return watch_look(shop.workspace(env="prod"), "new").state
+
+    assert shop.check().diagnostics == []
+    first = look()
+    tag["ETag"] = '"two"'
+    assert first not in ("", look())
+    tag.clear()
+    with pytest.raises(DefinitionError, match="does not say when sales has changed"):
+        look()
+    # What is no file would look the same for ever, and the trigger would never start.
+    shop.replace("flows/main.yaml", "path: sales.csv", "path: sales")
+    [problem] = [item for item in shop.check().diagnostics if item.field == "triggers.new.watch.datasets.0"]
+    assert problem.message.startswith("A web service does not tell when sales has changed")
+    with pytest.raises(DefinitionError, match="A web service does not tell"):
+        look()
 
 
 # ------------------------------------------------------------------ trying it out

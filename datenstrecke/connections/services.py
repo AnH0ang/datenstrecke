@@ -7,12 +7,12 @@ from urllib.parse import urlsplit
 
 import httpx
 import structlog
-from django.core.mail import mailers, send_mail
 from django.db import transaction
 from django.utils import timezone
 from pydantic import ValidationError
 
 from datenstrecke.common.services import model_update
+from datenstrecke.connections.channels import BaseChannelKind, Message
 from datenstrecke.connections.models import Binding, Channel, Connection
 from datenstrecke.connections.selectors import BUILT_IN, connection_list, environment_with
 from datenstrecke.core.exceptions import ApplicationError
@@ -162,21 +162,12 @@ def channel_delete(*, channel: Channel) -> None:
     channel.delete()
 
 
-def channel_send(*, channel: Channel, title: str, text: str, event: dict[str, Any]) -> bool:
+def channel_send(*, channel: Channel, title: str, text: str, event: dict[str, Any], link: str = "") -> bool:
     """Send one message. A failure is recorded on the channel and never fails a run."""
-    failure = ""
+    message, failure = Message(title=title, text=text, link=link, event=event), ""
     try:
-        if channel.kind == Channel.Kind.EMAIL:
-            if "default" not in mailers:
-                raise OSError("No mail server is set up. An administrator can set SMTP_HOST")
-            send_mail(title, text, None, [channel.target])
-        else:
-            slack = channel.kind == Channel.Kind.SLACK
-            body = {"text": f"*{title}*\n{text}"} if slack else {"title": title, "text": text, **event}
-            response = httpx.post(channel.secrets["url"], json=body, timeout=10, follow_redirects=True)
-            if response.is_error:
-                # `raise_for_status` would put the address into the message, and the address is a secret.
-                raise OSError(f"The channel answered {response.status_code} {response.reason_phrase}")
+        kind = BaseChannelKind.registry[channel.kind]
+        kind.send(target=channel.target, url=channel.secrets.get("url", ""), message=message)
     except (OSError, httpx.HTTPError, httpx.InvalidURL) as error:
         # The errors of `smtplib` are an `OSError` too.
         logger.warning("channel failed", channel=channel.name, error=str(error))

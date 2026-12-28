@@ -90,6 +90,12 @@ class BaseFileConnection(BaseConnection):
         """A path in the connection, from the name that the file system has for it."""
         return name.rstrip("/").removeprefix(self.filesystem()[1].rstrip("/")).lstrip("/")
 
+    def exists(self, place: Place) -> bool:
+        return bool(self.listing(place.path or ""))
+
+    def settled(self, place: Place) -> bool:
+        return place.format == "delta"
+
     def state(self, place: Place) -> str:
         path = place.path or ""
         if place.format == "delta":

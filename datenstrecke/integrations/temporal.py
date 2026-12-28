@@ -22,6 +22,7 @@ from temporalio.client import (
     Schedule,
     ScheduleActionStartWorkflow,
     ScheduleAlreadyRunningError,
+    ScheduleIntervalSpec,
     ScheduleOverlapPolicy,
     SchedulePolicy,
     ScheduleSpec,
@@ -139,12 +140,25 @@ def pool_workers(pool: str) -> list[dict[str, Any]]:
 
 
 def schedule_set(
-    id: str, *, workflow: str, args: list[Any], cron: str, timezone: str, paused: bool, pool: str = DEFAULT
+    id: str,
+    *,
+    workflow: str,
+    args: list[Any],
+    cron: str | None = None,
+    every: timedelta | None = None,
+    timezone: str = "UTC",
+    paused: bool = False,
+    pool: str = DEFAULT,
 ) -> None:
-    """Create a schedule, or change it. A run that is still going skips the next one."""
+    """Create a schedule, or change it. It has a cron expression or an interval. A run that is still going skips the
+    next one."""
     schedule = Schedule(
         action=ScheduleActionStartWorkflow(workflow, args=args, id=id, task_queue=pool),
-        spec=ScheduleSpec(cron_expressions=[cron], time_zone_name=timezone),
+        spec=ScheduleSpec(
+            cron_expressions=[cron] if cron else [],
+            intervals=[ScheduleIntervalSpec(every=every)] if every else [],
+            time_zone_name=timezone,
+        ),
         policy=SchedulePolicy(overlap=ScheduleOverlapPolicy.SKIP),
         state=ScheduleState(paused=paused),
     )

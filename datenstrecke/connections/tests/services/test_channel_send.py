@@ -26,7 +26,7 @@ def test_a_message_that_arrives_clears_the_error(shop, monkeypatch):
     assert channel_send(channel=channel, title="Hello", text="World", event={"event": "test"})
     channel.refresh_from_db()
     assert (channel.send_error, channel.sent_at is not None) == ("", True)
-    assert sent == [("https://hooks.example.com/T", {"title": "Hello", "text": "World", "event": "test"})]
+    assert sent == [("https://hooks.example.com/T", {"title": "Hello", "text": "World", "link": "", "event": "test"})]
 
 
 def test_an_email_is_sent(shop, mailoutbox):

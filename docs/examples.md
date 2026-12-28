@@ -134,6 +134,8 @@ The demo data ends on the day before you create the project. Some days later, th
 | A transform that is left out of every build | `export_repairs` in `triage` |
 | Notes on the canvas | `weekdays` in `demand` and `classes` in `triage` |
 | A trigger with parameters of its own | `saturday_workshop` in `datenstrecke.yaml` |
+| Triggers that start on new files, on the result of a query, after another trigger, and by a call | `new_reports`, `fleet_changed`, `repair_times`, and `tickets_sent` in `datenstrecke.yaml` |
+| Rules that send some events to one group and some to another | `notify` in `datenstrecke.yaml` |
 | Tests with several inputs, several outputs, and lists | `tests/` |
 | A notebook that reads datasets and a model | `notebooks/explore_demand.py` |
 

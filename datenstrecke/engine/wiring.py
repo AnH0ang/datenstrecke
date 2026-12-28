@@ -1,4 +1,4 @@
-"""What only shows once all files are read: wiring, kinds, cycles and trigger targets."""
+"""What only shows once all files are read: wiring, kinds, cycles and what triggers name."""
 
 from collections.abc import Iterator
 from graphlib import CycleError
@@ -8,12 +8,12 @@ from datenstrecke.engine.dataset import Kind
 from datenstrecke.engine.diagnostic import Diagnostic
 from datenstrecke.engine.documents import place
 from datenstrecke.engine.errors import suggest
-from datenstrecke.engine.flow import MANIFEST
 from datenstrecke.engine.project import Project
+from datenstrecke.engine.trigger_wiring import triggers_check
 
 
 def graph_diagnostics(project: Project) -> Iterator[Diagnostic]:
-    """Wiring, kinds, cycles and trigger targets."""
+    """Wiring, kinds, cycles and what triggers name."""
     for name in project.transforms:
         yield from outputs_check(project, name)
         yield from inputs_check(project, name)
@@ -30,12 +30,7 @@ def graph_diagnostics(project: Project) -> Iterator[Diagnostic]:
                 line, shown = place(project.documents[file], ("notes", key, "near"))
                 message = f"The note stands beside {note.near}, which does not exist{suggest(note.near, project.needs)}"
                 yield Diagnostic(severity="warning", message=message, file=file, field=shown, line=line)
-    for key, trigger in (project.manifest.triggers if project.manifest else {}).items():
-        for index, target in enumerate(trigger.build):
-            if target not in project.needs:
-                line, shown = place(project.documents[MANIFEST], ("triggers", key, "build", index))
-                message = f"No dataset {target}{suggest(target, project.datasets)}"
-                yield Diagnostic(message=message, file=MANIFEST, field=shown, line=line)
+    yield from triggers_check(project)
 
 
 def outputs_check(project: Project, name: str) -> Iterator[Diagnostic]:
