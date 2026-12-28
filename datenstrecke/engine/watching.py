@@ -5,7 +5,7 @@ from collections.abc import Iterator
 from polars.exceptions import PolarsError
 from pydantic import BaseModel
 
-from datenstrecke.engine.connections.place import Place
+from datenstrecke.engine.connections import BaseConnection, Place
 from datenstrecke.engine.dataset import Dataset
 from datenstrecke.engine.diagnostic import Diagnostic
 from datenstrecke.engine.errors import DefinitionError, message_of
@@ -78,7 +78,7 @@ def watches_check(workspace: Workspace) -> Iterator[Diagnostic]:
         for index, name in enumerate(watch.datasets if watch else []):
             place = project.datasets.get(name)
             connection = context.connections.get(place.connection or "") if place else None
-            if place and connection and not connection.tells(place):
+            if place and isinstance(connection, BaseConnection) and not connection.tells(place):
                 yield project.diagnostic_manifest(("triggers", key, "watch", "datasets", index), silent(name, place))
         # Triggers run only in prod, so a branch does not need the connection.
         if watch and watch.query and (watch.connection in context.connections or context.environment == "prod"):

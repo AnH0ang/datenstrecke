@@ -21,6 +21,7 @@ from pydantic import BaseModel
 
 from datenstrecke.engine.check import project_check
 from datenstrecke.engine.connections import BaseConnection
+from datenstrecke.engine.connections.missing import MissingConnection
 from datenstrecke.engine.errors import DefinitionError, StepError, message_of
 from datenstrecke.engine.executor import step_run
 from datenstrecke.engine.expressions import Context
@@ -28,6 +29,7 @@ from datenstrecke.engine.flowtest import flow_tests_run
 from datenstrecke.engine.loading import files_read, project_load
 from datenstrecke.engine.payload import Payload, secret_name
 from datenstrecke.engine.plan import plan_create
+from datenstrecke.engine.plugins import broken_shown
 from datenstrecke.engine.preview import preview_read
 from datenstrecke.engine.profile import profile_read
 from datenstrecke.engine.questions import BaseQuestion
@@ -57,8 +59,11 @@ class Runtime:
 
     def connections(self) -> dict[str, BaseConnection]:
         """Bindings from the payload, with their secrets from the environment."""
-        found = {}
+        found: dict[str, Any] = {}
         for name, values in self.payload.connections.items():
+            if values["type"] not in BaseConnection.registry:
+                found[name] = MissingConnection(f"Unknown connection type {values['type']}{broken_shown()}")
+                continue
             keys = {field: secret_name(name, field) for field in BaseConnection.registry[values["type"]].secrets}
             secrets = {field: os.environ[key] for field, key in keys.items() if key in os.environ}
             found[name] = BaseConnection.parse({**values, **secrets})

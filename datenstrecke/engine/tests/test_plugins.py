@@ -3,6 +3,7 @@
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -54,6 +55,57 @@ def run(installed, tmp_path):
         return done.stdout + done.stderr
 
     return call
+
+
+@pytest.fixture
+def broken(installed):
+    """Two more packages. One cannot be imported, and a field of the other has a type that does not exist."""
+    modules = {
+        "tides": "from datenstrecke.engine.checks import BaseCheck\nimport no_such_library\n",
+        "moons": """\
+from datenstrecke.engine.checks import BaseCheck
+
+
+class Moon(BaseCheck):
+    moon: "Phase"
+
+    def verdict(self, values, subject): ...
+""",
+    }
+    _, site = installed
+    for name, text in modules.items():
+        about = site / f"{name}-1.0.dist-info"
+        about.mkdir()
+        (about / "METADATA").write_text(f"Metadata-Version: 2.1\nName: {name}\nVersion: 1.0\n")
+        (about / "entry_points.txt").write_text(f"[datenstrecke.checks]\n{name} = {name}\n")
+        (site / f"{name}.py").write_text(text)
+    yield
+    for name in modules:
+        shutil.rmtree(site / f"{name}-1.0.dist-info")
+
+
+def test_a_broken_package_stops_nothing_else(run, broken, tmp_path):
+    told = run(RUN, "check")
+    tides = (
+        "The package tides 1.0 is broken, so tides was left out. ModuleNotFoundError: No module named 'no_such_library'"
+    )
+    assert f"warning project: {tides}" in told
+    assert "The package moons 1.0 is broken, so moons was left out. PydanticUndefinedAnnotation: name 'Phase'" in told
+    assert "ok     3 datasets and 2 transforms in 1 flows" in told
+    assert "built  fill_visits" in run(RUN, "build")
+    # Whoever uses what it brought reads why it is not there.
+    flow = tmp_path / "flows/visits.yaml"
+    flow.write_text(flow.read_text().replace("every_day: day", "tide: day"))
+    [line] = [line for line in run(RUN, "check").splitlines() if "visits_by_day: Unknown type tide. The" in line]
+    assert tides in line
+
+
+def test_a_connection_that_nothing_provides_fails_where_it_is_used(run, tmp_path):
+    (tmp_path / "connections.yaml").write_text("sales: {type: share, folder: sales}\n")
+    assert "ok     3 datasets" in run(RUN, "check")
+    assert "Unknown type every_day" in run(RUN, "check", plugin=False)
+    (tmp_path / "flows/visits.yaml").write_text("datasets:\n  visits: {connection: sales, path: visits.csv}\n")
+    assert "error  flows/visits.yaml:2: visits: Unknown connection type share" in run(RUN, "check", plugin=False)
 
 
 def test_a_project_uses_everything_that_a_package_adds(run):

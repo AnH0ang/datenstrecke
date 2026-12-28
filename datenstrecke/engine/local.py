@@ -11,11 +11,13 @@ from pydantic import ValidationError
 
 from datenstrecke.engine.connections import BaseConnection
 from datenstrecke.engine.connections.local import Local
+from datenstrecke.engine.connections.missing import MissingConnection
 from datenstrecke.engine.documents import document_load, plain
 from datenstrecke.engine.errors import DefinitionError
 from datenstrecke.engine.expressions import Context
 from datenstrecke.engine.flow import MANIFEST
 from datenstrecke.engine.loading import files_read, project_load
+from datenstrecke.engine.plugins import broken_shown
 from datenstrecke.engine.project import Project
 from datenstrecke.engine.steps.loading import modules_forget
 from datenstrecke.engine.store import Store
@@ -70,8 +72,11 @@ class LocalProject:
         """The bindings for local runs. The server has its own and does not read this file."""
         file = self.root / BINDINGS
         given = plain(document_load(file.read_text())) if file.exists() else {}
-        found: dict[str, BaseConnection] = {"project": Local(root=str(self.root / "data"))}
+        found: dict[str, Any] = {"project": Local(root=str(self.root / "data"))}
         for name, value in given.items():
+            if value.get("type") not in BaseConnection.registry:
+                found[name] = MissingConnection(f"Unknown connection type {value.get('type')}{broken_shown()}")
+                continue
             values = {key: secret_fill(item) for key, item in value.items()}
             if values.get("type") == "local":
                 values["root"] = str(self.root / values["root"])
