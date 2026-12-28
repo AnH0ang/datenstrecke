@@ -21,49 +21,49 @@ Make sure that you have the following:
 
 ## Configure the installation
 
-1. On the server, clone the repository and go to its folder:
+You need two files: the Compose file of a release, and a `.env` file with your values.
+
+1. On the server, create a folder for the installation and go to it:
 
     ```bash
-    git clone https://github.com/AnH0ang/datenstrecke.git && cd datenstrecke
+    mkdir datenstrecke && cd datenstrecke
     ```
 
-1. Write a `.env` file with random secrets:
+    Docker Compose names the volumes after this folder, so keep its name.
+
+1. Download the Compose file of the newest release:
 
     ```bash
-    sh env.sh
+    curl -fLO https://github.com/AnH0ang/datenstrecke/releases/latest/download/docker-compose.yml
     ```
 
-    The script copies `.env.example` and replaces every `change-me` value with a random one.
+1. Write a `.env` file with random secrets. Replace the hostname and the email address of the first administrator with your own:
 
-1. Open `.env` in an editor and set the hostname:
-
-    ```bash title=".env"
+    ```bash
+    cat > .env <<EOF
     DATENSTRECKE_HOST=datenstrecke.example.com
-    ```
-
-1. Set the email address of the first administrator:
-
-    ```bash title=".env"
     DATENSTRECKE_ADMIN_EMAIL=you@example.com
+    DATENSTRECKE_ADMIN_PASSWORD=$(openssl rand -hex 24)
+    DATENSTRECKE_PASSWORD_SIGN_IN=true
+    DJANGO_SECRET_KEY=$(openssl rand -hex 24)
+    POSTGRES_PASSWORD=$(openssl rand -hex 24)
+    EOF
+    chmod 600 .env
     ```
 
-1. Choose how people sign in. For an identity provider, set the `OIDC_` variables and turn password sign-in off. For Google, GitHub, or GitLab, set their client ID and secret. See [Sign-in](sign-in.md).
+    If you choose the password of PostgreSQL yourself, use only letters and digits, because it becomes part of a URL.
 
-For every variable, see [Configuration](configuration.md).
+1. Choose how people sign in. With the values above, the first administrator signs in with the password from `.env`. For an identity provider, set the `OIDC_` variables and turn password sign-in off. For Google, GitHub, or GitLab, set their client ID and secret. See [Sign-in](sign-in.md).
+
+Keep your values in `.env` and out of `docker-compose.yml`, because an update replaces that file. For every variable, see [Configuration](configuration.md).
 
 !!! warning
 
-    `DATENSTRECKE_ENCRYPTION_KEYS` and `DJANGO_SECRET_KEY` together encrypt the secrets of connections and channels. Without both values, the secrets can't be read. Back the `.env` file up apart from the database.
+    `DJANGO_SECRET_KEY` encrypts the secrets of connections and channels. Without it, the secrets can't be read. Back the `.env` file up apart from the database.
 
 ## Start the stack
 
-1. Sign in to the GitHub container registry, with your GitHub username and a [personal access token (classic)](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry#authenticating-with-a-personal-access-token-classic) that has the `read:packages` scope as the password:
-
-    ```bash
-    docker login ghcr.io
-    ```
-
-1. Pull the images of the newest release and start the containers:
+1. Pull the images and start the containers:
 
     ```bash
     docker compose up -d
@@ -77,7 +77,7 @@ For every variable, see [Configuration](configuration.md).
 
 1. Open `https://datenstrecke.example.com` in a browser and sign in.
 
-The images are built for `linux/amd64` and `linux/arm64`. To stay on one release, set `DATENSTRECKE_VERSION` in `.env`. See [Configuration](configuration.md#version).
+The images are built for `linux/amd64` and `linux/arm64`. The Compose file names the images of its own release, so the installation stays on that release until you [update](#update) it.
 
 The first start creates the databases, runs the migrations, writes the preset roles and pools, and gives the first administrator the `instance-admin` role.
 
@@ -142,33 +142,27 @@ Also back up the `.env` file, in a different place than the volumes.
 
 Update one release after another. Temporal supports an upgrade only from one minor version to the next, and a release can bring a new one.
 
-1. If `.env` sets `DATENSTRECKE_VERSION`, change it to the new release.
-
-1. Get the new Compose file:
+1. In the folder of the installation, download the Compose file of the next [release](https://github.com/AnH0ang/datenstrecke/releases). Replace `VERSION` with its tag, such as `v1.2.3`:
 
     ```bash
-    git pull
+    curl -fLO https://github.com/AnH0ang/datenstrecke/releases/download/VERSION/docker-compose.yml
     ```
 
-1. Pull the new images:
-
-    ```bash
-    docker compose pull
-    ```
-
-1. Restart the containers, and remove those that the new Compose file no longer has:
+1. Pull the new images, restart the containers that changed, and remove those that the new Compose file no longer has:
 
     ```bash
     docker compose up -d --remove-orphans
     ```
 
-1. Restart the proxy, because it reads its configuration from the repository only when it starts:
-
-    ```bash
-    docker compose restart proxy
-    ```
-
 Before a new version of Temporal starts, a step of the `temporal` service updates its tables. The `migrate` job applies database migrations before the API and the workers start. Workers get 40 seconds to hand over what they're doing before they stop, and a run goes on after its worker restarts.
+
+### Update an installation from a clone
+
+Up to v0.3.0, an installation was a clone of the repository. Such an installation updates with the same two steps, in the folder of the clone. Its `.env` file and its volumes stay as they are, but `DATENSTRECKE_VERSION` no longer has an effect. Keep `DATENSTRECKE_ENCRYPTION_KEYS`, because the stored secrets can't be read without its value.
+
+## Change the services
+
+To change a service or to add one, write a `docker-compose.override.yml` file next to `docker-compose.yml`. Docker Compose reads both files, and an update leaves yours alone. For an example, see [Add a pool](pools.md#add-a-pool).
 
 ## Related pages
 

@@ -9,23 +9,14 @@ This quickstart creates the churn example with its demo data and builds it.
 
 ## Before you begin
 
-Install the following tools:
-
-- [uv](https://docs.astral.sh/uv/), which installs Python and the dependencies
-- [git](https://git-scm.com), to clone the repository
+Install [uv](https://docs.astral.sh/uv/). It downloads datenstrecke from [PyPI](https://pypi.org/project/datenstrecke/) and installs Python and the dependencies.
 
 ## Create a project
 
-1. Clone the repository and go to its folder:
+1. Create the churn example in a new folder:
 
     ```bash
-    git clone https://github.com/AnH0ang/datenstrecke.git && cd datenstrecke
-    ```
-
-1. Create the churn example in a folder next to the repository:
-
-    ```bash
-    uv run datenstrecke init ../churn --template churn
+    uvx datenstrecke init churn --template churn
     ```
 
     The command writes the project files and seeds `data/lake` with 5,000 synthetic customers and their events.
@@ -33,7 +24,7 @@ Install the following tools:
 1. Go to the project folder:
 
     ```bash
-    cd ../churn
+    cd churn
     ```
 
 ## Check and plan

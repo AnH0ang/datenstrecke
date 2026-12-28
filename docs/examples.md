@@ -13,7 +13,7 @@ datenstrecke comes with two example projects. Both create their own demo data, s
 To create one in the Studio, click **New project** on the **Projects** page, select **Example**, and choose one under **Which example**. On a laptop, name it as the template:
 
 ```bash
-uv run datenstrecke init ../bikeshare --template bikeshare
+uvx datenstrecke init bikeshare --template bikeshare
 ```
 
 The rest of this page is a tour of the bike share example.

@@ -32,3 +32,16 @@ jobs:
         - registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+
+  # After the images, so that nobody downloads a file whose images don't exist yet.
+  compose:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write # adds the file to the release
+    steps:
+      - uses: actions/checkout@v7
+      - run: gh release upload "$GITHUB_REF_NAME" docker-compose.yml --clobber
+        env:
+          GH_TOKEN: ${{ github.token }}

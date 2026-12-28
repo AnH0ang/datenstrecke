@@ -9,29 +9,29 @@ After you change a value, run `docker compose up -d` to apply it.
 
 ## Required
 
-The stack doesn't start without these three values. The `env.sh` script fills them with random ones.
+The stack doesn't start without these two values. Fill them with random ones, such as the output of `openssl rand -hex 24`.
 
 | Variable | Description |
 | --- | --- |
-| `DJANGO_SECRET_KEY` | Signs sessions. The encryption of stored secrets is derived from it as well. |
-| `POSTGRES_PASSWORD` | The password of the PostgreSQL superuser, which the services use. |
-| `DATENSTRECKE_ENCRYPTION_KEYS` | Encrypts the secrets of connections, language models, channels, and git remotes, together with `DJANGO_SECRET_KEY`. A comma-separated list: the first key encrypts, and all keys decrypt. |
+| `DJANGO_SECRET_KEY` | Signs sessions, and encrypts the secrets of connections, language models, channels, and git remotes. |
+| `POSTGRES_PASSWORD` | The password of the PostgreSQL superuser, which the services use. Use only letters and digits, because it becomes part of a URL. |
 
-To rotate the encryption key, put a new key first and keep the old ones after it:
+## Encryption
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `DATENSTRECKE_ENCRYPTION_KEYS` | `datenstrecke` | Goes into the encryption of stored secrets, together with `DJANGO_SECRET_KEY`. A comma-separated list: the first key encrypts, and all keys decrypt. |
+
+You can leave the default, because the strength of the encryption comes from `DJANGO_SECRET_KEY`.
+To rotate the encryption key, put a new key first and keep the old ones after it, including the default:
 
 ```bash title=".env"
-DATENSTRECKE_ENCRYPTION_KEYS=new-key,old-key
+DATENSTRECKE_ENCRYPTION_KEYS=new-key,datenstrecke
 ```
 
 !!! warning
 
-    Stored secrets can be read only with both `DJANGO_SECRET_KEY` and a key from `DATENSTRECKE_ENCRYPTION_KEYS`. If you change `DJANGO_SECRET_KEY` or lose either value, enter the secrets of every connection, language model, channel, and git remote again.
-
-## Version
-
-| Variable | Default | Description |
-| --- | --- | --- |
-| `DATENSTRECKE_VERSION` | `latest` | The [release](https://github.com/AnH0ang/datenstrecke/releases) to run, such as `v0.1.0`. `latest` is the newest one. |
+    Stored secrets can be read only with the same `DJANGO_SECRET_KEY` and a key from `DATENSTRECKE_ENCRYPTION_KEYS` that encrypted them. If you change `DJANGO_SECRET_KEY` or lose either value, enter the secrets of every connection, language model, channel, and git remote again.
 
 ## Host
 
