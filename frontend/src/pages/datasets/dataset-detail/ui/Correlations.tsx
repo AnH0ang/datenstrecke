@@ -107,7 +107,7 @@ function Ranked({ item, onPair }: { item: Relation; onPair: () => void }) {
   const width = `${strength(item) * 50}%`;
   return (
     <li className="flex items-center gap-2 text-sm">
-      <span className="w-32 shrink-0 truncate font-mono text-[13px]" title={item.b}>
+      <span className="w-32 shrink-0 truncate font-mono text-[0.8125rem]" title={item.b}>
         {item.b}
       </span>
       <Hint text={MEASURES[item.measure]}>
@@ -146,7 +146,7 @@ function Matrix({ found, onPair }: { found: RelationListOutput; onPair: (a: stri
           {columns.map((name) => (
             <th key={name} className="h-28 text-center align-bottom font-normal">
               <span
-                className="inline-block max-h-28 truncate font-mono text-[11px] rotate-180 [writing-mode:vertical-rl]"
+                className="inline-block max-h-28 truncate font-mono text-[0.6875rem] rotate-180 [writing-mode:vertical-rl]"
                 title={name}
               >
                 {name}
@@ -158,7 +158,7 @@ function Matrix({ found, onPair }: { found: RelationListOutput; onPair: (a: stri
       <tbody>
         {columns.map((row) => (
           <tr key={row}>
-            <th className="max-w-36 truncate pr-2 text-right font-mono text-[11px] font-normal" title={row}>
+            <th className="max-w-36 truncate pr-2 text-right font-mono text-[0.6875rem] font-normal" title={row}>
               {row}
             </th>
             {columns.map((column) => {

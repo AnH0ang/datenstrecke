@@ -211,7 +211,7 @@ function Detail({ run }: { run: RunGetOutput }) {
               <CardHeader className="px-5">
                 <CardTitle className="flex items-center gap-2">
                   <NodeTile type={tileOf(step)} className="size-6" />
-                  <span className="font-mono text-[15px]">{step.node}</span>
+                  <span className="font-mono text-[0.9375rem]">{step.node}</span>
                   <ExecutionBadge status={step.status} />
                 </CardTitle>
                 <CardAction>
@@ -268,8 +268,8 @@ function Detail({ run }: { run: RunGetOutput }) {
               <Facts
                 items={{
                   "Started by": run.trigger ? `trigger ${run.trigger}` : run.starter,
-                  Environment: <span className="font-mono text-[13px]">{env}</span>,
-                  Commit: <span className="font-mono text-[13px]">{shortHash(run.commit)}</span>,
+                  Environment: <span className="font-mono text-[0.8125rem]">{env}</span>,
+                  Commit: <span className="font-mono text-[0.8125rem]">{shortHash(run.commit)}</span>,
                   Targets: <span title={run.targets.join(", ")}>{run.targets.join(", ") || "everything stale"}</span>,
                   "Date of the run": run.run_date,
                   Started: <Ago at={run.started_at ?? run.created_at} />,
@@ -282,7 +282,7 @@ function Detail({ run }: { run: RunGetOutput }) {
           {step && (
             <Card className="gap-4 py-5">
               <CardHeader className="px-5">
-                <CardTitle className="truncate font-mono text-[15px]">{step.node}</CardTitle>
+                <CardTitle className="truncate font-mono text-[0.9375rem]">{step.node}</CardTitle>
               </CardHeader>
               <CardContent className="px-5">
                 <Facts
@@ -292,7 +292,7 @@ function Detail({ run }: { run: RunGetOutput }) {
                     Usually: duration(run.usual_durations[step.node]),
                     "Peak memory": bytes(step.peak_memory),
                     Attempts: String(step.attempts || "–"),
-                    Fingerprint: <span className="font-mono text-[13px]">{step.fingerprint}</span>,
+                    Fingerprint: <span className="font-mono text-[0.8125rem]">{step.fingerprint}</span>,
                     Finished: step.finished_at ? moment(step.finished_at) : "–",
                   }}
                 />
@@ -303,7 +303,7 @@ function Detail({ run }: { run: RunGetOutput }) {
             .filter((item) => item.decided_at)
             .map((item) => (
               <Card key={item.node} className="gap-2 px-5 py-5 text-sm">
-                <CardTitle className="font-mono text-[15px]">{item.node}</CardTitle>
+                <CardTitle className="font-mono text-[0.9375rem]">{item.node}</CardTitle>
                 <p className="text-muted-foreground">
                   {capital(item.status)} by {item.decided_by} <Ago at={item.decided_at} />
                   {item.comment && `: “${item.comment}”`}
@@ -329,13 +329,13 @@ function DataName({
   name: string;
   kind: string | undefined;
 }) {
-  if (kind === undefined) return <span className="font-mono text-[13px]">{name}</span>;
+  if (kind === undefined) return <span className="font-mono text-[0.8125rem]">{name}</span>;
   return (
     <Link
       to={kind === "model" ? "/projects/$project/models/$node" : "/projects/$project/datasets/$node"}
       params={{ project, node: name }}
       search={{ env }}
-      className="font-mono text-[13px] text-info-ink hover:underline"
+      className="font-mono text-[0.8125rem] text-info-ink hover:underline"
     >
       {name}
     </Link>
@@ -380,7 +380,7 @@ function StepTimeline({
               className="grid min-h-11 w-full grid-cols-[minmax(0,13rem)_5.5rem_minmax(0,1fr)_4rem] items-center gap-3 rounded-md px-2 py-1 text-left text-sm hover:bg-accent aria-current:on-main"
             >
               <span className="min-w-0">
-                <span className="block truncate font-mono text-[13px]">{step.node}</span>
+                <span className="block truncate font-mono text-[0.8125rem]">{step.node}</span>
                 <span className="block truncate text-xs text-muted-foreground">{stepEffect(step)}</span>
               </span>
               <span

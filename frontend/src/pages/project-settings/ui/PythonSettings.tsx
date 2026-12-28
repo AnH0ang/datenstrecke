@@ -86,7 +86,7 @@ export function PythonSettings() {
                 {["polars", "scikit-learn", "mlflow"].map((name) => (
                   <div key={name}>
                     <div className="font-mono text-xs text-muted-foreground">{name}</div>
-                    <div className="font-mono text-[13px]">{pinned(name) ?? "–"}</div>
+                    <div className="font-mono text-[0.8125rem]">{pinned(name) ?? "–"}</div>
                   </div>
                 ))}
               </div>
@@ -128,8 +128,8 @@ export function PythonSettings() {
               <TableBody>
                 {shown.map((item) => (
                   <TableRow key={item.name}>
-                    <TableCell className="font-mono text-[13px]">{item.name}</TableCell>
-                    <TableCell className="text-right font-mono text-[13px] text-muted-foreground">
+                    <TableCell className="font-mono text-[0.8125rem]">{item.name}</TableCell>
+                    <TableCell className="text-right font-mono text-[0.8125rem] text-muted-foreground">
                       {item.version}
                     </TableCell>
                   </TableRow>

@@ -204,7 +204,7 @@ export function TableEditor({ table, onChange, disabled = false, className }: Pr
                         <input
                           autoFocus
                           aria-label={`${column.name}, row ${index + 1}`}
-                          className="h-7 w-full bg-accent px-2 font-mono text-[13px] outline-2 -outline-offset-2 outline-main"
+                          className="h-7 w-full bg-accent px-2 font-mono text-[0.8125rem] outline-2 -outline-offset-2 outline-main"
                           value={text}
                           onChange={(event) => setText(event.target.value)}
                           onFocus={(event) => event.target.select()}
@@ -219,7 +219,7 @@ export function TableEditor({ table, onChange, disabled = false, className }: Pr
                           aria-label={`${column.name}, row ${index + 1}: ${cell || "empty"}`}
                           title={cellFits(cell, column.type) ? undefined : `This is no ${column.type}`}
                           className={cn(
-                            "block h-7 w-full cursor-text truncate px-2 text-left font-mono text-[13px] hover:bg-accent",
+                            "block h-7 w-full cursor-text truncate px-2 text-left font-mono text-[0.8125rem] hover:bg-accent",
                             ["Int64", "Float64"].includes(column.type) && "text-right",
                             !cellFits(cell, column.type) && "bg-destructive/30 text-destructive-ink",
                           )}

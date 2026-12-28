@@ -44,8 +44,8 @@ export function Leaderboard({ training }: { training: Training }) {
         <CardDescription>
           {plural(leaderboard.length, "candidate")}, measured on the same rows
           {parts > 1 ? ` in ${parts} folds` : ""}. {minimize ? "Less" : "More"}{" "}
-          <span className="font-mono text-[13px]">{main}</span> is better. The version itself was then measured on rows
-          that none of them saw, so its score can differ
+          <span className="font-mono text-[0.8125rem]">{main}</span> is better. The version itself was then measured on
+          rows that none of them saw, so its score can differ
         </CardDescription>
       </CardHeader>
       <Table>
@@ -53,7 +53,7 @@ export function Leaderboard({ training }: { training: Training }) {
           <TableRow>
             <TableHead className="w-12 pl-5">Rank</TableHead>
             <TableHead>Candidate</TableHead>
-            <TableHead className="text-right font-mono text-[13px]">{main}</TableHead>
+            <TableHead className="text-right font-mono text-[0.8125rem]">{main}</TableHead>
             <TableHead className="hidden w-2/5 sm:table-cell">
               <span className="flex justify-between font-normal text-muted-foreground tabular-nums">
                 <span>{metric(scale.low)}</span>
@@ -132,7 +132,7 @@ const Details = ({ entry }: { entry: Candidate }) => (
       </div>
       {entry.members.map((member) => (
         <div key={member.name} className="text-sm">
-          <span className="font-mono text-[13px]">{member.estimator}</span>
+          <span className="font-mono text-[0.8125rem]">{member.estimator}</span>
           <span className="block font-mono text-xs text-muted-foreground">
             {Object.entries(member.params)
               .map(([name, value]) => `${name}: ${short(value)}`)

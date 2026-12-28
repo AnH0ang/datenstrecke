@@ -28,7 +28,7 @@ function MetricRow({ name, measured, change }: { name: string; measured: Measure
   const good = minimize ? moved < 0 : moved > 0;
   return (
     <TableRow>
-      <TableCell className="font-mono text-[13px]">{name}</TableCell>
+      <TableCell className="font-mono text-[0.8125rem]">{name}</TableCell>
       {values.map((value, index) => (
         <TableCell key={index} className={cn("tabular-nums", value === best && best !== null && "font-extrabold")}>
           {metric(value)}
@@ -91,12 +91,12 @@ function Overlay({ versions }: { versions: Version[] }) {
             <>
               Curves of the class
               <Select value={chosen} onValueChange={setPicked}>
-                <SelectTrigger size="sm" aria-label="Class" className="font-mono text-[13px]">
+                <SelectTrigger size="sm" aria-label="Class" className="font-mono text-[0.8125rem]">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
                   {classes.map((name) => (
-                    <SelectItem key={name} value={name} className="font-mono text-[13px]">
+                    <SelectItem key={name} value={name} className="font-mono text-[0.8125rem]">
                       {name}
                     </SelectItem>
                   ))}

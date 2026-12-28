@@ -73,19 +73,19 @@ export function EvaluationTab({ node, version, part, onTry }: Props) {
     <div className="space-y-4">
       <Card className="gap-4 py-5">
         <CardHeader className="px-5">
-          <CardTitle className="font-mono text-[15px]">{chosen.node}</CardTitle>
+          <CardTitle className="font-mono text-[0.9375rem]">{chosen.node}</CardTitle>
           <CardDescription>
             Version {version.version}, measured <Ago at={chosen.built_at} />
           </CardDescription>
           {version.evaluations.length > 1 && (
             <CardAction>
               <Select value={chosen.fingerprint} onValueChange={setPicked}>
-                <SelectTrigger size="sm" aria-label="Evaluation" className="font-mono text-[13px]">
+                <SelectTrigger size="sm" aria-label="Evaluation" className="font-mono text-[0.8125rem]">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
                   {version.evaluations.map((item) => (
-                    <SelectItem key={item.fingerprint} value={item.fingerprint} className="font-mono text-[13px]">
+                    <SelectItem key={item.fingerprint} value={item.fingerprint} className="font-mono text-[0.8125rem]">
                       {item.node} · {item.fingerprint.slice(0, 6)}
                     </SelectItem>
                   ))}

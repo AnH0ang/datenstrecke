@@ -68,7 +68,7 @@ export function BranchSwitch() {
             className="ml-2 max-w-64"
           >
             <GitBranchIcon />
-            <span className="truncate font-mono text-[13px]">{branch}</span>
+            <span className="truncate font-mono text-[0.8125rem]">{branch}</span>
             <span className="hidden items-center gap-1.5 text-muted-foreground sm:flex">
               <StatusDot tone={isMain ? "success" : "info"} />
               {isMain ? "prod" : "dev"}
@@ -85,7 +85,7 @@ export function BranchSwitch() {
                 {data?.branches.map((item) => (
                   <CommandItem key={item.name} value={item.name} onSelect={() => choose(item.name)}>
                     <StatusDot tone={item.protected ? "success" : "info"} />
-                    <span className="truncate font-mono text-[13px]">{item.name}</span>
+                    <span className="truncate font-mono text-[0.8125rem]">{item.name}</span>
                     <span className="ml-auto text-xs text-muted-foreground">
                       {item.protected ? "prod" : item.ahead ? `${item.ahead} ahead` : ""}
                     </span>

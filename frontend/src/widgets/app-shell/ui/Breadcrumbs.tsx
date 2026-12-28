@@ -10,7 +10,7 @@ import {
   BreadcrumbSeparator,
 } from "@/shared/ui/breadcrumb";
 
-import { INSTANCE, PROJECT, SETTINGS } from "./navigation";
+import { INSTANCE, PERSONAL, PROJECT, SETTINGS } from "./navigation";
 
 type Crumb = { title: string; to?: string; mono?: boolean };
 
@@ -19,10 +19,10 @@ function useCrumbs(): Crumb[] {
   const { pathname } = useLocation();
   const params = useParams({ strict: false }) as { project?: string; node?: string; run?: string; session?: string };
   const { project = "" } = params;
-  const entries = [...PROJECT, ...SETTINGS, ...INSTANCE].flatMap((group) => group.entries);
+  const entries = [...PROJECT, ...SETTINGS, ...INSTANCE, ...PERSONAL].flatMap((group) => group.entries);
   if (!project) {
     const entry = entries.find((item) => item.to === (pathname.replace(/\/$/, "") || "/"));
-    return [{ title: entry?.title ?? (pathname === "/account" ? "Account" : "datenstrecke") }];
+    return [{ title: entry?.title ?? "datenstrecke" }];
   }
   const parts = pathname.split("/").filter(Boolean).slice(2);
   const [area = "", rest = ""] = parts;
@@ -69,7 +69,7 @@ export function Breadcrumbs() {
                   </Link>
                 </BreadcrumbLink>
               ) : (
-                <BreadcrumbPage className={crumb.mono ? "truncate font-mono text-[13px]" : "truncate font-bold"}>
+                <BreadcrumbPage className={crumb.mono ? "truncate font-mono text-[0.8125rem]" : "truncate font-bold"}>
                   {crumb.title}
                 </BreadcrumbPage>
               )}

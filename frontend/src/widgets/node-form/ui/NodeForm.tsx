@@ -151,7 +151,7 @@ function PathField({ node, value, set, disabled, invalid, id }: FieldProps) {
               type="button"
               variant="ghost"
               size="sm"
-              className="w-full justify-start font-mono text-[13px] font-normal"
+              className="w-full justify-start font-mono text-[0.8125rem] font-normal"
               onClick={() => {
                 if (entry.kind === "directory") return setPrefix(entry.path);
                 set(entry.path);
@@ -243,7 +243,7 @@ function FunctionField({ node, value, set, disabled, invalid, id }: FieldProps) 
 
 const PortName = ({ slot }: { slot: Slot }) => (
   <span
-    className="flex h-9 w-28 shrink-0 items-center truncate font-mono text-[13px]"
+    className="flex h-9 w-28 shrink-0 items-center truncate font-mono text-[0.8125rem]"
     title={slot.kind ? `Takes a ${slot.kind}` : undefined}
   >
     {slot.port}
@@ -561,7 +561,7 @@ function Control(props: FieldProps) {
         id={id}
         spellCheck={false}
         rows={8}
-        className="font-mono text-[13px] md:text-[13px]"
+        className="font-mono text-[0.8125rem] md:text-[0.8125rem]"
         value={textOf(value)}
         onChange={(event) => set(event.target.value)}
         disabled={disabled}

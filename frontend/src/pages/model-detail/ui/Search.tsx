@@ -98,7 +98,7 @@ export function Search({ training }: { training: Training }) {
           <p className="text-sm text-muted-foreground">
             {plural(all.length, "trial")}
             {candidates.length > 1 && ` for ${plural(candidates.length, "algorithm")}`}. {minimize ? "Less" : "More"}{" "}
-            <span className="font-mono text-[13px]">{main}</span> is better
+            <span className="font-mono text-[0.8125rem]">{main}</span> is better
           </p>
         </div>
         {candidates.length > 1 && (

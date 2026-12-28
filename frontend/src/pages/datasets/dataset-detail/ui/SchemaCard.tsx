@@ -63,7 +63,7 @@ export function SchemaCard({ columns, described, total, pinned, onOpen, note }: 
                 {/* The row is only a larger target for the mouse. The keyboard and screen readers have this button. */}
                 <button
                   type="button"
-                  className="font-mono text-[13px] hover:underline"
+                  className="font-mono text-[0.8125rem] hover:underline"
                   aria-haspopup="dialog"
                   onClick={(event) => {
                     event.stopPropagation();

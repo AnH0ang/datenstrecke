@@ -127,14 +127,14 @@ export function TriggersPage() {
                   <TableBody>
                     {live.map((trigger) => (
                       <TableRow key={trigger.name} className="h-14">
-                        <TableCell className="font-mono text-[13px] font-bold">{trigger.name}</TableCell>
+                        <TableCell className="font-mono text-[0.8125rem] font-bold">{trigger.name}</TableCell>
                         <TableCell className="whitespace-normal">
                           {inWords(trigger.cron) ?? trigger.cron}
                           <div className="text-xs text-muted-foreground">
                             <span className="font-mono">{trigger.cron}</span> · {trigger.timezone}
                           </div>
                         </TableCell>
-                        <TableCell className="max-w-48 truncate font-mono text-[13px]">
+                        <TableCell className="max-w-48 truncate font-mono text-[0.8125rem]">
                           {trigger.build.join(", ")}
                         </TableCell>
                         <TableCell className="text-muted-foreground">
@@ -202,11 +202,11 @@ export function TriggersPage() {
                     ))}
                     {drafts.map((name) => (
                       <TableRow key={name} className="h-14">
-                        <TableCell className="font-mono text-[13px] font-bold">{name}</TableCell>
+                        <TableCell className="font-mono text-[0.8125rem] font-bold">{name}</TableCell>
                         <TableCell className="whitespace-normal">
                           {inWords(written[name]?.cron ?? "") ?? written[name]?.cron}
                         </TableCell>
-                        <TableCell className="font-mono text-[13px]">{written[name]?.build.join(", ")}</TableCell>
+                        <TableCell className="font-mono text-[0.8125rem]">{written[name]?.build.join(", ")}</TableCell>
                         <TableCell colSpan={3}>
                           <StatusBadge tone="info">Starts after {branch} is published</StatusBadge>
                         </TableCell>

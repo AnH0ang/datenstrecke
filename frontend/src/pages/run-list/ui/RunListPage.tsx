@@ -179,7 +179,7 @@ export function RunListPage() {
                           to="/projects/$project/runs/$run"
                           params={{ project, run: run.id }}
                           search={{ env }}
-                          className="font-mono text-[13px] font-bold after:absolute after:inset-0 hover:underline"
+                          className="font-mono text-[0.8125rem] font-bold after:absolute after:inset-0 hover:underline"
                         >
                           {run.id.slice(-6)}
                         </Link>
@@ -210,7 +210,7 @@ export function RunListPage() {
                           <span className="truncate">{run.trigger || run.starter}</span>
                         </span>
                       </TableCell>
-                      <TableCell className="font-mono text-[13px] text-muted-foreground">
+                      <TableCell className="font-mono text-[0.8125rem] text-muted-foreground">
                         {shortHash(run.commit)}
                       </TableCell>
                       <TableCell className="text-muted-foreground">

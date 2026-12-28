@@ -39,7 +39,7 @@ import {
 
 import { Breadcrumbs } from "./Breadcrumbs";
 import { ACTIONS_ID } from "./HeaderActions";
-import { type Entry, type Group, INSTANCE, PROJECT, SETTINGS } from "./navigation";
+import { type Entry, type Group, INSTANCE, PERSONAL, PROJECT, SETTINGS } from "./navigation";
 import { UserMenu } from "./UserMenu";
 
 const matches = (entry: Entry, path: string, project: string) => {
@@ -77,7 +77,7 @@ function ProjectSwitch({ project }: { project: string }) {
                   value={`${slug} ${description}`}
                   onSelect={() => void navigate({ to: "/projects/$project", params: { project: slug }, search: {} })}
                 >
-                  <span className="truncate font-mono text-[13px]">{slug}</span>
+                  <span className="truncate font-mono text-[0.8125rem]">{slug}</span>
                 </CommandItem>
               ))}
             </CommandGroup>
@@ -125,7 +125,7 @@ function Navigation({ groups, project }: { groups: Group[]; project: string }) {
 
 function NavigationCommands({ project }: { project: string }) {
   const navigate = useNavigate();
-  const groups = [...(project ? [...PROJECT, ...SETTINGS] : []), ...INSTANCE];
+  const groups = [...(project ? [...PROJECT, ...SETTINGS] : []), ...INSTANCE, ...PERSONAL];
   const seen = new Set<string>();
   useCommands(
     groups
@@ -135,6 +135,7 @@ function NavigationCommands({ project }: { project: string }) {
         id: `go:${entry.to}`,
         title: entry.title,
         group: "Go to",
+        keywords: entry.keywords ?? [],
         run: () => void navigate({ to: entry.to as "/", params: { project } as never }),
       })),
   );

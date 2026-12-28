@@ -50,7 +50,7 @@ export function VersionsTab(props: Props) {
                 <TableHead>Version</TableHead>
                 <TableHead>Used in</TableHead>
                 <TableHead>Estimator</TableHead>
-                <TableHead className="text-right font-mono text-[13px]">{main}</TableHead>
+                <TableHead className="text-right font-mono text-[0.8125rem]">{main}</TableHead>
                 <TableHead>Trained</TableHead>
                 <TableHead className="w-28" />
               </TableRow>
@@ -131,14 +131,14 @@ export function VersionsTab(props: Props) {
             <Facts
               items={{
                 "Training data": (
-                  <span className="font-mono text-[13px]" title={shown.trained_on}>
+                  <span className="font-mono text-[0.8125rem]" title={shown.trained_on}>
                     {shown.trained_on.split("@")[0]}
                   </span>
                 ),
-                "Its fingerprint": <span className="font-mono text-[13px]">{shown.trained_on.split("@")[1]}</span>,
-                Commit: <span className="font-mono text-[13px]">{shortHash(shown.snapshot.commit) || "–"}</span>,
-                Lockfile: <span className="font-mono text-[13px]">{shown.lock || "–"}</span>,
-                Estimator: <span className="font-mono text-[13px]">{madeOf(shown)}</span>,
+                "Its fingerprint": <span className="font-mono text-[0.8125rem]">{shown.trained_on.split("@")[1]}</span>,
+                Commit: <span className="font-mono text-[0.8125rem]">{shortHash(shown.snapshot.commit) || "–"}</span>,
+                Lockfile: <span className="font-mono text-[0.8125rem]">{shown.lock || "–"}</span>,
+                Estimator: <span className="font-mono text-[0.8125rem]">{madeOf(shown)}</span>,
                 ...Object.fromEntries(Object.entries(shown.params).map(([name, value]) => [name, short(value)])),
               }}
             />

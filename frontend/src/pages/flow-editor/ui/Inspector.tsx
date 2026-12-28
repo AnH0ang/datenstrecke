@@ -142,7 +142,7 @@ function FlowInspector({ graph, flow, locked, check, onClose }: Props) {
                 <Link
                   to="."
                   search={(before: object) => ({ ...before, flow: item.file })}
-                  className="font-mono text-[13px] font-bold hover:underline"
+                  className="font-mono text-[0.8125rem] font-bold hover:underline"
                 >
                   {flowName(item.file)}
                 </Link>
@@ -296,7 +296,7 @@ function SchemaTab({
         <tbody>
           {columns.map(([name, type]) => (
             <tr key={name} className="group/column border-b last:border-b-0">
-              <td className="py-1.5 pr-3 font-mono text-[13px]">
+              <td className="py-1.5 pr-3 font-mono text-[0.8125rem]">
                 {renames ? (
                   <button
                     type="button"
@@ -375,7 +375,7 @@ function NodeInspector({
       title={
         <button
           type="button"
-          className="truncate font-mono text-[13px] font-bold enabled:hover:underline"
+          className="truncate font-mono text-[0.8125rem] font-bold enabled:hover:underline"
           onClick={onRename}
           disabled={Boolean(locked)}
           title={locked ? "" : "Rename"}

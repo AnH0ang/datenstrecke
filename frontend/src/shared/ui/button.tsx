@@ -5,7 +5,7 @@ import { Slot } from "radix-ui"
 
 // The button sinks into its shadow. The area it leaves still counts as the button, or it would flicker at the edge.
 const PRESS =
-  "relative shadow-sm before:absolute before:-top-1.25 before:right-0 before:bottom-0 before:-left-1.25 hover:translate-x-0.75 hover:translate-y-0.75 hover:shadow-none hover:before:content-['']"
+  "relative shadow-sm before:absolute before:-top-1.25 before:right-0 before:bottom-0 before:-left-1.25 hover:translate-(--press) hover:shadow-none hover:before:content-['']"
 
 const buttonVariants = cva(
   "inline-flex shrink-0 items-center justify-center gap-2 rounded-md border border-transparent text-sm font-semibold whitespace-nowrap transition-all outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50 disabled:shadow-none aria-invalid:border-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",

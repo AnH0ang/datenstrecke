@@ -1,15 +1,14 @@
 import { cn } from "cn";
 import { useEffect, useRef } from "react";
 
-import { useTheme } from "@/shared/lib/theme";
-
+import { HOST, typeOf, useEditorTheme } from "../model/look";
 import { languageOf, monaco, OPTIONS } from "../model/monaco";
 
 type Props = { path: string; before: string; after: string; className?: string };
 
 export default function DiffView({ path, before, after, className }: Props) {
   const host = useRef<HTMLDivElement>(null);
-  const { dark } = useTheme();
+  useEditorTheme(host);
   useEffect(() => {
     if (!host.current) return;
     const language = languageOf(path);
@@ -19,6 +18,7 @@ export default function DiffView({ path, before, after, className }: Props) {
     ];
     const editor = monaco.editor.createDiffEditor(host.current, {
       ...OPTIONS,
+      ...typeOf(host.current),
       readOnly: true,
       originalEditable: false,
       renderSideBySide: false,
@@ -33,6 +33,5 @@ export default function DiffView({ path, before, after, className }: Props) {
       modified.dispose();
     };
   }, [path, before, after]);
-  useEffect(() => monaco.editor.setTheme(dark ? "studio-dark" : "studio-light"), [dark]);
-  return <div ref={host} className={cn("h-full min-h-0 w-full", className)} />;
+  return <div ref={host} className={cn(HOST, className)} />;
 }
