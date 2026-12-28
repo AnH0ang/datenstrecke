@@ -33,8 +33,11 @@ const training: Signature = {
   more: null,
 };
 
-/** A model that learns without a target has nothing to be measured by, so it takes no rows for that. */
-const unlabeled: Signature = { inputs: { [DATA]: table }, outputs: { model: "model" }, more: null };
+/**
+ * A model that learns without a target has nothing to be measured by, and one that forecasts is measured by the end of
+ * its own series. Neither takes rows for that.
+ */
+const alone: Signature = { inputs: { [DATA]: table }, outputs: { model: "model" }, more: null };
 
 const SIGNATURES: Record<string, Signature> = {
   query: { inputs: { [DATA]: table }, outputs: rows, more: { kind: "table", required: false } },
@@ -43,9 +46,15 @@ const SIGNATURES: Record<string, Signature> = {
   train: training,
   train_auto: training,
   train_python: training,
-  train_clusters: unlabeled,
-  train_anomalies: unlabeled,
+  train_clusters: alone,
+  train_anomalies: alone,
+  train_forecast: alone,
   predict: { inputs: { model, [DATA]: table }, outputs: rows, more: null },
+  forecast: {
+    inputs: { model, [DATA]: table, future: { kind: "table", required: false } },
+    outputs: rows,
+    more: null,
+  },
   evaluate: { inputs: { model, [DATA]: table }, outputs: { evaluation: "evaluation" }, more: null },
   sync: { inputs: { [DATA]: table }, outputs: rows, more: null },
 };

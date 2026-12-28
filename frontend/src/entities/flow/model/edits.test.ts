@@ -284,6 +284,11 @@ describe("edits change only their own lines", () => {
       inputs: { model: "churn_model" },
       outputs: { data: "churn_model_scored" },
     });
+    // Everything that can read a model gets the wire there.
+    for (const type of ["forecast", "evaluate"] as const) {
+      const created = edits.transformCreate(files, "flows/model.yaml", type, "churn_model");
+      expect(graphDerive(created.files).byName[created.name]?.value.inputs).toEqual({ model: "churn_model" });
+    }
     const split = edits.transformCreate(files, "flows/model.yaml", "split", "features");
     expect(graphDerive(split.files).byName[split.name]?.value.outputs).toEqual({
       train: "features_train",

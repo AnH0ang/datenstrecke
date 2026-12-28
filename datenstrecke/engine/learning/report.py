@@ -11,6 +11,8 @@ from datenstrecke.engine.learning.contest import Entry, Trial
 from datenstrecke.engine.learning.curves import Curves, curves_classes, curves_regression
 from datenstrecke.engine.learning.effects import Dependence, Effect, dependence_compute, effects_compute
 from datenstrecke.engine.learning.fairness import Comparison, Fairness, fairness_compare
+from datenstrecke.engine.learning.forecasting.panel import panel_build
+from datenstrecke.engine.learning.forecasting.report import Forecasting, forecasting_describe
 from datenstrecke.engine.learning.groups import Grouping, groups_measure
 from datenstrecke.engine.learning.importance import Loss, importance_compute, importance_permuted
 from datenstrecke.engine.learning.inputs import sample_take
@@ -83,6 +85,8 @@ class Report(BaseModel):
     """Of a version of a clustering."""
     anomalies: Anomalies | None = None
     """Of a version that finds anomalies."""
+    forecast: Forecasting | None = None
+    """Of a version that says how series go on, and of what measures one."""
 
 
 @dataclass(frozen=True)
@@ -101,6 +105,8 @@ def model_report(
 ) -> Report:
     """The curves and tables of a model on labelled rows. `frame` has them without what the model says."""
     model = answers.model
+    if model.timeline:
+        return forecast_report(answers, frame, judge, metrics, questions)
     metric = metric_main(metrics, model.manifest.metric if model.manifest else "")
     report = Report(
         rows=frame.height,
@@ -136,6 +142,33 @@ def model_report(
             weights={name: loss / total for name, loss in lost.items()},
         )
     )
+    return report
+
+
+def forecast_report(
+    answers: Answers, frame: pl.DataFrame, judge: Judge, metrics: dict[str, float], questions: Questions
+) -> Report:
+    """What the forecasts of a model were beside what came, each from what had been known before it."""
+    model = answers.model
+    assert model.timeline
+    panel = panel_build(model.timeline, frame)
+    report = Report(
+        rows=answers.rows.height,
+        metric=metric_main(metrics, model.manifest.metric if model.manifest else ""),
+        minimized=[name for name in metrics if name in judge.minimized],
+        outcomes=model.outcomes,
+        groups=groups_measure(answers, answers.rows, questions.groups),
+        curves=curves_regression(answers),
+        recorded=answers.recorded,
+        forecast=forecasting_describe(model, panel, answers.rows),
+    )
+    learned = model.timeline.until
+    if learned and not answers.recorded and answers.rows[model.timeline.time].cast(pl.Datetime("us")).min() <= learned:  # type: ignore[operator]
+        message = (
+            f"The model has learned from the {model.timeline.pace.word}s that measure it here, so its metrics are too "
+            "good. Use newer rows"
+        )
+        report.warnings = [Finding(code="seen_rows", message=message)]
     return report
 
 

@@ -67,7 +67,16 @@ import {
 import { OverridesField } from "./OverridesField";
 import { ProfitField } from "./ProfitField";
 import { RequestField } from "./RequestField";
-import { isBoosted, SetCount, TRAIN_FIELDS, TRAIN_MORE, TRAIN_ORDER, TRAIN_TASK, useTask } from "./TrainFields";
+import {
+  FORECAST_FIELDS,
+  isBoosted,
+  SetCount,
+  TRAIN_FIELDS,
+  TRAIN_MORE,
+  TRAIN_ORDER,
+  TRAIN_TASK,
+  useTask,
+} from "./TrainFields";
 import { textOf } from "@/shared/lib/text";
 
 /** Fields that every transform accepts. They come last and folded, because defaults are right for most. */
@@ -80,6 +89,19 @@ const NAME = /^[a-z][a-z0-9_]*$/;
 const NOTHING = "-";
 
 const LABELS: Record<string, string> = {
+  aggregate: "Several rows in one step",
+  blend: "Best three together",
+  every: "One step is",
+  gap: "Skipped steps",
+  history: "Keep the past",
+  horizon: "Steps to look ahead",
+  known: "Known in advance",
+  lags: "Last values",
+  missing: "Steps without a value",
+  observed: "Only known afterwards",
+  series: "One series for each",
+  time: "Date or time",
+  windows: "Moving windows",
   balance: "Rare classes",
   calibrate: "Probabilities",
   clusters: "Number of clusters",
@@ -545,7 +567,8 @@ const SPECIAL: Record<string, (props: FieldProps) => ReactNode> = {
 function Control(props: FieldProps) {
   const { node, name, schema, value, set, columns, disabled, invalid, id } = props;
   // The name of a field says nothing about it when a plugin has chosen it.
-  const special = pluginOf(node.type) ? undefined : SPECIAL[name];
+  const own = node.type === "train_forecast" ? FORECAST_FIELDS[name] : undefined;
+  const special = pluginOf(node.type) ? undefined : (own ?? SPECIAL[name]);
   if (special) return special(props);
   if (schema.enum)
     return (

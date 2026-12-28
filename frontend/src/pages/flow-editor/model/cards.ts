@@ -131,6 +131,13 @@ const SHARE = 0.01;
 const clustersShow = (value: unknown): string =>
   Array.isArray(value) ? `${value.join(" to ")} clusters` : value === undefined ? "" : `${textOf(value)} clusters`;
 
+/** How far a forecast looks ahead, such as `7 days`. Without a step of its own, the rows say how long one is. */
+function aheadShow({ horizon, every }: FlowNode["value"]): string {
+  const steps = Number(horizon) || 0;
+  const [, number, word = "step"] = /^(?:(\d+)_)?(\w+?)s?$/.exec(textOf(every)) ?? [];
+  return steps ? plural(steps * Number(number ?? 1), word) : "";
+}
+
 /** The second line of a card: one fact about what the node holds or does. */
 function detailOf(node: FlowNode, state: NodeState | undefined): string {
   const { value, type } = node;
@@ -171,9 +178,11 @@ function detailOf(node: FlowNode, state: NodeState | undefined): string {
                 ? clustersShow(value.clusters)
                 : type === "train_anomalies"
                   ? `${Number(((Number(value.share) || SHARE) * 100).toPrecision(3))}% of the rows`
-                  : isSingle(type)
-                    ? opSummary(singleOp(node))
-                    : "";
+                  : type === "train_forecast" || type === "forecast"
+                    ? aheadShow(value)
+                    : isSingle(type)
+                      ? opSummary(singleOp(node))
+                      : "";
   return fact ? `${type} · ${textOf(fact)}` : type || "unknown type";
 }
 

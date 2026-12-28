@@ -1,6 +1,6 @@
 ---
 title: "Transforms"
-description: "Every field and every port of every transform type: query, single ops such as join and group_by, sql, python, split, train, train_auto, train_python, train_clusters, train_anomalies, predict, evaluate, and sync."
+description: "Every field and every port of every transform type: query, single ops such as join and group_by, sql, python, split, train, train_auto, train_python, train_clusters, train_anomalies, train_forecast, predict, forecast, evaluate, and sync."
 ---
 
 A transform is an entry under `transforms` in a flow file. It reads datasets and writes datasets.
@@ -49,7 +49,9 @@ Nothing else in a transform names a dataset: ops, SQL statements, and function a
 | [`train_python`](#train_python) | `data`, and optionally `validation` | `model` |
 | [`train_clusters`](#train_clusters) | `data` | `model` |
 | [`train_anomalies`](#train_anomalies) | `data` | `model` |
+| [`train_forecast`](#train_forecast) | `data` | `model` |
 | [`predict`](#predict) | `model` and `data` | `data` |
+| [`forecast`](#forecast) | `model` and `data`, and optionally `future` | `data` |
 | [`evaluate`](#evaluate) | `model` and `data` | `evaluation` |
 | [`sync`](#sync) | `data` | `data` |
 
@@ -410,6 +412,55 @@ The metrics of a version are `anomalies`, the number of marked rows, and `share`
 
 A `train_anomalies` transform runs only when it, or its model, is a build target, unless you set `rebuild: auto`.
 
+## train_forecast
+
+Learns how one or many series go on. See [Forecast series over time](../models/forecast.md).
+
+```yaml
+learn_stations:
+  type: train_forecast
+  inputs: {data: station_days}
+  outputs: {model: station_outlook_model}
+  target: trips
+  time: day
+  series: [station_id]
+  horizon: 7
+  known: [temperature, rain_mm]
+  holidays: [DE]
+```
+
+| Port | Kind | Description |
+| --- | --- | --- |
+| Input `data` | Table | Required. One row for each series and step. Rows after the last value of the target are steps to come. |
+| Output `model` | Model | The fitted model. Each build is a version. |
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `target` | string | | Required. The column with the number to forecast. |
+| `time` | string | | Required. The column with the date or the time. |
+| `series` | list | | The columns that tell the series apart. Empty means a single series. |
+| `horizon` | integer | | Required. How many steps to look ahead. |
+| `every` | `minute`, `5_minutes`, `15_minutes`, `30_minutes`, `hour`, `day`, `week`, `month`, `quarter`, or `year` | From the rows | How long a step is. |
+| `gap` | integer | `0` | How many steps between the last known value and the first forecast are left out. |
+| `known` | list | | The columns whose values are known for the steps to come. |
+| `observed` | list | | The columns that are only known up to the last value. |
+| `holidays` | list | | Countries whose holidays count, such as `DE`, or `DE-BY` for a part of one. |
+| `aggregate` | `sum`, `mean`, `min`, `max`, or `last` | | How several rows of a step become one. Without it, they are an error. Of the other columns, numbers become their mean, and anything else the first value. |
+| `missing` | `linear`, `last`, `zero`, or `empty` | `linear` | What a step without a value gets. |
+| `season` | integer | From the step | After how many steps values are alike, such as 7 for days. `1` means that there is no season. |
+| `lags` | list of integers | From the season | Which of the last values the algorithms see that learn from all series. `1` is the last one. |
+| `windows` | list of integers | From the season | Over how many of the last steps they see the mean and the spread. |
+| `preset` | `quick`, `statistical`, or `best` | `quick` | What is compared, and how long it is searched. |
+| `algorithms` | list | From the preset | `naive`, `seasonal_naive`, `croston`, `ets`, `arima`, `theta`, `linear`, `random_forest`, `extra_trees`, `lightgbm`, `xgboost`, `catboost`, and `neural_net`. |
+| `blend` | boolean | From the preset | Whether the average of the best three competes, too. |
+| `tune` | mapping | | A search for parameters, with `trials` and `timeout` as for [`train`](#validation-and-tune). Each algorithm has a space of its own. |
+| `backtests` | integer from 1 to 20 | Up to `3` | How many times in the past are forecast. |
+| `metric` | string | `mase` | `mase`, `wape`, `smape`, `rmse`, `mae`, `mape`, or a function of the project. |
+| `interval` | number between 0 and 1, or `null` | `0.9` | The share of the cases that the range around a forecast holds. |
+| `seed` | integer | `0` | The random seed. |
+
+A `train_forecast` transform runs only when it, or its model, is a build target, unless you set `rebuild: auto`.
+
 ## predict
 
 Scores rows with a model. Keeps the columns of the input and adds the prediction. See [Evaluate and score](../models/evaluate-and-score.md#score-rows).
@@ -440,6 +491,29 @@ Each entry of `overrides` takes the following fields. The first rule that is tru
 | `when` | expression | Required. The rows that the rule is for. It can use the columns of the input, `prediction`, and `probability`. |
 | `prediction` | value | Required. What is predicted instead. For a classifier, one of its classes. |
 | `name` | string | What the column `override` says. Without it, the column holds the expression. |
+
+## forecast
+
+Gives the next steps of each series after its last value. See [Forecast the next steps](../models/forecast.md#forecast-the-next-steps).
+
+```yaml
+forecast_stations:
+  type: forecast
+  inputs: {model: station_outlook_model, data: station_days, future: days_ahead}
+  outputs: {data: station_outlook}
+```
+
+| Port | Kind | Description |
+| --- | --- | --- |
+| Input `model` | Model | Required. The output of a [`train_forecast`](#train_forecast) transform. |
+| Input `data` | Table | Required. The past of the series, with the columns that the model learned from. |
+| Input `future` | Table | The columns in `known` for the steps to come. Without a column for the series, its rows count for all of them. |
+| Output `data` | Table | A row for each series and step, with `prediction`, and with a range also `prediction_low` and `prediction_high`. |
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `horizon` | integer | That of the model | How many steps to look ahead. |
+| `history` | boolean | `false` | Also keeps the steps before, with their true values. |
 
 ## evaluate
 

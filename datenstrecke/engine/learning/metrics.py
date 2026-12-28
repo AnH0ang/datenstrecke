@@ -6,21 +6,30 @@ from typing import Any
 from pydantic import BaseModel
 
 from datenstrecke.engine.learning.answers import Answers
+from datenstrecke.engine.learning.forecasting.measuring import forecast_measure
 from datenstrecke.engine.learning.interval import ENDS
 
 METRICS = (
     "roc_auc", "average_precision", "f1", "precision", "recall", "accuracy", "balanced_accuracy", "mcc", "profit",
-    "log_loss", "brier", "rmse", "mae", "mape", "r2", "interval_coverage", "interval_width",
+    "log_loss", "brier", "mase", "wape", "smape", "rmse", "mae", "mape", "r2", "interval_coverage", "interval_width",
 )  # fmt: skip
 """The usual metrics in the order in which people read them."""
 
-MINIMIZED = frozenset({"log_loss", "brier", "rmse", "mae", "mape", "interval_width"})
+MINIMIZED = frozenset({
+    "log_loss", "brier", "mase", "wape", "smape", "rmse", "mae", "mape", "interval_width",
+})  # fmt: skip
 """The metrics of which less is better."""
 
 SHARES = frozenset({
     "roc_auc", "average_precision", "f1", "precision", "recall", "accuracy", "balanced_accuracy", "mcc", "r2",
 })  # fmt: skip
 """The metrics that end at 1, so that a difference between two of them means the same everywhere."""
+
+AHEAD = frozenset({"mase", "wape", "smape"})
+"""The metrics that only a forecast has."""
+
+FORECAST = ("mase", "wape", "smape", "rmse", "mae", "mape")
+"""The metrics that a forecast can be chosen by. The first one is the usual one."""
 
 LATER = frozenset({"profit", "interval_coverage", "interval_width"})
 """The metrics that only an evaluation has, so that no version can be chosen by them."""
@@ -52,7 +61,9 @@ def metrics_measure(answers: Answers) -> dict[str, float]:
     from sklearn import metrics
 
     model, truth, predicted, scores = answers.model, answers.truth, answers.predicted, answers.scores
-    if model.task == "regression":
+    if model.timeline:
+        found = forecast_measure(answers.rows, model.target, model.timeline.series)
+    elif model.task == "regression":
         found = {
             "rmse": metrics.root_mean_squared_error(truth, predicted),
             "mae": metrics.mean_absolute_error(truth, predicted),

@@ -46,6 +46,7 @@ nav = [
       "models/train-python.md",
       "models/clusters.md",
       "models/anomalies.md",
+      "models/forecast.md",
       "models/evaluate-and-score.md",
       "models/explain.md",
       "models/versions.md",

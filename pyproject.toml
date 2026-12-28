@@ -18,10 +18,12 @@ dependencies = [
 [project.optional-dependencies]
 # what a project environment needs to train, track and explore
 ml = [
+  "holidays>=0.111",
   "lightgbm>=4.7",
   "mlflow>=3.19",
   "optuna>=5.1",
   "scikit-learn>=1.10",
+  "statsmodels>=0.15",
 ]
 notebooks = ["marimo>=0.26"]
 xgboost = ["xgboost>=3.5"]

@@ -67,6 +67,7 @@ const RULES: Record<string, Rule> = {
       "type description comment color group inputs outputs rebuild enabled pool timeout retries " +
       "function estimator algorithm metric metrics seed task tune rows " +
       "preset algorithms ensemble balance calibrate interval " +
+      "horizon gap holidays missing season lags windows blend backtests history " +
       "with how suffix keep value strategy tolerance on_columns aggregate limit " +
       "severity approval row_count against measure max_psi max_age dataset owner tags trust instead " +
       "connection path table request format options refresh mode stored " +

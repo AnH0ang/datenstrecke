@@ -2284,8 +2284,9 @@ paths:
     get:
       operationId: model_training_get
       description: |-
-        What a version was chosen from, what the search tried, how it did on each part of the rows, and for one that
-        learned without a target, what it found in them.
+        What a version was chosen from, what the search tried and how it did on each part of the rows.
+
+        One that learned without a target also says what it found in them, and one that forecasts how its backtests went.
       parameters:
       - in: query
         name: env
@@ -2463,6 +2464,50 @@ paths:
               schema:
                 type: string
                 format: binary
+          description: ''
+  /projects/{project}/models/{node}/versions/{fingerprint}/forecast:
+    post:
+      operationId: model_forecast
+      description: How a series goes on after the last value that a version has seen,
+        also with other plans than the usual ones.
+      parameters:
+      - in: query
+        name: env
+        schema:
+          type: string
+        description: Environment name
+        required: true
+      - in: path
+        name: fingerprint
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: node
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - registry
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModelForecastInputRequest'
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ModelForecastOutput'
           description: ''
   /projects/{project}/models/{node}/versions/{fingerprint}/note:
     post:
@@ -8100,6 +8145,108 @@ components:
           nullable: true
       required:
       - file
+    ModelForecastInputRequest:
+      type: object
+      properties:
+        key:
+          type: array
+          items:
+            type: string
+          description: The values that name the series. Empty for a single one
+        plans:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              nullable: true
+          description: 'For a column that is known in advance: a value for each step
+            to come'
+    ModelForecastOutput:
+      type: object
+      properties:
+        key:
+          type: array
+          items:
+            type: string
+        times:
+          type: array
+          items:
+            type: string
+        ahead:
+          type: integer
+          description: The place in `times` at which the future begins
+        actual:
+          type: array
+          items:
+            type: number
+            format: double
+            nullable: true
+        predicted:
+          type: array
+          items:
+            type: number
+            format: double
+            nullable: true
+        low:
+          type: array
+          items:
+            type: number
+            format: double
+            nullable: true
+        high:
+          type: array
+          items:
+            type: number
+            format: double
+            nullable: true
+        usual:
+          type: array
+          items:
+            type: number
+            format: double
+            nullable: true
+          description: Without the plans. Empty when there are none
+        known:
+          type: array
+          items:
+            $ref: '#/components/schemas/ModelForecastOutputKnown'
+          description: The columns that can be planned
+      required:
+      - actual
+      - ahead
+      - high
+      - key
+      - known
+      - low
+      - predicted
+      - times
+      - usual
+    ModelForecastOutputKnown:
+      type: object
+      properties:
+        name:
+          type: string
+        type:
+          type: string
+        values:
+          type: array
+          items:
+            nullable: true
+          description: One for each step to come
+        assumed:
+          type: boolean
+          description: Nobody gave them, so the last season is repeated
+        choices:
+          type: array
+          items:
+            type: string
+          description: Of a text
+      required:
+      - assumed
+      - choices
+      - name
+      - type
+      - values
     ModelGetOutput:
       type: object
       properties:
@@ -8147,7 +8294,7 @@ components:
           type: string
         task:
           type: string
-          description: classification, regression, clustering or anomalies
+          description: classification, regression, forecasting, clustering or anomalies
         target:
           type: string
           description: Empty for a clustering and for anomalies
@@ -8806,11 +8953,17 @@ components:
           - $ref: '#/components/schemas/ModelTrainingGetOutputAnomalies'
           nullable: true
           description: Of a model that finds anomalies
+        forecast:
+          allOf:
+          - $ref: '#/components/schemas/ModelTrainingGetOutputForecast'
+          nullable: true
+          description: Of a model that says how series go on
       required:
       - anomalies
       - classes
       - clusters
       - folds
+      - forecast
       - leaderboard
       - metric
       - minimize
@@ -8972,6 +9125,188 @@ components:
       - share
       - date
       type: string
+    ModelTrainingGetOutputForecast:
+      type: object
+      properties:
+        time:
+          type: string
+          description: The column with the date
+        series:
+          type: array
+          items:
+            type: string
+          description: The columns that tell the series apart
+        every:
+          type: string
+          description: How far the steps are apart, such as day
+        horizon:
+          type: integer
+          description: How many steps are forecast
+        gap:
+          type: integer
+          description: How many steps before them are left out
+        season:
+          type: integer
+          description: After how many steps values are alike
+        known:
+          type: array
+          items:
+            type: string
+          description: The columns whose coming values can be planned
+        level:
+          type: number
+          format: double
+          nullable: true
+          description: The share of the cases that lie between low and high
+        count:
+          type: integer
+          description: How many series there are
+        missing:
+          type: number
+          format: double
+          description: The share of the steps that had no value
+        windows:
+          type: array
+          items:
+            $ref: '#/components/schemas/ModelTrainingGetOutputForecastWindows'
+          description: The backtests, the oldest one first
+        steps:
+          type: array
+          items:
+            $ref: '#/components/schemas/ModelTrainingGetOutputForecastSteps'
+          description: The metrics by how far ahead a forecast lies
+        scores:
+          type: array
+          items:
+            $ref: '#/components/schemas/ModelTrainingGetOutputForecastScores'
+          description: The metrics of the largest series. Empty without the scope
+            for rows
+        times:
+          type: array
+          items:
+            type: string
+        ahead:
+          type: integer
+          description: The place in `times` at which the future begins
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/ModelTrainingGetOutputForecastLines'
+          description: Some series with a value for each of the times. Empty without
+            the scope for rows
+        assumed:
+          type: array
+          items:
+            type: string
+          description: Columns whose coming values nobody knew, so that their last
+            season was repeated
+      required:
+      - ahead
+      - assumed
+      - count
+      - every
+      - gap
+      - horizon
+      - known
+      - level
+      - lines
+      - missing
+      - scores
+      - season
+      - series
+      - steps
+      - time
+      - times
+      - windows
+    ModelTrainingGetOutputForecastLines:
+      type: object
+      properties:
+        key:
+          type: array
+          items:
+            type: string
+        actual:
+          type: array
+          items:
+            type: number
+            format: double
+            nullable: true
+        predicted:
+          type: array
+          items:
+            type: number
+            format: double
+            nullable: true
+        low:
+          type: array
+          items:
+            type: number
+            format: double
+            nullable: true
+        high:
+          type: array
+          items:
+            type: number
+            format: double
+            nullable: true
+      required:
+      - actual
+      - high
+      - key
+      - low
+      - predicted
+    ModelTrainingGetOutputForecastScores:
+      type: object
+      properties:
+        key:
+          type: array
+          items:
+            type: string
+        rows:
+          type: integer
+        metrics:
+          type: object
+          additionalProperties:
+            type: number
+            format: double
+      required:
+      - key
+      - metrics
+      - rows
+    ModelTrainingGetOutputForecastSteps:
+      type: object
+      properties:
+        step:
+          type: integer
+        metrics:
+          type: object
+          additionalProperties:
+            type: number
+            format: double
+      required:
+      - metrics
+      - step
+    ModelTrainingGetOutputForecastWindows:
+      type: object
+      properties:
+        start:
+          type: string
+        end:
+          type: string
+        metrics:
+          type: object
+          additionalProperties:
+            type: number
+            format: double
+        choosing:
+          type: boolean
+          description: Whether the algorithms were compared here. The others measure
+            the version
+      required:
+      - choosing
+      - end
+      - metrics
+      - start
     ModelTrainingGetOutputLeaderboard:
       type: object
       properties:

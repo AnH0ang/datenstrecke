@@ -40,7 +40,7 @@ def model_training_get(api: Server, model: str, fingerprint: Fingerprint, branch
 
     A clustering has its `clusters` and the `traits` that set them apart: one number per cluster, `inside` it, `outside`
     it, and how far they are `apart` in standard deviations. A model for `anomalies` has the score from which on a row
-    is marked.
+    is marked. One that forecasts has its backtests as `windows`, and its metrics by how many steps ahead a forecast is.
     """
     found = api.get("models", model, "training", fingerprint=fingerprint, env=environment_of(branch))
     trials = sorted(found["trials"], key=lambda trial: trial["value"], reverse=not found["minimize"])
@@ -49,6 +49,9 @@ def model_training_get(api: Server, model: str, fingerprint: Fingerprint, branch
         "clusters": [picked(item, "name", "rows", "silhouette") for item in groups["clusters"]],
         "traits": groups["traits"][:20],
         "anomalies": picked(found["anomalies"] or {}, "rows", "limit"),
+        "forecast": picked(
+            found["forecast"] or {}, "time", "series", "every", "horizon", "gap", "season", "count", "windows", "steps"
+        ),
     }
     candidate = ("name", "ensemble", "members", "metrics", "trials", "seconds")
     return {

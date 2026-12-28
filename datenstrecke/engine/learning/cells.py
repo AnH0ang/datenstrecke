@@ -27,9 +27,19 @@ def inputs(rows: pl.DataFrame) -> pl.DataFrame:
 
 
 def book_write(
-    name: str, manifest: ModelManifest, *, imports: list[str], names: dict[str, Any], functions: str, cells: list[str]
+    name: str,
+    manifest: ModelManifest,
+    *,
+    imports: list[str],
+    names: dict[str, Any],
+    functions: str,
+    cells: list[str],
+    prepared: bool = True,
 ) -> str:
-    """The notebook of a version. `names` are the constants that the functions use."""
+    """The notebook of a version. `names` are the constants that the functions use.
+
+    `prepared` says whether the notebook itself makes the table that the estimator learns from.
+    """
     dataset, _, fingerprint = manifest.trained_on.partition("@")
     intro = f'''\
 mo.md("""
@@ -55,8 +65,7 @@ This notebook reads the current snapshot, so it gives another model once the row
     parts = [
         "with app.setup:\n" + indent("\n".join(setup), "    ") + "\n",
         cell(intro, hidden=True),
-        function(matrix),
-        function(INPUTS),
+        *([function(matrix), function(INPUTS)] if prepared else []),
         functions,
         *cells,
     ]

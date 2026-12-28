@@ -2,6 +2,7 @@ from rest_framework import serializers
 from rest_framework.response import Response
 
 from datenstrecke.access.scopes import Scope
+from datenstrecke.access.selectors import scope_granted
 from datenstrecke.api.base import BaseApi
 from datenstrecke.api.request import Request
 from datenstrecke.api.utils import inline_serializer
@@ -11,8 +12,10 @@ from datenstrecke.registry.services.notebooks import model_notebook_create
 
 
 class ModelTrainingGetApi(BaseApi):
-    """What a version was chosen from, what the search tried, how it did on each part of the rows, and for one that
-    learned without a target, what it found in them."""
+    """What a version was chosen from, what the search tried and how it did on each part of the rows.
+
+    One that learned without a target also says what it found in them, and one that forecasts how its backtests went.
+    """
 
     scope = Scope.MODEL_READ
 
@@ -130,11 +133,84 @@ class ModelTrainingGetApi(BaseApi):
             },
         )
 
+        forecast = inline_serializer(
+            allow_null=True,
+            help_text="Of a model that says how series go on",
+            fields={
+                "time": serializers.CharField(help_text="The column with the date"),
+                "series": serializers.ListField(
+                    child=serializers.CharField(), help_text="The columns that tell the series apart"
+                ),
+                "every": serializers.CharField(help_text="How far the steps are apart, such as day"),
+                "horizon": serializers.IntegerField(help_text="How many steps are forecast"),
+                "gap": serializers.IntegerField(help_text="How many steps before them are left out"),
+                "season": serializers.IntegerField(help_text="After how many steps values are alike"),
+                "known": serializers.ListField(
+                    child=serializers.CharField(), help_text="The columns whose coming values can be planned"
+                ),
+                "level": serializers.FloatField(
+                    allow_null=True, help_text="The share of the cases that lie between low and high"
+                ),
+                "count": serializers.IntegerField(help_text="How many series there are"),
+                "missing": serializers.FloatField(help_text="The share of the steps that had no value"),
+                "windows": inline_serializer(
+                    many=True,
+                    help_text="The backtests, the oldest one first",
+                    fields={
+                        "start": serializers.CharField(),
+                        "end": serializers.CharField(),
+                        "metrics": serializers.DictField(child=serializers.FloatField()),
+                        "choosing": serializers.BooleanField(
+                            help_text="Whether the algorithms were compared here. The others measure the version"
+                        ),
+                    },
+                ),
+                "steps": inline_serializer(
+                    many=True,
+                    help_text="The metrics by how far ahead a forecast lies",
+                    fields={
+                        "step": serializers.IntegerField(),
+                        "metrics": serializers.DictField(child=serializers.FloatField()),
+                    },
+                ),
+                "scores": inline_serializer(
+                    many=True,
+                    help_text="The metrics of the largest series. Empty without the scope for rows",
+                    fields={
+                        "key": serializers.ListField(child=serializers.CharField(allow_blank=True)),
+                        "rows": serializers.IntegerField(),
+                        "metrics": serializers.DictField(child=serializers.FloatField()),
+                    },
+                ),
+                "times": serializers.ListField(child=serializers.CharField()),
+                "ahead": serializers.IntegerField(help_text="The place in `times` at which the future begins"),
+                "lines": inline_serializer(
+                    many=True,
+                    help_text="Some series with a value for each of the times. Empty without the scope for rows",
+                    fields={
+                        "key": serializers.ListField(child=serializers.CharField(allow_blank=True)),
+                        "actual": serializers.ListField(child=serializers.FloatField(allow_null=True)),
+                        "predicted": serializers.ListField(child=serializers.FloatField(allow_null=True)),
+                        "low": serializers.ListField(child=serializers.FloatField(allow_null=True)),
+                        "high": serializers.ListField(child=serializers.FloatField(allow_null=True)),
+                    },
+                ),
+                "assumed": serializers.ListField(
+                    child=serializers.CharField(),
+                    help_text="Columns whose coming values nobody knew, so that their last season was repeated",
+                ),
+            },
+        )
+
     def get(self, request: Request, project: str, node: str) -> Response:
         filters_serializer = self.FilterSerializer(data=request.query_params)
         filters_serializer.is_valid(raise_exception=True)
 
-        training = model_training_get(project=project_get(slug=project), node=node, **filters_serializer.validated_data)
+        found = project_get(slug=project)
+        granted = scope_granted(
+            user=request.user, scope=Scope.DATASET_PREVIEW, project=project, environment=self.env, token=request.auth
+        )
+        training = model_training_get(project=found, node=node, granted=granted, **filters_serializer.validated_data)
         data = self.OutputSerializer(training).data
         return Response(data)
 

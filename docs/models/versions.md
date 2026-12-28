@@ -25,7 +25,7 @@ The **Versions** tab lists every version with its estimator, its metric, the tim
 
 With this record, you can tell exactly which data and which code led to a version.
 
-A model that learned without a target opens with what it found: the [**Clusters**](clusters.md#read-the-page-of-a-clustering) or the [**Anomalies**](anomalies.md#read-the-page-of-the-model). It has no tabs for a training, an evaluation, and explanations.
+A model that learned without a target opens with what it found: the [**Clusters**](clusters.md#read-the-page-of-a-clustering) or the [**Anomalies**](anomalies.md#read-the-page-of-the-model). It has no tabs for a training, an evaluation, and explanations. One that forecasts opens with [how the series go on](forecast.md#read-the-page-of-the-model).
 
 ## See how a version came about
 

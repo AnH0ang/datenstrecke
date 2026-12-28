@@ -76,6 +76,9 @@ class Predict(BaseLazyTransform):
         model, frame = trial.models.get("model"), trial.frames[DATA]
         if model is None:
             return {}
+        if model.timeline:
+            message = "This model says how series go on, and nothing about single rows. Use a forecast transform"
+            raise DefinitionError(message, field="inputs.model")
         missing = [name for name in model.features if name not in frame.collect_schema()]
         if missing:
             raise DefinitionError(f"The model needs the columns {', '.join(missing)}", field=f"inputs.{DATA}")

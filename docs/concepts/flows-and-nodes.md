@@ -121,7 +121,9 @@ Every transform has a `type`, `inputs`, and `outputs`. The Studio offers the sam
 | `train_python` | Fits a model with a Python function of the project. | `data`, and optionally `validation` | `model` |
 | `train_clusters` | Finds groups of similar rows. | `data` | `model` |
 | `train_anomalies` | Learns what is usual, to find the rows that aren't. | `data` | `model` |
+| `train_forecast` | Learns how series go on over time. | `data` | `model` |
 | `predict` | Scores rows with a model. | `model` and `data` | `data` |
+| `forecast` | Gives the next steps of each series. | `model` and `data`, and optionally `future` | `data` |
 | `evaluate` | Measures a model on labeled rows. | `model` and `data` | `evaluation` |
 | `sync` | Copies a table unchanged, to give it another place. | `data` | `data` |
 

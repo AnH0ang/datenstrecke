@@ -39,7 +39,7 @@ A check also needs its title and its starting values in the Studio, in `frontend
 
 A connection type also needs its name and its group in the Studio: `frontend/src/pages/project-settings/model/connection-types.ts`.
 
-A file format is an entry in the list of `connections/formats.py`. An algorithm that the form offers and that `train_auto` compares is an entry in the list of `learning/algorithms.py`, and one for clusters in `learning/unlabeled/clusterers.py`.
+A file format is an entry in the list of `connections/formats.py`. An algorithm that the form offers and that `train_auto` compares is an entry in the list of `learning/algorithms.py`, one for clusters in `learning/unlabeled/clusterers.py`, and one for forecasts in `learning/forecasting/forecasters.py`.
 
 A kind of language model for the assistant is a class in `datenstrecke/assistant/providers` that derives from `BaseProvider`. Name it in `TYPES` of `assistant/apis/language_models.py` and in the Studio's `LanguageModelForm.tsx`. A tool of the assistant is a class in `datenstrecke/assistant/tools`, which is what the model knows about it, and a function in `frontend/src/widgets/assistant/model/tools.ts`, which does it in the browser. A test compares the two. What can quote a value of a row, such as an error or a log, goes through `model/masking.ts` when the model may not see rows.
 

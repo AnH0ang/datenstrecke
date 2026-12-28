@@ -3,6 +3,7 @@
 from typing import Any
 
 from datenstrecke.core.exceptions import NotFoundError
+from datenstrecke.engine.learning.forecasting.timeline import Timeline
 from datenstrecke.engine.learning.metrics import metrics_sort
 from datenstrecke.engine.learning.unlabeled.clustering import Clustering
 from datenstrecke.engine.learning.unlabeled.traits import traits_tell
@@ -71,9 +72,11 @@ def model_card_document(*, project: Project, node: str, fingerprint: str) -> Doc
 
 def facts(project: Project, version: Version, card: ModelCard) -> list[list[Any]]:
     snapshot, model = version.snapshot, version.snapshot.manifest["model"]
+    timeline = Timeline.model_validate(model["timeline"]) if model.get("timeline") else None
     found = {
         "Project": project.slug,
-        "Predicts": f"{model['target']}, a {model['task']}" if model["target"] else "",
+        "Predicts": f"{model['target']}, a {model['task']}" if model["target"] and not timeline else "",
+        "Forecasts": f"{model['target']}, {ahead_said(timeline)}" if timeline else "",
         "Finds": FINDS.get(model["task"], ""),
         "Classes": ", ".join(version.classes) if model["target"] else "",
         "Made of": ", ".join(version.estimators),
@@ -87,6 +90,12 @@ def facts(project: Project, version: Version, card: ModelCard) -> list[list[Any]
         "Contact": card.contact,
     }
     return [[name, value] for name, value in found.items() if value]
+
+
+def ahead_said(timeline: Timeline) -> str:
+    """Such as `the next 7 days, for each station_id`."""
+    apart = f", for each {' and '.join(timeline.series)}" if timeline.series else ""
+    return f"the next {timeline.pace.said(timeline.horizon)}{apart}"
 
 
 def metrics(version: Version) -> Table:

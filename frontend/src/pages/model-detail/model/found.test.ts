@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 
 import { binsOf, placeOf, reasonsShow, reasonsTell } from "./scores";
-import { figuresOf, tabOf } from "./unlabeled";
+import { figuresOf, tabOf, validationHint } from "./found";
 
 test("a page opens with what the model found, and leaves out tabs that need a target", () => {
   expect([tabOf(null, "clustering"), tabOf(null, "regression")]).toEqual(["found", "versions"]);
@@ -10,6 +10,15 @@ test("a page opens with what the model found, and leaves out tabs that need a ta
   // Another version of the same model can learn from a target.
   expect(tabOf("found", "classification")).toBe("versions");
   expect(tabOf("what-if", "clustering")).toBe("what-if");
+});
+
+test("a forecast is measured like other models, but nobody asks it about a single row", () => {
+  const tabs = ["found", "training", "evaluation", "quality", "compare"];
+  expect(tabs.map((tab) => tabOf(tab, "forecasting"))).toEqual(tabs);
+  for (const tab of [null, "what-if", "drift", "explanations"]) expect(tabOf(tab, "forecasting")).toBe("found");
+  expect(figuresOf({ task: "forecasting", metrics: { mase: 0.7 } })).toEqual([]);
+  expect(validationHint("mase", { task: "forecasting", version: "3" })).toContain("from season to season");
+  expect(validationHint("mae", { task: "regression", version: "3" })).toContain("rows");
 });
 
 test("the numbers at the top say what was found", () => {

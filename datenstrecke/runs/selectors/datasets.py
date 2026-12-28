@@ -7,6 +7,7 @@ from datenstrecke.engine.project import Project as Definition
 from datenstrecke.engine.store import Manifest
 from datenstrecke.engine.transforms.base_train import BaseTrain
 from datenstrecke.engine.transforms.ports import DATA
+from datenstrecke.engine.transforms.train_forecast import TrainForecast
 from datenstrecke.flows.selectors import lineage_get
 from datenstrecke.projects.models import Project, branch_of
 from datenstrecke.projects.selectors.projects import definition_get
@@ -65,5 +66,5 @@ def dataset_get(*, project: Project, environment: str, node: str) -> DatasetDeta
 
 def target_find(*, definition: Definition, datasets: list[str]) -> str:
     """The label column of the first model that is trained on one of the datasets."""
-    trained = (item for item in definition.transforms.values() if isinstance(item, BaseTrain))
+    trained = (item for item in definition.transforms.values() if isinstance(item, BaseTrain | TrainForecast))
     return next((item.target for item in trained if item.inputs.get(DATA) in datasets), "")

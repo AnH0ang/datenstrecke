@@ -8,7 +8,7 @@ It works with any estimator that follows the scikit-learn interface, such as the
 Each build of the transform becomes a new version of the model, with its metrics, its parameters, and a record of the data that it learned from.
 
 If you don't know yet which algorithm to use, start with a [`train_auto` transform](train-auto.md), which compares several.
-If no column says what is right, look for [clusters](clusters.md) or for [anomalies](anomalies.md) instead.
+If no column says what is right, look for [clusters](clusters.md) or for [anomalies](anomalies.md) instead. To say how numbers go on over time, [forecast them](forecast.md).
 
 ## Add a train transform
 

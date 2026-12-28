@@ -94,7 +94,12 @@ const ABOUT: Record<BuiltIn | "dataset" | "table", { family: Family; words: stri
     family: "models",
     words: ["learn", "outliers", "unusual", "strange", "fraud", "isolation forest", "machine learning"],
   },
-  predict: { family: "models", words: ["inference", "apply", "forecast"] },
+  train_forecast: {
+    family: "models",
+    words: ["learn", "time series", "future", "demand", "trend", "season", "arima", "exponential smoothing"],
+  },
+  predict: { family: "models", words: ["inference", "apply"] },
+  forecast: { family: "models", words: ["future", "ahead", "next", "time series", "inference"] },
   evaluate: { family: "models", words: ["metrics", "accuracy", "test", "compare"] },
   sync: { family: "connections", words: ["export", "write", "load", "publish", "database", "file"] },
 };
@@ -110,7 +115,7 @@ const aboutOf = (choice: Addition) =>
 const READERS: Record<string, TransformType[]> = {
   // Everything reads a table.
   table: TRANSFORM_TYPES,
-  model: ["predict", "evaluate", "python"],
+  model: ["predict", "forecast", "evaluate", "python"],
   evaluation: ["python"],
 };
 
@@ -147,7 +152,7 @@ const USUAL: Record<Place, Partial<Record<Addition, number>>> = {
   learn: { train: 50, train_python: 20, train_auto: 15, query: 10, python: 5 },
   measure: { evaluate: 60, predict: 25, python: 10, query: 5 },
   scored: { query: 30, sync: 28, top: 14, evaluate: 12, sql: 9, python: 7 },
-  model: { predict: 50, evaluate: 45, python: 5 },
+  model: { predict: 50, forecast: 50, evaluate: 45, python: 5 },
   evaluation: { python: 100 },
 };
 /** How many choices of the project weigh as much as what is usual. */
@@ -159,7 +164,7 @@ function placeOf(source: FlowNode | undefined): Place {
   if (!source) return "nothing";
   if (source.kind === "model" || source.kind === "evaluation") return source.kind;
   if (source.type === "input") return "source";
-  if (source.type === "predict") return "scored";
+  if (source.type === "predict" || source.type === "forecast") return "scored";
   if (source.type !== "split") return "table";
   return /train|learn|fit/.test(source.writer?.port ?? "") ? "learn" : "measure";
 }
@@ -173,14 +178,19 @@ const takes = ({ ports: { inputs, more } }: Plugin, kind: string) =>
 /** The transforms whose models learn without a target, so that nothing can be measured by one. */
 const UNLABELED = new Set(["train_clusters", "train_anomalies"]);
 
+/** Whether a transform can do something with the model that a transform of this type writes. */
+function fits(reader: TransformType, trainer: string): boolean {
+  if (reader === "evaluate") return !UNLABELED.has(trainer);
+  if (reader === "forecast") return trainer === "train_forecast";
+  return reader !== "predict" || trainer !== "train_forecast";
+}
+
 /** The transforms that can read a dataset. Without one, everything that a flow is made of. */
 export function additionsAfter(source: FlowNode | undefined, plugins: Plugin[] = []): Addition[] {
   if (!source) return [...EVERYTHING, ...plugins.map(({ type }) => type)];
   if (!isReadable(source)) return [];
   const kind = source.kind || "table";
-  const known = (READERS[kind] ?? []).filter(
-    (type) => type !== "evaluate" || kind !== "model" || !UNLABELED.has(source.type),
-  );
+  const known = (READERS[kind] ?? []).filter((type) => kind !== "model" || fits(type, source.type));
   return [...known, ...plugins.filter((plugin) => takes(plugin, kind)).map(({ type }) => type)];
 }
 

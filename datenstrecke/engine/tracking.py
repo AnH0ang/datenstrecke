@@ -112,6 +112,7 @@ class Tracker:
             minimize=minimize,
             interval=model.interval,
             recipe=model.recipe,
+            timeline=model.timeline,
             lock=tags.get("datenstrecke.lock", ""),
         )
 
@@ -133,6 +134,7 @@ class Tracker:
             recipe=manifest.recipe,
             sample=sample,
             names=manifest.classes if manifest.task == "clustering" else [],
+            timeline=manifest.timeline,
         )
 
     def evaluation_log(

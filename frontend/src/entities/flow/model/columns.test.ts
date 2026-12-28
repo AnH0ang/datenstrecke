@@ -414,6 +414,30 @@ transforms:
     });
   });
 
+  test("is renamed in a forecast, but not in its settings that are no columns", () => {
+    const files = {
+      "flows/main.yaml": `
+datasets: {t: {connection: f, path: t.csv}}
+transforms:
+  learn:
+    type: train_forecast
+    inputs: {data: t}
+    outputs: {model: ahead}
+    target: naive
+    time: day
+    series: [linear]
+    algorithms: [naive, linear]
+  go: {type: forecast, inputs: {model: ahead, data: t}, outputs: {data: coming}}
+`,
+    };
+    const { edits, notes } = columnCarry(graphDerive(files), "t", "linear", "shop", { schemas: {}, ops: {} });
+    expect(parsed(editsApply(files, edits)).transforms?.learn).toMatchObject({
+      series: ["shop"],
+      algorithms: ["naive", "linear"],
+    });
+    expect(notes).toEqual([]);
+  });
+
   test("is followed through a whole project", () => {
     const names = ["features", "model"];
     const files = Object.fromEntries(
