@@ -2,7 +2,6 @@ from typing import Any
 
 from django.conf import settings
 from django.contrib.auth import authenticate, login, logout
-from django.middleware.csrf import get_token
 from rest_framework import serializers
 from rest_framework.response import Response
 from rest_framework.throttling import SimpleRateThrottle
@@ -51,7 +50,6 @@ class SessionGetApi(BaseApi):
         )
 
     def get(self, request: Request) -> Response:
-        get_token(request._request)
         user = request.user if isinstance(request.user, User) else None
         data = self.OutputSerializer(
             {

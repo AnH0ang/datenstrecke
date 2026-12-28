@@ -9,22 +9,18 @@ jobs:
   # Docker's own workflow: a native runner for each platform, one manifest for both, and signed attestations.
   build:
     if: github.ref_type == 'tag'
-    strategy:
-      matrix:
-        image: [server, frontend]
     permissions:
       contents: read
       id-token: write # signs the attestations
       packages: write # pushes to ghcr.io
     uses: docker/github-builder/.github/workflows/build.yml@v1
     with:
-      job-name-prefix: ${{ matrix.image }}
-      file: docker/${{ matrix.image }}/Dockerfile
+      file: docker/server/Dockerfile
       platforms: linux/amd64,linux/arm64
       output: image
       push: true
       sbom: true
-      meta-images: ghcr.io/anh0ang/datenstrecke-${{ matrix.image }}
+      meta-images: ghcr.io/anh0ang/datenstrecke-server
       meta-tags: type=semver,pattern={{raw}} # the tag of the release, and latest
       set-meta-labels: true
     secrets:
@@ -33,7 +29,7 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-  # After the images, so that nobody downloads a file whose images don't exist yet.
+  # After the image, so that nobody downloads a file whose image doesn't exist yet.
   compose:
     needs: build
     runs-on: ubuntu-latest

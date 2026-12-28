@@ -1,6 +1,26 @@
 # syntax=docker/dockerfile:1
 
-# The API server and the Temporal workers. One image, two kinds of process.
+# The API server, which also serves the Studio, and the Temporal workers. One image, two kinds of process.
+
+# The development stack runs the Vite dev server, and a release has the built files.
+FROM node:24-trixie-slim AS studio-base
+ENV PNPM_HOME=/pnpm
+RUN npm install --global pnpm@12
+WORKDIR /studio
+
+# The dependencies are in a volume instead of the image, because writing them to a layer takes longer than installing
+# them. The store is in the same volume, so that pnpm can use hard links.
+FROM studio-base AS studio-dev
+COPY frontend ./
+EXPOSE 5173
+CMD ["sh", "-c", "pnpm install --frozen-lockfile --store-dir node_modules/.store --config.confirm-modules-purge=false && pnpm api && exec pnpm dev --host 0.0.0.0"]
+
+FROM studio-base AS studio
+COPY frontend/package.json frontend/pnpm-lock.yaml frontend/pnpm-workspace.yaml ./
+RUN --mount=type=cache,target=/pnpm/store pnpm install --frozen-lockfile
+COPY frontend ./
+RUN pnpm api && pnpm build
+
 # Nothing needs a compiler, and the workers use uv to install the environments of projects.
 FROM python:3.14-slim-trixie AS base
 
@@ -61,6 +81,7 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 COPY --parents README.md config datenstrecke examples manage.py pyproject.toml uv.lock ./
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --locked --extra server --extra lakes --extra cloud
+COPY --from=studio /studio/dist static/studio
 RUN DJANGO_SECRET_KEY=build python manage.py collectstatic --noinput
 
 USER app

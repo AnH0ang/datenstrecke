@@ -62,12 +62,6 @@ services:
     depends_on:
       api:
         condition: service_healthy
-      frontend:
-        condition: service_started
-
-  frontend:
-    image: ghcr.io/anh0ang/datenstrecke-frontend:v0.3.0   # x-release-please-version
-    restart: unless-stopped
 
   api:
     <<: *server
@@ -238,11 +232,6 @@ configs:
       {$$DATENSTRECKE_HOST:localhost} {
         encode zstd gzip
 
-        @api path /api/* /accounts/* /admin/* /static/*
-        handle @api {
-          reverse_proxy api:8000
-        }
-
         handle /mlflow/* {
           forward_auth api:8000 {
             uri /api/v1/gates/mlflow
@@ -270,7 +259,12 @@ configs:
           }
         }
 
+        # The files of the Studio. Development gets them from Vite.
+        handle /static/studio/* {
+          reverse_proxy {$$DATENSTRECKE_STUDIO:api:8000}
+        }
+
         handle {
-          reverse_proxy frontend:5173
+          reverse_proxy api:8000
         }
       }

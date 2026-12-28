@@ -1,8 +1,12 @@
 from allauth.socialaccount.providers.github import views as github
 from allauth.socialaccount.providers.openid_connect import views as oidc
 from django.contrib import admin
-from django.urls import include, path
-from django.views.generic import RedirectView
+from django.urls import include, path, re_path
+from django.views.decorators.cache import never_cache
+from django.views.decorators.csrf import ensure_csrf_cookie
+from django.views.generic import RedirectView, TemplateView
+
+studio = never_cache(ensure_csrf_cookie(TemplateView.as_view(template_name="studio.html")))
 
 urlpatterns = [
     path("api/v1/", include(("datenstrecke.api.urls", "api"))),
@@ -17,4 +21,7 @@ urlpatterns = [
         for name in ("socialaccount_signup", "socialaccount_login_cancelled", "account_inactive")
     ),
     path("admin/", admin.site.urls),
+    # The Studio has a router of its own. What is missing below these paths is an error and not the page, so that a tab
+    # from before an update notices that its files are gone.
+    re_path(r"^(?!(?:api|accounts|admin|static)(?:/|$))", studio),
 ]

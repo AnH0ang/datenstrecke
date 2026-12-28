@@ -57,7 +57,7 @@ function ProjectSwitch({ project }: { project: string }) {
     <Popover>
       <PopoverTrigger asChild>
         <SidebarMenuButton size="lg" tooltip={project || "datenstrecke"}>
-          <img src="/icon.svg" alt="" className="size-8 rounded-lg" />
+          <img src={`${import.meta.env.BASE_URL}icon.svg`} alt="" className="size-8 rounded-lg" />
           <span className="grid flex-1 text-left leading-tight">
             <span className="truncate font-extrabold">{project || "datenstrecke"}</span>
             <span className="truncate text-xs text-sidebar-foreground/75">{project ? "Project" : "All projects"}</span>

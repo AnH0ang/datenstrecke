@@ -5,6 +5,8 @@ import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({
+  // Django serves the page and the built files, and the proxy sends this path to Vite in development.
+  base: "/static/studio/",
   plugins: [tanstackRouter({ autoCodeSplitting: true }), react(), tailwindcss()],
   resolve: {
     alias: [
@@ -16,6 +18,11 @@ export default defineConfig({
   server: { port: 5173, strictPort: true, allowedHosts: true },
   // Found only once a file is opened, which would reload the page.
   optimizeDeps: { include: ["monaco-yaml/yaml.worker", "elkjs/lib/elk-api"] },
-  build: { target: "es2023", chunkSizeWarningLimit: 4000 },
+  build: {
+    target: "es2023",
+    chunkSizeWarningLimit: 4000,
+    manifest: "manifest.json",
+    rolldownOptions: { input: "src/app/main.tsx" },
+  },
   test: { include: ["src/**/*.test.{ts,tsx}"] },
 });

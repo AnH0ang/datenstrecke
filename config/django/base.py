@@ -23,6 +23,7 @@ INSTALLED_APPS = [
     "drf_spectacular",
     "drf_standardized_errors",
     "django_filters",
+    "django_vite",
     "datenstrecke.api",
     "datenstrecke.common",
     "datenstrecke.integrations",
@@ -56,6 +57,7 @@ WSGI_APPLICATION = "config.wsgi.application"
 TEMPLATES = [
     {
         "BACKEND": "django.template.backends.django.DjangoTemplates",
+        "DIRS": [BASE_DIR / "config/templates"],
         "APP_DIRS": True,
         "OPTIONS": {
             "context_processors": [
@@ -101,4 +103,5 @@ from config.settings.mlflow import *  # noqa: E402, F403
 from config.settings.oidc import *  # noqa: E402, F403
 from config.settings.rest import *  # noqa: E402, F403
 from config.settings.store import *  # noqa: E402, F403
+from config.settings.studio import *  # noqa: E402, F403
 from config.settings.temporal import *  # noqa: E402, F403

@@ -86,8 +86,7 @@ The first start creates the databases, runs the migrations, writes the preset ro
 | Service | Role |
 | --- | --- |
 | `proxy` | Caddy. It ends TLS and routes requests. It's the only service that publishes ports. |
-| `frontend` | The Studio. It serves the files of the web app to the proxy. |
-| `api` | The API server. |
+| `api` | The server. It answers the API and serves the Studio. |
 | `worker` | A worker of the `default` pool. It runs the steps of builds. |
 | `worker-interactive` | A worker of the `interactive` pool. It runs previews, checks, and notebook sessions. |
 | `postgres` | PostgreSQL. It holds the state of datenstrecke, Temporal, and MLflow in separate databases. |
