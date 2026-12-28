@@ -53,11 +53,23 @@ export {
   reach,
   type Role,
   type Slot,
+  type BuiltIn,
   TRANSFORM_TYPES,
   type TransformType,
   type Value,
 } from "./model/graph";
-export { DATA, type Functions, type Kind, isSingle, OTHER, SINGLES, outputsNamed, type Port } from "./model/ports";
+export { type Plugin, flowSchemaOptions, pluginOf } from "./model/plugins";
+export {
+  DATA,
+  type Functions,
+  type Kind,
+  isLazy,
+  isSingle,
+  OTHER,
+  SINGLES,
+  outputsNamed,
+  type Port,
+} from "./model/ports";
 export { singleField, singleOp, singleSet } from "./model/single";
 export { codeRead } from "./model/python";
 export { type Carried, columnCarry, columnRename, type Known } from "./model/carry";
@@ -79,5 +91,5 @@ export {
 export { sqlName } from "./model/sql";
 export { stepsAlone, stepsCopy, stepsPaste } from "./model/steps";
 export { changedFiles, overridesOf, useFlowDocument } from "./model/store";
-export { useFlowGraph, useFunctions } from "./model/use-graph";
+export { useFlowGraph, useFunctions, usePlugins } from "./model/use-graph";
 export { KINDS, nodeColor, NodeIcon, nodeLabel, NodeTile } from "./ui/NodeIcon";

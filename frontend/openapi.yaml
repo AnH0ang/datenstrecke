@@ -1143,6 +1143,38 @@ paths:
               schema:
                 $ref: '#/components/schemas/ConversationLatestOutput'
           description: ''
+  /projects/{project}/copy:
+    post:
+      operationId: project_copy
+      description: |-
+        Create a project from the files and the history of another one. The caller becomes its administrator.
+
+        It takes the scope to create projects, and `flow:read` and `connection:read` in the project that is copied. The
+        caller can read everything in the copy, so taking the data along needs `dataset:export` in `prod` as well.
+      parameters:
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - projects
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProjectCopyInputRequest'
+        required: true
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectCopyOutput'
+          description: ''
   /projects/{project}/delete:
     post:
       operationId: project_delete
@@ -2557,6 +2589,123 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/NotebookSessionStopOutput'
+          description: ''
+  /projects/{project}/packages:
+    get:
+      operationId: package_list
+      description: The Python packages on a branch or commit, and the newest change
+        of them that was started on the branch.
+      parameters:
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      - in: query
+        name: ref
+        schema:
+          type: string
+          minLength: 1
+          default: main
+        description: Branch or commit
+      tags:
+      - packages
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PackageListOutput'
+          description: ''
+  /projects/{project}/packages/changes/{change}:
+    get:
+      operationId: package_change_get
+      description: How far a change of the packages is, with what uv printed. A failed
+        one says why in `error`.
+      parameters:
+      - in: path
+        name: change
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - packages
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PackageChangeGetOutput'
+          description: ''
+  /projects/{project}/packages/remove:
+    post:
+      operationId: package_remove
+      description: Remove a package from a branch, with everything that only this
+        package needs.
+      parameters:
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - packages
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PackageRemoveInputRequest'
+        required: true
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PackageRemoveOutput'
+          description: ''
+  /projects/{project}/packages/set:
+    post:
+      operationId: package_set
+      description: Add a package to a branch, or change its version and its extras.
+        A worker locks, installs and commits it.
+      parameters:
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - packages
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PackageSetInputRequest'
+        required: true
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PackageSetOutput'
           description: ''
   /projects/{project}/plan:
     post:
@@ -7454,6 +7603,221 @@ components:
       - path
       - status
       - url
+    PackageAction:
+      enum:
+      - set
+      - remove
+      type: string
+    PackageChangeGetOutput:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        action:
+          $ref: '#/components/schemas/PackageAction'
+        name:
+          type: string
+        requirement:
+          type: string
+        status:
+          $ref: '#/components/schemas/PackageStatus'
+        active:
+          type: boolean
+        error:
+          type: string
+        log:
+          type: string
+        commit:
+          type: string
+        actor:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        finished_at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - action
+      - active
+      - actor
+      - commit
+      - created_at
+      - error
+      - finished_at
+      - id
+      - log
+      - name
+      - requirement
+      - status
+    PackageListOutput:
+      type: object
+      properties:
+        commit:
+          type: string
+        python:
+          type: string
+          description: What versions of Python the project allows
+        locked:
+          type: boolean
+          description: Whether the project has a lockfile
+        packages:
+          type: array
+          items:
+            $ref: '#/components/schemas/PackageListOutputPackages'
+        change:
+          allOf:
+          - $ref: '#/components/schemas/PackageListOutputChange'
+          nullable: true
+      required:
+      - change
+      - commit
+      - locked
+      - packages
+      - python
+    PackageListOutputChange:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        action:
+          $ref: '#/components/schemas/PackageAction'
+        name:
+          type: string
+        requirement:
+          type: string
+        status:
+          $ref: '#/components/schemas/PackageStatus'
+        active:
+          type: boolean
+        error:
+          type: string
+        log:
+          type: string
+        commit:
+          type: string
+        actor:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        finished_at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - action
+      - active
+      - actor
+      - commit
+      - created_at
+      - error
+      - finished_at
+      - id
+      - log
+      - name
+      - requirement
+      - status
+    PackageListOutputPackages:
+      type: object
+      properties:
+        name:
+          type: string
+        direct:
+          type: boolean
+          description: Whether pyproject.toml names it
+        locked:
+          type: string
+          description: The version in the lockfile
+        version:
+          type: string
+          description: What versions pyproject.toml allows
+        extras:
+          type: array
+          items:
+            type: string
+        needed_by:
+          type: array
+          items:
+            type: string
+        engine:
+          type: boolean
+          description: Whether it runs the project, so that it has to stay
+      required:
+      - direct
+      - engine
+      - extras
+      - locked
+      - name
+      - needed_by
+      - version
+    PackageRemoveInputRequest:
+      type: object
+      properties:
+        branch:
+          type: string
+          minLength: 1
+        name:
+          type: string
+          minLength: 1
+          maxLength: 128
+      required:
+      - branch
+      - name
+    PackageRemoveOutput:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+      required:
+      - id
+    PackageSetInputRequest:
+      type: object
+      properties:
+        branch:
+          type: string
+          minLength: 1
+        name:
+          type: string
+          minLength: 1
+          maxLength: 128
+        extras:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 64
+          maxItems: 50
+        version:
+          type: string
+          default: ''
+          description: Such as 2.1 or >=2,<3. Empty takes the newest version that
+            fits the other packages
+          maxLength: 200
+      required:
+      - branch
+      - name
+    PackageSetOutput:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+      required:
+      - id
+    PackageStatus:
+      enum:
+      - queued
+      - locking
+      - installing
+      - saving
+      - done
+      - failed
+      type: string
     PaginatedAuditListOutputList:
       type: object
       required:
@@ -7966,6 +8330,51 @@ components:
       - op
       - reason
       - title
+    ProjectCopyInputRequest:
+      type: object
+      properties:
+        slug:
+          type: string
+          minLength: 1
+          maxLength: 64
+          pattern: ^[a-z][a-z0-9_-]*$
+        description:
+          type: string
+          default: ''
+          maxLength: 500
+        data:
+          type: boolean
+          default: false
+          description: Whether to copy the uploaded files and the folders of `local`
+            connections
+      required:
+      - slug
+    ProjectCopyOutput:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        slug:
+          type: string
+        description:
+          type: string
+        without_secrets:
+          type: array
+          items:
+            type: string
+          description: Connections that need their secrets again
+        paused:
+          type: array
+          items:
+            type: string
+          description: Triggers that wait to be resumed
+      required:
+      - description
+      - id
+      - paused
+      - slug
+      - without_secrets
     ProjectCreateInputRequest:
       type: object
       properties:

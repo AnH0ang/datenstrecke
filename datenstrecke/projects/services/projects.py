@@ -48,12 +48,17 @@ def project_create(
         shutil.rmtree(project.data_folder, ignore_errors=True)
         raise
     project_describe(project=project)
+    project_members_create(project=project, actor=actor)
+    logger.info("project created", project=slug, template=template, cloned=bool(remote_url))
+    return project
+
+
+def project_members_create(*, project: Project, actor: User) -> None:
+    """Who a new project starts with: its administrator, and the account that its triggers run as."""
     everywhere, prod = RoleBinding.Environments.ALL, RoleBinding.Environments.PROD
     binding_set(role=Role.objects.get(name="admin"), project=project, environments=everywhere, actor=None, user=actor)
     account = service_account_create(project=project, name="trigger")
     binding_set(role=Role.objects.get(name="trigger"), project=project, environments=prod, actor=None, user=account)
-    logger.info("project created", project=slug, template=template, cloned=bool(remote_url))
-    return project
 
 
 def repository_fill(*, project: Project, template: str, actor: User) -> None:

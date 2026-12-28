@@ -1,3 +1,4 @@
+import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
@@ -13,7 +14,7 @@ from pydantic import ValidationError
 
 from datenstrecke.common.services import model_update
 from datenstrecke.connections.models import Binding, Channel, Connection
-from datenstrecke.connections.selectors import BUILT_IN, environment_with
+from datenstrecke.connections.selectors import BUILT_IN, connection_list, environment_with
 from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.engine.connections import BaseConnection
 from datenstrecke.engine.payload import secret_name
@@ -67,6 +68,34 @@ def connection_binding_set(*, connection: Connection, kind: str, values: dict[st
     binding.full_clean()
     binding.save()
     return binding
+
+
+@transaction.atomic
+def connections_copy(*, source: Project, target: Project) -> list[str]:
+    """Give a project the connections of another one, without their secrets. Returns the names of those that had some.
+
+    What leads into the data folder of the one leads into the data folder of the other afterwards.
+    """
+    before, after = (str(project.data_folder.resolve()) for project in (source, target))
+    folder = re.compile(rf"{re.escape(before)}(?=/|$)")
+    secret = []
+    for connection in connection_list(project=source):
+        copy = Connection(project=target, name=connection.name, description=connection.description)
+        copy.full_clean()
+        copy.save()
+        for binding in connection.bindings.all():
+            config = {
+                name: folder.sub(lambda _: after, value) if isinstance(value, str) else value
+                for name, value in binding.config.items()
+            }
+            if binding.type == "local":
+                Path(config["root"]).mkdir(parents=True, exist_ok=True)
+            copied = Binding(connection=copy, kind=binding.kind, type=binding.type, config=config)
+            copied.full_clean()
+            copied.save()
+        if any(binding.secrets for binding in connection.bindings.all()):
+            secret.append(connection.name)
+    return secret
 
 
 def local_root_resolve(*, project: Project, given: str) -> str:

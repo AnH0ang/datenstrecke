@@ -37,6 +37,7 @@ nav = [
       "build/parameters.md",
       "build/flow-tests.md",
       "build/notebooks.md",
+      "build/plugins.md",
     ] },
     { "Train models" = [
       "models/train.md",

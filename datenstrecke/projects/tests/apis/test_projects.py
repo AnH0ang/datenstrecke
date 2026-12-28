@@ -1,7 +1,10 @@
 from django.urls import reverse
 from rest_framework.test import APIClient
 
+from datenstrecke.access.models import AuditEntry, Role, RoleBinding
+from datenstrecke.access.tests.factories import BindingFactory
 from datenstrecke.projects.models import Project
+from datenstrecke.users.tests.factories import UserFactory
 
 
 def test_a_project_is_made_changed_and_deleted(server, owner, client_of):
@@ -35,3 +38,33 @@ def test_branches_are_listed_with_their_environment(shop, owner, client_of):
 def test_an_unknown_project_is_not_found(owner, client_of):
     missing = client_of(owner).get(reverse("api:projects:file-list", args=["nope"]))
     assert (missing.status_code, missing.json()["errors"][0]["code"]) == (404, "not_found")
+
+
+def test_copying_takes_scopes_in_both_places(shop, client_of):
+    user = UserFactory()
+
+    def copy(slug, **values):
+        address = reverse("api:projects:project-copy", args=["shop"])
+        answer = client_of(user).post(address, {"slug": slug, **values}, format="json")
+        return answer.status_code, answer.json().get("errors", [{}])[0].get("detail")
+
+    BindingFactory(user=user, role_name="project-creator")
+    assert copy("one") == (403, "Missing scope flow:read")
+    BindingFactory(user=user, role_name="viewer", project=shop)
+    assert copy("one") == (200, None)
+    # Whoever makes a copy can read everything in it.
+    assert copy("two", data=True) == (403, "Missing scope dataset:export")
+    BindingFactory(user=user, role_name="developer", project=shop, environments="dev")
+    assert copy("two", data=True) == (403, "Missing scope dataset:export")
+    BindingFactory(user=user, role_name="developer", project=shop, environments="prod")
+    assert copy("two", data=True) == (200, None)
+    assert copy("two")[0] == 400
+    assert AuditEntry.objects.filter(operation="project_copy", project="shop", outcome="allowed").count() == 2
+
+
+def test_a_role_in_a_project_creates_no_other_one(shop, client_of):
+    user, role = UserFactory(), Role.objects.create(name="everything here", scopes=["project:*", "flow:*", "conn*"])
+    RoleBinding.objects.create(user=user, role=role, project=shop, environments="all")
+    refused = client_of(user).post(reverse("api:projects:project-copy", args=["shop"]), {"slug": "x"}, format="json")
+    assert (refused.status_code, refused.json()["errors"][0]["detail"]) == (403, "Missing scope project:create")
+    assert Project.objects.count() == 1

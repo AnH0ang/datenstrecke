@@ -62,7 +62,7 @@ To choose the place yourself, drag a line from the plus into empty space. The pl
 The Studio puts the new transform near that place and keeps it clear of the other nodes. When the canvas shows groups, or all flows at once, the Studio chooses the place.
 
 The picker starts with the tab **Suggested**, which holds the transforms that are likeliest to come next, the best first. The order depends on the dataset: a part of a split that's meant for training suggests `train`, and any other part suggests `evaluate`. The more your project grows, the more its own habits count. A hint such as **6× after a table** says how often the project has done the same.
-The other tabs hold the rest: **Steps and code**, **Rows**, **Combine**, **Reshape**, **Models**, and **Connections**.
+The other tabs hold the rest: **Steps and code**, **Rows**, **Combine**, **Reshape**, **Models**, and **Connections**. Transforms that a [plugin](plugins.md) adds are under **From packages**.
 You can also type what you want to do. For example, `duplicates` finds `unique`, and `polygon` finds `join_area`.
 
 To add a dataset, or a transform that reads nothing yet, click **Add** on the toolbar. It opens the same picker with **dataset** as one more choice. If a dataset is selected, a new transform reads it.
@@ -169,6 +169,25 @@ No build runs a disabled transform, also not when it's named as a target. The ca
 
 To enable it again, press <kbd>D</kbd> once more. Disabling is saved in the flow file as `enabled: false`, so it's published with the branch.
 
+## Search on the canvas
+
+To find nodes, press <kbd>/</kbd> or click the search field of the toolbar, and type a part of what you look for. The search looks at everything that a node holds:
+
+- Its name, its type, its description, and its columns
+- The steps of a `query` transform with their expressions, the SQL of a `sql` transform, and every other setting
+- The checks of a dataset
+- The Python code of a transform, also when it stands in a file of the project
+
+What doesn't fit fades. A bar above the toolbar says how many hits there are:
+
+- **To step through the hits**, press <kbd>Enter</kbd>, or <kbd>Shift+Enter</kbd> to go back. The canvas moves to each hit and selects it, also when it was hidden or collapsed. The bar says where in the node the text is, such as **in step 2, Add columns**.
+- **To see only nodes in some state**, click **Failed**, **Stale**, **Disabled**, or **Warnings**. Each says how many there are. This also works without a text. A transform and the datasets that it writes count as one.
+- **To end the search**, press <kbd>Esc</kbd> in the search field, or close the bar.
+
+If you look at one flow, the bar also says how many hits are in the others. Click the number of stale steps in the top left corner of the canvas to find them.
+
+The address of the page holds the search, so you can send it to a teammate.
+
 ## Show less of a large flow
 
 Everything in this section affects only what your browser shows.
@@ -248,7 +267,7 @@ While the canvas has the focus, the following single keys work:
 | <kbd>Cmd+V</kbd> | Add copied cells as a table, or copied nodes |
 | <kbd>F</kbd> | Fit the graph to the window |
 | <kbd>Y</kbd> | Show or hide the YAML |
-| <kbd>/</kbd> | Search on the canvas by name, column, or type |
+| <kbd>/</kbd> | [Search on the canvas](#search-on-the-canvas) |
 | Arrow keys | Move the selection to what a node comes from, to what comes from it, or to a neighbor |
 | <kbd>Esc</kbd> | Clear the selection |
 

@@ -5,7 +5,9 @@ import { toast } from "sonner";
 
 import { useEnvironment } from "@/entities/environment";
 import { manifestSet } from "@/entities/flow";
+import { useInstanceAllowed } from "@/entities/session";
 import { useManifest } from "@/features/file-save";
+import { ProjectCopy } from "@/features/project-copy";
 import {
   errorText,
   projectDeleteMutation,
@@ -29,6 +31,8 @@ export function GeneralSettings() {
   const found = useQuery(projectGetOptions({ path }));
   const manifest = useManifest();
   const [deleting, setDeleting] = useState(false);
+  const [copying, setCopying] = useState(false);
+  const creatable = useInstanceAllowed();
   const refresh = () => client.invalidateQueries({ queryKey: projectGetOptions({ path }).queryKey });
   const failed = (error: unknown) => toast.error(errorText(error));
   const update = useMutation({
@@ -79,6 +83,7 @@ export function GeneralSettings() {
     onSubmit: ({ value }) =>
       update.mutate({ path, body: { keep_snapshots: Number(value.snapshots), keep_days: Number(value.days) } }),
   });
+  const twin = useAppForm({ defaultValues: {}, onSubmit: () => setCopying(true) });
   const goodbye = useAppForm({ defaultValues: { typed: "" }, onSubmit: () => setDeleting(true) });
   const same = {
     about: useStore(about.store, (state) => state.isDefaultValue),
@@ -230,6 +235,14 @@ export function GeneralSettings() {
               </div>
             </Section>
             <Section
+              title="Copy the project"
+              description="A new project with the files on main and their history, for a try or for another team."
+              note="Changes nothing here"
+              action="Copy…"
+              blocked={creatable("project:create")}
+              form={twin}
+            />
+            <Section
               destructive
               title="Delete the project"
               description="Deletes the repository, every snapshot, the runs and the uploaded files. This cannot be undone."
@@ -256,6 +269,7 @@ export function GeneralSettings() {
           </>
         )}
       </Loaded>
+      <ProjectCopy source={copying && found.data ? found.data : null} onClose={() => setCopying(false)} />
       <Confirm
         open={deleting}
         onOpenChange={setDeleting}

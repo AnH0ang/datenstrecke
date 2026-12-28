@@ -36,6 +36,7 @@ INSTALLED_APPS = [
     "datenstrecke.runs",
     "datenstrecke.registry",
     "datenstrecke.notebooks",
+    "datenstrecke.packages",
     "datenstrecke.assistant",
     "datenstrecke.frontend",
 ]

@@ -235,4 +235,5 @@ datenstrecke logs and versions such a model like the model of a `train` transfor
 
 - See the [Python API reference](../reference/python-api.md) for `Context`, `Model`, `dataset`, and `model`.
 - See [Projects](../concepts/projects.md#the-python-environment) to add a package to the environment of the project.
+- See [Extend datenstrecke with a plugin](plugins.md) to share a transform type between projects.
 - See [Test a flow](flow-tests.md) to test a function on a few rows.

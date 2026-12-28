@@ -4,7 +4,8 @@ import { textOf } from "@/shared/lib/text";
 
 import { type Functions, type Kind, type Port, signatureOf } from "./ports";
 
-export type TransformType =
+/** The transform types that the Studio has an icon and words for. */
+export type BuiltIn =
   | "query"
   | "sql"
   | "python"
@@ -32,6 +33,8 @@ export type TransformType =
   | "join_near"
   | "join_area"
   | "concat";
+/** One of these, or the name of a type that a plugin adds. */
+export type TransformType = BuiltIn | (string & {});
 export type Role = "dataset" | "transform";
 export type Files = Record<string, string>;
 export type Value = Record<string, unknown>;
@@ -89,7 +92,7 @@ export type FlowGraph = {
 export const NOTE_COLORS = ["yellow", "blue", "green", "pink"] as const;
 export type NoteColor = (typeof NOTE_COLORS)[number];
 export const MANIFEST = "datenstrecke.yaml";
-export const TRANSFORM_TYPES: TransformType[] = [
+export const TRANSFORM_TYPES: BuiltIn[] = [
   "query",
   "filter",
   "sort",

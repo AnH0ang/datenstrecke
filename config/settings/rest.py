@@ -40,6 +40,10 @@ SPECTACULAR_SETTINGS = {
         ],
         "ApprovalStatus": ["waiting", "approved", "rejected", "expired"],
         "SessionStatus": [(name, name.title()) for name in ("starting", "running", "stopped", "failed")],
+        "PackageAction": [(name, name.title()) for name in ("set", "remove")],
+        "PackageStatus": [
+            (name, name.title()) for name in ("queued", "locking", "installing", "saving", "done", "failed")
+        ],
         "ChannelKind": ["webhook", "slack", "email"],
         "BindingKind": ["prod", "dev"],
         "Environments": ["all", "prod", "dev"],

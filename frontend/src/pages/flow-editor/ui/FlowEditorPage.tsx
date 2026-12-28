@@ -72,11 +72,14 @@ import type { Addition } from "../model/additions";
 import { cardsBuild, type Color, COLORS, groupsOf, membersOf, statusOf } from "../model/cards";
 import { useBranchChanges, useLiveRun, useNodeStates, useOpenDocument } from "../model/data";
 import { type Export, EXPORTS, exportSave } from "../model/export";
+import { type Filter, filtersRead, type Wanted } from "../model/find";
 import { type Fold, foldOf, foldsRead, foldsReveal } from "../model/folds";
 import { useRenames } from "../model/renames";
 import { useFlowSearch } from "../model/search";
+import { useFind } from "../model/use-find";
 import { AddPicker } from "./AddPicker";
 import { documentOf } from "./FlowDocument";
+import { FindBar } from "./FindBar";
 import { Inspector } from "./Inspector";
 import { ReplaceDialog, type Replacing } from "./ReplaceDialog";
 import { SaveDialog } from "./SaveDialog";
@@ -96,8 +99,6 @@ type Naming =
   | { kind: "move"; nodes: string[] }
   | { kind: "flow" };
 
-/** The transforms whose rows show without a build. */
-const LAZY = ["query", "sql", "python", "split", "predict", "sync", ...Object.keys(flows.SINGLES)];
 const DATA_FILE = /\.(parquet|csv|tsv|ndjson|jsonl|json|xlsx|arrow|ipc|feather|avro)$/i;
 
 export function FlowEditorPage() {
@@ -120,9 +121,12 @@ function Editor() {
   const client = useQueryClient();
   const narrow = useMedia("(max-width: 1023px)");
   const canvas = useRef<FlowCanvasHandle>(null);
-  const searchField = useRef<HTMLInputElement>(null);
+  /** The field of the search is in the toolbar on a wide canvas, and in the bar above it on a narrow one. */
+  const wideField = useRef<HTMLInputElement>(null);
+  const narrowField = useRef<HTMLInputElement>(null);
 
   const graph = flows.useFlowGraph();
+  const plugins = flows.usePlugins();
   const flow = search.flow && graph.flows.some((item) => item.file === search.flow) ? search.flow : "";
   const color: Color = search.color && search.color in COLORS ? (search.color as Color) : "status";
   const [extra, setExtra] = useState<string[]>([]);
@@ -155,7 +159,10 @@ function Editor() {
   const [deleting, setDeleting] = useState<string[] | null>(null);
   const [cutting, setCutting] = useState<Wire | null>(null);
   const [naming, setNaming] = useState<Naming | null>(null);
+  const [searching, setSearching] = useState(false);
 
+  const wanted: Wanted = { text: search.q ?? "", filters: filtersRead(search.state) };
+  const { found, counts } = useFind(graph, flow, { check: check.data, states, run }, wanted);
   const folded = useMemo(() => foldsRead(graph, folds, flow), [graph, folds, flow]);
   const {
     cards: plain,
@@ -171,13 +178,13 @@ function Editor() {
         states,
         run,
         color,
-        filter: search.q ?? "",
+        found,
         selected,
         collapsed,
         folded,
         changes,
       }),
-    [graph, flow, check.data, states, run, color, search.q, selected, collapsed, folded, changes],
+    [graph, flow, check.data, states, run, color, found, selected, collapsed, folded, changes],
   );
   const { due, dismiss } = useRenames(graph, check.data, states);
   const known = { schemas: check.data?.schemas ?? {}, ops: check.data?.ops ?? {} };
@@ -230,6 +237,29 @@ function Editor() {
       ids.length === 1 && flow && graph.byName[ids[0] ?? ""]?.file !== flow ? graph.byName[ids[0] ?? ""] : undefined;
     setExtra(ids.slice(1));
     return set({ node: ids[0], ...(stub ? { flow: stub.file } : {}) });
+  };
+  const hits = found?.hits ?? [];
+  const at = hits.findIndex((hit) => hit.node === primary);
+  /** To another hit. The one that is selected says where the search is. */
+  const step = (by: 1 | -1) => {
+    const next = at < 0 ? (by > 0 ? 0 : hits.length - 1) : (at + by + hits.length) % hits.length;
+    const hit = hits[next];
+    if (!hit) return;
+    select([hit.node]);
+    canvas.current?.center(hit.node);
+  };
+  const find = (filters?: Filter[]) => {
+    setSearching(true);
+    if (filters) set({ state: filters.join() });
+    // The bar with the field of a narrow canvas is drawn by the next frame.
+    else
+      requestAnimationFrame(() =>
+        [wideField.current, narrowField.current].find((field) => field?.offsetParent)?.focus(),
+      );
+  };
+  const findEnd = () => {
+    setSearching(false);
+    set({ q: undefined, state: undefined });
   };
   const open = (name: string) => {
     const target = graph.byName[name];
@@ -462,7 +492,7 @@ function Editor() {
       run: () => exportAs(kind),
       disabled: graph.nodes.length ? undefined : "Nothing on the canvas",
     })),
-    ...flows.TRANSFORM_TYPES.map((type) => ({
+    ...[...flows.TRANSFORM_TYPES, ...plugins.map((plugin) => plugin.type)].map((type) => ({
       id: `add:${type}`,
       title: `Add a ${type} transform`,
       group: "Flow",
@@ -587,7 +617,8 @@ function Editor() {
       title: "Search on the canvas",
       group: "View",
       shortcut: "/",
-      run: () => searchField.current?.focus(),
+      keywords: ["find", "filter", "failed", "stale", "disabled", "warnings"],
+      run: () => find(),
     }),
     canvasCommand({
       id: "view:fit",
@@ -654,7 +685,7 @@ function Editor() {
     };
   };
   const page = node?.kind === "model" ? "/projects/$project/models/$node" : "/projects/$project/datasets/$node";
-  const previewable = node && (node.role === "dataset" ? node.kind !== "model" : LAZY.includes(node.type));
+  const previewable = node && (node.role === "dataset" ? node.kind !== "model" : flows.isLazy(node.type));
 
   const entry = (
     Icon: LucideIcon,
@@ -938,7 +969,11 @@ function Editor() {
                   <RunBadge status={newest.status} />
                 </Link>
               )}
-              {stale > 0 && <StatusBadge tone="warning">{stale} stale</StatusBadge>}
+              {stale > 0 && (
+                <button type="button" title="Find what is stale" onClick={() => find(["stale"])}>
+                  <StatusBadge tone="warning">{stale} stale</StatusBadge>
+                </button>
+              )}
               {folded.hidden.size > 0 && (
                 <button type="button" title="Show everything that is hidden" onClick={() => setFolds([])}>
                   <StatusBadge tone="neutral">{folded.hidden.size} hidden</StatusBadge>
@@ -957,6 +992,20 @@ function Editor() {
                   ))}
                 </div>
               )}
+              {(searching || found) && (
+                <FindBar
+                  wanted={wanted}
+                  found={found}
+                  counts={counts}
+                  at={at}
+                  fieldRef={narrowField}
+                  onText={(text) => set({ q: text || undefined })}
+                  onFilters={(filters) => set({ state: filters.join() || undefined })}
+                  onStep={step}
+                  onEverywhere={() => set({ flow: undefined })}
+                  onClose={findEnd}
+                />
+              )}
               <Toolbar
                 locked={locked}
                 source={reading}
@@ -964,8 +1013,14 @@ function Editor() {
                 canRedo={future.length > 0}
                 color={color}
                 vertical={vertical}
-                filter={search.q ?? ""}
-                searchRef={searchField}
+                find={{
+                  text: wanted.text,
+                  onText: (text) => set({ q: text || undefined }),
+                  onOpen: () => (searching ? undefined : find()),
+                  onStep: step,
+                  onClose: findEnd,
+                }}
+                searchRef={wideField}
                 groups={groups.length > closed.length}
                 collapsed={closed.length > 0}
                 hidden={folded.hidden.size}
@@ -981,7 +1036,6 @@ function Editor() {
                 onTidy={() => canvas.current?.tidy()}
                 onColor={(next) => set({ color: next === "status" ? undefined : next })}
                 onDirection={() => setVertical(!vertical)}
-                onFilter={(text) => set({ q: text || undefined })}
               />
             </div>
           }

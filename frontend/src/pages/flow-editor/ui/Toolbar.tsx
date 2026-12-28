@@ -14,7 +14,6 @@ import {
   Undo2Icon,
   UnfoldHorizontalIcon,
   WandSparklesIcon,
-  XIcon,
 } from "lucide-react";
 import type { Ref } from "react";
 
@@ -31,13 +30,13 @@ import {
   DropdownMenuShortcut,
   DropdownMenuTrigger,
 } from "@/shared/ui/dropdown-menu";
-import { Input } from "@/shared/ui/input";
 import { Separator } from "@/shared/ui/separator";
 
 import type { Addition } from "../model/additions";
 import { type Color, COLORS } from "../model/cards";
 import { EXPORTS, type Export } from "../model/export";
 import { AddButton } from "./AddPicker";
+import { FindField } from "./FindField";
 
 type Props = {
   locked: string | undefined;
@@ -47,7 +46,14 @@ type Props = {
   canRedo: boolean;
   color: Color;
   vertical: boolean;
-  filter: string;
+  /** The search on the canvas. Its filters and its hits have a bar of their own. */
+  find: {
+    text: string;
+    onText: (text: string) => void;
+    onOpen: () => void;
+    onStep: (by: 1 | -1) => void;
+    onClose: () => void;
+  };
   searchRef: Ref<HTMLInputElement>;
   /** Whether there are groups to collapse, whether some are, and how many nodes are hidden. */
   groups: boolean;
@@ -65,7 +71,6 @@ type Props = {
   onTidy: () => void;
   onColor: (color: Color) => void;
   onDirection: () => void;
-  onFilter: (text: string) => void;
 };
 
 const Line = ({ className = "" }) => <Separator orientation="vertical" className={`mx-1.5 h-5! ${className}`} />;
@@ -156,32 +161,20 @@ export function Toolbar(props: Props) {
         </DropdownMenuContent>
       </DropdownMenu>
       <Line className="hidden @3xl:block" />
-      <div className="relative hidden @3xl:block">
-        <SearchIcon className="absolute top-2 left-2 size-4 text-muted-foreground" />
-        <Input
-          ref={props.searchRef}
-          value={props.filter}
-          onChange={(event) => props.onFilter(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key !== "Escape") return;
-            props.onFilter("");
-            event.currentTarget.blur();
-          }}
-          placeholder="Name or column"
-          aria-label="Search on the canvas"
-          className="h-8 w-40 pl-8"
-        />
-        {props.filter && (
-          <button
-            type="button"
-            aria-label="Clear the search"
-            className="absolute top-2 right-2 text-muted-foreground"
-            onClick={() => props.onFilter("")}
-          >
-            <XIcon className="size-4" />
-          </button>
-        )}
-      </div>
+      <FindField
+        className="hidden @3xl:block"
+        fieldRef={props.searchRef}
+        text={props.find.text}
+        onText={props.find.onText}
+        onFocus={props.find.onOpen}
+        onStep={props.find.onStep}
+        onClose={props.find.onClose}
+      />
+      <span className="contents @3xl:hidden">
+        <IconButton label="Search on the canvas" onClick={props.find.onOpen}>
+          <SearchIcon />
+        </IconButton>
+      </span>
     </div>
   );
 }
