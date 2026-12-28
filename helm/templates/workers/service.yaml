@@ -1,0 +1,14 @@
+{{- $name := include "datenstrecke.fullname" . -}}
+# Only gives the workers their names. The proxy reaches a notebook session through the address of the pod.
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}-worker
+  labels:
+    {{- include "datenstrecke.labels" . | nindent 4 }}
+    app.kubernetes.io/component: worker
+spec:
+  clusterIP: None
+  selector:
+    {{- include "datenstrecke.selectorLabels" . | nindent 4 }}
+    app.kubernetes.io/component: worker

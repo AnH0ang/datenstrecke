@@ -1,0 +1,16 @@
+{{- $name := include "datenstrecke.fullname" . -}}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "datenstrecke.labels" . | nindent 4 }}
+    app.kubernetes.io/component: proxy
+spec:
+  selector:
+    {{- include "datenstrecke.selectorLabels" . | nindent 4 }}
+    app.kubernetes.io/component: proxy
+  ports:
+    - name: http
+      port: 80
+      targetPort: http

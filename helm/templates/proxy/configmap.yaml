@@ -1,0 +1,51 @@
+{{- $name := include "datenstrecke.fullname" . -}}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ $name }}-proxy
+  labels:
+    {{- include "datenstrecke.labels" . | nindent 4 }}
+    app.kubernetes.io/component: proxy
+data:
+  Caddyfile: |
+    {
+      servers {
+        trusted_proxies static {{ .Values.proxy.trustedProxies }}
+      }
+    }
+
+    # Plain HTTP for any hostname, because TLS ends at the ingress or the gateway.
+    :8080 {
+      encode zstd gzip
+
+      handle /mlflow/* {
+        forward_auth {{ $name }}-api:8000 {
+          uri /api/v1/gates/mlflow
+        }
+        reverse_proxy {{ $name }}-mlflow:5000
+      }
+
+      handle /temporal/* {
+        forward_auth {{ $name }}-api:8000 {
+          uri /api/v1/gates/temporal
+        }
+        reverse_proxy {{ $name }}-temporal-ui:8080
+      }
+
+      # Notebooks run on the Studio's origin, and only the Studio may show them in a frame.
+      handle /notebooks/* {
+        forward_auth {{ $name }}-api:8000 {
+          uri /api/v1/gates/notebook
+          copy_headers X-Upstream
+        }
+        reverse_proxy {http.request.header.X-Upstream} {
+          header_up -X-Upstream
+          header_down Content-Security-Policy "frame-ancestors 'self'"
+          header_down -X-Frame-Options
+        }
+      }
+
+      handle {
+        reverse_proxy {{ $name }}-api:8000
+      }
+    }

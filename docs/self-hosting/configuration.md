@@ -7,6 +7,8 @@ An installation is configured through the `.env` file next to `docker-compose.ym
 Docker Compose reads the file and passes each value to the services that need it.
 After you change a value, run `docker compose up -d` to apply it.
 
+On Kubernetes, the same variables go under `config` in the values of the Helm chart, and the secret ones into a Secret. See [Deploy on Kubernetes](kubernetes.md). The host and the trusted proxies have values of their own there.
+
 ## Required
 
 The stack doesn't start without these two values. Fill them with random ones, such as the output of `openssl rand -hex 24`.
@@ -85,5 +87,5 @@ These variables matter for the development stack that `just dev` starts:
 
 ## Related pages
 
-- See [Deploy with Docker Compose](docker-compose.md) for the steps of an installation.
+- See [Deploy with Docker Compose](docker-compose.md) or [Deploy on Kubernetes](kubernetes.md) for the steps of an installation.
 - See [Sign-in](sign-in.md) to connect an identity provider, or Google, GitHub, and GitLab.

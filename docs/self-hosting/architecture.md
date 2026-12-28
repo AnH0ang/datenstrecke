@@ -72,5 +72,5 @@ To add capacity or to isolate projects, add workers or pools. See [Pools](pools.
 
 ## Related pages
 
-- See [Deploy with Docker Compose](docker-compose.md) for the services as containers.
+- See [Deploy with Docker Compose](docker-compose.md) or [Deploy on Kubernetes](kubernetes.md) for the services as containers.
 - See [Snapshots and builds](../concepts/snapshots.md) for fingerprints and pointers.

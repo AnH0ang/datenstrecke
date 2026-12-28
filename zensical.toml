@@ -61,6 +61,7 @@ nav = [
   { "Self-hosting" = [
     { "Deploy" = [
       "self-hosting/docker-compose.md",
+      "self-hosting/kubernetes.md",
       "self-hosting/configuration.md",
       "self-hosting/sign-in.md",
       "self-hosting/architecture.md",

@@ -13,6 +13,7 @@
 | `config` | Settings of the server |
 | `frontend` | The Studio, in Feature-Sliced Design with shadcn/ui in the style of [neobrutalism.dev](https://www.neobrutalism.dev). What a person fills in and sends is a [TanStack Form](https://tanstack.com/form), with the hook, the fields and the checks from `src/shared/form`. Django serves it through [django-vite](https://github.com/MrBin99/django-vite): the built files in a release, and in development the ones of the Vite server, which the proxy puts at `/static/studio/` |
 | `docker`, `docker-compose.yml` | The deployment, from the image of a release, which `docker/server/Dockerfile` builds. People download `docker-compose.yml` alone, so it holds the Caddyfile of the proxy too and needs no other file. `docker-compose.dev.yml` builds the image from the checkout, runs the Vite server next to it, adds live reload, and keeps the dependencies in volumes, where each container installs what is missing when it starts |
+| `helm` | The Helm chart, the same deployment on Kubernetes. It needs nothing outside its folder, so a change to the proxy, the databases or the version of a third-party image goes into `docker-compose.yml` and into the chart |
 | `examples/churn` | The golden project. Tests build it, and it is a template in the Studio |
 | `examples/bikeshare` | The template that uses every feature. A test fails when a type or a field of the engine is missing in it |
 | `docs` | The user documentation, built with Zensical. `docs/README.md` says how to preview it and how its screenshots are taken |
@@ -89,7 +90,7 @@ Where the project differs on purpose:
 | `just upgrade` | Updates both lockfiles and installs from them |
 | `just format` | Formats both halves and sorts the imports of Python |
 | `just lint` | Lints both halves without fixing anything |
-| `just verify` | Everything that CI checks: formatting, lint, types and structure of both halves |
+| `just verify` | Everything that CI checks: formatting, lint, types and structure of both halves, and the Helm chart. `just verify-chart` checks only the chart |
 | `just test` | Engine and server tests against a throwaway Postgres, and the unit tests of the Studio. `just test-backend` and `just test-frontend` run one half and take arguments. `just test-backend -m servers` tests the connections against MySQL, SQL Server, Oracle and an Iceberg catalog in Docker, whose images take about 11 GB. Every run of pytest writes what it covers to `htmlcov/index.html`. `just test` also fails when all backend tests together cover less than 90 % |
 | `just e2e` | Playwright against the running stack. It creates and deletes the project `e2e-studio` |
 | `just gen-api-client` | Regenerates the OpenAPI schema and the typed client after an endpoint changed |
@@ -105,7 +106,7 @@ Where the project differs on purpose:
 [release-please](https://github.com/googleapis/release-please) makes the releases from the commits on `main`:
 
 1. Merge pull requests as usual, with **Squash and merge** and a title that is a [conventional commit](https://www.conventionalcommits.org), such as `feat(server): Log what services do`. CI checks the title.
-2. `.github/workflows/release.yaml` keeps a pull request open with the title `chore(main): release X.Y.Z`. It holds the changelog and the new version in `pyproject.toml`, `uv.lock` and `docker-compose.yml`.
+2. `.github/workflows/release.yaml` keeps a pull request open with the title `chore(main): release X.Y.Z`. It holds the changelog and the new version in `pyproject.toml`, `uv.lock`, `docker-compose.yml` and the `Chart.yaml` of the Helm chart.
 3. To run the checks on it, click **Approve workflows to run**. GitHub asks for that because a workflow opened the pull request.
 4. Merge it. The workflow then tags `main` as `vX.Y.Z` and publishes the release on GitHub with its changelog.
 5. It also starts `.github/workflows/images.yaml` on the new tag. That builds the image `datenstrecke-server` for amd64 and arm64, and pushes it to `ghcr.io/anh0ang` as `vX.Y.Z` and `latest`. Then it adds `docker-compose.yml`, which runs the image of `vX.Y.Z`, to the release for people to download. If a build fails, re-run its failed jobs soon: until then, the release has no file to download.
@@ -131,5 +132,5 @@ PyPI needs no token. It trusts the workflow, once the owner of the project on Py
 ## Not built yet
 
 - Partitions and backfills
-- Online serving, column lineage, search across projects, OpenLineage events, shared datasets and a Helm chart
+- Online serving, column lineage, search across projects, OpenLineage events and shared datasets
 - Changing dependencies in the Studio. Run `uv add` in a checkout and `datenstrecke push`
