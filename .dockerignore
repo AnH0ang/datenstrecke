@@ -12,7 +12,6 @@ htmlcov
 **/node_modules
 **/dist
 examples/*/data
-frontend/coverage
 frontend/e2e/.results
 frontend/e2e/.state.json
 frontend/playwright-report
