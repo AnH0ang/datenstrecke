@@ -1,3 +1,4 @@
+from dataclasses import replace
 from typing import Any, Literal
 
 import polars as pl
@@ -38,7 +39,9 @@ class Compare(BaseQuestion):
         models = [model_open(workspace, version.node, version.fingerprint) for version in self.versions]
         for version, model in zip(self.versions, models, strict=True):
             self.fits(version, model, models[0], frame)
-        rows = sample_take(frame.drop_nulls(models[0].target), MOST)
+        models = self.aligned(models)
+        # A series with holes would be another one.
+        rows = frame if models[0].timeline else sample_take(frame.drop_nulls(models[0].target), MOST)
         evaluate = self.evaluate(workspace, manifest)
         judge, answers = (
             evaluate.judge(workspace.context),
@@ -55,7 +58,21 @@ class Compare(BaseQuestion):
                     "curves": curves,
                 }
             )
-        return {"source": source, "rows": rows.height, "models": found}
+        return {"source": source, "rows": answers[0].rows.height, "models": found}
+
+    def aligned(self, models: list[Model]) -> list[Model]:
+        """Models that forecast are asked from the same times on, which are the ones that none of them has seen."""
+        timelines = [model.timeline for model in models if model.timeline]
+        if not timelines:
+            return models
+        if len({(timeline.horizon, timeline.gap, timeline.every) for timeline in timelines}) > 1:
+            said = " and ".join(timeline.pace.said(timeline.horizon) for timeline in timelines)
+            raise StepError(f"These models look {said} ahead, so no forecast of one belongs to one of the other")
+        until = max(timeline.until for timeline in timelines if timeline.until)
+        return [
+            replace(model, timeline=line.model_copy(update={"until": until}))
+            for model, line in zip(models, timelines, strict=True)
+        ]
 
     def fits(self, version: Version, model: Model, first: Model, frame: pl.DataFrame) -> None:
         """Whether a model can be measured on the rows, and compared with the first one."""
@@ -80,7 +97,7 @@ class Compare(BaseQuestion):
 
     def curves(self, answers: list[Answers]) -> list[dict[str, Curves]]:
         """The curves of each model by class. A regression has one class without a name."""
-        if answers[0].model.task == "regression":
+        if answers[0].model.task in ("regression", "forecasting"):
             return [{"": {"residual_density": points}} for points in errors_spread(answers)]
         found = [curves_classes(answer) for answer in answers]
         # Of two classes, the curves of the second one say it all.

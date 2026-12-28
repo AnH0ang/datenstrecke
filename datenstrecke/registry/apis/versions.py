@@ -35,7 +35,7 @@ class ModelGetApi(BaseApi):
                 "run_id": serializers.CharField(source="snapshot.manifest.model.run_id"),
                 "task": serializers.CharField(
                     source="snapshot.manifest.model.task",
-                    help_text="classification, regression, clustering or anomalies",
+                    help_text="classification, regression, forecasting, clustering or anomalies",
                 ),
                 "target": serializers.CharField(
                     source="snapshot.manifest.model.target",

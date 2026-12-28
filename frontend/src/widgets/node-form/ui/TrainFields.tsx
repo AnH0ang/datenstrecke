@@ -14,10 +14,19 @@ import { Switch } from "@/shared/ui/switch";
 import { Toggle } from "@/shared/ui/toggle";
 
 import { isNumber, isTime } from "../model/context";
-import { type FieldProps, useMeasures, useSteps } from "../model/field";
+import { COMPARING, type FieldProps, useMeasures, useSteps } from "../model/field";
 import { nodeSchema, optionsOf, type SchemaOption, useFlowSchema } from "../model/schema";
 import { ClustersField, NamesField } from "./ClusterFields";
 import { FeaturesTable } from "./FeaturesTable";
+import {
+  BlendField,
+  HolidaysField,
+  NumberField,
+  NumbersField,
+  RangeField,
+  RoleField,
+  TimeField,
+} from "./ForecastFields";
 import { Choice, ColumnSelect, ColumnsSelect, Rows, TextInput, toMapping, valueParse, valueShow } from "./inputs";
 
 const list = (value: unknown): string[] => (Array.isArray(value) ? value.map(String) : []);
@@ -32,6 +41,7 @@ function useOptions(type: string, field: string) {
 export function useTask(node: FieldProps["node"]): string | undefined {
   const estimators = useOptions("train", "estimator");
   if (node.type === "train") return estimators.find((item) => item.value === node.value.estimator)?.task;
+  if (node.type === "train_forecast") return "regression";
   return textOf(node.value.task, "classification");
 }
 
@@ -91,15 +101,17 @@ function PresetField(props: FieldProps) {
 
 /** The algorithms for the task of the transform, by name. */
 function useAlgorithms(node: FieldProps["node"]): Record<string, string> {
-  const options = useOptions("train_auto", "algorithms");
+  const options = useOptions(node.type, "algorithms");
   const task = textOf(node.value.task, "classification");
-  return Object.fromEntries(options.filter((item) => item.task === task).map((item) => [item.value, item.label]));
+  // What forecasts has one task, so nothing says which one.
+  const fitting = options.filter((item) => item.task === undefined || item.task === task);
+  return Object.fromEntries(fitting.map((item) => [item.value, item.label]));
 }
 
 /** Without a choice, the ones of the preset are on. The first click makes them a choice. */
 function AlgorithmsField({ node, value, set, disabled }: FieldProps) {
   const labels = useAlgorithms(node);
-  const presets = useOptions("train_auto", "preset");
+  const presets = useOptions(node.type, "preset");
   const usual = presets.find((item) => item.value === textOf(node.value.preset, "quick"))?.algorithms ?? [];
   const own = list(value);
   const on = own.length ? own : usual;
@@ -250,9 +262,9 @@ const range = (values: Value) => {
 function TuneField({ node, value, set, disabled }: FieldProps) {
   const { step } = useSteps(node);
   const estimators = useOptions("train", "estimator");
-  const presets = useOptions("train_auto", "preset");
+  const presets = useOptions(node.type, "preset");
   const inner = value as Value | undefined;
-  const auto = node.type === "train_auto";
+  const auto = COMPARING.has(node.type);
   const known = estimators.find((item) => item.value === node.value.estimator)?.space ?? {};
   const fixed = Object.keys((node.value.params ?? {}) as Value);
   const usual = Object.fromEntries(Object.entries(known).filter(([name]) => !fixed.includes(name)));
@@ -507,6 +519,20 @@ function StoppingField({ value, set, disabled, id }: FieldProps) {
   );
 }
 
+/** What a forecast sees differently. */
+export const FORECAST_FIELDS: Record<string, (props: FieldProps) => ReactNode> = {
+  target: (props) => <NumberField {...props} />,
+  time: (props) => <TimeField {...props} />,
+  series: (props) => <RoleField {...props} />,
+  known: (props) => <RoleField {...props} />,
+  observed: (props) => <RoleField {...props} />,
+  holidays: (props) => <HolidaysField {...props} />,
+  lags: (props) => <NumbersField {...props} />,
+  windows: (props) => <NumbersField {...props} />,
+  blend: (props) => <BlendField {...props} />,
+  interval: (props) => <RangeField {...props} />,
+};
+
 export const TRAIN_FIELDS: Record<string, (props: FieldProps) => ReactNode> = {
   estimator: (props) => <EstimatorField {...props} />,
   algorithm: (props) => <Cards {...props} />,
@@ -528,6 +554,13 @@ export const TRAIN_FIELDS: Record<string, (props: FieldProps) => ReactNode> = {
 /** The order in which people decide about a model. What is not named comes behind it. */
 export const TRAIN_ORDER = [
   "target",
+  "time",
+  "series",
+  "horizon",
+  "every",
+  "known",
+  "observed",
+  "holidays",
   "task",
   "estimator",
   "algorithm",
@@ -537,6 +570,7 @@ export const TRAIN_ORDER = [
   "preset",
   "algorithms",
   "ensemble",
+  "blend",
   "features",
   "exclude",
   "prepare",
@@ -545,10 +579,25 @@ export const TRAIN_ORDER = [
   "early_stopping",
   "tune",
   "validation",
+  "backtests",
   "metric",
 ];
 /** What few models need. It is folded, and says how much of it is set. */
-export const TRAIN_MORE = ["balance", "weight", "monotonic", "calibrate", "interval", "learning_curve", "seed"];
+export const TRAIN_MORE = [
+  "balance",
+  "weight",
+  "monotonic",
+  "calibrate",
+  "interval",
+  "missing",
+  "aggregate",
+  "gap",
+  "season",
+  "lags",
+  "windows",
+  "learning_curve",
+  "seed",
+];
 /** The settings that only make sense for one task. */
 export const TRAIN_TASK: Record<string, string> = {
   balance: "classification",

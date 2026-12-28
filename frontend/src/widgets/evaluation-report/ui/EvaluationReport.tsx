@@ -10,6 +10,7 @@ import { Classes } from "./Classes";
 import { type Cell, Confusion } from "./Confusion";
 import { Curves } from "./Curves";
 import { Fairness } from "./Fairness";
+import { ForecastReport } from "./ForecastReport";
 import { Groups } from "./Groups";
 import { Mistakes } from "./Mistakes";
 import { Plot } from "./Plot";
@@ -64,6 +65,7 @@ export function EvaluationReport({ node, fingerprint, report, metrics, threshold
           </Plot>
         )
       )}
+      {report.forecast && <ForecastReport forecast={report.forecast} main={report.metric} />}
       <Curves report={report} threshold={binary ? threshold : undefined} />
       {classes.length > 0 && <Classes classes={classes} />}
       {report.groups.map((item) => (

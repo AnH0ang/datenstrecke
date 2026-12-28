@@ -369,6 +369,28 @@ prepare: {amount: {scale: robust}}`;
   expect(from("id")).toEqual([undefined, [], []]);
 });
 
+test("a forecast learns from the columns that it names, and from no other", () => {
+  const train = `type: train_forecast
+inputs: {data: orders}
+outputs: {model: ahead}
+target: amount
+time: day
+series: [shop]
+known: [offer]
+horizon: 7
+season: 7`;
+  const known = { schemas: { orders: columns("amount", "day", "shop", "offer", "season", "note") } };
+  const from = (column: string) => lineage(train, column, known).uses[0]?.places.map((place) => place.label);
+  expect(["amount", "day", "shop", "offer"].map(from)).toEqual([
+    ["target", "Feature"],
+    ["time", "Feature"],
+    ["series", "Feature"],
+    ["known", "Feature"],
+  ]);
+  // The season is a number of days here, whatever the table calls a column.
+  expect([from("season"), from("note")]).toEqual([undefined, undefined]);
+});
+
 test("the settings of a feature name its column", () => {
   const train = `type: train
 inputs: {data: orders}

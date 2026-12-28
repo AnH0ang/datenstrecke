@@ -15,18 +15,23 @@ class Interval(BaseModel):
 
     level: float
     edges: list[float]
-    """The predictions at which one group ends and the next begins."""
+    """The predictions at which one group ends and the next begins. For a forecast, the numbers of steps ahead."""
     low: list[float]
     high: list[float]
 
     @classmethod
     def learn(cls, level: float, truth: Any, predicted: Any) -> "Interval":
+        return cls.learn_errors(level, predicted, truth - predicted)
+
+    @classmethod
+    def learn_errors(cls, level: float, by: Any, errors: Any) -> "Interval":
+        """The range of the errors of rows that are alike in `by`."""
         import numpy as np
 
         # A hundred errors tell the outer ones well enough.
-        groups = min(max(len(truth) // 100, 1), 10)
-        edges = np.unique(np.quantile(predicted, np.linspace(0, 1, groups + 1)[1:-1]))
-        group, errors = np.searchsorted(edges, predicted), truth - predicted
+        groups = min(max(len(errors) // 100, 1), 10)
+        edges = np.unique(np.quantile(by, np.linspace(0, 1, groups + 1)[1:-1]))
+        group = np.searchsorted(edges, by)
         low, high = [], []
         for number in range(len(edges) + 1):
             own = np.sort(errors[group == number] if (group == number).any() else errors)
@@ -38,7 +43,12 @@ class Interval(BaseModel):
 
     def around(self, predicted: Any) -> tuple[Any, Any]:
         """The lower and the upper end for each prediction."""
+        low, high = self.offsets(predicted)
+        return predicted + low, predicted + high
+
+    def offsets(self, by: Any) -> tuple[Any, Any]:
+        """How far both ends are away from the prediction."""
         import numpy as np
 
-        group = np.searchsorted(self.edges, predicted)
-        return predicted + np.take(self.low, group), predicted + np.take(self.high, group)
+        group = np.searchsorted(self.edges, by)
+        return np.take(self.low, group), np.take(self.high, group)

@@ -213,6 +213,8 @@ A `predict` transform keeps the columns of its input `data` and adds the followi
 | A model for [clusters](clusters.md) | `prediction`, the name of the cluster, and with a mixture also `probability` |
 | A model for [anomalies](anomalies.md) | `prediction`, whether the row is one, and `score` |
 
+A model that [forecasts](forecast.md) says nothing about single rows. It takes a `forecast` transform instead.
+
 The input `data` must hold every feature column of the model. Extra columns, such as an identifier, pass through.
 
 Because `churn_scores` has a [connection](../manage/connections.md), the scores are written there, where other systems read them.

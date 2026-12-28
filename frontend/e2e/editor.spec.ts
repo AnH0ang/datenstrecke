@@ -155,6 +155,63 @@ test("the form of a train_auto transform says what is compared and how it is mea
     await expect(form.getByText(line)).toBeVisible();
 });
 
+test("the form of a train_forecast transform says what the columns mean", async ({ page, request }) => {
+  await branch(request, "ahead");
+  await open(page, "ahead");
+  const picker = page.getByRole("dialog", { name: "Add a transform" });
+  const add = async (dataset: string, words: string, type: RegExp) => {
+    await page.getByRole("button", { name: `Add a transform after ${dataset}`, exact: true }).click();
+    await page.keyboard.type(words);
+    await picker.getByRole("option", { name: type }).click();
+  };
+  await add("events", "time series", /^train_forecast/);
+  const form = page.getByRole("complementary", { name: "Inspector" });
+  const choose = async (field: Locator, option: string | RegExp) => {
+    await field.click();
+    await page.getByRole("option", { name: option }).click();
+  };
+
+  // Only a number can be forecast, and only a date or a time says when.
+  await expect(page.getByRole("button", { name: /problem/ })).toBeVisible({ timeout: 60_000 });
+  await choose(form.getByLabel("Target"), /^amount/);
+  await choose(form.getByLabel("Date or time"), /^ts/);
+  await form.getByLabel("One series for each").click();
+  await expect(page.getByRole("option", { name: /^(amount|ts)/ })).toHaveCount(0);
+  await page.getByRole("option", { name: /^kind/ }).click();
+  await page.keyboard.press("Escape");
+  await choose(form.getByLabel("One step is"), "day");
+  await form.getByLabel("Holidays").click();
+  await page.keyboard.type("DE");
+  await page.getByRole("option", { name: /Germany/ }).click();
+  await page.keyboard.press("Escape");
+  await form.getByRole("radio", { name: /^Statistical/ }).click();
+  await expect(form.getByRole("button", { name: "Croston" })).toHaveAttribute("aria-pressed", "true");
+  await form.getByRole("button", { name: /^Weights, limits/ }).click();
+  await choose(form.getByLabel("Several rows in one step"), "Their sum");
+  await choose(form.getByLabel("Steps without a value"), /^Zero/);
+  await form.getByRole("switch", { name: "Prediction interval" }).click();
+  await expect(page.getByRole("button", { name: "Check passed" })).toBeVisible({ timeout: 60_000 });
+  await form.getByRole("tab", { name: "YAML" }).click();
+  for (const line of [
+    "time: ts",
+    "horizon: 7",
+    "series: [kind]",
+    "every: day",
+    "holidays: [DE]",
+    "aggregate: sum",
+    "missing: zero",
+    "interval: null",
+  ])
+    await expect(form.getByText(line)).toBeVisible();
+
+  // What reads the model goes on with its series, and does not score rows.
+  await page.getByRole("button", { name: "Add a transform after events_forecast_model", exact: true }).click();
+  await expect(picker.getByRole("option", { name: /^predict/ })).toHaveCount(0);
+  await picker.getByRole("option", { name: /^forecast/ }).click();
+  await expect(edge(page, "events_forecast_model", "forecast_events_forecast_model")).toHaveCount(1);
+  await expect(form.getByText("inputs: {model: events_forecast_model}")).toBeVisible();
+});
+
 test("the query builder adds steps from a column and shows their rows", async ({ page, request }) => {
   await branch(request, "builder");
   // The query builder edits a transform: the one that writes the dataset features.

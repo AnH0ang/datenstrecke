@@ -18,7 +18,7 @@ export type CarryNote = { node: string; message: string };
 export type Carried = { edits: ColumnEdit[]; notes: CarryNote[] };
 
 /** The transforms that write down which columns a model learns from. */
-export const TRAINERS = ["train", "train_auto", "train_python", "train_clusters", "train_anomalies"];
+export const TRAINERS = ["train", "train_auto", "train_python", "train_clusters", "train_anomalies", "train_forecast"];
 const NONE: Names = new Map();
 const list = (value: unknown): string[] => (Array.isArray(value) ? value.map(String) : []);
 const only = <T>(names: Map<string, T>, kept: (name: string) => boolean): Map<string, T> =>
@@ -83,6 +83,7 @@ function transformCarry(
     case "sync":
       return main;
     case "predict":
+    case "forecast":
     case "evaluate": {
       const learned = ports.get("model") ?? NONE;
       const features = featuresOf(graph, node.inputs.find((slot) => slot.port === "model")?.data ?? "", known);
@@ -91,7 +92,7 @@ function transformCarry(
       );
       if (apart.length)
         note(`its model has to learn from the same columns, and only one side has a new name for ${apart.join(", ")}`);
-      return node.type === "predict" ? main : NONE;
+      return node.type === "evaluate" ? NONE : main;
     }
     case "split":
       own(main);
@@ -101,6 +102,7 @@ function transformCarry(
     case "train_python":
     case "train_clusters":
     case "train_anomalies":
+    case "train_forecast":
       own(main);
       if (node.inputs.some((slot) => slot.port === "validation" && slot.data) && ports.size === 1)
         note("its inputs data and validation no longer have the same columns");
@@ -132,7 +134,10 @@ function transformCarry(
 export function featuresOf(graph: FlowGraph, model: string, known: Known): Set<string> | null {
   const writer = graph.byName[graph.byName[model]?.writer?.name ?? ""];
   if (!writer || !TRAINERS.includes(writer.type)) return null;
-  const { features, exclude, target, weight } = writer.value;
+  const { features, exclude, target, weight, time, series, known: planned, observed } = writer.value;
+  // A forecast reads what it names, and what it is about has to come along.
+  if (writer.type === "train_forecast")
+    return new Set([time, ...list(series), target, ...list(planned), ...list(observed)].map((name) => textOf(name)));
   if (list(features).length) return new Set(list(features));
   // What says how rows count and how they are divided is no feature by itself.
   const { by, order } = (writer.value.validation ?? {}) as Value;

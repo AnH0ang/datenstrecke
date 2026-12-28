@@ -41,6 +41,40 @@ export type Comparison = {
 export type Warning = { code: string; message: string };
 export type ClassScore = { label: string; precision: number; recall: number; f1: number; rows: number };
 
+/** One series. Each list has a value for every one of the times. */
+export type Line = {
+  key: string[];
+  actual: (number | null)[];
+  predicted: (number | null)[];
+  low: (number | null)[];
+  high: (number | null)[];
+};
+export type Forecast = {
+  time: string;
+  /** The columns that tell the series apart. */
+  series: string[];
+  /** How far the steps are apart, such as `day`. */
+  every: string;
+  horizon: number;
+  gap: number;
+  season: number;
+  /** The columns whose coming values somebody can plan. */
+  known: string[];
+  /** The share of the cases that the range holds. */
+  level: number | null;
+  count: number;
+  missing: number;
+  windows: { start: string; end: string; metrics: Record<string, number>; choosing: boolean }[];
+  steps: { step: number; metrics: Record<string, number> }[];
+  /** The largest series first. Empty for a single one, and for somebody who may see no rows. */
+  scores: { key: string[]; rows: number; metrics: Record<string, number> }[];
+  times: string[];
+  /** The place in `times` at which the future begins. */
+  ahead: number;
+  lines: Line[];
+  assumed: string[];
+};
+
 export type Report = {
   rows: number;
   metric: string;
@@ -64,6 +98,7 @@ export type Report = {
   fairness: Comparison[];
   mistakes: Tree | null;
   warnings: Warning[];
+  forecast: Forecast | null;
 };
 
 const EMPTY: Report = {
@@ -86,6 +121,7 @@ const EMPTY: Report = {
   fairness: [],
   mistakes: null,
   warnings: [],
+  forecast: null,
 };
 
 /** A report from an older version of the engine lacks what was added since. */

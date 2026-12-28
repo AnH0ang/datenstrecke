@@ -21,7 +21,7 @@ from datenstrecke.engine.learning.importance import importance_compute
 from datenstrecke.engine.learning.inputs import sample_take
 from datenstrecke.engine.learning.interval import Interval
 from datenstrecke.engine.learning.judge import Judge
-from datenstrecke.engine.learning.metrics import LATER, METRICS, classes_measure, metric_main
+from datenstrecke.engine.learning.metrics import AHEAD, LATER, METRICS, classes_measure, metric_main
 from datenstrecke.engine.learning.model import Model, ModelSpec
 from datenstrecke.engine.learning.recipe import Recipe
 from datenstrecke.engine.learning.report import Report, Stage
@@ -35,7 +35,7 @@ from datenstrecke.engine.transforms.ports import DATA, Port
 
 MODEL = "model"
 VALIDATION = "validation"
-COMPARED = [name for name in METRICS if name not in LATER]
+COMPARED = [name for name in METRICS if name not in LATER | AHEAD]
 """The metrics that a version can be chosen by."""
 
 
@@ -175,18 +175,20 @@ class BaseTrain(BaseTransform, ABC):
         if rows.is_empty():
             raise StepError(f"No row has a value in {self.target}")
         recipe, judge, fit = self.recipe(features, context), self.judge(context), partial(self.fit, context)
-        parts, contest = [], Contest(fit, judge, [], self.seed)
+        parts: list[Part] = []
+        comparing: list[Part] = []
+        contest = Contest(lambda tried: self.answers(fit, tried, comparing), judge, self.seed)
         if self.competitive:
             # The best of many is also the luckiest one, so the rows that chose it cannot measure it. With folds, one
             # is kept away from the search, because a search for each of them would take that many times as long.
             parts = self.parts(rows, execution)[:1]
-            contest.parts = self.divide(parts[0][0])
+            comparing += self.divide(parts[0][0])
             self.compete(contest, recipe, parts[0][0])
             recipe = contest.winner(recipe)
         # The version that is kept learns from every row. Its metrics come from rows it did not see.
         model = fit(recipe, rows)
         parts = parts or self.parts(rows, execution)
-        answers = [Answers.of(fit(recipe, rest), held) for rest, held in parts]
+        answers = self.answers(fit, recipe, parts)
         folds = [judge.measure(one) for one in answers]
         model.metrics = metrics_average(folds)
         if self.interval:
@@ -211,6 +213,10 @@ class BaseTrain(BaseTransform, ABC):
         for found in report.warnings:
             logging.getLogger("datenstrecke").warning(found.message)
         return {MODEL: Outcome(model=manifest, metrics=model.metrics, report=report, sample=sample_take(rows))}
+
+    def answers(self, fit: Callable[[Recipe, pl.DataFrame], Model], recipe: Recipe, parts: list[Part]) -> list[Answers]:
+        """What a model says about the second side of each part, after it learned from the first one."""
+        return [Answers.of(fit(recipe, rest), held) for rest, held in parts]
 
     def stages(self, fit: Callable[[pl.DataFrame], Model], judge: Judge, part: Part) -> list[Stage]:
         """The learning curve: the same model after a tenth, a quarter, a half, three quarters and all of the rows."""

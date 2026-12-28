@@ -1,9 +1,12 @@
+from dataclasses import replace
+
 from django.http import StreamingHttpResponse
 from drf_spectacular.types import OpenApiTypes
 from rest_framework import serializers
 from rest_framework.response import Response
 
 from datenstrecke.access.scopes import Scope
+from datenstrecke.access.selectors import scope_granted
 from datenstrecke.api.base import ROLES, BaseApi
 from datenstrecke.api.request import Request
 from datenstrecke.api.utils import inline_serializer
@@ -11,6 +14,7 @@ from datenstrecke.projects.selectors.projects import project_get
 from datenstrecke.runs.selectors.datasets import dataset_get
 from datenstrecke.runs.selectors.exports import EXPORTS, snapshot_export
 from datenstrecke.runs.selectors.nodes import node_state_list
+from datenstrecke.runs.selectors.reports import report_shown
 
 
 class NodeListApi(BaseApi):
@@ -242,6 +246,10 @@ class NodeGetApi(BaseApi):
 
     def get(self, request: Request, project: str, node: str) -> Response:
         dataset = dataset_get(project=project_get(slug=project), environment=self.env, node=node)
+        granted = scope_granted(
+            user=request.user, scope=Scope.DATASET_PREVIEW, project=project, environment=self.env, token=request.auth
+        )
+        dataset = replace(dataset, report=report_shown(report=dataset.report, granted=granted))
         data = self.OutputSerializer(dataset).data
         return Response(data)
 

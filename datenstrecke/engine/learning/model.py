@@ -13,6 +13,7 @@ from datenstrecke.engine.errors import StepError
 from datenstrecke.engine.learning.algorithms import Problem
 from datenstrecke.engine.learning.columns import Column, columns_of, matrix
 from datenstrecke.engine.learning.estimators import problem_of
+from datenstrecke.engine.learning.forecasting.timeline import Timeline
 from datenstrecke.engine.learning.interval import Interval
 from datenstrecke.engine.learning.recipe import Recipe
 from datenstrecke.engine.learning.unlabeled.names import clusters_name
@@ -26,6 +27,8 @@ class ModelSpec(BaseModel):
     features: list[str]
     added: dict[str, str] = {}
     """The columns that a prediction adds, with their types. Empty as long as only a fitted model can tell."""
+    timeline: Timeline | None = None
+    """Of a model that says how series go on."""
 
 
 class ModelInput(BaseModel):
@@ -84,10 +87,12 @@ class Model:
     """A few of the rows it learned from. Predictions are explained by comparing a row with them."""
     names: list[str] = field(default_factory=list)
     """What the clusters of a clustering are called, in their order."""
+    timeline: Timeline | None = None
+    """Of a model that says how series go on: its columns, its steps and how far it looks ahead."""
 
     @property
     def task(self) -> Problem:
-        return problem_of(self.estimator)
+        return "forecasting" if self.timeline else problem_of(self.estimator)
 
     @property
     def final(self) -> Any:
@@ -115,6 +120,8 @@ class Model:
 
     def matrix(self, frame: pl.DataFrame) -> pl.DataFrame:
         """The features of some rows, in the types that the estimator takes."""
+        if self.timeline:
+            raise StepError("The model says how series go on, and nothing about single rows. Use a forecast transform")
         # A column without any value does not say what it is, but the model knows it.
         empty: Any = {name: dtype for name, dtype in self.types.items() if frame.schema.get(name) == pl.Null}
         return matrix(frame.cast(empty), self.features)
@@ -155,7 +162,7 @@ class Model:
     @property
     def outcomes(self) -> list[str]:
         """The names of the columns of `outputs`."""
-        if self.task in ("regression", "anomalies"):
+        if self.task in ("regression", "anomalies", "forecasting"):
             return [""]
         return [str(name) for name in (self.classes[1:] if self.paired else self.classes)]
 
@@ -178,7 +185,7 @@ class Model:
 
     def added(self) -> dict[str, pl.DataType]:
         """Names and types of the columns that `predict` adds."""
-        if self.task == "regression":
+        if self.task in ("regression", "forecasting"):
             ends = ["prediction_low", "prediction_high"] if self.interval else []
             return dict.fromkeys(["prediction", *ends], pl.Float64())
         if self.task == "anomalies":
@@ -210,6 +217,22 @@ class Model:
         # Some estimators answer in Float32.
         answers = zip(added.items(), columns, strict=True)
         return frame.with_columns(pl.Series(name, values).cast(dtype) for (name, dtype), values in answers)
+
+    def forecast(
+        self,
+        rows: pl.DataFrame,
+        future: pl.DataFrame | None = None,
+        *,
+        horizon: int | None = None,
+        history: bool = False,
+    ) -> pl.DataFrame:
+        """The next steps of each series in `rows`, with `prediction` and its range.
+
+        `future` holds what is known in advance about these steps. With `history`, the steps before them come along.
+        """
+        from datenstrecke.engine.learning.forecasting.going_on import series_forecast
+
+        return series_forecast(self, rows, future, horizon=horizon, history=history)
 
     def measure(self, frame: pl.DataFrame) -> dict[str, float]:
         """The usual metrics on rows with a label."""

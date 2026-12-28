@@ -105,7 +105,8 @@ function follow(graph: FlowGraph, node: FlowNode, port: string, column: string, 
     case "train_auto":
     case "train_python":
     case "train_clusters":
-    case "train_anomalies": {
+    case "train_anomalies":
+    case "train_forecast": {
       const output = node.outputs[0];
       const learned = featuresOf(graph, output?.data ?? "", known)?.has(column) ?? false;
       found.places = named({ ...node.value, features: undefined, exclude: undefined }, []);
@@ -114,6 +115,7 @@ function follow(graph: FlowGraph, node: FlowNode, port: string, column: string, 
       return found;
     }
     case "predict":
+    case "forecast":
     case "evaluate": {
       const slot = (name: string) => node.inputs.find((item) => item.port === name);
       const model = slot("model")?.data ?? "";

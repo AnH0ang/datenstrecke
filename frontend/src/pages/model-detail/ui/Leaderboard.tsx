@@ -24,13 +24,19 @@ const NAMES: Record<string, string> = {
   knn: "Nearest neighbors",
   neural_net: "Neural network",
   baseline: "Baseline",
+  naive: "Last value",
+  seasonal_naive: "Last season",
+  croston: "Croston",
+  ets: "Exponential smoothing",
+  arima: "ARIMA",
+  theta: "Theta",
   blend: "Blend",
   stack: "Stack",
 };
 export const candidateName = (name: string) => NAMES[name] ?? name;
 
 /** What a version was chosen from. Every candidate was measured on the same rows. */
-export function Leaderboard({ training }: { training: Training }) {
+export function Leaderboard({ training, chosen }: { training: Training; chosen: number }) {
   const [open, setOpen] = useState("");
   const { metric: main, leaderboard, minimize } = training;
   const of = (entry: Candidate) => entry.metrics[main] ?? 0;
@@ -77,7 +83,7 @@ export function Leaderboard({ training }: { training: Training }) {
                   <TableCell>
                     <span className="flex flex-wrap items-center gap-2">
                       <span className="font-bold">{candidateName(entry.name)}</span>
-                      {index === 0 && (
+                      {index === chosen && (
                         <StatusBadge tone="success">
                           <TrophyIcon /> Chosen
                         </StatusBadge>

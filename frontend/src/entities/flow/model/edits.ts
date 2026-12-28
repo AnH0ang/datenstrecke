@@ -337,7 +337,9 @@ const WORDS: Record<BuiltIn, { verb: string; outputs: Record<string, string> }> 
   train_python: { verb: "train", outputs: { model: "model" } },
   train_clusters: { verb: "cluster", outputs: { model: "cluster_model" } },
   train_anomalies: { verb: "inspect", outputs: { model: "anomaly_model" } },
+  train_forecast: { verb: "learn", outputs: { model: "forecast_model" } },
   predict: { verb: "score", outputs: { [DATA]: "scored" } },
+  forecast: { verb: "forecast", outputs: { [DATA]: "forecast" } },
   evaluate: { verb: "evaluate", outputs: { evaluation: "evaluation" } },
   sync: { verb: "copy", outputs: { [DATA]: "copy" } },
   filter: { verb: "filter", outputs: { [DATA]: "filtered" } },
@@ -382,6 +384,8 @@ function transformTemplate(type: TransformType, name: string, input?: { port: st
       return { algorithm: "kmeans", clusters: [2, 10] };
     case "train_anomalies":
       return { share: 0.01 };
+    case "train_forecast":
+      return { target: "", time: "", horizon: 7, preset: "quick" };
     case "filter":
       return { where: "" };
     case "sort":
@@ -436,7 +440,7 @@ function portFirst(type: TransformType, source: FlowNode): string | undefined {
   const plugin = pluginOf(type);
   if (!plugin) {
     const open = type === "sql" || type === "python";
-    const fits = source.kind === "table" || ["predict", "evaluate", "python"].includes(type);
+    const fits = source.kind === "table" || ["predict", "forecast", "evaluate", "python"].includes(type);
     return fits ? (source.kind === "model" ? "model" : open ? source.name : DATA) : undefined;
   }
   const { inputs, more } = plugin.ports;

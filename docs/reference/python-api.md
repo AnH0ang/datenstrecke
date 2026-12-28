@@ -61,7 +61,7 @@ A fitted estimator with what is needed to use it.
 | `target` | `str` | The label column. Empty for a model that learned without one. |
 | `metrics` | `dict[str, float]` | The metrics of the version. |
 | `params` | `dict` | The arguments that the estimator was built with. |
-| `task` | `str` | `classification`, `regression`, `clustering`, or `anomalies`. |
+| `task` | `str` | `classification`, `regression`, `clustering`, `anomalies`, or `forecasting`. |
 | `classes` | `list` | The classes of a classifier, or the names of the clusters. |
 | `names` | `list[str]` | What the clusters of a clustering are called, in the order of their numbers. Empty means `Cluster 1`, `Cluster 2`, and so on. |
 
@@ -73,6 +73,20 @@ model.predict(frame: polars.DataFrame, threshold: float | None = None) -> polars
 
 Returns the frame with a `prediction` column. For a classifier with two classes, it also adds `probability`. For more classes, it adds one `probability_CLASS` column per class. For a regression with an [`interval`](../models/train.md#add-a-range-to-each-prediction), it adds `prediction_low` and `prediction_high`. For [clusters](../models/clusters.md#what-a-prediction-adds), `prediction` is the name of the cluster, and for [anomalies](../models/anomalies.md#what-a-prediction-adds), it says whether the row is one, beside its `score`.
 The frame must hold every feature column. With `threshold`, a classifier with two classes predicts the second one from this probability on.
+
+### forecast
+
+```python
+model.forecast(
+    rows: polars.DataFrame,
+    future: polars.DataFrame | None = None,
+    *,
+    horizon: int | None = None,
+    history: bool = False,
+) -> polars.DataFrame
+```
+
+Returns the next steps of each series in `rows`, for a model of a [`train_forecast`](../models/forecast.md) transform. `future` holds what is known in advance about these steps. The other arguments are the fields of a [`forecast`](transforms.md#forecast) transform. Any other model raises an error.
 
 ### measure
 

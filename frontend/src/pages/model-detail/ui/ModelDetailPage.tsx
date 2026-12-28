@@ -19,14 +19,14 @@ import {
   type Version,
 } from "@/shared/api";
 import { Confirm, EmptyState, Loaded, Name, Page, PageHeader, popAt, StatusBadge } from "@/shared/kit";
-import { count, metric, moment } from "@/shared/lib/format";
+import { count, metric, moment, plural } from "@/shared/lib/format";
 import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/tabs";
 import { DeprecatedNote, LabelsCard } from "@/widgets/dataset-labels";
 import type { RowValues } from "@/widgets/evaluation-report";
 
-import { figuresOf, FOUND, purposeOf, tabOf } from "../model/unlabeled";
+import { figuresOf, FOUND, hasTab, purposeOf, tabOf, validationHint } from "../model/found";
 import { AnomaliesTab } from "./AnomaliesTab";
 import { CardTab } from "./CardTab";
 import { ClustersTab } from "./ClustersTab";
@@ -35,6 +35,7 @@ import { CompareTab } from "./CompareTab";
 import { DriftTab } from "./DriftTab";
 import { EvaluationTab } from "./EvaluationTab";
 import { FileScoreCard } from "./FileScoreCard";
+import { ForecastTab } from "./ForecastTab";
 import { QualityTab } from "./QualityTab";
 import { TogetherCard } from "./TogetherCard";
 import { TrainingCode } from "./TrainingCode";
@@ -104,9 +105,10 @@ function Detail({ node, versions, card }: DetailProps) {
   });
   if (!shown) return null;
   const main = Object.keys(shown.metrics)[0] ?? "";
-  /** The name of the tab with what a model without a target found. */
+  /** The name of the tab with what a model without a target found, or how its series go on. */
   const found = FOUND[shown.task];
   const tab = tabOf(chosen, shown.task);
+  const has = (name: string) => hasTab(name, shown.task);
   const forward = (version: Version) => !current || Number(version.version) > Number(current.version);
   const evaluation = shown.evaluations[0];
   const picks = versions.filter((version) => compared.includes(version.snapshot.fingerprint));
@@ -133,8 +135,13 @@ function Detail({ node, versions, card }: DetailProps) {
           </>
         }
         description={
-          found ? (
+          !shown.target ? (
             purposeOf(shown)
+          ) : shown.task === "forecasting" ? (
+            <>
+              Forecasts <Name>{shown.target}</Name> from its past
+              {shown.features.length > 1 && ` and ${plural(shown.features.length - 1, "other column")}`}.
+            </>
           ) : (
             <>
               Predicts <Name>{shown.target}</Name> from {count(shown.features.length)} features.{" "}
@@ -163,14 +170,10 @@ function Detail({ node, versions, card }: DetailProps) {
       {state && <DeprecatedNote state={state} />}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {[
-          ...(found
+          ...(!shown.target
             ? figuresOf(shown)
             : [
-                [
-                  `${main}, validation`,
-                  metric(shown.metrics[main]),
-                  `Version ${shown.version}, on rows it did not learn from`,
-                ],
+                [`${main}, validation`, metric(shown.metrics[main]), validationHint(main, shown)],
                 evaluation
                   ? [
                       `${main}, ${evaluation.node}`,
@@ -203,21 +206,23 @@ function Detail({ node, versions, card }: DetailProps) {
         <TabsList variant="line" className="max-w-full justify-start overflow-x-auto overflow-y-hidden">
           {found && <TabsTrigger value="found">{found}</TabsTrigger>}
           <TabsTrigger value="versions">Versions</TabsTrigger>
-          {!found && <TabsTrigger value="training">Training</TabsTrigger>}
-          {!found && <TabsTrigger value="evaluation">Evaluation</TabsTrigger>}
-          {!found && <TabsTrigger value="explanations">Explanations</TabsTrigger>}
-          <TabsTrigger value="what-if">What if</TabsTrigger>
+          {has("training") && <TabsTrigger value="training">Training</TabsTrigger>}
+          {has("evaluation") && <TabsTrigger value="evaluation">Evaluation</TabsTrigger>}
+          {has("explanations") && <TabsTrigger value="explanations">Explanations</TabsTrigger>}
+          {has("what-if") && <TabsTrigger value="what-if">What if</TabsTrigger>}
           {shown.trees > 0 && <TabsTrigger value="trees">Trees</TabsTrigger>}
           <TabsTrigger value="compare">
             Compare {picks.length > 1 && <span className="text-xs text-muted-foreground">{picks.length}</span>}
           </TabsTrigger>
           {/* Without a target, nothing says later whether the model was right. */}
-          {shown.target && <TabsTrigger value="quality">Quality</TabsTrigger>}
-          <TabsTrigger value="drift">Drift</TabsTrigger>
+          {has("quality") && <TabsTrigger value="quality">Quality</TabsTrigger>}
+          {has("drift") && <TabsTrigger value="drift">Drift</TabsTrigger>}
           <TabsTrigger value="card">Card</TabsTrigger>
         </TabsList>
         <TabsContent value="found">
-          {shown.task === "clustering" ? (
+          {shown.task === "forecasting" ? (
+            <ForecastTab key={shown.snapshot.fingerprint} node={node} version={shown} />
+          ) : shown.task === "clustering" ? (
             <ClustersTab key={shown.snapshot.fingerprint} node={node} version={shown} />
           ) : (
             <AnomaliesTab key={shown.snapshot.fingerprint} node={node} version={shown} onTry={trying} />

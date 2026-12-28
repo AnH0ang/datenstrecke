@@ -23,6 +23,7 @@ from datenstrecke.engine.learning.dividing import divide_groups, divide_random, 
 from datenstrecke.engine.learning.ensemble import blend_fit, stack_fit
 from datenstrecke.engine.learning.estimators import BOOSTERS, package_of
 from datenstrecke.engine.learning.fitting import COUNTED, stops_early
+from datenstrecke.engine.learning.forecasting.notebook import forecasting_write
 from datenstrecke.engine.learning.model import ModelManifest
 from datenstrecke.engine.learning.natives import natives_of
 from datenstrecke.engine.learning.preparation import MODULES, Preparer, Written
@@ -37,6 +38,8 @@ def notebook_write(name: str, manifest: ModelManifest) -> str:
     recipe = manifest.recipe
     if recipe is None:
         raise DefinitionError(f"{name} comes from a python transform, or from a version before notebooks were written")
+    if manifest.timeline:
+        return forecasting_write(name, manifest, recipe)
     if not recipe.target:
         return unlabeled_write(name, manifest, recipe)
     own = ":" in recipe.members[0].estimator

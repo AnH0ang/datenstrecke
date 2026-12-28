@@ -14,6 +14,8 @@ transforms:
   parts: {type: split, inputs: {data: prepared}, outputs: {train: train, test: test}, into: {train: 0.8, test: 0.2}}
   fit: {type: train, inputs: {data: train}, outputs: {model: churn}, target: churned}
   find: {type: train_clusters, inputs: {data: orders}, outputs: {model: kinds}}
+  look: {type: train_forecast, inputs: {data: orders}, outputs: {model: demand}, target: amount, time: day, horizon: 7}
+  ahead: {type: forecast, inputs: {model: demand, data: orders}, outputs: {data: coming}}
 `;
 const graph = graphDerive({ "flows/main.yaml": FLOW });
 const { byName } = graph;
@@ -84,11 +86,19 @@ test("every choice is in one family", () => {
   expect(familiesOf(["predict"]).map((item) => item.family)).toEqual(["models"]);
 });
 
+test("a model that forecasts is asked about series, and any other about rows", () => {
+  expect(additionsAfter(byName.demand)).toEqual(["forecast", "evaluate", "python"]);
+  expect(additionsAfter(byName.churn)).not.toContain("forecast");
+  expect(suggestionsFor(byName.demand, additionsAfter(byName.demand), graph)[0]?.choice).toBe("evaluate");
+});
+
 test("a text finds a choice by its name first, and by what it is for", () => {
   expect(additionsFind(EVERYTHING, "train").slice(0, 3)).toEqual(["train", "train_auto", "train_python"]);
   expect(additionsFind(EVERYTHING, "automl")).toEqual(["train_auto"]);
   expect(additionsFind(EVERYTHING, "segments")).toEqual(["train_clusters"]);
   expect(additionsFind(EVERYTHING, "outliers")).toEqual(["train_anomalies"]);
+  expect(additionsFind(EVERYTHING, "arima")).toEqual(["train_forecast"]);
+  expect(additionsFind(EVERYTHING, "forecast")[0]).toBe("forecast");
   expect(additionsFind(EVERYTHING, "join")[0]).toBe("join");
   expect(additionsFind(EVERYTHING, "join")).toEqual(expect.arrayContaining(["join_fuzzy", "query", "sql"]));
   expect(additionsFind(EVERYTHING, "distinct")[0]).toBe("unique");

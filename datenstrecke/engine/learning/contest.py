@@ -6,15 +6,12 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
-import polars as pl
 from pydantic import BaseModel
 
 from datenstrecke.engine.learning.answers import Answers
 from datenstrecke.engine.learning.judge import Judge
-from datenstrecke.engine.learning.model import Model
 from datenstrecke.engine.learning.recipe import Ensemble, Member, Recipe
 from datenstrecke.engine.learning.tuning import Space, search
-from datenstrecke.engine.learning.validation import Part
 
 
 class Trial(BaseModel):
@@ -45,9 +42,9 @@ def metrics_average(folds: list[dict[str, float]]) -> dict[str, float]:
 
 @dataclass
 class Contest:
-    fit: Callable[[Recipe, pl.DataFrame], Model]
+    answer: Callable[[Recipe], list[Answers]]
+    """What a recipe says about each part of the rows that compares the candidates."""
     judge: Judge
-    parts: list[Part]
     seed: int
     entries: list[Entry] = field(default_factory=list)
     trials: list[Trial] = field(default_factory=list)
@@ -69,7 +66,7 @@ class Contest:
 
         def attempt(params: dict[str, Any]) -> float:
             tried = recipe.tuned(params) if params else recipe
-            folds = [self.judge.measure(Answers.of(self.fit(tried, rest), held)) for rest, held in self.parts]
+            folds = [self.judge.measure(answers) for answers in self.answer(tried)]
             metrics = metrics_average(folds)
             value = self.judge.value(metrics)
             found.append(

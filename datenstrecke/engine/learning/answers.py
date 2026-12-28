@@ -23,6 +23,11 @@ class Answers:
 
     @classmethod
     def of(cls, model: Model, rows: pl.DataFrame, threshold: float | None = None) -> Self:
+        if model.timeline:
+            from datenstrecke.engine.learning.forecasting.replaying import replay
+
+            # Each row is forecast from what was known before it.
+            return cls(model, replay(model, rows))
         return cls(model, model.predict(rows, threshold))
 
     @classmethod
@@ -67,7 +72,7 @@ class Answers:
     @cached_property
     def outputs(self) -> Any:
         """The same as `Model.outputs`, but from what stands in the rows."""
-        if self.model.task == "regression":
+        if self.model.task in ("regression", "forecasting"):
             return self.predicted.astype(float).reshape(-1, 1)
         if self.scores is None:
             return self.model.outputs(self.rows)
