@@ -12,7 +12,7 @@ import {
   renamesFind,
   renamesMerge,
 } from "@/entities/flow";
-import type { CheckRunOutput, NodeState } from "@/shared/api";
+import type { Check, NodeState } from "@/shared/api";
 
 /** A new name that was noticed, with what was known while the old one still held. */
 type Noticed = ColumnRename & { known: Known };
@@ -35,7 +35,7 @@ function dueOf(graph: FlowGraph, open: Noticed[]): (Noticed & Carried) | undefin
  * Notices when a column of a dataset has another name than in the check before, or than in the current snapshot.
  * Gives the first of them that something after it does not know about yet.
  */
-export function useRenames(graph: FlowGraph, check: CheckRunOutput | undefined, states: Record<string, NodeState>) {
+export function useRenames(graph: FlowGraph, check: Check | undefined, states: Record<string, NodeState>) {
   const { project, branch } = useEnvironment();
   const key = `${project}@${branch}`;
   const open = useMemory((state) => (state.key === key ? state.open : NOTHING.open));

@@ -6,8 +6,8 @@ x-server: &server
   image: ghcr.io/anh0ang/datenstrecke:v0.3.0   # x-release-please-version
   restart: unless-stopped
   environment: &environment
-    DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?Set DJANGO_SECRET_KEY in .env}
-    DJANGO_DEBUG: ${DJANGO_DEBUG:-false}
+    # DJANGO_SECRET_KEY is its name in a .env file from before version 0.4.
+    DATENSTRECKE_SECRET_KEY: ${DATENSTRECKE_SECRET_KEY:-${DJANGO_SECRET_KEY:?Set DATENSTRECKE_SECRET_KEY in .env}}
     DATABASE_URL: postgres://postgres:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/datenstrecke
     DATENSTRECKE_HOST: ${DATENSTRECKE_HOST:-localhost}
     DATENSTRECKE_STORE: ${DATENSTRECKE_STORE:-/var/lib/datenstrecke/store}
@@ -16,7 +16,7 @@ x-server: &server
     DATENSTRECKE_ADMIN_EMAIL: ${DATENSTRECKE_ADMIN_EMAIL:-}
     DATENSTRECKE_ADMIN_PASSWORD: ${DATENSTRECKE_ADMIN_PASSWORD:-}
     DATENSTRECKE_LANGUAGE_MODEL_HOSTS: ${DATENSTRECKE_LANGUAGE_MODEL_HOSTS:-}
-    DATENSTRECKE_ASSISTANT_ANSWERS: ${DATENSTRECKE_ASSISTANT_ANSWERS:-6}
+    DATENSTRECKE_READY_ENGINES: ${DATENSTRECKE_READY_ENGINES:-2}
     TEMPORAL_ADDRESS: temporal:7233
     MLFLOW_TRACKING_URI: http://mlflow:5000/mlflow
     MLFLOW_DISABLE_AGENT_HINT: "1"
@@ -83,21 +83,21 @@ services:
 
   worker:
     <<: *server
-    command: ["python", "manage.py", "worker", "--pool", "default"]
+    command: ["datenstrecke-server", "worker", "--pool", "default"]
     depends_on: *after-migrate
     stop_grace_period: 40s
 
   # Previews, checks and notebook sessions.
   worker-interactive:
     <<: *server
-    command: ["python", "manage.py", "worker", "--pool", "interactive"]
+    command: ["datenstrecke-server", "worker", "--pool", "interactive"]
     depends_on: *after-migrate
     stop_grace_period: 40s
 
   migrate:
     <<: *server
     restart: "no"
-    command: ["sh", "-c", "python manage.py migrate --noinput && python manage.py setup"]
+    command: ["sh", "-c", "datenstrecke-server database upgrade --no-prompt && datenstrecke-server setup"]
     # Creates the namespace of Temporal, which the workers need.
     pre_start:
       - image: temporalio/admin-tools:1.32.4

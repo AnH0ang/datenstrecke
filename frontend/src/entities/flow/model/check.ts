@@ -2,7 +2,7 @@ import { keepPreviousData, queryOptions, useQuery } from "@tanstack/react-query"
 import { useEffect, useMemo, useState } from "react";
 
 import { useEnvironment } from "@/entities/environment/@x/flow";
-import { checkRun, type CheckRunOutput } from "@/shared/api";
+import { checkRun, type Check } from "@/shared/api";
 
 import { overridesOf, useFlowDocument } from "./store";
 
@@ -34,7 +34,7 @@ type Address = { path: { project: string }; query: { env: string } };
 
 /** The check of some unsaved text. Whoever asks for the same one shares the answer. */
 export const checkOptions = ({ path, query }: Address, overrides: Record<string, string>) =>
-  queryOptions<CheckRunOutput>({
+  queryOptions<Check>({
     queryKey: ["check", path.project, query.env, overrides],
     queryFn: async ({ signal }) =>
       (await checkRun({ path, query, body: { overrides }, signal, throwOnError: true })).data,
@@ -46,7 +46,7 @@ export const checkOptions = ({ path, query }: Address, overrides: Record<string,
 export function useCheck(enabled = true) {
   const { path, query, allowed } = useEnvironment();
   const overrides = useSettledOverrides();
-  return useQuery<CheckRunOutput>({
+  return useQuery<Check>({
     ...checkOptions({ path, query }, overrides),
     placeholderData: (previous, before) =>
       before?.queryKey[1] === path.project && before.queryKey[2] === query.env ? keepPreviousData(previous) : undefined,

@@ -1,11 +1,11 @@
 import { expect, test } from "vitest";
 
-import type { ChartCreateOutput } from "@/shared/api";
+import type { Chart } from "@/shared/api";
 
 import { barsOf, boxesOf, dotsOf, placeLabel } from "./shape";
 import { specMissing, specPair, specRead, specResult, specStart, specTitle } from "./spec";
 
-const EMPTY: ChartCreateOutput = {
+const EMPTY: Chart = {
   axis: "category",
   places: [],
   step: null,

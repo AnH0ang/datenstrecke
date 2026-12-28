@@ -3,7 +3,7 @@ import { FlaskConicalIcon } from "lucide-react";
 import { useState } from "react";
 
 import { useEnvironment } from "@/entities/environment";
-import { evaluationRowList, type EvaluationRowListOutput } from "@/shared/api";
+import { evaluationRowList, type EvaluationRows } from "@/shared/api";
 import { Loaded, Name } from "@/shared/kit";
 import { count, metric, plural } from "@/shared/lib/format";
 import { textOf } from "@/shared/lib/text";
@@ -29,7 +29,7 @@ type Props = {
 
 const shown = (value: unknown) => (value === null ? "–" : textOf(value, JSON.stringify(value)));
 
-function Rows({ found, onTry }: { found: EvaluationRowListOutput; onTry: Props["onTry"] }) {
+function Rows({ found, onTry }: { found: EvaluationRows; onTry: Props["onTry"] }) {
   const [open, setOpen] = useState(0);
   const chance = found.outcomes.some(Boolean);
   // What the model looked at comes first, and what only identifies the row comes before it.

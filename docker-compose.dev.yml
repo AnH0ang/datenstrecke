@@ -7,7 +7,6 @@ x-server: &server
 
 x-sources: &sources
   - { action: sync+restart, path: ./datenstrecke, target: /app/datenstrecke, ignore: ["**/__pycache__", "**/tests"] }
-  - { action: sync+restart, path: ./config, target: /app/config, ignore: ["**/__pycache__"] }
   - { action: sync+restart, path: ./uv.lock, target: /app/uv.lock }
 
 services:
@@ -46,12 +45,11 @@ services:
       target: dev
     environment: &development
       DATENSTRECKE_HOST: ":80"
-      DJANGO_DEBUG: "true"
-    command: ["python", "manage.py", "runserver", "0.0.0.0:8000"]
+      DATENSTRECKE_DEBUG: "true"
+    command: ["datenstrecke-server", "run", "--host", "0.0.0.0", "--port", "8000", "--reload", "--reload-dir", "datenstrecke"]
     develop:
       watch:
         - { action: sync, path: ./datenstrecke, target: /app/datenstrecke, ignore: ["**/__pycache__", "**/tests"] }
-        - { action: sync, path: ./config, target: /app/config, ignore: ["**/__pycache__"] }
         - { action: sync+restart, path: ./uv.lock, target: /app/uv.lock }
 
   worker:

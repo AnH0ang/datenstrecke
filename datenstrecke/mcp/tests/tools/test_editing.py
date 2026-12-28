@@ -18,6 +18,9 @@ from datenstrecke.mcp.tools.flows import (
 )
 from datenstrecke.mcp.tools.projects import project_get
 
+# The fixtures of the server are asynchronous, but the tools and these tests are not.
+pytestmark = pytest.mark.usefixtures("anyio_backend")
+
 FLOW = "flows/main.yaml"
 
 

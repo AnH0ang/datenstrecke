@@ -1,7 +1,7 @@
 import { BotIcon, UsersIcon, UserIcon } from "lucide-react";
 import { useState } from "react";
 
-import type { Binding, MemberListOutput, PrincipalKind } from "@/shared/api";
+import type { Binding, MemberList, PrincipalKind } from "@/shared/api";
 import { Form, useAppForm } from "@/shared/form";
 import { Combobox, Confirm, StatusBadge } from "@/shared/kit";
 import { Badge } from "@/shared/ui/badge";
@@ -14,7 +14,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/shared/ui/toggle-group";
 
 export type NewBinding = { kind: PrincipalKind; principal: string; role: string; environments: "all" | "prod" | "dev" };
 type Props = {
-  data: MemberListOutput;
+  data: MemberList;
   /** An instance role has no environment. */
   instance?: boolean;
   blocked: string | undefined;

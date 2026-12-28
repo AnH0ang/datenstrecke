@@ -55,11 +55,6 @@ export function SystemPage() {
                     Temporal <ExternalLinkIcon />
                   </a>
                 </Button>
-                <Button variant="outline" asChild>
-                  <a href="/admin/" target="_blank" rel="noreferrer">
-                    Django admin <ExternalLinkIcon />
-                  </a>
-                </Button>
               </CardContent>
             </Card>
           </div>

@@ -60,7 +60,6 @@ welcome:
     echo "  API        $url/api/v1/schema/openapi.yaml"
     echo "  MLflow     $url/mlflow/"
     echo "  Temporal   $url/temporal/"
-    echo "  Admin      $url/admin/ (for an account of just manage createsuperuser)"
     echo
     echo "  Sign in with DATENSTRECKE_ADMIN_EMAIL and DATENSTRECKE_ADMIN_PASSWORD from .env"
     echo
@@ -77,29 +76,31 @@ down *args:
 [confirm("Delete the volumes of " + project + " with every project in them? [y/N]")]
 reset: (down "--volumes")
 
-# Run a Django management command in the running api container
+# Run a command of the server in the running api container, such as `just server users create-admin`
 [group('dev')]
-manage *args:
-    {{ compose }} exec api python manage.py "$@"
+server *args:
+    {{ compose }} exec api datenstrecke-server "$@"
 
 # --- db -----------------------------------------------------------------
 
-# Create Django migrations, without a database
-[group('db')]
-db-makemigrations *args:
-    DATABASE_URL= DJANGO_DEBUG=on uv run --no-sync python manage.py makemigrations "$@"
+versions := "datenstrecke/server/db/migrations/versions"
 
-# Apply Django migrations
+# Create a migration from the changes of the models, by comparing them with the database of the running app
+[group('db')]
+db-makemigrations message:
+    {{ compose }} run --rm --no-deps --volume ./{{ versions }}:/app/{{ versions }} api datenstrecke-server database make-migrations --autogenerate --no-prompt --message "$1"
+
+# Apply the migrations
 [group('db')]
 db-migrate *args:
-    {{ compose }} exec api python manage.py migrate "$@"
+    {{ compose }} exec api datenstrecke-server database upgrade --no-prompt "$@"
 
 # --- gen ----------------------------------------------------------------
 
 # Generate the OpenAPI schema
 [group('gen')]
 gen-api-schema:
-    DJANGO_DEBUG=on uv run --no-sync python manage.py spectacular --file frontend/openapi.yaml --validate --fail-on-warn
+    DATENSTRECKE_DEBUG=on uv run --no-sync datenstrecke-server openapi frontend/openapi.yaml
 
 # Generate the OpenAPI schema and the typed client
 [group('gen')]

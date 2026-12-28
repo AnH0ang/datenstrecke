@@ -5,7 +5,7 @@ import { type ReactNode, useMemo, useState } from "react";
 
 import { useEnvironment } from "@/entities/environment";
 import { useSettledOverrides } from "@/entities/flow";
-import { previewCreate, profileRun, type ProfileRunOutput } from "@/shared/api";
+import { previewCreate, profileRun, type Profile } from "@/shared/api";
 import { Problem } from "@/shared/kit";
 import { type Grid, rowsRead } from "@/shared/lib/arrow";
 import { count } from "@/shared/lib/format";
@@ -70,7 +70,7 @@ function useProfile(request: PreviewRequest, enabled: boolean) {
   const overrides = useSettledOverrides();
   const { node, output, ops, limit, sample } = request;
   const asked = { node, output, ops, limit, sample };
-  return useQuery<ProfileRunOutput>({
+  return useQuery<Profile>({
     queryKey: ["profile", path.project, query.env, asked, overrides],
     queryFn: async ({ signal }) =>
       (await profileRun({ path, query, body: { ...asked, overrides }, signal, throwOnError: true })).data,

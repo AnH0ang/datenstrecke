@@ -1,4 +1,4 @@
-import type { AuditListOutput } from "@/shared/api";
+import type { AuditEntry } from "@/shared/api";
 import { StatusBadge } from "@/shared/kit";
 import { moment } from "@/shared/lib/format";
 import { capital } from "@/shared/lib/text";
@@ -8,7 +8,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 const TONES = { allowed: "success", denied: "warning", failed: "destructive" } as const;
 const NONE = <span className="font-sans text-sm text-muted-foreground">–</span>;
 
-export const AuditTable = ({ entries, showProject }: { entries: AuditListOutput[]; showProject?: boolean }) => (
+export const AuditTable = ({ entries, showProject }: { entries: AuditEntry[]; showProject?: boolean }) => (
   <Card className="overflow-hidden py-0">
     <Table>
       <TableHeader>

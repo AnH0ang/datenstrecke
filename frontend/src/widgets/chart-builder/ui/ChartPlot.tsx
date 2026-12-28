@@ -12,7 +12,7 @@ import {
   YAxis,
 } from "recharts";
 
-import type { ChartCreateOutput } from "@/shared/api";
+import type { Chart } from "@/shared/api";
 import { count, figure } from "@/shared/lib/format";
 import {
   type ChartConfig,
@@ -37,7 +37,7 @@ const LINE = 28;
 /** A chart whose rows are the places. It grows with them, and long names stay readable. */
 const tall = (places: number, lines = 1) => ({ height: Math.max(places * Math.max(LINE, lines * 14 + 8), 80) + 56 });
 
-export function ChartPlot({ spec, answer }: { spec: ChartSpec; answer: ChartCreateOutput }) {
+export function ChartPlot({ spec, answer }: { spec: ChartSpec; answer: Chart }) {
   const names = answer.series;
   const colored = names.length > 1 || names[0] !== "";
   const config = useMemo<ChartConfig>(() => {
@@ -258,7 +258,7 @@ function Boxes({ spec, boxes }: { spec: ChartSpec; boxes: Box[] }) {
 }
 
 /** What the chart leaves out. A part of the rows is never mistaken for all of them. */
-export function chartNote(answer: ChartCreateOutput): string {
+export function chartNote(answer: Chart): string {
   const notes = [`${count(answer.rows)} rows`];
   if (answer.drawn !== null && answer.drawn < answer.rows) notes.push(`${count(answer.drawn)} of them drawn`);
   if (answer.left_out > 0)

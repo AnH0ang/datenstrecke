@@ -4,12 +4,12 @@ import { ChartColumnIcon } from "lucide-react";
 
 import { columnKind } from "@/entities/dataset";
 import { useEnvironment } from "@/entities/environment";
-import { type RelationListOutput, relationListOptions, type RelationMeasure } from "@/shared/api";
+import { type RelationList, relationListOptions, type RelationMeasure } from "@/shared/api";
 import { Combobox, Hint, IconButton, Loading, Problem } from "@/shared/kit";
 import { count } from "@/shared/lib/format";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
 
-type Relation = RelationListOutput["relations"][number];
+type Relation = RelationList["relations"][number];
 const MEASURES: Record<RelationMeasure, string> = {
   pearson: "Pearson correlation: a line through both columns, from -1 to 1",
   correlation_ratio: "Correlation ratio: how much of the number the groups explain, from 0 to 1",
@@ -24,7 +24,7 @@ const tint = (value: number | null) =>
     : `color-mix(in oklab, var(${value < 0 ? "--chart-1" : "--chart-2"}) ${Math.round(Math.abs(value) * 70)}%, var(--card))`;
 
 /** From all rows, or evenly from many of them. */
-const basis = ({ rows, total }: RelationListOutput) =>
+const basis = ({ rows, total }: RelationList) =>
   rows < total ? `Measured on ${count(rows)} of ${count(total)} rows, taken evenly.` : `From all ${count(total)} rows.`;
 
 type Props = {
@@ -130,7 +130,7 @@ function Ranked({ item, onPair }: { item: Relation; onPair: () => void }) {
   );
 }
 
-function Matrix({ found, onPair }: { found: RelationListOutput; onPair: (a: string, b: string) => void }) {
+function Matrix({ found, onPair }: { found: RelationList; onPair: (a: string, b: string) => void }) {
   const { columns } = found;
   if (columns.length < 2)
     return <p className="py-6 text-center text-sm text-muted-foreground">There are no two columns to compare</p>;

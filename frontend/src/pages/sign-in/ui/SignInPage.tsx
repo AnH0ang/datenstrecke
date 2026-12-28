@@ -51,7 +51,7 @@ export function SignInPage() {
                 {providers.map(({ id, name, url }) => (
                   // The provider's flow is a page load, not a request of the Studio.
                   <form key={id} method="post" action={`${url}?next=${encodeURIComponent(to)}`}>
-                    <input type="hidden" name="csrfmiddlewaretoken" value={csrf()} />
+                    <input type="hidden" name="_csrf_token" value={csrf()} />
                     <Button type="submit" variant={id === "oidc" ? "default" : "outline"} className="w-full">
                       <ProviderIcon id={id} />
                       Continue with {name}

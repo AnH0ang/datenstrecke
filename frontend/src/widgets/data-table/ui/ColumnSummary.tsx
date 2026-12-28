@@ -1,11 +1,11 @@
 import { memo } from "react";
 
-import type { ProfileRunOutput } from "@/shared/api";
+import type { Profile } from "@/shared/api";
 import { count } from "@/shared/lib/format";
 
 import { Histogram } from "./Histogram";
 
-export type ColumnProfile = ProfileRunOutput["columns"][number];
+export type ColumnProfile = Profile["columns"][number];
 
 /** How the values of a column are spread, above its rows. The table draws its header with every turn of the wheel. */
 export const ColumnSummary = memo(function ColumnSummary({ column, total }: { column: ColumnProfile; total: number }) {

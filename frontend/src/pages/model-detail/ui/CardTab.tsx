@@ -7,7 +7,7 @@ import {
   errorText,
   modelCardExportOptions,
   modelCardSetMutation,
-  type ModelGetOutput,
+  type Model,
   modelGetQueryKey,
   type Version,
 } from "@/shared/api";
@@ -17,7 +17,7 @@ import { Button } from "@/shared/ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/shared/ui/card";
 import { FieldGroup } from "@/shared/ui/field";
 
-type Props = { node: string; version: Version; card: ModelGetOutput["card"] };
+type Props = { node: string; version: Version; card: Model["card"] };
 
 /** What only a person can say about the model, beside the page that is made from it and from all that is known. */
 export function CardTab({ node, version, card }: Props) {

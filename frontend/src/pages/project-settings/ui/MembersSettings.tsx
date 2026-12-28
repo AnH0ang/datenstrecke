@@ -200,7 +200,7 @@ export function MembersSettings() {
 function EffectiveScopes({ binding, onClose }: { binding: Binding | null; onClose: () => void }) {
   const { project } = useEnvironment();
   const scopes = useQuery({
-    ...principalScopeListOptions({ path: { project, principal: binding?.principal_id ?? "" } }),
+    ...principalScopeListOptions({ path: { project, principal_id: binding?.principal_id ?? "" } }),
     enabled: binding !== null,
   });
   return (

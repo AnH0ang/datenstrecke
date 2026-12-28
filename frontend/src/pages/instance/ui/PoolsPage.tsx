@@ -90,7 +90,7 @@ export function PoolsPage() {
                   ))}
                   {pool.reachable && !pool.workers.length && (
                     <p className="text-muted-foreground">
-                      Start a worker with <Code>manage.py worker --pool {pool.name}</Code>
+                      Start a worker with <Code>datenstrecke-server worker --pool {pool.name}</Code>
                     </p>
                   )}
                 </CardContent>

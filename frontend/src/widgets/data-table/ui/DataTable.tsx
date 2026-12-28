@@ -3,7 +3,7 @@ import { cn } from "cn";
 import { ArrowDownIcon, ArrowUpIcon } from "lucide-react";
 import { type KeyboardEvent, type ReactNode, useEffect, useId, useMemo, useRef, useState } from "react";
 
-import type { ProfileRunOutput } from "@/shared/api";
+import type { Profile } from "@/shared/api";
 import { useSpacing } from "@/shared/lib/appearance";
 import type { Cell, Grid } from "@/shared/lib/arrow";
 
@@ -31,7 +31,7 @@ type Props = {
   /** Columns to point out, such as the ones a step has added. */
   marked?: Set<string>;
   /** What the columns hold, shown above them. */
-  profile?: ProfileRunOutput | undefined;
+  profile?: Profile | undefined;
   /** Whether that is still from other rows, until the new ones are counted. */
   outdated?: boolean;
   /** Wraps the header of a column, for example with a menu. */

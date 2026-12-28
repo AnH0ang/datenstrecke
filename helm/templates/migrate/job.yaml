@@ -23,7 +23,7 @@ spec:
   containers:
     - name: migrate
       {{- include "datenstrecke.server" . | nindent 6 }}
-      command: [sh, -c, "python manage.py migrate --noinput && python manage.py setup"]
+      command: [sh, -c, "datenstrecke-server database upgrade --no-prompt && datenstrecke-server setup"]
 {{- end -}}
 {{- $template := include "datenstrecke.migrate" . -}}
 # Kubernetes can't change a job, so each change gets a job with a name of its own. It is no hook of Helm, because

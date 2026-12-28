@@ -84,7 +84,7 @@ valueFrom:
     key: POSTGRES_PASSWORD
 {{- end }}
 
-{{/* Read by libpq, so that a password with special characters needs no escaping in an address. */}}
+{{/* Read by asyncpg as well, so that a password with special characters needs no escaping in an address. */}}
 {{- define "datenstrecke.database.env" -}}
 - name: PGHOST
   value: {{ include "datenstrecke.database.host" . }}
@@ -132,7 +132,7 @@ env:
 {{- define "datenstrecke.migrated" -}}
 - name: migrated
   {{- include "datenstrecke.server" . | nindent 2 }}
-  command: [sh, -c, "until python manage.py migrate --check; do sleep 2; done"]
+  command: [sh, -c, "until datenstrecke-server database check; do sleep 2; done"]
 {{- end }}
 
 {{/* A volume that only one node can mount needs the API and all workers on that node. */}}

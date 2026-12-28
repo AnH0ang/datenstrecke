@@ -35,7 +35,7 @@ A pool has two parts: a name on the instance, and at least one worker that serve
         extends:
           file: docker-compose.yml
           service: worker
-        command: ["python", "manage.py", "worker", "--pool", "highmem"]
+        command: ["datenstrecke-server", "worker", "--pool", "highmem"]
     ```
 
 1. Apply the change:

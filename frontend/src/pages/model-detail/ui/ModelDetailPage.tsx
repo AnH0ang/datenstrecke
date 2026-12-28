@@ -10,7 +10,7 @@ import { useInstanceAllowed } from "@/entities/session";
 import { BuildButton } from "@/features/build-start";
 import {
   errorText,
-  type ModelGetOutput,
+  type Model,
   modelGetOptions,
   modelPointerMoveMutation,
   nodeListQueryKey,
@@ -60,7 +60,7 @@ export function ModelDetailPage() {
   );
 }
 
-type DetailProps = { node: string; versions: Version[]; card: ModelGetOutput["card"] };
+type DetailProps = { node: string; versions: Version[]; card: Model["card"] };
 
 function Detail({ node, versions, card }: DetailProps) {
   const { project, env, path, query } = useEnvironment();

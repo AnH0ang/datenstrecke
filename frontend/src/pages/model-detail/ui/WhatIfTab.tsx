@@ -7,9 +7,9 @@ import {
   errorText,
   evaluationGetOptions,
   modelCounterfactualListMutation,
-  type ModelCounterfactualListOutput,
+  type CounterfactualList,
   modelScoreMutation,
-  type ModelScoreOutput,
+  type Score,
   type Version,
 } from "@/shared/api";
 import { Form, useAppForm } from "@/shared/form";
@@ -70,7 +70,7 @@ function Control({ id, input, value, onChange }: ControlProps) {
   );
 }
 
-function Prediction({ answer, chance }: { answer: ModelScoreOutput; chance: boolean }) {
+function Prediction({ answer, chance }: { answer: Score; chance: boolean }) {
   const [first] = answer.outputs;
   const said = textOf(answer.prediction);
   // With several classes, the probability of the one that is predicted counts.
@@ -126,7 +126,7 @@ function Prediction({ answer, chance }: { answer: ModelScoreOutput; chance: bool
   );
 }
 
-type Found = ModelCounterfactualListOutput["found"][number];
+type Found = CounterfactualList["found"][number];
 
 /** One way to another result: what would have to be different. */
 const Way = ({ found, chance, onTry }: { found: Found; chance: boolean; onTry: () => void }) => (

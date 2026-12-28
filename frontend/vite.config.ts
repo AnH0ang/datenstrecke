@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({
-  // Django serves the page and the built files, and the proxy sends this path to Vite in development.
+  // Litestar serves the page and the built files, and the proxy sends this path to Vite in development.
   base: "/static/studio/",
   plugins: [tanstackRouter({ autoCodeSplitting: true }), react(), tailwindcss()],
   resolve: {

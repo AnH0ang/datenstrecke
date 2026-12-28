@@ -8,10 +8,8 @@
 | --- | --- |
 | `datenstrecke/engine` | Compiler, check, planner, snapshot store and command line. It never imports the server |
 | `datenstrecke/mcp` | The MCP server for AI agents, a client of the HTTP API. A tool is a function in `tools`, listed in `tools/__init__.py` by what it can change |
-| `datenstrecke/*` | The Django apps, after the [HackSoft Django Styleguide](https://github.com/HackSoftware/Django-Styleguide). See [Django apps](#django-apps) |
-| `datenstrecke/frontend` | The Django app that serves the Studio: its page, and where the page finds the files that Vite serves or has built |
-| `config` | Settings of the server |
-| `frontend` | The Studio, in Feature-Sliced Design with shadcn/ui in the style of [neobrutalism.dev](https://www.neobrutalism.dev). What a person fills in and sends is a [TanStack Form](https://tanstack.com/form), with the hook, the fields and the checks from `src/shared/form`. Django serves it through [django-vite](https://github.com/MrBin99/django-vite): the built files in a release, and in development the ones of the Vite server, which the proxy puts at `/static/studio/` |
+| `datenstrecke/server` | The API server, the Temporal workers and their commands, with [Litestar](https://litestar.dev), in the structure of [litestar-fullstack](https://github.com/litestar-org/litestar-fullstack). See [Server](#server) |
+| `frontend` | The Studio, in Feature-Sliced Design with shadcn/ui in the style of [neobrutalism.dev](https://www.neobrutalism.dev). What a person fills in and sends is a [TanStack Form](https://tanstack.com/form), with the hook, the fields and the checks from `src/shared/form`. Litestar serves it: the built files in a release, and in development the ones of the Vite server, which the proxy puts at `/static/studio/` |
 | `Dockerfile`, `docker-compose.yml` | The deployment, from the image of a release, which `Dockerfile` builds. People download `docker-compose.yml` alone, so it holds the Caddyfile of the proxy too and needs no other file. `docker-compose.dev.yml` builds the image from the checkout, runs the Vite server next to it, adds live reload, and keeps the dependencies in volumes, where each container installs what is missing when it starts |
 | `helm` | The Helm chart, the same deployment on Kubernetes. It needs nothing outside its folder, so a change to the proxy, the databases or the version of a third-party image goes into `docker-compose.yml` and into the chart |
 | `examples/churn` | The golden project. Tests build it, and it is a template in the Studio |
@@ -27,7 +25,7 @@ Adding a transform type, an op, a check or a connection means adding one file to
 | A check | `checks` | `BaseCheck` | What it aggregates, and its verdict |
 | A warning about a model | `learning/warnings` | `BaseWarning` | When it warns, and what to do about it. The Studio's title for it is in `widgets/evaluation-report/ui/Warnings.tsx` |
 | The trees of another library | `learning/trees` | `BaseTreeReader` | Which estimators it reads, and their nodes |
-| A question about a version that needs the model itself | `questions` | `BaseQuestion` | Its answer. An endpoint in `datenstrecke/registry` asks it on the interactive pool |
+| A question about a version that needs the model itself | `questions` | `BaseQuestion` | Its answer. An endpoint in `server/domain/registry` asks it on the interactive pool |
 | An object store | `connections` | `BaseFileConnection` | Its address and its credentials |
 | A database with a driver of its own | `connections` | `BaseRowsConnection` when SQLAlchemy speaks its SQL, otherwise `BaseDriverConnection` | How to connect, and the query that lists its tables. Its driver is an extra in `pyproject.toml` |
 | Any other connection | `connections` | `BaseConnection` | How it reads, writes and lists |
@@ -36,11 +34,11 @@ A connection type also needs its name and its group in the Studio: `frontend/src
 
 A file format is an entry in the list of `connections/formats.py`. An algorithm that the form offers and that `train_auto` compares is an entry in the list of `learning/algorithms.py`.
 
-A kind of language model for the assistant is a class in `datenstrecke/assistant/providers` that derives from `BaseProvider`. Name it in `TYPES` of `assistant/apis/language_models.py` and in the Studio's `LanguageModelForm.tsx`. A tool of the assistant is a class in `datenstrecke/assistant/tools`, which is what the model knows about it, and a function in `frontend/src/widgets/assistant/model/tools.ts`, which does it in the browser. A test compares the two.
+A kind of language model for the assistant is a class in `server/domain/assistant/providers` that derives from `BaseProvider`. Name it in `ProviderType` of `server/domain/assistant/schemas.py` and in the Studio's `LanguageModelForm.tsx`. A tool of the assistant is a class in `server/domain/assistant/tools`, which is what the model knows about it, and a function in `frontend/src/widgets/assistant/model/tools.ts`, which does it in the browser. A test compares the two.
 
-A public provider for the sign-in, such as Google, is an app in `config/settings/oidc.py`, its keys in `docker-compose.yml` and its logo in the Studio's `ProviderIcon.tsx`. It must say whether an address is verified, because members are added by their address. To try one with `just dev`, start the stack with `PORTLESS=0`: Google takes `http://localhost:8080` for a redirect URI, but no name that ends in `.localhost`.
+A public provider for the sign-in, such as Google, is a class in `server/domain/accounts/providers.py`, a group of keys in `server/settings.py` and `docker-compose.yml`, and its logo in the Studio's `ProviderIcon.tsx`. It must say whether an address is verified, because members are added by their address. To try one with `just dev`, start the stack with `PORTLESS=0`: Google takes `http://localhost:8080` for a redirect URI, but no name that ends in `.localhost`.
 
-What the Studio asks about rows outside of a flow, such as a chart or a correlation, is a class in `explorations` that derives from `BaseExploration`. It also needs an endpoint in the Django app `datenstrecke/explorations`.
+What the Studio asks about rows outside of a flow, such as a chart or a correlation, is a class in `explorations` that derives from `BaseExploration`. It also needs an endpoint in `server/domain/explorations`.
 
 The type of a field of an op decides its control in the Studio. The types in `ops/fields.py` and `ops/pick.py` tell a column from an expression, a condition or a port. An op also needs an entry in the menu: its title, its group and what a new one starts with, in `frontend/src/widgets/node-form/model/ops.ts`. A form of its own is only worth it for a builder, such as the one of `case`.
 
@@ -52,37 +50,35 @@ Then use the addition in `examples/bikeshare`, where people look up how somethin
 
 A theme of the Studio is two hues and how strong they are, as a rule for `data-palette` in `frontend/src/app/colors.css`. How light each surface is stays the same, which keeps the text readable. A font is a package of Fontsource and a rule in `fonts.css`. Both need their name in `shared/lib/appearance/store.ts` and in `pages/appearance/model/options.ts`. Write the size of a text in `rem`, so that it follows the text size, except on what is laid out in pixels, such as the canvas (`in-pixels` in `shape.css`).
 
-A template is a class in `templates`, with its files in `examples`. Name it in `templates/__init__.py`, in `config/settings/rest.py` and in the Studio's `NewProject.tsx`.
+A template is a class in `templates`, with its files in `examples`. Name it in `templates/__init__.py`, in `server/domain/projects/schemas.py` and in the Studio's `NewProject.tsx`.
 
 An op that is a node as well has its settings in a class of their own, without the ones that name ports. The op and the transform both derive from it, so they can't drift apart, and the Studio shows the form of the op for both.
 
 A transform type also needs its ports, its icon and its starting values in the Studio: `frontend/src/entities/flow/model/ports.ts`, `ui/NodeIcon.tsx` and `transformTemplate` in `model/edits.ts`.
 
-## Django apps
+## Server
 
-They follow the [HackSoft Django Styleguide](https://github.com/HackSoftware/Django-Styleguide):
+Everything in `datenstrecke/server` is asynchronous, from the request to the database:
 
-- **Endpoints** (`apis`) are one class per operation. Each writes its `InputSerializer`, `OutputSerializer` and `FilterSerializer` (query parameters) out in full, with `inline_serializer` for what is nested, and shares none. A serializer lists fields and computes nothing. The handler reads the input, calls one service or selector and answers.
-- **Services** write. They hold every rule, so that a rule also counts for a worker and a command. Arguments are keyword-only, and the name is `<entity>_<action>`.
-- **Selectors** read. What a list can be filtered by is a filter set in `filters.py`.
-- **Validation:** a service calls `full_clean()` before `save()`, or `model_update` from `common/services.py`, which does both for the fields that changed. Rows that two workers can write at once go through `update_or_create`, because it locks them.
-- **Errors:** services and selectors raise `ApplicationError` (400) or, through `get_object`, `NotFoundError` (404). They never raise an HTTP error, because workers call them too.
-- **After the commit:** what leaves the database, such as the start of a workflow, runs in `transaction.on_commit`. If it fails, the row must say so.
-- **Django admin:** what has rules or belongs in the audit log is read-only there (`BaseReadOnlyAdmin`).
-- **URLs** have a name: `reverse("api:runs:run-cancel", …)`.
-- **Tests** mirror the modules: `tests/services`, `tests/selectors` and `tests/apis`, plus `tests/flows` for what goes through several services. The factories of a model are in the `tests/factories.py` of its app. The fixture `inline` replaces Temporal and runs the engine in the process of the test. Only `runs/tests/flows/test_process.py` starts the engine as a worker does.
-- A module that covers several entities becomes a package with one module per entity, such as `runs/services`.
+| Folder | Holds |
+| --- | --- |
+| `core.py`, `settings.py`, `config.py` | How the application is put together, the environment variables, and the database |
+| `db` | The models (SQLAlchemy), the migrations (Alembic), and the sessions |
+| `domain/<area>` | One area each, such as `runs`: `controllers`, `services`, `queries`, `schemas.py`, and for what Temporal runs `workflows.py` and `activities.py` |
+| `integrations` | Git, the engine's process, Temporal, MLflow and the snapshot store. Nothing else talks to them |
+| `lib` | What every area uses: errors, pages, encryption, the OpenAPI document |
 
-Where the project differs on purpose:
-
-| The guide or its example | Here | Why |
-| --- | --- | --- |
-| Errors as `message` and `extra` | `drf-standardized-errors` | The typed client knows its format |
-| Limit and offset | Cursor pagination | The audit log and the runs grow while somebody pages through them |
-| Celery | Temporal. An activity calls one service, as a task does in the guide | Runs last for hours and wait for people |
-| `ATOMIC_REQUESTS` | `@transaction.atomic` on the service | A request can wait two minutes for a worker, and would hold its database connection all the time |
-| `TestCase` | pytest | Fixtures |
-| `mypy` | Pyrefly | |
+- **Controllers** have one handler per operation. It names its scopes as a guard (`Requires(Scope.FLOW_RUN)`), calls a service or a query, commits, and answers with a class of `schemas.py`. An address without a guard is still only for people who are signed in, unless it says `public=True`.
+- **Services** write. They derive from `BaseService` and hold every rule, so that a rule also counts for a worker and a command. They flush and leave the commit to the caller, who knows what belongs together. Only a service that then waits for something else, such as Temporal or the engine, commits first.
+- **Queries** are functions that read. One question to the database is one statement: load relations in it, or join them. A test with `queries_counted` keeps a list from asking once per row.
+- **Schemas** are [msgspec](https://jcristharif.com/msgspec/) classes that derive from `Input` or `Output`. A type and its `Meta` are the validation.
+- **Errors:** services and queries raise `ApplicationError` (400) or `NotFoundError` (404). They never raise an HTTP error, because workers call them too.
+- **After the commit:** what leaves the database, such as the start of a workflow, goes through `session.after_commit`. If it fails, the row must say so.
+- **The event loop** must never wait for a disk, git or the engine. Such work runs in a thread with `sync_to_thread`, or in the process of the engine. Give the database connection back with a commit before you wait for another service.
+- **The engine** runs each task in a process of its own. A worker of the `interactive` pool starts some before they are needed (`integrations/engines.py`), because loading their libraries takes longer than most checks.
+- **A GET** reads without a transaction. One that has to write says `writes=True`.
+- **Migrations** are made with `just db-makemigrations "what changes"`, and a test fails when one is missing. The first one also takes over a database of version 0.3, which Django had made.
+- **Tests** are in the `tests` folder of each area. They run against a real Postgres, with rows from `server/tests/factories.py`. The fixture `inline` replaces Temporal and runs the engine in the process of the test. Only `runs/tests/test_process.py` starts the engine as a worker does.
 
 ## Develop
 
@@ -96,8 +92,8 @@ Where the project differs on purpose:
 | `just test` | Engine and server tests against a throwaway Postgres, and the unit tests of the Studio. `just test-backend` and `just test-frontend` run one half and take arguments. `just test-backend -m servers` tests the connections against MySQL, SQL Server, Oracle and an Iceberg catalog in Docker, whose images take about 11 GB. Every run of pytest writes what it covers to `htmlcov/index.html`. `just test` also fails when all backend tests together cover less than 90 % |
 | `just e2e` | Playwright against the running stack. It creates and deletes the project `e2e-studio` |
 | `just gen-api-client` | Regenerates the OpenAPI schema and the typed client after an endpoint changed |
-| `just db-makemigrations` | Writes the migrations after a model changed. `just db-migrate` applies them in the container |
-| `just manage <command>` | Runs a `manage.py` command in the container |
+| `just db-makemigrations <message>` | Writes a migration after a model changed, by comparing the models with the database of the running stack. `just db-migrate` applies it |
+| `just server <command>` | Runs a command of `datenstrecke-server` in the container, such as `users create-admin`. `just server --help` lists them |
 | `just docs` | Previews the documentation at `http://localhost:8000/datenstrecke/`. `just docs-build` builds it and finds broken links |
 | `just screenshots` | Takes the screenshots of the documentation again, from the running stack. It creates the projects `churn` and `playground` |
 | `just down` | Stops the stack. The volumes stay |

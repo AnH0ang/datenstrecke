@@ -2,7 +2,7 @@
 import { format } from "date-fns";
 
 import { type FlowGraph, flowName, type FlowNode, ordered, tableOf, type Value } from "@/entities/flow";
-import type { CheckRunOutput, NodeState } from "@/shared/api";
+import type { Check, NodeState } from "@/shared/api";
 import { moment, plural, rows } from "@/shared/lib/format";
 import { htmlOf } from "@/shared/lib/markup";
 import { capital, textOf } from "@/shared/lib/text";
@@ -14,7 +14,7 @@ type Props = {
   /** One flow, or empty for all of them. */
   flow: string;
   graph: FlowGraph;
-  check: CheckRunOutput | undefined;
+  check: Check | undefined;
   states: Record<string, NodeState>;
   /** The canvas as SVG. */
   picture: string;

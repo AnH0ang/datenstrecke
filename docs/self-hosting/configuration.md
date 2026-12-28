@@ -15,16 +15,18 @@ The stack doesn't start without these two values. Fill them with random ones, su
 
 | Variable | Description |
 | --- | --- |
-| `DJANGO_SECRET_KEY` | Signs sessions, and encrypts the secrets of connections, language models, channels, and git remotes. |
+| `DATENSTRECKE_SECRET_KEY` | Signs sessions, and encrypts the secrets of connections, language models, channels, and git remotes. |
 | `POSTGRES_PASSWORD` | The password of the PostgreSQL superuser, which the services use. Use only letters and digits, because it becomes part of a URL. |
+
+Up to v0.3.0, `DATENSTRECKE_SECRET_KEY` had the name `DJANGO_SECRET_KEY`. The old name still works, so an update needs no change.
 
 ## Encryption
 
 | Variable | Default | Description |
 | --- | --- | --- |
-| `DATENSTRECKE_ENCRYPTION_KEYS` | `datenstrecke` | Goes into the encryption of stored secrets, together with `DJANGO_SECRET_KEY`. A comma-separated list: the first key encrypts, and all keys decrypt. |
+| `DATENSTRECKE_ENCRYPTION_KEYS` | `datenstrecke` | Goes into the encryption of stored secrets, together with `DATENSTRECKE_SECRET_KEY`. A comma-separated list: the first key encrypts, and all keys decrypt. |
 
-You can leave the default, because the strength of the encryption comes from `DJANGO_SECRET_KEY`.
+You can leave the default, because the strength of the encryption comes from `DATENSTRECKE_SECRET_KEY`.
 To rotate the encryption key, put a new key first and keep the old ones after it, including the default:
 
 ```bash title=".env"
@@ -33,7 +35,7 @@ DATENSTRECKE_ENCRYPTION_KEYS=new-key,datenstrecke
 
 !!! warning
 
-    Stored secrets can be read only with the same `DJANGO_SECRET_KEY` and a key from `DATENSTRECKE_ENCRYPTION_KEYS` that encrypted them. If you change `DJANGO_SECRET_KEY` or lose either value, enter the secrets of every connection, language model, channel, and git remote again.
+    Stored secrets can be read only with the same `DATENSTRECKE_SECRET_KEY` and a key from `DATENSTRECKE_ENCRYPTION_KEYS` that encrypted them. If you change `DATENSTRECKE_SECRET_KEY` or lose either value, enter the secrets of every connection, language model, channel, and git remote again.
 
 ## Host
 
@@ -86,9 +88,16 @@ To check the values, add a channel of the kind **E-mail** to a project and click
 | Variable | Default | Description |
 | --- | --- | --- |
 | `DATENSTRECKE_LANGUAGE_MODEL_HOSTS` | | The hosts that projects may connect a language model at, separated by commas, such as `api.openai.com,ollama`. An empty value allows every host that the API can reach, also in your network. |
-| `DATENSTRECKE_ASSISTANT_ANSWERS` | `6` | How many answers each of the two processes of the API writes at the same time. Each one holds 1 of 16 threads while the model writes. Whoever asks for one more is told to try again. |
 
 See [Build with the assistant](../build/assistant.md).
+
+## Workers
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `DATENSTRECKE_READY_ENGINES` | `2` | How many processes a worker of the `interactive` pool keeps loaded for the next check or preview, so that it starts at once and not after its libraries are loaded. A project with a model uses two of them. Each process takes 100 to 300 MB, and ends when nobody has needed it for 15 minutes. `0` turns this off. |
+
+See [Pools](pools.md).
 
 ## Development
 
@@ -98,7 +107,7 @@ These variables matter for the development stack that `just dev` starts:
 | --- | --- | --- |
 | `DATENSTRECKE_PORT` | `8080` | The local port of the Studio when you start the stack with `PORTLESS=0`. |
 | `COMPOSE_PROJECT_NAME` | `datenstrecke` | The name of the Compose project. Set it to run two stacks side by side. |
-| `DJANGO_DEBUG` | `false` | Turns on the debug mode of the API. The development stack sets it. Never set it in production. |
+| `DATENSTRECKE_DEBUG` | `false` | Turns on the debug mode of the API. The development stack sets it. Never set it in production. |
 
 ## Related pages
 

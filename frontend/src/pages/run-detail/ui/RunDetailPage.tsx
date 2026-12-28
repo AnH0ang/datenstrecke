@@ -26,7 +26,7 @@ import {
   nodeListOptions,
   runCancelMutation,
   runGetOptions,
-  type RunGetOutput,
+  type RunDetail,
 } from "@/shared/api";
 import { ActionButton, Ago, Facts, Loaded, Page, PageHeader } from "@/shared/kit";
 import { bytes, count, duration, moment, rows, shortHash } from "@/shared/lib/format";
@@ -71,7 +71,7 @@ const did = (step: Execution) =>
           ? "Read in place"
           : "Read through";
 
-function Detail({ run }: { run: RunGetOutput }) {
+function Detail({ run }: { run: RunDetail }) {
   const { project, env, path, query, allowed } = useEnvironment();
   const client = useQueryClient();
   const active = isActive(run.status);
@@ -356,7 +356,7 @@ function StepTimeline({
   selected,
   onSelect,
 }: {
-  run: RunGetOutput;
+  run: RunDetail;
   selected: string | undefined;
   onSelect: (step: string) => void;
 }) {
@@ -416,7 +416,7 @@ function RunGraph({
   selected,
   onSelect,
 }: {
-  run: RunGetOutput;
+  run: RunDetail;
   selected: string | undefined;
   onSelect: (step: string) => void;
 }) {

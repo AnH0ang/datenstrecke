@@ -55,7 +55,7 @@ EXPOSE 8000
 # The development stack stops here. The dependencies are not in this image, because writing them to a layer takes far
 # longer than installing them: `uv run` puts what is missing into the volume of uv, next to its cache.
 FROM base AS dev
-COPY --parents README.md config datenstrecke examples manage.py pyproject.toml uv.lock ./
+COPY --parents README.md datenstrecke examples pyproject.toml uv.lock ./
 USER app
 ENV PATH=/var/cache/uv/server/bin:$PATH \
     UV_CACHE_DIR=/var/cache/uv/cache \
@@ -78,15 +78,15 @@ RUN --mount=type=cache,target=/root/.cache/uv \
     --mount=type=bind,source=uv.lock,target=uv.lock \
     uv sync --locked --no-install-project --extra server --extra lakes --extra cloud
 
-COPY --parents README.md config datenstrecke examples manage.py pyproject.toml uv.lock ./
+COPY --parents README.md datenstrecke examples pyproject.toml uv.lock ./
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --locked --extra server --extra lakes --extra cloud
 COPY --from=studio /studio/dist static/studio
-RUN DJANGO_SECRET_KEY=build python manage.py collectstatic --noinput
 
 USER app
 
 # This comes last, so that the cache of the build is not the cache of the workers.
 ENV UV_CACHE_DIR=/var/cache/uv/cache
 
-CMD ["granian", "--interface", "wsgi", "--host", "0.0.0.0", "--port", "8000", "--workers", "2", "--blocking-threads", "16", "config.wsgi:application"]
+# The names of the files that Granian serves hold a hash of what is in them, so browsers may keep them.
+CMD ["datenstrecke-server", "run", "--host", "0.0.0.0", "--port", "8000", "--workers", "2", "--static-path-expires", "365d"]

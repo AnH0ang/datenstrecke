@@ -5,6 +5,9 @@ from mcp.server.mcpserver.exceptions import ToolError
 
 from datenstrecke.mcp.tools.explorations import Filter, profile_get, query_run, relation_list, row_list
 
+# The fixtures of the server are asynchronous, but the tools and these tests are not.
+pytestmark = pytest.mark.usefixtures("anyio_backend")
+
 
 def test_rows_are_filtered_sorted_and_paged(api, inline):
     found = row_list(api, "orders", "work", [Filter(column="kind", op="eq", value="a")], "amount", descending=True)

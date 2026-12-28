@@ -34,7 +34,7 @@ The chart reads every secret value from a Kubernetes Secret that you create. It 
     ```bash
     kubectl create secret generic datenstrecke --namespace datenstrecke \
       --from-literal=DATENSTRECKE_ADMIN_PASSWORD="$(openssl rand -hex 24)" \
-      --from-literal=DJANGO_SECRET_KEY="$(openssl rand -hex 24)" \
+      --from-literal=DATENSTRECKE_SECRET_KEY="$(openssl rand -hex 24)" \
       --from-literal=POSTGRES_PASSWORD="$(openssl rand -hex 24)"
     ```
 
@@ -42,7 +42,7 @@ The chart reads every secret value from a Kubernetes Secret that you create. It 
 
 !!! warning
 
-    `DJANGO_SECRET_KEY` encrypts the secrets of connections and channels. Without it, the secrets can't be read. Back the Secret up apart from the database.
+    `DATENSTRECKE_SECRET_KEY` encrypts the secrets of connections and channels. Without it, the secrets can't be read. Back the Secret up apart from the database.
 
 ## Install the chart
 
@@ -228,6 +228,8 @@ Update one release after another. Temporal supports an upgrade only from one min
     ```
 
 A job applies the database migrations. The new API and workers wait for it, while the old API goes on answering.
+
+If you update from v0.3.0 or earlier, read [Update from v0.3.0 or earlier](docker-compose.md#update-from-v030-or-earlier) first. It says what changes and why you need a backup. In this one update, the old API fails from the moment of the migration until the new one is ready.
 
 !!! warning
 

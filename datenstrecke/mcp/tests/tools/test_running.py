@@ -6,7 +6,6 @@ from types import SimpleNamespace
 import pytest
 from mcp.server.mcpserver.exceptions import ToolError
 
-from datenstrecke.integrations import temporal
 from datenstrecke.mcp.tools import runs
 from datenstrecke.mcp.tools.datasets import connection_browse, connection_list, dataset_get, dataset_list
 from datenstrecke.mcp.tools.files import file_get
@@ -19,10 +18,11 @@ from datenstrecke.mcp.tools.models import (
     model_training_get,
 )
 from datenstrecke.mcp.tools.runs import log_get, run_cancel, run_create, run_get, run_list
-from datenstrecke.registry.tests.factories import ModelFactory
-from datenstrecke.runs.models import Run
-from datenstrecke.runs.tests.factories import ApprovalFactory, RunFactory
-from datenstrecke.runs.tests.utils import edit
+from datenstrecke.server.integrations import temporal
+from datenstrecke.server.tests.work import edit
+
+# The fixtures of the server are asynchronous, but the tools and these tests are not.
+pytestmark = pytest.mark.usefixtures("anyio_backend")
 
 
 def clock(sleep):
@@ -30,10 +30,10 @@ def clock(sleep):
     return SimpleNamespace(monotonic=time.monotonic, sleep=sleep)
 
 
-def test_a_build_is_followed_to_its_end(api, inline, monkeypatch):
+def test_a_build_is_followed_to_its_end(api, inline, at_once, monkeypatch):
     run = run_create(api, "work")
     assert run["status"] == "queued"
-    monkeypatch.setattr(runs, "time", clock(lambda seconds: inline(run["id"])))
+    monkeypatch.setattr(runs, "time", clock(lambda seconds: at_once(inline(run["id"]))))
     found = run_get(api, run["id"], "work", wait=50)
     assert (found["status"], found["checks"], found["approvals"]) == ("succeeded", [], [])
     assert {step["node"]: step["status"] for step in found["steps"]} == {
@@ -50,10 +50,10 @@ def test_a_build_is_followed_to_its_end(api, inline, monkeypatch):
     assert sorted(preview_create(api, "totals", "work")["rows"]) == [["a", 4.0], ["b", 2.0]]
 
 
-def test_a_failed_check_shows_its_rows(api, shop, owner, inline):
-    edit(shop, owner, "- unique: [kind]", "- expr: amount > 3")
+def test_a_failed_check_shows_its_rows(api, shop, owner, inline, at_once):
+    at_once(edit(shop, owner, "- unique: [kind]", "- expr: amount > 3"))
     run = run_create(api, "work")
-    inline(run["id"])
+    at_once(inline(run["id"]))
     found = run_get(api, run["id"], "work")
     assert (found["status"], [check["node"] for check in found["checks"]]) == ("failed", ["totals"])
     assert isinstance(log_get(api, run["id"], "work", "sum_up")["text"], str)
@@ -61,17 +61,17 @@ def test_a_failed_check_shows_its_rows(api, shop, owner, inline):
     assert broken["rows"] == [["b", 2.0]]
 
 
-def test_a_run_that_waits_for_a_person_is_reported_at_once(api, shop, monkeypatch):
-    run = RunFactory(project=shop, status=Run.Status.RUNNING)
-    ApprovalFactory(run=run, node="totals")
+def test_a_run_that_waits_for_a_person_is_reported_at_once(api, shop, make, at_once, monkeypatch):
+    run = at_once(make.run(shop, status="running"))
+    at_once(make.approval(run, node="totals"))
     monkeypatch.setattr(runs, "time", clock(lambda seconds: pytest.fail("It waited")))
     found = run_get(api, str(run.id), "work", wait=50)
     assert found["approvals"] == [{"node": "totals", "status": "waiting"}]
 
 
-def test_a_run_is_cancelled(api, shop, monkeypatch):
-    monkeypatch.setattr(temporal, "workflow_cancel", lambda id: None)
-    run = RunFactory(project=shop)
+def test_a_run_is_cancelled(api, shop, make, inline, at_once, monkeypatch):
+    monkeypatch.setattr(temporal, "workflow_cancel", temporal.workflow_signal)
+    run = at_once(make.run(shop))
     assert run_cancel(api, str(run.id), "work")["id"] == str(run.id)
     with pytest.raises(ToolError, match="not_found"):
         run_get(api, str(run.id), "main")
@@ -85,7 +85,7 @@ def test_connections_are_listed_and_browsed(api, inline):
 
 
 @pytest.fixture
-def snapshot(shop):
+async def snapshot(shop, make, monkeypatch):
     """A version of a model that was chosen from two candidates."""
     members = [{"name": "knn", "estimator": "sklearn.neighbors.KNeighborsClassifier", "params": {"n_neighbors": 7}}]
     model = {
@@ -101,9 +101,8 @@ def snapshot(shop):
         ],
         "trials": [{"candidate": "knn", "params": {"n_neighbors": n}, "value": n / 100} for n in range(1, 13)],
     }
-    return ModelFactory(
-        project=shop, manifest={"metrics": {"auc": 0.9}, "model": model, "output": None, "report": report}
-    )
+    monkeypatch.setattr("datenstrecke.server.domain.runs.services.pointers.model_alias_set", lambda **values: None)
+    return await make.model(shop, manifest={"metrics": {"auc": 0.9}, "model": model, "output": None, "report": report})
 
 
 def test_a_version_of_a_model_is_made_current(api, snapshot):

@@ -40,45 +40,40 @@ cloud = ["adlfs", "gcsfs", "s3fs"]
 mcp = ["mcp>=2.4"]
 # the API server and the Temporal workers
 server = [
-  "django>=6.1,<6.2",
-  "django-allauth[socialaccount]>=65.23",
-  "django-environ>=0.14",
-  "django-fernet-encrypted-fields>=0.4",
-  "django-filter>=26.2",
-  "django-vite>=3.2",
-  "djangorestframework>=3.18",
-  "drf-spectacular>=0.30",
-  "drf-standardized-errors[openapi]>=0.16",
-  "granian>=2.8",
+  "advanced-alchemy>=1.12",
+  "argon2-cffi>=25.1",
+  "asyncpg>=0.31",
+  "cryptography>=46",
+  "granian[reload,uvloop]>=2.8",
+  "litestar[jinja,structlog]>=2.25",
+  "litestar-granian>=0.17",
   "mlflow-skinny>=3.19",
   "numpy>=2.3",
-  "psycopg[binary,pool]>=3.3",
   "pydantic-ai-slim[anthropic,openai,ui]>=2.84",
+  "pydantic-settings>=2.12",
   "pygit2>=1.21",
+  "pyyaml>=6",
   "structlog>=26.1",
   "temporalio>=1.38",
-  "whitenoise>=6.11",
+  "uvloop>=0.22",
   "xlsxwriter>=3.3",
 ]
 
 [project.scripts]
 datenstrecke = "datenstrecke.engine.cli:main"
+datenstrecke-server = "datenstrecke.server.__main__:run_cli"
 ds = "datenstrecke.engine.cli:main"
 
 [dependency-groups]
 dev = [
-  "django-stubs>=5.2",
-  "djangorestframework-stubs>=3.16",
-  "factory-boy>=3.3",
   "pyrefly>=1.5",
   "pytest>=9.2",
   "pytest-cov>=7",
-  "pytest-django>=4.14",
   "pytest-sugar>=1.1",
   "pytest-xdist>=3.8",
   "ruff>=0.17",
   "testcontainers>=4.16",
-  "types-django-filter>=26.2",
+  "types-pyyaml>=6",
 ]
 docs = ["zensical>=0.1.8"]
 
@@ -112,12 +107,13 @@ ignore = ["RUF001", "RUF012"]
 
 [tool.pytest.ini_options]
 testpaths = ["datenstrecke"]
-addopts = "-n 4 --dist loadgroup --ds config.django.test -m 'not servers' --cov --cov-report=html"
+addopts = "-n 4 --dist loadgroup -m 'not servers' --cov --cov-report=html"
+anyio_mode = "auto"
 markers = ["servers: starts databases and an Iceberg catalog in Docker, from images of several GB"]
 filterwarnings = ["ignore::DeprecationWarning", "ignore::FutureWarning"]
 
 [tool.coverage.run]
-source = ["config", "datenstrecke"]
+source = ["datenstrecke"]
 omit = ["**/tests/*", "**/conftest.py", "**/migrations/*"]
 branch = true
 patch = ["subprocess"]  # the engine runs in a process of its own
@@ -128,6 +124,6 @@ skip_covered = true
 skip_empty = true
 
 [tool.pyrefly]
-project-includes = ["config", "datenstrecke"]
+project-includes = ["datenstrecke"]
 project-excludes = ["**/tests/**", "**/migrations/**"]
 python-version = "3.14"

@@ -45,7 +45,7 @@ You need two files: the Compose file of a release, and a `.env` file with your v
     DATENSTRECKE_ADMIN_EMAIL=you@example.com
     DATENSTRECKE_ADMIN_PASSWORD=$(openssl rand -hex 24)
     DATENSTRECKE_PASSWORD_SIGN_IN=true
-    DJANGO_SECRET_KEY=$(openssl rand -hex 24)
+    DATENSTRECKE_SECRET_KEY=$(openssl rand -hex 24)
     POSTGRES_PASSWORD=$(openssl rand -hex 24)
     EOF
     chmod 600 .env
@@ -59,7 +59,7 @@ Keep your values in `.env` and out of `docker-compose.yml`, because an update re
 
 !!! warning
 
-    `DJANGO_SECRET_KEY` encrypts the secrets of connections and channels. Without it, the secrets can't be read. Back the `.env` file up apart from the database.
+    `DATENSTRECKE_SECRET_KEY` encrypts the secrets of connections and channels. Without it, the secrets can't be read. Back the `.env` file up apart from the database.
 
 ## Start the stack
 
@@ -108,7 +108,6 @@ The proxy serves everything under one hostname:
 | `/api/v1/schema/openapi.yaml` | The schema of the API | Everybody who can sign in |
 | `/mlflow/` | MLflow | People who can read a project |
 | `/temporal/` | The Temporal web interface | Instance administrators |
-| `/admin/` | The Django admin | Django superusers. See [Instance access](access.md#the-django-admin) |
 
 The proxy asks the API before each request to MLflow, Temporal, and notebook sessions, so these services aren't reachable without a session.
 
@@ -155,6 +154,22 @@ Update one release after another. Temporal supports an upgrade only from one min
     ```
 
 Before a new version of Temporal starts, a step of the `temporal` service updates its tables. The `migrate` job applies database migrations before the API and the workers start. Workers get 40 seconds to hand over what they're doing before they stop, and a run goes on after its worker restarts.
+
+### Update from v0.3.0 or earlier
+
+The server of later versions is built on Litestar instead of Django. The update keeps the projects, the runs, the accounts with their passwords, the tokens, and the stored secrets. Note the following:
+
+- **Update to v0.3.0 first.** The migration takes over a database of v0.3.0 only, and stops with a message at an older one.
+- **Back up the database.** The migration removes the tables that only Django used, so you can't go back to v0.3.0 without the backup:
+
+    ```bash
+    docker compose exec -T postgres pg_dump -U postgres -Fc datenstrecke > datenstrecke.dump
+    ```
+
+- **Everybody signs in again**, because the sessions of Django end.
+- **The Django admin at `/admin/` is gone.** Use the [commands for accounts](access.md#accounts-on-the-command-line) instead.
+- **Workers of your own pools need the new command:** `["datenstrecke-server", "worker", "--pool", "highmem"]`. See [Add a pool](pools.md#add-a-pool).
+- **Let the runs finish or cancel them before the update.** A run that is in the middle of a step starts that step again.
 
 ### Update an installation from a clone
 

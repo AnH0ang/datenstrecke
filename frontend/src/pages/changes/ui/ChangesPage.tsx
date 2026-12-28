@@ -21,7 +21,7 @@ import {
   branchDeleteMutation,
   branchPublishMutation,
   branchUpdateMutation,
-  type ChangeGetOutput,
+  type Change,
   changeGetOptions,
   commitListOptions,
   commitRevertMutation,
@@ -51,7 +51,7 @@ const TONE = { added: "success", changed: "warning", removed: "destructive" } as
 const TINT = { added: "var(--success)", changed: "var(--warning)", removed: "var(--destructive)" } as const;
 
 /** "2 datasets and 1 transform" */
-function counted(nodes: ChangeGetOutput["nodes"]): string {
+function counted(nodes: Change["nodes"]): string {
   const data = nodes.filter((node) => node.role === "dataset").length;
   const transforms = nodes.length - data;
   const parts = [data ? plural(data, "dataset") : "", transforms ? plural(transforms, "transform") : ""];
@@ -79,7 +79,7 @@ export function ChangesPage() {
   );
 }
 
-function Changes({ change }: { change: ChangeGetOutput }) {
+function Changes({ change }: { change: Change }) {
   const { path, project, branch, env, allowed } = useEnvironment();
   const prod = useAllowed(project, "prod");
   const client = useQueryClient();
@@ -541,7 +541,7 @@ function Conflicts({
 }
 
 /** Added, changed and removed datasets and transforms on one graph. The rest is dimmed. */
-function DiffGraph({ change }: { change: ChangeGetOutput }) {
+function DiffGraph({ change }: { change: Change }) {
   const { path, branch } = useEnvironment();
   const { data } = useQuery(flowFileListOptions({ path, query: { ref: branch } }));
   if (!data) return <Skeleton className="m-5 h-80" />;

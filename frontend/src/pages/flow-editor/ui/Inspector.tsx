@@ -30,7 +30,7 @@ import {
   type Value,
 } from "@/entities/flow";
 import { CheckList } from "@/entities/run";
-import { type CheckRunOutput, codeGet, errorText, type NodeState } from "@/shared/api";
+import { type Check, codeGet, errorText, type NodeState } from "@/shared/api";
 import { EmptyState, IconButton, StatusBadge } from "@/shared/kit";
 import { textOf } from "@/shared/lib/text";
 import { Badge } from "@/shared/ui/badge";
@@ -52,7 +52,7 @@ type Props = {
   selected: number;
   status: ReturnType<typeof statusOf> | undefined;
   state: NodeState | undefined;
-  check: CheckRunOutput | undefined;
+  check: Check | undefined;
   locked: string | undefined;
   tab: string | undefined;
   onTab: (tab: string | undefined) => void;

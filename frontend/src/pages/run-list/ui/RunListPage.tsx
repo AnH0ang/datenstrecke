@@ -21,7 +21,7 @@ import {
   errorText,
   nodeListOptions,
   runCancelMutation,
-  type RunListOutput,
+  type RunRow,
   runListInfiniteOptions,
 } from "@/shared/api";
 import { Ago, Combobox, EmptyState, Loaded, Name, Page, PageHeader } from "@/shared/kit";
@@ -36,7 +36,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/shared/ui/toggle-group";
 import type { RunSearch } from "../model/search";
 
 const STATUSES = { running: "queued,running", succeeded: "succeeded", failed: "failed", cancelled: "cancelled" };
-const targetsOf = (run: RunListOutput) => (run.targets.length ? run.targets.join(", ") : "everything stale");
+const targetsOf = (run: RunRow) => (run.targets.length ? run.targets.join(", ") : "everything stale");
 
 export function RunListPage() {
   const { path, query, project, env, allowed } = useEnvironment();
@@ -286,7 +286,7 @@ const BARS: Record<string, string> = {
 };
 
 /** When runs happened and how long they took. One lane per starter. */
-function Timeline({ runs, project, env }: { runs: RunListOutput[]; project: string; env: string }) {
+function Timeline({ runs, project, env }: { runs: RunRow[]; project: string; env: string }) {
   const start = Math.min(...runs.map((run) => Date.parse(run.created_at)));
   const end = Math.max(Date.now(), ...runs.map((run) => Date.parse(run.finished_at ?? run.created_at)));
   const span = Math.max(end - start, 60_000);

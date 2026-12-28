@@ -24,7 +24,7 @@ import {
   errorText,
   graphGetOptions,
   nodeGetOptions,
-  type NodeGetOutput,
+  type Dataset,
   notebookCreateMutation,
   profileGetOptions,
 } from "@/shared/api";
@@ -61,7 +61,7 @@ export function DatasetDetailPage() {
   );
 }
 
-function Detail({ data }: { data: NodeGetOutput }) {
+function Detail({ data }: { data: Dataset }) {
   const { project, env, branch, isMain, path, query, allowed } = useEnvironment();
   const navigate = useNavigate();
   const check = useCheck();
@@ -546,7 +546,7 @@ function CheckHistory({ results }: { results: CheckResult[] }) {
 }
 
 /** The datasets it comes from and the ones that come from it. The transforms between them are left out. */
-function Lineage({ data }: { data: NodeGetOutput }) {
+function Lineage({ data }: { data: Dataset }) {
   const { project, env, path, branch } = useEnvironment();
   const navigate = useNavigate();
   const { data: graph } = useQuery(graphGetOptions({ path, query: { ref: branch } }));

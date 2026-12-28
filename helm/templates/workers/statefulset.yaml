@@ -35,7 +35,7 @@ spec:
       containers:
         - name: worker
           {{- include "datenstrecke.server" $ | nindent 10 }}
-          command: [python, manage.py, worker, --pool, {{ $pool | quote }}]
+          command: [datenstrecke-server, worker, --pool, {{ $pool | quote }}]
           {{- with $worker.resources }}
           resources:
             {{- toYaml . | nindent 12 }}

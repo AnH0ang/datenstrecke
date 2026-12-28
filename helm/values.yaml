@@ -2,7 +2,7 @@
 host: localhost
 
 # A Secret that you create before the installation, so that no key is lost with the release or ends up in a values file.
-# Every key becomes an environment variable of the API and the workers. DJANGO_SECRET_KEY and POSTGRES_PASSWORD are
+# Every key becomes an environment variable of the API and the workers. DATENSTRECKE_SECRET_KEY and POSTGRES_PASSWORD are
 # required.
 existingSecret: datenstrecke
 
