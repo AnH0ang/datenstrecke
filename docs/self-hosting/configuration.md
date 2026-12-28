@@ -55,7 +55,10 @@ DATENSTRECKE_ENCRYPTION_KEYS=new-key,datenstrecke
 | `OIDC_CLIENT_SECRET` | | The client secret of that application. |
 | `OIDC_NAME` | `Single sign-on` | The name on the sign-in button. |
 | `OIDC_EMAIL_VERIFIED` | `false` | Whether to trust every email address of the provider. Set it to `true` only for a provider that never sends the `email_verified` claim. |
-| `DATENSTRECKE_PASSWORD_SIGN_IN` | `false` | Whether people can sign in with an email address and a password. Without an identity provider, anyone can then sign up. |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | | The keys of your application at Google. An empty client ID turns the button off. |
+| `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | | The same for GitHub. |
+| `GITLAB_CLIENT_ID`, `GITLAB_CLIENT_SECRET` | | The same for gitlab.com. |
+| `DATENSTRECKE_PASSWORD_SIGN_IN` | `false` | Whether people can sign in with an email address and a password. Without any provider, anyone can then sign up. |
 | `DATENSTRECKE_ADMIN_EMAIL` | | The email address of the first administrator. The person with this address gets the `instance-admin` role. |
 | `DATENSTRECKE_ADMIN_PASSWORD` | | The password of the first administrator. It's used only with password sign-in. |
 
@@ -83,4 +86,4 @@ These variables matter for the development stack that `just dev` starts:
 ## Related pages
 
 - See [Deploy with Docker Compose](docker-compose.md) for the steps of an installation.
-- See [Sign-in](sign-in.md) to connect an identity provider.
+- See [Sign-in](sign-in.md) to connect an identity provider, or Google, GitHub, and GitLab.

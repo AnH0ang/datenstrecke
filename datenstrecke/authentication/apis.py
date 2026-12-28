@@ -13,7 +13,7 @@ from datenstrecke.api.base import BaseApi
 from datenstrecke.api.request import Request
 from datenstrecke.api.utils import inline_serializer
 from datenstrecke.authentication.models import Token
-from datenstrecke.authentication.selectors import sign_up_open, token_list, token_list_services
+from datenstrecke.authentication.selectors import provider_list, sign_up_open, token_list, token_list_services
 from datenstrecke.authentication.services import account_create, token_create, token_revoke
 from datenstrecke.common.utils import get_object
 from datenstrecke.core.exceptions import ApplicationError
@@ -41,19 +41,25 @@ class SessionGetApi(BaseApi):
         instance_scopes = serializers.ListField(child=serializers.CharField())
         password_sign_in = serializers.BooleanField()
         sign_up = serializers.BooleanField()
-        provider = serializers.CharField(allow_null=True)
+        providers = inline_serializer(
+            many=True,
+            fields={
+                "id": serializers.CharField(),
+                "name": serializers.CharField(),
+                "url": serializers.CharField(help_text="Where a form of the sign-in page posts to"),
+            },
+        )
 
     def get(self, request: Request) -> Response:
         get_token(request._request)
         user = request.user if isinstance(request.user, User) else None
-        apps = settings.SOCIALACCOUNT_PROVIDERS["openid_connect"]["APPS"]
         data = self.OutputSerializer(
             {
                 "user": user,
                 "instance_scopes": scopes_effective(user=user, project="", environment="") if user else [],
                 "password_sign_in": settings.DATENSTRECKE_PASSWORD_SIGN_IN,
                 "sign_up": sign_up_open(),
-                "provider": apps[0]["name"] if apps else None,
+                "providers": provider_list(),
             }
         ).data
         return Response(data)

@@ -16,9 +16,8 @@ PASSWORD = "correct-horse-battery"
 
 
 @pytest.fixture(autouse=True)
-def without_provider(roles, settings):
-    settings.OIDC_SERVER_URL = ""
-    cache.clear()  # The attempts of other tests.
+def attempts(roles):
+    cache.clear()  # Those of other tests.
 
 
 def sign_up(client=None, **values):
@@ -36,11 +35,14 @@ def test_a_new_account_sees_no_project_before_it_has_a_role(shop):
     ]
 
 
-@pytest.mark.parametrize("change", [{"DATENSTRECKE_PASSWORD_SIGN_IN": False}, {"OIDC_SERVER_URL": "https://x.test"}])
-def test_sign_up_needs_passwords_and_no_provider(settings, change):
+def test_sign_up_needs_passwords(settings):
     assert APIClient().get(reverse("api:authentication:session-get")).json()["sign_up"]
-    for name, value in change.items():
-        setattr(settings, name, value)
+    settings.DATENSTRECKE_PASSWORD_SIGN_IN = False
+    assert not APIClient().get(reverse("api:authentication:session-get")).json()["sign_up"]
+    assert sign_up().json()["errors"][0]["code"] == "sign_up_closed"
+
+
+def test_a_provider_closes_the_sign_up(providers):
     assert not APIClient().get(reverse("api:authentication:session-get")).json()["sign_up"]
     assert sign_up().json()["errors"][0]["code"] == "sign_up_closed"
 

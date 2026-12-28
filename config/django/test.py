@@ -11,6 +11,8 @@ SECRET_KEY = "test"
 SALT_KEY = "test"
 PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
 DATENSTRECKE_PASSWORD_SIGN_IN = True
+# Whatever the `.env` of the checkout says. The fixture `providers` configures them.
+SOCIALACCOUNT_PROVIDERS = {"openid_connect": {"APPS": []}, "github": {"APPS": []}}
 SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE = False
 
 ROOT = Path(tempfile.mkdtemp(prefix="datenstrecke-test-"))

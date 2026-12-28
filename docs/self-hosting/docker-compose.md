@@ -17,7 +17,7 @@ Make sure that you have the following:
 - A server with [Docker](https://docs.docker.com/engine/install/) and Docker Compose 5.3 or newer, which `docker compose version` shows
 - A hostname that points to the server, such as `datenstrecke.example.com`
 - Ports 80 and 443 of the server reachable from the internet, so that the proxy can get a certificate
-- Optional: An identity provider that speaks OpenID Connect
+- Optional: An identity provider that speaks OpenID Connect, or an application at Google, GitHub, or GitLab
 
 ## Configure the installation
 
@@ -53,7 +53,7 @@ You need two files: the Compose file of a release, and a `.env` file with your v
 
     If you choose the password of PostgreSQL yourself, use only letters and digits, because it becomes part of a URL.
 
-1. Choose how people sign in. With the values above, the first administrator signs in with the password from `.env`. For an identity provider, set the `OIDC_` variables and turn password sign-in off. See [Sign-in](sign-in.md).
+1. Choose how people sign in. With the values above, the first administrator signs in with the password from `.env`. For an identity provider, set the `OIDC_` variables and turn password sign-in off. For Google, GitHub, or GitLab, set their client ID and secret. See [Sign-in](sign-in.md).
 
 Keep your values in `.env` and out of `docker-compose.yml`, because an update replaces that file. For every variable, see [Configuration](configuration.md).
 

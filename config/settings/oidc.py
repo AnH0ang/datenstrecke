@@ -27,20 +27,43 @@ SOCIALACCOUNT_LOGIN_ON_GET = False
 # A verified address opens the account that was added by it.
 SOCIALACCOUNT_EMAIL_AUTHENTICATION = True
 SOCIALACCOUNT_EMAIL_AUTHENTICATION_AUTO_CONNECT = True
+
+# The provider of the company. Only its groups count, and only its addresses can be vouched for.
+OIDC_APP = {
+    "provider_id": "oidc",
+    "name": env.str("OIDC_NAME", default="Single sign-on"),
+    "client_id": env.str("OIDC_CLIENT_ID", default=""),
+    "secret": env.str("OIDC_CLIENT_SECRET", default=""),
+    "settings": {"server_url": OIDC_SERVER_URL, "verified_email": OIDC_EMAIL_VERIFIED},
+}
+# Providers where anybody can have an account. Each one is on as soon as it has a client ID.
+GOOGLE_APP = {
+    "provider_id": "google",
+    "name": "Google",
+    "client_id": env.str("GOOGLE_CLIENT_ID", default=""),
+    "secret": env.str("GOOGLE_CLIENT_SECRET", default=""),
+    "settings": {"server_url": "https://accounts.google.com"},
+}
+GITLAB_APP = {
+    "provider_id": "gitlab",
+    "name": "GitLab",
+    "client_id": env.str("GITLAB_CLIENT_ID", default=""),
+    "secret": env.str("GITLAB_CLIENT_SECRET", default=""),
+    "settings": {"server_url": "https://gitlab.com"},
+}
+GITHUB_APP = {
+    "name": "GitHub",
+    "client_id": env.str("GITHUB_CLIENT_ID", default=""),
+    "secret": env.str("GITHUB_CLIENT_SECRET", default=""),
+}
 SOCIALACCOUNT_PROVIDERS = {
     "openid_connect": {
         "OAUTH_PKCE_ENABLED": True,
-        "VERIFIED_EMAIL": OIDC_EMAIL_VERIFIED,
         "APPS": [
-            {
-                "provider_id": "oidc",
-                "name": env.str("OIDC_NAME", default="Single sign-on"),
-                "client_id": env.str("OIDC_CLIENT_ID", default=""),
-                "secret": env.str("OIDC_CLIENT_SECRET", default=""),
-                "settings": {"server_url": OIDC_SERVER_URL},
-            }
-        ]
-        if OIDC_SERVER_URL
-        else [],
-    }
+            *([OIDC_APP] if OIDC_SERVER_URL else []),
+            *(app for app in (GOOGLE_APP, GITLAB_APP) if app["client_id"]),
+        ],
+    },
+    # GitHub does not speak OpenID Connect.
+    "github": {"OAUTH_PKCE_ENABLED": True, "APPS": [GITHUB_APP] if GITHUB_APP["client_id"] else []},
 }
