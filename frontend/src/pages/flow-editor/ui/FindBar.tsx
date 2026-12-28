@@ -32,8 +32,7 @@ export function FindBar({ wanted, found, counts, at, ...props }: Props) {
   const hit = hits[at];
   return (
     <div
-      // As wide as it needs to be, up to the canvas. The panel around it would stop at half of that.
-      className="flex w-max max-w-[calc(100cqw-2rem)] flex-wrap items-center justify-center gap-2 rounded-xl border bg-popover p-2 shadow-md"
+      className="flex max-w-full flex-wrap items-center justify-center gap-2 rounded-xl border bg-popover p-2 shadow-md"
       role="search"
       aria-label="Find on the canvas"
     >

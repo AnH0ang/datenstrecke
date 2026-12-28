@@ -10,10 +10,7 @@ export const UNBUILT = "playground";
 /** Where the image has the Python environments of the projects. A stack without it has them somewhere on the machine. */
 export const ENVIRONMENTS = "/var/cache/uv/environments";
 
-/**
- * High enough for every entry of the sidebar. At this width, the toolbar of the canvas has room beside the inspector:
- * in a narrower window it covers the buttons for the zoom, and in a wider one the small map.
- */
+/** Wide enough for the statistics of a dataset, and high enough for every entry of the sidebar. */
 const WINDOW = { width: 1340, height: 880 };
 /** Another height, for a page that goes on below. */
 export const resize = (page: Page, height = WINDOW.height) => page.setViewportSize({ ...WINDOW, height });

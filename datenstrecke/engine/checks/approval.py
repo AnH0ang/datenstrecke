@@ -14,7 +14,10 @@ class Approval(BaseCheck):
         # A snapshot that needed no approval on a branch still needs one where it is asked for.
         return super().key(context, salt if context.environment == self.approval else context.environment)
 
+    def asks(self, context: Context) -> bool:
+        return context.environment == self.approval
+
     def verdict(self, values: dict[str, Any], subject: Subject) -> Verdict:
-        if subject.context.environment != self.approval:
+        if not self.asks(subject.context):
             return Verdict("passed", f"asked only in {self.approval}")
         return Verdict("passed", "approved") if subject.approved else Verdict("waiting", "waits for a person")

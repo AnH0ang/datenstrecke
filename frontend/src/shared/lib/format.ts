@@ -22,9 +22,11 @@ export function bytes(value: number | null | undefined): string {
 export function duration(seconds: number | null | undefined): string {
   if (seconds === null || seconds === undefined) return "–";
   if (seconds < 1) return "< 1 s";
-  if (seconds < 60) return `${Math.round(seconds)} s`;
-  if (seconds < 3600) return `${Math.floor(seconds / 60)} m ${Math.round(seconds % 60)} s`;
-  return `${Math.floor(seconds / 3600)} h ${Math.round((seconds % 3600) / 60)} m`;
+  // Rounded before it is divided. The other way round, 59.6 seconds would be "60 s".
+  const [rounded, minutes] = [Math.round(seconds), Math.round(seconds / 60)];
+  if (rounded < 60) return `${rounded} s`;
+  if (rounded < 3600) return `${Math.floor(rounded / 60)} m ${rounded % 60} s`;
+  return `${Math.floor(minutes / 60)} h ${minutes % 60} m`;
 }
 
 export const ago = (value: string) => {

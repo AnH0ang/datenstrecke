@@ -178,7 +178,9 @@ function Detail({ node, versions, card }: DetailProps) {
                   ? [
                       `${main}, ${evaluation.node}`,
                       metric(evaluation.metrics[main]),
-                      "On the held-out rows of the flow",
+                      evaluation.recorded
+                        ? "On predictions from before the truth was known"
+                        : "On the held-out rows of the flow",
                     ]
                   : ["Evaluation", "–", "Add an evaluate transform to measure it"],
               ]),

@@ -21,6 +21,7 @@ from datenstrecke.projects.models import Project
 from datenstrecke.projects.selectors.projects import environment_commit
 from datenstrecke.runs.selectors.payloads import payload_get
 from datenstrecke.runs.selectors.runs import durations_usual
+from datenstrecke.runs.selectors.snapshots import snapshots_find
 
 logger = structlog.get_logger(__name__)
 
@@ -78,7 +79,7 @@ def plan_create(
     params: dict[str, Any],
     run_date: date | None,
 ) -> dict[str, Any]:
-    """The plan of a build that does not run, with how long each step usually takes."""
+    """The plan of a build that does not run, with how long steps usually take and who has the snapshots they reuse."""
     commit = ref or environment_commit(project=project, environment=environment)
     day = {"run_date": run_date.isoformat()} if run_date else {}
     plan = task_run(
@@ -93,7 +94,21 @@ def plan_create(
     )
     nodes = [step["node"] for step in plan["steps"]]
     usual = durations_usual(project=project, nodes=nodes, environment=environment)
-    steps = [{**step, "usual_duration": usual.get(step["node"])} for step in plan["steps"]]
+    reused = {
+        dataset: step["fingerprint"]
+        for step in plan["steps"]
+        if step["action"] == "reuse"
+        for dataset in step["stored"]
+    }
+    found = snapshots_find(project=project, environment=environment, fingerprints=reused)
+    steps = [
+        {
+            **step,
+            "usual_duration": usual.get(step["node"]),
+            "found_in": next((found[dataset] for dataset in step["stored"] if dataset in found), ""),
+        }
+        for step in plan["steps"]
+    ]
     return {**plan, "steps": steps}
 
 

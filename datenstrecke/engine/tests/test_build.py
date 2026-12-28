@@ -103,6 +103,19 @@ def test_a_new_check_runs_without_a_rebuild(built: Folder) -> None:
     assert built.build() == {**READ, "label": "failed", "sum_up": "skipped", "export": "skipped"}
 
 
+def test_a_plan_says_that_a_snapshot_waits_for_a_person(built: Folder) -> None:
+    built.replace("flows/main.yaml", "- unique: [id]", "- unique: [id]\n      - approval: dev")
+    assert built.plan().step("label").reason == "waits for an approval"
+    assert built.build()["label"] == "waiting"
+    assert built.plan().step("label").reason == "waits for an approval"
+    built.replace("flows/main.yaml", "- approval: dev", "- approval: dev\n      - not_null: [label]")
+    assert built.plan().step("label").reason == "1 check to run; waits for an approval"
+    # Where nobody is asked, it is a check like any other, which passes at once.
+    built.replace("flows/main.yaml", "- approval: dev\n      - not_null: [label]", "- approval: prod")
+    assert built.plan().step("label").reason == "1 check to run"
+    assert built.build()["label"] == "reused"
+
+
 def test_a_failed_check_keeps_the_old_snapshot(built: Folder) -> None:
     before = built.local().current()["named"]
     built.replace("flows/main.yaml", "how: left}", "how: left}\n      - limit: 2")

@@ -12,6 +12,7 @@ import {
   SelectionMode,
   useReactFlow,
 } from "@xyflow/react";
+import { cn } from "cn";
 import { MaximizeIcon, ZoomInIcon, ZoomOutIcon } from "lucide-react";
 import {
   type ReactNode,
@@ -62,6 +63,7 @@ const edgeTypes = { wire: Wire };
 // Room for what floats on the canvas.
 const FIT = { padding: { x: "24px", top: "56px", bottom: "80px" }, maxZoom: 1, duration: 200 } as const;
 const SNAP: [number, number] = [GRID, GRID];
+const MAP = { width: 160, height: 100 };
 
 const DRAFT = "draft:new";
 /** The size of a draft on a wire, and the room that is kept free around any draft when it is brought into view. */
@@ -95,6 +97,8 @@ type Props = {
   /** Where the browser keeps the cards that were moved by hand. Without it, cards stay where the layout puts them. */
   positionsKey?: string;
   toolbar?: ReactNode;
+  /** Stands above the toolbar for as long as it is needed. */
+  above?: ReactNode;
   /** Shown at the top left. */
   status?: ReactNode;
   notice?: ReactNode;
@@ -183,6 +187,7 @@ function Canvas(props: Props) {
     editable = false,
     graphId,
     toolbar,
+    above,
     notice,
     status,
     minimap = true,
@@ -229,6 +234,7 @@ function Canvas(props: Props) {
     [cards, edges, notes, direction, vertical, ends],
   );
   const layoutId = `${graphId}|${direction}`;
+  const hasMap = minimap && cards.length > 8;
   const hint = useRef<Hint | null>(null);
   const { positions, routes, round, tidy } = useLayout(graph, layoutId, hint);
   const movable = props.positionsKey !== undefined;
@@ -639,13 +645,13 @@ function Canvas(props: Props) {
       className="bg-background"
     >
       <Background variant={BackgroundVariant.Lines} gap={40} color="var(--grid)" bgColor="var(--background)" />
-      {minimap && cards.length > 8 && (
+      {hasMap && (
         <MiniMap
           pannable
           zoomable
           position="bottom-right"
-          className="m-4! hidden overflow-hidden rounded-lg border shadow-sm @min-[880px]:block"
-          style={{ width: 160, height: 100 }}
+          className="m-4! hidden overflow-hidden rounded-lg border shadow-sm @min-[57rem]:block"
+          style={MAP}
           bgColor="var(--card)"
           maskColor="color-mix(in oklab, var(--muted) 70%, transparent)"
           nodeColor={(node: AnyNode) =>
@@ -664,25 +670,51 @@ function Canvas(props: Props) {
           {status}
         </Panel>
       )}
-      {/* Only where it fits beside the toolbar. */}
-      <Panel position="bottom-left" className={toolbar ? "hidden @min-[50rem]:block" : ""}>
-        <div className="flex gap-0.5 rounded-xl border bg-popover p-2 shadow-md">
-          <IconButton label="Zoom out" onClick={() => zoom(-1)}>
-            <ZoomOutIcon />
-          </IconButton>
-          <IconButton label="Fit the graph" onClick={() => void flow.fitView(FIT)}>
-            <MaximizeIcon />
-          </IconButton>
-          <IconButton label="Zoom in" onClick={() => zoom(1)}>
-            <ZoomInIcon />
-          </IconButton>
-        </div>
+      <Panel position="bottom-left" className="pointer-events-none right-0 space-y-2">
+        {above && <Middle map={hasMap}>{above}</Middle>}
+        <Middle
+          map={hasMap}
+          before={
+            <div
+              role="group"
+              aria-label="Zoom"
+              className={cn(
+                "flex w-fit gap-0.5 rounded-xl border bg-popover p-2 shadow-md",
+                // Beside a toolbar, only on a canvas that has room for both.
+                toolbar && "mr-3 hidden @min-[50rem]:flex",
+              )}
+            >
+              <IconButton label="Zoom out" onClick={() => zoom(-1)}>
+                <ZoomOutIcon />
+              </IconButton>
+              <IconButton label="Fit the graph" onClick={() => void flow.fitView(FIT)}>
+                <MaximizeIcon />
+              </IconButton>
+              <IconButton label="Zoom in" onClick={() => zoom(1)}>
+                <ZoomInIcon />
+              </IconButton>
+            </div>
+          }
+        >
+          {toolbar}
+        </Middle>
       </Panel>
       {notice && <Panel position="top-center">{notice}</Panel>}
-      {toolbar && <Panel position="bottom-center">{toolbar}</Panel>}
     </ReactFlow>
   );
 }
+
+/**
+ * What stands in the middle at the bottom of the canvas. It moves aside and gets narrower before it covers what is
+ * beside it: on the left `before`, and on the right the small map, which has its own place in the corner.
+ */
+const Middle = ({ before, map, children }: { before?: ReactNode; map: boolean; children: ReactNode }) => (
+  <div className="grid grid-cols-[1fr_minmax(0,auto)_1fr] items-end">
+    <div className="pointer-events-auto justify-self-start">{before}</div>
+    <div className="pointer-events-auto min-w-0">{children}</div>
+    {map && <div className="hidden @min-[57rem]:block" style={{ width: MAP.width + 16 }} />}
+  </div>
+);
 
 export const FlowCanvas = (props: Props) => (
   <ReactFlowProvider>

@@ -278,7 +278,7 @@ function FeatureRow({ feature, scaled, encodings, error, use, set, disabled }: R
             value={way.kind}
             options={kinds.map((item, index) => ({ value: index ? item : USUAL, label: KINDS[item] }))}
             onChange={(next) => change({ kind: next })}
-            className="w-30"
+            className="min-w-30"
           />
         )}
         {used && kinds.length === 1 && <Plain>{KINDS[kind]}</Plain>}
@@ -297,7 +297,7 @@ function FeatureRow({ feature, scaled, encodings, error, use, set, disabled }: R
             value={way.scale}
             options={scalesOf(scaled)}
             onChange={(next) => change({ scale: next })}
-            className="w-40"
+            className="min-w-46"
           />
         )}
       </TableCell>
@@ -327,7 +327,10 @@ type PartProps = CellProps & {
   change: (part: Partial<Record<keyof Way, unknown>>) => void;
 };
 
-/** One of a few values. What happens without a choice is gray, and stands first in the list. */
+/**
+ * One of a few values. What happens without a choice is gray, and stands first in the list. `className` has the least
+ * width, which lines up the rows. The field is wider when its text needs that, as in another font or density.
+ */
 function Pick({
   name,
   label,
@@ -375,13 +378,13 @@ function Missing({ kind, way, change, ...cell }: PartProps) {
         onChange={(next) =>
           change({ missing: next, ...(next === "constant" ? { fill: kind === "number" ? 0 : "missing" } : {}) })
         }
-        className={way.missing === "constant" ? "w-30" : kind === "category" ? "w-44" : "w-34"}
+        className={way.missing === "constant" ? "min-w-30" : kind === "category" ? "min-w-44" : "min-w-38"}
       />
       {way.missing === "constant" && (
         <TextInput
           value={valueShow(way.fill)}
           onCommit={(next) => change({ fill: kind === "number" ? valueParse(next) : next })}
-          className="h-8 w-18"
+          className={cn("h-8", kind === "number" ? "w-18" : "w-26")}
           aria-label={`Value for a missing ${cell.name}`}
           disabled={cell.disabled}
         />
@@ -423,7 +426,7 @@ function Becomes({
         value={way.encode}
         options={encodings}
         onChange={(next) => change({ encode: next })}
-        className="w-56"
+        className="min-w-56"
       />
     );
   if (kind === "text")

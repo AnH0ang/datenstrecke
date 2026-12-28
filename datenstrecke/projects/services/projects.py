@@ -15,6 +15,7 @@ from datenstrecke.engine.flow import MANIFEST
 from datenstrecke.engine.formatting import document_format
 from datenstrecke.engine.loading import project_load
 from datenstrecke.engine.templates import template_get
+from datenstrecke.integrations.mlflow import models_delete
 from datenstrecke.integrations.store import store_open
 from datenstrecke.projects import repositories
 from datenstrecke.projects.models import MAIN, Project
@@ -108,6 +109,8 @@ def project_delete(*, project: Project) -> None:
         shutil.rmtree(folder, ignore_errors=True)
         store.delete(store.root)
         logger.info("project deleted", project=slug)
+        # The last step, because MLflow can be away. The project is gone either way.
+        models_delete(project=slug)
 
     # Runs and snapshots point at the accounts of the project, so they go first.
     project.runs.all().delete()

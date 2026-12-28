@@ -113,7 +113,7 @@ def classes_measure(answers: list[Answers]) -> list[ClassScore]:
     if len(labels) not in range(1, 51):
         return []
     truth, predicted = (np.concatenate([getattr(one, name) for one in answers]) for name in ("truth", "predicted"))
-    found: Any = precision_recall_fscore_support(truth, predicted, labels=labels, zero_division=0)
+    found: Any = precision_recall_fscore_support(truth, predicted, labels=labels, average=None, zero_division=0)
     return [
         ClassScore(label=str(label), precision=precision, recall=recall, f1=f1, rows=rows)
         for label, (precision, recall, f1, rows) in zip(labels, zip(*found, strict=True), strict=True)

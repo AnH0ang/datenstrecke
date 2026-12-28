@@ -8459,12 +8459,17 @@ components:
           items:
             type: string
           description: The metrics of which less is better
+        recorded:
+          type: boolean
+          description: It measured what had been said before the truth was known,
+            not held-out rows
       required:
       - built_at
       - fingerprint
       - metrics
       - minimized
       - node
+      - recorded
     ModelGetOutputVersionsInputs:
       type: object
       properties:
@@ -10646,9 +10651,13 @@ components:
           type: number
           format: double
           nullable: true
+        found_in:
+          type: string
+          description: The environment that has the snapshot which is reused
       required:
       - action
       - fingerprint
+      - found_in
       - needs
       - node
       - outputs

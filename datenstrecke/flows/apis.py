@@ -171,6 +171,9 @@ class PlanCreateApi(BaseApi):
                 "settled": serializers.BooleanField(),
                 "pool": serializers.CharField(),
                 "usual_duration": serializers.FloatField(allow_null=True),
+                "found_in": serializers.CharField(
+                    allow_blank=True, help_text="The environment that has the snapshot which is reused"
+                ),
             },
         )
 

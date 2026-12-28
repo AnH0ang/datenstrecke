@@ -10,6 +10,26 @@ def pointers_get(*, project: Project, environment: str) -> dict[str, str]:
     return dict(Pointer.objects.filter(project=project, environment=environment).values_list("node", "fingerprint"))
 
 
+def snapshots_find(*, project: Project, environment: str, fingerprints: dict[str, str]) -> dict[str, str]:
+    """Dataset to the environment that has its snapshot: the given one if it built or used it, or the first that did."""
+    snapshots = Snapshot.objects.filter(project=project, fingerprint__in=fingerprints.values())
+    first = {
+        node: built_in
+        for node, fingerprint, built_in in snapshots.values_list("node", "fingerprint", "environment")
+        if fingerprints.get(node) == fingerprint
+    }
+    status = NodeExecution.Status
+    used = NodeExecution.objects.filter(run__project=project, run__environment=environment).exclude(
+        status__in=[status.QUEUED, status.SKIPPED]
+    )
+    own = {*used.filter(fingerprint__in=fingerprints.values()).values_list("fingerprint", flat=True)}
+    current = pointers_get(project=project, environment=environment)
+    return {
+        node: environment if fingerprints[node] in {*own, current.get(node)} else built_in
+        for node, built_in in first.items()
+    }
+
+
 def snapshot_current(*, project: Project, environment: str, node: str) -> Snapshot | None:
     pointer = Pointer.objects.select_related("snapshot").filter(project=project, environment=environment, node=node)
     found = pointer.first()

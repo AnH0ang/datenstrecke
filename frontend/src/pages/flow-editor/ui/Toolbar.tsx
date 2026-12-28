@@ -80,13 +80,13 @@ export function Toolbar(props: Props) {
   const { locked, color } = props;
   return (
     <div
-      className="flex items-center gap-0.5 rounded-xl border bg-popover p-2 shadow-md"
+      className="flex max-w-full items-center gap-0.5 rounded-xl border bg-popover p-2 shadow-md"
       role="toolbar"
       aria-label="Canvas"
     >
       <AddButton source={props.source} locked={locked} onPick={props.onAdd} />
       {/* The shadow of the button takes some of the space. */}
-      <span className="w-1.5" />
+      <span className="w-1.5 shrink-0" />
       {/* On a narrow canvas it is in the menus and in the command bar. */}
       <span className="hidden @xl:contents">
         <IconButton label="Add a note" blocked={locked} onClick={props.onNote}>
@@ -162,7 +162,7 @@ export function Toolbar(props: Props) {
       </DropdownMenu>
       <Line className="hidden @3xl:block" />
       <FindField
-        className="hidden @3xl:block"
+        className="hidden min-w-28 @3xl:block"
         fieldRef={props.searchRef}
         text={props.find.text}
         onText={props.find.onText}
