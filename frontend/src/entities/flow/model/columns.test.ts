@@ -403,6 +403,42 @@ transforms:
   });
 });
 
+describe("checks", () => {
+  const flow = `
+datasets:
+  orders: {connection: files, path: orders.csv}
+  totals:
+    checks:
+      - statistic: {column: spend, name: min, min: 0, warn: {min: 5}}
+      - usual: {name: sum, column: spend}
+      - exists_in: {dataset: spend, columns: {spend: spend}}
+        tolerance: {share: 0.1}
+transforms:
+  add_up: {type: query, inputs: {data: orders}, outputs: {data: totals}, ops: [{select: [spend]}]}
+`;
+  const files = { [FILE]: flow };
+
+  test("a column is replaced on both sides, and a dataset of the same name stays", () => {
+    const after = editsApply(files, columnEdits(graphDerive(files), "spend", "paid"));
+    expect(parsed(after).datasets!.totals).toEqual({
+      checks: [
+        { statistic: { column: "paid", name: "min", min: 0, warn: { min: 5 } } },
+        { usual: { name: "sum", column: "paid" } },
+        { exists_in: { dataset: "spend", columns: { paid: "paid" } }, tolerance: { share: 0.1 } },
+      ],
+    });
+  });
+
+  test("a rename that is carried on leaves the other dataset alone", () => {
+    const { edits } = columnCarry(graphDerive(files), "orders", "spend", "paid", { schemas: {}, ops: {} });
+    const checks = (parsed(editsApply(files, edits)).datasets!.totals as unknown as { checks: unknown[] }).checks;
+    expect(checks[2]).toEqual({
+      exists_in: { dataset: "spend", columns: { paid: "spend" } },
+      tolerance: { share: 0.1 },
+    });
+  });
+});
+
 describe("two checks", () => {
   const schema = (...names: string[]) => Object.fromEntries(names.map((name) => [name, "Int64"]));
 

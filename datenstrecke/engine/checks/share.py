@@ -3,9 +3,10 @@ from typing import Any
 import polars as pl
 from pydantic import Field, model_validator
 
-from datenstrecke.engine.checks.base import BaseCheck, Subject, Verdict
+from datenstrecke.engine.checks.base import BaseCheck, Subject
+from datenstrecke.engine.checks.bounds import Bounds, Range, Verdict, percent
 from datenstrecke.engine.expressions import Context
-from datenstrecke.engine.family import BaseSpec
+from datenstrecke.engine.family import BaseSpec, unset
 
 
 class Expectation(BaseSpec):
@@ -15,6 +16,7 @@ class Expectation(BaseSpec):
     where: str = Field(default="", description="The rows that it is expected of. Empty is every row")
     min: float | None = Field(default=None, ge=0, le=1, description="The smallest share of rows, such as 0.9")
     max: float | None = Field(default=None, ge=0, le=1)
+    warn: Range | None = Field(default=None, exclude_if=unset, description="Closer bounds, from which it only warns")
 
     @model_validator(mode="after")
     def one_bound(self) -> "Expectation":
@@ -26,6 +28,10 @@ class Expectation(BaseSpec):
 class Share(BaseCheck):
     share: Expectation = Field(description="An expression is true for a share of the rows of a segment")
 
+    def bounds(self) -> Bounds:
+        bound, warn = self.share, self.share.warn or Range()
+        return Bounds(min=bound.min, max=bound.max, warn_min=warn.min, warn_max=warn.max)
+
     def rule(self, context: Context) -> str:
         # A row outside the segment is null, and counts neither way.
         segment = context.render(self.share.where or "TRUE")
@@ -35,17 +41,13 @@ class Share(BaseCheck):
         return {"rows": pl.col(computed).count(), "share": pl.col(computed).mean()}
 
     def verdict(self, values: dict[str, Any], subject: Subject) -> Verdict:
-        rows, share, bounds = values["rows"], values["share"], self.share
+        rows, share = values["rows"], values["share"]
         if not rows:
             return Verdict("failed", "No row is in the segment")
-        found = f"{share:.1%} of {rows:,} rows"
-        if bounds.min is not None and share < bounds.min:
-            return Verdict("failed", f"{found}, expected at least {bounds.min:.1%}", share)
-        if bounds.max is not None and share > bounds.max:
-            return Verdict("failed", f"{found}, expected at most {bounds.max:.1%}", share)
-        return Verdict("passed", found, share)
+        return self.bounds().judge(share, lambda text: f"{text} of {rows:,} rows", percent)
 
-    def violations(self, frame: pl.LazyFrame, context: Context) -> pl.LazyFrame:
+    def violations(self, subject: Subject) -> pl.LazyFrame:
         """The rows of the segment that are not as expected, or with only an upper bound, the ones that are."""
-        wanted = "FALSE" if self.share.min is not None else "TRUE"
-        return frame.sql(f"SELECT * FROM self WHERE ({self.rule(context)}) = {wanted}")
+        bounds = self.bounds()
+        wanted = "TRUE" if bounds.min is None and bounds.warn_min is None else "FALSE"
+        return subject.frame.sql(f"SELECT * FROM self WHERE ({self.rule(subject.context)}) = {wanted}")

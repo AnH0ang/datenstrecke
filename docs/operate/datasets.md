@@ -41,7 +41,7 @@ Click the name of a dataset to open its page.
 | **Data** | The rows of the current snapshot, in pages of 1,000. See [Filter and sort the rows](explore-data.md#filter-and-sort-the-rows). |
 | **Charts** | A chart that you put together from the columns. See [Draw a chart](explore-data.md#draw-a-chart). |
 | **Correlations** | Which columns go together, and which ones say something about a target. See [Find what goes together](explore-data.md#find-what-goes-together). |
-| **Checks** | The checks of the dataset with their latest results. For checks that judge single rows, **Show the rows** lists the rows that break the check. |
+| **Checks** | The checks of the dataset with their latest results. For checks that judge single rows, **Show the rows** lists the rows that break the check. Below them, charts show how the value of each check changed, and what was expected. |
 | **Snapshots** | The snapshots of the dataset in this environment, with fingerprint, time, rows, and size. |
 | **Lineage** | The datasets that this one is made from, and the ones that are made from it. |
 

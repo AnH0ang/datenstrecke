@@ -121,7 +121,9 @@ The demo data ends on the day before you create the project. Some days later, th
 
 | Feature | Where to look |
 | --- | --- |
-| Most checks on one dataset, some of which only warn | `trips` in `sources` |
+| Most checks on one dataset, with bounds that warn before others block | `trips` in `sources` |
+| Bounds that are learned from earlier builds, for the number of rows and for a median | `trips` in `sources` |
+| Values that exist in another dataset, with a tolerance for typing errors | `reports_clean` in `reports` |
 | A schema that others rely on | `demand_forecast` in `demand` |
 | Bounds for the metrics of a model | `demand_evaluation` and `demand_model` in `demand` |
 | Drift against the training data | `bike_risks` in `maintenance` |

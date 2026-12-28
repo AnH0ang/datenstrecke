@@ -6,6 +6,7 @@ import polars as pl
 from polars.exceptions import PolarsError
 from pydantic import BaseModel
 
+from datenstrecke.engine.checks import Subject
 from datenstrecke.engine.diagnostic import Diagnostic
 from datenstrecke.engine.errors import DefinitionError, StepError, column_missing, message_of
 from datenstrecke.engine.learning.model import ModelSpec
@@ -127,8 +128,11 @@ class Checker:
             if key not in self.schemas[name]:
                 self.report(name, DefinitionError(column_missing(key, self.schemas[name])), "keys")
         for index, check in enumerate(spec.checks if name in self.schemas else []):
+            known = [dataset for dataset in (name, check.reference()) if dataset in self.schemas]
+            tables = {dataset: pl.LazyFrame(schema=self.schemas[dataset]) for dataset in known if dataset}
             try:
-                aggregate(pl.LazyFrame(schema=self.schemas[name]), {"check": check}, context)
+                aggregate(tables[name], {"check": check}, context)
+                check.trial(Subject(tables[name], context, references=tables))
             except (PolarsError, DefinitionError) as error:
                 self.report(name, error, f"checks.{index}.{check.tag()}")
 

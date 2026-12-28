@@ -30,6 +30,7 @@ export {
   transformsOf,
 } from "./model/edits";
 export {
+  checkKey,
   connectionProblem,
   EMPTY_FLOW,
   fileParse,

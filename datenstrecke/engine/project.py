@@ -126,9 +126,20 @@ class Project:
         return found
 
     @cached_property
+    def awaited(self) -> dict[str, list[str]]:
+        """Step to the steps that the checks of its datasets wait for."""
+        found: dict[str, list[str]] = {}
+        for name, dataset in self.datasets.items():
+            for reference in [check.reference() for check in dataset.checks if check.waits]:
+                if reference in self.datasets and reference != name and reference not in self.descendants(name):
+                    found.setdefault(self.step_of(name), []).append(self.step_of(reference))
+        return found
+
+    @cached_property
     def order(self) -> list[str]:
-        """Every step after the steps it reads from."""
-        return list(TopologicalSorter(self.edges).static_order())
+        """Every step after the steps it reads from, and after the ones that its checks wait for."""
+        before = {step: [*needs, *self.awaited.get(step, [])] for step, needs in self.edges.items()}
+        return list(TopologicalSorter(before).static_order())
 
     # -------------------------------------------------------------- the graph of nodes
 

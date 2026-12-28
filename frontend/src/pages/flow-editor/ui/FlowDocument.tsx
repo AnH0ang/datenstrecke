@@ -1,7 +1,7 @@
 /** The flows as a document that needs no Studio to read: one HTML file with the picture, which also prints well. */
 import { format } from "date-fns";
 
-import { type FlowGraph, flowName, type FlowNode, ordered, tableOf, type Value } from "@/entities/flow";
+import { checkKey, type FlowGraph, flowName, type FlowNode, ordered, tableOf, type Value } from "@/entities/flow";
 import type { CheckRunOutput, NodeState } from "@/shared/api";
 import { moment, plural, rows } from "@/shared/lib/format";
 import { htmlOf } from "@/shared/lib/markup";
@@ -195,10 +195,16 @@ function Dataset({
       {checks.length > 0 && (
         <ul>
           {checks.map((check, index) => {
-            const [name = "", rule] = Object.entries(check).find(([key]) => key !== "severity") ?? [];
+            const name = checkKey(check);
             return (
               <li key={index}>
-                Checked: {name} <code>{shown(rule)}</code>
+                Checked: {name} <code>{shown(check[name])}</code>
+                {check.tolerance !== undefined && (
+                  <>
+                    {" "}
+                    with the tolerance <code>{shown(check.tolerance)}</code>
+                  </>
+                )}
                 {check.severity === "warn" && ", which only warns"}
               </li>
             );

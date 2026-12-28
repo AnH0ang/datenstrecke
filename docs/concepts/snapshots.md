@@ -111,6 +111,8 @@ Of the rest, it keeps the newest five per dataset and environment, and everythin
 
 To change both numbers for a project, go to **Settings** > **General** and edit the fields under **Snapshot retention**.
 
+The number of rows and the statistics of the last 100 builds stay for longer than their snapshots. The [`usual` check](../reference/checks.md#usual) learns from them.
+
 ## Related pages
 
 - See [Plan and run a build](../operate/builds.md) to start a build in the Studio.

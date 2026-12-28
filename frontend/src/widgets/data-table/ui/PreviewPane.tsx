@@ -8,7 +8,7 @@ import { useSettledOverrides } from "@/entities/flow";
 import { previewCreate, profileRun, type ProfileRunOutput } from "@/shared/api";
 import { Problem } from "@/shared/kit";
 import { type Grid, rowsRead } from "@/shared/lib/arrow";
-import { count } from "@/shared/lib/format";
+import { count, plural } from "@/shared/lib/format";
 import { useStored } from "@/shared/lib/storage";
 import { Input } from "@/shared/ui/input";
 import { Toggle } from "@/shared/ui/toggle";
@@ -85,7 +85,12 @@ function useProfile(request: PreviewRequest, enabled: boolean) {
 }
 
 /** What the rows are: a sample is never mistaken for the data. */
-function described(about: About, grid: Grid, sample: Sample | undefined): string {
+function described(about: About, grid: Grid, sample: Sample | undefined, broken: string | undefined): string {
+  if (broken) {
+    const found = grid.rows.length;
+    const size = `${found < about.limit ? "" : "The first "}${plural(found, "row")}`;
+    return `${size} that ${found === 1 ? "breaks" : "break"} ${broken}`;
+  }
   const size = `${count(grid.rows.length)} rows, ${count(grid.columns.length)} columns`;
   if (about.total !== null) return `First ${size} · the built snapshot has ${count(about.total)} rows`;
   if (!about.sampled) return `First ${size}`;
@@ -108,11 +113,23 @@ type Props = {
   profiled?: boolean;
   header?: (column: ColumnHead, content: ReactNode) => ReactNode;
   onCell?: ((cell: PickedCell) => void) | undefined;
+  /** The check that the rows break, when these are asked for. */
+  broken?: string;
   actions?: ReactNode;
   className?: string;
 };
 
-export function PreviewPane({ request, trial, marked, profiled = false, header, onCell, actions, className }: Props) {
+export function PreviewPane({
+  request,
+  trial,
+  marked,
+  profiled = false,
+  header,
+  onCell,
+  broken,
+  actions,
+  className,
+}: Props) {
   const [output, setOutput] = useState<string | undefined>();
   const asked = useMemo(() => (output ? { ...request, output } : request), [request, output]);
   const { data, error, isFetching, blocked } = usePreview(asked, trial);
@@ -123,7 +140,11 @@ export function PreviewPane({ request, trial, marked, profiled = false, header, 
   const view = views.node === request.node ? views.view : PLAIN;
   const setView = (next: View) => setViews({ node: request.node, view: next });
   const shown = useMemo(() => data && gridView(data.grid, view), [data, view]);
-  const about = error ? "Last valid preview" : data ? described(data.about, data.grid, request.sample) : "Preview";
+  const about = error
+    ? "Last valid preview"
+    : data
+      ? described(data.about, data.grid, request.sample, broken)
+      : "Preview";
   return (
     <div className={cn("flex min-h-0 flex-col bg-card", className)}>
       <div className="flex min-h-10 shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b px-4 py-1.5 text-xs text-muted-foreground">

@@ -469,6 +469,7 @@ function NodeInspector({
         </TabsContent>
         <TabsContent value="checks" className="min-h-0 space-y-6 overflow-auto p-4">
           <CheckEditor
+            node={node.name}
             checks={checks}
             kind={node.kind}
             columns={own}

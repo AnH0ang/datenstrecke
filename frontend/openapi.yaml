@@ -2254,6 +2254,40 @@ paths:
               schema:
                 $ref: '#/components/schemas/NodeGetOutput'
           description: ''
+  /projects/{project}/nodes/{node}/checks/proposed:
+    get:
+      operationId: check_proposal_list
+      description: Checks that the current snapshot of a dataset passes already, each
+        with what was found in its rows.
+      parameters:
+      - in: query
+        name: env
+        schema:
+          type: string
+        description: Environment name
+        required: true
+      - in: path
+        name: node
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - runs
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CheckProposalListOutput'
+          description: ''
   /projects/{project}/nodes/{node}/data:
     get:
       operationId: node_export
@@ -4621,6 +4655,11 @@ components:
           type: number
           format: double
           nullable: true
+        bounds:
+          allOf:
+          - $ref: '#/components/schemas/CheckListOutputHistoryBounds'
+          description: What the value was compared with. Beyond the bounds that warn,
+            a check only warns
         fingerprint:
           type: string
         run:
@@ -4631,6 +4670,7 @@ components:
           type: string
           format: date-time
       required:
+      - bounds
       - created_at
       - detail
       - fingerprint
@@ -4642,6 +4682,54 @@ components:
       - status
       - type
       - value
+    CheckListOutputHistoryBounds:
+      type: object
+      properties:
+        min:
+          type: number
+          format: double
+          nullable: true
+        max:
+          type: number
+          format: double
+          nullable: true
+        warn_min:
+          type: number
+          format: double
+          nullable: true
+        warn_max:
+          type: number
+          format: double
+          nullable: true
+      required:
+      - max
+      - min
+      - warn_max
+      - warn_min
+    CheckProposalListOutput:
+      type: object
+      properties:
+        proposals:
+          type: array
+          items:
+            $ref: '#/components/schemas/CheckProposalListOutputProposals'
+      required:
+      - proposals
+    CheckProposalListOutputProposals:
+      type: object
+      properties:
+        title:
+          type: string
+        reason:
+          type: string
+        check:
+          type: object
+          additionalProperties: {}
+          description: As it stands in the definition of a dataset
+      required:
+      - check
+      - reason
+      - title
     CheckRunInputRequest:
       type: object
       description: Unsaved text of flows and of the manifest, by path.
@@ -6892,6 +6980,11 @@ components:
           type: number
           format: double
           nullable: true
+        bounds:
+          allOf:
+          - $ref: '#/components/schemas/NodeGetOutputCheckHistoryBounds'
+          description: What the value was compared with. Beyond the bounds that warn,
+            a check only warns
         fingerprint:
           type: string
         run:
@@ -6902,6 +6995,7 @@ components:
           type: string
           format: date-time
       required:
+      - bounds
       - created_at
       - detail
       - fingerprint
@@ -6913,6 +7007,30 @@ components:
       - status
       - type
       - value
+    NodeGetOutputCheckHistoryBounds:
+      type: object
+      properties:
+        min:
+          type: number
+          format: double
+          nullable: true
+        max:
+          type: number
+          format: double
+          nullable: true
+        warn_min:
+          type: number
+          format: double
+          nullable: true
+        warn_max:
+          type: number
+          format: double
+          nullable: true
+      required:
+      - max
+      - min
+      - warn_max
+      - warn_min
     NodeGetOutputColumns:
       type: object
       properties:

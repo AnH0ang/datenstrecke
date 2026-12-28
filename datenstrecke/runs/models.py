@@ -167,6 +167,8 @@ class CheckResult(BaseModel):
     status = models.CharField(max_length=8, choices=Status)
     detail = models.CharField(max_length=500, blank=True)
     value = models.FloatField(null=True, blank=True)
+    bounds = models.JSONField(default=dict, blank=True)
+    """What the value was compared with: `min`, `max`, `warn_min` and `warn_max`. Empty for results from before."""
 
     class Meta:
         indexes = [models.Index(fields=["project", "environment", "node", "-created_at"])]

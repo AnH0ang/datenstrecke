@@ -1,5 +1,6 @@
 """A build is planned as data first. The plan depends only on definitions, parameters, sources and snapshots."""
 
+from dataclasses import replace
 from datetime import UTC, date, datetime
 from typing import Any, Literal
 
@@ -94,7 +95,8 @@ def plan_create(workspace: Workspace, targets: list[str], *, force: bool = False
         name = pending.pop()
         if name not in needed:
             needed.add(name)
-            pending += [] if name in held else project.edges[name]
+            # What the checks compare with has to be current too, although no transform reads it.
+            pending += [] if name in held else [*project.edges[name], *project.awaited.get(name, [])]
     steps: dict[str, Step] = {}
     for name in project.order:
         if name in held and name in needed:
@@ -161,6 +163,7 @@ def step_plan(workspace: Workspace, name: str, steps: dict[str, Step], *, forced
     parts = parts_of(workspace, name, above, now)
     fingerprint = fingerprint_of(parts)
     stored = stored_outputs(project, name)
+    awaited = [steps[step] for step in project.awaited.get(name, []) if step in steps]
     manifests = [store.manifest_get(output, fingerprint) for output in stored]
     settled = False
     action: Action
@@ -173,7 +176,10 @@ def step_plan(workspace: Workspace, name: str, steps: dict[str, Step], *, forced
     else:
         action = "reuse"
         here = all(current.get(output) == fingerprint for output in stored)
-        waiting = sum(checks_open(workspace, manifest) for manifest in manifests if manifest)
+        # A check that waits for another step compares with what that step is about to give.
+        coming = {output: step.fingerprint for step in awaited for output in step.stored}
+        ahead = replace(workspace, current={**current, **coming})
+        waiting = sum(checks_open(ahead, manifest) for manifest in manifests if manifest)
         settled = here and not waiting
         reason = "current" if here else "already built with this definition"
         if waiting:
@@ -182,6 +188,7 @@ def step_plan(workspace: Workspace, name: str, steps: dict[str, Step], *, forced
     needs: dict[str, None] = {}
     for upstream in project.edges[name]:
         needs |= dict.fromkeys(steps[upstream].needs if steps[upstream].action == "inline" else [upstream])
+    needs |= {step.node: None for step in awaited if not step.settled}
     return step_new(
         project,
         name,

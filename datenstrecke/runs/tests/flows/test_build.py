@@ -79,6 +79,25 @@ def test_a_failed_check_skips_what_follows(shop, owner, inline, client_of):
     assert pl.read_ipc_stream(response.content).height == 2
 
 
+def test_a_bound_for_a_warning_is_recorded_and_blocks_nothing(shop, owner, inline, client_of):
+    edit(shop, owner, "- unique: [kind]", "- row_count: {min: 1, warn: {min: 9}}")
+    run = build(shop, owner, inline)
+    assert run.status == "succeeded"
+    found = run.check_results.get()
+    assert (found.status, found.severity, found.detail) == ("failed", "warn", "2 rows, expected at least 9")
+    answer = client_of(owner).get(reverse("api:runs:check-list", args=["shop"], query={"env": "work"})).json()
+    assert [item["bounds"] for item in answer["history"]] == [{"min": 1, "max": None, "warn_min": 9, "warn_max": None}]
+    assert [item["severity"] for item in answer["current"]] == ["warn"]
+
+
+def test_a_check_waits_for_the_dataset_it_compares_with(shop, owner, inline):
+    edit(shop, owner, "    path: orders.parquet", "    path: orders.parquet\n    stored: true")
+    edit(shop, owner, "- unique: [kind]", "- exists_in: {dataset: orders, columns: {kind: kind}}")
+    run = build(shop, owner, inline)
+    assert statuses(run) == {"orders": "built", "sum_up": "built", "export": "built"}
+    assert (run.check_results.get().status, run.check_results.get().detail) == ("passed", "")
+
+
 def test_the_datasets_of_a_step_are_recorded_together(shop, owner, inline):
     parts = """
   cut:

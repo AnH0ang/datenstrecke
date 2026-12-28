@@ -1,5 +1,6 @@
 """Runs the checks of a dataset against a snapshot, all in one aggregation."""
 
+from collections.abc import Iterable
 from typing import Any
 
 import polars as pl
@@ -23,10 +24,8 @@ def checks_open(workspace: Workspace, manifest: Manifest) -> int:
     """How many checks still stand between a snapshot and its pointer."""
     known = workspace.store.checks_get(manifest.node, manifest.fingerprint)
     return sum(
-        key not in known
-        or known[key].status == "waiting"
-        or (known[key].status == "failed" and check.severity == "error")
-        for key, check in checks_keyed(workspace, manifest.node).items()
+        key not in known or known[key].status == "waiting" or known[key].blocks
+        for key in checks_keyed(workspace, manifest.node)
     )
 
 
@@ -39,17 +38,8 @@ def checks_run(workspace: Workspace, manifest: Manifest, *, approved: bool = Fal
     before = store.checks_get(dataset, manifest.fingerprint)
     known = {key: result for key, result in before.items() if result.status != "waiting"}
     fresh = {key: check for key, check in keyed.items() if key not in known}
-    frame = store.scan(manifest) if manifest.output else pl.LazyFrame()
-    values = aggregate(frame, fresh, workspace.context)
-    current = workspace.snapshot(dataset)
-    subject = Subject(
-        frame=frame,
-        context=workspace.context,
-        metrics=manifest.metrics,
-        current_metrics=current.metrics if current and current.fingerprint != manifest.fingerprint else {},
-        references=reference_frames(workspace, dataset, fresh),
-        approved=approved,
-    )
+    subject = subject_of(workspace, manifest, fresh.values(), approved=approved)
+    values = aggregate(subject.frame, fresh, workspace.context)
     results = []
     for key, check in keyed.items():
         verdict = known[key] if key in known else check.verdict(values.get(key, {}), subject)
@@ -60,20 +50,39 @@ def checks_run(workspace: Workspace, manifest: Manifest, *, approved: bool = Fal
                 index=workspace.project.datasets[dataset].checks.index(check),
                 type=check.tag(),
                 label=check.label(),
-                severity=check.severity,
+                severity="warn" if check.severity == "warn" else verdict.severity,
                 status=verdict.status,
                 detail=verdict.detail,
                 value=verdict.value,
+                bounds=verdict.bounds,
             )
         )
     store.checks_put(dataset, manifest.fingerprint, results)
     return results
 
 
-def reference_frames(workspace: Workspace, dataset: str, checks: dict[str, BaseCheck]) -> dict[str, pl.LazyFrame]:
-    """The data that drift checks compare with: the rows a model learned from, a table, or the snapshot before."""
+def subject_of(
+    workspace: Workspace, manifest: Manifest, checks: Iterable[BaseCheck], *, approved: bool = False
+) -> Subject:
+    """What some checks of a dataset need to judge a snapshot."""
+    dataset, store, checks = manifest.node, workspace.store, list(checks)
+    current = workspace.snapshot(dataset)
+    builds = max((check.learns() for check in checks), default=0)
+    return Subject(
+        frame=store.scan(manifest) if manifest.output else pl.LazyFrame(),
+        context=workspace.context,
+        metrics=manifest.metrics,
+        current_metrics=current.metrics if current and current.fingerprint != manifest.fingerprint else {},
+        references=reference_frames(workspace, dataset, checks),
+        history=store.history_get(workspace.context.environment, manifest, builds) if builds else [],
+        approved=approved,
+    )
+
+
+def reference_frames(workspace: Workspace, dataset: str, checks: Iterable[BaseCheck]) -> dict[str, pl.LazyFrame]:
+    """The data that checks compare with: the rows a model learned from, a table, or the snapshot before."""
     found = {}
-    for reference in filter(None, {check.reference() for check in checks.values()}):
+    for reference in filter(None, {check.reference() for check in checks}):
         manifest = workspace.snapshot(dataset if reference == "previous" else reference)
         if manifest and manifest.model:
             trained, _, fingerprint = manifest.model.trained_on.partition("@")

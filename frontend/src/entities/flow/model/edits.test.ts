@@ -333,6 +333,13 @@ describe("edits change only their own lines", () => {
     expect(graphDerive(edits.nodeRename(files, "train_churn", "fit")).byName.churn_model?.writer?.name).toBe("fit");
   });
 
+  test("rename a dataset that a check compares with", () => {
+    const check = { exists_in: { dataset: "customers", columns: { customer_id: "customer_id" } } };
+    const checked = edits.nodeSet(files, "features", ["checks"], [check]);
+    const after = graphDerive(edits.nodeRename(checked, "customers", "people")).byName.features?.value.checks;
+    expect(after).toEqual([{ exists_in: { ...check.exists_in, dataset: "people" } }]);
+  });
+
   test("rename a port and the joins that read it", () => {
     const after = edits.portRename(files, "join_features", "activity", "usage");
     expect(diff(files, after)).toEqual({

@@ -55,7 +55,7 @@ notify:
 | **A snapshot waits for an approval** | `approval_waiting` |
 | **A run succeeds** | `run_succeeded` |
 
-`check_failed` is about checks that block. `check_warned` is about checks with `severity: warn`: the run goes on, so it can also send `run_succeeded`.
+`check_failed` is about checks that block. `check_warned` is about checks with `severity: warn`, and about a bound `warn` that is broken: the run goes on, so it can also send `run_succeeded`.
 A warning is sent by the run that checks a new snapshot, and not again while that snapshot stays current.
 
 Only events of `prod` are sent. A build on a branch never notifies anybody.
