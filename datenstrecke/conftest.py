@@ -1,9 +1,13 @@
 """Fixtures for the server's tests. The engine's tests do not touch them."""
 
+import io
+import os
 import sys
 from collections.abc import Callable, Iterator
+from contextlib import chdir, redirect_stdout
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
+from unittest.mock import patch
 
 import pytest
 
@@ -59,13 +63,19 @@ def providers(settings: Any) -> None:
     }
 
 
+@pytest.fixture(scope="session")
+def environments(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """One folder for all tests of a worker, because the engine's subprocess keeps its compiled modules in it."""
+    return tmp_path_factory.mktemp("environments")
+
+
 @pytest.fixture
-def server(settings: Any, tmp_path: Path) -> Path:
+def server(settings: Any, tmp_path: Path, environments: Path) -> Path:
     """Folders of their own for one test."""
     settings.DATENSTRECKE_STORE = str(tmp_path / "store")
     settings.REPOS_DIR = tmp_path / "repos"
     settings.LOCAL_DATA_DIR = tmp_path / "data"
-    settings.ENVIRONMENTS_DIR = tmp_path / "environments"
+    settings.ENVIRONMENTS_DIR = environments
     settings.MLFLOW_TRACKING_URI = f"sqlite:///{tmp_path / 'mlflow.db'}"
     return tmp_path
 
@@ -125,8 +135,29 @@ transforms:
 
 
 @pytest.fixture
-def inline(monkeypatch: pytest.MonkeyPatch, server: Path) -> Callable[[str], str]:
-    """Temporal replaced by plain calls. The engine still runs in a subprocess, as on a worker."""
+def engine(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The engine runs in this process, because one of its own takes half a second to start.
+
+    `runs/tests/flows/test_build.py` replaces this fixture and starts the process, as a worker does.
+    """
+    from datenstrecke.engine.runtime import main
+    from datenstrecke.integrations import runtime
+
+    def process_wait(
+        command: list[str], folder: Path, environment: dict[str, str], beat: object, output: Callable[[str], None]
+    ) -> tuple[int, str]:
+        printed = io.StringIO()
+        with patch.dict(os.environ, environment, clear=True), chdir(folder), redirect_stdout(printed):
+            main(command[-1])
+        output(printed.getvalue())
+        return 0, printed.getvalue()
+
+    monkeypatch.setattr(runtime, "process_wait", process_wait)
+
+
+@pytest.fixture
+def inline(monkeypatch: pytest.MonkeyPatch, server: Path, engine: None) -> Callable[[str], str]:
+    """Temporal replaced by plain calls."""
     from datenstrecke.flows import services as flows
     from datenstrecke.integrations import runtime, temporal
     from datenstrecke.runs.services import nodes, runs

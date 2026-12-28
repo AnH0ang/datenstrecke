@@ -14,6 +14,7 @@ from datenstrecke.engine.project import Project
 from datenstrecke.engine.store import Manifest
 from datenstrecke.engine.templates.bikeshare_data import bikeshare_seed
 from datenstrecke.engine.templates.churn_data import churn_seed
+from datenstrecke.engine.tracking import Tracker
 from datenstrecke.engine.workspace import Workspace
 
 EXAMPLES = Path(__file__).parents[3] / "examples"
@@ -111,8 +112,17 @@ def example(built_example: Folder, tmp_path: Path) -> Folder:
     return Folder(tmp_path / "churn")
 
 
+@pytest.fixture(scope="session")
+def mlflow_empty(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """The folder of an MLflow without runs. To create its database takes half a second, and to copy it nothing."""
+    folder = tmp_path_factory.mktemp("mlflow")
+    Tracker.local(folder).connect().search_experiments()
+    return folder
+
+
 @pytest.fixture
-def lab(shop: Folder) -> Folder:
+def lab(shop: Folder, mlflow_empty: Path) -> Folder:
+    shutil.copytree(mlflow_empty, shop.local().state / "mlflow")
     rows = 400
     pl.DataFrame(
         {

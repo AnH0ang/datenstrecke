@@ -14,6 +14,11 @@ from datenstrecke.runs.tests.utils import build, edit, statuses
 pytestmark = pytest.mark.django_db
 
 
+@pytest.fixture
+def engine() -> None:
+    """The engine runs in a process of its own here, as on a worker."""
+
+
 def test_a_build_records_everything(shop, owner, inline, client_of):
     run = build(shop, owner, inline)
     assert run.status == "succeeded"
