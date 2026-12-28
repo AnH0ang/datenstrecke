@@ -2,7 +2,7 @@
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
-  name: {{ include "datenstrecke.name" . }}
+  name: {{ include "datenstrecke.fullname" . }}
   labels:
     {{- include "datenstrecke.labels" . | nindent 4 }}
   {{- with .Values.ingress.annotations }}
@@ -26,7 +26,7 @@ spec:
             pathType: Prefix
             backend:
               service:
-                name: {{ include "datenstrecke.name" . }}
+                name: {{ include "datenstrecke.fullname" . }}
                 port:
                   name: http
 {{- end }}

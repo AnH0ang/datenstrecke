@@ -2,18 +2,7 @@
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: {{ include "datenstrecke.name" . }}
-  labels:
-    {{- include "datenstrecke.labels" . | nindent 4 }}
-  annotations:
-    helm.sh/resource-policy: keep
-spec:
-  {{- include "datenstrecke.claim" .Values.storage | nindent 2 }}
----
-apiVersion: v1
-kind: PersistentVolumeClaim
-metadata:
-  name: {{ include "datenstrecke.name" . }}-mlflow
+  name: {{ include "datenstrecke.fullname" . }}-mlflow
   labels:
     {{- include "datenstrecke.labels" . | nindent 4 }}
   annotations:

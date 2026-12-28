@@ -1,0 +1,52 @@
+{{- $name := include "datenstrecke.fullname" . -}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}-proxy
+  labels:
+    {{- include "datenstrecke.labels" . | nindent 4 }}
+    app.kubernetes.io/component: proxy
+spec:
+  selector:
+    matchLabels:
+      {{- include "datenstrecke.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: proxy
+  template:
+    metadata:
+      labels:
+        {{- include "datenstrecke.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: proxy
+      annotations:
+        # Caddy reads the file only when it starts.
+        checksum/caddyfile: {{ include (print $.Template.BasePath "/proxy/configmap.yaml") . | sha256sum }}
+    spec:
+      {{- include "datenstrecke.pod" (dict "root" . "user" 1000) | nindent 6 }}
+      containers:
+        - name: proxy
+          image: "{{ .Values.proxy.image.repository }}:{{ .Values.proxy.image.tag }}"
+          {{- include "datenstrecke.container" . | nindent 10 }}
+          ports:
+            - name: http
+              containerPort: 8080
+          readinessProbe:
+            tcpSocket:
+              port: http
+          {{- with .Values.proxy.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          volumeMounts:
+            - name: caddyfile
+              mountPath: /etc/caddy
+            - name: caddy
+              mountPath: /config
+              subPath: config
+            - name: caddy
+              mountPath: /data
+              subPath: data
+      volumes:
+        - name: caddyfile
+          configMap:
+            name: {{ $name }}-proxy
+        - name: caddy
+          emptyDir: {}

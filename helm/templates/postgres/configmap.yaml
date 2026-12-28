@@ -1,0 +1,16 @@
+{{- if not .Values.database.host -}}
+{{- $name := printf "%s-postgres" (include "datenstrecke.fullname" .) -}}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "datenstrecke.labels" . | nindent 4 }}
+    app.kubernetes.io/component: postgres
+data:
+  databases.sql: |
+    CREATE DATABASE datenstrecke;
+    CREATE DATABASE temporal;
+    CREATE DATABASE temporal_visibility;
+    CREATE DATABASE mlflow;
+{{- end }}

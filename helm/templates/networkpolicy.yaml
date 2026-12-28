@@ -2,14 +2,14 @@
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
-  name: {{ include "datenstrecke.name" . }}
+  name: {{ include "datenstrecke.fullname" . }}
   labels:
     {{- include "datenstrecke.labels" . | nindent 4 }}
 spec:
   # Everything but the proxy, which asks the API before it lets a request through.
   podSelector:
     matchLabels:
-      {{- include "datenstrecke.selector" . | nindent 6 }}
+      {{- include "datenstrecke.selectorLabels" . | nindent 6 }}
     matchExpressions:
       - key: app.kubernetes.io/component
         operator: NotIn
@@ -19,5 +19,5 @@ spec:
     - from:
         - podSelector:
             matchLabels:
-              {{- include "datenstrecke.selector" . | nindent 14 }}
+              {{- include "datenstrecke.selectorLabels" . | nindent 14 }}
 {{- end }}

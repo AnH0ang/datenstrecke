@@ -1,20 +1,4 @@
-{{- $name := printf "%s-temporal" (include "datenstrecke.name" .) -}}
-apiVersion: v1
-kind: Service
-metadata:
-  name: {{ $name }}
-  labels:
-    {{- include "datenstrecke.labels" . | nindent 4 }}
-    app.kubernetes.io/component: temporal
-spec:
-  selector:
-    {{- include "datenstrecke.selector" . | nindent 4 }}
-    app.kubernetes.io/component: temporal
-  ports:
-    - name: grpc
-      port: 7233
-      targetPort: grpc
----
+{{- $name := printf "%s-temporal" (include "datenstrecke.fullname" .) -}}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -28,19 +12,19 @@ spec:
     type: Recreate
   selector:
     matchLabels:
-      {{- include "datenstrecke.selector" . | nindent 6 }}
+      {{- include "datenstrecke.selectorLabels" . | nindent 6 }}
       app.kubernetes.io/component: temporal
   template:
     metadata:
       labels:
-        {{- include "datenstrecke.selector" . | nindent 8 }}
+        {{- include "datenstrecke.selectorLabels" . | nindent 8 }}
         app.kubernetes.io/component: temporal
     spec:
       {{- include "datenstrecke.pod" (dict "root" . "user" 1000) | nindent 6 }}
       initContainers:
         # Creates or updates the tables.
         - name: tables
-          image: {{ .Values.temporal.toolsImage }}
+          image: "{{ .Values.temporal.toolsImage.repository }}:{{ .Values.temporal.toolsImage.tag }}"
           {{- include "datenstrecke.container" . | nindent 10 }}
           env:
             - name: SQL_PLUGIN
@@ -70,7 +54,7 @@ spec:
               temporal-sql-tool --db temporal_visibility update-schema --schema-name postgresql/v12/visibility
       containers:
         - name: temporal
-          image: {{ .Values.temporal.image }}
+          image: "{{ .Values.temporal.image.repository }}:{{ .Values.temporal.image.tag }}"
           {{- include "datenstrecke.container" . | nindent 10 }}
           env:
             - name: DB

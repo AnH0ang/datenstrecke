@@ -1,16 +1,24 @@
 {{/* The start of every name. It is short, because Kubernetes adds to the names of workers and has a limit of 63. */}}
-{{- define "datenstrecke.name" -}}
-{{- $name := ternary .Release.Name (printf "%s-datenstrecke" .Release.Name) (contains "datenstrecke" .Release.Name) -}}
-{{- $name | trunc 32 | trimSuffix "-" -}}
+{{- define "datenstrecke.fullname" -}}
+{{- $default := ternary .Release.Name (printf "%s-%s" .Release.Name .Chart.Name) (contains .Chart.Name .Release.Name) -}}
+{{- default $default .Values.fullnameOverride | trunc 32 | trimSuffix "-" -}}
 {{- end }}
 
-{{- define "datenstrecke.selector" -}}
-app.kubernetes.io/name: datenstrecke
+{{- define "datenstrecke.serviceAccountName" -}}
+{{- if .Values.serviceAccount.create -}}
+{{ default (include "datenstrecke.fullname" .) .Values.serviceAccount.name }}
+{{- else -}}
+{{ default "default" .Values.serviceAccount.name }}
+{{- end }}
+{{- end }}
+
+{{- define "datenstrecke.selectorLabels" -}}
+app.kubernetes.io/name: {{ .Chart.Name }}
 app.kubernetes.io/instance: {{ .Release.Name }}
 {{- end }}
 
 {{- define "datenstrecke.labels" -}}
-{{ include "datenstrecke.selector" . }}
+{{ include "datenstrecke.selectorLabels" . }}
 app.kubernetes.io/version: {{ .Chart.AppVersion | quote }}
 app.kubernetes.io/managed-by: {{ .Release.Service }}
 helm.sh/chart: {{ .Chart.Name }}-{{ .Chart.Version }}
@@ -66,7 +74,7 @@ resources:
 {{- end }}
 
 {{- define "datenstrecke.database.host" -}}
-{{ default (printf "%s-postgres" (include "datenstrecke.name" .)) .Values.database.host }}
+{{ default (printf "%s-postgres" (include "datenstrecke.fullname" .)) .Values.database.host }}
 {{- end }}
 
 {{- define "datenstrecke.database.password" -}}
@@ -92,7 +100,7 @@ valueFrom:
 
 {{/* A container of the API server's image: the API, the workers, and the job that migrates the database. */}}
 {{- define "datenstrecke.server" -}}
-{{- $name := include "datenstrecke.name" . -}}
+{{- $name := include "datenstrecke.fullname" . -}}
 {{- $defaults := dict
   "DATABASE_URL" "postgres:///datenstrecke"
   "DATENSTRECKE_HOST" .Values.host
@@ -101,7 +109,7 @@ valueFrom:
   "MLFLOW_TRACKING_URI" (printf "http://%s-mlflow:5000/mlflow" $name)
   "TEMPORAL_ADDRESS" (printf "%s-temporal:7233" $name)
 -}}
-image: {{ .Values.image.registry }}/datenstrecke-server:{{ default (printf "v%s" .Chart.AppVersion) .Values.image.tag }}
+image: {{ .Values.image.repository }}:{{ default (printf "v%s" .Chart.AppVersion) .Values.image.tag }}
 imagePullPolicy: {{ .Values.image.pullPolicy }}
 {{ include "datenstrecke.container" . }}
 envFrom:
@@ -127,15 +135,6 @@ env:
   command: [sh, -c, "until python manage.py migrate --check; do sleep 2; done"]
 {{- end }}
 
-{{/*
-A config of docker-compose.yml, which is a symbolic link in the chart, so that both deployments have the same gates.
-Takes root and name. Compose writes $$ for a plain $.
-*/}}
-{{- define "datenstrecke.config" -}}
-{{- $compose := .root.Files.Get "files/docker-compose.yml" | fromYaml -}}
-{{- index $compose.configs .name "content" | replace "$$" "$" -}}
-{{- end }}
-
 {{/* A volume that only one node can mount needs the API and all workers on that node. */}}
 {{- define "datenstrecke.affinity" -}}
 {{- if ne .Values.storage.accessMode "ReadWriteMany" -}}
@@ -145,7 +144,7 @@ affinity:
       - topologyKey: kubernetes.io/hostname
         labelSelector:
           matchLabels:
-            {{- include "datenstrecke.selector" . | nindent 12 }}
+            {{- include "datenstrecke.selectorLabels" . | nindent 12 }}
           matchExpressions:
             - key: app.kubernetes.io/component
               operator: In

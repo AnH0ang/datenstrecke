@@ -1,7 +1,7 @@
 {{- define "datenstrecke.migrate" -}}
 metadata:
   labels:
-    {{- include "datenstrecke.selector" . | nindent 4 }}
+    {{- include "datenstrecke.selectorLabels" . | nindent 4 }}
     app.kubernetes.io/component: migrate
 spec:
   {{- include "datenstrecke.pod" (dict "root" . "user" 1000) | nindent 2 }}
@@ -9,11 +9,11 @@ spec:
   initContainers:
     # Creates the namespace of Temporal, which the workers need.
     - name: namespace
-      image: {{ .Values.temporal.toolsImage }}
+      image: "{{ .Values.temporal.toolsImage.repository }}:{{ .Values.temporal.toolsImage.tag }}"
       {{- include "datenstrecke.container" . | nindent 6 }}
       env:
         - name: TEMPORAL_ADDRESS
-          value: {{ include "datenstrecke.name" . }}-temporal:7233
+          value: {{ include "datenstrecke.fullname" . }}-temporal:7233
       command:
         - sh
         - -c
@@ -31,7 +31,7 @@ spec:
 apiVersion: batch/v1
 kind: Job
 metadata:
-  name: {{ include "datenstrecke.name" . }}-migrate-{{ $template | sha256sum | trunc 8 }}
+  name: {{ include "datenstrecke.fullname" . }}-migrate-{{ $template | sha256sum | trunc 8 }}
   labels:
     {{- include "datenstrecke.labels" . | nindent 4 }}
     app.kubernetes.io/component: migrate

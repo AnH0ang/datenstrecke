@@ -16,12 +16,15 @@ config: {}
   # OIDC_CLIENT_ID: datenstrecke
 
 image:
-  registry: ghcr.io/anh0ang
+  repository: ghcr.io/anh0ang/datenstrecke-server
   # The release, such as v0.3.0. The default is the one that the chart belongs to.
   tag: ""
   pullPolicy: IfNotPresent
 imagePullSecrets: []
   # - name: ghcr
+
+# Replaces the start of every name, which is the name of the release.
+fullnameOverride: ""
 
 # One of the two makes the Studio reachable. Both send every path to the proxy, and TLS ends in front of it.
 ingress:
@@ -48,6 +51,9 @@ networkPolicy:
 
 # For the access of the API and the workers to a bucket through the identity of the cloud.
 serviceAccount:
+  create: true
+  # The default is the name of the release.
+  name: ""
   annotations: {}
 
 # The git repositories, the uploaded files and the snapshots, which the API and all workers share.
@@ -59,7 +65,9 @@ storage:
   accessMode: ReadWriteOnce
 
 proxy:
-  image: caddy:2.11.9
+  image:
+    repository: caddy
+    tag: "2.11.9"
   # The addresses of the ingress controller or gateway. The proxy believes the scheme that they forward.
   trustedProxies: private_ranges
   resources: {}
@@ -95,25 +103,35 @@ database:
   # Refuses connections without TLS. It doesn't check the certificate.
   tls: false
 
-# The versions of the images below are the ones of docker-compose.yml.
+# The images below have the versions that a release is tested with.
 postgres:
-  image: postgres:18
+  image:
+    repository: postgres
+    tag: "18"
   size: 20Gi
   storageClass: ""
   resources: {}
 
 temporal:
-  image: temporalio/server:1.32.4
+  image:
+    repository: temporalio/server
+    tag: "1.32.4"
   # Creates the tables and the namespace. It has the version of the server.
-  toolsImage: temporalio/admin-tools:1.32.4
+  toolsImage:
+    repository: temporalio/admin-tools
+    tag: "1.32.4"
   resources: {}
 
 temporalUi:
-  image: temporalio/ui:2.61.0
+  image:
+    repository: temporalio/ui
+    tag: "2.61.0"
   resources: {}
 
 mlflow:
-  image: ghcr.io/mlflow/mlflow:v3.19.0-full
+  image:
+    repository: ghcr.io/mlflow/mlflow
+    tag: "v3.19.0-full"
   # The volume for the stored models.
   size: 20Gi
   storageClass: ""

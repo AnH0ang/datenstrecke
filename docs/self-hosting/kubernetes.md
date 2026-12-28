@@ -86,13 +86,19 @@ The chart reads every secret value from a Kubernetes Secret that you create. It 
 1. Install the chart:
 
     ```bash
-    helm install datenstrecke charts/datenstrecke --namespace datenstrecke --values values.yaml
+    helm install datenstrecke ./helm --namespace datenstrecke --values values.yaml
     ```
 
 1. Wait until the API is ready:
 
     ```bash
     kubectl --namespace datenstrecke rollout status deployment/datenstrecke-api --timeout=10m
+    ```
+
+1. Check that the proxy, the API, and the database work together:
+
+    ```bash
+    helm test datenstrecke --namespace datenstrecke
     ```
 
 1. Read the password of the first administrator:
@@ -104,7 +110,7 @@ The chart reads every secret value from a Kubernetes Secret that you create. It 
 
 1. Open `https://datenstrecke.example.com` in a browser and sign in.
 
-The comments in [`values.yaml`](https://github.com/AnH0ang/datenstrecke/blob/main/charts/datenstrecke/values.yaml) of the chart describe every value.
+The comments in [`values.yaml`](https://github.com/AnH0ang/datenstrecke/blob/main/helm/values.yaml) of the chart describe every value.
 
 ### Settings of the ingress
 
@@ -218,7 +224,7 @@ Update one release after another. Temporal supports an upgrade only from one min
 1. Upgrade the installation:
 
     ```bash
-    helm upgrade datenstrecke charts/datenstrecke --namespace datenstrecke --values values.yaml
+    helm upgrade datenstrecke ./helm --namespace datenstrecke --values values.yaml
     ```
 
 A job applies the database migrations. The new API and workers wait for it, while the old API goes on answering.

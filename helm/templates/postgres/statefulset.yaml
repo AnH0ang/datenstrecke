@@ -1,32 +1,5 @@
 {{- if not .Values.database.host -}}
-{{- $name := printf "%s-postgres" (include "datenstrecke.name" .) -}}
-apiVersion: v1
-kind: ConfigMap
-metadata:
-  name: {{ $name }}
-  labels:
-    {{- include "datenstrecke.labels" . | nindent 4 }}
-    app.kubernetes.io/component: postgres
-data:
-  databases.sql: |
-    {{- include "datenstrecke.config" (dict "root" . "name" "databases") | nindent 4 }}
----
-apiVersion: v1
-kind: Service
-metadata:
-  name: {{ $name }}
-  labels:
-    {{- include "datenstrecke.labels" . | nindent 4 }}
-    app.kubernetes.io/component: postgres
-spec:
-  selector:
-    {{- include "datenstrecke.selector" . | nindent 4 }}
-    app.kubernetes.io/component: postgres
-  ports:
-    - name: postgres
-      port: {{ .Values.database.port }}
-      targetPort: postgres
----
+{{- $name := printf "%s-postgres" (include "datenstrecke.fullname" .) -}}
 apiVersion: apps/v1
 kind: StatefulSet
 metadata:
@@ -38,18 +11,18 @@ spec:
   serviceName: {{ $name }}
   selector:
     matchLabels:
-      {{- include "datenstrecke.selector" . | nindent 6 }}
+      {{- include "datenstrecke.selectorLabels" . | nindent 6 }}
       app.kubernetes.io/component: postgres
   template:
     metadata:
       labels:
-        {{- include "datenstrecke.selector" . | nindent 8 }}
+        {{- include "datenstrecke.selectorLabels" . | nindent 8 }}
         app.kubernetes.io/component: postgres
     spec:
       {{- include "datenstrecke.pod" (dict "root" . "user" 999) | nindent 6 }}
       containers:
         - name: postgres
-          image: {{ .Values.postgres.image }}
+          image: "{{ .Values.postgres.image.repository }}:{{ .Values.postgres.image.tag }}"
           {{- include "datenstrecke.container" . | nindent 10 }}
           env:
             - name: POSTGRES_USER

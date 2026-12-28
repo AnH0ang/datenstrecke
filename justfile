@@ -138,9 +138,9 @@ verify: lint typecheck verify-chart
 # Check the Helm chart against the schemas of Kubernetes, with the default values and with every option
 [group('lint')]
 verify-chart:
-    helm lint --strict --quiet charts/datenstrecke
-    set -o pipefail; helm template datenstrecke charts/datenstrecke | kubeconform -strict
-    set -o pipefail; helm template datenstrecke charts/datenstrecke --values charts/datenstrecke/ci/all.yaml | kubeconform -strict -skip HTTPRoute
+    helm lint --strict --quiet ./helm
+    set -o pipefail; helm template datenstrecke ./helm | kubeconform -strict
+    set -o pipefail; helm template datenstrecke ./helm --values helm/ci/all.yaml | kubeconform -strict -skip HTTPRoute
 
 # --- test ---------------------------------------------------------------
 

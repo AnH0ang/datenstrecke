@@ -1,17 +1,4 @@
-{{- $name := include "datenstrecke.name" . -}}
-# Only gives the workers their names. The proxy reaches a notebook session through the address of the pod.
-apiVersion: v1
-kind: Service
-metadata:
-  name: {{ $name }}-worker
-  labels:
-    {{- include "datenstrecke.labels" . | nindent 4 }}
-    app.kubernetes.io/component: worker
-spec:
-  clusterIP: None
-  selector:
-    {{- include "datenstrecke.selector" . | nindent 4 }}
-    app.kubernetes.io/component: worker
+{{- $name := include "datenstrecke.fullname" . -}}
 {{- range $pool, $worker := .Values.workers }}
 ---
 apiVersion: apps/v1
@@ -28,19 +15,19 @@ spec:
   podManagementPolicy: Parallel
   selector:
     matchLabels:
-      {{- include "datenstrecke.selector" $ | nindent 6 }}
+      {{- include "datenstrecke.selectorLabels" $ | nindent 6 }}
       app.kubernetes.io/component: worker
       pool: {{ $pool }}
   template:
     metadata:
       labels:
-        {{- include "datenstrecke.selector" $ | nindent 8 }}
+        {{- include "datenstrecke.selectorLabels" $ | nindent 8 }}
         app.kubernetes.io/component: worker
         pool: {{ $pool }}
     spec:
       {{- include "datenstrecke.pod" (dict "root" $ "user" 1000 "scheduling" $worker) | nindent 6 }}
       {{- include "datenstrecke.affinity" $ | nindent 6 }}
-      serviceAccountName: {{ $name }}
+      serviceAccountName: {{ include "datenstrecke.serviceAccountName" $ }}
       # A worker hands over what it is doing for 30 seconds.
       terminationGracePeriodSeconds: 40
       initContainers:

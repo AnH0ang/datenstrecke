@@ -1,20 +1,4 @@
-{{- $name := include "datenstrecke.name" . -}}
-apiVersion: v1
-kind: Service
-metadata:
-  name: {{ $name }}-api
-  labels:
-    {{- include "datenstrecke.labels" . | nindent 4 }}
-    app.kubernetes.io/component: api
-spec:
-  selector:
-    {{- include "datenstrecke.selector" . | nindent 4 }}
-    app.kubernetes.io/component: api
-  ports:
-    - name: http
-      port: 8000
-      targetPort: http
----
+{{- $name := include "datenstrecke.fullname" . -}}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -26,17 +10,17 @@ spec:
   replicas: {{ .Values.api.replicas }}
   selector:
     matchLabels:
-      {{- include "datenstrecke.selector" . | nindent 6 }}
+      {{- include "datenstrecke.selectorLabels" . | nindent 6 }}
       app.kubernetes.io/component: api
   template:
     metadata:
       labels:
-        {{- include "datenstrecke.selector" . | nindent 8 }}
+        {{- include "datenstrecke.selectorLabels" . | nindent 8 }}
         app.kubernetes.io/component: api
     spec:
       {{- include "datenstrecke.pod" (dict "root" . "user" 1000) | nindent 6 }}
       {{- include "datenstrecke.affinity" . | nindent 6 }}
-      serviceAccountName: {{ $name }}
+      serviceAccountName: {{ include "datenstrecke.serviceAccountName" . }}
       initContainers:
         {{- include "datenstrecke.migrated" . | nindent 8 }}
       containers:
