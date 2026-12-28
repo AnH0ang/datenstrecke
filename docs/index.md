@@ -76,7 +76,7 @@ Three ideas carry the rest of this documentation:
 
 -   :lucide-server:{ .lg .middle } **[Self-host](self-hosting/docker-compose.md)**
 
-    Run datenstrecke on your own server with Docker Compose.
+    Run datenstrecke on your own server with Docker Compose, or [on Kubernetes](self-hosting/kubernetes.md).
 
 -   :lucide-book-open:{ .lg .middle } **[Reference](reference/transforms.md)**
 

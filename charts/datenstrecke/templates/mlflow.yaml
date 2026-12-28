@@ -1,0 +1,81 @@
+{{- $name := printf "%s-mlflow" (include "datenstrecke.name" .) -}}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "datenstrecke.labels" . | nindent 4 }}
+    app.kubernetes.io/component: mlflow
+spec:
+  selector:
+    {{- include "datenstrecke.selector" . | nindent 4 }}
+    app.kubernetes.io/component: mlflow
+  ports:
+    - name: http
+      port: 5000
+      targetPort: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "datenstrecke.labels" . | nindent 4 }}
+    app.kubernetes.io/component: mlflow
+spec:
+  # The old pod has to let go of the volume first.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "datenstrecke.selector" . | nindent 6 }}
+      app.kubernetes.io/component: mlflow
+  template:
+    metadata:
+      labels:
+        {{- include "datenstrecke.selector" . | nindent 8 }}
+        app.kubernetes.io/component: mlflow
+    spec:
+      {{- include "datenstrecke.pod" (dict "root" . "user" 1000) | nindent 6 }}
+      containers:
+        - name: mlflow
+          image: {{ .Values.mlflow.image }}
+          {{- include "datenstrecke.container" . | nindent 10 }}
+          command:
+            - mlflow
+            - server
+            - --host=0.0.0.0
+            - --port=5000
+            - --workers=1
+            - --backend-store-uri=postgresql:///mlflow
+            - --artifacts-destination=/mlartifacts
+            - --static-prefix=/mlflow
+            - --enable-workspaces
+            - --allowed-hosts=*
+          env:
+            {{- include "datenstrecke.database.env" . | nindent 12 }}
+            - name: HOME
+              value: /tmp
+            - name: MLFLOW_DISABLE_AGENT_HINT
+              value: "1"
+            - name: MLFLOW_SERVER_ENABLE_JOB_EXECUTION
+              value: "false" # eight processes for scoring LLM traces, a gigabyte in all
+          ports:
+            - name: http
+              containerPort: 5000
+          readinessProbe:
+            httpGet:
+              path: /mlflow/health
+              port: http
+            timeoutSeconds: 3
+          {{- with .Values.mlflow.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          volumeMounts:
+            - name: artifacts
+              mountPath: /mlartifacts
+      volumes:
+        - name: artifacts
+          persistentVolumeClaim:
+            claimName: {{ $name }}

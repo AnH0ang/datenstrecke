@@ -1,0 +1,95 @@
+{{- $name := include "datenstrecke.name" . -}}
+{{- $caddyfile := include "datenstrecke.config" (dict "root" . "name" "caddyfile") -}}
+{{- /* The services have longer names here than in Compose. */ -}}
+{{- range $service, $port := dict "api" 8000 "mlflow" 5000 "temporal-ui" 8080 -}}
+{{- $address := printf " %s:%d" $service $port -}}
+{{- if not (contains $address $caddyfile) }}{{ fail (printf "The Caddyfile in docker-compose.yml has no address%s" $address) }}{{ end -}}
+{{- $caddyfile = replace $address (printf " %s-%s:%d" $name $service $port) $caddyfile -}}
+{{- end -}}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ $name }}-proxy
+  labels:
+    {{- include "datenstrecke.labels" . | nindent 4 }}
+    app.kubernetes.io/component: proxy
+data:
+  Caddyfile: |
+    {{- $caddyfile | nindent 4 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "datenstrecke.labels" . | nindent 4 }}
+    app.kubernetes.io/component: proxy
+spec:
+  selector:
+    {{- include "datenstrecke.selector" . | nindent 4 }}
+    app.kubernetes.io/component: proxy
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}-proxy
+  labels:
+    {{- include "datenstrecke.labels" . | nindent 4 }}
+    app.kubernetes.io/component: proxy
+spec:
+  selector:
+    matchLabels:
+      {{- include "datenstrecke.selector" . | nindent 6 }}
+      app.kubernetes.io/component: proxy
+  template:
+    metadata:
+      labels:
+        {{- include "datenstrecke.selector" . | nindent 8 }}
+        app.kubernetes.io/component: proxy
+      annotations:
+        # Caddy reads the file only when it starts.
+        checksum/caddyfile: {{ $caddyfile | sha256sum }}
+    spec:
+      {{- include "datenstrecke.pod" (dict "root" . "user" 1000) | nindent 6 }}
+      containers:
+        - name: proxy
+          image: {{ .Values.proxy.image }}
+          {{- include "datenstrecke.container" . | nindent 10 }}
+          env:
+            # Plain HTTP for any hostname, because TLS ends at the ingress or the gateway.
+            - name: DATENSTRECKE_HOST
+              value: ":8080"
+            - name: DATENSTRECKE_TRUSTED_PROXIES
+              value: {{ .Values.proxy.trustedProxies | quote }}
+            # The API has the built files of the Studio.
+            - name: DATENSTRECKE_STUDIO
+              value: {{ $name }}-api:8000
+          ports:
+            - name: http
+              containerPort: 8080
+          readinessProbe:
+            tcpSocket:
+              port: http
+          {{- with .Values.proxy.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          volumeMounts:
+            - name: caddyfile
+              mountPath: /etc/caddy
+            - name: caddy
+              mountPath: /config
+              subPath: config
+            - name: caddy
+              mountPath: /data
+              subPath: data
+      volumes:
+        - name: caddyfile
+          configMap:
+            name: {{ $name }}-proxy
+        - name: caddy
+          emptyDir: {}

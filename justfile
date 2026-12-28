@@ -131,9 +131,16 @@ typecheck *args:
 
 # Check lint, types and formatting, and that no function or class is private, as CI does
 [group('lint')]
-verify: lint typecheck
+verify: lint typecheck verify-chart
     uv run --no-sync ruff format --check
     ! grep -rnE '^\s*(def|class) _[a-z]' datenstrecke --include='*.py'
+
+# Check the Helm chart against the schemas of Kubernetes, with the default values and with every option
+[group('lint')]
+verify-chart:
+    helm lint --strict --quiet charts/datenstrecke
+    set -o pipefail; helm template datenstrecke charts/datenstrecke | kubeconform -strict
+    set -o pipefail; helm template datenstrecke charts/datenstrecke --values charts/datenstrecke/ci/all.yaml | kubeconform -strict -skip HTTPRoute
 
 # --- test ---------------------------------------------------------------
 

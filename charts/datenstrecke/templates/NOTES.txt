@@ -1,0 +1,11 @@
+{{- $name := include "datenstrecke.name" . -}}
+The first start creates the databases and takes a few minutes. Wait until the API is ready:
+
+  kubectl --namespace {{ .Release.Namespace }} rollout status deployment/{{ $name }}-api --timeout=10m
+{{ if or .Values.ingress.enabled .Values.httpRoute.enabled }}
+Then open https://{{ .Values.host }}
+{{- else }}
+Then make the Studio available on this computer, and open http://localhost:8080
+
+  kubectl --namespace {{ .Release.Namespace }} port-forward service/{{ $name }} 8080:80
+{{- end }}

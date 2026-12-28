@@ -44,6 +44,8 @@ A pool has two parts: a name on the instance, and at least one worker that serve
     docker compose up -d
     ```
 
+On Kubernetes, add the pool to `workers` in the values of the Helm chart instead. See [Workers and pools](kubernetes.md#workers-and-pools).
+
 The pool works as soon as a worker with its name is running. The page shows it as online.
 
 A worker on another machine needs the same image and configuration, and must reach PostgreSQL, Temporal, MLflow, the snapshot store, and the git repositories.

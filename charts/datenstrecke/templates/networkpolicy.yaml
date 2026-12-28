@@ -1,0 +1,23 @@
+{{- if .Values.networkPolicy.enabled -}}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "datenstrecke.name" . }}
+  labels:
+    {{- include "datenstrecke.labels" . | nindent 4 }}
+spec:
+  # Everything but the proxy, which asks the API before it lets a request through.
+  podSelector:
+    matchLabels:
+      {{- include "datenstrecke.selector" . | nindent 6 }}
+    matchExpressions:
+      - key: app.kubernetes.io/component
+        operator: NotIn
+        values: [proxy]
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              {{- include "datenstrecke.selector" . | nindent 14 }}
+{{- end }}
