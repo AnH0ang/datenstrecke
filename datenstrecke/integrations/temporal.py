@@ -33,6 +33,7 @@ from temporalio.client import (
 from temporalio.exceptions import TimeoutError as TemporalTimeout
 from temporalio.service import RPCError, RPCStatusCode
 from temporalio.worker import ActivityInboundInterceptor, ExecuteActivityInput, Interceptor, Worker
+from temporalio.worker.workflow_sandbox import SandboxedWorkflowRunner, SandboxRestrictions
 
 from datenstrecke.core.exceptions import ApplicationError
 
@@ -249,12 +250,16 @@ def collected(module: str, attribute: str) -> list[Any]:
 
 async def worker_run(*, pool: str) -> None:
     client = await Client.connect(settings.TEMPORAL_ADDRESS)
+    # For each run, the sandbox imports the module of the workflow again, and the packages above it first. In `flows`,
+    # that would load the plugins again, and with them libraries that cannot be imported twice.
+    restrictions = SandboxRestrictions.default.with_passthrough_modules("datenstrecke.flows")
     with ThreadPoolExecutor(settings.WORKER_THREADS) as executor:
         await Worker(
             client,
             task_queue=pool,
             workflows=collected("workflows", "WORKFLOWS"),
             activities=collected("activities", "ACTIVITIES"),
+            workflow_runner=SandboxedWorkflowRunner(restrictions=restrictions),
             activity_executor=executor,
             max_concurrent_activities=settings.WORKER_THREADS,
             interceptors=[DatabaseConnections()],
