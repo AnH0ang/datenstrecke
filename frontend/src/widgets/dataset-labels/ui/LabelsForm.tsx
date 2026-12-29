@@ -5,7 +5,7 @@ import { useEnvironment } from "@/entities/environment";
 import { nodeSet } from "@/entities/flow";
 import { useFileSave } from "@/features/file-save";
 import { flowFileListOptions, nodeListOptions } from "@/shared/api";
-import { Form, useAppForm } from "@/shared/form";
+import { duration, Form, useAppForm } from "@/shared/form";
 import { Combobox } from "@/shared/kit";
 import { Button } from "@/shared/ui/button";
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/shared/ui/field";
@@ -16,7 +16,7 @@ import type { Labels } from "./LabelsCard";
 const NONE = "none";
 
 /** What is empty is left out of the flow file. */
-const FIELDS = ["owner", "tags", "trust", "instead"] as const;
+const FIELDS = ["owner", "tags", "trust", "instead", "max_age"] as const;
 
 /** Writes the labels into the flow file of the dataset, as a commit on the branch. */
 export function LabelsForm({ state, onClose }: { state: Labels; onClose: () => void }) {
@@ -32,6 +32,7 @@ export function LabelsForm({ state, onClose }: { state: Labels; onClose: () => v
       tags: state.tags.join(", "),
       trust: state.trust || NONE,
       instead: state.instead,
+      max_age: state.max_age,
     },
     onSubmit: ({ value }) => {
       if (!flows.data) return;
@@ -42,6 +43,7 @@ export function LabelsForm({ state, onClose }: { state: Labels; onClose: () => v
         tags: tags.length ? tags : undefined,
         trust: value.trust === NONE ? undefined : value.trust,
         instead: (value.trust === "deprecated" && value.instead) || undefined,
+        max_age: value.max_age.trim() || undefined,
       };
       const next = FIELDS.reduce((result, name) => nodeSet(result, state.node, [name], values[name]), files);
       const changed = flows.data.files.filter((file) => next[file.path] !== file.content);
@@ -124,6 +126,16 @@ export function LabelsForm({ state, onClose }: { state: Labels; onClose: () => v
             )
           }
         </form.Subscribe>
+        <form.AppField name="max_age" validators={{ onSubmit: ({ value }) => duration({ value: value.trim() }) }}>
+          {(field) => (
+            <field.TextField
+              id="label-max-age"
+              label="Highest age"
+              description="How old its snapshot in prod may get. A notification can tell when it is older"
+              placeholder="26h"
+            />
+          )}
+        </form.AppField>
         <div className="flex justify-end gap-2">
           <Button type="button" size="sm" variant="outline" onClick={onClose}>
             Cancel

@@ -54,3 +54,10 @@ test("the facts of a failed build stand in the part of the Studio, and a log can
   expect(exchange).toMatchObject({ question: "Add a filter", failure });
   expect(stepIn(exchange?.failure ?? {})).toBe("load");
 });
+
+test("what came out of a try goes along with the next question", () => {
+  const tried = { result: "nothing failed", checks_passed: 3 };
+  const facts = sightWrite({ branch: "work", flow: "", selected: [], problems: [], tried });
+  const [exchange] = exchangesOf([{ ...asked, parts: [{ type: "text", text: facts }, ...asked.parts.slice(1)] }]);
+  expect(exchange).toEqual({ id: "m1", question: "Add a filter", parts: [], tried });
+});

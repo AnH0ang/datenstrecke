@@ -3,7 +3,7 @@ import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { PlugIcon, SearchIcon, Table2Icon } from "lucide-react";
 import { useState } from "react";
 
-import { labelsFit, TagLinks, TrustBadge } from "@/entities/dataset";
+import { AgeBadge, labelsFit, TagLinks, TrustBadge } from "@/entities/dataset";
 import { useEnvironment } from "@/entities/environment";
 import { flowName, NodeIcon, NodeTile, useCheck } from "@/entities/flow";
 import { CheckBadge } from "@/entities/run";
@@ -194,37 +194,40 @@ export function DatasetListPage() {
                             </TableCell>
                           )}
                           <TableCell>
-                            {!current ? (
-                              <StatusBadge tone="neutral">
-                                {node.snapshot ? "Built" : node.transform ? "Never built" : "Read in place"}
-                              </StatusBadge>
-                            ) : current.action === "inline" ? (
-                              <Hint
-                                text={
-                                  node.transform
-                                    ? "It keeps no snapshot. What reads it reads through it"
-                                    : node.connection
-                                      ? "It is read from its connection each time and keeps no snapshot"
-                                      : "Its rows stand in the flow, so there is nothing to build"
-                                }
-                              >
-                                <span className="relative">
-                                  <StatusBadge tone="neutral">
-                                    {node.transform ? "Read through" : node.connection ? "Read in place" : "Typed in"}
-                                  </StatusBadge>
-                                </span>
-                              </Hint>
-                            ) : (
-                              <Hint text={current.reason}>
-                                <span className="relative">
-                                  <StatusBadge
-                                    tone={current.settled ? "success" : node.snapshot ? "warning" : "neutral"}
-                                  >
-                                    {current.settled ? "Current" : node.snapshot ? "Stale" : "Never built"}
-                                  </StatusBadge>
-                                </span>
-                              </Hint>
-                            )}
+                            <span className="flex flex-wrap gap-1.5">
+                              {!current ? (
+                                <StatusBadge tone="neutral">
+                                  {node.snapshot ? "Built" : node.transform ? "Never built" : "Read in place"}
+                                </StatusBadge>
+                              ) : current.action === "inline" ? (
+                                <Hint
+                                  text={
+                                    node.transform
+                                      ? "It keeps no snapshot. What reads it reads through it"
+                                      : node.connection
+                                        ? "It is read from its connection each time and keeps no snapshot"
+                                        : "Its rows stand in the flow, so there is nothing to build"
+                                  }
+                                >
+                                  <span className="relative">
+                                    <StatusBadge tone="neutral">
+                                      {node.transform ? "Read through" : node.connection ? "Read in place" : "Typed in"}
+                                    </StatusBadge>
+                                  </span>
+                                </Hint>
+                              ) : (
+                                <Hint text={current.reason}>
+                                  <span className="relative">
+                                    <StatusBadge
+                                      tone={current.settled ? "success" : node.snapshot ? "warning" : "neutral"}
+                                    >
+                                      {current.settled ? "Current" : node.snapshot ? "Stale" : "Never built"}
+                                    </StatusBadge>
+                                  </span>
+                                </Hint>
+                              )}
+                              <AgeBadge state={node} />
+                            </span>
                           </TableCell>
                           <TableCell>
                             {node.check_status === "none" ? (
@@ -243,6 +246,7 @@ export function DatasetListPage() {
                           </TableCell>
                           <TableCell className="text-muted-foreground">
                             <Ago at={node.snapshot?.built_at} className="relative" />
+                            {node.max_age && <span className="block text-xs">at most {node.max_age} old</span>}
                           </TableCell>
                         </TableRow>
                       );

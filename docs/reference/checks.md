@@ -189,6 +189,8 @@ Passes when the newest value of a time column is recent enough.
 
 The age is measured against the date of the run, not against the clock: the newest value can be at most `max_age` older than the start of that date. A check on the same snapshot can therefore fail on a later run date.
 
+The check runs in a build. To hear about it when no build runs, give the dataset a [`max_age`](datasets.md#highest-age).
+
 ## schema
 
 Passes when the listed columns exist with the listed types. Columns that the contract doesn't list are allowed.

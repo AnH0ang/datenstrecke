@@ -3,11 +3,13 @@ import { ArrowRightIcon, PresentationIcon } from "lucide-react";
 
 import { useEnvironment } from "@/entities/environment";
 import { type Impact, isTraining, type Loss, NodeIcon, type Place, type Reader } from "@/entities/flow";
+import type { ContractGetOutput } from "@/shared/api";
 import { Hint, Name, StatusBadge, type Tone } from "@/shared/kit";
 import { plural } from "@/shared/lib/format";
 import { Badge } from "@/shared/ui/badge";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
 
+import { certifiedIn } from "../model/contract";
 import type { ReportUse } from "../model/reports";
 
 const NOW: Record<Reader["now"], { tone: Tone; text: string; hint: string }> = {
@@ -20,7 +22,18 @@ const NOW: Record<Reader["now"], { tone: Tone; text: string; hint: string }> = {
 const WITHOUT = { tone: "success", text: "Learns without it", hint: "The next training has one column less" } as const;
 
 /** Columns that the branch takes away or gives another type, and who counts on them today. */
-export function ImpactCard({ impact, reports }: { impact: Impact; reports: ReportUse[][] }) {
+export function ImpactCard({
+  impact,
+  reports,
+  contract,
+  approved,
+}: {
+  impact: Impact;
+  reports: ReportUse[][];
+  /** What the server says about certified datasets. */
+  contract: ContractGetOutput | undefined;
+  approved: boolean;
+}) {
   const { losses, unknown } = impact;
   if (!losses.length && !unknown.length) return null;
   return (
@@ -47,7 +60,13 @@ export function ImpactCard({ impact, reports }: { impact: Impact; reports: Repor
       {losses.length > 0 && (
         <ul className="divide-y border-t">
           {losses.map((loss, index) => (
-            <Lost key={`${loss.dataset} ${loss.column}`} loss={loss} reports={reports[index] ?? []} />
+            <Lost
+              key={`${loss.dataset} ${loss.column}`}
+              loss={loss}
+              reports={reports[index] ?? []}
+              certified={certifiedIn(loss, contract)}
+              approved={approved}
+            />
           ))}
         </ul>
       )}
@@ -55,7 +74,17 @@ export function ImpactCard({ impact, reports }: { impact: Impact; reports: Repor
   );
 }
 
-function Lost({ loss, reports }: { loss: Loss; reports: ReportUse[] }) {
+function Lost({
+  loss,
+  reports,
+  certified,
+  approved,
+}: {
+  loss: Loss;
+  reports: ReportUse[];
+  certified: string[];
+  approved: boolean;
+}) {
   const { dataset, column, whole, before, after, readers, along } = loss;
   const outside = along.filter((spot) => spot.external);
   const inside = along.filter((spot) => !spot.external);
@@ -85,7 +114,21 @@ function Lost({ loss, reports }: { loss: Loss; reports: ReportUse[] }) {
         ) : (
           <StatusBadge tone="destructive">Gone</StatusBadge>
         )}
+        {certified.length > 0 && (
+          <StatusBadge tone={approved ? "success" : "warning"}>
+            {approved ? "Approved" : "Needs an approval"}
+          </StatusBadge>
+        )}
       </div>
+      {certified.length > 0 && (
+        <p>
+          <Name>{certified.join(", ")}</Name> {certified.length === 1 ? "is" : "are"} certified, so others count on{" "}
+          {whole ? "it" : "the column"}.{" "}
+          {approved
+            ? "Somebody else has approved that."
+            : "Somebody without a commit on this branch has to approve that."}
+        </p>
+      )}
       {readers.length || reports.length ? (
         <ul className="space-y-2">
           {readers.map((reader) => (

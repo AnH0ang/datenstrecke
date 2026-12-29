@@ -13,6 +13,11 @@ export const EVENTS: Event[] = [
   { key: "check_warned", title: "A check warns", hint: "Told once, until the check passes" },
   { key: "approval_waiting", title: "An approval waits", hint: "A snapshot needs somebody to decide about it" },
   { key: "trigger_missed", title: "A trigger is late", hint: "It did not run ten minutes after it should have" },
+  {
+    key: "dataset_outdated",
+    title: "A dataset is too old",
+    hint: "Older than its highest age. Told once, and once more when it is fresh",
+  },
 ];
 
 /** The name of an event. One that this version does not know is shown as it is written. */

@@ -10,6 +10,8 @@ export type Sight = {
   branches?: string[] | undefined;
   /** What is known about a run that failed, if the question is about one. */
   failure?: object | undefined;
+  /** What came out when they tried an edit on the branch, if the model does not know it yet. */
+  tried?: object | undefined;
   /** A question whose answer never came to an end, so the server does not know it. */
   unanswered?: string | undefined;
 };
@@ -17,10 +19,11 @@ export type Sight = {
 const OPEN = "<studio>";
 
 const FAILED = "Failed build: ";
+const TRIED = "Tried on the branch: ";
 /** A log could hold the words that end the part of the Studio, so nothing in it opens or closes a tag. */
 const quoted = (value: object) => JSON.stringify(value).replaceAll("<", String.raw`\u003c`);
 
-export const sightWrite = ({ branch, flow, selected, problems, branches, failure, unanswered }: Sight): string =>
+export const sightWrite = ({ branch, flow, selected, problems, branches, failure, tried, unanswered }: Sight): string =>
   [
     OPEN,
     `Branch: ${branch}`,
@@ -29,6 +32,7 @@ export const sightWrite = ({ branch, flow, selected, problems, branches, failure
     ...(problems.length ? [`Problems: ${problems.slice(0, 5).join("; ")}`] : []),
     ...(branches ? [`Branches that can be edited: ${branches.slice(0, 20).join(", ") || "none yet"}`] : []),
     ...(failure ? [`${FAILED}${quoted(failure)}`] : []),
+    ...(tried ? [`${TRIED}${quoted(tried)}`] : []),
     ...(unanswered ? [`Before this, they asked the following and then stopped the answer: ${unanswered}`] : []),
     "</studio>",
   ].join("\n");
@@ -37,11 +41,11 @@ export const sightWrite = ({ branch, flow, selected, problems, branches, failure
 export const wordsOf = (message: UIMessage): string =>
   message.parts.flatMap((part) => (part.type === "text" && !part.text.startsWith(OPEN) ? [part.text] : [])).join("\n");
 
-/** What the model got to know about a failed run, for the person who wants to see what was sent. */
-function failureOf(message: UIMessage): Record<string, unknown> | undefined {
+/** What the model got to know about a build, for the person who wants to see what was sent. */
+function factsOf(message: UIMessage, kind: typeof FAILED | typeof TRIED): Record<string, unknown> | undefined {
   const sight = message.parts.find((part) => part.type === "text" && part.text.startsWith(OPEN));
-  const line = sight?.type === "text" ? sight.text.split("\n").find((text) => text.startsWith(FAILED)) : undefined;
-  return line ? (JSON.parse(line.slice(FAILED.length)) as Record<string, unknown>) : undefined;
+  const line = sight?.type === "text" ? sight.text.split("\n").find((text) => text.startsWith(kind)) : undefined;
+  return line ? (JSON.parse(line.slice(kind.length)) as Record<string, unknown>) : undefined;
 }
 
 /** The step that failed, or nothing for a run that failed before its first step. */
@@ -55,6 +59,7 @@ export type Exchange = {
   question: string;
   parts: UIMessage["parts"];
   failure?: Record<string, unknown> | undefined;
+  tried?: Record<string, unknown> | undefined;
 };
 
 /** Questions with all that was said and done after each. One answer can be several messages. */
@@ -62,8 +67,9 @@ export function exchangesOf(messages: UIMessage[]): Exchange[] {
   const exchanges: Exchange[] = [];
   for (const message of messages) {
     if (message.role === "user") {
-      const failure = failureOf(message);
-      exchanges.push({ id: message.id, question: wordsOf(message), parts: [], ...(failure && { failure }) });
+      const [failure, tried] = [factsOf(message, FAILED), factsOf(message, TRIED)];
+      const facts = { ...(failure && { failure }), ...(tried && { tried }) };
+      exchanges.push({ id: message.id, question: wordsOf(message), parts: [], ...facts });
     } else exchanges.at(-1)?.parts.push(...message.parts);
   }
   return exchanges;

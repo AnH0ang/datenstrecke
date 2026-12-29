@@ -7,7 +7,7 @@ from datenstrecke.mcp.arguments import MAIN, Branch, Server, environment_of
 
 SNAPSHOT = ("fingerprint", "rows", "size", "commit", "run", "built_at")
 CHECK = ("index", "label", "severity", "status", "detail", "value")
-LABELS = ("owner", "tags", "trust", "instead")
+LABELS = ("owner", "tags", "trust", "instead", "max_age")
 
 
 def dataset_list(
@@ -20,12 +20,14 @@ def dataset_list(
     """What a branch holds for every dataset: when it was built, its rows, its metrics, its checks, its last error.
 
     `trust` says whether others should build on it. A deprecated dataset names in `instead` what to use in its place.
+    `max_age` is how old its snapshot on `main` may get, and `outdated` is there if it is older.
     """
     fields = ("node", "flow", "kind", "description", *LABELS, "transform", "connection", "metrics", "check_status")
     nodes = api.get("nodes", env=environment_of(branch))["nodes"]
     datasets = [
         {
             **picked(node, *fields, "last_status", "last_error", "last_run"),
+            **({"outdated": True} if node["outdated"] else {}),
             **picked(node["snapshot"] or {"rows": None, "built_at": None}, "rows", "built_at"),
         }
         for node in nodes
@@ -47,6 +49,7 @@ def dataset_get(api: Server, dataset: str, branch: Branch = MAIN) -> dict[str, A
     return {
         **picked(state, "node", "flow", "type", "kind", "description", *LABELS, "transform", "metrics", "version"),
         **picked(state, "last_status", "last_error", "last_run"),
+        **({"outdated": True} if state["outdated"] else {}),
         **picked(found, "described", "upstream", "downstream", "place", "target"),
         "checks": [picked(check, *CHECK) for check in state["checks"]],
         "columns": [picked(column, *STATISTICS) for column in found["columns"]],

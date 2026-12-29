@@ -69,12 +69,13 @@ def test_the_replacement_must_exist() -> None:
 
 
 def test_the_labels_change_no_fingerprint(folder: Folder) -> None:
-    text = "datasets:\n  orders: {connection: files, path: orders.parquet}\n  kept: {}\n\ntransforms:\n  " + READS
-    folder.write("flows/main.yaml", text.replace("data: old_orders", "data: orders"))
+    datasets = "orders: {connection: files, path: orders.parquet, stored: true}\n  kept: {stored: true}"
+    reads = READS.replace("data: old_orders", "data: orders")
+    folder.write("flows/main.yaml", f"datasets:\n  {datasets}\n\ntransforms:\n  {reads}")
     before = folder.plan().fingerprints()
-    labels = "owner: Anna, tags: [money], trust: certified"
-    folder.replace("flows/main.yaml", "path: orders.parquet", f"path: orders.parquet, {labels}")
-    folder.replace("flows/main.yaml", "kept: {}", f"kept: {{{labels}}}")
+    labels = "owner: Anna, tags: [money], trust: certified, max_age: 26h, stored: true"
+    folder.replace("flows/main.yaml", "path: orders.parquet, stored: true", f"path: orders.parquet, {labels}")
+    folder.replace("flows/main.yaml", "kept: {stored: true}", f"kept: {{{labels}}}")
     assert {spec.owner for spec in folder.project().datasets.values()} == {"Anna"}
     assert folder.plan().fingerprints() == before
 

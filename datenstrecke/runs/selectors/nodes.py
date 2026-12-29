@@ -1,7 +1,11 @@
 from dataclasses import dataclass, field
+from datetime import datetime
 
+from django.utils import timezone
+
+from datenstrecke.core.durations import duration_parse
 from datenstrecke.flows.project import Project as Definition
-from datenstrecke.projects.models import Project, branch_of
+from datenstrecke.projects.models import PROD, Project, branch_of
 from datenstrecke.projects.selectors.projects import definition_get
 from datenstrecke.runs.models import CheckResult, NodeExecution, Pointer, Snapshot
 from datenstrecke.runs.selectors.checks import checks_latest
@@ -26,6 +30,10 @@ class NodeState:
     """Of a dataset: `certified`, `deprecated` or nothing."""
     instead: str = ""
     """Of a deprecated dataset: the one to use in its place."""
+    max_age: str = ""
+    """Of a dataset: how old its snapshot in `prod` may get, such as `26h`."""
+    outdated: bool = False
+    """Of a dataset in `prod`: its snapshot is older than that. Nothing is promised about a branch."""
     transform: str = ""
     """Of a dataset: the transform that writes it."""
     outputs: list[str] = field(default_factory=list)
@@ -86,7 +94,10 @@ def executions_latest(*, project: Project, environment: str) -> dict[str, NodeEx
     return {item.node: item for item in done.order_by("node", "-created_at").distinct("node")}
 
 
-def node_state_list(*, project: Project, environment: str, definition: Definition | None = None) -> list[NodeState]:
+def node_state_list(
+    *, project: Project, environment: str, definition: Definition | None = None, now: datetime | None = None
+) -> list[NodeState]:
+    now = now or timezone.now()
     definition = definition or definition_get(project=project, ref=branch_of(environment))
     pointers = {
         pointer.node: pointer.snapshot
@@ -97,6 +108,7 @@ def node_state_list(*, project: Project, environment: str, definition: Definitio
     states = []
     for name, dataset in definition.datasets.items():
         snapshot, step = pointers.get(name), definition.step_of(name)
+        promised = dataset.max_age if environment == PROD else None
         states.append(
             NodeState(
                 node=name,
@@ -109,6 +121,8 @@ def node_state_list(*, project: Project, environment: str, definition: Definitio
                 tags=dataset.tags,
                 trust=dataset.trust or "",
                 instead=dataset.instead or "",
+                max_age=dataset.max_age or "",
+                outdated=bool(promised and snapshot and now - snapshot.built_at > duration_parse(promised)),
                 transform=step if step != name else "",
                 connection=dataset.connection or "",
                 snapshot=snapshot,

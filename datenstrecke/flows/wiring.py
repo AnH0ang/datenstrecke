@@ -108,11 +108,15 @@ def dataset_check(project: Project, name: str) -> Iterator[Diagnostic]:
     if writer and spec.stored is False and project.stored(name):
         what = "An external dataset" if spec.external else article(kind).capitalize()
         yield project.diagnostic(name, f"{what} always keeps a snapshot. Remove `stored: false`", "stored")
-    if spec.checks and not project.stored(name):
+    if not project.stored(name):
         # A file that is read keeps no snapshot unless it is asked to. Anything else keeps one unless told not to.
         fix = "Remove `stored: false`" if spec.stored is False else "Set `stored: true`"
-        message = f"Checks need a snapshot. {fix}, or check a dataset that reads this one"
-        yield project.diagnostic(name, message, "checks")
+        if spec.checks:
+            message = f"Checks need a snapshot. {fix}, or check a dataset that reads this one"
+            yield project.diagnostic(name, message, "checks")
+        if spec.max_age:
+            message = f"Only a snapshot has an age. {fix}, or give max_age to a dataset that reads this one"
+            yield project.diagnostic(name, message, "max_age")
     known = writer is None or project.signatures[writer].outputs is not None
     for index, check in enumerate(spec.checks):
         if isinstance(check, Metric) and known and kind == "table":

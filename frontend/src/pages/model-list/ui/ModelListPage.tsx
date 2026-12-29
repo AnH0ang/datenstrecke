@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { BrainCircuitIcon } from "lucide-react";
 
-import { TrustBadge } from "@/entities/dataset";
+import { AgeBadge, TrustBadge } from "@/entities/dataset";
 import { useEnvironment } from "@/entities/environment";
 import { flowName, NodeTile, useCheck } from "@/entities/flow";
 import { CheckBadge } from "@/entities/run";
@@ -82,6 +82,7 @@ export function ModelListPage() {
                           {node.version ? (
                             <span className="flex items-center gap-2">
                               Version {node.version}
+                              <AgeBadge state={node} />
                               {step && !step.settled && (
                                 <Hint text={`Its training data has moved on: ${step.reason}`}>
                                   <span className="relative">
@@ -112,6 +113,7 @@ export function ModelListPage() {
                         </TableCell>
                         <TableCell className="text-muted-foreground">
                           <Ago at={node.snapshot?.built_at} className="relative" />
+                          {node.max_age && <span className="block text-xs">at most {node.max_age} old</span>}
                         </TableCell>
                         <TableCell className="relative z-10 text-right">
                           <BuildButton

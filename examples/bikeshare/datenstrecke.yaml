@@ -86,7 +86,7 @@ triggers:
 
 # One group hears what is broken, and the other one what it can look at or decide.
 notify:
-  - when: [run_failed, run_recovered, run_slow, check_failed, trigger_missed]
+  - when: [run_failed, run_recovered, run_slow, check_failed, trigger_missed, dataset_outdated]
     to: [operations]
   - when: [approval_waiting, check_warned, run_succeeded]
     to: [workshop, operations]

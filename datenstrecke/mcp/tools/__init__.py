@@ -10,7 +10,7 @@ numbers.
 from collections.abc import Callable
 from typing import Any
 
-from datenstrecke.mcp.tools import branches, datasets, explorations, files, flows, models, projects, runs
+from datenstrecke.mcp.tools import branches, comparisons, datasets, explorations, files, flows, models, projects, runs
 
 type Tool = Callable[..., Any]
 
@@ -31,6 +31,8 @@ READ: list[Tool] = [
     explorations.query_run,
     explorations.profile_get,
     explorations.relation_list,
+    comparisons.data_change_list,
+    comparisons.comparison_create,
     models.model_get,
     models.model_training_get,
     models.model_code_get,

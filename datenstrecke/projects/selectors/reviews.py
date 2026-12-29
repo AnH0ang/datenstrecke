@@ -27,8 +27,12 @@ class BranchReview:
     """Newest first."""
 
     @property
+    def approved(self) -> bool:
+        return any(given.counts for given in self.approvals)
+
+    @property
     def missing(self) -> bool:
-        return self.required and not any(given.counts for given in self.approvals)
+        return self.required and not self.approved
 
 
 def review_rules_get(*, project: Project) -> Review:

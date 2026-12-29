@@ -5,7 +5,7 @@ import { BrainCircuitIcon, ExternalLinkIcon, WorkflowIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
-import { TrustBadge } from "@/entities/dataset";
+import { AgeBadge, TrustBadge } from "@/entities/dataset";
 import { useEnvironment } from "@/entities/environment";
 import { useInstanceAllowed } from "@/entities/session";
 import { BuildButton } from "@/features/build-start";
@@ -132,6 +132,7 @@ function Detail({ node, versions, card }: DetailProps) {
               <StatusBadge tone="neutral">{`No version in ${env}`}</StatusBadge>
             )}
             <TrustBadge trust={state?.trust ?? ""} />
+            {state && <AgeBadge state={state} />}
           </>
         }
         description={

@@ -25,6 +25,7 @@ import {
   changeGetOptions,
   commitListOptions,
   commitRevertMutation,
+  contractGet,
   errorDetails,
   errorText,
   mergeRequestSet,
@@ -46,6 +47,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/tabs";
 import { CodeEditor, DiffView } from "@/widgets/code-editor";
 import { type CanvasCard, cardEdges, cardShape, FlowCanvas } from "@/widgets/flow-canvas";
 
+import { type Asked, askedOf } from "../model/contract";
 import { useGraphs, useImpact } from "../model/graphs";
 import { planGroups } from "../model/plan";
 import { DataChanges } from "./DataChanges";
@@ -109,6 +111,13 @@ function Changes({ change }: { change: ChangeGetOutput }) {
     retry: false,
   });
   const impact = useImpact(change);
+  const contract = useQuery({
+    queryKey: ["contract", project, change.head],
+    queryFn: async () => (await contractGet({ path, query: { branch }, throwOnError: true })).data,
+    enabled: !prod("dataset:read") && change.behind === 0 && change.files.length > 0,
+    retry: false,
+  });
+  const asked = askedOf(change.review, contract.data);
   const tests = useMutation(testRunMutation());
   const { mutate: test } = tests;
   const mayTest = !allowed("flow:run");
@@ -182,7 +191,7 @@ function Changes({ change }: { change: ChangeGetOutput }) {
           ? "Fix the flow tests first"
           : !change.ahead
             ? "Nothing to publish"
-            : change.review.missing && !unreviewed
+            : asked.missing && !unreviewed
               ? change.review.nameless
                 ? "Nobody can approve the branch as it is"
                 : "Somebody else has to approve it first"
@@ -335,7 +344,14 @@ function Changes({ change }: { change: ChangeGetOutput }) {
               </TabsContent>
             </Tabs>
           </Card>
-          {impact.impact && <ImpactCard impact={impact.impact} reports={impact.reports} />}
+          {impact.impact && (
+            <ImpactCard
+              impact={impact.impact}
+              reports={impact.reports}
+              contract={contract.data}
+              approved={!asked.missing}
+            />
+          )}
           <DataChanges />
           <Card className="gap-4 py-5">
             <CardHeader className="px-5">
@@ -411,13 +427,14 @@ function Changes({ change }: { change: ChangeGetOutput }) {
                     : ""}
               </Gate>
               <ColumnsGate {...impact} />
+              <ContractGate asked={asked} error={contract.error} />
               <Gate
                 state={change.behind ? "bad" : "good"}
                 title={change.behind ? "Behind main" : "Up to date with main"}
               />
             </CardContent>
           </Card>
-          <ReviewCard change={change} />
+          <ReviewCard change={change} asked={asked} />
           <Card className="gap-4 py-5">
             <CardHeader className="px-5">
               <CardTitle>
@@ -461,7 +478,7 @@ function Changes({ change }: { change: ChangeGetOutput }) {
                   </Label>
                 )}
               </form.Field>
-              {change.review.missing && !instance("instance:admin") && (
+              {asked.missing && !instance("instance:admin") && (
                 <Label className="items-start leading-snug font-normal">
                   <Checkbox checked={unreviewed} onCheckedChange={(on) => setAlone(on === true ? change.head : "")} />
                   <span>
@@ -525,7 +542,7 @@ const Gate = ({ state, title, children }: GateProps) => (
   </div>
 );
 
-/** Whether the branch takes something away that others may count on. It does not stop anybody from publishing. */
+/** Whether the branch takes something away that others may count on. This alone does not stop anybody from publishing. */
 function ColumnsGate({ impact, reports, blocked, error }: ReturnType<typeof useImpact>) {
   if (blocked || error)
     return (
@@ -553,6 +570,22 @@ function ColumnsGate({ impact, reports, blocked, error }: ReturnType<typeof useI
   return (
     <Gate state={unknown.length ? "open" : "good"} title="No column goes away">
       {unknown.length > 0 && `As far as is known: ${plural(unknown.length, "dataset")} could not be compared`}
+    </Gate>
+  );
+}
+
+/** Whether a certified dataset loses something, which takes a second person. It is there only if there is a reason. */
+function ContractGate({ asked: { because, missing }, error }: { asked: Asked; error: unknown }) {
+  if (error)
+    return (
+      <Gate state="open" title="Certified datasets were not checked">
+        {errorText(error)}
+      </Gate>
+    );
+  if (!because.length) return null;
+  return (
+    <Gate state={missing ? "bad" : "good"} title={missing ? "Needs an approval" : "Approved by somebody else"}>
+      {`Certified datasets: ${because[0]}${because.length > 1 ? `, and ${because.length - 1} more` : ""}`}
     </Gate>
   );
 }

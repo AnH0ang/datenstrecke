@@ -37,6 +37,9 @@ export const email = matching(/^[^\s@]+@[^\s@]+$/, "Enter an e-mail address");
 export const url: Check = ({ value }) =>
   !value || URL.canParse(value) ? undefined : "Enter a whole address, with https:// at its start";
 
+/** A whole number with a unit, as flow files write a time. */
+export const duration = matching(/^[1-9]\d*[smhdw]$/, "Enter a whole number and a unit, such as 26h or 7d");
+
 export const wholeNumber =
   (min: number): Check =>
   ({ value }) =>

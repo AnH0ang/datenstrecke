@@ -4,15 +4,8 @@ import { toast } from "sonner";
 
 import { useEnvironment } from "@/entities/environment";
 import { changedFiles, useFlowDocument } from "@/entities/flow";
-import {
-  branchListQueryKey,
-  commitCreateMutation,
-  errorCode,
-  errorDetails,
-  errorText,
-  fileMerge,
-  flowFileListQueryKey,
-} from "@/shared/api";
+import { flowMerge, flowSave } from "@/features/file-save";
+import { errorCode, errorDetails, errorText } from "@/shared/api";
 import { Form, useAppForm } from "@/shared/form";
 import { Name } from "@/shared/kit";
 import { Alert, AlertDescription, AlertTitle } from "@/shared/ui/alert";
@@ -22,65 +15,28 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 
 /** Commits the edited files with a message. A newer commit on the branch offers a merge. */
 export function SaveDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
-  const { path, branch } = useEnvironment();
+  const { project, branch } = useEnvironment();
   const client = useQueryClient();
-  const { base, files, saved, edit } = useFlowDocument();
+  const { base, files } = useFlowDocument();
   const changes = changedFiles(base, files);
   const save = useMutation({
-    ...commitCreateMutation(),
-    onSuccess: async (done) => {
-      saved(done.commit, done.files);
+    mutationFn: (message: string) => flowSave({ client, project, branch }, message),
+    onSuccess: () => {
       onOpenChange(false);
       toast.success(`Saved to ${branch}`);
-      await Promise.all([
-        client.invalidateQueries({ queryKey: flowFileListQueryKey({ path, query: { ref: branch } }) }),
-        client.invalidateQueries({ queryKey: branchListQueryKey({ path }) }),
-      ]);
     },
   });
   const form = useAppForm({
     defaultValues: { message: "" },
     onSubmit: ({ value, formApi }) =>
-      save.mutate(
-        {
-          path,
-          body: {
-            branch,
-            message: value.message.trim() || `Edit ${changes.map((file) => file.path.split("/").at(-1)).join(", ")}`,
-            files: changes,
-          },
-        },
-        { onSuccess: () => formApi.reset() },
-      ),
+      save.mutate(value.message.trim() || `Edit ${changes.map((file) => file.path.split("/").at(-1)).join(", ")}`, {
+        onSuccess: () => formApi.reset(),
+      }),
   });
   const stale = errorCode(save.error) === "stale_file";
   const merge = useMutation({
-    mutationFn: async () => {
-      const merged: { path: string; content: string; hash: string }[] = [];
-      let conflict = false;
-      for (const file of changes) {
-        if (file.content === null || file.base_hash === null) continue;
-        const { data } = await fileMerge({
-          path,
-          body: { branch, path: file.path, base_hash: file.base_hash, content: file.content },
-          throwOnError: true,
-        });
-        merged.push({ path: file.path, content: data.content, hash: data.base_hash });
-        conflict ||= data.conflict;
-      }
-      return { merged, conflict };
-    },
-    onSuccess: ({ merged, conflict }) => {
-      const state = useFlowDocument.getState();
-      useFlowDocument.setState({
-        base: {
-          ...state.base,
-          ...Object.fromEntries(
-            merged.map((file) => [file.path, { hash: file.hash, content: state.base[file.path]?.content ?? "" }]),
-          ),
-        },
-      });
-      edit((before) => ({ ...before, ...Object.fromEntries(merged.map((file) => [file.path, file.content])) }));
+    mutationFn: () => flowMerge({ client, project, branch }),
+    onSuccess: (conflict) => {
       save.reset();
       if (conflict) {
         onOpenChange(false);

@@ -613,6 +613,38 @@ paths:
               schema:
                 $ref: '#/components/schemas/ChangeGetOutput'
           description: ''
+  /projects/{project}/changes/contract:
+    get:
+      operationId: contract_get
+      description: |-
+        What a branch does to the datasets that are certified on `main`: columns that go away or get another type.
+
+        If there is anything, somebody who has no commit on the branch has to approve it before it can be published. It
+        takes the scope `dataset:read` in `prod`.
+      parameters:
+      - in: query
+        name: branch
+        schema:
+          type: string
+          minLength: 1
+        required: true
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - runs
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractGetOutput'
+          description: ''
   /projects/{project}/changes/data:
     get:
       operationId: data_change_list
@@ -1964,7 +1996,8 @@ paths:
       description: |-
         Merge a branch into `main`, after its flow tests and its check with the connections of `prod` pass.
 
-        If the project asks for it, somebody who has no commit on the branch has to approve it first.
+        Somebody who has no commit on the branch has to approve it first if the project asks for it, or if a certified
+        dataset loses a column.
       parameters:
       - in: path
         name: project
@@ -4163,6 +4196,12 @@ paths:
         schema:
           type: string
         required: true
+      - in: query
+        name: ref
+        schema:
+          type: string
+          default: ''
+        description: Branch or commit. That of env when omitted
       tags:
       - flows
       security:
@@ -5106,8 +5145,7 @@ components:
         unreviewed:
           type: boolean
           default: false
-          description: Without the approval that the project asks for. Takes the scope
-            `instance:admin`
+          description: Without the approval that is missing. Takes the scope `instance:admin`
       required:
       - branch
     BranchPublishOutput:
@@ -6466,6 +6504,41 @@ components:
       - entries
       - error
       - ok
+    ContractGetOutput:
+      type: object
+      properties:
+        breaches:
+          type: array
+          items:
+            $ref: '#/components/schemas/ContractGetOutputBreaches'
+        unknown:
+          type: array
+          items:
+            type: string
+          description: Datasets whose new columns nobody can tell before the branch
+            has built them
+      required:
+      - breaches
+      - unknown
+    ContractGetOutputBreaches:
+      type: object
+      properties:
+        dataset:
+          type: string
+        column:
+          type: string
+          description: Empty if the whole dataset goes away
+        before:
+          type: string
+          description: Its type in `prod`
+        after:
+          type: string
+          description: Its new type. Empty if it goes away
+      required:
+      - after
+      - before
+      - column
+      - dataset
     ConversationDeleteOutput:
       type: object
       properties:
@@ -9738,6 +9811,13 @@ components:
         instead:
           type: string
           description: What to use for a deprecated dataset
+        max_age:
+          type: string
+          description: 'Of a dataset: how old its snapshot in `prod` may get, such
+            as `26h`'
+        outdated:
+          type: boolean
+          description: Its snapshot is older than that. Only in `prod`
         transform:
           type: string
           description: 'Of a dataset: the transform that writes it'
@@ -9794,8 +9874,10 @@ components:
       - last_error
       - last_run
       - last_status
+      - max_age
       - metrics
       - node
+      - outdated
       - outputs
       - owner
       - role
@@ -9923,6 +10005,13 @@ components:
         instead:
           type: string
           description: What to use for a deprecated dataset
+        max_age:
+          type: string
+          description: 'Of a dataset: how old its snapshot in `prod` may get, such
+            as `26h`'
+        outdated:
+          type: boolean
+          description: Its snapshot is older than that. Only in `prod`
         transform:
           type: string
           description: 'Of a dataset: the transform that writes it'
@@ -9979,8 +10068,10 @@ components:
       - last_error
       - last_run
       - last_status
+      - max_age
       - metrics
       - node
+      - outdated
       - outputs
       - owner
       - role
