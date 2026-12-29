@@ -160,7 +160,7 @@ None of them is part of the fingerprint, so editing one doesn't cause a rebuild.
 | Field | Default | Description |
 | --- | --- | --- |
 | `description` | | Markdown that the canvas and the search show. |
-| `group` | | A label. The canvas draws a frame around the nodes that share it. |
+| `group` | | A label. The canvas draws a frame around the nodes that share it. A slash [puts it into another group](../build/edit-flows.md#group-nodes). |
 | `rebuild` | | `explicit` runs the transform only when it, or one of its outputs, is a build target. `auto` runs it whenever it's stale. |
 | `enabled` | `true` | `false` leaves the transform out of every build. What it wrote before stays, and what reads that goes on. |
 | `pool` | `default` | The worker pool that runs the transform. See [Pools](../self-hosting/pools.md). |

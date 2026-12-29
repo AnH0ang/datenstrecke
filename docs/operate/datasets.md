@@ -16,7 +16,9 @@ To narrow it down, do one of the following:
 - Enter a name, a part of a description, or a column name in the search field. The search also finds columns.
 - Click **Stale** to see the datasets whose snapshot doesn't match their definition.
 - Click **Failing checks** to see the datasets with a failed check.
-- Choose an owner, a tag, or a label. These filters show up once a dataset of the project has one. They are part of the address, so you can send the filtered list to somebody.
+- Choose an owner, a tag, or a label. These filters show up once a dataset of the project has one.
+
+The search and all filters are part of the address, so you can send the filtered list to somebody, and going back from a dataset brings you to the same list.
 
 The **State** column shows one of the following values:
 

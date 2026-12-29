@@ -41,7 +41,9 @@ class Dataset(Place):
         exclude_if=unset,
         description="How old its snapshot in prod may get, such as 26h. The server tells when it is older",
     )
-    group: str | None = Field(default=None, description="Draws a frame around the nodes that share it")
+    group: str | None = Field(
+        default=None, description="Draws a frame around the nodes that share it. sales/cleaning is one in another"
+    )
     checks: list[BaseCheck] = Field(default=[], description="Assertions on a new snapshot")
     values: Values | None = Field(default=None, description="The rows themselves, for a small table that is typed in")
     stored: bool | None = Field(default=None, description="false keeps no snapshot: what reads it reads through it")

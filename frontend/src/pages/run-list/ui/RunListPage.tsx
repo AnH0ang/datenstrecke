@@ -14,7 +14,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { useEnvironment } from "@/entities/environment";
-import { isActive, RunBadge } from "@/entities/run";
+import { isActive, RunBadge, runTargets } from "@/entities/run";
 import { BuildButton, BuildDialog, type BuildRequest, requestAgain } from "@/features/build-start";
 import {
   cursorPages,
@@ -36,7 +36,6 @@ import { ToggleGroup, ToggleGroupItem } from "@/shared/ui/toggle-group";
 import type { RunSearch } from "../model/search";
 
 const STATUSES = { running: "queued,running", succeeded: "succeeded", failed: "failed", cancelled: "cancelled" };
-const targetsOf = (run: RunListOutput) => (run.targets.length ? run.targets.join(", ") : "everything stale");
 
 export function RunListPage() {
   const { path, query, project, env, allowed } = useEnvironment();
@@ -189,7 +188,7 @@ export function RunListPage() {
                             run.targets.length > 0 && "font-mono",
                           )}
                         >
-                          {targetsOf(run)}
+                          {runTargets(run)}
                         </div>
                       </TableCell>
                       <TableCell>
@@ -307,7 +306,7 @@ function Timeline({ runs, project, env }: { runs: RunListOutput[]; project: stri
                   to="/projects/$project/runs/$run"
                   params={{ project, run: run.id }}
                   search={{ env }}
-                  title={`${targetsOf(run)}, ${run.status}, ${moment(run.created_at)}, ${duration(run.duration)}`}
+                  title={`${runTargets(run)}, ${run.status}, ${moment(run.created_at)}, ${duration(run.duration)}`}
                   aria-label={`Run ${run.id.slice(-6)}, ${run.status}`}
                   className={`absolute top-1 h-4 min-w-2.5 rounded-xs border hover:bg-main ${BARS[run.status] ?? ""}`}
                   style={{ left: place(from), width: `${Math.max(((to - from) / span) * 100, 0.4)}%` }}

@@ -4679,6 +4679,23 @@ paths:
               schema:
                 $ref: '#/components/schemas/RoleCreateOutput'
           description: ''
+  /runs/own:
+    get:
+      operationId: run_own_list
+      description: 'What the caller has started in any project: the runs that are
+        going on, then the ones that ended last.'
+      tags:
+      - runs
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RunOwnListOutput'
+          description: ''
   /schema/check.json:
     get:
       operationId: check_schema_get
@@ -12634,6 +12651,51 @@ components:
       - status
       - targets
       - trigger
+    RunOwnListOutput:
+      type: object
+      properties:
+        runs:
+          type: array
+          items:
+            $ref: '#/components/schemas/RunOwnListOutputRuns'
+      required:
+      - runs
+    RunOwnListOutputRuns:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        project:
+          type: string
+        environment:
+          type: string
+        targets:
+          type: array
+          items:
+            type: string
+        status:
+          $ref: '#/components/schemas/RunStatus'
+        created_at:
+          type: string
+          format: date-time
+        finished_at:
+          type: string
+          format: date-time
+          nullable: true
+        duration:
+          type: number
+          format: double
+          nullable: true
+      required:
+      - created_at
+      - duration
+      - environment
+      - finished_at
+      - id
+      - project
+      - status
+      - targets
     RunStatus:
       enum:
       - queued

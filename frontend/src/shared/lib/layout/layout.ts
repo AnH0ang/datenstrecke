@@ -9,7 +9,8 @@ export type LayoutGraph = {
   nodes: {
     id: string;
     size: Size;
-    group?: string | undefined;
+    /** The groups around it, from the outermost to its own. */
+    groups?: string[] | undefined;
     inputs?: LayoutPort[] | undefined;
     outputs?: LayoutPort[] | undefined;
     /** A remark on this node. It has no wires and is placed right beside the node. */
@@ -120,15 +121,18 @@ export function frameAround(members: (Size & { x: number; y: number })[]): Frame
 
 /** A function of the files. Coordinates never reach a file or the server. */
 export async function layout(elk: ELK, graph: LayoutGraph, previous?: Positions): Promise<Layout> {
-  const groups = [...new Set(graph.nodes.flatMap((node) => (node.group ? [node.group] : [])))];
+  /** Every group with the one around it. */
+  const groups = new Map(
+    graph.nodes.flatMap(({ groups = [] }) => groups.map((group, at) => [group, groups[at - 1]] as const)),
+  );
   // Seeding keeps a plain graph still. It does not help nested groups, so they are laid out afresh.
-  const seed = previous && !groups.length && graph.nodes.some((node) => previous[node.id]) ? previous : undefined;
+  const seed = previous && !groups.size && graph.nodes.some((node) => previous[node.id]) ? previous : undefined;
   const byId = new Map(graph.nodes.map((node) => [node.id, node]));
   const placed = seed && seedAll(graph, seed);
   const down = graph.direction === "DOWN";
   const remarks = graph.nodes.filter((node) => {
     const about = byId.get(node.about ?? "");
-    return about && about.group === node.group;
+    return about && about.groups?.at(-1) === node.groups?.at(-1);
   });
   const remarkPort = (id: string) => `${id}|about`;
   const leaf = (node: Node): ElkNode => ({
@@ -158,17 +162,20 @@ export async function layout(elk: ELK, graph: LayoutGraph, previous?: Positions)
   const options = { ...(seed ? seeded : fresh), "elk.direction": graph.direction, "elk.json.edgeCoords": "ROOT" };
   const wired: Record<string, Edge> = {};
   const padding = `[top=${ROOM.top},left=${ROOM.left},bottom=${ROOM.bottom},right=${ROOM.right}]`;
-  const root: ElkNode = {
-    id: "root",
-    layoutOptions: groups.length ? { ...options, "elk.hierarchyHandling": "INCLUDE_CHILDREN" } : options,
-    children: [
-      ...graph.nodes.filter((node) => !node.group).map(leaf),
-      ...groups.map((group) => ({
+  const within = (outer?: string): ElkNode[] => [
+    ...graph.nodes.filter((node) => node.groups?.at(-1) === outer).map(leaf),
+    ...[...groups]
+      .filter(([, around]) => around === outer)
+      .map(([group]) => ({
         id: `group:${group}`,
         layoutOptions: { ...options, "elk.padding": padding },
-        children: graph.nodes.filter((node) => node.group === group).map(leaf),
+        children: within(group),
       })),
-    ],
+  ];
+  const root: ElkNode = {
+    id: "root",
+    layoutOptions: groups.size ? { ...options, "elk.hierarchyHandling": "INCLUDE_CHILDREN" } : options,
+    children: within(),
     edges: graph.edges.flatMap((edge, index) => {
       const [source, target] = [byId.get(edge.source), byId.get(edge.target)];
       if (!source || !target) return [];
@@ -182,15 +189,15 @@ export async function layout(elk: ELK, graph: LayoutGraph, previous?: Positions)
   root.edges?.push(...remarks.map(({ id }) => ({ id: `about:${id}`, sources: [id], targets: [remarkPort(id)] })));
   const result = await elk.layout(root);
   const found: Positions = {};
-  for (const child of result.children ?? []) {
-    const at = { x: child.x ?? 0, y: child.y ?? 0 };
-    if (!child.id.startsWith("group:")) {
-      found[child.id] = { x: snap(at.x), y: snap(at.y) };
-      continue;
+  // ELK says where a node is in its group.
+  const place = ({ children = [] }: ElkNode, corner: Point) => {
+    for (const child of children) {
+      const at = { x: corner.x + (child.x ?? 0), y: corner.y + (child.y ?? 0) };
+      if (child.id.startsWith("group:")) place(child, at);
+      else found[child.id] = { x: snap(at.x), y: snap(at.y) };
     }
-    for (const inner of child.children ?? [])
-      found[inner.id] = { x: snap(at.x + (inner.x ?? 0)), y: snap(at.y + (inner.y ?? 0)) };
-  }
+  };
+  place(result, { x: 0, y: 0 });
   const routes: Layout["routes"] = {};
   for (const edge of edgesOf(result)) {
     const [section, ...more] = edge.sections ?? [];

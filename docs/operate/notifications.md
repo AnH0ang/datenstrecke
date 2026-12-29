@@ -85,7 +85,7 @@ If two rules send the same event to the same channel, the channel receives one m
 | **A trigger is late** | `trigger_missed` | A trigger didn't run when it should have. |
 | **A dataset is too old** | `dataset_outdated` | The snapshot of a dataset is older than its [highest age](#when-a-dataset-is-too-old), and once more when it's fresh again. |
 
-Only events of `prod` are sent. A build on a branch never notifies anybody.
+Only events of `prod` are sent. A build on a branch never notifies a channel. The Studio tells the person who started it [when it ends](builds.md#start-a-build-in-the-studio).
 
 If a rule names a channel that doesn't exist on the server, the page marks it, and no message is sent to it.
 

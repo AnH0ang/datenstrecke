@@ -15,7 +15,7 @@ Every transform accepts the following fields.
 | --- | --- | --- | --- |
 | `type` | string | | Required. The transform type. |
 | `description` | string | | Markdown, shown on the canvas and found by the search. |
-| `group` | string | | Draws a frame around the nodes that share the value. |
+| `group` | string | | Draws a frame around the nodes that share the value. `sales/cleaning` is the group `cleaning` in the group `sales`. |
 | `inputs` | mapping | | Maps each input port to the dataset that it reads. |
 | `outputs` | mapping | | Required. Maps each output port to the dataset that it writes. At least one entry. |
 | `rebuild` | `auto` or `explicit` | | `explicit` runs the transform only when it, or one of its outputs, is a build target. |

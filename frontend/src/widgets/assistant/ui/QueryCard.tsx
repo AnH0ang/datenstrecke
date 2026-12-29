@@ -75,6 +75,8 @@ export function QueryCard({ query, answer }: { query: string; answer: Queried })
           to="/projects/$project/query"
           params={{ project }}
           search={{ env, query }}
+          // One that nobody has run yet waits for the person there as well.
+          state={{ run: result !== undefined }}
           className="shrink-0 text-xs text-info-ink hover:underline"
         >
           Open on the Query page

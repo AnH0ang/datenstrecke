@@ -1,5 +1,5 @@
 import type { FlowGraph, FlowNode } from "@/entities/flow";
-import { flowName, isSingle, reach, singleOp } from "@/entities/flow";
+import { flowName, groupLabel, groupsAround, isSingle, reach, singleOp } from "@/entities/flow";
 import { executionTone } from "@/entities/run";
 import type { CheckRunOutput, Diagnostic, NodeState, RunGetOutput } from "@/shared/api";
 import type { Tone } from "@/shared/kit";
@@ -247,15 +247,21 @@ function tintOf(node: FlowNode, input: Input, legend: Map<string, string>): stri
 
 type Built = { cards: CanvasCard[]; edges: CanvasEdge[]; notes: CanvasNote[]; legend: [string, string][] };
 
-/** The frame around a node: its group on the page of a flow, and its flow on the page of all of them. */
-const groupIn = (flow: string, node: FlowNode) =>
-  flow ? (node.value.group ? textOf(node.value.group) : undefined) : flowName(node.file);
+/**
+ * The frames around each node, from the outermost inwards: its groups on the page of a flow, and its flow on the page
+ * of all of them.
+ */
+export const framesIn = (graph: FlowGraph, flow: string): Map<string, string[]> =>
+  flow
+    ? groupsAround(graph.nodes.filter((node) => node.file === flow))
+    : new Map(graph.nodes.map((node) => [node.name, [flowName(node.file)]]));
 
 export const groupsOf = (graph: FlowGraph, flow: string): string[] => [
-  ...new Set(graph.nodes.flatMap((node) => (!flow || node.file === flow ? (groupIn(flow, node) ?? []) : []))),
+  ...new Set([...framesIn(graph, flow).values()].flat()),
 ];
+/** Everything in a group, also what is in the groups in it. */
 export const membersOf = (graph: FlowGraph, flow: string, group: string): string[] =>
-  graph.nodes.flatMap((node) => ((!flow || node.file === flow) && groupIn(flow, node) === group ? [node.name] : []));
+  [...framesIn(graph, flow)].flatMap(([name, groups]) => (groups.includes(group) ? [name] : []));
 
 /** Everything the canvas draws, derived from the files and from what the server knows about them. */
 export function cardsBuild(input: Input): Built {
@@ -271,19 +277,22 @@ export function cardsBuild(input: Input): Built {
   const lit = new Set(focus ? [focus, ...reach(graph, focus, "upstream"), ...reach(graph, focus, "downstream")] : []);
   // Somebody who steps through a search selects each hit, and the others have to stay in sight.
   const faded = (node: FlowNode) => (found ? !found.lit.has(node.name) : lit.size > 1 && !lit.has(node.name));
-  const groupOf = (node: FlowNode) => groupIn(flow, node);
+  const frames = framesIn(graph, flow);
+  const groupsOf = (node: FlowNode) => frames.get(node.name) ?? [];
+  /** The collapsed group that a node is in. The outermost one hides the others. */
+  const closedOf = (node: FlowNode) => groupsOf(node).find((group) => collapsed.includes(group));
   const boxOf = (node: FlowNode) => {
-    const group = groupOf(node);
-    return group && collapsed.includes(group) ? `box:${group}` : node.name;
+    const group = closedOf(node);
+    return group ? `box:${group}` : node.name;
   };
   const cards = new Map<string, CanvasCard>();
   for (const node of graph.nodes) {
     if (!inFlow(node) || folded.hidden.has(node.name)) continue;
-    const group = groupOf(node);
-    if (group && collapsed.includes(group)) {
-      const members = graph.nodes.filter(
-        (other) => inFlow(other) && groupOf(other) === group && !folded.hidden.has(other.name),
-      );
+    const groups = groupsOf(node);
+    const group = closedOf(node);
+    if (group) {
+      const around = groups.slice(0, groups.indexOf(group));
+      const members = graph.nodes.filter((other) => groupsOf(other).includes(group) && !folded.hidden.has(other.name));
       const steps = members.filter((member) => member.role === "transform");
       const tones = members.map((member) => (errors.has(member.name) ? "destructive" : statusOf(member, input).tone));
       const tone =
@@ -292,13 +301,14 @@ export function cardsBuild(input: Input): Built {
       cards.set(`box:${group}`, {
         id: `box:${group}`,
         role: "dataset",
-        title: group,
+        title: groupLabel(group, around.at(-1)),
         type: "group",
         detail: plural(members.length, "node"),
         state: stale ? `${stale} need attention` : "Click to expand",
         tone,
         reason: members.map((member) => member.name).join(", "),
         look: "box",
+        groups: around,
         disabled: steps.length > 0 && steps.every((member) => !member.enabled),
         dimmed: found !== undefined && members.every(faded),
       });
@@ -316,7 +326,7 @@ export function cardsBuild(input: Input): Built {
       hollow: node.role === "dataset" && node.value.stored === false,
       disabled: !node.enabled,
       folded: folded.counts[node.name],
-      group,
+      groups,
       dimmed: faded(node),
       error: error ? `${error.field ? `${error.field}: ` : ""}${error.message}` : undefined,
       tint: tintOf(node, input, legend),
@@ -364,11 +374,11 @@ export function cardsBuild(input: Input): Built {
     const about = graph.byName[note.near];
     // A note leaves together with the node that it is about, or with its flow.
     if (about && folded.hidden.has(about.name)) return [];
-    if (collapsed.includes((flow ? about && groupOf(about) : flowName(note.file)) ?? "")) return [];
+    if (flow ? about && closedOf(about) : collapsed.includes(flowName(note.file))) return [];
     const { id, text, color } = note;
     const card = about && cards.get(about.name);
     // One that is about nothing in particular stands outside of every frame.
-    return [{ id, text, color, about: card?.id, group: card?.group }];
+    return [{ id, text, color, about: card?.id, groups: card?.groups }];
   });
   return { cards: [...cards.values()], edges: [...edges.values()], notes, legend: [...legend] };
 }

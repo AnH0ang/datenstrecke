@@ -12,7 +12,11 @@ function Root() {
   return (
     <>
       <Outlet />
-      <Toaster theme={dark ? "dark" : "light"} position="bottom-right" />
+      <Toaster
+        theme={dark ? "dark" : "light"}
+        position="bottom-right"
+        toastOptions={{ closeButtonAriaLabel: "Close the message", classNames: { closeButton: "size-6!" } }}
+      />
     </>
   );
 }

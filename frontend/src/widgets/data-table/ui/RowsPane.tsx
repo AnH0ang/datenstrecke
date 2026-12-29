@@ -107,6 +107,7 @@ export function RowsPane({ node, version, snapshot = "", columns, filters, onFil
         <DataTable
           grid={data.grid}
           sorting={{ sort, onSort: setSort }}
+          offset={data.about.offset}
           className={cn("min-h-0 flex-1", isFetching && "opacity-60")}
         />
       ) : (

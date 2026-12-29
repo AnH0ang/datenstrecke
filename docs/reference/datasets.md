@@ -34,7 +34,7 @@ A dataset and a transform can't have the same name, and a name is used only once
 | `trust` | `certified` or `deprecated` | | Whether others should build on the dataset. A certified one [loses no column](../operate/publish.md#certified-datasets) without a second person. The check warns about everything that reads a deprecated one. |
 | `instead` | string | | The dataset to use in the place of this one. Needs `trust: deprecated`. |
 | `max_age` | duration | | How old the snapshot in `prod` may get, such as `26h`. See [Highest age](#highest-age). |
-| `group` | string | | Draws a frame around the nodes that share the value. |
+| `group` | string | | Draws a frame around the nodes that share the value. `sales/cleaning` is the group `cleaning` in the group `sales`. |
 | `checks` | list | | Assertions on a new snapshot. See the [check reference](checks.md). |
 | `stored` | boolean | | `false` keeps no snapshot. See [Snapshots](#snapshots). |
 | `values` | mapping | | The rows themselves, for a small table. See [Typed tables](#typed-tables). |
