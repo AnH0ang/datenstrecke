@@ -15,7 +15,7 @@ def test_only_https_remotes(server, owner, url):
         project_create(slug="other", actor=owner, remote_url=url)
 
 
-@pytest.mark.parametrize("template", ["churn", "bikeshare"])
+@pytest.mark.parametrize("template", ["churn", "bakery", "bikeshare"])
 def test_an_example_is_ready_to_build(server, owner, inline, template):
     project = project_create(slug="mine", actor=owner, template=template)
     branch_create(project=project, name="work")

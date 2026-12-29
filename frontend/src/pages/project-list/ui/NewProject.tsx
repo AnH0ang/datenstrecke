@@ -29,6 +29,7 @@ const WAYS: { key: Way; icon: LucideIcon; title: string; hint: string }[] = [
 
 const EXAMPLES: { key: Example; title: string; hint: string }[] = [
   { key: "churn", title: "Churn", hint: "Two flows with features, a model and scores. A good first project." },
+  { key: "bakery", title: "Bakery", hint: "Three flows that forecast sales and revenue, and plan what to bake." },
   { key: "bikeshare", title: "Bike share", hint: "Seven flows and eight models that use every feature." },
 ];
 

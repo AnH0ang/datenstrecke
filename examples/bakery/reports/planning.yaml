@@ -1,0 +1,86 @@
+# A page to read, in the Studio under Reports. Building the flows needs none of it.
+title: What comes next
+description: What the shops will sell in the next two weeks, and what the chain earns after that.
+viewers: true   # once published, also for people who may not see single rows
+
+items:
+  - type: chart
+    title: Pieces that will be sold in two weeks
+    dataset: sales_forecast
+    kind: figure
+    y: prediction
+    measure: sum
+    width: third
+
+  - type: chart
+    title: Trays that go into the oven
+    dataset: baking_plan
+    kind: figure
+    y: trays
+    measure: sum
+    width: third
+
+  - type: chart
+    title: Revenue of the next three months
+    dataset: revenue_outlook
+    kind: figure
+    y: prediction
+    measure: sum
+    width: third
+
+  - type: chart
+    title: Pieces by the day, sold and expected
+    query: |
+      SELECT day, 'sold' AS what, sold AS pieces FROM sales_forecast
+      WHERE sold IS NOT NULL AND day > (SELECT MAX(day) - INTERVAL '70 days' FROM sales_forecast)
+      UNION ALL
+      SELECT day, 'expected' AS what, prediction AS pieces FROM sales_forecast
+      WHERE prediction IS NOT NULL
+    kind: line
+    x: day
+    y: pieces
+    measure: sum
+    color: what
+    every: day
+    width: full
+
+  - type: table
+    title: The first days of the baking plan
+    query: |
+      SELECT day, shop, product, expected, trays
+      FROM baking_plan
+      ORDER BY day, shop, product
+    rows: 10
+    width: half
+
+  - type: chart
+    title: Trays by product
+    dataset: baking_plan
+    kind: bar
+    x: day
+    y: trays
+    measure: sum
+    color: product
+    every: day
+    width: half
+
+  - type: chart
+    title: Revenue by the month, earned and expected
+    query: |
+      SELECT month, 'earned' AS what, revenue AS amount FROM revenue_outlook WHERE revenue IS NOT NULL
+      UNION ALL
+      SELECT month, 'expected' AS what, prediction AS amount FROM revenue_outlook
+      WHERE prediction IS NOT NULL
+    kind: line
+    x: month
+    y: amount
+    measure: sum
+    color: what
+    every: month
+    width: full
+
+  - type: text
+    text: |
+      The revenue counts only the shops that were open all the time, so it is lower than the one of
+      the whole chain.
+    width: full

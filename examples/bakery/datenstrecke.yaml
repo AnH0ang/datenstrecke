@@ -1,0 +1,28 @@
+version: 2
+project: bakery
+description: What each bakery will sell in the coming days, and what the chain will earn.
+
+params:
+  buffer:
+    type: float
+    default: 0.5
+    description: How much to bake beyond the expected sales. 0 is nothing, and 1 goes up to the
+      upper end of the range.
+
+triggers:
+  nightly_plan:
+    cron: "0 2 * * *"
+    timezone: Europe/Berlin
+    build: [baking_plan]   # forecasts with the model that is there, which takes seconds
+  new_promotions:
+    watch: {datasets: [promotions], every: 5m}   # as soon as somebody has uploaded another plan
+    timezone: Europe/Berlin
+    build: [baking_plan]
+  monthly_retrain:
+    cron: "0 4 1 * *"
+    timezone: Europe/Berlin
+    build: [sales_model, baking_plan, revenue_model, revenue_outlook]
+
+notify:
+  when: [run_failed, check_failed]
+  to: [planning]

@@ -1,0 +1,4 @@
+.datenstrecke/
+.venv/
+__pycache__/
+data/

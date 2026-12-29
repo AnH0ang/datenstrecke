@@ -1,0 +1,56 @@
+description: What will the chain earn with each product in the next three months? Five short series,
+  so other algorithms are at their best here.
+
+datasets:
+  revenue_months:
+    description: |
+      Only whole months, because one that has just begun looks like a bad one. And only shops that
+      were open all the time, because a new shop looks like sudden growth of every product.
+    checks:
+      - unique: [product, month]
+
+  revenue_model:
+    checks:
+      - metric: {name: mase, max: 1}   # 1 is what usually changes in a year
+
+  revenue_outlook:
+    description: The past and the next three months of each product, ready for a chart.
+    connection: warehouse
+    path: revenue/outlook.parquet
+
+transforms:
+  add_up_months:
+    type: sql
+    inputs: {days: sales_days, shops: shops, products: products}
+    outputs: {data: revenue_months}
+    query: |
+      SELECT
+        days.product,
+        CAST(DATE_TRUNC('month', days.day) AS DATE) AS month,
+        ROUND(SUM(days.sold * products.price * (1 - days.discount / 100.0)), 2) AS revenue
+      FROM days
+      JOIN shops ON days.shop = shops.shop
+      JOIN products ON days.product = products.product
+      WHERE days.sold IS NOT NULL
+        AND shops.opened_on <= (SELECT MIN(day) FROM days)
+        AND days.day < (SELECT DATE_TRUNC('month', MAX(day) + INTERVAL '1 day') FROM days WHERE sold IS NOT NULL)
+      GROUP BY days.product, DATE_TRUNC('month', days.day)
+      ORDER BY days.product, month
+
+  learn_revenue:
+    type: train_forecast
+    inputs: {data: revenue_months}
+    outputs: {model: revenue_model}
+    target: revenue
+    time: month
+    series: [product]
+    horizon: 3
+    preset: statistical   # looks at each series alone, which suits a short history
+    interval: 0.8
+    seed: 1
+
+  forecast_revenue:
+    type: forecast
+    inputs: {model: revenue_model, data: revenue_months}
+    outputs: {data: revenue_outlook}
+    history: true
