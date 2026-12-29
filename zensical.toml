@@ -2,7 +2,7 @@
 
 [project]
 site_name = "datenstrecke"
-site_description = "Build Polars pipelines and machine learning models from files, in the browser or on a laptop."
+site_description = "The low-code studio for Polars pipelines and machine learning, with every step in git."
 # The address on GitHub Pages. Links work under its path.
 site_url = "https://anh0ang.github.io/datenstrecke/"
 repo_url = "https://github.com/AnH0ang/datenstrecke"
