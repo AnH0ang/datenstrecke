@@ -38,6 +38,7 @@ INSTALLED_APPS = [
     "datenstrecke.connections",
     "datenstrecke.flows",
     "datenstrecke.runs",
+    "datenstrecke.reports",
     "datenstrecke.registry",
     "datenstrecke.notebooks",
     "datenstrecke.packages",

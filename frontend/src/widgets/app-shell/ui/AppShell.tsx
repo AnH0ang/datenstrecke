@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
-import { Link, Outlet, useLocation, useNavigate, useParams } from "@tanstack/react-router";
+import { Link, Outlet, useLocation, useNavigate, useParams, useSearch } from "@tanstack/react-router";
+import { cn } from "cn";
 import { ChevronLeftIcon, ChevronsUpDownIcon, FolderKanbanIcon, InboxIcon, SearchIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
@@ -150,6 +151,8 @@ function NavigationCommands({ project }: { project: string }) {
 export function AppShell({ children }: { children: ReactNode }) {
   const { project = "" } = useParams({ strict: false }) as { project?: string };
   const { pathname } = useLocation();
+  // A page that somebody looks at from afar, such as a report, has the whole screen.
+  const { full = false } = useSearch({ strict: false }) as { full?: boolean };
   const { env } = useEnvironment();
   // The canvas needs the width, so its pages keep a state of their own, which starts collapsed.
   const canvas = project !== "" && /^\/projects\/[^/]+(\/edit\/.*)?\/?$/.test(pathname);
@@ -162,7 +165,11 @@ export function AppShell({ children }: { children: ReactNode }) {
     .flatMap((group) => group.entries)
     .find((entry) => matches(entry, pathname, project));
   return (
-    <SidebarProvider open={open} onOpenChange={setOpen} className="h-svh print:block print:h-auto">
+    <SidebarProvider
+      open={open}
+      onOpenChange={setOpen}
+      className={cn("h-svh print:block print:h-auto", full && "*:data-[slot=sidebar]:hidden!")}
+    >
       <NavigationCommands project={project} />
       <UnsavedFlow />
       <Sidebar collapsible="icon" className="print:hidden">
@@ -222,7 +229,12 @@ export function AppShell({ children }: { children: ReactNode }) {
       </Sidebar>
       <SidebarInset className="min-w-0 overflow-hidden print:overflow-visible">
         {/* On a phone, the actions of a page get a line of their own. */}
-        <header className="flex min-h-14 shrink-0 items-center gap-2 border-b bg-card px-4 max-md:flex-wrap max-md:py-2 print:hidden">
+        <header
+          className={cn(
+            "flex min-h-14 shrink-0 items-center gap-2 border-b bg-card px-4 max-md:flex-wrap max-md:py-2 print:hidden",
+            full && "hidden",
+          )}
+        >
           <SidebarTrigger className="-ml-1" />
           <Breadcrumbs />
           {project && <BranchSwitch />}

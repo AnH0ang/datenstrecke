@@ -1,0 +1,68 @@
+<!doctype html>
+{# Mail programs know little CSS and leave out what stands in a <style>, so everything stands at its element. #}
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <title>{{ title }}</title>
+  </head>
+  <body style="margin: 0; padding: 0; background: #f7f3e8;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background: #f7f3e8;">
+      <tr>
+        <td align="center" style="padding: 24px 12px;">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width: 640px; background: #ffffff; border: 2px solid #0b1030;">
+            <tr>
+              <td style="padding: 24px; color: #0b1030; font-family: Arial, Helvetica, sans-serif; font-size: 15px; line-height: 1.5;">
+                <h1 style="margin: 0 0 4px; font-size: 24px; line-height: 1.25;">{{ title }}</h1>
+                {% if description %}<p style="margin: 0 0 8px;">{{ description }}</p>{% endif %}
+                {% if age %}<p style="margin: 0 0 8px; color: #565a70; font-size: 13px;">{{ age }}</p>{% endif %}
+                {% for warning in warnings %}
+                <p style="margin: 8px 0; padding: 8px 12px; background: #fff6cc; border-left: 6px solid #ffd731;">{{ warning }}</p>
+                {% endfor %}
+                {% if link %}<p style="margin: 16px 0 0;"><a href="{{ link }}" style="display: inline-block; padding: 8px 14px; background: #4da2ff; border: 2px solid #0b1030; color: #0b1030; font-weight: bold; text-decoration: none;">Open the report</a></p>{% endif %}
+                {% for item in blocks %}
+                {% with block=item.block %}
+                {% if item.kind == "figures" %}
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top: 20px;">
+                  {% for pair in block.pairs %}
+                  <tr>
+                    {% for figure in pair %}
+                    <td width="50%"{% if pair|length == 1 %} colspan="2"{% endif %} valign="top" style="padding: 10px 14px; border: 1px solid #0b1030; font-size: 13px;"><span style="color: #565a70;">{{ figure.title }}</span><br /><b style="font-size: 26px; line-height: 1.3;">{{ figure.value }}</b></td>
+                    {% endfor %}
+                  </tr>
+                  {% endfor %}
+                </table>
+                {% else %}
+                {% if block.title %}<h2 style="margin: 28px 0 6px; font-size: 17px; line-height: 1.3;">{{ block.title }}</h2>{% endif %}
+                {% if item.kind == "prose" %}
+                <div style="margin-top: 12px;">{{ item.html|safe }}</div>
+                {% else %}
+                {% if block.rows %}
+                <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse: collapse; font-size: 13px;">
+                  <tr>
+                    {% for head in block.head %}<th scope="col" align="{% if head.number %}right{% else %}left{% endif %}" style="padding: 5px 6px; border-bottom: 2px solid #0b1030;">{{ head.text }}</th>
+                    {% endfor %}
+                  </tr>
+                  {% for kind, cells in block.rows %}
+                  <tr{% if kind != "row" %} style="background: #f7f3e8; font-weight: bold;"{% endif %}>
+                    {% for cell, number in cells %}<td align="{% if number %}right{% else %}left{% endif %}" valign="top" style="padding: 5px 6px; {% if kind == "total" %}border-top: 2px solid #0b1030;{% else %}border-bottom: 1px solid #d9d6ca;{% endif %}">{{ cell }}</td>
+                    {% endfor %}
+                  </tr>
+                  {% endfor %}
+                </table>
+                {% endif %}
+                {% if block.note %}<p style="margin: 6px 0 0; color: #565a70; font-size: 13px;">{{ block.note }}</p>{% endif %}
+                {% endif %}
+                {% endif %}
+                {% endwith %}
+                {% endfor %}
+                <p style="margin: 28px 0 0; padding-top: 12px; border-top: 1px solid #d9d6ca; color: #565a70; font-size: 13px;">{{ reason }}</p>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>

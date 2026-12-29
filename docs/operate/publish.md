@@ -84,6 +84,8 @@ The **Before publishing** section shows three conditions, and whether [columns g
 
 If the project [asks for a second person](#ask-for-a-second-person), or if a [certified dataset](#certified-datasets) loses a column, an approval is needed as well.
 
+The section also names each [report that goes out by email](reports.md#send-a-report-by-email) to somebody who doesn't get it yet. That doesn't stop you, but whoever gets it sees its numbers.
+
 ## Ask for a second person
 
 A project can ask that nobody publishes alone. Every branch then needs the approval of a person who has no commit on it, and not only one that takes something away from a [certified dataset](#certified-datasets).

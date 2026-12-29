@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 
 import type { Loss } from "@/entities/flow";
 
-import { reportsUsing } from "./reports";
+import { reportsSent, reportsUsing } from "./reports";
 
 const loss: Loss = {
   dataset: "orders",
@@ -28,4 +28,19 @@ it("names the reports that show what goes away, also further down", () => {
   // A whole dataset takes its reports along, whatever they show of it.
   const whole = { ...loss, dataset: "kept", column: "", whole: true, along: [] };
   expect(reportsUsing(whole, before, before)[0]?.places).toEqual([{ label: "By day", text: "kept" }]);
+});
+
+it("names the reports that go to somebody new by e-mail", () => {
+  const sent = (text: string, to: string) => text.replace("items:", `send_to: [${to}]\nitems:`);
+  const path = "reports/sales.yaml";
+  expect(reportsSent([{ path, before: sales, after: sent(sales, "team, boss") }])).toEqual([
+    { title: "Sales", to: ["team", "boss"] },
+  ]);
+  expect(reportsSent([{ path, before: sent(sales, "team"), after: sent(sales, "team, boss") }])[0]?.to).toEqual([
+    "boss",
+  ]);
+  expect(reportsSent([{ path, before: null, after: sent(sales, "team") }])).toHaveLength(1);
+  expect(reportsSent([{ path, before: sent(sales, "team"), after: sales }])).toEqual([]);
+  expect(reportsSent([{ path, before: sent(sales, "team"), after: null }])).toEqual([]);
+  expect(reportsSent([{ path: "flows/main.yaml", before: null, after: sent(sales, "team") }])).toEqual([]);
 });

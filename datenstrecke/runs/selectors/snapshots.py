@@ -2,7 +2,7 @@ from django.db.models import Q, QuerySet
 
 from datenstrecke.common.utils import get_object
 from datenstrecke.projects.models import Project
-from datenstrecke.runs.models import NodeExecution, Pointer, Snapshot
+from datenstrecke.runs.models import NodeExecution, Pointer, Run, Snapshot
 
 
 def pointers_get(*, project: Project, environment: str) -> dict[str, str]:
@@ -28,6 +28,22 @@ def snapshots_find(*, project: Project, environment: str, fingerprints: dict[str
         node: environment if fingerprints[node] in {*own, current.get(node)} else built_in
         for node, built_in in first.items()
     }
+
+
+def datasets_renewed(*, run: Run) -> set[str]:
+    """The datasets that got a new snapshot in the environment of a run: one that the run built, or one from a branch.
+
+    Two runs can need the same dataset at once. Only the one that built it has renewed it.
+    """
+    outputs = {name for execution in run.nodes.filter(attempts__gt=0) for name in execution.outputs}
+    moved = Pointer.objects.filter(
+        project=run.project,
+        environment=run.environment,
+        node__in=outputs,
+        updated_at__gte=run.started_at or run.created_at,
+    )
+    own = Q(snapshot__run=run) | ~Q(snapshot__environment=run.environment)
+    return set(moved.filter(own).values_list("node", flat=True))
 
 
 def snapshot_current(*, project: Project, environment: str, node: str) -> Snapshot | None:

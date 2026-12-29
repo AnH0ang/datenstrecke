@@ -8,8 +8,14 @@ import { fileGetOptions, reportGet, type ReportGetOutput, reportListOptions } fr
 
 export type Answer = ReportGetOutput["items"][number];
 
-/** What an item asks of the data. Its title and its place on the page change none of its numbers. */
-const asked = (item: ReportItem) => JSON.stringify({ ...item, title: "", width: "" });
+/** What an item says apart from some of its fields. */
+const without = (item: ReportItem, fields: string[]) =>
+  JSON.stringify(Object.entries(item).filter(([name]) => !fields.includes(name)));
+/** None of these changes a number. */
+const LOOKS = ["title", "width", "colors"];
+const asked = (item: ReportItem) => without(item, LOOKS);
+/** Which rows a table asks for, whatever it says about them. */
+const askedRows = (item: ReportItem) => without(item, [...LOOKS, "shares", "totals", "subtotals"]);
 
 /** A report of the branch: its file, and the numbers of the environment. */
 export function useReport(name: string) {
@@ -30,7 +36,11 @@ export function useReport(name: string) {
     queryFn: async ({ signal }) => {
       const { data } = await reportGet({ path: { project, report: name }, query, signal, throwOnError: true });
       // With the items that they answer, so that numbers stay with their item when it moves.
-      return new Map((report?.items ?? []).map((item, index) => [asked(item), data.items[index]]));
+      const answers = (report?.items ?? []).map((item, index) => [item, data.items[index]] as const);
+      return {
+        exact: new Map(answers.map(([item, answer]) => [asked(item), answer])),
+        rows: new Map(answers.map(([item, answer]) => [askedRows(item), answer])),
+      };
     },
     enabled: Boolean(report?.items.length) && !found?.problem && !hidden,
     placeholderData: (previous, before) =>
@@ -45,6 +55,8 @@ export function useReport(name: string) {
     report,
     hidden,
     numbers,
-    answerOf: (item: ReportItem): Answer | undefined => numbers.data?.get(asked(item)),
+    /** The numbers of an item. The rows of a table stay while its totals change, which only the server works out. */
+    answerOf: (item: ReportItem): Answer | undefined =>
+      numbers.data?.exact.get(asked(item)) ?? numbers.data?.rows.get(askedRows(item)),
   };
 }

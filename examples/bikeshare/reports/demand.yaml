@@ -85,10 +85,30 @@ items:
     width: half
 
   - type: table
+    title: Trips by district and rider
+    query: |
+      SELECT district, rider, COUNT(*) AS trips, COUNT(*) AS part_of_all, MAX(minutes) AS longest
+      FROM trips_located
+      GROUP BY district, rider
+      ORDER BY district, rider
+    shares: [part_of_all]   # the same number twice: once as it is, and once as its share
+    totals:
+      - column: trips
+      - column: part_of_all
+      - {column: longest, measure: max}
+    subtotals: district
+    width: half
+
+  - type: table
     title: The busiest stations
     query: |
       SELECT name, district, docks, ROUND(trips_per_day, 1) AS trips_per_day
       FROM stations_ranked
       ORDER BY trips_per_day DESC
     rows: 8
-    width: half
+    totals:   # of all stations, and not only of these eight
+      - column: docks
+      - {column: trips_per_day, measure: mean}
+    colors:
+      - {column: trips_per_day, color: green}   # the more trips, the stronger
+    width: full

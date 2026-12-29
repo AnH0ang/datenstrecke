@@ -14,6 +14,7 @@ The log holds an entry for the following events:
 
 - Every change: commits, publishes, settings, connections, members, and tokens. For a member, the target says who got which role, and whether the link of an invitation was shown
 - Every preview of rows, every chart, every query, and every export of a snapshot
+- Every [report that went out by email](../operate/reports.md#send-a-report-by-email), with the channel and the datasets in it
 - Every approval and rejection, of a snapshot and of a branch, and every publish without the review that the project asks for
 - Every pointer that moved, such as a new current snapshot or a promoted model
 - Every sign-in, every invitation that somebody accepted, every changed password, every change to a second factor, and what ended when the owner of an account first arrived, in the log of the instance

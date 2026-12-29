@@ -24,6 +24,9 @@ items:
   - type: table
     query: SELECT id FROM orders ORDER BY id DESC
     rows: 2
+    shares: [id]
+    totals: [{column: id}]
+    subtotals: id
 
   - type: chart
     dataset: orders
@@ -57,6 +60,7 @@ def test_the_reports_of_a_branch_are_listed(shop, viewer, client_of):
         "title": "Sales",
         "description": "What we sell",
         "viewers": False,
+        "send_to": [],
         "items": 4,
         "problem": "",
     }
@@ -72,7 +76,16 @@ def test_a_report_answers_item_by_item(shop, owner, inline, client_of):
     # It is as old as the snapshot that it reads, and a file that is read in place has no age.
     assert chart["built_at"][:16] <= run.finished_at.isoformat()[:16]
     assert table["built_at"] is None
-    assert table["table"] == {"columns": [{"name": "id", "type": "Int64"}], "rows": [[3], [2]], "total": 3}
+    assert table["table"] == {
+        "columns": [{"name": "id", "type": "Int64", "whole": 6}],
+        "rows": [[3], [2]],
+        "total": 3,
+        "totals": [{"column": "id", "measure": "sum", "value": 6}],
+        "subtotals": [
+            {"after": 1, "column": "id", "totals": [{"column": "id", "measure": "sum", "value": 3}]},
+            {"after": 2, "column": "id", "totals": [{"column": "id", "measure": "sum", "value": 2}]},
+        ],
+    }
     assert (wrong["chart"], wrong["error"]) == (None, "Column gone not found. Valid columns: id, kind, amount")
     entry = AuditEntry.objects.get(operation="report_get")
     assert entry.target == "sales/totals, orders"

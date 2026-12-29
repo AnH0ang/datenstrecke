@@ -163,16 +163,24 @@ def channel_delete(*, channel: Channel) -> None:
     channel.delete()
 
 
-def channel_send(*, channel: Channel, title: str, text: str, event: dict[str, Any], link: str = "") -> bool:
+def channel_send(
+    *, channel: Channel, title: str, text: str, event: dict[str, Any], link: str = "", html: str = ""
+) -> bool:
     """Send one message. A failure is recorded on the channel and never fails a run."""
-    message, failure = Message(title=title, text=text, link=link, event=event), ""
+    message, failure = Message(title=title, text=text, link=link, html=html, event=event), ""
     try:
         kind = BaseChannelKind.registry[channel.kind]
         kind.send(target=channel.target, url=channel.secrets.get("url", ""), message=message)
     except (OSError, ValueError, httpx.HTTPError, httpx.InvalidURL) as error:
         # The errors of `smtplib` are an `OSError` too, and an address that no mail can go to is a `ValueError`.
-        logger.warning("channel failed", channel=channel.name, error=str(error))
-        failure = str(error)[:500]
-    values = {"sent_at": timezone.now(), "send_error": failure}
-    model_update(instance=channel, fields=["sent_at", "send_error"], data=values)
+        failure = str(error)
+    channel_record(channel=channel, failure=failure)
     return not failure
+
+
+def channel_record(*, channel: Channel, failure: str) -> None:
+    """Remember how the last message ended, also one that there was nothing to send for."""
+    if failure:
+        logger.warning("channel failed", channel=channel.name, error=failure)
+    values = {"sent_at": timezone.now(), "send_error": failure[:500]}
+    model_update(instance=channel, fields=["sent_at", "send_error"], data=values)

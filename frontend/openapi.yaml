@@ -12417,10 +12417,21 @@ components:
         total:
           type: integer
           description: All rows, also the ones that are not shown
+        totals:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReportGetOutputItemsTableTotals'
+          description: A number for all rows, below its column
+        subtotals:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReportGetOutputItemsTableSubtotals'
       required:
       - columns
       - rows
+      - subtotals
       - total
+      - totals
     ReportGetOutputItemsTableColumns:
       type: object
       properties:
@@ -12428,9 +12439,63 @@ components:
           type: string
         type:
           type: string
+        whole:
+          type: number
+          format: double
+          nullable: true
+          description: The total of all rows, for a column that is shown as its share
+            of it
       required:
       - name
       - type
+      - whole
+    ReportGetOutputItemsTableSubtotals:
+      type: object
+      properties:
+        after:
+          type: integer
+          description: How many of the rows that are shown stand above it
+        column:
+          type: string
+          description: The column whose value the rows share
+        totals:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReportGetOutputItemsTableSubtotalsTotals'
+      required:
+      - after
+      - column
+      - totals
+    ReportGetOutputItemsTableSubtotalsTotals:
+      type: object
+      properties:
+        column:
+          type: string
+        measure:
+          type: string
+        value:
+          type: number
+          format: double
+          nullable: true
+      required:
+      - column
+      - measure
+      - value
+    ReportGetOutputItemsTableTotals:
+      type: object
+      properties:
+        column:
+          type: string
+        measure:
+          type: string
+        value:
+          type: number
+          format: double
+          nullable: true
+      required:
+      - column
+      - measure
+      - value
     ReportListOutput:
       type: object
       properties:
@@ -12454,6 +12519,12 @@ components:
         viewers:
           type: boolean
           description: Whether people who may not see rows see its numbers in prod
+        send_to:
+          type: array
+          items:
+            type: string
+          description: E-mail channels that get it when a build in prod has renewed
+            its data
         items:
           type: integer
         problem:
@@ -12465,6 +12536,7 @@ components:
       - items
       - name
       - problem
+      - send_to
       - title
       - viewers
     RequestTryInputRequest:

@@ -6,16 +6,16 @@ import { type ReactNode, useRef } from "react";
 import { filtersRead } from "@/entities/dataset";
 import { useEnvironment } from "@/entities/environment";
 import { ProjectMarkdown } from "@/entities/flow";
-import { type ReportItem, type Width, widthOf } from "@/entities/report";
-import { type Cell, nestedText } from "@/shared/lib/arrow";
-import { ago, count, figure, moment } from "@/shared/lib/format";
+import { listingRead, type ReportItem, type Width, widthOf } from "@/entities/report";
+import { ago, moment } from "@/shared/lib/format";
 import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
 import { Skeleton } from "@/shared/ui/skeleton";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
 import { chartNote, ChartPlot, PictureMenu, specRead, specTitle } from "@/widgets/chart-builder";
 
+import { answerFit, tableNote } from "../model/listing";
 import type { Answer } from "../model/use-report";
+import { ReportTable } from "./ReportTable";
 
 /** How many of twelve columns an item takes, by the room that the report has. Paper has the room of the second step. */
 const SPANS: Record<Width, string> = {
@@ -64,16 +64,18 @@ function DataItem({ item, answer, hidden, pending, aged }: Props) {
   const plot = useRef<HTMLDivElement>(null);
   const spec = item.type === "chart" ? specRead(item) : undefined;
   const chart = answer?.chart;
+  const listing = answer?.table ? answerFit(item, answer.table) : undefined;
   const title = item.title || (spec ? specTitle(spec, chart?.every) : "Table");
   const single = spec?.kind === "figure";
   const age = aged && answer?.built_at ? `built ${ago(answer.built_at)}` : "";
   // A number of rows says itself how many there are.
   const counted = single && (spec.measure ?? "count") === "count";
-  const shown = chart && !counted ? chartNote(chart) : answer?.table ? tableNote(answer.table) : "";
+  const shown = chart && !counted ? chartNote(chart) : listing ? tableNote(listing.table) : "";
+  const later = listing?.missing ? "its new totals and shares show once the report is saved" : "";
   let content: ReactNode;
   if (hidden) content = <LockIcon className="size-4 text-muted-foreground" aria-label="Not shown" />;
   else if (answer?.error) content = <p className="py-4 text-sm text-destructive-ink">{answer.error}</p>;
-  else if (answer?.table) content = <Rows table={answer.table} />;
+  else if (listing) content = <ReportTable table={listing.table} title={title} colors={listingRead(item).colors} />;
   else if (chart && spec)
     content =
       chart.points.length || single ? (
@@ -97,7 +99,7 @@ function DataItem({ item, answer, hidden, pending, aged }: Props) {
       </div>
       {(shown || age) && !answer?.error && !hidden && (
         <p className="text-xs text-muted-foreground" title={answer?.built_at ? moment(answer.built_at) : undefined}>
-          {[shown, age].filter(Boolean).join(" · ")}
+          {[shown, age, later].filter(Boolean).join(" · ")}
         </p>
       )}
     </Card>
@@ -140,53 +142,5 @@ function Source({ item }: { item: ReportItem }) {
         </Link>
       )}
     </Button>
-  );
-}
-
-type TableAnswer = NonNullable<Answer["table"]>;
-const tableNote = ({ rows, total }: TableAnswer) =>
-  rows.length < total ? `${count(rows.length)} of ${count(total)} rows` : `${count(total)} rows`;
-
-function cellText(value: Cell | object): string {
-  if (value === null) return "–";
-  if (typeof value === "number") return figure(value);
-  return typeof value === "object" ? nestedText(value) : String(value).replace(/^(\d{4}-\d\d-\d\d)T/, "$1 ");
-}
-
-function Rows({ table }: { table: TableAnswer }) {
-  const numeric = table.columns.map((column) => /^(U?Int|Float|Decimal)/.test(column.type));
-  if (!table.rows.length) return <p className="py-10 text-center text-sm text-muted-foreground">No rows</p>;
-  return (
-    <Table className="print:text-xs">
-      <TableHeader>
-        <TableRow>
-          {table.columns.map((column, index) => (
-            <TableHead
-              key={column.name}
-              className={cn("h-9 first:pl-2 last:pr-2 print:px-1", numeric[index] && "text-right")}
-            >
-              {column.name}
-            </TableHead>
-          ))}
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {table.rows.map((row, index) => (
-          <TableRow key={index}>
-            {row.map((value, column) => (
-              <TableCell
-                key={table.columns[column]?.name}
-                className={cn(
-                  "py-1.5 first:pl-2 last:pr-2 print:px-1 print:whitespace-normal",
-                  numeric[column] && "text-right tabular-nums",
-                )}
-              >
-                {cellText(value as Cell)}
-              </TableCell>
-            ))}
-          </TableRow>
-        ))}
-      </TableBody>
-    </Table>
   );
 }

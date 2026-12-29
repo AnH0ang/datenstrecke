@@ -9,7 +9,7 @@ from datenstrecke.api.utils import inline_serializer
 from datenstrecke.projects.models import MAIN
 from datenstrecke.projects.selectors.projects import project_get
 from datenstrecke.reports.selectors import report_for_viewers, report_list
-from datenstrecke.reports.services import report_run
+from datenstrecke.reports.services.numbers import report_run
 
 
 class ReportListApi(BaseApi):
@@ -30,6 +30,10 @@ class ReportListApi(BaseApi):
                 "description": serializers.CharField(allow_blank=True),
                 "viewers": serializers.BooleanField(
                     help_text="Whether people who may not see rows see its numbers in prod"
+                ),
+                "send_to": serializers.ListField(
+                    child=serializers.CharField(),
+                    help_text="E-mail channels that get it when a build in prod has renewed its data",
                 ),
                 "items": serializers.IntegerField(),
                 "problem": serializers.CharField(allow_blank=True, help_text="The first thing that is wrong with it"),
@@ -105,10 +109,44 @@ class ReportGetApi(BaseApi):
                     allow_null=True,
                     fields={
                         "columns": inline_serializer(
-                            many=True, fields={"name": serializers.CharField(), "type": serializers.CharField()}
+                            many=True,
+                            fields={
+                                "name": serializers.CharField(),
+                                "type": serializers.CharField(),
+                                "whole": serializers.FloatField(
+                                    allow_null=True,
+                                    help_text="The total of all rows, for a column that is shown as its share of it",
+                                ),
+                            },
                         ),
                         "rows": serializers.ListField(child=serializers.ListField(child=serializers.JSONField())),
                         "total": serializers.IntegerField(help_text="All rows, also the ones that are not shown"),
+                        "totals": inline_serializer(
+                            many=True,
+                            fields={
+                                "column": serializers.CharField(),
+                                "measure": serializers.CharField(),
+                                "value": serializers.FloatField(allow_null=True),
+                            },
+                            help_text="A number for all rows, below its column",
+                        ),
+                        "subtotals": inline_serializer(
+                            many=True,
+                            fields={
+                                "after": serializers.IntegerField(
+                                    help_text="How many of the rows that are shown stand above it"
+                                ),
+                                "column": serializers.CharField(help_text="The column whose value the rows share"),
+                                "totals": inline_serializer(
+                                    many=True,
+                                    fields={
+                                        "column": serializers.CharField(),
+                                        "measure": serializers.CharField(),
+                                        "value": serializers.FloatField(allow_null=True),
+                                    },
+                                ),
+                            },
+                        ),
                     },
                 ),
                 "error": serializers.CharField(allow_blank=True, help_text="Why it has no numbers"),

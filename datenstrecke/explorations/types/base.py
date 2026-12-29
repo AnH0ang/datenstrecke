@@ -46,7 +46,7 @@ class BaseExploration(BaseTyped, ABC):
 
     def datasets(self, workspace: Workspace) -> list[str]:
         """What it may read, by the names in it. No table is opened for that."""
-        return tables_named(workspace, self.query) if self.query else [self.node]
+        return tables_named(workspace.project, self.query) if self.query else [self.node]
 
     def datasets_read(self, workspace: Workspace) -> list[str]:
         """What it has read, for the audit log and for whoever wants to know where a result comes from."""

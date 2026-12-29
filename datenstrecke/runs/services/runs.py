@@ -17,6 +17,7 @@ from datenstrecke.integrations.runtime import runtime_run
 from datenstrecke.projects import repositories
 from datenstrecke.projects.models import Project
 from datenstrecke.projects.selectors.projects import definition_get, environment_commit
+from datenstrecke.reports.services.sending import reports_dispatch
 from datenstrecke.runs.models import Approval, NodeExecution, Run
 from datenstrecke.runs.plan import Plan, targets_resolve
 from datenstrecke.runs.selectors.payloads import payload_get
@@ -206,4 +207,5 @@ def run_finish(*, run_id: str, cancelled: bool) -> str:
         duration=round(run.duration or 0, 2),
     )
     run_end_notify(run=run)
+    reports_dispatch(run=run)
     return run.status
