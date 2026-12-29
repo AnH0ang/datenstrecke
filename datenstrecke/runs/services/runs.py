@@ -75,6 +75,7 @@ def run_create(
         force=force,
         trigger=trigger,
         created_by=actor,
+        token_maker=actor.token_maker,
     )
     run.full_clean()
     run.save()

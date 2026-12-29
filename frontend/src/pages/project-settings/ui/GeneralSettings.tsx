@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { useEnvironment } from "@/entities/environment";
-import { manifestSet } from "@/entities/flow";
+import { manifestSet, useFlowDocument } from "@/entities/flow";
 import { useInstanceAllowed } from "@/entities/session";
 import { useManifest } from "@/features/file-save";
 import { ProjectCopy } from "@/features/project-copy";
@@ -55,6 +55,7 @@ export function GeneralSettings() {
   const remove = useMutation({
     ...projectDeleteMutation(),
     onSuccess: async () => {
+      useFlowDocument.getState().discard();
       await navigate({ to: "/" });
       await client.invalidateQueries({ queryKey: projectListQueryKey() });
       toast.success(`${project} is deleted`);

@@ -21,3 +21,18 @@ def test_a_checkout_never_changes(shop, owner):
     save(shop, owner, FLOW.replace("SUM(amount)", "MAX(amount)"))
     assert repositories.checkout("shop", commit) == folder
     assert "SUM(amount)" in (folder / PATH).read_text()
+
+
+def test_a_checkout_of_a_branch_is_the_one_of_its_newest_commit(shop, owner):
+    before = repositories.checkout("shop", "work")
+    commit = save(shop, owner, FLOW.replace("SUM(amount)", "MAX(amount)")).commit
+    assert repositories.checkout("shop", "work") == repositories.checkout("shop", commit) != before
+
+
+def test_a_checkout_stays_inside_of_its_project(shop):
+    repositories.repository_create("other")
+    commit = repositories.commit_write("other", "main", {PATH: FLOW}, "Add a flow", "Olga", "owner@example.com")
+    repositories.checkout("other", commit)
+    with pytest.raises(ApplicationError) as error:
+        repositories.checkout("shop", f"../other/{commit}")
+    assert error.value.code == "unknown_ref"

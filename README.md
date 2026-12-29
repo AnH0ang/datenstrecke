@@ -150,7 +150,7 @@ cd churn && uv run datenstrecke build
 
 ## Contributing
 
-[CONTRIBUTING.md](CONTRIBUTING.md) says how to start the stack from the sources, and describes the repository, the recipes for development and what is not built yet.
+[CONTRIBUTING.md](CONTRIBUTING.md) says how to start the stack from the sources, and describes the repository, the recipes for development and what is not built yet. If you find a security hole, please report it as [SECURITY.md](SECURITY.md) says, and not in a public issue.
 
 ## License
 

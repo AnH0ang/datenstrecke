@@ -42,6 +42,8 @@ spec:
               value: /tmp
             - name: MLFLOW_DISABLE_AGENT_HINT
               value: "1"
+            - name: MLFLOW_DISABLE_TELEMETRY # it sends usage data to its makers by default
+              value: {{ ternary .Values.config.MLFLOW_DISABLE_TELEMETRY "true" (hasKey .Values.config "MLFLOW_DISABLE_TELEMETRY") | quote }}
             - name: MLFLOW_SERVER_ENABLE_JOB_EXECUTION
               value: "false" # eight processes for scoring LLM traces, a gigabyte in all
           ports:

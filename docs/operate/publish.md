@@ -86,6 +86,10 @@ Whoever has the `flow:publish` scope can approve, and publish afterwards. The pr
 An approval counts for the commit that you looked at. After a newer commit, the branch needs a new one. That includes an update from `main`, and whoever clicks **Update from main** has a commit on the branch.
 Who has a commit is told by the email address of the commit.
 
+A [service account](../manage/members.md#service-accounts) has no address. Its commits name the person who made its token as their committer, and that person counts as an author, also after the token is revoked. So nobody can approve alone what they committed with a token of their own.
+
+If a commit names no person, nobody can approve the branch. That's the case if it came with a service token that is older than this record, or from an account without an email address. Make a new token, and bring the changes onto a new branch.
+
 ### Publish without an approval
 
 At least two people have to hold the `flow:publish` scope. If the other one is away, or if you are the only person on the instance, an administrator of the instance can go on alone:
@@ -122,6 +126,8 @@ A project can push its branches to a repository on a git host, such as GitHub.
 1. Click **Save**.
 
 Every publish then pushes the branches. To push at once, click **Push now**. A push that fails is shown on this page and doesn't stop a publish.
+
+Whoever can read the repository there sees the name and the email address of everybody with a commit. For a commit of a service account, that's the person who made its token.
 
 ## Delete a branch after publishing
 

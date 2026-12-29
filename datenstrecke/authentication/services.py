@@ -54,8 +54,10 @@ def token_digest(secret: str) -> str:
 
 
 @transaction.atomic
-def token_create(*, owner: User, project: Project, name: str, scopes: list[str], days: int) -> tuple[Token, str]:
-    """The token and its secret, which is shown once and stored as a hash."""
+def token_create(
+    *, owner: User, project: Project, name: str, scopes: list[str], days: int, actor: User | None = None
+) -> tuple[Token, str]:
+    """The token and its secret, which is shown once and stored as a hash. `actor` makes it for a service account."""
     scopes_check(scopes)
     everywhere = scopes_held(user=owner, project=project.slug, environment="")
     for scope in scopes:
@@ -63,6 +65,7 @@ def token_create(*, owner: User, project: Project, name: str, scopes: list[str],
             kind = "in any environment" if scope in ENVIRONMENT_SCOPES else "here"
             raise ApplicationError(f"{owner.label} does not hold {scope} {kind}", code="grant_ceiling")
     secret = f"dst_{secrets.token_urlsafe(32)}"
+    maker = actor or owner
     token = Token(
         user=owner,
         project=project,
@@ -71,6 +74,7 @@ def token_create(*, owner: User, project: Project, name: str, scopes: list[str],
         digest=token_digest(secret),
         scopes=scopes,
         expires_at=timezone.now() + timedelta(days=days),
+        created_by=maker if maker.kind == User.Kind.PERSON else maker.token_maker,
     )
     token.full_clean()
     token.save()
@@ -84,9 +88,12 @@ def token_revoke(*, token: Token) -> None:
 
 def token_use(*, secret: str) -> Token | None:
     """The token behind a secret, if it is still valid. Remembers when it was used last, to the minute."""
-    token = Token.objects.select_related("user", "project").filter(digest=token_digest(secret)).first()
+    known = Token.objects.select_related("user", "project", "created_by")
+    token = known.filter(digest=token_digest(secret)).first()
     if token is None or token.expired or not token.user.is_active:
         return None
+    if token.user.kind == User.Kind.SERVICE:
+        token.user.token_maker = token.created_by
     if token.last_used_at is None or token.last_used_at < timezone.now() - timedelta(minutes=1):
         model_update(instance=token, fields=["last_used_at"], data={"last_used_at": timezone.now()})
     return token

@@ -69,12 +69,18 @@ def notebook_create(*, project: Project, branch: str, name: str, dataset: str, a
 @transaction.atomic
 def notebook_session_start(*, project: Project, environment: str, path: str, actor: User) -> NotebookSession:
     repositories.file_read(project.slug, branch_of(environment), path)
+    maker = actor.token_maker
     running = NotebookSession.objects.filter(
-        project=project, environment=environment, path=path, owner=actor, status__in=NotebookSession.ACTIVE
+        project=project,
+        environment=environment,
+        path=path,
+        owner=actor,
+        token_maker=maker,
+        status__in=NotebookSession.ACTIVE,
     ).first()
     if running:
         return running
-    session = NotebookSession(project=project, environment=environment, path=path, owner=actor)
+    session = NotebookSession(project=project, environment=environment, path=path, owner=actor, token_maker=maker)
     session.full_clean()
     session.save()
     transaction.on_commit(lambda: notebook_session_launch(session=session))
@@ -214,6 +220,7 @@ def notebook_keep(*, session: NotebookSession, folder: Path, commit: str) -> Non
                 path, text = path.replace(".py", f"_{str(session.id)[-6:]}.py"), changed[path]
         files.append(FileWrite(path=path, content=text, base_hash=hashes.get(path)))
     names = ", ".join(Path(file.path).stem for file in files)
+    session.owner.token_maker = session.token_maker
     try:
         saved = commit_create(
             project=project,

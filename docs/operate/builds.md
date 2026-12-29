@@ -62,13 +62,16 @@ Each step of a run ends in one of these states: `built`, `reused`, `kept`, `inli
 
 The datasets of one step become current together. If a blocking check fails on one of them, the step fails, and none of them becomes current.
 
-To stop a run, click **Cancel run**. Snapshots that are already written stay, so a later build reuses them.
+To stop a run, click **Cancel run**. The run ends when all of its running steps have stopped, which can take a few seconds. Snapshots that are already written stay, so a later build reuses them.
 
 ## Fix a failed run
 
 1. On the page of the run, click the failed step and read its log and its error. If the project has a language model, click **Explain** to let the [assistant](../build/assistant.md#find-out-why-a-build-failed) say what the cause is.
 1. Fix the cause: the flow, the code, or the data.
-1. Click **Build again**.
+1. Click **Build again**. The plan has the targets, the parameters, the date, and the force switch of the run, and you can change all but the targets.
+1. Click **Build**.
+
+If a parameter of the run doesn't exist anymore, or has another type now, the plan says that its value is left out.
 
 Steps that finished are reused, so the new run goes on where the failed one stopped.
 

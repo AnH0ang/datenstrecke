@@ -15,7 +15,7 @@ import { toast } from "sonner";
 
 import { useEnvironment } from "@/entities/environment";
 import { isActive, RunBadge } from "@/entities/run";
-import { BuildButton, BuildDialog, type BuildRequest } from "@/features/build-start";
+import { BuildButton, BuildDialog, type BuildRequest, requestAgain } from "@/features/build-start";
 import {
   cursorPages,
   errorText,
@@ -238,7 +238,7 @@ export function RunListPage() {
                             </DropdownMenuItem>
                             <DropdownMenuItem
                               disabled={Boolean(allowed("run:read"))}
-                              onSelect={() => setAgain({ targets: run.targets })}
+                              onSelect={() => setAgain(requestAgain(run))}
                             >
                               <PlayIcon /> Build again
                             </DropdownMenuItem>

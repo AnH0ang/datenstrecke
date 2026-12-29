@@ -41,14 +41,14 @@ function CopyForm({ source, onClose }: { source: Source; onClose: () => void }) 
   const blocked = useAllowed(source.slug, "prod")("dataset:export");
   const enter = (project: string) => {
     onClose();
-    return navigate({ to: "/projects/$project", params: { project }, search: { env: BRANCH } });
+    void navigate({ to: "/projects/$project", params: { project }, search: { env: BRANCH } });
   };
   const copy = useMutation({
     ...projectCopyMutation(),
     onSuccess: async ({ slug, without_secrets: open, paused }) => {
       await branchCreate({ path: { project: slug }, body: { name: BRANCH, start: "main" }, throwOnError: true });
       await client.invalidateQueries({ queryKey: projectListQueryKey() });
-      if (!open.length && !paused.length) await enter(slug);
+      if (!open.length && !paused.length) enter(slug);
     },
   });
   const form = useAppForm({
@@ -56,7 +56,7 @@ function CopyForm({ source, onClose }: { source: Source; onClose: () => void }) 
     onSubmit: ({ value: { slug, description, data } }) =>
       copy.mutate({ path: { project: source.slug }, body: { slug, description, data: data && !blocked } }),
   });
-  if (copy.data) return <Ready copied={copy.data} onEnter={() => void enter(copy.data.slug)} onClose={onClose} />;
+  if (copy.data) return <Ready copied={copy.data} onEnter={() => enter(copy.data.slug)} onClose={onClose} />;
   return (
     <Form form={form} className="grid gap-6">
       <DialogHeader>

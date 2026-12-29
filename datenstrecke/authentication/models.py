@@ -21,6 +21,8 @@ class Token(BaseModel):
     scopes = models.JSONField()
     expires_at = models.DateTimeField()
     last_used_at = models.DateTimeField(null=True, blank=True)
+    created_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    """The person who made it, also with a token. Empty for a token from before this was recorded."""
 
     @property
     def expired(self) -> bool:

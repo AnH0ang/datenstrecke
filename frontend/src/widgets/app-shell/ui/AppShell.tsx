@@ -41,6 +41,7 @@ import { Breadcrumbs } from "./Breadcrumbs";
 import { ACTIONS_ID } from "./HeaderActions";
 import { HelpMenu } from "./HelpMenu";
 import { type Entry, type Group, INSTANCE, PERSONAL, PROJECT, SETTINGS } from "./navigation";
+import { UnsavedFlow } from "./UnsavedFlow";
 import { UserMenu } from "./UserMenu";
 
 const matches = (entry: Entry, path: string, project: string) => {
@@ -163,6 +164,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <SidebarProvider open={open} onOpenChange={setOpen} className="h-svh print:block print:h-auto">
       <NavigationCommands project={project} />
+      <UnsavedFlow />
       <Sidebar collapsible="icon" className="print:hidden">
         <SidebarHeader>
           <SidebarMenu className="gap-2">

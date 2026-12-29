@@ -1,2 +1,3 @@
 export { BuildButton } from "./ui/BuildButton";
-export { BuildDialog, type BuildRequest } from "./ui/BuildDialog";
+export { BuildDialog } from "./ui/BuildDialog";
+export { type BuildRequest, requestAgain } from "./model/request";
