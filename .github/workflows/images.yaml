@@ -38,7 +38,9 @@ jobs:
       contents: write # adds the file to the release
     steps:
       - uses: actions/checkout@v7
-      - uses: docker/setup-compose-action@v2 # the runner's own Compose doesn't know pre_start
+      - uses: docker/setup-compose-action@v2
+        with:
+          version: latest # without it, the action keeps the runner's own Compose, which doesn't know pre_start
       - run: |
           docker compose -f docker-compose.yml -f docker-compose.local.yml config |
             sed -E 's#(published: "|http://localhost:)8080#\1${DATENSTRECKE_PORT:-8080}#' > "$RUNNER_TEMP/docker-compose.local.yml"
