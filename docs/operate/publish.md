@@ -96,6 +96,10 @@ To turn this on:
 
 The setting is a part of the [manifest](../reference/manifest.md#review), and the one on `main` counts. A branch that turns it off therefore needs an approval itself.
 
+!!! note
+
+    An approval comes from a second account, and datenstrecke can't tell whether that's a second person. If the installation has a mail server, whoever adds members, such as an `admin` of the project, can also [invite](../manage/members.md#invite-somebody-without-an-account) another email address of their own. The [audit log](../manage/audit-log.md) shows who added which address, and which account approved.
+
 ### Approve a branch
 
 1. Switch to the branch, and click **Changes** in the sidebar.

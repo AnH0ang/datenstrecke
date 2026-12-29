@@ -24,13 +24,13 @@ def add(shop, owner):
     return call
 
 
-def test_a_provider_makes_an_address_enough(add, providers):
+def test_an_address_is_enough(add):
     binding = add("person", "New@example.com")
     assert (binding.user.email, binding.user.has_usable_password()) == ("new@example.com", False)
     assert add("person", "new@example.com") == binding
 
 
-def test_a_refused_role_leaves_no_account_behind(add, providers):
+def test_a_refused_role_leaves_no_account_behind(add):
     with pytest.raises(ApplicationError, match="role of the instance"):
         add("person", "new@example.com", role="project-creator")
     assert not User.objects.filter(email="new@example.com").exists()

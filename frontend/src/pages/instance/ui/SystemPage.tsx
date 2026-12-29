@@ -1,9 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
-import { ExternalLinkIcon } from "lucide-react";
+import { ExternalLinkIcon, MegaphoneIcon } from "lucide-react";
 
 import { instanceAuditListOptions, systemGetOptions } from "@/shared/api";
 import { Facts, Loaded, Page, PageHeader } from "@/shared/kit";
 import { bytes, count } from "@/shared/lib/format";
+import { Alert, AlertDescription, AlertTitle } from "@/shared/ui/alert";
 import { Button } from "@/shared/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
 import { AuditTable } from "@/widgets/audit-table";
@@ -17,6 +18,25 @@ export function SystemPage() {
       <Loaded query={system} rows={3}>
         {(data) => (
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            {data.release && (
+              <Alert className="md:col-span-2">
+                <MegaphoneIcon />
+                <AlertTitle>Version {data.release.version} is out</AlertTitle>
+                <AlertDescription>
+                  <p>
+                    This installation runs {data.version}. See{" "}
+                    <a href={data.release.notes} target="_blank" rel="noreferrer" className="underline">
+                      what is new
+                    </a>{" "}
+                    and{" "}
+                    <a href={data.release.guide} target="_blank" rel="noreferrer" className="underline">
+                      how to update
+                    </a>
+                    .
+                  </p>
+                </AlertDescription>
+              </Alert>
+            )}
             <Card className="gap-4 py-5">
               <CardHeader className="px-5">
                 <CardTitle>Installation</CardTitle>

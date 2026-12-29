@@ -15,7 +15,7 @@ The stack doesn't start without these two values. Fill them with random ones, su
 
 | Variable | Description |
 | --- | --- |
-| `DJANGO_SECRET_KEY` | Signs sessions, and encrypts the secrets of connections, language models, channels, and git remotes. |
+| `DJANGO_SECRET_KEY` | Signs sessions, and encrypts the secrets of connections, language models, channels, git remotes, and second factors. |
 | `POSTGRES_PASSWORD` | The password of the PostgreSQL superuser, which the services use. Use only letters and digits, because it becomes part of a URL. |
 
 ## Encryption
@@ -33,13 +33,14 @@ DATENSTRECKE_ENCRYPTION_KEYS=new-key,datenstrecke
 
 !!! warning
 
-    Stored secrets can be read only with the same `DJANGO_SECRET_KEY` and a key from `DATENSTRECKE_ENCRYPTION_KEYS` that encrypted them. If you change `DJANGO_SECRET_KEY` or lose either value, enter the secrets of every connection, language model, channel, and git remote again.
+    Stored secrets can be read only with the same `DJANGO_SECRET_KEY` and a key from `DATENSTRECKE_ENCRYPTION_KEYS` that encrypted them. If you change `DJANGO_SECRET_KEY` or lose either value, enter the secrets of every connection, language model, channel, and git remote again. People with a second factor can't sign in with a password then, until you [take it away](access.md#second-factors).
 
 ## Host
 
 | Variable | Default | Description |
 | --- | --- | --- |
-| `DATENSTRECKE_HOST` | `localhost` | The public hostname. The proxy gets a TLS certificate for it, and the links in [notifications](../operate/notifications.md) lead to it. |
+| `DATENSTRECKE_HOST` | `localhost` | The public hostname. The proxy gets a TLS certificate for it. |
+| `DATENSTRECKE_STUDIO_URL` | `https://` and `DATENSTRECKE_HOST` | The address that links in emails and notifications start with. Set it if people reach the Studio at another one, such as `https://data.example.com:8443`. |
 | `DATENSTRECKE_TRUSTED_PROXIES` | `127.0.0.1/32` | The address ranges of your own proxies in front of the stack, separated by spaces. The proxy of the stack trusts the client address and the scheme that they forward. Name no range that people come from, because the limit on tries to sign in counts for each client address. |
 | `DATENSTRECKE_PROXY_HOPS` | `2` | How many proxies a request passes at most, with the one of the stack. The limits on tries count the client in front of them. The default fits an installation without a proxy of your own and one with a single proxy in front. Set it to `3` if there are two in a row, such as a content delivery network and a load balancer. With a number that's too high, a client can make its address up. |
 
@@ -61,15 +62,16 @@ DATENSTRECKE_ENCRYPTION_KEYS=new-key,datenstrecke
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | | The keys of your application at Google. An empty client ID turns the button off. |
 | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | | The same for GitHub. |
 | `GITLAB_CLIENT_ID`, `GITLAB_CLIENT_SECRET` | | The same for gitlab.com. |
-| `DATENSTRECKE_PASSWORD_SIGN_IN` | `false` | Whether people can sign in with an email address and a password. Without any provider, anyone can then sign up. |
+| `DATENSTRECKE_PASSWORD_SIGN_IN` | `false` | Whether people can sign in with an email address and a password. |
+| `DATENSTRECKE_SIGN_UP` | `true` | Whether somebody whom nobody added can make an account: on the sign-up form, or by signing in with Google, GitHub, or GitLab. Set it to `false` on a server that other people can reach. |
 | `DATENSTRECKE_ADMIN_EMAIL` | | The email address of the first administrator. The person with this address gets the `instance-admin` role. |
-| `DATENSTRECKE_ADMIN_PASSWORD` | | The password of the first administrator. It's used only with password sign-in. |
+| `DATENSTRECKE_ADMIN_PASSWORD` | | The password of the first administrator, until they choose another one in the Studio. It's used only with password sign-in. |
 
 See [Sign-in](sign-in.md) for how these values work together.
 
 ## Email
 
-[Notifications](../operate/notifications.md) by email need a mail server. The API and the workers connect to it.
+[Notifications](../operate/notifications.md) by email, [invitations](../manage/members.md#invite-somebody-without-an-account), and [links for a new password](../manage/account.md#choose-a-new-password-if-you-forgot-yours) need a mail server. The API and the workers connect to it.
 
 | Variable | Default | Description |
 | --- | --- | --- |
@@ -91,15 +93,28 @@ To check the values, add a channel of the kind **E-mail** to a project and click
 
 See [Build with the assistant](../build/assistant.md).
 
-## Usage data of MLflow
-
-By default, MLflow sends anonymous data on how it's used to its developers. datenstrecke turns that off for the MLflow server, for the API and the workers, and for the models that it trains on the command line.
+## Monitoring
 
 | Variable | Default | Description |
 | --- | --- | --- |
-| `MLFLOW_DISABLE_TELEMETRY` | `true` | Whether MLflow keeps this data to itself. Set it to `false` to send the data. On the command line, set it in your shell. |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | | The address of an OpenTelemetry collector, such as `http://collector:4318`. Without it, there are no traces. |
 
-The [documentation of MLflow](https://mlflow.org/docs/latest/community/usage-tracking/) lists what the data holds.
+See [Traces of runs](metrics.md#traces-of-runs) for what they hold and for the other variables of OpenTelemetry.
+
+## What is sent to others
+
+datenstrecke collects no usage data.
+
+Once a day, a worker asks GitHub for the newest release, so that the **System** page can tell the administrators of the instance about it.
+
+The request goes to `api.github.com`. It says nothing about your installation, not even its version. GitHub sees what it sees of any request: the address of your server, and the name `datenstrecke` as the program that asks. Without a connection to the internet, there's no notice and no error.
+
+MLflow sends anonymous data on how it's used to its developers by default. datenstrecke turns that off for the MLflow server, for the API and the workers, and for the models that it trains on the command line. The [documentation of MLflow](https://mlflow.org/docs/latest/community/usage-tracking/) lists what the data holds.
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `DATENSTRECKE_RELEASE_CHECK` | `true` | Whether to ask GitHub for the newest release. Set it to `false` to ask nobody. |
+| `MLFLOW_DISABLE_TELEMETRY` | `true` | Whether MLflow keeps its usage data to itself. Set it to `false` to send the data. On the command line, set it in your shell. |
 
 ## Development
 

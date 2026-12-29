@@ -143,7 +143,13 @@ export const INSTANCE: Group[] = [
 export const PERSONAL: Group[] = [
   {
     entries: [
-      { title: "Account", to: "/account", docs: "manage/tokens", icon: UserIcon, keywords: ["profile", "token"] },
+      {
+        title: "Account",
+        to: "/account",
+        docs: "manage/account",
+        icon: UserIcon,
+        keywords: ["profile", "token", "password", "second factor"],
+      },
       {
         title: "Appearance",
         to: "/appearance",

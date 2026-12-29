@@ -70,7 +70,12 @@ CLIENTS: list[Client] = []
 
 async def connected() -> Client:
     if not CLIENTS:
-        CLIENTS.append(await Client.connect(settings.TEMPORAL_ADDRESS))
+        tracing = []
+        if settings.OPENTELEMETRY:
+            from datenstrecke.integrations.telemetry import StartTracing
+
+            tracing = [StartTracing()]
+        CLIENTS.append(await Client.connect(settings.TEMPORAL_ADDRESS, interceptors=tracing))
     return CLIENTS[0]
 
 
@@ -239,7 +244,7 @@ class DatabaseConnections(Interceptor):
 
 
 def collected(module: str, attribute: str) -> list[Any]:
-    """Every app's WORKFLOWS or ACTIVITIES list."""
+    """Every app's WORKFLOWS, ACTIVITIES or INTERCEPTORS list."""
     return [
         item
         for app in apps.get_app_configs()
@@ -250,6 +255,7 @@ def collected(module: str, attribute: str) -> list[Any]:
 
 async def worker_run(*, pool: str) -> None:
     client = await Client.connect(settings.TEMPORAL_ADDRESS)
+    tracing = [interceptor() for interceptor in collected("tracing", "INTERCEPTORS")] if settings.OPENTELEMETRY else []
     # For each run, the sandbox imports the module of the workflow again, and the packages above it first. In `flows`,
     # that would load the plugins again, and with them libraries that cannot be imported twice.
     restrictions = SandboxRestrictions.default.with_passthrough_modules("datenstrecke.flows")
@@ -262,7 +268,8 @@ async def worker_run(*, pool: str) -> None:
             workflow_runner=SandboxedWorkflowRunner(restrictions=restrictions),
             activity_executor=executor,
             max_concurrent_activities=settings.WORKER_THREADS,
-            interceptors=[DatabaseConnections()],
+            # The outer one comes first. What the tracing reads needs the database connection as well.
+            interceptors=[*tracing, DatabaseConnections()],
             graceful_shutdown_timeout=timedelta(seconds=30),
             # A cancel reaches an activity with the answer to a heartbeat, so heartbeats must not be held back.
             max_heartbeat_throttle_interval=timedelta(seconds=2),

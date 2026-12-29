@@ -1,16 +1,28 @@
-import { BotIcon, UsersIcon, UserIcon } from "lucide-react";
+import {
+  BotIcon,
+  ListChecksIcon,
+  MailPlusIcon,
+  MoreHorizontalIcon,
+  Trash2Icon,
+  UserIcon,
+  UsersIcon,
+} from "lucide-react";
 import { useState } from "react";
+import { toast } from "sonner";
 
-import type { Binding, MemberListOutput, PrincipalKind } from "@/shared/api";
+import type { Binding, MemberInviteOutput, MemberListOutput, PrincipalKind } from "@/shared/api";
 import { Form, useAppForm } from "@/shared/form";
 import { Combobox, Confirm, StatusBadge } from "@/shared/kit";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/shared/ui/dropdown-menu";
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/shared/ui/field";
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/shared/ui/sheet";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
 import { ToggleGroup, ToggleGroupItem } from "@/shared/ui/toggle-group";
+
+import { InvitationDialog } from "./InvitationDialog";
 
 export type NewBinding = { kind: PrincipalKind; principal: string; role: string; environments: "all" | "prod" | "dev" };
 type Props = {
@@ -22,7 +34,8 @@ type Props = {
   /** The form to add a binding. The page opens it from its header, where every page has its main action. */
   adding: boolean;
   onAdding: (open: boolean) => void;
-  onAdd: (binding: NewBinding, done: () => void) => void;
+  onAdd: (binding: NewBinding, done: (added: MemberInviteOutput) => void) => void;
+  onInvite: (binding: Binding, done: (invited: MemberInviteOutput) => void) => void;
   onRemove: (binding: Binding) => void;
   onInspect?: (binding: Binding) => void;
 };
@@ -43,16 +56,35 @@ export function MemberTable({
   adding,
   onAdding: setAdding,
   onAdd,
+  onInvite,
   onRemove,
   onInspect,
 }: Props) {
   const [removing, setRemoving] = useState<Binding | null>(null);
+  const [link, setLink] = useState("");
+  // How the person hears about it. Where nobody wrote to them, there is nothing to say.
+  const tell = (told: MemberInviteOutput) => {
+    if (told.link) setLink(told.link);
+    if (told.stuck)
+      toast.warning("They need an invitation", {
+        description:
+          "No e-mail went out. An administrator of the instance can open the menu of this row, click Invite again and pass the link on.",
+        duration: Infinity,
+        closeButton: true,
+      });
+    else if (told.mail === "sent") toast.success("An e-mail is on its way");
+    else if (told.mail === "failed")
+      toast.error("The e-mail could not be sent", {
+        description: "The role counts all the same. The log of the API has the reason.",
+      });
+  };
   const form = useAppForm({
     defaultValues: { kind: "person", principal: "", role: "", environments: "all" } as NewBinding,
     onSubmit: ({ value, formApi }) =>
-      onAdd(value, () => {
+      onAdd(value, (added) => {
         setAdding(false);
         formApi.setFieldValue("principal", "");
+        tell(added);
       }),
   });
   return (
@@ -64,7 +96,7 @@ export function MemberTable({
               <TableHead>Member</TableHead>
               <TableHead>Role</TableHead>
               {!instance && <TableHead>Environments</TableHead>}
-              <TableHead className="w-40" />
+              <TableHead className="w-12" />
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -81,7 +113,9 @@ export function MemberTable({
                         <span className="block font-bold">{binding.name}</span>
                         <span className="block text-xs text-muted-foreground">
                           {binding.kind === "person"
-                            ? binding.email
+                            ? binding.pending
+                              ? "Has not signed in yet"
+                              : binding.email
                             : binding.kind === "group"
                               ? "Group from the identity provider"
                               : "Service account"}
@@ -109,21 +143,33 @@ export function MemberTable({
                       </StatusBadge>
                     </TableCell>
                   )}
-                  <TableCell className="space-x-1 text-right">
-                    {onInspect && binding.kind !== "group" && (
-                      <Button size="sm" variant="ghost" onClick={() => onInspect(binding)}>
-                        Scopes
-                      </Button>
-                    )}
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      disabled={Boolean(blocked)}
-                      title={blocked}
-                      onClick={() => setRemoving(binding)}
-                    >
-                      Remove
-                    </Button>
+                  <TableCell>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" size="icon-sm" aria-label={`Actions for ${binding.name}`}>
+                          <MoreHorizontalIcon />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        {onInspect && binding.kind !== "group" && (
+                          <DropdownMenuItem onSelect={() => onInspect(binding)}>
+                            <ListChecksIcon /> Scopes
+                          </DropdownMenuItem>
+                        )}
+                        {binding.pending && data.invitations && (
+                          <DropdownMenuItem disabled={Boolean(blocked)} onSelect={() => onInvite(binding, tell)}>
+                            <MailPlusIcon /> Invite again
+                          </DropdownMenuItem>
+                        )}
+                        <DropdownMenuItem
+                          disabled={Boolean(blocked)}
+                          variant="destructive"
+                          onSelect={() => setRemoving(binding)}
+                        >
+                          <Trash2Icon /> Remove
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
                   </TableCell>
                 </TableRow>
               );
@@ -239,11 +285,16 @@ export function MemberTable({
         open={removing !== null}
         onOpenChange={() => setRemoving(null)}
         title={`Remove ${removing?.role ?? ""} from ${removing?.name ?? ""}?`}
-        description="It takes effect at once. Other roles of the same member stay."
+        description={
+          removing?.pending
+            ? "It takes effect at once, and the invitation stops working."
+            : "It takes effect at once. Other roles of the same member stay."
+        }
         action="Remove"
         destructive
         onConfirm={() => removing && onRemove(removing)}
       />
+      <InvitationDialog link={link} onClose={() => setLink("")} />
     </>
   );
 }

@@ -1,7 +1,7 @@
 import pytest
 
 from datenstrecke.access.models import AuditEntry
-from datenstrecke.authentication.services import sign_in_record
+from datenstrecke.authentication.services.accounts import sign_in_record
 from datenstrecke.users.tests.factories import UserFactory
 
 

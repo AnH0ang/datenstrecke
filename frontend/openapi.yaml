@@ -26,6 +26,155 @@ paths:
               schema:
                 $ref: '#/components/schemas/AccountCreateOutput'
           description: ''
+  /account/password/change:
+    post:
+      operationId: password_change
+      description: Choose another password. Every other session of the caller ends,
+        and tokens go on working.
+      tags:
+      - authentication
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordChangeInputRequest'
+        required: true
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PasswordChangeOutput'
+          description: ''
+  /account/password/forget:
+    post:
+      operationId: password_forget
+      description: Ask for a link to choose a new password. The answer is the same
+        whether the address has an account or not.
+      tags:
+      - authentication
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordForgetInputRequest'
+        required: true
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PasswordForgetOutput'
+          description: ''
+  /account/password/reset:
+    post:
+      operationId: password_reset
+      description: Choose a new password with the link from a mail. It ends every
+        session, and the person signs in afterwards.
+      tags:
+      - authentication
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordResetInputRequest'
+        required: true
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PasswordResetOutput'
+          description: ''
+  /account/second-factor:
+    get:
+      operationId: second_factor_get
+      description: Whether the caller has a second factor, and how many recovery codes
+        are left.
+      tags:
+      - authentication
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SecondFactorGetOutput'
+          description: ''
+  /account/second-factor/begin:
+    post:
+      operationId: second_factor_begin
+      description: Make a key for an authenticator app. It changes nothing before
+        a code confirms it.
+      tags:
+      - authentication
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SecondFactorBeginOutput'
+          description: ''
+  /account/second-factor/confirm:
+    post:
+      operationId: second_factor_confirm
+      description: Turn the second factor on with a first code. Every other session
+        of the caller ends, and tokens go on working.
+      tags:
+      - authentication
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SecondFactorConfirmInputRequest'
+        required: true
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SecondFactorConfirmOutput'
+          description: ''
+  /account/second-factor/remove:
+    post:
+      operationId: second_factor_remove
+      description: Turn the own second factor off, with a code of the app or a recovery
+        code.
+      tags:
+      - authentication
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SecondFactorRemoveInputRequest'
+        required: true
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SecondFactorRemoveOutput'
+          description: ''
   /catalog/search:
     get:
       operationId: catalog_search
@@ -206,6 +355,30 @@ paths:
               schema:
                 $ref: '#/components/schemas/InstanceMemberDeleteOutput'
           description: ''
+  /instance/members/{binding}/invite:
+    post:
+      operationId: instance_member_invite
+      description: Invite somebody with a role on the instance, who has never signed
+        in, once more.
+      parameters:
+      - in: path
+        name: binding
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - access
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InstanceMemberInviteOutput'
+          description: ''
   /instance/members/create:
     post:
       operationId: instance_member_create
@@ -229,6 +402,46 @@ paths:
               schema:
                 $ref: '#/components/schemas/InstanceMemberCreateOutput'
           description: ''
+  /instance/second-factors:
+    get:
+      operationId: second_factor_list
+      description: Everybody who signs in with a second factor.
+      tags:
+      - authentication
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SecondFactorListOutput'
+          description: ''
+  /instance/second-factors/{account}/remove:
+    post:
+      operationId: second_factor_take
+      description: Take the second factor away from somebody who has lost it. The
+        password alone is enough again.
+      parameters:
+      - in: path
+        name: account
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - authentication
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SecondFactorTakeOutput'
+          description: ''
   /instance/system:
     get:
       operationId: system_get
@@ -245,6 +458,52 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/SystemGetOutput'
+          description: ''
+  /invitation:
+    post:
+      operationId: invitation_get
+      description: What the link of an invitation is for. It takes a POST, because
+        an address ends up in logs.
+      tags:
+      - authentication
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InvitationGetInputRequest'
+        required: true
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvitationGetOutput'
+          description: ''
+  /invitation/accept:
+    post:
+      operationId: invitation_accept
+      description: Choose a password, which makes the account that an invitation is
+        for, and sign in. The link works once.
+      tags:
+      - authentication
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InvitationAcceptInputRequest'
+        required: true
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvitationAcceptOutput'
           description: ''
   /pools:
     get:
@@ -1992,6 +2251,35 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/MemberDeleteOutput'
+          description: ''
+  /projects/{project}/members/{binding}/invite:
+    post:
+      operationId: member_invite
+      description: Invite a member who has never signed in once more. A link from
+        before stops working.
+      parameters:
+      - in: path
+        name: binding
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - access
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemberInviteOutput'
           description: ''
   /projects/{project}/members/create:
     post:
@@ -4802,6 +5090,29 @@ paths:
               schema:
                 $ref: '#/components/schemas/SessionGetOutput'
           description: ''
+  /session/confirm:
+    post:
+      operationId: session_confirm
+      description: 'The second step of a sign-in: a code of the authenticator app,
+        or a recovery code.'
+      tags:
+      - authentication
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SessionConfirmInputRequest'
+        required: true
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionConfirmOutput'
+          description: ''
   /session/create:
     post:
       operationId: session_create
@@ -7530,19 +7841,38 @@ components:
           type: string
         email:
           type: string
+        pending:
+          type: boolean
+          description: A person who has never signed in
         created_at:
           type: string
           format: date-time
+        mail:
+          allOf:
+          - $ref: '#/components/schemas/MailEnum'
+          description: Whether an e-mail told the person
+        link:
+          type: string
+          description: An invitation that no e-mail took along, for an instance:admin,
+            once
+        stuck:
+          type: boolean
+          description: Whether an administrator of the instance has to invite the
+            person
       required:
       - created_at
       - email
       - environments
       - id
       - kind
+      - link
+      - mail
       - name
+      - pending
       - principal_id
       - role
       - role_id
+      - stuck
     InstanceMemberDeleteOutput:
       type: object
       properties:
@@ -7550,6 +7880,25 @@ components:
           type: boolean
       required:
       - deleted
+    InstanceMemberInviteOutput:
+      type: object
+      properties:
+        mail:
+          allOf:
+          - $ref: '#/components/schemas/MailEnum'
+          description: Whether an e-mail told the person
+        link:
+          type: string
+          description: An invitation that no e-mail took along, for an instance:admin,
+            once
+        stuck:
+          type: boolean
+          description: Whether an administrator of the instance has to invite the
+            person
+      required:
+      - link
+      - mail
+      - stuck
     InstanceMemberListOutput:
       type: object
       properties:
@@ -7557,6 +7906,9 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/InstanceMemberListOutputBindings'
+        invitations:
+          type: boolean
+          description: Whether somebody who never signed in can be invited again
         principals:
           type: array
           items:
@@ -7567,6 +7919,7 @@ components:
             $ref: '#/components/schemas/InstanceMemberListOutputRoles'
       required:
       - bindings
+      - invitations
       - principals
       - roles
     InstanceMemberListOutputBindings:
@@ -7590,6 +7943,9 @@ components:
           type: string
         email:
           type: string
+        pending:
+          type: boolean
+          description: A person who has never signed in
         created_at:
           type: string
           format: date-time
@@ -7600,6 +7956,7 @@ components:
       - id
       - kind
       - name
+      - pending
       - principal_id
       - role
       - role_id
@@ -7644,6 +8001,83 @@ components:
       - name
       - preset
       - scopes
+    InvitationAcceptInputRequest:
+      type: object
+      properties:
+        secret:
+          type: string
+          minLength: 1
+          description: 'What the link has behind its #'
+          maxLength: 128
+        name:
+          type: string
+          minLength: 1
+          maxLength: 150
+        password:
+          type: string
+          minLength: 1
+          maxLength: 128
+      required:
+      - name
+      - password
+      - secret
+    InvitationAcceptOutput:
+      type: object
+      properties:
+        user:
+          $ref: '#/components/schemas/InvitationAcceptOutputUser'
+      required:
+      - user
+    InvitationAcceptOutputUser:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+        name:
+          type: string
+        groups:
+          type: array
+          items:
+            type: string
+      required:
+      - email
+      - groups
+      - id
+      - name
+    InvitationGetInputRequest:
+      type: object
+      properties:
+        secret:
+          type: string
+          minLength: 1
+          description: 'What the link has behind its #'
+          maxLength: 128
+      required:
+      - secret
+    InvitationGetOutput:
+      type: object
+      properties:
+        email:
+          type: string
+        role:
+          type: string
+        project:
+          type: string
+          default: ''
+          description: Empty for a role on the instance
+        invited_by:
+          type: string
+          default: ''
+        expires_at:
+          type: string
+          format: date-time
+      required:
+      - email
+      - expires_at
+      - role
     LanguageModelDeleteOutput:
       type: object
       properties:
@@ -7791,6 +8225,12 @@ components:
       required:
       - cursor
       - text
+    MailEnum:
+      enum:
+      - none
+      - sent
+      - failed
+      type: string
     MemberCreateInputRequest:
       type: object
       properties:
@@ -7832,19 +8272,38 @@ components:
           type: string
         email:
           type: string
+        pending:
+          type: boolean
+          description: A person who has never signed in
         created_at:
           type: string
           format: date-time
+        mail:
+          allOf:
+          - $ref: '#/components/schemas/MailEnum'
+          description: Whether an e-mail told the person
+        link:
+          type: string
+          description: An invitation that no e-mail took along, for an instance:admin,
+            once
+        stuck:
+          type: boolean
+          description: Whether an administrator of the instance has to invite the
+            person
       required:
       - created_at
       - email
       - environments
       - id
       - kind
+      - link
+      - mail
       - name
+      - pending
       - principal_id
       - role
       - role_id
+      - stuck
     MemberDeleteOutput:
       type: object
       properties:
@@ -7852,6 +8311,25 @@ components:
           type: boolean
       required:
       - deleted
+    MemberInviteOutput:
+      type: object
+      properties:
+        mail:
+          allOf:
+          - $ref: '#/components/schemas/MailEnum'
+          description: Whether an e-mail told the person
+        link:
+          type: string
+          description: An invitation that no e-mail took along, for an instance:admin,
+            once
+        stuck:
+          type: boolean
+          description: Whether an administrator of the instance has to invite the
+            person
+      required:
+      - link
+      - mail
+      - stuck
     MemberListOutput:
       type: object
       properties:
@@ -7859,6 +8337,9 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/MemberListOutputBindings'
+        invitations:
+          type: boolean
+          description: Whether somebody who never signed in can be invited again
         principals:
           type: array
           items:
@@ -7869,6 +8350,7 @@ components:
             $ref: '#/components/schemas/MemberListOutputRoles'
       required:
       - bindings
+      - invitations
       - principals
       - roles
     MemberListOutputBindings:
@@ -7892,6 +8374,9 @@ components:
           type: string
         email:
           type: string
+        pending:
+          type: boolean
+          description: A person who has never signed in
         created_at:
           type: string
           format: date-time
@@ -7902,6 +8387,7 @@ components:
       - id
       - kind
       - name
+      - pending
       - principal_id
       - role
       - role_id
@@ -10836,6 +11322,69 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/RunListOutput'
+    PasswordChangeInputRequest:
+      type: object
+      properties:
+        current:
+          type: string
+          minLength: 1
+          maxLength: 128
+        password:
+          type: string
+          minLength: 1
+          maxLength: 128
+      required:
+      - current
+      - password
+    PasswordChangeOutput:
+      type: object
+      properties:
+        changed:
+          type: boolean
+      required:
+      - changed
+    PasswordForgetInputRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          minLength: 1
+      required:
+      - email
+    PasswordForgetOutput:
+      type: object
+      properties:
+        asked:
+          type: boolean
+      required:
+      - asked
+    PasswordResetInputRequest:
+      type: object
+      properties:
+        secret:
+          type: string
+          minLength: 1
+          description: 'What the link has behind its #'
+          maxLength: 256
+        password:
+          type: string
+          minLength: 1
+          maxLength: 128
+        revoke_tokens:
+          type: boolean
+          default: false
+          description: Whether the tokens of the person end too
+      required:
+      - password
+      - secret
+    PasswordResetOutput:
+      type: object
+      properties:
+        changed:
+          type: boolean
+      required:
+      - changed
     PlanCreateInputRequest:
       type: object
       properties:
@@ -12726,6 +13275,109 @@ components:
       required:
       - dev
       - prod
+    SecondFactorBeginOutput:
+      type: object
+      properties:
+        key:
+          type: string
+          description: For an app that scans nothing
+        picture:
+          type: string
+          description: The key as a QR code, for the address of an image
+      required:
+      - key
+      - picture
+    SecondFactorConfirmInputRequest:
+      type: object
+      properties:
+        password:
+          type: string
+          minLength: 1
+          maxLength: 128
+        code:
+          type: string
+          minLength: 1
+          maxLength: 32
+        revoke_tokens:
+          type: boolean
+          default: false
+          description: Whether the tokens of the caller end too
+      required:
+      - code
+      - password
+    SecondFactorConfirmOutput:
+      type: object
+      properties:
+        recovery_codes:
+          type: array
+          items:
+            type: string
+          description: Shown once
+      required:
+      - recovery_codes
+    SecondFactorGetOutput:
+      type: object
+      properties:
+        since:
+          type: string
+          format: date-time
+          nullable: true
+          description: Empty without a second factor
+        recovery_codes:
+          type: integer
+      required:
+      - recovery_codes
+      - since
+    SecondFactorListOutput:
+      type: object
+      properties:
+        accounts:
+          type: array
+          items:
+            $ref: '#/components/schemas/SecondFactorListOutputAccounts'
+      required:
+      - accounts
+    SecondFactorListOutputAccounts:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        email:
+          type: string
+        since:
+          type: string
+          format: date-time
+      required:
+      - email
+      - id
+      - name
+      - since
+    SecondFactorRemoveInputRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          minLength: 1
+          maxLength: 32
+      required:
+      - code
+    SecondFactorRemoveOutput:
+      type: object
+      properties:
+        removed:
+          type: boolean
+      required:
+      - removed
+    SecondFactorTakeOutput:
+      type: object
+      properties:
+        removed:
+          type: boolean
+      required:
+      - removed
     ServiceAccountCreateInputRequest:
       type: object
       properties:
@@ -12913,6 +13565,46 @@ components:
           type: boolean
       required:
       - revoked
+    SessionConfirmInputRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          minLength: 1
+          maxLength: 32
+      required:
+      - code
+    SessionConfirmOutput:
+      type: object
+      properties:
+        user:
+          $ref: '#/components/schemas/SessionConfirmOutputUser'
+        wrong_codes:
+          type: integer
+          description: How many wrong codes came with the right password since the
+            last sign-in. 0 for a few of them
+      required:
+      - user
+      - wrong_codes
+    SessionConfirmOutputUser:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+        name:
+          type: string
+        groups:
+          type: array
+          items:
+            type: string
+      required:
+      - email
+      - groups
+      - id
+      - name
     SessionCreateInputRequest:
       type: object
       properties:
@@ -12930,8 +13622,14 @@ components:
       type: object
       properties:
         user:
-          $ref: '#/components/schemas/SessionCreateOutputUser'
+          allOf:
+          - $ref: '#/components/schemas/SessionCreateOutputUser'
+          nullable: true
+        second_factor:
+          type: boolean
+          description: Whether `session_confirm` has to follow with a code
       required:
+      - second_factor
       - user
     SessionCreateOutputUser:
       type: object
@@ -12972,6 +13670,9 @@ components:
             type: string
         password_sign_in:
           type: boolean
+        password_reset:
+          type: boolean
+          description: Whether a forgotten password can be replaced by e-mail
         sign_up:
           type: boolean
         providers:
@@ -12980,6 +13681,7 @@ components:
             $ref: '#/components/schemas/SessionGetOutputProviders'
       required:
       - instance_scopes
+      - password_reset
       - password_sign_in
       - providers
       - sign_up
@@ -13012,9 +13714,12 @@ components:
           type: array
           items:
             type: string
+        has_password:
+          type: boolean
       required:
       - email
       - groups
+      - has_password
       - id
       - name
     SessionStatus:
@@ -13220,6 +13925,10 @@ components:
       properties:
         version:
           type: string
+        release:
+          allOf:
+          - $ref: '#/components/schemas/SystemGetOutputRelease'
+          nullable: true
         store:
           type: string
         snapshots:
@@ -13230,9 +13939,26 @@ components:
           type: integer
       required:
       - bytes
+      - release
       - runs
       - snapshots
       - store
+      - version
+    SystemGetOutputRelease:
+      type: object
+      properties:
+        version:
+          type: string
+          description: A newer release than the one that runs here
+        notes:
+          type: string
+          description: The address of the page that says what is new in it
+        guide:
+          type: string
+          description: The address of the page that says how to update
+      required:
+      - guide
+      - notes
       - version
     Template:
       enum:

@@ -70,6 +70,7 @@ nav = [
     { "Manage a project" = [
       "manage/connections.md",
       "manage/members.md",
+      "manage/account.md",
       "manage/tokens.md",
       "manage/audit-log.md",
       "manage/appearance.md",

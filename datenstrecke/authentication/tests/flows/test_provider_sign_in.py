@@ -11,6 +11,7 @@ from allauth.socialaccount.adapter import DefaultSocialAccountAdapter
 from allauth.socialaccount.models import SocialAccount
 from django.test import Client
 from django.urls import reverse
+from django.utils import timezone
 from requests.adapters import BaseAdapter
 from rest_framework.test import APIClient
 
@@ -18,7 +19,8 @@ from datenstrecke.access.models import AuditEntry
 from datenstrecke.access.selectors import scopes_effective
 from datenstrecke.access.services import instance_admin_setup
 from datenstrecke.access.tests.factories import BindingFactory
-from datenstrecke.authentication.services import token_create
+from datenstrecke.authentication.models import SecondFactor
+from datenstrecke.authentication.services.tokens import token_create
 from datenstrecke.users.models import User
 from datenstrecke.users.services import user_create
 
@@ -123,6 +125,14 @@ def test_a_verified_address_opens_the_account_that_was_added(come, shop, provide
     assert not added.has_usable_password()
 
 
+def test_a_provider_asks_for_no_second_factor_of_ours(come):
+    person = user_create(email="pat@example.com", password="correct-horse")
+    SecondFactor.objects.create(user=person, key="A", confirmed_at=timezone.now())
+    client, end = come(verified=True)
+    assert end == "/inbox"
+    assert client.get(reverse("api:authentication:session-get")).json()["user"]["email"] == "pat@example.com"
+
+
 @pytest.mark.parametrize("provider", ["oidc", *PUBLIC])
 def test_somebody_new_gets_an_account_without_access(come, provider):
     client, end = come(provider, email="Pat@example.com", verified=True)
@@ -175,6 +185,29 @@ def test_nobody_takes_the_address_of_the_administrator_without_a_check(come, ver
     assert not User.objects.exists()
     come(email="Boss@example.com", verified=True)
     assert "instance:admin" in scopes_effective(user=User.objects.get(), project="", environment="")
+
+
+class TestClosedSignUp:
+    @pytest.fixture(autouse=True)
+    def closed(self, settings):
+        settings.DATENSTRECKE_SIGN_UP = False
+
+    @pytest.mark.parametrize("provider", PUBLIC)
+    def test_a_stranger_gets_no_account(self, come, provider):
+        assert come(provider, verified=True)[1] == "/sign-in?refused=true"
+        assert not User.objects.exists()
+
+    @pytest.mark.parametrize("provider", PUBLIC)
+    def test_who_was_added_comes_in(self, come, provider):
+        user_create(email="pat@example.com")
+        assert come(provider, verified=True)[1] == "/inbox"
+
+    def test_the_company_decides_about_its_own_people(self, come):
+        assert come("oidc")[1] == "/inbox"
+
+    def test_the_administrator_comes_in_first(self, come):
+        assert come("google", email="Boss@example.com", verified=False)[1] == "/sign-in?refused=true"
+        assert come("google", email="Boss@example.com", verified=True)[1] == "/inbox"
 
 
 def test_the_operator_can_vouch_for_the_provider_of_the_company_only(come, settings):
@@ -283,6 +316,62 @@ def test_the_administrator_loses_nothing_to_a_second_provider(come, shop):
     assert come("google", "boss@example.com", verified=True)[1] == "/inbox"
     assert token.get(reverse("api:projects:project-get", args=["shop"])).status_code == 200
     assert SocialAccount.objects.filter(user=boss).count() == 2
+
+
+@pytest.mark.parametrize("provider", ["oidc", *PUBLIC])
+def test_an_address_that_only_looks_like_another_one_opens_nothing(come, provider):
+    """It is another mailbox, so whoever has it can prove it at a provider."""
+    instance_admin_setup(email="boss@example.com", password="of-the-operator")
+    assert come(provider, "bo\u017fs@example.com", verified=True)[1] == "/sign-in?refused=true"
+    assert not SocialAccount.objects.exists()
+    assert User.objects.count() == 1
+
+
+def test_a_letter_that_becomes_another_one_as_a_small_one_opens_nothing(come):
+    """allauth has made it a small one before anybody sees it."""
+    user_create(email="kim@example.com", password="correct-horse")
+    assert come("google", "\u212aim@example.com", verified=True)[1] == "/sign-in?refused=true"
+    assert come("google", "Kim@example.com", verified=True)[1] == "/inbox"
+
+
+def test_nobody_becomes_the_administrator_with_a_new_address_that_looks_like_theirs(come):
+    come("google", "stranger@example.com", verified=True)
+    assert come("google", "bo\u017fs@example.com", verified=True)[1] == "/sign-in?refused=true"
+    assert not scopes_effective(user=User.objects.get(), project="", environment="")
+
+
+class TestSecondFactor:
+    @pytest.fixture(autouse=True)
+    def pat(self, roles):
+        pat = user_create(email="pat@example.com", password="correct-horse")
+        SecondFactor.objects.create(user=pat, key="JBSWY3DPEHPK3PXP", confirmed_at=timezone.now())
+        return pat
+
+    @pytest.mark.parametrize("provider", PUBLIC)
+    def test_the_mailbox_alone_is_no_way_around_it(self, come, pat, shop, provider):
+        """Whoever reads the mail of a person can make an account at a public provider with it."""
+        token = bearer(pat, shop)
+        client, end = come(provider, verified=True)
+        assert end == "/sign-in?refused=second-factor"
+        assert client.get(reverse("api:authentication:session-get")).json()["user"] is None
+        pat.refresh_from_db()
+        assert pat.check_password("correct-horse")
+        assert (SecondFactor.objects.count(), SocialAccount.objects.count()) == (1, 0)
+        assert token.get(reverse("api:projects:project-get", args=["shop"])).status_code == 200
+
+    def test_the_provider_of_the_company_takes_its_place(self, come, pat):
+        assert come("oidc", verified=True)[1] == "/inbox"
+        pat.refresh_from_db()
+        assert not pat.has_usable_password()
+        assert not SecondFactor.objects.exists()
+
+    def test_without_passwords_a_provider_is_the_only_way(self, come, settings):
+        settings.DATENSTRECKE_PASSWORD_SIGN_IN = False
+        assert come("google", verified=True)[1] == "/inbox"
+
+    def test_a_provider_that_was_there_before_goes_on(self, come, pat):
+        SocialAccount.objects.create(user=pat, provider="google", uid="1")
+        assert come("google", verified=True)[1] == "/inbox"
 
 
 def test_groups_come_from_the_provider_of_the_company_only(come):

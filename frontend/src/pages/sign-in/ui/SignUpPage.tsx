@@ -4,8 +4,9 @@ import { Link } from "@tanstack/react-router";
 import { accountCreateMutation, errorText } from "@/shared/api";
 import { email, every, Form, required, useAppForm } from "@/shared/form";
 import { Button } from "@/shared/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
 import { FieldDescription, FieldError, FieldGroup } from "@/shared/ui/field";
+
+import { Entrance } from "./Entrance";
 
 const FIELDS = [
   { name: "name", label: "Name", type: "text", autoComplete: "name", check: required },
@@ -20,31 +21,23 @@ export function SignUpPage() {
     onSubmit: ({ value }) => signUp.mutate({ body: value }),
   });
   return (
-    <main className="flex min-h-svh flex-col items-center justify-center paper gap-6 bg-background p-6">
-      <Card className="w-full max-w-sm">
-        <CardHeader>
-          <CardTitle className="text-xl">Sign up</CardTitle>
-          <CardDescription>You see a project once somebody gives you a role in it.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Form form={form}>
-            <FieldGroup>
-              {FIELDS.map(({ name, check, ...input }) => (
-                <form.AppField key={name} name={name} validators={{ onSubmit: check }}>
-                  {(field) => <field.TextField id={name} {...input} />}
-                </form.AppField>
-              ))}
-              {signUp.isError && <FieldError>{errorText(signUp.error)}</FieldError>}
-              <Button type="submit" disabled={signUp.isPending}>
-                Sign up
-              </Button>
-              <FieldDescription className="text-center">
-                Have an account? <Link to="/sign-in">Sign in</Link>
-              </FieldDescription>
-            </FieldGroup>
-          </Form>
-        </CardContent>
-      </Card>
-    </main>
+    <Entrance title="Sign up" description="You see a project once somebody gives you a role in it.">
+      <Form form={form}>
+        <FieldGroup>
+          {FIELDS.map(({ name, check, ...input }) => (
+            <form.AppField key={name} name={name} validators={{ onSubmit: check }}>
+              {(field) => <field.TextField id={name} {...input} />}
+            </form.AppField>
+          ))}
+          {signUp.isError && <FieldError>{errorText(signUp.error)}</FieldError>}
+          <Button type="submit" disabled={signUp.isPending}>
+            Sign up
+          </Button>
+          <FieldDescription className="text-center">
+            Have an account? <Link to="/sign-in">Sign in</Link>
+          </FieldDescription>
+        </FieldGroup>
+      </Form>
+    </Entrance>
   );
 }

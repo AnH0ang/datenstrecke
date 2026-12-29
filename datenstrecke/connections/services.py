@@ -169,8 +169,8 @@ def channel_send(*, channel: Channel, title: str, text: str, event: dict[str, An
     try:
         kind = BaseChannelKind.registry[channel.kind]
         kind.send(target=channel.target, url=channel.secrets.get("url", ""), message=message)
-    except (OSError, httpx.HTTPError, httpx.InvalidURL) as error:
-        # The errors of `smtplib` are an `OSError` too.
+    except (OSError, ValueError, httpx.HTTPError, httpx.InvalidURL) as error:
+        # The errors of `smtplib` are an `OSError` too, and an address that no mail can go to is a `ValueError`.
         logger.warning("channel failed", channel=channel.name, error=str(error))
         failure = str(error)[:500]
     values = {"sent_at": timezone.now(), "send_error": failure}

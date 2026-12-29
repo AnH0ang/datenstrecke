@@ -10,6 +10,7 @@ import structlog
 from structlog.typing import EventDict, WrappedLogger
 
 from config.env import env
+from config.settings.tracing import OPENTELEMETRY
 
 
 def request_drop(logger: WrappedLogger, name: str, event: EventDict) -> EventDict:
@@ -26,8 +27,16 @@ def webhook_hide(logger: WrappedLogger, name: str, event: EventDict) -> EventDic
     return event
 
 
+def trace_add(logger: WrappedLogger, name: str, event: EventDict) -> EventDict:
+    """The ids of the trace that a line about a run belongs to, so that one leads to the other."""
+    from datenstrecke.integrations.telemetry import ids_now
+
+    return {**event, **ids_now()}
+
+
 SHARED = [
     structlog.contextvars.merge_contextvars,
+    *([trace_add] if OPENTELEMETRY else []),
     structlog.stdlib.add_logger_name,
     structlog.stdlib.add_log_level,
     structlog.processors.TimeStamper(fmt="iso", utc=True),

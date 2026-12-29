@@ -1,0 +1,90 @@
+import { useMutation } from "@tanstack/react-query";
+import { useState } from "react";
+import { toast } from "sonner";
+
+import { errorCode, errorText, passwordChangeMutation } from "@/shared/api";
+import { Form, required, useAppForm } from "@/shared/form";
+import { Button } from "@/shared/ui/button";
+import { Card, CardAction, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
+import { FieldGroup } from "@/shared/ui/field";
+
+export function PasswordCard() {
+  const [open, setOpen] = useState(false);
+  return (
+    <Card className="py-5">
+      <CardHeader className="px-5">
+        <CardTitle>Password</CardTitle>
+        <CardDescription>A new one signs you out everywhere else. Your tokens go on working.</CardDescription>
+        <CardAction>
+          <Button size="sm" variant="outline" onClick={() => setOpen(true)}>
+            Change password
+          </Button>
+        </CardAction>
+      </CardHeader>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent>
+          <PasswordForm onClose={() => setOpen(false)} />
+        </DialogContent>
+      </Dialog>
+    </Card>
+  );
+}
+
+/** It is there only while the dialog is open, so no password stays in it. */
+function PasswordForm({ onClose }: { onClose: () => void }) {
+  const change = useMutation({
+    ...passwordChangeMutation(),
+    onSuccess: () => {
+      toast.success("Your password is changed", { description: "Every other session has ended." });
+      onClose();
+    },
+  });
+  const form = useAppForm({
+    defaultValues: { current: "", password: "" },
+    onSubmit: ({ value }) => change.mutate({ body: value }),
+  });
+  const wrong = errorCode(change.error) === "wrong_credentials";
+  const problem = change.isError ? errorText(change.error) : undefined;
+  return (
+    <Form form={form} className="grid gap-6">
+      <DialogHeader>
+        <DialogTitle>Change password</DialogTitle>
+        <DialogDescription>This signs you out in every other browser.</DialogDescription>
+      </DialogHeader>
+      <FieldGroup>
+        <form.AppField name="current" validators={{ onSubmit: required }}>
+          {(field) => (
+            <field.TextField
+              id="current-password"
+              label="Current password"
+              type="password"
+              autoComplete="current-password"
+              error={wrong ? problem : undefined}
+            />
+          )}
+        </form.AppField>
+        <form.AppField name="password" validators={{ onSubmit: required }}>
+          {(field) => (
+            <field.TextField
+              id="new-password"
+              label="New password"
+              type="password"
+              autoComplete="new-password"
+              description="At least 8 characters"
+              error={wrong ? undefined : problem}
+            />
+          )}
+        </form.AppField>
+      </FieldGroup>
+      <DialogFooter>
+        <Button type="button" variant="outline" onClick={onClose}>
+          Cancel
+        </Button>
+        <Button type="submit" disabled={change.isPending}>
+          Change password
+        </Button>
+      </DialogFooter>
+    </Form>
+  );
+}

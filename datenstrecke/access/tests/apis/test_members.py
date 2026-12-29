@@ -3,7 +3,7 @@ from rest_framework.test import APIClient
 
 from datenstrecke.access.models import Role
 from datenstrecke.access.tests.factories import BindingFactory, RoleFactory
-from datenstrecke.authentication.services import token_create
+from datenstrecke.authentication.services.tokens import token_create
 from datenstrecke.users.tests.factories import UserFactory
 
 
@@ -13,7 +13,7 @@ def test_a_member_is_added_listed_and_removed(shop, owner, client_of):
     added = client.post(reverse("api:access:member-create", args=["shop"]), body, format="json").json()
     assert (added["name"], added["role"], added["environments"]) == ("Pat", "viewer", "all")
     listed = client.get(reverse("api:access:member-list", args=["shop"])).json()
-    assert added in listed["bindings"]
+    assert added["id"] in [binding["id"] for binding in listed["bindings"]]
     assert client.post(reverse("api:access:member-delete", args=["shop", added["id"]])).json() == {"deleted": True}
     assert client.post(reverse("api:access:member-delete", args=["shop", added["id"]])).status_code == 404
 

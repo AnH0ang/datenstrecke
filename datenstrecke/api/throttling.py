@@ -1,9 +1,13 @@
 """Limits for what nobody has to sign in for. Each process of the API counts for itself."""
 
+import hashlib
+import re
 from ipaddress import IPv6Address, IPv6Network, ip_address
 from typing import Any
 
 from rest_framework.throttling import SimpleRateThrottle
+
+from datenstrecke.common.utils import email_normalize
 
 
 def client_name(address: str) -> str:
@@ -30,9 +34,30 @@ class BaseClientThrottle(SimpleRateThrottle):
 
 
 class ClientThrottle(BaseClientThrottle):
-    """Attempts to sign in and up."""
+    """Attempts to sign in, to sign up and to use a link."""
 
     rate = "100/hour"
 
     def get_cache_key(self, request: Any, view: Any) -> str:
         return f"client:{self.get_ident(request)}"
+
+
+class RecoveryThrottle(BaseClientThrottle):
+    """Recovery codes. They also work while the codes of the app are blocked, so this limit is for the client that
+    tries, and never for the account."""
+
+    rate = "20/hour"
+
+    def get_cache_key(self, request: Any, view: Any) -> str | None:
+        code = str(request.data.get("code", "")) if isinstance(request.data, dict) else ""
+        return None if re.fullmatch(r"\s*\d{3}\s*\d{3}\s*", code) else f"recovery:{self.get_ident(request)}"
+
+
+class AddressThrottle(SimpleRateThrottle):
+    """Mails to one e-mail address, whoever asks for them, and also when nobody has that address."""
+
+    rate = "5/hour"
+
+    def get_cache_key(self, request: Any, view: Any) -> str:
+        email = str(request.data.get("email", "")) if isinstance(request.data, dict) else ""
+        return f"address:{hashlib.sha256(email_normalize(email).encode()).hexdigest()}"

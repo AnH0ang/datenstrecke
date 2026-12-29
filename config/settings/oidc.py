@@ -7,9 +7,14 @@ OIDC_EMAIL_VERIFIED = env.bool("OIDC_EMAIL_VERIFIED", default=False)
 
 # For development and for an installation without an identity provider.
 DATENSTRECKE_PASSWORD_SIGN_IN = env.bool("DATENSTRECKE_PASSWORD_SIGN_IN", default=False)
+# Whether strangers can make an account. Members come in by an invitation either way.
+DATENSTRECKE_SIGN_UP = env.bool("DATENSTRECKE_SIGN_UP", default=True)
 # The first person with instance:admin. Applied by `manage.py setup` and at sign-in.
 DATENSTRECKE_ADMIN_EMAIL = env.str("DATENSTRECKE_ADMIN_EMAIL", default="")
 DATENSTRECKE_ADMIN_PASSWORD = env.str("DATENSTRECKE_ADMIN_PASSWORD", default="")
+
+# In seconds: how long the link in a mail works with which somebody chooses a new password.
+PASSWORD_RESET_TIMEOUT = 60 * 60
 
 AUTHENTICATION_BACKENDS = [
     "django.contrib.auth.backends.ModelBackend",

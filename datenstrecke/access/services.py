@@ -9,9 +9,8 @@ from django.db import transaction
 from datenstrecke.access.models import AuditEntry, Role, RoleBinding
 from datenstrecke.access.scopes import PRESET_ROLES, Scope
 from datenstrecke.access.selectors import instance_admin_known, scope_matches, scope_missing
-from datenstrecke.authentication.models import Token
-from datenstrecke.authentication.selectors import sign_up_open
-from datenstrecke.common.utils import get_object
+from datenstrecke.authentication.models import SecondFactor, Token
+from datenstrecke.common.utils import email_normalize, get_object
 from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.projects.models import Project
 from datenstrecke.users.models import User
@@ -73,10 +72,7 @@ def principal_ensure(*, kind: str, principal: str, project: Project | None) -> d
             return {"group": get_object(Group, id=principal)}
         return {"group": group_ensure(name=principal)}
     if "@" in principal:
-        found = User.objects.filter(email=principal.lower(), kind=User.Kind.PERSON).first()
-        if found is None and sign_up_open():
-            # An account without a password would only keep this person from signing up.
-            raise ApplicationError(f"{principal} has no account. Ask them to sign up first", code="unknown_person")
+        found = User.objects.filter(email=email_normalize(principal), kind=User.Kind.PERSON).first()
         return {"user": found or user_create(email=principal)}
     owner = {"project": project} if kind == User.Kind.SERVICE else {}
     return {"user": get_object(User, id=principal, kind=kind, **owner)}
@@ -153,6 +149,9 @@ def binding_delete(*, binding: RoleBinding) -> None:
         project=binding.project.slug if binding.project else None,
         environments=binding.environments,
     )
+    if binding.user and binding.user.pending and not binding.user.bindings.exists():
+        # Nobody has ever used this account. Left behind, it would only keep its person from signing up.
+        binding.user.delete()
 
 
 def scopes_check(scopes: list[str]) -> None:
@@ -211,14 +210,19 @@ def instance_admin_ensure(*, user: User) -> None:
 
 @transaction.atomic
 def instance_admin_setup(*, email: str, password: str) -> User:
-    """The administrator that the operator configured. The configured password wins over any other."""
-    user = User.objects.filter(email=email.lower()).first() or user_create(email=email, password=password)
-    if not user.check_password(password):
+    """The administrator that the operator configured. Only a password that they have chosen since then wins over the
+    configured one."""
+    user = User.objects.filter(email=email_normalize(email)).first() or user_create(email=email, password=password)
+    known = instance_admin_known(user=user)
+    if not (known and user.password_changed_at) and not user.check_password(password):
         # Somebody else may have signed up with the address. This ends their sessions as well.
         user_password_set(user=user, password=password)
-    accounts = SocialAccount.objects.filter(user=user)
-    if not instance_admin_known(user=user) and (accounts or user.tokens.exists()):
-        # Or they came through a provider. The administrator can come through it again if it has checked the address.
-        access_revoke(user=user, accounts=accounts)
+    if not known:
+        # Or they came through a provider, or turned on a second factor of their own. The administrator can come through
+        # the provider again, if it has checked the address.
+        SecondFactor.objects.filter(user=user).delete()
+        accounts = SocialAccount.objects.filter(user=user)
+        if accounts or user.tokens.exists():
+            access_revoke(user=user, accounts=accounts)
     instance_admin_ensure(user=user)
     return user

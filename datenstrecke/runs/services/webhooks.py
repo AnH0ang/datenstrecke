@@ -9,7 +9,7 @@ from django.utils import timezone
 
 from datenstrecke.access.models import AuditEntry
 from datenstrecke.access.services import audit_record
-from datenstrecke.authentication.services import token_digest
+from datenstrecke.authentication.services.tokens import token_digest
 from datenstrecke.common.services import model_update
 from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.projects.models import PROD, Project

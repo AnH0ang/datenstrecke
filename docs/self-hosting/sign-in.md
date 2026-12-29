@@ -87,7 +87,7 @@ The sign-in page then shows a button for each provider.
 
 !!! note
 
-    Anybody can have an account at these providers, so anybody who reaches the Studio can sign in. A new account sees no project until somebody gives it a role. To let in only the people of your Google Workspace organization, set the audience of the Google application to **Internal**.
+    Anybody can have an account at these providers, so anybody who reaches the Studio can sign in, unless you [close the sign-up](#decide-who-can-make-an-account). A new account sees no project until somebody gives it a role. To let in only the people of your Google Workspace organization, set the audience of the Google application to **Internal**.
 
 These providers differ from an identity provider of your own in two ways:
 
@@ -107,11 +107,33 @@ With any provider, there's nothing to create by hand:
 To give a role to somebody before their first sign-in, add them by their email address.
 Their first sign-in opens that account only if the provider verified the address. Otherwise, the sign-in page says that they weren't let in.
 
-If a person had a password before, it stops working when they sign in through a provider for the first time. Their sessions and their tokens end too, because nobody checked who chose that password.
+If a person had a password before, it stops working when they sign in through a provider for the first time. Their sessions, their tokens, and their second factor end too, because nobody checked who chose that password.
 
 !!! warning
 
     An identity provider that doesn't send the `email_verified` claim can't tell whether an address belongs to the person who uses it. datenstrecke still makes an account for somebody new. If people can choose their own address there, somebody can take the one of a colleague who hasn't signed in yet. Turn the claim on, or let only administrators change addresses.
+
+## Decide who can make an account
+
+`DATENSTRECKE_SIGN_UP` decides about people whom nobody has added. An installation from [Deploy with Docker Compose](docker-compose.md) or [Deploy on Kubernetes](kubernetes.md) sets it to `false`. Without it, sign-up is open.
+
+| Somebody whom nobody added | Open | Closed |
+| --- | --- | --- |
+| Uses the sign-up form, which only exists without a provider | Gets an account | The form and its link are gone, and the API refuses |
+| Signs in with Google, GitHub, or GitLab | Gets an account | Isn't let in |
+| Signs in through your identity provider | Gets an account | Gets an account, because the provider decides who belongs to your company |
+
+People who were added as a member come in either way, and so does the first administrator.
+
+!!! note
+
+    Closing the sign-up doesn't decide who may add people. Whoever holds the `member:write` scope in a project, such as its `admin`, can [invite](../manage/members.md#invite-somebody-without-an-account) any email address. If passwords are on, the person makes an account with a password, also next to an identity provider of your company. To let in only the people whom your provider knows, turn passwords off with `DATENSTRECKE_PASSWORD_SIGN_IN=false`.
+
+Existing accounts stay as they are. To close the sign-up of a running installation, set the value and run `docker compose up -d`:
+
+```bash title=".env"
+DATENSTRECKE_SIGN_UP=false
+```
 
 ## The first administrator
 
@@ -122,6 +144,8 @@ With a provider, only the address is needed, and the provider must have verified
 
 If somebody already has an account with this address and isn't an administrator, that start sets its password, revokes its tokens, and disconnects its accounts at providers. The [audit log](../manage/audit-log.md) of the instance lists what ended.
 
+Each start sets that password again, until the administrator [chooses another one](../manage/account.md#change-your-password) in the Studio. From then on, the value has no effect.
+
 ## Use password sign-in
 
 To let people sign in with an email address and a password, set the following value:
@@ -130,14 +154,29 @@ To let people sign in with an email address and a password, set the following va
 DATENSTRECKE_PASSWORD_SIGN_IN=true
 ```
 
-Without a provider, the sign-in page then also links to a sign-up form, where anyone who reaches the Studio can create an account.
-A new account sees no project until somebody gives it a role. To add a person as a member, ask them to sign up first.
+People come in when a member adds them. They get a link with which they choose a password, by email or from that member. See [Invite somebody without an account](../manage/members.md#invite-somebody-without-an-account).
+
+Without a provider, the sign-in page can also link to a sign-up form, where anyone who reaches the Studio can create an account. A new account sees no project until somebody gives it a role. [Close the form](#decide-who-can-make-an-account) on a server that other people can reach.
 
 !!! warning
 
-    Password sign-in has no second factor and no password reset by email, and nobody checks the address that a person signs up with. Before you give a role to an account, ask the person whether it's theirs. Use a provider for an installation that other people can reach.
+    Nobody checks the address that a person signs up with. Before you give a role to an account that you didn't invite, ask the person whether it's theirs.
+
+People [change their password](../manage/account.md) on the **Account** page. If they forgot it, they get a link for a new one by email, if you set up a [mail server](configuration.md#email).
+
+They can also set up a [second factor](../manage/account.md#sign-in-with-a-second-factor), whose codes the sign-in then asks for. It's for passwords only: people who come through a provider have the second factor of that provider. A person with a second factor can't change to Google, GitHub, or GitLab before they turn it off. See [What it covers](../manage/account.md#what-it-covers).
 
 If no way is configured, the sign-in page says so and nobody can sign in.
+
+### New passwords without a mail server
+
+Set the password of a person on the server, and tell them:
+
+```bash
+docker compose exec api python manage.py changepassword pat@example.com
+```
+
+This ends every session of that person, but their [API tokens](../manage/tokens.md) go on working. They can then choose another password and revoke tokens on the **Account** page.
 
 ## Check which provider accounts open an account
 
@@ -166,11 +205,18 @@ Then look at what the account did in the [audit log](../manage/audit-log.md). So
 
 ## Find out why a sign-in failed
 
-If a provider answers with an error, such as for a wrong client secret, the person is back on the sign-in page. The reason is in the log of the API, in the lines that say `sign-in failed`:
+If a provider answers with an error, such as for a wrong client secret, or if datenstrecke doesn't let somebody in, the person is back on the sign-in page. The reason is in the log of the API, in the lines that say `sign-in failed`:
 
 ```bash
 docker compose logs api
 ```
+
+| Reason | What to do |
+| --- | --- |
+| `the address is not verified` | The person confirms their address at the provider. If your identity provider says this for everybody, see [Connect an identity provider](#connect-an-identity-provider). |
+| `sign-up is closed` | Add the person as a member, or [open the sign-up](#decide-who-can-make-an-account). |
+| `the account has a second factor` | The person signs in with their password and a code, or an administrator [takes the second factor away](access.md#second-factors). |
+| `the address has a letter that looks like another one` | The person uses an address with plain letters at the provider. An address such as `boſs@example.com` can belong to somebody else than `boss@example.com`. |
 
 ## Related pages
 
