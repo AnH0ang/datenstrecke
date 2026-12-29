@@ -29,6 +29,10 @@ class User(AbstractUser):
         "projects.Project", null=True, blank=True, on_delete=models.CASCADE, related_name="service_accounts"
     )
 
+    token_maker: "User | None" = None
+    """For a service account: the person who made the token that a request came with. Only `token_use` sets it, and a
+    worker that finishes what the request has started, from a field with the same name."""
+
     @property
     def label(self) -> str:
         if self.kind == self.Kind.SERVICE:

@@ -176,6 +176,9 @@ class RunGetApi(BaseApi):
         needs_other = serializers.BooleanField(
             help_text="An approval waits, and the project wants somebody to decide who did not start the run"
         )
+        refusal = serializers.CharField(
+            allow_blank=True, help_text="If somebody else has to decide: why the caller may not"
+        )
         usual_durations = serializers.DictField(child=serializers.FloatField(), read_only=True)
 
     def get(self, request: Request, project: str, run: str) -> Response:

@@ -59,7 +59,11 @@ class ChangeGetApi(BaseApi):
                 "required": serializers.BooleanField(help_text="As `main` says, whatever the branch says"),
                 "missing": serializers.BooleanField(help_text="Nobody has approved the last commit yet"),
                 "authors": serializers.ListField(
-                    child=serializers.CharField(), help_text="Addresses of everybody with a commit on the branch"
+                    child=serializers.CharField(),
+                    help_text="Addresses of everybody with a commit on the branch, also through a token that they made",
+                ),
+                "nameless": serializers.BooleanField(
+                    help_text="A commit does not say which person stands behind it, so nobody can approve the branch"
                 ),
                 "approvals": inline_serializer(
                     many=True,

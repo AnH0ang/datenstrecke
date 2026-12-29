@@ -48,7 +48,7 @@ export function NewProject({ open, onOpenChange }: { open: boolean; onOpenChange
         body: { name: branch, start: "main" },
         throwOnError: true,
       });
-      await navigate({ to: "/projects/$project", params: { project: project.slug }, search: { env: branch } });
+      void navigate({ to: "/projects/$project", params: { project: project.slug }, search: { env: branch } });
     },
   });
   const form = useAppForm({

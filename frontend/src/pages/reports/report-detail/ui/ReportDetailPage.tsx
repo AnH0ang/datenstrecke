@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 
-import { useEnvironment } from "@/entities/environment";
+import { branchKey, useEnvironment } from "@/entities/environment";
 import { itemsSet, type Report, reportSet } from "@/entities/report";
 import { useFileSave } from "@/features/file-save";
 import {
@@ -29,6 +29,7 @@ import {
   PageHeader,
   Problem,
   StatusBadge,
+  UnsavedGuard,
 } from "@/shared/kit";
 import { moment } from "@/shared/lib/format";
 import { Alert, AlertDescription, AlertTitle } from "@/shared/ui/alert";
@@ -74,11 +75,13 @@ function Detail({ name }: { name: string }) {
       to: ".",
       search: ({ edit: _, ...rest }: ReportSearch) => (open ? { ...rest, edit: true } : rest),
       replace: true,
+      ignoreBlocker: true,
     });
   };
 
   const error = list.error ?? file.error;
-  if (error) return <ErrorState error={error} className="m-6 border" />;
+  // An error that comes later must not hide a draft, or whoever leaves the page loses it unasked.
+  if (error && !draft) return <ErrorState error={error} className="m-6 border" />;
   if (list.data && !found)
     return (
       <Page>
@@ -240,6 +243,13 @@ function Detail({ name }: { name: string }) {
           <ReportEditor report={draft ?? report} onChange={(change) => setDraft({ ...(draft ?? report), ...change })} />
         )}
       </div>
+      <UnsavedGuard
+        unsaved={editing && draft !== null}
+        warning={(next, current) =>
+          (next.pathname !== current.pathname || branchKey(next) !== branchKey(current) || !next.search.edit) &&
+          "The edits of this report are not saved. Leaving it discards them."
+        }
+      />
       <Confirm
         open={deleting}
         onOpenChange={setDeleting}

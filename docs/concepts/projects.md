@@ -120,6 +120,7 @@ Flow files and reports get completion and validation from the schema of the file
 ![The Files page with the file tree of the project on the left and flows/features.yaml open in the editor](../images/files.png)
 
 Every save is a commit on the branch that you work on. The `main` branch is read-only and changes only when you [publish a branch](../operate/publish.md).
+A dot marks a file with unsaved edits. Before you leave the page, the Studio asks whether to discard them.
 
 ## The Python environment
 

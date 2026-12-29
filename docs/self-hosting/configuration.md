@@ -90,6 +90,16 @@ To check the values, add a channel of the kind **E-mail** to a project and click
 
 See [Build with the assistant](../build/assistant.md).
 
+## Usage data of MLflow
+
+By default, MLflow sends anonymous data on how it's used to its developers. datenstrecke turns that off for the MLflow server, for the API and the workers, and for the models that it trains on the command line.
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `MLFLOW_DISABLE_TELEMETRY` | `true` | Whether MLflow keeps this data to itself. Set it to `false` to send the data. On the command line, set it in your shell. |
+
+The [documentation of MLflow](https://mlflow.org/docs/latest/community/usage-tracking/) lists what the data holds.
+
 ## Development
 
 These variables matter for the development stack that `just dev` starts:

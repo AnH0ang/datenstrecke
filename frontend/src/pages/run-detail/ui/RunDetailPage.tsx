@@ -18,7 +18,7 @@ import {
   stepEffect,
 } from "@/entities/run";
 import { ApprovalCard } from "@/features/approval-decide";
-import { BuildDialog, type BuildRequest } from "@/features/build-start";
+import { BuildDialog, type BuildRequest, requestAgain } from "@/features/build-start";
 import { ExplainButton } from "@/features/run-explain";
 import {
   errorText,
@@ -145,7 +145,7 @@ function Detail({ run }: { run: RunGetOutput }) {
                 <CircleStopIcon /> Cancel run
               </ActionButton>
             ) : (
-              <ActionButton blocked={allowed("run:read")} onClick={() => setAgain({ targets: run.targets })}>
+              <ActionButton blocked={allowed("run:read")} onClick={() => setAgain(requestAgain(run))}>
                 <PlayIcon /> Build again
               </ActionButton>
             )}
@@ -186,10 +186,7 @@ function Detail({ run }: { run: RunGetOutput }) {
             env={env}
             run={run.id}
             node={item.node}
-            blocked={
-              allowed("run:approve") ??
-              (run.needs_other ? "A person who did not start the run has to decide" : undefined)
-            }
+            blocked={allowed("run:approve") ?? (run.refusal || undefined)}
           >
             {checks.length > 0 && <CheckList checks={checks} />}
           </ApprovalCard>

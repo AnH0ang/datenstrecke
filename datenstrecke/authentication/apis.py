@@ -338,7 +338,9 @@ class ServiceTokenCreateApi(BaseApi):
         serializer.is_valid(raise_exception=True)
 
         user = get_object(User, id=account, project__slug=project)
-        token, secret = token_create(owner=user, project=project_get(slug=project), **serializer.validated_data)
+        token, secret = token_create(
+            owner=user, project=project_get(slug=project), actor=request.user, **serializer.validated_data
+        )
         data = self.OutputSerializer({"token": token, "secret": secret}).data
         return Response(data)
 

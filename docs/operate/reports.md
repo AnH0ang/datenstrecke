@@ -29,7 +29,7 @@ A chart without a title says itself what it shows. The filters above a chart com
 
 ![A report while it is edited: the page with its charts on the left, and on the right a list with the title and the width of each item](../images/report-edit.png)
 
-The page on the left shows every change at once. To change what a chart shows, point at it and click the arrow in its corner. It opens in the chart builder, from where you can add the new version.
+The page on the left shows every change at once. If you leave the page before you save, the Studio asks whether to discard the changes. To change what a chart shows, point at it and click the arrow in its corner. It opens in the chart builder, from where you can add the new version.
 
 To write the file yourself, click **Open as text** in the menu of the report. The [report reference](../reference/reports.md) lists all fields.
 

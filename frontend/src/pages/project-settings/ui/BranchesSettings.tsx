@@ -5,6 +5,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { useEnvironment } from "@/entities/environment";
+import { useFlowDocument } from "@/entities/flow";
 import { BranchCreate } from "@/features/branch-switch";
 import { type Branch, branchDeleteMutation, branchListOptions, errorText } from "@/shared/api";
 import { ActionButton, Ago, Confirm, Loaded, Page, PageHeader, StatusBadge } from "@/shared/kit";
@@ -28,7 +29,10 @@ export function BranchesSettings() {
     ...branchDeleteMutation(),
     onSuccess: async (_, { body }) => {
       toast.success(`${body.name} is deleted`);
-      if (body.name === here) await navigate({ to: ".", search: { env: "prod" } });
+      if (body.name === here) {
+        useFlowDocument.getState().discard();
+        await navigate({ to: ".", search: { env: "prod" }, ignoreBlocker: true });
+      }
       await client.invalidateQueries({ queryKey: options.queryKey });
     },
     onError: (error) => toast.error(errorText(error)),

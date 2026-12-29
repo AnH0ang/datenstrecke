@@ -25,6 +25,9 @@ class InboxListApi(BaseApi):
                 "needs_other": serializers.BooleanField(
                     help_text="The project wants somebody to decide who did not start the run"
                 ),
+                "refusal": serializers.CharField(
+                    allow_blank=True, help_text="If somebody else has to decide: why the caller may not"
+                ),
             },
         )
 
