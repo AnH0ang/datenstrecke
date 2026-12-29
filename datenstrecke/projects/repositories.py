@@ -341,10 +341,12 @@ def commit_revert(slug: str, branch: str, commit: str, author: str, email: str) 
 
 def checkout(slug: str, commit: str) -> Path:
     """The files of a commit on disk. A checkout is keyed by its commit and never changes."""
+    repo = repository_open(slug)
+    # The id and never the text that came in, which could name a branch, or lead to the checkouts of another project.
+    commit = str(resolve(repo, commit).id)
     folder = settings.REPOS_DIR / "checkouts" / slug / commit
     if folder.exists():
         return folder
-    repo = repository_open(slug)
     partial = folder.with_name(f"{commit}.{uuid.uuid4().hex[:8]}")
     for path, blob in blobs(repo, resolve(repo, commit).tree):
         file = partial / path
