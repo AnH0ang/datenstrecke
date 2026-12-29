@@ -14,7 +14,7 @@ SECRET_KEY = "test"
 SALT_KEY = "test"
 PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
 STUDIO_URL = "https://studio.test"
-DATENSTRECKE_PASSWORD_SIGN_IN = DATENSTRECKE_SIGN_UP = True
+DATENSTRECKE_PASSWORD_SIGN_IN = DATENSTRECKE_SIGN_UP = DATENSTRECKE_SIGN_UP_PROJECTS = True
 DATENSTRECKE_RELEASE_CHECK = True
 # Whatever the `.env` of the checkout says. The fixture `providers` configures them.
 SOCIALACCOUNT_PROVIDERS = {"openid_connect": {"APPS": []}, "github": {"APPS": []}}

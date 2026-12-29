@@ -1247,6 +1247,7 @@ function Editor() {
         )}
         <ActionButton
           size="sm"
+          data-guide="build"
           blocked={allowed("run:read")}
           onClick={() => buildTargets(flow ? [flow] : [], flow ? `The flow ${flows.flowName(flow)}` : undefined)}
         >

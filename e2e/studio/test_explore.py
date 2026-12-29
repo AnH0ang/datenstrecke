@@ -179,6 +179,7 @@ def test_put_a_chart_and_a_query_on_a_report_and_arrange_it(page: Page, branch: 
     page.goto(dataset("customers", branch, "charts"))
     page.get_by_role("radio", name="Key figure").click()
     page.get_by_role("button", name="Add to report").click()
+    choose(page.get_by_role("combobox", name="Report"), "New report")
     page.get_by_label("Title of the report").fill("Customers at a glance")
     page.get_by_label("Title of the chart").fill("All customers")
     add.click()

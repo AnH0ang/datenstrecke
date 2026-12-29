@@ -154,7 +154,7 @@ export function QueryPage() {
           </>
         }
       />
-      <div className="grid items-start gap-6 lg:grid-cols-[250px_minmax(0,1fr)]">
+      <div data-guide="query" className="grid items-start gap-6 lg:grid-cols-[250px_minmax(0,1fr)]">
         <TableList
           sources={sources}
           onInsert={(name) => setText(text.trim() ? `${text.trimEnd()} ${name}` : startOf(name))}

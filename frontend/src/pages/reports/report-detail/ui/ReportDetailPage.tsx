@@ -236,7 +236,7 @@ function Detail({ name }: { name: string }) {
       <div className={cn(editing && "grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]")}>
         <div className="@container min-w-0">
           {shown?.items.length ? (
-            <div className="grid grid-cols-12 gap-4 print:gap-3">
+            <div data-guide="report" className="grid grid-cols-12 gap-4 print:gap-3">
               {shown.items.map((item, index) => (
                 <ReportItemCard
                   // Items have no names, and two of them can be the same.

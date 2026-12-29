@@ -59,6 +59,7 @@ export function BranchSwitch() {
           <Button
             variant="outline"
             size="sm"
+            data-guide="branch"
             aria-label={`Branch ${branch}, environment ${env}`}
             className="ml-2 max-w-64"
           >

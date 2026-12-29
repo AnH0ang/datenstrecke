@@ -87,7 +87,7 @@ export function ChecksPage() {
                   </SelectContent>
                 </Select>
               </div>
-              <Card className="overflow-hidden py-0">
+              <Card data-guide="checks" className="overflow-hidden py-0">
                 <Table>
                   <TableHeader>
                     <TableRow>

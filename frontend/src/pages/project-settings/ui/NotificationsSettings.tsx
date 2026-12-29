@@ -63,89 +63,91 @@ export function NotificationsSettings() {
         description="Channels are stored on the server. The rules that use them are part of the manifest."
         actions={add}
       />
-      <Loaded query={channels} rows={2}>
-        {({ channels: all }) =>
-          all.length ? (
-            <Card className="overflow-hidden py-0">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Channel</TableHead>
-                    <TableHead>Goes to</TableHead>
-                    <TableHead>Last message</TableHead>
-                    <TableHead className="w-12" />
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {all.map((channel) => {
-                    const { icon: Icon, label } = CHANNEL_KINDS[channel.kind as ChannelKind];
-                    return (
-                      <TableRow key={channel.name} className="h-14">
-                        <TableCell className="font-mono text-[0.8125rem] font-bold">{channel.name}</TableCell>
-                        <TableCell>
-                          <span className="flex items-center gap-2">
-                            <Icon className="size-4 text-muted-foreground" /> {label} · {channel.target}
-                          </span>
-                        </TableCell>
-                        <TableCell>
-                          {channel.send_error ? (
-                            <StatusBadge tone="destructive">{channel.send_error.slice(0, 60)}</StatusBadge>
-                          ) : (
-                            <Ago at={channel.sent_at} className="text-muted-foreground" />
-                          )}
-                        </TableCell>
-                        <TableCell>
-                          <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                              <Button variant="ghost" size="icon-sm" aria-label={`Actions for ${channel.name}`}>
-                                <MoreHorizontalIcon />
-                              </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
-                              <DropdownMenuItem
-                                disabled={Boolean(blocked)}
-                                onSelect={() =>
-                                  setDraft({
-                                    known: true,
-                                    name: channel.name,
-                                    kind: channel.kind as ChannelKind,
-                                    target: channel.kind === "email" ? channel.target : "",
-                                    url: "",
-                                  })
-                                }
-                              >
-                                <PencilIcon /> Edit
-                              </DropdownMenuItem>
-                              <DropdownMenuItem
-                                disabled={Boolean(blocked) || test.isPending}
-                                onSelect={() => test.mutate({ path: { ...path, name: channel.name } })}
-                              >
-                                <PlugZapIcon /> Test
-                              </DropdownMenuItem>
-                              <DropdownMenuItem
-                                variant="destructive"
-                                disabled={Boolean(blocked)}
-                                onSelect={() => setDeleting(channel.name)}
-                              >
-                                <Trash2Icon /> Delete
-                              </DropdownMenuItem>
-                            </DropdownMenuContent>
-                          </DropdownMenu>
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })}
-                </TableBody>
-              </Table>
-            </Card>
-          ) : (
-            <EmptyState icon={BellIcon} title="No channels yet" action={add}>
-              A failed run or check should reach a person. Send it to Slack, Teams or Discord, to a webhook or by
-              e-mail.
-            </EmptyState>
-          )
-        }
-      </Loaded>
+      <div data-guide="notifications">
+        <Loaded query={channels} rows={2}>
+          {({ channels: all }) =>
+            all.length ? (
+              <Card className="overflow-hidden py-0">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Channel</TableHead>
+                      <TableHead>Goes to</TableHead>
+                      <TableHead>Last message</TableHead>
+                      <TableHead className="w-12" />
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {all.map((channel) => {
+                      const { icon: Icon, label } = CHANNEL_KINDS[channel.kind as ChannelKind];
+                      return (
+                        <TableRow key={channel.name} className="h-14">
+                          <TableCell className="font-mono text-[0.8125rem] font-bold">{channel.name}</TableCell>
+                          <TableCell>
+                            <span className="flex items-center gap-2">
+                              <Icon className="size-4 text-muted-foreground" /> {label} · {channel.target}
+                            </span>
+                          </TableCell>
+                          <TableCell>
+                            {channel.send_error ? (
+                              <StatusBadge tone="destructive">{channel.send_error.slice(0, 60)}</StatusBadge>
+                            ) : (
+                              <Ago at={channel.sent_at} className="text-muted-foreground" />
+                            )}
+                          </TableCell>
+                          <TableCell>
+                            <DropdownMenu>
+                              <DropdownMenuTrigger asChild>
+                                <Button variant="ghost" size="icon-sm" aria-label={`Actions for ${channel.name}`}>
+                                  <MoreHorizontalIcon />
+                                </Button>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent align="end">
+                                <DropdownMenuItem
+                                  disabled={Boolean(blocked)}
+                                  onSelect={() =>
+                                    setDraft({
+                                      known: true,
+                                      name: channel.name,
+                                      kind: channel.kind as ChannelKind,
+                                      target: channel.kind === "email" ? channel.target : "",
+                                      url: "",
+                                    })
+                                  }
+                                >
+                                  <PencilIcon /> Edit
+                                </DropdownMenuItem>
+                                <DropdownMenuItem
+                                  disabled={Boolean(blocked) || test.isPending}
+                                  onSelect={() => test.mutate({ path: { ...path, name: channel.name } })}
+                                >
+                                  <PlugZapIcon /> Test
+                                </DropdownMenuItem>
+                                <DropdownMenuItem
+                                  variant="destructive"
+                                  disabled={Boolean(blocked)}
+                                  onSelect={() => setDeleting(channel.name)}
+                                >
+                                  <Trash2Icon /> Delete
+                                </DropdownMenuItem>
+                              </DropdownMenuContent>
+                            </DropdownMenu>
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              </Card>
+            ) : (
+              <EmptyState icon={BellIcon} title="No channels yet" action={add}>
+                A failed run or check should reach a person. Send it to Slack, Teams or Discord, to a webhook or by
+                e-mail.
+              </EmptyState>
+            )
+          }
+        </Loaded>
+      </div>
       <RuleList channels={channels.data?.channels.map((channel) => channel.name)} />
       <Sheet open={draft !== null} onOpenChange={(open) => !open && setDraft(null)}>
         <SheetContent className="sm:max-w-120">

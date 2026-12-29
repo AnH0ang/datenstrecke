@@ -5,6 +5,7 @@ from datenstrecke.projects.apis.changes import BranchApproveApi, ChangeGetApi, M
 from datenstrecke.projects.apis.commits import CommitCreateApi, CommitListApi, CommitRevertApi
 from datenstrecke.projects.apis.files import AgentsFileGetApi, FileGetApi, FileListApi, FileMergeApi, FlowFileListApi
 from datenstrecke.projects.apis.projects import (
+    DemoOpenApi,
     HealthGetApi,
     ProjectCopyApi,
     ProjectCreateApi,
@@ -17,6 +18,8 @@ from datenstrecke.projects.apis.projects import (
 from datenstrecke.projects.apis.uploads import UploadCreateApi, UploadDeleteApi, UploadListApi
 
 urlpatterns = [
+    # Not below `projects`, where it would take the place of a project with this key.
+    path("demo/open", DemoOpenApi.as_view(), name="demo-open"),
     path("projects", ProjectListApi.as_view(), name="project-list"),
     path("projects/create", ProjectCreateApi.as_view(), name="project-create"),
     path("projects/<slug:project>", ProjectGetApi.as_view(), name="project-get"),

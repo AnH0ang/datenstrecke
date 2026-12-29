@@ -2,6 +2,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { Link, useLocation } from "@tanstack/react-router";
 
 import { useSession } from "@/entities/session";
+import { guideOffer } from "@/features/guide";
 import { errorText, invitationAcceptMutation, invitationGet, type InvitationGetOutput } from "@/shared/api";
 import { Form, required, useAppForm } from "@/shared/form";
 import { Loading } from "@/shared/kit";
@@ -43,8 +44,15 @@ export function InvitationPage() {
 function Acceptance({ secret, invitation }: { secret: string; invitation: InvitationGetOutput }) {
   const { data: session } = useSession();
   const { email, project, role, invited_by } = invitation;
-  const home = project ? `/projects/${project}` : "/";
-  const accept = useMutation({ ...invitationAcceptMutation(), onSuccess: () => window.location.assign(home) });
+  const home = project ? `/projects/${project}/overview` : "/";
+  const accept = useMutation({
+    ...invitationAcceptMutation(),
+    onSuccess: () => {
+      // Whoever only joins a project has no demo of their own, so the guide leads through this one.
+      if (project) guideOffer(project);
+      window.location.assign(home);
+    },
+  });
   const form = useAppForm({
     defaultValues: { name: "", password: "" },
     onSubmit: ({ value }) => accept.mutate({ body: { ...value, secret } }),

@@ -6,8 +6,8 @@ paths:
   /account/create:
     post:
       operationId: account_create
-      description: Sign up and in with a password. The account sees no project until
-        somebody gives it a role.
+      description: Sign up and in with a password. The account sees no project of
+        others until somebody gives it a role.
       tags:
       - authentication
       requestBody:
@@ -210,6 +210,23 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogSearchOutput'
+          description: ''
+  /demo/open:
+    post:
+      operationId: demo_open
+      description: The demo project of the caller. The first call creates it from
+        the churn example and builds it in `prod`.
+      tags:
+      - projects
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DemoOpenOutput'
           description: ''
   /gates/mlflow:
     get:
@@ -7388,6 +7405,13 @@ components:
       - after
       - before
       - name
+    DemoOpenOutput:
+      type: object
+      properties:
+        slug:
+          type: string
+      required:
+      - slug
     DiagnosticSeverity:
       enum:
       - error
@@ -12353,8 +12377,12 @@ components:
         created_at:
           type: string
           format: date-time
+        demo:
+          type: boolean
+          description: Whether a newcomer looks around in it
       required:
       - created_at
+      - demo
       - description
       - id
       - keep_days
@@ -12397,10 +12425,13 @@ components:
         created_at:
           type: string
           format: date-time
+        demo:
+          type: boolean
         health:
           $ref: '#/components/schemas/ProjectListOutputProjectsHealth'
       required:
       - created_at
+      - demo
       - description
       - health
       - id
@@ -14133,6 +14164,9 @@ components:
           description: Whether a forgotten password can be replaced by e-mail
         sign_up:
           type: boolean
+        sign_up_projects:
+          type: boolean
+          description: Whether who signs up can create projects
         providers:
           type: array
           items:
@@ -14143,6 +14177,7 @@ components:
       - password_sign_in
       - providers
       - sign_up
+      - sign_up_projects
       - user
     SessionGetOutputProviders:
       type: object

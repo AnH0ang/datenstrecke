@@ -9,6 +9,8 @@ OIDC_EMAIL_VERIFIED = env.bool("OIDC_EMAIL_VERIFIED", default=False)
 DATENSTRECKE_PASSWORD_SIGN_IN = env.bool("DATENSTRECKE_PASSWORD_SIGN_IN", default=False)
 # Whether strangers can make an account. Members come in by an invitation either way.
 DATENSTRECKE_SIGN_UP = env.bool("DATENSTRECKE_SIGN_UP", default=True)
+# Whether they can also create projects. A project runs its code on the workers.
+DATENSTRECKE_SIGN_UP_PROJECTS = env.bool("DATENSTRECKE_SIGN_UP_PROJECTS", default=True)
 # The first person with instance:admin. Applied by `manage.py setup` and at sign-in.
 DATENSTRECKE_ADMIN_EMAIL = env.str("DATENSTRECKE_ADMIN_EMAIL", default="")
 DATENSTRECKE_ADMIN_PASSWORD = env.str("DATENSTRECKE_ADMIN_PASSWORD", default="")

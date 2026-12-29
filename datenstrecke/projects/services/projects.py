@@ -41,9 +41,15 @@ def project_create(
     template: str = "empty",
     remote_url: str = "",
     remote_token: str = "",
+    demo: bool = False,
 ) -> Project:
     project = Project(
-        slug=slug, description=description, remote_url=remote_url, remote_token=remote_token, created_by=actor
+        slug=slug,
+        description=description,
+        remote_url=remote_url,
+        remote_token=remote_token,
+        created_by=actor,
+        demo=demo,
     )
     project.full_clean()
     key_check(project=project, actor=actor)

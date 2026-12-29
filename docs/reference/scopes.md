@@ -104,6 +104,8 @@ Two more preset roles are meant for the instance:
 | `project-creator` | `project:create` |
 | `instance-admin` | Every scope, on the instance and in every project |
 
+Whoever signs up without an invitation gets `project-creator`, unless the operator [turns that off](../self-hosting/sign-in.md#decide-who-can-create-projects).
+
 The built-in `trigger` role holds `flow:run` and `connection:use`. The `trigger` service account of each project has it in `prod`.
 
 ## Patterns

@@ -1,6 +1,7 @@
 import { useMutation } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 
+import { useSession } from "@/entities/session";
 import { accountCreateMutation, errorText } from "@/shared/api";
 import { email, every, Form, required, useAppForm } from "@/shared/form";
 import { Button } from "@/shared/ui/button";
@@ -15,13 +16,21 @@ const FIELDS = [
 ] as const;
 
 export function SignUpPage() {
+  const { data: session } = useSession();
   const signUp = useMutation({ ...accountCreateMutation(), onSuccess: () => window.location.assign("/") });
   const form = useAppForm({
     defaultValues: { name: "", email: "", password: "" },
     onSubmit: ({ value }) => signUp.mutate({ body: value }),
   });
   return (
-    <Entrance title="Sign up" description="You see a project once somebody gives you a role in it.">
+    <Entrance
+      title="Sign up"
+      description={
+        session?.sign_up_projects
+          ? "Look around in a demo project, or start with your own data."
+          : "You see a project once somebody gives you a role in it."
+      }
+    >
       <Form form={form}>
         <FieldGroup>
           {FIELDS.map(({ name, check, ...input }) => (

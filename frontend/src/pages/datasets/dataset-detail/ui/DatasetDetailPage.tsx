@@ -270,7 +270,11 @@ function Detail({ data, older }: { data: NodeGetOutput; older?: SnapshotGetOutpu
         }
       />
       <Tabs value={tab} onValueChange={(next) => show({ tab: next as Tab })} className="gap-6">
-        <TabsList variant="line" className="max-w-full justify-start overflow-x-auto overflow-y-hidden">
+        <TabsList
+          data-guide="dataset-tabs"
+          variant="line"
+          className="max-w-full justify-start overflow-x-auto overflow-y-hidden"
+        >
           <TabsTrigger value="overview">Overview</TabsTrigger>
           {!evaluation && (
             <>
@@ -496,7 +500,7 @@ function Detail({ data, older }: { data: NodeGetOutput; older?: SnapshotGetOutpu
             onPair={(a, b) => show({ tab: "charts", chart: specPair(typeOf(a), typeOf(b)) })}
           />
         </TabsContent>
-        <TabsContent value="checks" className="space-y-6">
+        <TabsContent value="checks" data-guide="dataset-checks" className="space-y-6">
           {state.checks.length ? (
             <Card className="gap-4 py-5">
               <CardHeader className="px-5">

@@ -90,6 +90,8 @@ Then use the addition in `examples/bikeshare`, where people look up how somethin
 
 A theme of the Studio is two hues and how strong they are, as a rule for `data-palette` in `frontend/src/app/colors.css`. How light each surface is stays the same, which keeps the text readable. A font is a package of Fontsource and a rule in `fonts.css`. Both need their name in `shared/lib/appearance/store.ts` and in `pages/appearance/model/options.ts`. Write the size of a text in `rem`, so that it follows the text size, except on what is laid out in pixels, such as the canvas (`in-pixels` in `shape.css`).
 
+A part of the guide for newcomers is an entry in `frontend/src/features/guide/model/chapters.ts`. Each of its steps names a page and an element there, which has the name as `data-guide`. Keep a part to four steps at most, and write each step so that it also fits a project other than the demo.
+
 A template is a class in `projects/templates`, with its files in `examples`. Name it in `projects/templates/__init__.py`, in `config/settings/rest.py` and in the Studio's `NewProject.tsx`.
 
 An op that is a node as well has its settings in a class of their own, without the ones that name ports. The op and the transform both derive from it, so they can't drift apart, and the Studio shows the form of the op for both.

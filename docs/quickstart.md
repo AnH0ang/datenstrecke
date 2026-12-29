@@ -43,10 +43,18 @@ If another program uses port 8080, choose a different one by writing `DATENSTREC
 
 ![The sign-in page with a field for the email address and a field for the password](images/sign-in.png)
 
+As long as you have no project, a welcome page shows the ways to start:
+
+![The welcome page with three ways to start: the demo project, an empty project for your own data, and a git repository](images/welcome.png)
+
+!!! tip "In a hurry?"
+
+    Click **Open the demo**. You get the same project, already being built, with a [guide through its features](examples.md#look-around-in-the-demo-project). To build it yourself, go on here.
+
 ## Create the example project
 
-1. On the **Projects** page, click **New project**.
-1. Select **Example**, and keep **Churn** selected under **Which example**.
+1. Click **See all examples**. If you already have a project, click **New project** on the **Projects** page, and then select **Example**.
+1. Keep **Churn** selected under **Which example**.
 1. In the **Key** field, enter `churn`.
 
     The key is part of every address of the project and can't change later.
