@@ -4,8 +4,8 @@ from datenstrecke.access.models import AuditEntry
 from datenstrecke.access.selectors import scopes_effective
 from datenstrecke.access.services import instance_admin_setup
 from datenstrecke.access.tests.factories import BindingFactory
-from datenstrecke.authentication.services import token_create
-from datenstrecke.users.services import user_create
+from datenstrecke.authentication.services.tokens import token_create
+from datenstrecke.users.services import user_create, user_password_choose
 
 
 def test_the_administrator_is_made_and_kept(roles):
@@ -43,3 +43,20 @@ def test_the_administrator_keeps_everything_at_the_next_start(roles, shop):
     assert boss.tokens.exists()
     assert SocialAccount.objects.exists()
     assert not AuditEntry.objects.filter(operation="access_revoke").exists()
+
+
+def test_a_password_that_the_administrator_has_chosen_stays(roles):
+    boss = instance_admin_setup(email="boss@example.com", password="of-the-operator")
+    user_password_choose(user=boss, password="correct-horse-battery")
+    instance_admin_setup(email="boss@example.com", password="of-the-operator")
+    boss.refresh_from_db()
+    assert boss.check_password("correct-horse-battery")
+
+
+def test_a_password_that_somebody_else_has_chosen_does_not(roles):
+    """Anybody can have signed up with the address, before the operator named it."""
+    early = user_create(email="boss@example.com", password="of-somebody-else")
+    user_password_choose(user=early, password="correct-horse-battery")
+    instance_admin_setup(email="boss@example.com", password="of-the-operator")
+    early.refresh_from_db()
+    assert early.check_password("of-the-operator")

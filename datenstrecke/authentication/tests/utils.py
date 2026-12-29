@@ -1,5 +1,5 @@
 from datenstrecke.access.tests.factories import BindingFactory
-from datenstrecke.authentication.services import token_create, token_use
+from datenstrecke.authentication.services.tokens import token_create, token_use
 from datenstrecke.users.services import service_account_create
 
 

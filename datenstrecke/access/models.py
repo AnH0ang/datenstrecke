@@ -68,6 +68,11 @@ class RoleBinding(BaseModel):
         return self.user.kind if self.user else "group"
 
     @property
+    def pending(self) -> bool:
+        """Whether it waits for a person who has never signed in."""
+        return self.user is not None and self.user.pending
+
+    @property
     def principal_id(self) -> str:
         return str(self.user_id or self.group_id)
 

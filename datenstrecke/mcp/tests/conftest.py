@@ -4,7 +4,7 @@ import httpx
 import pytest
 
 from datenstrecke.access.scopes import Scope
-from datenstrecke.authentication.services import token_create
+from datenstrecke.authentication.services.tokens import token_create
 from datenstrecke.mcp.api import Api
 
 

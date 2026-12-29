@@ -41,8 +41,8 @@ jobs:
       - uses: docker/setup-compose-action@v2 # the runner's own Compose doesn't know pre_start
       - run: |
           docker compose -f docker-compose.yml -f docker-compose.local.yml config |
-            sed 's/published: "8080"/published: "${DATENSTRECKE_PORT:-8080}"/' > "$RUNNER_TEMP/docker-compose.local.yml"
-          grep -q 'DATENSTRECKE_PORT' "$RUNNER_TEMP/docker-compose.local.yml"
+            sed -E 's#(published: "|http://localhost:)8080#\1${DATENSTRECKE_PORT:-8080}#' > "$RUNNER_TEMP/docker-compose.local.yml"
+          grep -q 'published: "${DATENSTRECKE_PORT:-8080}"' "$RUNNER_TEMP/docker-compose.local.yml"
         env:
           DJANGO_SECRET_KEY: only-for-this-computer
           POSTGRES_PASSWORD: datenstrecke

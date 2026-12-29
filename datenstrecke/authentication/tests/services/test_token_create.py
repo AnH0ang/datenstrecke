@@ -4,7 +4,7 @@ from datenstrecke.access.scopes import Scope
 from datenstrecke.access.selectors import scope_granted
 from datenstrecke.access.tests.factories import BindingFactory, RoleFactory
 from datenstrecke.authentication.models import Token
-from datenstrecke.authentication.services import token_create, token_use
+from datenstrecke.authentication.services.tokens import token_create, token_use
 from datenstrecke.authentication.tests.utils import service_sign_in
 from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.users.models import User

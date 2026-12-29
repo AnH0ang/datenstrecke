@@ -4,7 +4,6 @@ from django.core.management import call_command
 from django.urls import reverse
 from rest_framework.test import APIClient
 
-from datenstrecke.access.models import Role
 from datenstrecke.access.selectors import scopes_effective
 from datenstrecke.access.tests.factories import BindingFactory
 from datenstrecke.users.models import User
@@ -40,6 +39,14 @@ def test_sign_up_needs_passwords(settings):
     settings.DATENSTRECKE_PASSWORD_SIGN_IN = False
     assert not APIClient().get(reverse("api:authentication:session-get")).json()["sign_up"]
     assert sign_up().json()["errors"][0]["code"] == "sign_up_closed"
+
+
+def test_the_operator_closes_the_sign_up(settings):
+    settings.DATENSTRECKE_SIGN_UP = False
+    session = APIClient().get(reverse("api:authentication:session-get")).json()
+    assert (session["sign_up"], session["password_sign_in"]) == (False, True)
+    assert sign_up().json()["errors"][0]["code"] == "sign_up_closed"
+    assert not User.objects.exists()
 
 
 def test_a_provider_closes_the_sign_up(providers):
@@ -79,9 +86,3 @@ def test_nobody_can_change_an_address():
 def test_attempts_are_limited():
     assert {sign_up(password="no").status_code for _ in range(100)} == {400}
     assert sign_up().status_code == 429
-
-
-def test_a_member_needs_an_account_first(shop, owner, client_of):
-    body = {"kind": "person", "principal": "new@example.com", "role": str(Role.objects.get(name="viewer").id)}
-    refused = client_of(owner).post(reverse("api:access:member-create", args=["shop"]), body, format="json")
-    assert refused.json()["errors"][0]["code"] == "unknown_person"

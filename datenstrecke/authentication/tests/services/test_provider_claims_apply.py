@@ -3,7 +3,7 @@ from allauth.account.models import EmailAddress
 from allauth.socialaccount.models import SocialAccount, SocialLogin
 
 from datenstrecke.access.selectors import scopes_effective
-from datenstrecke.authentication.services import provider_claims_apply
+from datenstrecke.authentication.services.accounts import provider_claims_apply
 from datenstrecke.users.services import group_sync
 from datenstrecke.users.tests.factories import UserFactory
 

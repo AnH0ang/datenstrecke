@@ -62,6 +62,7 @@ The chart reads every secret value from a Kubernetes Secret that you create. It 
     config:
       DATENSTRECKE_ADMIN_EMAIL: you@example.com
       DATENSTRECKE_PASSWORD_SIGN_IN: "true"
+      DATENSTRECKE_SIGN_UP: "false"
 
     ingress:
       enabled: true
@@ -70,6 +71,8 @@ The chart reads every secret value from a Kubernetes Secret that you create. It 
         cert-manager.io/cluster-issuer: letsencrypt
       tlsSecret: datenstrecke-tls
     ```
+
+    With these values, nobody can sign up. Other people come in when a member [invites them](../manage/members.md#invite-somebody-without-an-account).
 
     For an identity provider, set the `OIDC_` variables and turn password sign-in off. See [Sign-in](sign-in.md).
 

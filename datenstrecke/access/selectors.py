@@ -70,6 +70,25 @@ def scope_missing(
     return ""
 
 
+def instance_admin(*, user: User) -> bool:
+    """Whether somebody administers the instance."""
+    return scope_granted(user=user, scope=Scope.INSTANCE_ADMIN, project="", environment="")
+
+
+def account_exceeds(*, user: User, actor: User) -> bool:
+    """Whether an account may do anything, in any project, that somebody else may not."""
+    return any(
+        scope_missing(
+            actor=actor,
+            token=None,
+            scopes=binding.role.scopes,
+            project=binding.project,
+            environments=binding.environments,
+        )
+        for binding in binding_list_for(user=user, environment="").select_related("project")
+    )
+
+
 def scopes_effective(*, user: User, project: str, environment: str) -> list[str]:
     """Every single scope that the user has, with patterns written out."""
     everywhere = scopes_held(user=user, project=project, environment="")

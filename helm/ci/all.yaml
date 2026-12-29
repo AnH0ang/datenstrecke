@@ -3,6 +3,7 @@ host: datenstrecke.example.com
 config:
   DATENSTRECKE_ADMIN_EMAIL: you@example.com
   DATENSTRECKE_PASSWORD_SIGN_IN: false
+  DATENSTRECKE_SIGN_UP: false
   DATENSTRECKE_STORE: gs://acme-datenstrecke/store
 image:
   tag: v0.0.0

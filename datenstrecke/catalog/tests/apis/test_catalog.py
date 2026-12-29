@@ -1,7 +1,7 @@
 from django.urls import reverse
 from rest_framework.test import APIClient
 
-from datenstrecke.authentication.services import token_create
+from datenstrecke.authentication.services.tokens import token_create
 from datenstrecke.projects.services.projects import project_create
 
 

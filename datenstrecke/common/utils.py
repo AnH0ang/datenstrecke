@@ -1,3 +1,4 @@
+import unicodedata
 from typing import Any
 
 from django.db.models import Manager, Model, QuerySet
@@ -12,3 +13,9 @@ def get_object[M: Model](source: type[M] | Manager[M] | QuerySet[M], **lookup: A
         return objects.get(**lookup)
     except objects.model.DoesNotExist as error:
         raise NotFoundError from error
+
+
+def email_normalize(email: str) -> str:
+    """The one way to write an address. Django writes the name of an account like this, so without it, an address with a
+    letter that only looks like another one would take the name of somebody else's account."""
+    return unicodedata.normalize("NFKC", email.strip()).lower()

@@ -1,7 +1,7 @@
 import pytest
 
 from datenstrecke.access.tests.factories import BindingFactory
-from datenstrecke.authentication.services import token_create, token_use
+from datenstrecke.authentication.services.tokens import token_create, token_use
 from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.projects.tests.factories import ProjectFactory
 from datenstrecke.users.selectors import service_account_list

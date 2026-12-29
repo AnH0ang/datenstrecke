@@ -5,7 +5,7 @@ import { sessionGetOptions } from "@/shared/api";
 
 export const Route = createFileRoute("/sign-in")({
   // The router keeps a value that is left out, so an address of another site is overwritten.
-  validateSearch: (search): { to?: string | undefined; refused?: boolean } => ({
+  validateSearch: (search): { to?: string | undefined; refused?: boolean | "second-factor"; changed?: boolean } => ({
     ...search,
     to: typeof search.to === "string" && /^\/(?!\s*[/\\])/.test(search.to) ? search.to : undefined,
   }),

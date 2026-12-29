@@ -2,7 +2,7 @@ from django.urls import reverse
 from rest_framework.test import APIClient
 
 from datenstrecke.access.tests.factories import BindingFactory
-from datenstrecke.authentication.services import token_create
+from datenstrecke.authentication.services.tokens import token_create
 from datenstrecke.users.models import User
 from datenstrecke.users.services import service_account_create
 

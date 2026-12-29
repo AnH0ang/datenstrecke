@@ -13,7 +13,7 @@ class AuthenticationConfig(AppConfig):
 
         from datenstrecke.authentication import schema  # noqa: F401
         from datenstrecke.authentication.forms import AdminSignInForm
-        from datenstrecke.authentication.services import provider_claims_apply, sign_in_record
+        from datenstrecke.authentication.services.accounts import provider_claims_apply, sign_in_record
 
         admin.site.login_form = AdminSignInForm
 

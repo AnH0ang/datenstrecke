@@ -24,6 +24,7 @@ A token works in one project, has an expiry date, and carries only the scopes th
 
     The token is shown once. The server stores only a hash of it and can't show it again. If you lose a token, revoke it and create a new one.
 
+A token works without your password and without your [second factor](account.md#sign-in-with-a-second-factor). It also goes on working after you change your password, until it expires or you [revoke it](#revoke-a-token).
 A personal token never has more scopes than you. If your role changes, the token loses what you lost.
 
 ## Scopes for common tasks

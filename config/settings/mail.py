@@ -16,6 +16,6 @@ SMTP_SERVER = {
 }
 # Without a mail server there is no mailer. Django would try the machine itself.
 MAILERS = {"default": SMTP_SERVER} if SMTP_HOST else {}
-DEFAULT_FROM_EMAIL = (
-    env.str("SMTP_FROM", default="") or f"datenstrecke@{env.str('DATENSTRECKE_HOST', default='') or 'localhost'}"
-)
+# The host has only a port in development.
+HOST_NAME = env.str("DATENSTRECKE_HOST", default="").partition(":")[0] or "localhost"
+DEFAULT_FROM_EMAIL = env.str("SMTP_FROM", default="") or f"datenstrecke@{HOST_NAME}"

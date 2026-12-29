@@ -1,69 +1,21 @@
+"""Tokens for the command line and for CI."""
+
 import hashlib
 import secrets
 from datetime import timedelta
 from functools import partial
 
-from allauth.account.models import EmailAddress
-from allauth.socialaccount.models import SocialAccount, SocialLogin
-from django.conf import settings
-from django.contrib.auth.password_validation import validate_password
 from django.db import transaction
 from django.utils import timezone
 
 from datenstrecke.access.scopes import ENVIRONMENT_SCOPES
-from datenstrecke.access.selectors import instance_admin_known, scope_missing
-from datenstrecke.access.services import access_revoke, audit_record, instance_admin_ensure, scopes_check
+from datenstrecke.access.selectors import scope_missing
+from datenstrecke.access.services import scopes_check
 from datenstrecke.authentication.models import Token
-from datenstrecke.authentication.selectors import address_denied, sign_up_open
 from datenstrecke.common.services import model_update
 from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.projects.models import Project
 from datenstrecke.users.models import User
-from datenstrecke.users.services import group_sync, user_create, user_password_unset
-
-
-@transaction.atomic
-def account_create(*, name: str, email: str, password: str) -> User:
-    """Sign up. The account sees no project until somebody gives it a role."""
-    if not sign_up_open():
-        raise ApplicationError("Accounts come from the identity provider", code="sign_up_closed")
-    validate_password(password)
-    return user_create(name=name, email=email, password=password)
-
-
-@transaction.atomic
-def sign_in_record(*, user: User) -> None:
-    """What happens at every sign-in, whatever the way."""
-    audit_record(actor=user, operation="sign_in")
-
-
-@transaction.atomic
-def address_prove(*, user: User, email: str) -> None:
-    """A provider that is new to an account has checked whose address it has. If nobody had done that before, somebody
-    else may have opened the account with it: with a password, or through a provider that says so itself."""
-    if EmailAddress.objects.filter(user=user, email=email.lower(), verified=True).exists():
-        return
-    accounts = list(SocialAccount.objects.filter(user=user))
-    if email.lower() != settings.DATENSTRECKE_ADMIN_EMAIL.lower() or instance_admin_known(user=user):
-        # One that says nothing about the address goes on working, but not for somebody who becomes the administrator.
-        accounts = [account for account in accounts if address_denied(account=account)]
-    if user.has_usable_password() or accounts:
-        user_password_unset(user=user)
-        access_revoke(user=user, accounts=accounts)
-
-
-@transaction.atomic
-def provider_claims_apply(*, user: User, login: SocialLogin) -> None:
-    """What a provider says about a person who signs in through it: the groups, and who the administrator is."""
-    claims = login.account.extra_data.get("userinfo", login.account.extra_data)
-    groups = claims.get(settings.OIDC_GROUP_CLAIM)
-    # Anybody can make a group with any name at a public provider, and GitLab sends them along.
-    if login.account.provider == "oidc" and isinstance(groups, list):
-        group_sync(user=user, names=[str(name) for name in groups])
-    if settings.DATENSTRECKE_ADMIN_EMAIL.lower() in {
-        address.email.lower() for address in login.email_addresses if address.verified
-    }:
-        instance_admin_ensure(user=user)
 
 
 def token_digest(secret: str) -> str:
@@ -112,6 +64,12 @@ def token_create(
 @transaction.atomic
 def token_revoke(*, token: Token) -> None:
     token.delete()
+
+
+@transaction.atomic
+def token_revoke_all(*, user: User) -> None:
+    """Revoke every personal token of somebody, in every project."""
+    user.tokens.all().delete()
 
 
 def token_use(*, secret: str) -> Token | None:

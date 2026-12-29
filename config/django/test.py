@@ -3,6 +3,7 @@ import tempfile
 from pathlib import Path
 
 os.environ["DJANGO_DEBUG"] = "on"
+os.environ["OTEL_EXPORTER_OTLP_ENDPOINT"] = ""  # no trace leaves a test
 # The pytest workers share the processor. With a thread per core in each of them, they wait for each other.
 os.environ.update(POLARS_MAX_THREADS="1", OMP_NUM_THREADS="1")
 
@@ -12,7 +13,9 @@ DEBUG = False
 SECRET_KEY = "test"
 SALT_KEY = "test"
 PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
-DATENSTRECKE_PASSWORD_SIGN_IN = True
+STUDIO_URL = "https://studio.test"
+DATENSTRECKE_PASSWORD_SIGN_IN = DATENSTRECKE_SIGN_UP = True
+DATENSTRECKE_RELEASE_CHECK = True
 # Whatever the `.env` of the checkout says. The fixture `providers` configures them.
 SOCIALACCOUNT_PROVIDERS = {"openid_connect": {"APPS": []}, "github": {"APPS": []}}
 SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE = False
