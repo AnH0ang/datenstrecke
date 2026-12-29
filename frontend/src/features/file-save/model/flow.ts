@@ -1,7 +1,7 @@
 import type { QueryClient } from "@tanstack/react-query";
 
-import { changedFiles, useFlowDocument } from "@/entities/flow";
-import { branchListQueryKey, commitCreate, fileMerge, flowFileListQueryKey } from "@/shared/api";
+import { changedFiles, type Files, filesShared, useFlowDocument } from "@/entities/flow";
+import { branchListQueryKey, commitCreate, fileMerge, flowFileList, flowFileListQueryKey } from "@/shared/api";
 
 type Place = { client: QueryClient; project: string; branch: string };
 
@@ -44,33 +44,29 @@ export async function filesSave(
 }
 
 /**
- * Brings what somebody else has saved meanwhile into the edit, which is not saved by that. Says whether both sides
- * changed the same lines, which are then marked in the text.
+ * Puts the unsaved edit on the newest version of the branch, which saves nothing. The server merges what both sides
+ * have changed. Says whether they changed the same lines, which are marked then.
  */
 export async function flowMerge(place: Place): Promise<boolean> {
-  const { project, branch } = place;
-  const { base, files } = documentOf(place);
-  const merged: { path: string; content: string; hash: string }[] = [];
-  let conflict = false;
-  for (const file of changedFiles(base, files)) {
-    if (file.content === null || file.base_hash === null) continue;
-    const { data } = await fileMerge({
-      path: { project },
-      body: { branch, path: file.path, base_hash: file.base_hash, content: file.content },
-      throwOnError: true,
-    });
-    merged.push({ path: file.path, content: data.content, hash: data.base_hash });
-    conflict ||= data.conflict;
+  const { client, project, branch } = place;
+  const path = { project };
+  for (;;) {
+    const { data: newest } = await flowFileList({ path, query: { ref: branch }, throwOnError: true });
+    const { base, files, rebase } = documentOf(place);
+    const merges = await Promise.all(
+      filesShared(base, files, newest.files).map(async (file) => {
+        const body = { branch, path: file, base_hash: base[file]?.hash ?? null, content: files[file] ?? "" };
+        return { file, ...(await fileMerge({ path, body, throwOnError: true })).data };
+      }),
+    );
+    // Somebody has typed or saved once more in the meantime, so it starts again.
+    const still = merges.every(({ file, base_hash: hash }) =>
+      newest.files.some((other) => other.path === file && other.hash === hash),
+    );
+    if (!still || documentOf(place).files !== files) continue;
+    const merged: Files = Object.fromEntries(merges.map(({ file, content }) => [file, content]));
+    rebase(newest.commit, newest.files, merged);
+    client.setQueryData(flowFileListQueryKey({ path, query: { ref: branch } }), newest);
+    return merges.some((item) => item.conflict);
   }
-  const state = documentOf(place);
-  useFlowDocument.setState({
-    base: {
-      ...state.base,
-      ...Object.fromEntries(
-        merged.map((file) => [file.path, { hash: file.hash, content: state.base[file.path]?.content ?? "" }]),
-      ),
-    },
-  });
-  state.edit((before) => ({ ...before, ...Object.fromEntries(merged.map((file) => [file.path, file.content])) }));
-  return conflict;
 }

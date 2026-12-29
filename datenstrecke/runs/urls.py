@@ -6,7 +6,14 @@ from datenstrecke.runs.apis.inbox import InboxListApi
 from datenstrecke.runs.apis.nodes import NodeExportApi, NodeGetApi, NodeListApi
 from datenstrecke.runs.apis.pools import PoolDeleteApi, PoolListApi, PoolSetApi
 from datenstrecke.runs.apis.publishing import BranchPublishApi, ContractGetApi
-from datenstrecke.runs.apis.runs import LogListApi, RunCancelApi, RunCreateApi, RunGetApi, RunListApi
+from datenstrecke.runs.apis.runs import (
+    LogListApi,
+    RunCancelApi,
+    RunCreateApi,
+    RunGetApi,
+    RunListApi,
+    RunOwnListApi,
+)
 from datenstrecke.runs.apis.snapshots import SnapshotGetApi
 from datenstrecke.runs.apis.system import SystemGetApi
 from datenstrecke.runs.apis.triggers import (
@@ -20,6 +27,7 @@ from datenstrecke.runs.apis.triggers import (
 
 urlpatterns = [
     path("inbox", InboxListApi.as_view(), name="inbox-list"),
+    path("runs/own", RunOwnListApi.as_view(), name="run-own-list"),
     path("pools", PoolListApi.as_view(), name="pool-list"),
     path("pools/set", PoolSetApi.as_view(), name="pool-set"),
     path("pools/<uuid:pool>/delete", PoolDeleteApi.as_view(), name="pool-delete"),

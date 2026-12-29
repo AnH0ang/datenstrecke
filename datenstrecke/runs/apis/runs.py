@@ -8,7 +8,7 @@ from datenstrecke.api.request import Request
 from datenstrecke.api.utils import inline_serializer
 from datenstrecke.projects.selectors.projects import project_get
 from datenstrecke.runs.models import NodeExecution, Run
-from datenstrecke.runs.selectors.runs import log_list, run_get, run_get_detail, run_list
+from datenstrecke.runs.selectors.runs import log_list, run_get, run_get_detail, run_list, run_list_own
 from datenstrecke.runs.services.runs import run_cancel, run_create
 
 
@@ -56,6 +56,30 @@ class RunListApi(BaseApi):
             request=request,
             view=self,
         )
+
+
+class RunOwnListApi(BaseApi):
+    """What the caller has started in any project: the runs that are going on, then the ones that ended last."""
+
+    class OutputSerializer(serializers.Serializer):
+        runs = inline_serializer(
+            many=True,
+            fields={
+                "id": serializers.UUIDField(),
+                "project": serializers.CharField(source="project.slug"),
+                "environment": serializers.CharField(),
+                "targets": serializers.ListField(child=serializers.CharField()),
+                "status": serializers.ChoiceField(choices=Run.Status.choices),
+                "created_at": serializers.DateTimeField(),
+                "finished_at": serializers.DateTimeField(allow_null=True),
+                "duration": serializers.FloatField(allow_null=True),
+            },
+        )
+
+    def get(self, request: Request) -> Response:
+        runs = run_list_own(user=request.user, token=request.auth)
+        data = self.OutputSerializer({"runs": runs}).data
+        return Response(data)
 
 
 class RunCreateApi(BaseApi):

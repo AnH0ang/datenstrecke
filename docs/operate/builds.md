@@ -32,6 +32,8 @@ If the button reads **Everything is current**, there's nothing to do.
 
 To follow the build, click **Open run** in the message that appears, or go to **Runs**.
 
+You don't have to wait for it. When a build that you started ends, a message says how it went, on whatever page of the Studio you are, also in another project. The message of a failed build stays until you close it. Runs of triggers and of other people send no such message. To hear of those, [set up notifications](notifications.md).
+
 ## Options of a build
 
 | Option | Effect |

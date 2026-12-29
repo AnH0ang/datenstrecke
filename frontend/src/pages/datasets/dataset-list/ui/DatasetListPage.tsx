@@ -1,7 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
-import { Link, useNavigate, useSearch } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import { PlugIcon, SearchIcon, Table2Icon } from "lucide-react";
-import { useState } from "react";
 
 import { AgeBadge, labelsFit, TagLinks, TrustBadge } from "@/entities/dataset";
 import { useEnvironment } from "@/entities/environment";
@@ -16,7 +15,11 @@ import { InputGroup, InputGroupAddon, InputGroupInput } from "@/shared/ui/input-
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
 import { ToggleGroup, ToggleGroupItem } from "@/shared/ui/toggle-group";
 
+import { type State, STATES, useDatasetSearch } from "../model/search";
 import { LabelFilters } from "./LabelFilters";
+
+/** Stands for no state, because a choice cannot be empty. */
+const ALL = "all";
 
 /** The step that brings a dataset up to date: the transform that writes it, or its own read. */
 const stepOf = (node: NodeState) => node.transform || node.node;
@@ -30,11 +33,7 @@ export function DatasetListPage() {
   const { path, query, project, env } = useEnvironment();
   const nodes = useQuery(nodeListOptions({ path, query }));
   const check = useCheck();
-  const [search, setSearch] = useState("");
-  const [state, setState] = useState("all");
-  const { owner, tag, trust } = useSearch({ from: "/_app/projects/$project/datasets/" });
-  const navigate = useNavigate();
-  const filter = { ...(owner ? { owner } : {}), ...(tag ? { tag } : {}), ...(trust ? { trust } : {}) };
+  const { text, setText, state, labels, set } = useDatasetSearch();
   return (
     <Page>
       <PageHeader
@@ -57,7 +56,7 @@ export function DatasetListPage() {
                 Every dataset of a flow that holds rows or metrics shows up here.
               </EmptyState>
             );
-          const typed = search.trim().toLowerCase();
+          const typed = text.trim().toLowerCase();
           const step = (node: NodeState) => check.data?.steps[stepOf(node)];
           const shown = datasets
             .map((node) => ({
@@ -72,10 +71,10 @@ export function DatasetListPage() {
                   .toLowerCase()
                   .includes(typed),
             )
-            .filter(({ node }) => labelsFit(node, filter))
+            .filter(({ node }) => labelsFit(node, labels))
             .filter(
               ({ node }) =>
-                state === "all" ||
+                !state ||
                 (state === "stale"
                   ? step(node)?.settled === false
                   : node.check_status === "failed" || node.check_status === "warned"),
@@ -90,27 +89,28 @@ export function DatasetListPage() {
                   </InputGroupAddon>
                   <InputGroupInput
                     placeholder="Name, description, column or transform"
-                    value={search}
-                    onChange={(event) => setSearch(event.target.value)}
+                    value={text}
+                    onChange={(event) => setText(event.target.value)}
                     aria-label="Search datasets"
                   />
                 </InputGroup>
                 <ToggleGroup
                   type="single"
                   variant="outline"
-                  value={state}
-                  onValueChange={(value) => value && setState(value)}
+                  value={state ?? ALL}
+                  onValueChange={(value) => value && set({ state: value === ALL ? undefined : (value as State) })}
                 >
-                  <ToggleGroupItem value="all">All</ToggleGroupItem>
-                  <ToggleGroupItem value="stale">Stale</ToggleGroupItem>
-                  <ToggleGroupItem value="failing">Failing checks</ToggleGroupItem>
+                  <ToggleGroupItem value={ALL}>All</ToggleGroupItem>
+                  {Object.entries(STATES).map(([value, title]) => (
+                    <ToggleGroupItem key={value} value={value}>
+                      {title}
+                    </ToggleGroupItem>
+                  ))}
                 </ToggleGroup>
                 <LabelFilters
                   datasets={datasets}
-                  filter={filter}
-                  onFilter={(next) =>
-                    void navigate({ to: ".", search: ({ env: kept }) => ({ ...(kept ? { env: kept } : {}), ...next }) })
-                  }
+                  filter={labels}
+                  onFilter={(next) => set({ owner: undefined, tag: undefined, trust: undefined, ...next })}
                 />
               </div>
               <Card className="overflow-hidden py-0">

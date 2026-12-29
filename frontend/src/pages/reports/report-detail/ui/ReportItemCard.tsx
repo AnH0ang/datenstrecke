@@ -117,6 +117,7 @@ function Source({ item }: { item: ReportItem }) {
           to="/projects/$project/query"
           params={{ project }}
           search={{ env, query: item.query, ...(spec ? { chart: spec } : {}) }}
+          state={{ run: true }}
           aria-label="Open the query"
           title="Open the query"
         >

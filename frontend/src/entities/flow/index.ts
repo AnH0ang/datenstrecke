@@ -61,7 +61,9 @@ export {
   type Value,
 } from "./model/graph";
 export { type FlowTest, flowTestsAdd, flowTestsRead, isFlowTests, isTestable } from "./model/flow-tests";
+export { collapsedMove, groupLabel, groupMove, groupPath, groupsAround } from "./model/groups";
 export { linkRead } from "./model/links";
+export { filesNewer, filesShared, type Newest } from "./model/rebase";
 export { isNumber, type Param, paramProblem, paramsOf, paramTyped } from "./model/params";
 export { type Plugin, flowSchemaOptions, pluginOf } from "./model/plugins";
 export {

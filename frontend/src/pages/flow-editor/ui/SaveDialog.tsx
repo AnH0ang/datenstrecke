@@ -4,7 +4,7 @@ import { toast } from "sonner";
 
 import { useEnvironment } from "@/entities/environment";
 import { changedFiles, useFlowDocument } from "@/entities/flow";
-import { flowMerge, flowSave } from "@/features/file-save";
+import { flowSave } from "@/features/file-save";
 import { errorCode, errorDetails, errorText } from "@/shared/api";
 import { Form, useAppForm } from "@/shared/form";
 import { Name } from "@/shared/kit";
@@ -12,6 +12,8 @@ import { Alert, AlertDescription, AlertTitle } from "@/shared/ui/alert";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
+
+import { useTakeOver } from "../model/take-over";
 
 /** Commits the edited files with a message. A newer commit on the branch offers a merge. */
 export function SaveDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
@@ -34,17 +36,7 @@ export function SaveDialog({ open, onOpenChange }: { open: boolean; onOpenChange
       }),
   });
   const stale = errorCode(save.error) === "stale_file";
-  const merge = useMutation({
-    mutationFn: () => flowMerge({ client, project, branch }),
-    onSuccess: (conflict) => {
-      save.reset();
-      if (conflict) {
-        onOpenChange(false);
-        toast.warning("Both sides changed the same lines. Resolve the marked places in the YAML view, then save");
-      } else toast.success("Merged with the newer version. Save to keep it");
-    },
-    onError: (error) => toast.error(errorText(error)),
-  });
+  const merge = useTakeOver();
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
@@ -81,7 +73,14 @@ export function SaveDialog({ open, onOpenChange }: { open: boolean; onOpenChange
                     size="sm"
                     variant="outline"
                     className="mt-2"
-                    onClick={() => merge.mutate()}
+                    onClick={() =>
+                      merge.mutate(undefined, {
+                        onSuccess: ({ conflict }) => {
+                          save.reset();
+                          if (conflict) onOpenChange(false);
+                        },
+                      })
+                    }
                     disabled={merge.isPending}
                   >
                     Merge it into my edit

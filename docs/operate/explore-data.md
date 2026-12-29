@@ -27,6 +27,26 @@ A row shows only if it fits every filter. The line above the filters says how ma
 Click the header of a column to sort by it, and click it again to turn the order around. This sorts all rows, not only the ones on the page.
 The arrows at the top right go to the next and the previous 1,000 rows.
 
+## Copy cells and rows
+
+Every table of rows in the Studio, such as a preview or the result of a query, lets you copy a part of it into Excel or into a text.
+
+1. Drag over the cells that you want. To take whole rows, click or drag over their numbers on the left.
+1. Press Ctrl+C, or ⌘+C on a Mac.
+
+The bar at the bottom of the table says how much is selected. To put the names of the columns above the cells, click **Copy with header** there.
+
+| With the keyboard | Does |
+| --- | --- |
+| Arrow keys, <kbd>Page Up</kbd> and <kbd>Page Down</kbd> | Move to another cell |
+| <kbd>Shift</kbd> and one of these keys, or <kbd>Shift</kbd> and a click | Selects up to there |
+| <kbd>Shift+Space</kbd> | Selects the whole rows |
+| <kbd>Ctrl+A</kbd>, or <kbd>⌘+A</kbd> on a Mac | Selects everything that the table holds, which is at most one page of 1,000 rows |
+| <kbd>Esc</kbd> | Takes the selection back |
+
+Values are copied in full, with a point in decimal numbers and without the commas that the table shows in large ones. A cell without a value is empty.
+A drag inside a single cell marks a part of its text. To get all rows of a dataset, [download it](datasets.md#download-a-dataset).
+
 ## Draw a chart
 
 1. Open the **Charts** tab of a dataset.
@@ -107,6 +127,7 @@ It can use `${params.NAME}` and `${run.date}`, as [expressions](../reference/exp
 - The table shows the first 1,000 rows, and the line above it says how many there are.
 - Click **Chart** to draw the result. A chart counts all rows of the result.
 - **Recent** holds your last 20 queries. They stay in your browser, and nobody else sees them.
+- **Copy link** copies an address that opens the page with this query, and with its chart if you look at one. Send it to somebody who has access to the project. The query is in their editor then, and runs only when they click **Run**. It stands behind the `#` of the address, which a browser doesn't send to the server, so no log holds it.
 
 To keep a query or its result:
 

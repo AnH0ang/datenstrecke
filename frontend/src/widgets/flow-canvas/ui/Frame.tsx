@@ -8,11 +8,15 @@ import { Button } from "@/shared/ui/button";
 
 export type FrameNode = Node<
   {
+    group: string;
+    /** Its name in the frame around it. */
     label: string;
-    onToggle: (label: string) => void;
-    onOpen?: ((label: string) => void) | undefined;
+    /** Whether there is a frame around it. */
+    inner: boolean;
+    onToggle: (group: string) => void;
+    onOpen?: ((group: string) => void) | undefined;
     /** Called with the place on the screen where the actions of the group are to appear. */
-    onMenu?: ((label: string, at: Point) => void) | undefined;
+    onMenu?: ((group: string, at: Point) => void) | undefined;
   },
   "frame"
 >;
@@ -20,9 +24,30 @@ export type FrameNode = Node<
 /** Below half its size, a title cannot be read. It then keeps its size on the screen, in steps. */
 const scaleOf = (state: ViewportStore) => (state.transform[2] >= 0.5 ? 1 : Math.round(4 / state.transform[2]) / 4);
 
-/** A group is a visual frame, one level deep. */
+/** How large a title can be and still be above the first card of its frame. */
+const ROOM = 2.5;
+
+/** The frame of a group. It can stand in the frame of another one. */
 export const Frame = memo(function Frame({ data }: NodeProps<FrameNode>) {
   const scale = useViewportStore(scaleOf);
+  if (scale > 1 && data.inner) {
+    // On top of its frame, it would cover the title of the frame around it.
+    const size = Math.min(scale, ROOM);
+    return (
+      <div className="h-full w-full rounded-xl border border-dashed bg-secondary/60">
+        <button
+          type="button"
+          aria-label={`Collapse ${data.label}`}
+          className="nopan pointer-events-auto flex origin-top-left items-center px-1 font-mono text-xs font-bold text-foreground"
+          style={{ transform: `scale(${size})`, maxWidth: `${100 / size}%` }}
+          onClick={() => data.onToggle(data.group)}
+        >
+          <ChevronDownIcon className="size-3 shrink-0" />
+          <span className="truncate">{data.label}</span>
+        </button>
+      </div>
+    );
+  }
   return (
     <div className="h-full w-full rounded-xl border border-dashed bg-secondary/60">
       <div
@@ -38,7 +63,7 @@ export const Frame = memo(function Frame({ data }: NodeProps<FrameNode>) {
           variant="ghost"
           size="icon-xs"
           aria-label={`Collapse ${data.label}`}
-          onClick={() => data.onToggle(data.label)}
+          onClick={() => data.onToggle(data.group)}
         >
           <ChevronDownIcon />
         </Button>
@@ -46,7 +71,7 @@ export const Frame = memo(function Frame({ data }: NodeProps<FrameNode>) {
           <button
             type="button"
             className="font-mono text-xs font-bold text-foreground hover:underline"
-            onClick={() => data.onOpen?.(data.label)}
+            onClick={() => data.onOpen?.(data.group)}
           >
             {data.label}
           </button>
@@ -60,7 +85,7 @@ export const Frame = memo(function Frame({ data }: NodeProps<FrameNode>) {
             aria-label={`Actions for ${data.label}`}
             onClick={(event) => {
               const { left, bottom } = event.currentTarget.getBoundingClientRect();
-              data.onMenu?.(data.label, { x: left, y: bottom });
+              data.onMenu?.(data.group, { x: left, y: bottom });
             }}
           >
             <MoreHorizontalIcon />

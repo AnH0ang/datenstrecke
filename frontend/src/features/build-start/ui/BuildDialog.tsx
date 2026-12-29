@@ -7,7 +7,15 @@ import { toast } from "sonner";
 import { useEnvironment } from "@/entities/environment";
 import { changedFiles, fileParse, MANIFEST, NodeTile, type Param, paramsOf, useFlowDocument } from "@/entities/flow";
 import { isRead, stepEffect } from "@/entities/run";
-import { errorText, fileGetOptions, planCreate, type PlanStep, runCreateMutation, runListQueryKey } from "@/shared/api";
+import {
+  errorText,
+  fileGetOptions,
+  planCreate,
+  type PlanStep,
+  runCreateMutation,
+  runListQueryKey,
+  runOwnListQueryKey,
+} from "@/shared/api";
 import { useAppForm, useStore } from "@/shared/form";
 import { ActionButton, Code, Loading, Name } from "@/shared/kit";
 import { duration, plural } from "@/shared/lib/format";
@@ -74,6 +82,7 @@ function Plan({ request, params, onClose }: PlanProps) {
   const start = useMutation({
     ...runCreateMutation(),
     onSuccess: async (run) => {
+      void client.invalidateQueries({ queryKey: runOwnListQueryKey() });
       await client.invalidateQueries({ queryKey: runListQueryKey({ path, query }) });
       onClose();
       toast.success("The build has started", {

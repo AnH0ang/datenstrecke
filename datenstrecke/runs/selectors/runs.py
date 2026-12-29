@@ -1,8 +1,11 @@
 from typing import Any
 
-from django.db.models import Count, OuterRef, QuerySet, Subquery
+from django.db.models import Count, F, OuterRef, Q, QuerySet, Subquery
 from django.db.models.functions import Coalesce
 
+from datenstrecke.access.scopes import Scope
+from datenstrecke.access.selectors import project_list_granted
+from datenstrecke.authentication.models import Token
 from datenstrecke.common.utils import get_object
 from datenstrecke.integrations.store import log_read, store_open
 from datenstrecke.projects.models import PROD, Project
@@ -21,6 +24,20 @@ def run_list(*, project: Project, environment: str, filters: dict[str, Any] | No
     runs = Run.objects.filter(project=project, environment=environment).select_related("created_by").defer("plan")
     counts = {"node_count": Coalesce(Subquery(counted), 0), "node_done": Coalesce(Subquery(done), 0)}
     return RunFilter(filters or {}, runs.annotate(**counts)).qs
+
+
+def run_list_own(*, user: User, token: Token | None = None, limit: int = 20) -> QuerySet[Run]:
+    """What the user has started in any project: the runs that are going on, then the ones that ended last.
+
+    What a trigger starts belongs to the account of the triggers, so it is not among them.
+    """
+    prod, dev = (
+        project_list_granted(user=user, scope=Scope.RUN_READ, environment=environment, token=token)
+        for environment in (PROD, "dev")
+    )
+    readable = Q(environment=PROD, project__in=prod) | Q(~Q(environment=PROD), project__in=dev)
+    runs = Run.objects.filter(readable, created_by=user).select_related("project").defer("plan")
+    return runs.order_by(F("finished_at").desc(nulls_first=True), "-created_at")[:limit]
 
 
 def run_get(*, project: Project, environment: str, run: str) -> Run:
