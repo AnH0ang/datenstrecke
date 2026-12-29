@@ -22,6 +22,10 @@ nav = [
       "quickstart-cli.md",
       "examples.md",
     ] },
+    { "Switch to datenstrecke" = [
+      "guides/coming-from-knime.md",
+      "guides/coming-from-excel.md",
+    ] },
     { "Concepts" = [
       "concepts/projects.md",
       "concepts/flows-and-nodes.md",

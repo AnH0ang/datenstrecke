@@ -20,11 +20,19 @@ Three ideas carry the rest of this documentation:
 
 -   :lucide-mouse-pointer-click:{ .lg .middle } **[Quickstart in the Studio](quickstart.md)**
 
-    Start the stack, create the example project, and build your first flow in the browser.
+    Start the Studio with one command, and build your first flow in the browser.
 
 -   :lucide-terminal:{ .lg .middle } **[Quickstart on a laptop](quickstart-cli.md)**
 
     Create a project folder and build it with the command line. No server needed.
+
+-   :lucide-git-compare:{ .lg .middle } **[Coming from KNIME](guides/coming-from-knime.md)**
+
+    Find the counterpart of each node, and run pipelines on a schedule.
+
+-   :lucide-sheet:{ .lg .middle } **[Coming from Excel](guides/coming-from-excel.md)**
+
+    Turn a workbook that you update by hand into a flow.
 
 </div>
 

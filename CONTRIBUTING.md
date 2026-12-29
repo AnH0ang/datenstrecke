@@ -1,6 +1,19 @@
 # Contributing
 
-[Getting started](README.md#getting-started) says how to install the tools and start the stack.
+## Getting started
+
+You need [Docker](https://docs.docker.com/get-docker/) with Compose 5.3 or newer, and [mise](https://mise.jdx.dev), activated in your shell.
+
+```bash
+git clone https://github.com/AnH0ang/datenstrecke.git && cd datenstrecke
+mise install   # the tools, at the pinned versions
+just install   # the dependencies, and .env with random secrets
+just dev       # the whole stack, with live reload
+```
+
+`just dev` prints the address of the Studio. Sign in with `DATENSTRECKE_ADMIN_EMAIL` and `DATENSTRECKE_ADMIN_PASSWORD` from `.env`.
+
+The stack is behind [portless](https://portless.sh), so that several checkouts can run side by side. For one plain port, `http://localhost:8080`, start it with `PORTLESS=0 just dev`. To change the port, set `DATENSTRECKE_PORT` in `.env`.
 
 ## Repository
 
@@ -11,7 +24,7 @@
 | `datenstrecke/frontend`            | The Django app that serves the Studio: its page, and where the page finds the files that Vite serves or has built                                                                                                                                                                                                                                                                                                                                                                      |
 | `config`                           | Settings of the server                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `frontend`                         | The Studio, in Feature-Sliced Design with shadcn/ui in the style of [neobrutalism.dev](https://www.neobrutalism.dev). What a person fills in and sends is a [TanStack Form](https://tanstack.com/form), with the hook, the fields and the checks from `src/shared/form`. Django serves it through [django-vite](https://github.com/MrBin99/django-vite): the built files in a release, and in development the ones of the Vite server, which the proxy puts at `/static/studio/`       |
-| `Dockerfile`, `docker-compose.yml` | The deployment, from the image of a release, which `Dockerfile` builds. People download `docker-compose.yml` alone, so it holds the Caddyfile of the proxy too and needs no other file. `docker-compose.dev.yml` builds the image from the checkout, runs the Vite server next to it, adds live reload, and keeps the dependencies in volumes, where each container installs what is missing when it starts. `docker-compose.e2e.yml` is for the [end-to-end tests](#end-to-end-tests) |
+| `Dockerfile`, `docker-compose.yml` | The deployment, from the image of a release, which `Dockerfile` builds. People download `docker-compose.yml` alone, so it holds the Caddyfile of the proxy too and needs no other file. `docker-compose.local.yml` changes it for a laptop, and a release offers both in one file. `docker-compose.dev.yml` builds the image from the checkout, runs the Vite server next to it, adds live reload, and keeps the dependencies in volumes, where each container installs what is missing when it starts. `docker-compose.e2e.yml` is for the [end-to-end tests](#end-to-end-tests) |
 | `helm`                             | The Helm chart, the same deployment on Kubernetes. It needs nothing outside its folder, so a change to the proxy, the databases or the version of a third-party image goes into `docker-compose.yml` and into the chart                                                                                                                                                                                                                                                                |
 | `e2e`                              | The end-to-end tests of the Studio, in `studio`, and the scripts that take the screenshots of the documentation, in `screenshots`. Both are Python, with Playwright and pytest, and show the sample projects that `seed.py` creates through the API                                                                                                                                                                                                                                    |
 | `examples/churn`                   | The golden project. Tests build it, and it is a template in the Studio                                                                                                                                                                                                                                                                                                                                                                                                                 |
@@ -196,7 +209,7 @@ To look around in the stack, open `http://localhost:8090` and sign in with `admi
 2. `.github/workflows/release.yaml` keeps a pull request open with the title `chore(main): release X.Y.Z`. It holds the changelog and the new version in `pyproject.toml`, `uv.lock`, `docker-compose.yml` and the `Chart.yaml` of the Helm chart.
 3. To run the checks on it, click **Approve workflows to run**. GitHub asks for that because a workflow opened the pull request.
 4. Merge it. The workflow then tags `main` as `vX.Y.Z` and publishes the release on GitHub with its changelog.
-5. It also starts `.github/workflows/images.yaml` on the new tag. That builds the image `datenstrecke` for amd64 and arm64, and pushes it to `ghcr.io/anh0ang` as `vX.Y.Z` and `latest`. Then it adds `docker-compose.yml`, which runs the image of `vX.Y.Z`, to the release for people to download. If a build fails, re-run its failed jobs soon: until then, the release has no file to download.
+5. It also starts `.github/workflows/images.yaml` on the new tag. That builds the image `datenstrecke` for amd64 and arm64, and pushes it to `ghcr.io/anh0ang` as `vX.Y.Z` and `latest`. Then it adds `docker-compose.yml` and `docker-compose.local.yml`, which run the image of `vX.Y.Z`, to the release for people to download. If a build fails, re-run its failed jobs soon: until then, the release has no file to download.
 6. And it starts `.github/workflows/pypi.yaml` on the new tag. That builds the Python package and publishes it to [PyPI](https://pypi.org/project/datenstrecke/) as `X.Y.Z`. PyPI never takes the same version twice, so a mistake in a published package needs a new release.
 
 | Title                                                       | Version before 1.0                                | Version from 1.0 on |

@@ -39,6 +39,7 @@ import {
 
 import { Breadcrumbs } from "./Breadcrumbs";
 import { ACTIONS_ID } from "./HeaderActions";
+import { HelpMenu } from "./HelpMenu";
 import { type Entry, type Group, INSTANCE, PERSONAL, PROJECT, SETTINGS } from "./navigation";
 import { UserMenu } from "./UserMenu";
 
@@ -156,6 +157,9 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [open, setOpen] = canvas ? editor : pages;
   const settings = project !== "" && pathname.startsWith(`/projects/${project}/settings`);
   const { data: inbox } = useQuery(inboxListOptions());
+  const page = [...(settings ? SETTINGS : project ? PROJECT : INSTANCE), ...PERSONAL]
+    .flatMap((group) => group.entries)
+    .find((entry) => matches(entry, pathname, project));
   return (
     <SidebarProvider open={open} onOpenChange={setOpen} className="h-svh print:block print:h-auto">
       <NavigationCommands project={project} />
@@ -209,6 +213,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 {(inbox?.items.length ?? 0) > 0 && <SidebarMenuBadge>{inbox?.items.length}</SidebarMenuBadge>}
               </SidebarMenuItem>
             )}
+            <HelpMenu page={page} />
             <UserMenu />
           </SidebarMenu>
         </SidebarFooter>
