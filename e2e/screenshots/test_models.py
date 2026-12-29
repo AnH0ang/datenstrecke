@@ -102,3 +102,10 @@ def test_anomalies(page: Page, bikeshare: str) -> None:
     open_page(page, "/models/odd_trips_model", "prod", bikeshare)
     resize(page, 1204)
     shot(page, "model-anomalies", page.get_by_text("The strangest rows"))
+
+
+def test_forecast(page: Page, bikeshare: str) -> None:
+    open_page(page, "/models/station_outlook_model", project=bikeshare)
+    # Tall enough for the chart, the steps to come and the backtests.
+    resize(page, 1450)
+    shot(page, "model-forecast", page.get_by_text("By distance"))
