@@ -32,11 +32,13 @@ datenstrecke has three ways to sign in, and you can combine them:
 
     `OIDC_SERVER_URL` is the issuer address of the provider, under which its discovery document is found.
 
-1. If your provider never sends the `email_verified` claim, such as Microsoft Entra ID, confirm that people can't choose their own email address there. Then vouch for its addresses:
+1. Find out what your provider says in the `email_verified` claim. If it never sends the claim, such as Microsoft Entra ID, or says `false` for everybody, such as Keycloak with accounts from a directory, confirm that people can't choose their own email address there. Then vouch for its addresses:
 
     ```bash title=".env"
     OIDC_EMAIL_VERIFIED=true
     ```
+
+    Without this, a person whose address the provider calls unverified gets no account.
 
 1. Turn password sign-in off:
 
@@ -105,14 +107,20 @@ With any provider, there's nothing to create by hand:
 To give a role to somebody before their first sign-in, add them by their email address.
 Their first sign-in opens that account only if the provider verified the address. Otherwise, the sign-in page says that they weren't let in.
 
-If a person had a password before, it stops working when they sign in through a provider for the first time.
+If a person had a password before, it stops working when they sign in through a provider for the first time. Their sessions and their tokens end too, because nobody checked who chose that password.
+
+!!! warning
+
+    An identity provider that doesn't send the `email_verified` claim can't tell whether an address belongs to the person who uses it. datenstrecke still makes an account for somebody new. If people can choose their own address there, somebody can take the one of a colleague who hasn't signed in yet. Turn the claim on, or let only administrators change addresses.
 
 ## The first administrator
 
 The person whose email address equals `DATENSTRECKE_ADMIN_EMAIL` gets the `instance-admin` role when they sign in.
 This person can then give access to everybody else on the **Access** page. See [Instance access](access.md).
 
-With a provider, only the address is needed, and the provider must have verified it. With password sign-in, the first start also creates the account with the password from `DATENSTRECKE_ADMIN_PASSWORD`.
+With a provider, only the address is needed, and the provider must have verified it. Otherwise nobody gets an account with this address. With password sign-in, the first start also creates the account with the password from `DATENSTRECKE_ADMIN_PASSWORD`.
+
+If somebody already has an account with this address and isn't an administrator, that start sets its password, revokes its tokens, and disconnects its accounts at providers. The [audit log](../manage/audit-log.md) of the instance lists what ended.
 
 ## Use password sign-in
 
@@ -130,6 +138,31 @@ A new account sees no project until somebody gives it a role. To add a person as
     Password sign-in has no second factor and no password reset by email, and nobody checks the address that a person signs up with. Before you give a role to an account, ask the person whether it's theirs. Use a provider for an installation that other people can reach.
 
 If no way is configured, the sign-in page says so and nobody can sign in.
+
+## Check which provider accounts open an account
+
+An account at a provider opens an account in datenstrecke once somebody has signed in with it. Up to version 0.4.0, somebody with access to a session could also connect a provider account of their own, which then opened that account even after its password had changed. Later versions refuse that, but they keep what was connected before. After the update, look through the list once:
+
+```bash
+docker compose exec api python manage.py shell -v 0 -c "
+from allauth.socialaccount.models import SocialAccount
+for a in SocialAccount.objects.select_related('user').order_by('user__email'):
+    who = a.extra_data.get('userinfo', a.extra_data)
+    print(a.user.email, a.provider, a.uid, who.get('email') or who.get('login'), a.date_joined.date(), who.get('email_verified'))"
+```
+
+Each line has the address of an account, the provider, the ID there, the address or the name there, the date, and whether the provider verified the address. The last value is `None` if the provider doesn't say. A person has one line for each provider that they use. Look for an address or a name that isn't theirs, and ask the person about a line that ends with `False`.
+
+To remove one, replace the provider and the ID with those of the line. This also ends every session of the account and revokes its tokens:
+
+```bash
+docker compose exec api python manage.py shell -v 0 -c "
+from allauth.socialaccount.models import SocialAccount
+found = SocialAccount.objects.get(provider='github', uid='12345')
+found.user.set_unusable_password(); found.user.save(); found.user.tokens.all().delete(); found.delete()"
+```
+
+Then look at what the account did in the [audit log](../manage/audit-log.md). Somebody who signs in with a password needs a new one, which `python manage.py changepassword` sets.
 
 ## Find out why a sign-in failed
 

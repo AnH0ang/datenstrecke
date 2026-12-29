@@ -24,7 +24,7 @@ A binding applies to all environments, to `prod` only, or to branches only, whic
 ![The Add a member dialog with the choice between person, group, and service account, a role, and the environments](../images/member-add.png)
 
 The binding takes effect at once. A member can hold several roles, and their scopes add up.
-You can give only scopes that you hold yourself.
+You can give only scopes that you hold yourself, in the environments where you hold them. With a [token](tokens.md), you can give only what the token holds as well.
 
 To see what a member can do in total, including roles from groups and from the instance, click **Scopes** in their row.
 To take a role away, click **Remove**.

@@ -32,6 +32,13 @@ def user_password_set(*, user: User, password: str) -> User:
     return user
 
 
+def user_password_unset(*, user: User) -> User:
+    """No password opens the account any more. This also ends every session, as a new password does."""
+    user.set_unusable_password()
+    user.save(update_fields=["password"])
+    return user
+
+
 def group_ensure(*, name: str) -> Group:
     """The group with a name. It is made when there is none, also before anybody of it has signed in."""
     Group(name=name).full_clean(validate_unique=False)

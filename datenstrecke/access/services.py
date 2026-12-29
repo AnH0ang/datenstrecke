@@ -1,12 +1,15 @@
+from collections.abc import Iterable
 from typing import Any
 
 import structlog
+from allauth.socialaccount.models import SocialAccount
 from django.contrib.auth.models import Group
 from django.db import transaction
 
 from datenstrecke.access.models import AuditEntry, Role, RoleBinding
-from datenstrecke.access.scopes import ENVIRONMENT_SCOPES, PRESET_ROLES, Scope
-from datenstrecke.access.selectors import scope_matches, scopes_held
+from datenstrecke.access.scopes import PRESET_ROLES, Scope
+from datenstrecke.access.selectors import instance_admin_known, scope_matches, scope_missing
+from datenstrecke.authentication.models import Token
 from datenstrecke.authentication.selectors import sign_up_open
 from datenstrecke.common.utils import get_object
 from datenstrecke.core.exceptions import ApplicationError
@@ -54,17 +57,12 @@ def roles_setup() -> None:
         Role.objects.update_or_create(name=name, defaults=values)
 
 
-def grant_check(*, actor: User, scopes: list[str], project: Project | None, environments: str) -> None:
-    """A caller can grant only scopes the caller holds."""
-    slug = project.slug if project else ""
-    kinds = {"all": ["prod", "dev"], "prod": ["prod"], "dev": ["dev"]}[environments]
-    everywhere = scopes_held(user=actor, project=slug, environment="")
-    for kind in kinds:
-        held = scopes_held(user=actor, project=slug, environment=kind)
-        for scope in scopes:
-            patterns = held if scope in ENVIRONMENT_SCOPES else everywhere
-            if scope not in held and not scope_matches(scope=scope, patterns=patterns):
-                raise ApplicationError(f"You do not hold {scope}, so you cannot grant it", code="grant_ceiling")
+def grant_check(
+    *, actor: User, token: Token | None, scopes: list[str], project: Project | None, environments: str
+) -> None:
+    """Nobody can grant more than they hold themselves. Whoever comes with a token holds what the token does."""
+    if missing := scope_missing(actor=actor, token=token, scopes=scopes, project=project, environments=environments):
+        raise ApplicationError(f"You do not hold {missing}, so you cannot grant it", code="grant_ceiling")
 
 
 @transaction.atomic
@@ -91,13 +89,14 @@ def binding_set(
     project: Project | None,
     environments: str,
     actor: User | None,
+    token: Token | None = None,
     user: User | None = None,
     group: Group | None = None,
 ) -> RoleBinding:
     if project and role.instance:
         raise ApplicationError(f"{role.name} is a role of the instance", code="instance_role")
     if actor:
-        grant_check(actor=actor, scopes=role.scopes, project=project, environments=environments)
+        grant_check(actor=actor, token=token, scopes=role.scopes, project=project, environments=environments)
     if user and user.project_id and (project is None or user.project_id != project.id):
         raise ApplicationError("A service account belongs to one project")
     existing = RoleBinding.objects.filter(
@@ -121,11 +120,18 @@ def binding_set(
 
 @transaction.atomic
 def member_create(
-    *, project: Project | None, kind: str, principal: str, role: Role, environments: str, actor: User
+    *,
+    project: Project | None,
+    kind: str,
+    principal: str,
+    role: Role,
+    environments: str,
+    actor: User,
+    token: Token | None = None,
 ) -> RoleBinding:
     """Give a role to somebody. When the role is refused, no account or group is left behind."""
     who = principal_ensure(kind=kind, principal=principal, project=project)
-    return binding_set(role=role, project=project, environments=environments, actor=actor, **who)
+    return binding_set(role=role, project=project, environments=environments, actor=actor, token=token, **who)
 
 
 @transaction.atomic
@@ -156,9 +162,17 @@ def scopes_check(scopes: list[str]) -> None:
 
 
 @transaction.atomic
-def role_set(*, actor: User, name: str, description: str, scopes: list[str], role: Role | None = None) -> Role:
+def role_set(
+    *,
+    actor: User,
+    name: str,
+    description: str,
+    scopes: list[str],
+    role: Role | None = None,
+    token: Token | None = None,
+) -> Role:
     scopes_check(scopes)
-    grant_check(actor=actor, scopes=scopes, project=None, environments=RoleBinding.Environments.ALL)
+    grant_check(actor=actor, token=token, scopes=scopes, project=None, environments=RoleBinding.Environments.ALL)
     if role and role.preset:
         raise ApplicationError("Preset roles cannot be edited", code="preset_role")
     role = role or Role()
@@ -177,6 +191,19 @@ def role_delete(*, role: Role) -> None:
     role.delete()
 
 
+@transaction.atomic
+def access_revoke(*, user: User, accounts: Iterable[SocialAccount]) -> None:
+    """The owner of an account has come, and somebody else may have had it before. The tokens end, and these provider
+    accounts do not open it any more. Passwords and sessions are for the caller."""
+    tokens, providers = [token.name for token in user.tokens.all()], [account.provider for account in accounts]
+    user.tokens.all().delete()
+    SocialAccount.objects.filter(id__in=[account.pk for account in accounts]).delete()
+    ended = {"tokens": tokens, "accounts at": providers}
+    target = "; ".join(f"{what} {', '.join(names)}" for what, names in ended.items() if names)
+    audit_record(actor=user, operation="access_revoke", target=target)
+    logger.warning("access of somebody else ended", user=str(user.id), tokens=tokens, providers=providers)
+
+
 def instance_admin_ensure(*, user: User) -> None:
     role = Role.objects.get(name="instance-admin")
     binding_set(role=role, project=None, environments=RoleBinding.Environments.ALL, actor=None, user=user)
@@ -189,5 +216,9 @@ def instance_admin_setup(*, email: str, password: str) -> User:
     if not user.check_password(password):
         # Somebody else may have signed up with the address. This ends their sessions as well.
         user_password_set(user=user, password=password)
+    accounts = SocialAccount.objects.filter(user=user)
+    if not instance_admin_known(user=user) and (accounts or user.tokens.exists()):
+        # Or they came through a provider. The administrator can come through it again if it has checked the address.
+        access_revoke(user=user, accounts=accounts)
     instance_admin_ensure(user=user)
     return user

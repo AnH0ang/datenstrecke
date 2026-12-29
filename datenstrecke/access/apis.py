@@ -77,7 +77,7 @@ class RoleCreateApi(BaseApi):
         serializer = self.InputSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
-        role = role_set(actor=request.user, **serializer.validated_data)
+        role = role_set(actor=request.user, token=request.auth, **serializer.validated_data)
         data = self.OutputSerializer(role).data
         return Response(data)
 
@@ -104,7 +104,8 @@ class RoleUpdateApi(BaseApi):
         serializer = self.InputSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
-        updated = role_set(actor=request.user, role=get_object(Role, id=role), **serializer.validated_data)
+        found = get_object(Role, id=role)
+        updated = role_set(actor=request.user, token=request.auth, role=found, **serializer.validated_data)
         data = self.OutputSerializer(updated).data
         return Response(data)
 
@@ -203,7 +204,8 @@ class MemberCreateApi(BaseApi):
 
         values = serializer.validated_data
         role = get_object(Role, id=values.pop("role"))
-        binding = member_create(project=project_get(slug=project), role=role, actor=request.user, **values)
+        found = project_get(slug=project)
+        binding = member_create(project=found, role=role, actor=request.user, token=request.auth, **values)
         data = self.OutputSerializer(binding).data
         return Response(data)
 
@@ -302,7 +304,7 @@ class InstanceMemberCreateApi(BaseApi):
 
         values = serializer.validated_data
         role = get_object(Role, id=values.pop("role"))
-        binding = member_create(project=None, role=role, actor=request.user, **values)
+        binding = member_create(project=None, role=role, actor=request.user, token=request.auth, **values)
         data = self.OutputSerializer(binding).data
         return Response(data)
 

@@ -2,7 +2,7 @@ import pytest
 
 from datenstrecke.access.scopes import Scope
 from datenstrecke.access.selectors import scope_granted
-from datenstrecke.access.tests.factories import BindingFactory
+from datenstrecke.access.tests.factories import BindingFactory, RoleFactory
 from datenstrecke.authentication.models import Token
 from datenstrecke.authentication.services import token_create, token_use
 from datenstrecke.authentication.tests.utils import service_sign_in
@@ -30,6 +30,24 @@ def test_a_token_cannot_hold_more_than_its_owner(shop):
     BindingFactory(user=user, role_name="viewer", project=shop)
     with pytest.raises(ApplicationError, match="does not hold flow:write"):
         token_create(owner=user, project=shop, name="x", scopes=["flow:write"], days=5)
+
+
+def test_nobody_reaches_more_through_a_service_account(shop, owner):
+    """Whoever makes a token for it can use the token."""
+    account = service_sign_in(shop, owner)
+    lead = UserFactory()
+    BindingFactory(user=lead, role=RoleFactory(scopes=["token:write", "run:read"]), project=shop)
+    BindingFactory(user=lead, role=RoleFactory(scopes=["flow:run"]), project=shop, environments="dev")
+    values = {"owner": account, "project": shop, "name": "x", "days": 5}
+    assert token_create(**values, scopes=["run:read"], actor=lead)
+    # The account has `flow:run` for `prod` as well.
+    for scope in ("connection:write", "flow:run"):
+        with pytest.raises(ApplicationError, match=f"You do not hold {scope} wherever ci does"):
+            token_create(**values, scopes=[scope], actor=lead)
+    small, _ = token_create(owner=owner, project=shop, name="small", scopes=["token:write", "run:read"], days=5)
+    assert token_create(**values, scopes=["run:read"], actor=owner, token=small)
+    with pytest.raises(ApplicationError, match="You do not hold flow:read"):
+        token_create(**values, scopes=["flow:read"], actor=owner, token=small)
 
 
 def test_a_service_token_knows_who_made_it(shop, owner):

@@ -1,15 +1,13 @@
-from typing import Any
-
 from django.conf import settings
 from django.contrib.auth import authenticate, login, logout
 from rest_framework import serializers
 from rest_framework.response import Response
-from rest_framework.throttling import SimpleRateThrottle
 
 from datenstrecke.access.scopes import Scope
 from datenstrecke.access.selectors import scopes_effective
 from datenstrecke.api.base import BaseApi
 from datenstrecke.api.request import Request
+from datenstrecke.api.throttling import ClientThrottle
 from datenstrecke.api.utils import inline_serializer
 from datenstrecke.authentication.models import Token
 from datenstrecke.authentication.selectors import provider_list, sign_up_open, token_list, token_list_services
@@ -61,15 +59,6 @@ class SessionGetApi(BaseApi):
             }
         ).data
         return Response(data)
-
-
-class ClientThrottle(SimpleRateThrottle):
-    """Attempts to sign in and up from one address. Each process of the API counts for itself."""
-
-    rate = "100/hour"
-
-    def get_cache_key(self, request: Any, view: Any) -> str:
-        return f"client:{self.get_ident(request)}"
 
 
 class SessionCreateApi(BaseApi):
@@ -337,9 +326,9 @@ class ServiceTokenCreateApi(BaseApi):
         serializer = self.InputSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
-        user = get_object(User, id=account, project__slug=project)
+        user, found = get_object(User, id=account, project__slug=project), project_get(slug=project)
         token, secret = token_create(
-            owner=user, project=project_get(slug=project), actor=request.user, **serializer.validated_data
+            owner=user, project=found, actor=request.user, token=request.auth, **serializer.validated_data
         )
         data = self.OutputSerializer({"token": token, "secret": secret}).data
         return Response(data)

@@ -1,3 +1,5 @@
+from config.env import env
+
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [
         "datenstrecke.authentication.backends.TokenAuthentication",
@@ -7,6 +9,10 @@ REST_FRAMEWORK = {
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
     "DEFAULT_PARSER_CLASSES": ["rest_framework.parsers.JSONParser"],
     "DEFAULT_SCHEMA_CLASS": "datenstrecke.api.schema.OperationSchema",
+    # Limits count the client, which stands so far from the end of `X-Forwarded-For`. The proxy of the stack adds whom
+    # it sees. If that is a proxy of the operator, the client is the one before. If not, it drops all others, so there
+    # is only one.
+    "NUM_PROXIES": env.int("DATENSTRECKE_PROXY_HOPS", default=2),
     "EXCEPTION_HANDLER": "drf_standardized_errors.handler.exception_handler",
 }
 

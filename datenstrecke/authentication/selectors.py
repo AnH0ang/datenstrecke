@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 
+from allauth.socialaccount.models import SocialAccount
 from django.conf import settings
 from django.db.models import QuerySet
 from django.urls import reverse
@@ -38,6 +39,13 @@ def provider_list() -> list[Provider]:
 def sign_up_open() -> bool:
     """A provider makes the accounts itself. Next to it, a form would let anybody take a colleague's address."""
     return settings.DATENSTRECKE_PASSWORD_SIGN_IN and not provider_list()
+
+
+def address_denied(*, account: SocialAccount) -> bool:
+    """Whether the provider itself says that nobody has checked the address of this person. Some say nothing at all."""
+    said = account.extra_data
+    claims = [(part or {}).get("email_verified") for part in (said, said.get("userinfo"), said.get("id_token"))]
+    return any(claim is not None and str(claim).lower() != "true" for claim in claims)
 
 
 def token_list(*, user: User) -> QuerySet[Token]:

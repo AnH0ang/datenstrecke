@@ -1,23 +1,25 @@
 import hashlib
 import secrets
 from datetime import timedelta
+from functools import partial
 
-from allauth.socialaccount.models import SocialLogin
+from allauth.account.models import EmailAddress
+from allauth.socialaccount.models import SocialAccount, SocialLogin
 from django.conf import settings
 from django.contrib.auth.password_validation import validate_password
 from django.db import transaction
 from django.utils import timezone
 
 from datenstrecke.access.scopes import ENVIRONMENT_SCOPES
-from datenstrecke.access.selectors import scope_matches, scopes_held
-from datenstrecke.access.services import audit_record, instance_admin_ensure, scopes_check
+from datenstrecke.access.selectors import instance_admin_known, scope_missing
+from datenstrecke.access.services import access_revoke, audit_record, instance_admin_ensure, scopes_check
 from datenstrecke.authentication.models import Token
-from datenstrecke.authentication.selectors import sign_up_open
+from datenstrecke.authentication.selectors import address_denied, sign_up_open
 from datenstrecke.common.services import model_update
 from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.projects.models import Project
 from datenstrecke.users.models import User
-from datenstrecke.users.services import group_sync, user_create
+from datenstrecke.users.services import group_sync, user_create, user_password_unset
 
 
 @transaction.atomic
@@ -33,6 +35,21 @@ def account_create(*, name: str, email: str, password: str) -> User:
 def sign_in_record(*, user: User) -> None:
     """What happens at every sign-in, whatever the way."""
     audit_record(actor=user, operation="sign_in")
+
+
+@transaction.atomic
+def address_prove(*, user: User, email: str) -> None:
+    """A provider that is new to an account has checked whose address it has. If nobody had done that before, somebody
+    else may have opened the account with it: with a password, or through a provider that says so itself."""
+    if EmailAddress.objects.filter(user=user, email=email.lower(), verified=True).exists():
+        return
+    accounts = list(SocialAccount.objects.filter(user=user))
+    if email.lower() != settings.DATENSTRECKE_ADMIN_EMAIL.lower() or instance_admin_known(user=user):
+        # One that says nothing about the address goes on working, but not for somebody who becomes the administrator.
+        accounts = [account for account in accounts if address_denied(account=account)]
+    if user.has_usable_password() or accounts:
+        user_password_unset(user=user)
+        access_revoke(user=user, accounts=accounts)
 
 
 @transaction.atomic
@@ -55,18 +72,29 @@ def token_digest(secret: str) -> str:
 
 @transaction.atomic
 def token_create(
-    *, owner: User, project: Project, name: str, scopes: list[str], days: int, actor: User | None = None
+    *,
+    owner: User,
+    project: Project,
+    name: str,
+    scopes: list[str],
+    days: int,
+    actor: User | None = None,
+    token: Token | None = None,
 ) -> tuple[Token, str]:
-    """The token and its secret, which is shown once and stored as a hash. `actor` makes it for a service account."""
+    """The token and its secret, which is shown once and stored as a hash. `actor` makes it for a service account, and
+    may come with a `token`. What the account holds and `actor` does not stays out of reach for both."""
     scopes_check(scopes)
-    everywhere = scopes_held(user=owner, project=project.slug, environment="")
     for scope in scopes:
-        if scope not in everywhere and not scope_matches(scope=scope, patterns=everywhere):
-            kind = "in any environment" if scope in ENVIRONMENT_SCOPES else "here"
-            raise ApplicationError(f"{owner.label} does not hold {scope} {kind}", code="grant_ceiling")
+        check = partial(scope_missing, scopes=[scope], project=project)
+        kinds = [kind for kind in ("prod", "dev") if not check(actor=owner, token=None, environments=kind)]
+        if not kinds:
+            where = "in any environment" if scope in ENVIRONMENT_SCOPES else "here"
+            raise ApplicationError(f"{owner.label} does not hold {scope} {where}", code="grant_ceiling")
+        if actor and any(check(actor=actor, token=token, environments=kind) for kind in kinds):
+            raise ApplicationError(f"You do not hold {scope} wherever {owner.label} does", code="grant_ceiling")
     secret = f"dst_{secrets.token_urlsafe(32)}"
     maker = actor or owner
-    token = Token(
+    made = Token(
         user=owner,
         project=project,
         name=name,
@@ -76,9 +104,9 @@ def token_create(
         expires_at=timezone.now() + timedelta(days=days),
         created_by=maker if maker.kind == User.Kind.PERSON else maker.token_maker,
     )
-    token.full_clean()
-    token.save()
-    return token, secret
+    made.full_clean()
+    made.save()
+    return made, secret
 
 
 @transaction.atomic

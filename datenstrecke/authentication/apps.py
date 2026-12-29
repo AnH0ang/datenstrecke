@@ -8,10 +8,14 @@ class AuthenticationConfig(AppConfig):
 
     def ready(self) -> None:
         from allauth.account.signals import user_logged_in as provider_logged_in
+        from django.contrib import admin
         from django.contrib.auth.signals import user_logged_in
 
         from datenstrecke.authentication import schema  # noqa: F401
+        from datenstrecke.authentication.forms import AdminSignInForm
         from datenstrecke.authentication.services import provider_claims_apply, sign_in_record
+
+        admin.site.login_form = AdminSignInForm
 
         # allauth and the endpoints of the Studio both end at Django's `login`. Only its signal sees every sign-in.
         def on_sign_in(sender: Any, user: Any, **kwargs: Any) -> None:
