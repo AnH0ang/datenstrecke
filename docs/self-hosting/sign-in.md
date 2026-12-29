@@ -141,7 +141,7 @@ Where the sign-up is open, whoever makes an account gets the role `project-creat
 
 !!! warning
 
-    Whoever creates a project is its administrator and can write Python code, which runs on your workers with their access. So open the sign-up only where you would give such an account to everybody who can reach the server.
+    Whoever creates a project is its administrator and can write Python code. It runs on your workers and can open whatever they can reach, such as the snapshots of other projects. So open the sign-up only where you would give such an account to everybody who can reach the server.
 
 To let people sign up without that, turn it off. A new account then sees an empty page until somebody gives it a role:
 
