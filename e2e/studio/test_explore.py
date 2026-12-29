@@ -1,0 +1,135 @@
+import re
+from urllib.parse import quote
+
+from playwright.sync_api import Page, expect
+
+from e2e.api import PROJECT
+from e2e.locators import choose
+
+
+def dataset(name: str, env: str, tab: str = "overview") -> str:
+    return f"/projects/{PROJECT}/datasets/{name}?env={env}&tab={tab}"
+
+
+def write(page: Page, text: str) -> None:
+    """Puts a text into the editor on the page of queries."""
+    page.locator(".monaco-editor").first.click()
+    # The browser of the tests says that it runs on Windows, so the editor takes the keys of Windows.
+    page.keyboard.press("Control+a")
+    page.keyboard.insert_text(text)
+
+
+def test_profile_a_file_filter_its_rows_and_draw_them(page: Page, branch: str) -> None:
+    # A file that is read in place has no snapshot. Its statistics are computed on request.
+    page.goto(dataset("customers", branch))
+    page.get_by_role("button", name="Compute statistics").click()
+    page.get_by_role("button", name="plan", exact=True).click()
+    profile = page.get_by_role("dialog")
+    expect(profile.get_by_text("Most frequent values")).to_be_visible()
+
+    # A frequent value leads to its rows, and another filter narrows them down.
+    profile.get_by_role("button", name=re.compile("^pro")).click()
+    expect(page.get_by_text(re.compile("^Rows 1 to .* that fit the filter$"))).to_be_visible()
+    expect(page.get_by_label("Value")).to_have_value("pro")
+    page.get_by_role("button", name="Add a filter").click()
+    page.get_by_label("Value").last.fill("7")
+    page.keyboard.press("Enter")
+    expect(page.get_by_text(re.compile("that fit the filters$"))).to_be_visible()
+
+    # The filters stay for the charts, and the chart is a part of the address.
+    page.get_by_role("tab", name="Charts").click()
+    page.get_by_role("button", name="Remove the filter").last.click()
+    page.get_by_role("radio", name="Bars").click()
+    choose(page.get_by_label("Axis", exact=True), re.compile("^country"))
+    expect(page.get_by_text("Number of rows for each country")).to_be_visible()
+    page.reload()
+    expect(page.get_by_text("Number of rows for each country")).to_be_visible()
+
+
+def test_page_through_the_rows_and_sort_all_of_them(page: Page, branch: str) -> None:
+    first_page = page.get_by_text(re.compile("^Rows 1 to 1,000 of"))
+    page.goto(dataset("customers", branch, "data"))
+    expect(first_page).to_be_visible()
+    page.get_by_role("button", name="Next rows").click()
+    expect(page.get_by_text(re.compile("^Rows 1,001 to"))).to_be_visible()
+    # Another order starts on its first page. The second click turns it around.
+    page.get_by_role("button", name=re.compile("^customer_id")).click()
+    expect(first_page).to_be_visible()
+    page.get_by_role("button", name=re.compile("^customer_id")).click()
+    expect(page.locator("tbody td").first).to_have_text("5,000")
+
+
+def test_see_what_goes_with_a_target(page: Page, branch: str) -> None:
+    page.goto(dataset("customers", branch, "correlations"))
+    # The training step further down says what is predicted.
+    expect(page.get_by_role("combobox").filter(has_text="churned")).to_be_visible()
+    page.get_by_role("button", name="Chart of plan").click()
+    expect(page.get_by_text("Number of rows for each plan, by churned")).to_be_visible()
+
+
+def test_query_all_datasets_and_read_no_file(page: Page, branch: str) -> None:
+    page.goto(dataset("customers", branch))
+    # The first link with this name is the one of the sidebar.
+    page.get_by_role("link", name="Query", exact=True).nth(1).click()
+    page.get_by_role("button", name=re.compile("^Run")).click()
+    expect(page.get_by_text("100 rows")).to_be_visible()
+
+    write(page, "SELECT plan, COUNT(*) AS customers FROM customers GROUP BY plan")
+    page.keyboard.press("ControlOrMeta+Enter")
+    expect(page.get_by_text("3 rows")).to_be_visible()
+    page.get_by_role("radio", name="Chart").click()
+    expect(page.get_by_text("Sum of customers for each plan")).to_be_visible()
+
+    write(page, "SELECT * FROM read_csv('/etc/passwd')")
+    page.keyboard.press("ControlOrMeta+Enter")
+    expect(page.get_by_text("A query reads datasets by their names, and no files")).to_be_visible()
+
+
+def test_download_a_snapshot_in_every_format(page: Page, branch: str) -> None:
+    page.goto(dataset("features", branch))
+    for title, file in [("Parquet", "features.parquet"), ("CSV", "features.csv"), ("Excel", "features.xlsx")]:
+        page.get_by_role("button", name="Export", exact=True).click()
+        with page.expect_download() as download:
+            page.get_by_role("menuitem", name=title).click()
+        assert download.value.suggested_filename == file
+
+
+def test_put_a_chart_and_a_query_on_a_report_and_arrange_it(page: Page, branch: str) -> None:
+    add = page.get_by_role("dialog").get_by_role("button", name="Add", exact=True)
+    page.goto(dataset("customers", branch, "charts"))
+    page.get_by_role("radio", name="Key figure").click()
+    page.get_by_role("button", name="Add to report").click()
+    page.get_by_label("Title of the report").fill("Customers at a glance")
+    page.get_by_label("Title of the chart").fill("All customers")
+    add.click()
+    expect(page.get_by_text("Added to Customers at a glance")).to_be_visible()
+
+    query = "SELECT plan, COUNT(*) AS customers FROM customers GROUP BY plan ORDER BY plan"
+    page.goto(f"/projects/{PROJECT}/query?env={branch}&query={quote(query)}")
+    expect(page.get_by_text("3 rows")).to_be_visible()
+    page.get_by_role("button", name="Download").click()
+    with page.expect_download() as download:
+        page.get_by_role("menuitem", name="CSV").click()
+    assert download.value.suggested_filename == "result.csv"
+    page.get_by_role("button", name="Add to report").click()
+    page.get_by_label("Title of the table").fill("By plan")
+    add.click()
+    page.get_by_role("button", name="Open", exact=True).click()
+    expect(page.get_by_text("5,000")).to_be_visible()
+    expect(page.get_by_role("cell", name="pro")).to_be_visible()
+
+    # With the keyboard, the second item becomes the first one.
+    page.get_by_role("button", name="Edit").click()
+    page.get_by_role("button", name="Move By plan", exact=True).focus()
+    page.keyboard.press("Space")
+    expect(page.get_by_text("Picked up from place 2 of 2")).to_be_attached()
+    # The list measures its items now. Nobody is as fast as a test.
+    page.wait_for_timeout(200)
+    page.keyboard.press("ArrowUp")
+    expect(page.get_by_text("Moved to place 1 of 2")).to_be_attached()
+    page.keyboard.press("Space")
+    choose(page.get_by_label("Width of item 1"), "Whole row")
+    page.get_by_role("button", name="Save", exact=True).click()
+    expect(page.get_by_text(f"Saved to {branch}")).to_be_visible()
+    page.reload()
+    expect(page.locator("main").get_by_role("heading", level=2)).to_have_text(["By plan", "All customers"])

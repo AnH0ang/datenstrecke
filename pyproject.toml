@@ -75,10 +75,14 @@ dev = [
   "django-stubs>=5.2",
   "djangorestframework-stubs>=3.16",
   "factory-boy>=3.3",
+  "filelock>=3.20",
+  "pillow>=13",
+  "playwright>=1.66",
   "pyrefly>=1.5",
   "pytest>=9.2",
   "pytest-cov>=7",
   "pytest-django>=4.14",
+  "pytest-playwright>=0.10",
   "pytest-sugar>=1.1",
   "pytest-xdist>=3.8",
   "ruff>=0.17",
@@ -134,6 +138,6 @@ skip_covered = true
 skip_empty = true
 
 [tool.pyrefly]
-project-includes = ["config", "datenstrecke"]
+project-includes = ["config", "datenstrecke", "e2e"]
 project-excludes = ["**/tests/**", "**/migrations/**"]
 python-version = "3.14"
