@@ -11,12 +11,8 @@ htmlcov
 **/__pycache__
 **/node_modules
 **/dist
+e2e
 examples/*/data
-frontend/e2e/.results
-frontend/e2e/.state.json
-frontend/playwright-report
-frontend/screenshots/.results
-frontend/screenshots/.state.json
 frontend/src/shared/api/generated
-frontend/test-results
 static
+test-results

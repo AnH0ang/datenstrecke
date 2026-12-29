@@ -10,9 +10,7 @@
     "typecheck": "tsc --noEmit",
     "format": "oxfmt",
     "lint": "oxfmt --check && oxlint && tsc --noEmit && steiger src",
-    "test": "vitest run",
-    "e2e": "playwright test",
-    "screenshots": "playwright test --config playwright.screenshots.config.ts"
+    "test": "vitest run"
   },
   "dependencies": {
     "@ai-sdk/react": "^4.0.216",
@@ -58,7 +56,6 @@
   "devDependencies": {
     "@feature-sliced/steiger-plugin": "^0.9.0",
     "@hey-api/openapi-ts": "^0.99.0",
-    "@playwright/test": "^1.66.1",
     "@tailwindcss/vite": "^4.3.5",
     "@tanstack/router-cli": "^1.168.4",
     "@tanstack/router-plugin": "^1.170.3",

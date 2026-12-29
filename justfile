@@ -160,10 +160,15 @@ test-frontend *args:
 
 # --- e2e ----------------------------------------------------------------
 
-# Run e2e tests against the running app
+# Create the sample projects in the running app, for the e2e tests and the screenshots
 [group('e2e')]
-e2e *args:
-    pnpm --dir frontend e2e "$@"
+seed *args:
+    uv run --no-sync python -m e2e.seed "$@"
+
+# Run e2e tests against the running app, on the sample project churn
+[group('e2e')]
+e2e *args: (seed "churn")
+    uv run --no-sync pytest e2e/studio "$@"
 
 # --- docs ---------------------------------------------------------------
 
@@ -179,7 +184,7 @@ docs *args:
 docs-build:
     {{ zensical }} build --clean --strict
 
-# Take the screenshots of the documentation again, from the running app
+# Take the screenshots of the documentation again, from the running app and its sample projects
 [group('docs')]
-screenshots *args:
-    pnpm --dir frontend screenshots "$@"
+screenshots *args: seed
+    uv run --no-sync pytest e2e/screenshots "$@"

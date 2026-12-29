@@ -12,15 +12,8 @@ catboost_info/
 node_modules/
 dist/
 /static/
+/test-results/
 frontend/src/shared/api/generated/
-frontend/test-results/
-frontend/playwright-report/
-
-# Playwright
-frontend/e2e/.results/
-frontend/e2e/.state.json
-frontend/screenshots/.results/
-frontend/screenshots/.state.json
 
 # Documentation
 /site/

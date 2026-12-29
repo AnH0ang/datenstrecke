@@ -14,6 +14,7 @@
 | `frontend` | The Studio, in Feature-Sliced Design with shadcn/ui in the style of [neobrutalism.dev](https://www.neobrutalism.dev). What a person fills in and sends is a [TanStack Form](https://tanstack.com/form), with the hook, the fields and the checks from `src/shared/form`. Django serves it through [django-vite](https://github.com/MrBin99/django-vite): the built files in a release, and in development the ones of the Vite server, which the proxy puts at `/static/studio/` |
 | `Dockerfile`, `docker-compose.yml` | The deployment, from the image of a release, which `Dockerfile` builds. People download `docker-compose.yml` alone, so it holds the Caddyfile of the proxy too and needs no other file. `docker-compose.dev.yml` builds the image from the checkout, runs the Vite server next to it, adds live reload, and keeps the dependencies in volumes, where each container installs what is missing when it starts |
 | `helm` | The Helm chart, the same deployment on Kubernetes. It needs nothing outside its folder, so a change to the proxy, the databases or the version of a third-party image goes into `docker-compose.yml` and into the chart |
+| `e2e` | The end-to-end tests of the Studio, in `studio`, and the scripts that take the screenshots of the documentation, in `screenshots`. Both are Python, with Playwright and pytest, and show the sample projects that `seed.py` creates through the API |
 | `examples/churn` | The golden project. Tests build it, and it is a template in the Studio |
 | `examples/bikeshare` | The template that uses every feature. A test fails when a type or a field of the engine is missing in it |
 | `docs` | The user documentation, built with Zensical. `docs/README.md` says how to preview it and how its screenshots are taken |
@@ -105,12 +106,13 @@ Where the project differs on purpose:
 | `just lint` | Lints both halves without fixing anything |
 | `just verify` | Everything that CI checks: formatting, lint, types and structure of both halves, and the Helm chart. `just verify-chart` checks only the chart |
 | `just test` | Engine and server tests against a throwaway Postgres, and the unit tests of the Studio. `just test-backend` and `just test-frontend` run one half and take arguments. `just test-backend -m servers` tests the connections against MySQL, SQL Server, Oracle and an Iceberg catalog in Docker, whose images take about 11 GB. Every run of pytest writes what it covers to `htmlcov/index.html`. `just test` also fails when all backend tests together cover less than 90 % |
-| `just e2e` | Playwright against the running stack. It creates and deletes the project `e2e-studio` |
+| `just seed` | Creates the sample projects `churn`, `bikeshare` and `playground` in the running stack, which takes a few minutes. One that exists stays as it is. Name a project to get only that one. `--fresh` deletes them first, with everything in them, for example after a change to an example |
+| `just e2e` | Playwright against the running stack. It seeds `churn` first. Each test works on a branch of its own, `e2e-…`, and deletes it afterwards. Arguments go to pytest, such as `-k editor`, or `--headed -n 0` to watch the browser. `uv run playwright install chromium` downloads that browser once, and again after an upgrade of Playwright. For another stack, set `DATENSTRECKE_URL` |
 | `just gen-api-client` | Regenerates the OpenAPI schema and the typed client after an endpoint changed |
 | `just db-makemigrations` | Writes the migrations after a model changed. `just db-migrate` applies them in the container |
 | `just manage <command>` | Runs a `manage.py` command in the container |
 | `just docs` | Previews the documentation at `http://localhost:8000/datenstrecke/`. `just docs-build` builds it and finds broken links |
-| `just screenshots` | Takes the screenshots of the documentation again, from the running stack. It creates the projects `churn`, `bikeshare`, and `playground` |
+| `just screenshots` | Takes the screenshots of the documentation again, from the running stack. It seeds all sample projects first |
 | `just down` | Stops the stack. The volumes stay |
 | `just reset` | Stops the stack and deletes its volumes, with every project in them. The next start downloads the dependencies again |
 
