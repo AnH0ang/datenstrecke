@@ -21,7 +21,7 @@ def clear(api: Api) -> None:
 
 
 @pytest.fixture(autouse=True)
-def cleared(api: Api) -> Iterator[None]:
+def cleared(api: Api, churn: str) -> Iterator[None]:
     """A note and a card belong to the model and not to the branch. The next run and the pictures would show them."""
     clear(api)
     yield

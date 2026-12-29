@@ -12,7 +12,8 @@ def browser_context_args(browser_context_args: dict[str, Any]) -> dict[str, Any]
 
 
 @pytest.fixture
-def context(context: BrowserContext) -> BrowserContext:
+def context(context: BrowserContext, churn: str) -> BrowserContext:
+    """Every page shows how many approvals wait, and one of `churn` does. So it is there before the first picture."""
     # From top to bottom, the flow fits the window better.
     context.add_init_script("localStorage.setItem('flow-direction-down', 'true')")
     return context

@@ -1,13 +1,15 @@
-"""Creates the sample projects that the tests and the pictures show, through the API of the running stack."""
+"""The sample projects that the tests and the pictures show. The fixtures in conftest.py create them through the API."""
 
-from argparse import ArgumentParser
 from collections.abc import Callable
 from datetime import date, timedelta
+from pathlib import Path
+from tempfile import gettempdir
 from typing import NamedTuple
 
-from playwright.sync_api import sync_playwright
+import httpx
+from filelock import FileLock
 
-from e2e.api import BIKES, PROJECT, STACK, UNBUILT, Api, sign_in
+from e2e.api import STACK, Api
 
 # The branch that a new project opens on. Each sample has one.
 BRANCH = "first-steps"
@@ -93,9 +95,8 @@ def colleague(api: Api) -> Api:
     api.post(f"{api.project}/members/create", member)
     token = {"name": "commit", "scopes": ["flow:read", "flow:write"]}
     secret = api.post(f"{api.project}/service-accounts/{account}/tokens", token)["secret"]
-    assert api.context.browser
-    context = api.context.browser.new_context(base_url=STACK, extra_http_headers={"Authorization": f"Bearer {secret}"})
-    return Api(context, api.project.removeprefix("/projects/"))
+    client = httpx.Client(base_url=STACK, timeout=200, headers={"Authorization": f"Bearer {secret}"})
+    return Api(client, api.project.removeprefix("/projects/"))
 
 
 class Sample(NamedTuple):
@@ -105,52 +106,26 @@ class Sample(NamedTuple):
 
 
 SAMPLES = {
-    PROJECT: Sample("churn", "Weekly churn scores for the retention team.", churn),
-    BIKES: Sample("bikeshare", "Demand, repairs and tickets of a city bike share.", bikeshare),
-    UNBUILT: Sample("churn", "A copy of the example to try things out.", playground),
+    "churn": Sample("churn", "Weekly churn scores for the retention team.", churn),
+    "bikeshare": Sample("bikeshare", "Demand, repairs and tickets of a city bike share.", bikeshare),
+    "playground": Sample("churn", "A copy of the example to try things out.", playground),
 }
 
 
+def sample(api: Api, slug: str) -> str:
+    """Creates a project for the first test that asks for it. The other pytest workers wait until it is complete."""
+    with FileLock(Path(gettempdir(), f"datenstrecke-e2e-{slug}.lock")):
+        if slug not in {project["slug"] for project in api.get("/projects")["projects"]}:
+            create(Api(api.client, slug), slug)
+    return slug
+
+
 def create(api: Api, slug: str) -> None:
-    """All or nothing: a project that is there is complete."""
-    sample = SAMPLES[slug]
-    api.post("/projects/create", {"slug": slug, "template": sample.template, "description": sample.description})
+    template, description, fill = SAMPLES[slug]
+    api.post("/projects/create", {"slug": slug, "template": template, "description": description})
     try:
-        sample.fill(api)
+        fill(api)
     except BaseException:
-        # Also when somebody presses Ctrl+C. The project is the one from above, so nothing else is lost.
-        delete(api, slug)
+        # All or nothing: a project that is there is complete.
+        api.post(f"{api.project}/delete", {"confirm": slug})
         raise
-
-
-def delete(api: Api, slug: str) -> None:
-    # A run that waits for an approval would wait for ever.
-    for env in [branch["environment"] for branch in api.get(f"{api.project}/branches")["branches"]]:
-        for run in api.get(f"{api.project}/runs", env=env, status="queued,running")["results"]:
-            api.post(f"{api.project}/runs/{run['id']}/cancel", check=False, env=env)
-    api.post(f"{api.project}/delete", {"confirm": slug})
-
-
-def main() -> None:
-    parser = ArgumentParser(prog="just seed", description=f"{__doc__} A project that exists stays as it is.")
-    parser.add_argument("projects", nargs="*", choices=SAMPLES, metavar="project", help=", ".join(SAMPLES))
-    parser.add_argument("--fresh", action="store_true", help="delete them first, with everything in them")
-    options = parser.parse_args()
-    with sync_playwright() as playwright:
-        context = playwright.chromium.launch().new_context(base_url=STACK)
-        sign_in(context)
-        existing = {project["slug"] for project in Api(context).get("/projects")["projects"]}
-        for slug in options.projects or SAMPLES:
-            api = Api(context, slug)
-            if slug in existing and not options.fresh:
-                print(f"{slug} exists already")
-                continue
-            if slug in existing:
-                delete(api, slug)
-            print(f"{slug} is being built. This takes a few minutes", flush=True)
-            create(api, slug)
-            print(f"{slug} is ready", flush=True)
-
-
-if __name__ == "__main__":
-    main()

@@ -4,7 +4,6 @@ from pathlib import Path
 
 from playwright.sync_api import Page, Route, expect
 
-from e2e.api import BIKES, UNBUILT
 from e2e.screenshots.pictures import open_page, resize, shot
 
 
@@ -60,8 +59,8 @@ def test_training(page: Page) -> None:
     shot(page, "model-training", page.get_by_text("Where the best trials lie"))
 
 
-def test_drift(page: Page) -> None:
-    open_page(page, "/models/churn_model", "next-weeks", UNBUILT)
+def test_drift(page: Page, playground: str) -> None:
+    open_page(page, "/models/churn_model", "next-weeks", playground)
     page.get_by_role("tab", name="Drift").click()
     page.get_by_role("button", name=re.compile("^days_since_seen")).click()
     # Tall enough for the four parts of the page.
@@ -69,7 +68,7 @@ def test_drift(page: Page) -> None:
     shot(page, "model-drift", page.get_by_text("Over the last builds").first)
 
 
-def test_quality_over_time(page: Page) -> None:
+def test_quality_over_time(page: Page, bikeshare: str) -> None:
     def spread_builds(route: Route) -> None:
         answer = route.fetch()
         quality = answer.json()
@@ -87,19 +86,19 @@ def test_quality_over_time(page: Page) -> None:
     page.route("**/models/demand_model/quality?*", spread_builds)
     # The first of them trained the model.
     page.route("**/models/demand_model?*", spread_versions)
-    open_page(page, "/models/demand_model", "prod", BIKES)
+    open_page(page, "/models/demand_model", "prod", bikeshare)
     page.get_by_role("tab", name="Quality").click()
     resize(page, 1230)
     shot(page, "model-quality", page.get_by_text("What was predicted before the truth was known"))
 
 
-def test_clusters(page: Page) -> None:
-    open_page(page, "/models/trip_kinds_model", "prod", BIKES)
+def test_clusters(page: Page, bikeshare: str) -> None:
+    open_page(page, "/models/trip_kinds_model", "prod", bikeshare)
     resize(page, 1310)
     shot(page, "model-clusters", page.get_by_text("Evening commute").first)
 
 
-def test_anomalies(page: Page) -> None:
-    open_page(page, "/models/odd_trips_model", "prod", BIKES)
+def test_anomalies(page: Page, bikeshare: str) -> None:
+    open_page(page, "/models/odd_trips_model", "prod", bikeshare)
     resize(page, 1204)
     shot(page, "model-anomalies", page.get_by_text("The strangest rows"))

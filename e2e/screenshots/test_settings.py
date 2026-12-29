@@ -1,6 +1,5 @@
 from playwright.sync_api import Page
 
-from e2e.api import BIKES
 from e2e.screenshots.pictures import BRANCH, open_page, shot
 
 
@@ -21,8 +20,8 @@ def test_parameters(page: Page) -> None:
     shot(page, "parameters", page.get_by_role("cell", name="train_start"))
 
 
-def test_notifications(page: Page) -> None:
-    open_page(page, "/settings/notifications", "prod", BIKES)
+def test_notifications(page: Page, bikeshare: str) -> None:
+    open_page(page, "/settings/notifications", "prod", bikeshare)
     shot(page, "notifications", page.get_by_role("button", name="Actions for workshop"))
 
 

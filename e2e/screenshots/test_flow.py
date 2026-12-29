@@ -4,7 +4,7 @@ import re
 import pytest
 from playwright.sync_api import Page, Route, expect
 
-from e2e.api import BIKES, UNBUILT, Api
+from e2e.api import Api
 from e2e.locators import add_after, add_button, card, check_passed, choose, inspector, paste
 from e2e.screenshots.pictures import BRANCH, open_page, resize, shot
 
@@ -38,18 +38,18 @@ def canvas(page: Page) -> None:
     expect(check_passed(page)).to_be_visible()
 
 
-def test_build_plan(page: Page) -> None:
-    open_page(page, "", BRANCH, UNBUILT)
+def test_build_plan(page: Page, playground: str) -> None:
+    open_page(page, "", BRANCH, playground)
     expect(check_passed(page)).to_be_visible()
     page.get_by_role("button", name="Build", exact=True).click()
     # Nothing is built yet, so every step of the plan has work to do.
     shot(page, "build-plan", page.get_by_role("button", name=re.compile(r"^Build \d+ steps$")))
 
 
-def test_web_service(page: Page, api: Api) -> None:
+def test_web_service(page: Page, api: Api, bikeshare: str) -> None:
     service = {"type": "rest", "url": "https://api.city.example/v1", "sign_in": "none"}
     connection = {"description": "Trips of the city", "prod": service, "dev": service}
-    api.post(f"/projects/{BIKES}/connections/city", connection)
+    api.post(f"/projects/{bikeshare}/connections/city", connection)
     page.route("**/connections/city/request?*", lambda route: route.fulfill(json=ANSWER))
     checked: list[str] = []
 
@@ -59,8 +59,8 @@ def test_web_service(page: Page, api: Api) -> None:
         route.fulfill(content_type="application/json", body=checked[0])
 
     # The check would ask the service for the columns. So it goes on saying what it said before the edit.
-    page.route(f"**/projects/{BIKES}/check?*", check_once)
-    open_page(page, "", BRANCH, BIKES)
+    page.route(f"**/projects/{bikeshare}/check?*", check_once)
+    open_page(page, "", BRANCH, bikeshare)
     expect(check_passed(page)).to_be_visible()
     # In a flow of its own, the dataset is large enough to read.
     page.get_by_role("button", name="New flow").click()
@@ -86,7 +86,7 @@ def test_web_service(page: Page, api: Api) -> None:
     resize(page, 1180)
     scroll_to(page, "Connection")
     shot(page, "web-service", form.get_by_text("100 rows with 5 columns"))
-    api.post(f"/projects/{BIKES}/connections/city/delete")
+    api.post(f"/projects/{bikeshare}/connections/city/delete")
 
 
 @pytest.mark.usefixtures("canvas")

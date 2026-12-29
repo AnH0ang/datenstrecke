@@ -2,6 +2,7 @@ import json
 import re
 from itertools import combinations
 
+import pytest
 from playwright.sync_api import FloatRect, Page, expect
 
 from e2e.api import PROJECT, Api
@@ -282,6 +283,7 @@ def test_the_graph_and_the_text_stay_in_step(page: Page, branch: str) -> None:
     expect(edge(page, "twice", "features_twice")).to_have_count(1)
 
 
+@pytest.mark.usefixtures("churn")
 def test_main_is_read_only_and_leads_to_a_branch(page: Page, api: Api) -> None:
     name = "e2e-from-main"
     api.post(f"/projects/{PROJECT}/branches/delete", {"name": name}, check=False)
@@ -296,6 +298,7 @@ def test_main_is_read_only_and_leads_to_a_branch(page: Page, api: Api) -> None:
     api.post(f"/projects/{PROJECT}/branches/delete", {"name": name})
 
 
+@pytest.mark.usefixtures("churn")
 def test_the_toolbar_covers_neither_the_zoom_nor_the_map_whatever_the_window_and_the_text_size(page: Page) -> None:
     def overlap(a: FloatRect, b: FloatRect) -> bool:
         beside = a["x"] >= b["x"] + b["width"] or b["x"] >= a["x"] + a["width"]
@@ -323,6 +326,7 @@ def test_the_toolbar_covers_neither_the_zoom_nor_the_map_whatever_the_window_and
             assert covered == [], f"{width} pixels, {text_size} text"
 
 
+@pytest.mark.usefixtures("churn")
 def test_the_command_bar_finds_datasets_transforms_and_pages_by_their_words(page: Page) -> None:
     open_flow(page, "prod")
     page.keyboard.press("ControlOrMeta+k")

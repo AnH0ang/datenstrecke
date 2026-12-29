@@ -2,58 +2,44 @@ import os
 import time
 from typing import Any
 
-from playwright.sync_api import BrowserContext, expect
+import httpx
 
-# The projects of e2e/seed.py, which says what is in each of them.
+# The project that most tests are about. e2e/samples.py says what is in it.
 PROJECT = "churn"
-BIKES = "bikeshare"
-UNBUILT = "playground"
 
-# The running stack. Like the administrator below, it comes from the .env of the checkout.
-STACK = os.environ.get("DATENSTRECKE_URL") or f"http://localhost:{os.environ.get('DATENSTRECKE_PORT', '8080')}"
-
-# Everything takes longer on a busy machine, such as the first page that a development server compiles.
-expect.set_options(timeout=30_000)
+# The stack of docker-compose.e2e.yml and its administrator.
+STACK = f"http://localhost:{os.environ.get('E2E_PORT', '8090')}"
+EMAIL = "admin@example.com"
+PASSWORD = "only-for-e2e"
 
 
-def sign_in(context: BrowserContext) -> None:
-    page = context.new_page()
-    page.goto("/sign-in")
-    page.get_by_label("E-mail").fill(os.environ["DATENSTRECKE_ADMIN_EMAIL"])
-    page.get_by_label("Password").fill(os.environ["DATENSTRECKE_ADMIN_PASSWORD"])
-    with page.expect_response("**/session/create") as answer:
-        page.get_by_role("button", name="Sign in", exact=True).click()
-    # Said here, because an expectation that fails prints the page, with the password in it.
-    assert answer.value.ok, f"{STACK} does not accept the administrator of .env"
-    expect(page.get_by_role("heading", name="Projects")).to_be_visible()
-    page.close()
+def administrator() -> httpx.Client:
+    client = httpx.Client(base_url=STACK, timeout=200)
+    # Every page sets the cookie against forged requests.
+    client.get("/sign-in")
+    Api(client).post("/session/create", {"email": EMAIL, "password": PASSWORD})
+    return client
 
 
 class Api:
-    """The API of the server, for whoever is signed in to the browser. Most of it is about one project."""
+    """The API of the server. Most of it is about one project."""
 
-    def __init__(self, context: BrowserContext, project: str = PROJECT) -> None:
-        self.context = context
+    def __init__(self, client: httpx.Client, project: str = PROJECT) -> None:
+        self.client = client
         self.project = f"/projects/{project}"
 
-    def get(self, path: str, **query: str | float | bool) -> Any:
-        answer = self.context.request.get(f"/api/v1{path}", params=query)
-        assert answer.ok, f"{path}: {answer.status} {answer.text()}"
+    def get(self, path: str, **query: str) -> Any:
+        answer = self.client.get(f"/api/v1{path}", params=query)
+        assert answer.is_success, f"{path}: {answer.status_code} {answer.text}"
         return answer.json()
 
-    def post(self, path: str, data: Any = None, *, check: bool = True, **query: str | float | bool) -> Any:
+    def post(self, path: str, data: Any = None, *, check: bool = True, **query: str) -> Any:
         """Sends JSON. Without `check`, an error is fine too."""
-        cookies = {cookie.get("name"): cookie.get("value", "") for cookie in self.context.cookies()}
-        answer = self.context.request.post(
-            f"/api/v1{path}",
-            data={} if data is None else data,
-            params=query,
-            headers={"X-CSRFToken": cookies.get("csrftoken", ""), "Referer": "https://localhost"},
-            timeout=200_000,
-        )
+        token = {"X-CSRFToken": self.client.cookies.get("csrftoken") or ""}
+        answer = self.client.post(f"/api/v1{path}", json=data or {}, params=query, headers=token)
         if check:
-            assert answer.ok, f"{path}: {answer.status} {answer.text()}"
-        return answer.json() if answer.body() else None
+            assert answer.is_success, f"{path}: {answer.status_code} {answer.text}"
+        return answer.json() if answer.content else None
 
     def branch(self, name: str) -> None:
         self.post(f"{self.project}/branches/create", {"name": name, "start": "main"})

@@ -1349,6 +1349,7 @@ dev = [
     { name = "django-stubs" },
     { name = "djangorestframework-stubs" },
     { name = "factory-boy" },
+    { name = "filelock" },
     { name = "pillow" },
     { name = "playwright" },
     { name = "pyrefly" },
@@ -1430,6 +1431,7 @@ dev = [
     { name = "django-stubs", specifier = ">=5.2" },
     { name = "djangorestframework-stubs", specifier = ">=3.16" },
     { name = "factory-boy", specifier = ">=3.3" },
+    { name = "filelock", specifier = ">=3.20" },
     { name = "pillow", specifier = ">=13" },
     { name = "playwright", specifier = ">=1.66" },
     { name = "pyrefly", specifier = ">=1.5" },
@@ -1777,6 +1779,15 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/b0/37/b6ff24b3aea48ca324e25229dc83f4d44b2447e660157310b3facc1f68ad/fastexcel-0.22.0-cp315-cp315t-musllinux_1_2_aarch64.whl", hash = "sha256:4005332cd4631bacebdff5f1c75f8033b574da9021558c2200a976e72d9692fe", size = 4029746, upload-time = "2026-12-03T16:28:27.248Z" },
     { url = "https://files.pythonhosted.org/packages/d0/fa/a5de6cf8de21797c4c8e1ca12d20a70afce573b62a6843a559e37f40cca9/fastexcel-0.22.0-cp315-cp315t-musllinux_1_2_x86_64.whl", hash = "sha256:b799612a95616898fd67a2f5b530c74db259f6f4906c2b2f265d11eced71cadd", size = 4181098, upload-time = "2026-12-03T16:28:28.843Z" },
     { url = "https://files.pythonhosted.org/packages/70/ec/478714261cb5a91b01c920bbc3c343e327a36198aa0d657dfcd0c0e772e6/fastexcel-0.22.0-cp315-cp315t-win_amd64.whl", hash = "sha256:fc0d11716a9b66a1cb72d9b165eccc556146aaeeb5ce1cacc1f7f331ca6d186d", size = 3435144, upload-time = "2026-12-03T16:28:44.338Z" },
+]
+
+[[package]]
+name = "filelock"
+version = "4.7.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/fd/31/6a97257d2f6c287adae314ac5cdaf20fd89d700497daacbb16b9fa415b73/filelock-4.7.0.tar.gz", hash = "sha256:e8bd243a446fc6d5b72beaf66ea9c8fe861b9c9282cd22866c41e9899182c076", size = 776112, upload-time = "2026-12-18T23:46:05.467Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/98/67/9a25620cfe8714d1cbc824dfa137726f51c3f96907d03481d59dc4b9a826/filelock-4.7.0-py3-none-any.whl", hash = "sha256:4683ff145006a0a568ae9ebcacedab5b7c36974ff1852beb8d24eb543b68769b", size = 250968, upload-time = "2026-12-18T23:46:03.958Z" },
 ]
 
 [[package]]

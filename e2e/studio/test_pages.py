@@ -47,6 +47,7 @@ WIDER = """() => {
 }"""
 
 
+@pytest.mark.usefixtures("churn")
 @pytest.mark.parametrize(("width", "height"), [(1440, 900), (1024, 768), (390, 844)])
 def test_every_page_fits_the_window_and_logs_no_error(page: Page, width: int, height: int) -> None:
     problems: list[str] = []

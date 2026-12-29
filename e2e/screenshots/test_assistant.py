@@ -1,7 +1,7 @@
 from playwright.sync_api import Page, expect
 
 from e2e.answers import calls, play_answers, says
-from e2e.api import PROJECT, UNBUILT, Api
+from e2e.api import PROJECT, Api
 from e2e.locators import check_passed
 from e2e.screenshots.pictures import open_page, shot
 
@@ -72,14 +72,14 @@ def test_the_assistant(page: Page, api: Api) -> None:
     api.post(f"/projects/{PROJECT}/language-models/gpt/delete")
 
 
-def test_a_failed_run_is_explained(page: Page, api: Api) -> None:
-    api.post(f"/projects/{UNBUILT}/language-models/gpt", MODEL)
+def test_a_failed_run_is_explained(page: Page, api: Api, playground: str) -> None:
+    api.post(f"/projects/{playground}/language-models/gpt", MODEL)
     play_answers(page, calls("nodes_set", {"yaml": GROUPED, "flow": "flows/features.yaml"}), says(GROUPED_ANSWER))
-    open_page(page, "/runs", "events-by-kind", UNBUILT)
+    open_page(page, "/runs", "events-by-kind", playground)
     page.get_by_role("table").get_by_role("link").first.click()
     page.get_by_role("button", name="Explain", exact=True).first.click()
     pane = page.get_by_role("region", name="Assistant")
     expect(pane.get_by_text("1 change")).to_be_visible(timeout=60_000)
     page.get_by_role("button", name="Fit the graph").click()
     shot(page, "assistant-explains", check_passed(page))
-    api.post(f"/projects/{UNBUILT}/language-models/gpt/delete")
+    api.post(f"/projects/{playground}/language-models/gpt/delete")

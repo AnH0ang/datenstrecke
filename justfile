@@ -160,15 +160,18 @@ test-frontend *args:
 
 # --- e2e ----------------------------------------------------------------
 
-# Create the sample projects in the running app, for the e2e tests and the screenshots
-[group('e2e')]
-seed *args:
-    uv run --no-sync python -m e2e.seed "$@"
+e2e-compose := "docker compose -p " + project + "-e2e -f docker-compose.yml -f docker-compose.e2e.yml"
 
-# Run e2e tests against the running app, on the sample project churn
+# Run e2e tests against a stack of their own, which stays up for the next run
 [group('e2e')]
-e2e *args: (seed "churn")
+e2e *args:
+    {{ e2e-compose }} up --build --wait
     uv run --no-sync pytest e2e/studio "$@"
+
+# Remove the e2e stack and its volumes
+[group('e2e')]
+e2e-down:
+    {{ e2e-compose }} down --volumes
 
 # --- docs ---------------------------------------------------------------
 
@@ -184,7 +187,8 @@ docs *args:
 docs-build:
     {{ zensical }} build --clean --strict
 
-# Take the screenshots of the documentation again, from the running app and its sample projects
+# Take the screenshots of the documentation again, from the e2e stack
 [group('docs')]
-screenshots *args: seed
+screenshots *args:
+    {{ e2e-compose }} up --build --wait
     uv run --no-sync pytest e2e/screenshots "$@"

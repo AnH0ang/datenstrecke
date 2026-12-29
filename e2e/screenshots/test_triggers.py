@@ -1,16 +1,15 @@
 from playwright.sync_api import Locator, Page, expect
 
-from e2e.api import BIKES
 from e2e.screenshots.pictures import open_page, shot
 
 TRIGGERS = ["nightly_forecast", "weekly_workshop", "monthly_retrain", "new_reports", "repair_times"]
 
 
-def test_triggers(page: Page) -> None:
+def test_triggers(page: Page, bikeshare: str) -> None:
     def active(name: str) -> Locator:
         return page.get_by_role("switch", name=f"{name} is active")
 
-    open_page(page, "/triggers", "prod", BIKES)
+    open_page(page, "/triggers", "prod", bikeshare)
     for name in TRIGGERS:
         active(name).click()
         expect(active(name)).to_be_checked()

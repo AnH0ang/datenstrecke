@@ -5,9 +5,13 @@ from collections.abc import Iterator
 from typing import Any
 
 import pytest
-from playwright.sync_api import Browser, BrowserContext, StorageState
+from playwright.sync_api import Browser, StorageState, expect
 
-from e2e.api import PROJECT, STACK, Api, sign_in
+from e2e.api import EMAIL, PASSWORD, STACK, Api, administrator
+from e2e.samples import sample
+
+# Everything takes longer on a busy machine, such as the first preview of a project.
+expect.set_options(timeout=30_000)
 
 
 @pytest.fixture(scope="session")
@@ -19,9 +23,12 @@ def base_url() -> str:
 def signed_in(browser: Browser, base_url: str) -> StorageState:
     """The session of the administrator. Each pytest worker signs in once."""
     with browser.new_context(base_url=base_url) as context:
-        sign_in(context)
-        project = context.request.get(f"/api/v1/projects/{PROJECT}")
-        assert project.ok, "The sample projects are missing: just seed"
+        page = context.new_page()
+        page.goto("/sign-in")
+        page.get_by_label("E-mail").fill(EMAIL)
+        page.get_by_label("Password").fill(PASSWORD)
+        page.get_by_role("button", name="Sign in", exact=True).click()
+        expect(page.get_by_role("heading", name="Projects")).to_be_visible()
         return context.storage_state()
 
 
@@ -30,14 +37,29 @@ def browser_context_args(browser_context_args: dict[str, Any], signed_in: Storag
     return {**browser_context_args, "storage_state": signed_in}
 
 
-@pytest.fixture
-def api(context: BrowserContext) -> Api:
-    return Api(context)
+@pytest.fixture(scope="session")
+def api() -> Api:
+    return Api(administrator())
+
+
+@pytest.fixture(scope="session")
+def churn(api: Api) -> str:
+    return sample(api, "churn")
+
+
+@pytest.fixture(scope="session")
+def bikeshare(api: Api) -> str:
+    return sample(api, "bikeshare")
+
+
+@pytest.fixture(scope="session")
+def playground(api: Api) -> str:
+    return sample(api, "playground")
 
 
 @pytest.fixture
-def branch(api: Api, request: pytest.FixtureRequest) -> Iterator[str]:
-    """A branch for one test alone, so that tests can run side by side.
+def branch(api: Api, churn: str, request: pytest.FixtureRequest) -> Iterator[str]:
+    """A branch of `churn` for one test alone, so that tests can run side by side.
 
     It starts with what is built in `prod`, and is deleted afterwards.
     """

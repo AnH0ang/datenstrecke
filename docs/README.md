@@ -48,16 +48,16 @@ If the repository gets another name, or the site a domain of its own, change `si
 
 ## Screenshots
 
-The pictures in `images/` come from a script, not from a person. Take them again from a running stack:
+The pictures in `images/` come from a script, not from a person. Take them again:
 
 ```bash
 just screenshots
 ```
 
-The first run takes a few minutes, because it creates the sample projects `churn`, `bikeshare`, and `playground`. Later runs use them again. After a change to a sample or to an example, start over, which deletes the three projects and everything in them:
+This starts the stack of the end-to-end tests, which `CONTRIBUTING.md` describes. The first run takes some minutes, because it also creates the sample projects `churn`, `bikeshare`, and `playground`. Later runs use them again. After a change to a sample or to an example, remove the stack first:
 
 ```bash
-just seed --fresh
+just e2e-down
 ```
 
 To take the pictures of one page only, name its file:
@@ -71,7 +71,7 @@ The code is in `e2e/screenshots/`:
 - `test_<page>.py` takes the pictures of one page of the Studio. `shot(page, "name", ready)` waits until `ready` shows and writes `images/name.png`, unless it looks the same as the picture that is there.
 - `pictures.py` has `shot` and what else the pictures share.
 
-The projects come from `e2e/seed.py`, and the end-to-end tests use them too. A picture that needs other data gets it there, because the pages run side by side and change nothing.
+The projects come from `e2e/samples.py`, and the end-to-end tests use them too. A test names the project that it shows, such as `def test_triggers(page, bikeshare)`. A picture that needs other data gets it in `samples.py`, because the pages run side by side and change nothing.
 
 What the projects don't have is played in the browser instead: the answers of a language model and of a web service, the leaderboard of a `train_auto` transform, and the weeks between two builds of a forecast.
 

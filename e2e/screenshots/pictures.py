@@ -10,8 +10,6 @@ from e2e.api import PROJECT
 IMAGES = Path(__file__).parents[2] / "docs" / "images"
 # The branch that a new project opens on.
 BRANCH = "first-steps"
-# Where the image has the Python environments of the projects. A stack without it has them somewhere on the machine.
-ENVIRONMENTS = "/var/cache/uv/environments"
 
 
 def resize(page: Page, height: int = 880) -> None:
