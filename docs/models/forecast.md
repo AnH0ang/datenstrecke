@@ -105,6 +105,8 @@ To choose by another metric, set `metric`. It can also be [a function of your ow
 
 The page opens with the **Forecast** tab:
 
+![The Forecast tab of station_outlook_model: the trips of one station with the forecasts of three past weeks and of the coming one, each with its range, the forecast of each day as a table, and below them the error by distance and the backtests](../images/model-forecast.png)
+
 - **The chart** shows one series: what came, what the backtests forecast for it, and what comes next. Choose another series above it, or click one in the table below.
 - **The table** under the chart has the same numbers for each step to come.
 - **By distance** shows how much worse a forecast gets the further ahead it looks.
