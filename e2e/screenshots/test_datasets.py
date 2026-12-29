@@ -34,7 +34,7 @@ def test_dataset(page: Page) -> None:
     page.keyboard.press("Escape")
 
     page.get_by_role("tab", name="Data").click()
-    expect(page.get_by_role("cell", name="basic").first).to_be_visible()
+    expect(page.get_by_role("gridcell", name="basic").first).to_be_visible()
     page.get_by_role("button", name="Add a filter").click()
     choose(page.get_by_role("combobox").filter(has_text="customer_id"), re.compile("^spend"))
     choose(page.get_by_label("Comparison"), "more than")

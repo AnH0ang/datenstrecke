@@ -12,7 +12,7 @@ IMAGES = Path(__file__).parents[2] / "docs" / "images"
 BRANCH = "first-steps"
 
 
-def resize(page: Page, height: int = 880) -> None:
+def resize(page: Page, height: int = 920) -> None:
     """The window for a page of a project. Another height is for a page that goes on below."""
     # Wide enough for the statistics of a dataset, and high enough for every entry of the sidebar.
     page.set_viewport_size({"width": 1340, "height": height})

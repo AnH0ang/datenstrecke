@@ -39,4 +39,4 @@ def test_python_editor(page: Page, context: BrowserContext) -> None:
     run.click()
     # The columns of the input come from the check.
     page.get_by_role("listitem").filter(has_text="days_since_seen").wait_for()
-    shot(page, "python-editor", page.get_by_role("cell", name="basic").first)
+    shot(page, "python-editor", page.get_by_role("gridcell", name="basic").first)
