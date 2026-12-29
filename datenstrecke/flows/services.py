@@ -69,10 +69,16 @@ def check_run(*, project: Project, environment: str, overrides: dict[str, str]) 
     return task_run(project=project, environment=environment, task="inspect", overrides=overrides_check(overrides))
 
 
-def flow_tests_run(*, project: Project, environment: str, ref: str = "") -> dict[str, Any]:
-    """The flow tests of a branch, or of one of its commits, against their fixtures."""
+def flow_tests_run(
+    *, project: Project, environment: str, ref: str = "", overrides: dict[str, str] | None = None
+) -> dict[str, Any]:
+    """The flow tests of a branch, or of one of its commits, against their fixtures.
+
+    `overrides` are flows, tests and fixtures that are not saved yet, to try a test before it is.
+    """
     commit = repositories.commit_get(project.slug, ref).id if ref else ""
-    return task_run(project=project, environment=environment, commit=commit, task="test")
+    unsaved = overrides_check(overrides or {}, tests=True)
+    return task_run(project=project, environment=environment, commit=commit, task="test", overrides=unsaved)
 
 
 def plan_create(

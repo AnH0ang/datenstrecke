@@ -6,6 +6,7 @@ from rest_framework import serializers
 from rest_framework.response import Response
 
 from datenstrecke.access.scopes import Scope
+from datenstrecke.access.selectors import scope_granted
 from datenstrecke.api.base import BaseApi
 from datenstrecke.api.pagination import Pagination, get_paginated_response
 from datenstrecke.api.request import Request
@@ -18,6 +19,8 @@ from datenstrecke.assistant.selectors import (
 )
 from datenstrecke.assistant.services.answers import answer_stream
 from datenstrecke.assistant.services.conversations import conversation_delete, conversation_update
+from datenstrecke.projects.models import MAIN
+from datenstrecke.projects.selectors.files import agents_file_get
 from datenstrecke.projects.selectors.projects import project_get
 
 
@@ -126,6 +129,7 @@ class AnswerCreateApi(BaseApi):
     class InputSerializer(serializers.Serializer):
         language_model = serializers.CharField()
         editing = serializers.BooleanField(help_text="Whether the assistant gets the tools that change the flow")
+        branch = serializers.CharField(default=MAIN, help_text="The branch that is open. Its AGENTS.md goes along")
         trigger = serializers.ChoiceField(choices=["submit-message", "regenerate-message"], default="submit-message")
         messageId = serializers.CharField(required=False, help_text="The message to answer again")
         messages = serializers.ListField(child=serializers.DictField(), help_text="Messages of the AI SDK")
@@ -135,12 +139,17 @@ class AnswerCreateApi(BaseApi):
         serializer.is_valid(raise_exception=True)
 
         found, values = project_get(slug=project), dict(serializer.validated_data)
-        name, editing = values.pop("language_model"), values.pop("editing")
+        name, editing, branch = values.pop("language_model"), values.pop("editing"), values.pop("branch")
+        # The assistant reads nothing that the person could not.
+        may_read = scope_granted(
+            user=request.user, scope=Scope.FLOW_READ, project=project, environment="", token=request.auth
+        )
         pieces = answer_stream(
             project=found,
             user=request.user,
             language_model=language_model_get(project=found, name=name),
             editing=editing,
+            rules=agents_file_get(project=found, ref=branch).text if may_read else "",
             question={"id": str(conversation), **values},
         )
         response = StreamingHttpResponse(pieces, content_type="text/event-stream")

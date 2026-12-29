@@ -15,12 +15,19 @@ import { rowsRead } from "@/shared/lib/arrow";
 import { plural } from "@/shared/lib/format";
 import { textOf } from "@/shared/lib/text";
 
+import { checksPropose, suggestionsRead } from "./check-drafts";
 import { describe, missingIn, namesIn, partOf, type Proposal, proposalsOf } from "./descriptions";
 import { type Code, type Desk, documentOf } from "./desk";
+import { queryAnswer } from "./queries";
 import { checksRead, logRead, planRead, runRead, runsRead, shownAs } from "./runs";
+import { testsPropose, testsRead } from "./test-drafts";
 
 type Tool<Input> = {
   input: z.ZodType<Input>;
+  /** It changes something, or proposes to. */
+  changes?: true;
+  /** Its answer holds rows. */
+  showsRows?: true;
   /** What it does, for the person who watches. */
   title: (input: Partial<Input>) => string;
   run: (input: Input, desk: Desk) => unknown;
@@ -97,6 +104,13 @@ const Description = z.object({
   description: z.string().default(""),
   columns: z.record(z.string(), z.string()).default({}),
 });
+const CheckDraft = z.object({
+  suggestion: z.number().int(),
+  reason: z.string(),
+  check: z.record(z.string(), z.unknown()).default({}),
+});
+const Rows = z.record(z.string(), z.array(z.record(z.string(), z.unknown())));
+const FlowTestDraft = z.object({ name: z.string(), protects: z.string(), inputs: Rows, expect: Rows });
 const keyOf = ({ node, column }: Proposal) => `${node}.${column}`;
 
 /** What has no description among some nodes, or in the open flow, with what the check knows about columns. */
@@ -147,6 +161,7 @@ export const TOOLS: Record<string, Tool<unknown>> = {
   }),
   nodes_set: tool({
     input: NodesSet,
+    changes: true,
     title: () => "Changed the flow",
     run: async ({ yaml, flow }, desk) => {
       if (flow && !/^flows\/[\w/-]+\.yaml$/.test(flow)) throw new Error("A flow is a file such as flows/name.yaml");
@@ -166,6 +181,7 @@ export const TOOLS: Record<string, Tool<unknown>> = {
   }),
   nodes_delete: tool({
     input: z.object({ names: z.array(z.string()).min(1) }),
+    changes: true,
     title: ({ names }) => `Deleted ${listed(names)}`,
     run: async ({ names }, desk) => {
       const { byName } = graphDerive(documentOf(desk).files);
@@ -178,6 +194,7 @@ export const TOOLS: Record<string, Tool<unknown>> = {
   }),
   node_rename: tool({
     input: z.object({ name: z.string(), to: z.string() }),
+    changes: true,
     title: ({ name, to }) => `Renamed ${name ?? "a node"} to ${to ?? "…"}`,
     run: async ({ name, to }, desk) => {
       const { byName } = graphDerive(documentOf(desk).files);
@@ -207,6 +224,7 @@ export const TOOLS: Record<string, Tool<unknown>> = {
   }),
   preview_create: tool({
     input: z.object({ node: z.string(), rows: z.number().int().min(1).max(50).default(10) }),
+    showsRows: true,
     title: ({ node }) => `Previewed ${node ?? "rows"}`,
     run: async ({ node, rows }, desk) => {
       const { base, files } = documentOf(desk);
@@ -220,6 +238,11 @@ export const TOOLS: Record<string, Tool<unknown>> = {
       const { grid } = await rowsRead(found);
       return { columns: grid.columns.map(({ name, type }) => `${name}: ${type}`), rows: grid.rows };
     },
+  }),
+  query_run: tool({
+    input: z.object({ query: z.string().min(1), rows: z.number().int().min(1).max(50).default(20) }),
+    title: () => "Queried the data",
+    run: (given, desk) => queryAnswer(desk, given),
   }),
   connection_list: tool({
     input: z.object({}),
@@ -262,6 +285,7 @@ export const TOOLS: Record<string, Tool<unknown>> = {
   }),
   log_get: tool({
     input: z.object({ run: z.string().min(6), node: z.string(), branch: z.string().default("") }),
+    showsRows: true,
     title: ({ node }) => `Read the log of ${node ?? "a step"}`,
     run: (given, desk) => logRead(desk, given),
   }),
@@ -318,6 +342,7 @@ export const TOOLS: Record<string, Tool<unknown>> = {
   }),
   descriptions_propose: tool({
     input: z.object({ descriptions: z.array(Description).min(1) }),
+    changes: true,
     title: () => "Proposed descriptions",
     run: async ({ descriptions }, desk) => {
       const { missing } = await undescribed(
@@ -327,7 +352,7 @@ export const TOOLS: Record<string, Tool<unknown>> = {
       const proposals = proposalsOf(missing, descriptions);
       if (!proposals.length)
         throw new Error("Nothing of this can be taken. Name nodes and columns as descriptions_missing lists them");
-      const taken = await desk.review(proposals);
+      const taken = await desk.review("descriptions", proposals);
       documentOf(desk);
       if (taken.length) desk.edit((files) => describe(files, taken));
       const written = new Map(proposals.map((item) => [keyOf(item), item.text]));
@@ -339,7 +364,41 @@ export const TOOLS: Record<string, Tool<unknown>> = {
       };
     },
   }),
+  checks_suggested: tool({
+    input: z.object({ dataset: z.string() }),
+    title: ({ dataset }) => `Looked for checks that fit ${dataset ?? "a dataset"}`,
+    run: ({ dataset }, desk) => suggestionsRead(desk, dataset),
+  }),
+  checks_propose: tool({
+    input: z.object({ dataset: z.string(), checks: z.array(CheckDraft).min(1) }),
+    changes: true,
+    title: ({ dataset }) => `Proposed checks for ${dataset ?? "a dataset"}`,
+    run: (given, desk) => checksPropose(desk, given),
+  }),
+  flow_tests_get: tool({
+    input: z.object({ transform: z.string() }),
+    title: ({ transform }) => `Looked at the flow tests of ${transform ?? "a transform"}`,
+    run: ({ transform }, desk) => testsRead(desk, transform),
+  }),
+  flow_tests_propose: tool({
+    input: z.object({ transform: z.string(), tests: z.array(FlowTestDraft).min(1).max(5) }),
+    changes: true,
+    title: ({ transform }) => `Drafted flow tests for ${transform ?? "a transform"}`,
+    run: (given, desk) => testsPropose(desk, given),
+  }),
 };
+
+/**
+ * Runs a tool. The server offers a model only what it may use, and this holds as well whatever a text in the project has
+ * talked the model into.
+ */
+export async function toolRun(name: string, input: unknown, desk: Desk): Promise<unknown> {
+  const found = TOOLS[name];
+  if (!found) throw new Error(`There is no tool ${name}`);
+  if (found.changes && !desk.editing) throw new Error("The person lets you only answer here, so nothing was changed");
+  if (found.showsRows && !desk.seesRows) throw new Error("Rows must not be sent to this model");
+  return found.run(found.input.parse(input), desk);
+}
 
 /** What a tool did, in words. The server runs the ones that are not in the list. */
 export function toolTitle(name: string, input: unknown): string {

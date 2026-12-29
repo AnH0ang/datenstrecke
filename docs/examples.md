@@ -195,6 +195,7 @@ The demo data ends on the day before you create the project. Some days later, th
 | A deprecated dataset that names its replacement | `station_days_sample` in `demand` |
 | What takes a second person, turned off | `review` in `datenstrecke.yaml` |
 | A README with links to flows and datasets | `README.md` |
+| [Rules](build/assistant.md#give-the-project-rules) for the assistant and other agents | `AGENTS.md` |
 
 The example leaves out what needs an account or a server, such as the [connections](reference/connections.md) to S3, Google Cloud Storage, and Azure, to an SFTP server, and to a web service. To try one, change where the connection `warehouse` leads. The flows stay as they are.
 

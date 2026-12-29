@@ -8,7 +8,7 @@ from pydantic import BaseModel
 from datenstrecke.core.exceptions import DefinitionError, StepError
 from datenstrecke.core.family import BaseTyped
 from datenstrecke.explorations.types.condition import Condition
-from datenstrecke.explorations.types.statement import statement_run, tables_named
+from datenstrecke.explorations.types.statement import statement_run, tables_named, tables_read
 from datenstrecke.runs.workspace import Workspace
 from datenstrecke.snapshots.store import Manifest
 
@@ -45,8 +45,12 @@ class BaseExploration(BaseTyped, ABC):
     def explore(self, workspace: Workspace) -> Found: ...
 
     def datasets(self, workspace: Workspace) -> list[str]:
-        """What it reads, for the audit log."""
+        """What it may read, by the names in it. No table is opened for that."""
         return tables_named(workspace, self.query) if self.query else [self.node]
+
+    def datasets_read(self, workspace: Workspace) -> list[str]:
+        """What it has read, for the audit log and for whoever wants to know where a result comes from."""
+        return tables_read(workspace.under(workspace.current), self.query) if self.query else [self.node]
 
     def frame(self, workspace: Workspace) -> pl.LazyFrame:
         workspace = workspace.under(workspace.current)

@@ -125,7 +125,7 @@ This also works when a certified dataset loses a column. It takes the `instance:
 
 ## Publish
 
-1. Optional: Under **Describe it**, enter a title and a description. The title becomes the message of the merge.
+1. Optional: Under **Describe it**, enter a title and a description. The title becomes the message of the merge. If a language model is connected, **Draft it** [writes both](../build/assistant.md#describe-a-branch-before-you-publish-it) for you to correct.
 1. Optional: To publish without building, clear the **Build prod right after publishing** checkbox.
 1. Click **Publish to prod**.
 1. In the dialog, click **Publish**.

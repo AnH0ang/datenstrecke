@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 
-import { proposalsLeft } from "./checks";
+import { proposalsLeft } from "./proposals";
 
 const proposal = (check: Record<string, unknown>, title = "") => ({ title, reason: "", check });
 const PROPOSALS = [

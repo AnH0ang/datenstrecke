@@ -175,6 +175,21 @@ def test_a_query_joins_datasets(sales):
     assert (answer["total"], rows.to_dicts()) == (1, [{"shop": "Köln", "total": 500.0}])
 
 
+@pytest.mark.parametrize(
+    ("query", "read"),
+    [
+        ("SELECT id AS kept FROM sales", ["sales"]),
+        ("SELECT shop FROM kept WHERE id IN (SELECT id FROM sales)", ["sales", "kept"]),
+        ("WITH kept AS (SELECT * FROM sales) SELECT * FROM kept", ["sales"]),
+        ("SELECT 'kept' AS name, ${run.date} AS day", []),
+    ],
+)
+def test_a_name_that_is_only_a_column_is_no_dataset_that_was_read(sales, query, read):
+    asked = BaseExploration.parse({"type": "rows", "query": query})
+    assert asked.explore(sales.workspace()).rows is not None
+    assert sorted(asked.datasets_read(sales.workspace())) == sorted(read)
+
+
 def test_a_query_knows_the_variables(sales):
     assert explore(sales, "rows", query="SELECT ${run.date} AS day")[1].item() == date(2026, 12, 26)
 

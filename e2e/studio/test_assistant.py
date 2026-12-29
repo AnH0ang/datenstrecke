@@ -31,6 +31,19 @@ def model(api: Api, branch: str) -> Iterator[None]:
     api.post(f"{address}/delete")
 
 
+@pytest.fixture
+def asked(page: Page) -> list[str]:
+    """Everything that the Studio sends to the model during a test."""
+    found: list[str] = []
+
+    def listen(sent: Request) -> None:
+        if sent.url.endswith("/answers"):
+            found.append(sent.post_data or "")
+
+    page.on("request", listen)
+    return found
+
+
 def test_connect_a_model_let_the_assistant_change_the_flow_and_undo_it(page: Page, api: Api, branch: str) -> None:
     page.goto(f"/projects/{PROJECT}/settings/assistant?env={branch}")
     page.get_by_role("button", name="Connect a model").first.click()
@@ -246,3 +259,135 @@ def test_another_chat_is_opened_renamed_and_deleted(page: Page) -> None:
     expect(renamed).to_have_count(0)
     page.get_by_role("button", name="Back to the chat").click()
     expect(answer).to_have_count(0)
+
+
+@pytest.mark.usefixtures("model")
+def test_checks_are_chosen_from_the_suggestions_and_read_first(page: Page, branch: str) -> None:
+    reason = "Two rows for a customer would count their spend twice."
+    choice = {"dataset": "activity", "checks": [{"suggestion": 1, "reason": reason}]}
+    play_answers(
+        page, calls("checks_suggested", {"dataset": "activity"}), calls("checks_propose", choice), says("One is there.")
+    )
+    page.goto(f"/projects/{PROJECT}?env={branch}&node=activity&tab=checks")
+    page.get_by_role("button", name="Draft checks").click(timeout=60_000)
+    review = page.get_by_role("region", name="Proposed checks")
+    # The title and what the rows say come from the engine, and the reason from the model.
+    expect(review.get_by_text("customer_id is unique")).to_be_visible(timeout=60_000)
+    expect(review.get_by_text("In the rows today: A value of its own in each of")).to_be_visible()
+    expect(review.get_by_text(reason)).to_be_visible()
+    review.get_by_role("button", name="Add 1 check").click()
+    expect(page.get_by_text("On the canvas, not saved yet")).to_be_visible()
+    page.get_by_role("radio", name="Inspector").click()
+    expect(page.get_by_role("tab", name="Checks 1")).to_be_visible()
+
+
+@pytest.mark.usefixtures("model")
+def test_a_flow_test_runs_before_it_is_shown_and_is_saved_by_a_click(page: Page, api: Api, branch: str) -> None:
+    customers = [{"customer_id": 1, "plan": "free", "churned": 1}, {"customer_id": 2, "plan": "free", "churned": 0}]
+    right = {
+        "name": "half_of_a_plan_churns",
+        "protects": "A wrong rate would send offers to the wrong plan.",
+        "inputs": {"f": customers},
+        "expect": {"data": [{"plan": "free", "customers": 2, "churn_rate": 0.5}]},
+    }
+    wrong = {**right, "name": "nobody_churns", "expect": {"data": [{"plan": "free", "customers": 2, "churn_rate": 0}]}}
+    play_answers(
+        page, calls("flow_tests_propose", {"transform": "rate_by_plan", "tests": [right, wrong]}), says("It is saved.")
+    )
+
+    def saved() -> str:
+        return api.get(f"{api.project}/files/tests/features.yaml", ref=branch)["content"]
+
+    page.goto(f"/projects/{PROJECT}?env={branch}&node=rate_by_plan")
+    page.get_by_role("button", name="Draft flow tests").click()
+    review = page.get_by_role("region", name="Proposed flow tests")
+    expect(review.get_by_text("Passes", exact=True)).to_be_visible(timeout=60_000)
+    expect(review.get_by_text("Fails", exact=True)).to_be_visible()
+    # The one that fails is shown, and not chosen. Nothing is saved so far.
+    expect(review.get_by_role("checkbox", name="Take nobody_churns")).not_to_be_checked()
+    assert "half_of_a_plan_churns" not in saved()
+    review.get_by_role("button", name=f"Save 1 test on {branch}").click()
+    expect(page.get_by_text("It is saved.")).to_be_visible()
+    text = saved()
+    assert "# A wrong rate would send offers to the wrong plan.\nhalf_of_a_plan_churns:" in text
+    assert "nobody_churns" not in text
+    tests = api.post(f"{api.project}/tests", env=branch)["tests"]
+    assert [test["passed"] for test in tests if test["name"] == "half_of_a_plan_churns"] == [True]
+
+
+@pytest.mark.usefixtures("model")
+def test_a_query_shows_its_rows_to_the_person_and_not_to_the_model(page: Page, asked: list[str]) -> None:
+    query = "SELECT plan, customers FROM churn_by_plan ORDER BY plan"
+    play_answers(page, calls("query_run", {"query": query}), says("The query counts the customers of each plan."))
+    page.goto(f"/projects/{PROJECT}?env=prod")
+    page.get_by_role("button", name="Assistant", exact=True).click()
+    pane = page.get_by_role("region", name="Assistant")
+    field = pane.get_by_label("Message to the assistant")
+    field.fill("How many customers has each plan?")
+    field.press("Enter")
+    result = pane.get_by_role("region", name="Query")
+    expect(result.get_by_text(query)).to_be_visible(timeout=60_000)
+    expect(result.get_by_role("table")).to_have_count(0)
+    result.get_by_role("button", name="Run it").click()
+    expect(result.get_by_role("cell", name="basic", exact=True)).to_be_visible(timeout=60_000)
+    datasets = result.get_by_role("list", name="Datasets of the query")
+    expect(datasets.get_by_text(re.compile("churn_by_plan.*built .* ago"))).to_be_visible()
+    # The next question does not take the rows along.
+    play_answers(page, says("I don't know the result."))
+    field.fill("And which is the largest?")
+    field.press("Enter")
+    expect(pane.get_by_text("I don't know the result.")).to_be_visible()
+    assert "SELECT plan" in "".join(asked)
+    assert "basic" not in "".join(asked)
+    result.get_by_role("link", name="Open on the Query page").click()
+    expect(page.get_by_role("heading", name="Query")).to_be_visible()
+    expect(page.get_by_text("basic", exact=True).first).to_be_visible(timeout=60_000)
+
+
+@pytest.mark.usefixtures("model")
+def test_the_rules_of_a_branch_are_written_on_the_files_page(page: Page, branch: str, asked: list[str]) -> None:
+    # The way there is only offered as long as nothing was said.
+    page.route("**/conversations/latest", lambda route: route.fulfill(json={"id": None, "messages": []}))
+    page.goto(f"/projects/{PROJECT}?env={branch}")
+    page.get_by_role("button", name="Assistant", exact=True).click()
+    page.get_by_role("link", name="Write rules for this project").click()
+    page.get_by_role("button", name="Create AGENTS.md").click()
+    page.locator(".monaco-editor").click()
+    page.keyboard.insert_text("Amounts are in euros. ")
+    page.get_by_role("button", name="Save", exact=True).click()
+    expect(page.get_by_title("Unsaved")).to_have_count(0)
+    play_answers(page, says("Hello"))
+    page.goto(f"/projects/{PROJECT}?env={branch}")
+    pane = page.get_by_role("region", name="Assistant")
+    expect(pane.get_by_text("Follows the rules in AGENTS.md")).to_be_visible(timeout=60_000)
+    pane.get_by_label("Message to the assistant").fill("Hello")
+    page.keyboard.press("Enter")
+    expect(pane.get_by_text("Hello").last).to_be_visible()
+    # The server reads the file of this branch itself.
+    assert json.loads(asked[0])["branch"] == branch
+
+
+@pytest.mark.usefixtures("model")
+def test_the_text_of_a_publish_is_drafted_and_can_be_undone(page: Page, api: Api, branch: str) -> None:
+    api.edit(branch, "flows/features.yaml", "spend: SUM(amount)", "spend: MAX(amount)")
+    bodies: list[dict[str, Any]] = []
+    usage = {"input": 900, "output": 40, "cached": 0, "unreported": 0}
+    text = {"title": "Take the largest purchase as spend", "description": "`spend` is no sum any more."}
+
+    def draft(route: Route) -> None:
+        bodies.append(json.loads(route.request.post_data or ""))
+        route.fulfill(json={**text, "sent": "The facts", "usage": usage})
+
+    page.route("**/change-drafts", draft)
+    page.goto(f"/projects/{PROJECT}/changes?env={branch}")
+    title = page.get_by_label("Title", exact=True)
+    title.fill("Mine")
+    page.get_by_role("button", name="Draft it").click(timeout=60_000)
+    expect(title).to_have_value(text["title"])
+    expect(page.get_by_label("Description", exact=True)).to_have_value(text["description"])
+    expect(page.get_by_text("900 tokens in, 40 out")).to_be_visible()
+    assert "No column goes away" in bodies[0]["about"]
+    page.get_by_role("button", name="What the model was told about the change").click()
+    expect(page.get_by_text("The facts")).to_be_visible()
+    page.get_by_role("button", name="Undo").click()
+    expect(title).to_have_value("Mine")

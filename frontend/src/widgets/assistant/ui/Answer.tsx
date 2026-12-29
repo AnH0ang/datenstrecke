@@ -7,14 +7,17 @@ import type { FlowGraph } from "@/entities/flow";
 import { ActionButton } from "@/shared/kit";
 import { plural } from "@/shared/lib/format";
 import { textOf } from "@/shared/lib/text";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/shared/ui/collapsible";
 import { Spinner } from "@/shared/ui/spinner";
 
-import type { Exchange } from "../model/messages";
+import type { Exchange, Usage } from "../model/messages";
+import type { Queried } from "../model/queries";
 import { toolTitle } from "../model/tools";
 import type { Try } from "../model/tries";
 import type { Edited } from "../model/use-assistant";
+import { Detail, Told } from "./Detail";
 import { type Pick, Prose } from "./Prose";
+import { QueryCard } from "./QueryCard";
+import { Tokens } from "./Tokens";
 import { TryBar, type Trying } from "./TryBar";
 import { TryCard } from "./TryCard";
 
@@ -44,32 +47,9 @@ function ToolLine({ part }: { part: Extract<UIMessage["parts"][number], { toolCa
   return <Detail title={title}>{detail}</Detail>;
 }
 
-/** A quiet line that opens for a text. */
-const Detail = ({ title, children }: { title: ReactNode; children: ReactNode }) => (
-  <Collapsible>
-    <CollapsibleTrigger className="group flex w-full items-center gap-2 text-left text-xs text-muted-foreground hover:text-foreground">
-      {title}
-    </CollapsibleTrigger>
-    <CollapsibleContent>
-      <pre className="mt-1 max-h-64 overflow-auto rounded-md border bg-secondary-background p-2 font-mono text-xs whitespace-pre-wrap">
-        {children}
-      </pre>
-    </CollapsibleContent>
-  </Collapsible>
-);
-
 /** What the model was told about a build. It can quote a log or a check, so the person can look at it. */
 const Sent = ({ about, facts }: { about: string; facts: Record<string, unknown> }) => (
-  <Detail
-    title={
-      <>
-        <ChevronRightIcon className="size-3.5 shrink-0 transition-transform group-data-[state=open]:rotate-90" />
-        What the model was told about {about}
-      </>
-    }
-  >
-    {stringify(facts, { lineWidth: 0 })}
-  </Detail>
+  <Told about={about}>{stringify(facts, { lineWidth: 0 })}</Told>
 );
 
 const SIGNS = {
@@ -132,7 +112,8 @@ function Changes({
 
 /** A question, and all that was said and done after it. */
 export function Answer({
-  exchange: { question, parts, failure, tried: told },
+  exchange: { question, parts, usage, failure, tried: told },
+  whole,
   edited,
   tried,
   tryId,
@@ -145,6 +126,8 @@ export function Answer({
   onTry,
 }: {
   exchange: Exchange;
+  /** What the whole chat took, for the newest of several answers. */
+  whole: Usage | undefined;
   edited: Edited | undefined;
   /** The last time that somebody tried what this answer did. */
   tried: Try | undefined;
@@ -183,6 +166,12 @@ export function Answer({
       {parts.map((part, index) =>
         part.type === "text" ? (
           <Prose key={index} text={part.text} graph={graph} onPick={onPick} />
+        ) : isToolUIPart(part) && getToolName(part) === "query_run" && part.state === "output-available" ? (
+          <QueryCard
+            key={part.toolCallId}
+            query={(part.input as { query: string }).query}
+            answer={part.output as Queried}
+          />
         ) : isToolUIPart(part) ? (
           <ToolLine key={part.toolCallId} part={part} />
         ) : null,
@@ -192,6 +181,7 @@ export function Answer({
           <Spinner className="size-3.5" /> Thinking
         </div>
       )}
+      {usage && !busy && <Tokens usage={usage} whole={whole} />}
       {edited && !busy && (
         <Changes edited={edited} unsaved={unsaved} onPick={onPick} onUndo={onUndo}>
           {trying && !tried && <TryBar trying={trying} known={known} onTry={onTry} />}

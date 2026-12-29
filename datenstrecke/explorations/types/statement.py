@@ -28,12 +28,34 @@ def tables_named(workspace: Workspace, query: str) -> list[str]:
     return [name for name, kind in workspace.project.kinds.items() if kind == "table" and name in words]
 
 
+def tables_read(workspace: Workspace, query: str) -> list[str]:
+    """The datasets that a query reads. One that only shares its name with a column is none of them."""
+    text = workspace.context.render(query)
+    tables = tables_empty({name: workspace.frame(name) for name in tables_named(workspace, text)})
+
+    def runs(without: str) -> bool:
+        known = {name: frame for name, frame in tables.items() if name != without}
+        try:
+            # Polars looks for the tables only once it has to know the columns.
+            pl.SQLContext(known).execute(text, eager=False).collect_schema()
+        except pl.exceptions.PolarsError:
+            return False
+        return True
+
+    return [name for name in tables if not runs(name)]
+
+
+def tables_empty(tables: Frames) -> Frames:
+    """The same columns without any rows, for what only the plan of a query tells."""
+    return {name: pl.DataFrame(schema=frame.collect_schema()).lazy() for name, frame in tables.items()}
+
+
 def files_refuse(text: str, tables: Frames) -> None:
     """Polars reads any file that a query names by its path or in a function such as `read_csv`.
 
     Over tables that are held in memory, a plan scans something only if the query reads a file.
     """
-    empty = {name: pl.DataFrame(schema=frame.collect_schema()).lazy() for name, frame in tables.items()}
+    empty = tables_empty(tables)
     refused = DefinitionError("A query reads datasets by their names, and no files")
     try:
         plan = pl.SQLContext(empty).execute(text, eager=False).explain(optimized=False)

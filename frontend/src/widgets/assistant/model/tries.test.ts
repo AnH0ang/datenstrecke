@@ -58,7 +58,13 @@ test("a click saves once and builds only what changed, with what comes from it",
   });
   expect(build).toHaveBeenCalledOnce();
   expect(build.mock.calls[0]?.[0]).toMatchObject({ query: { env: "work" }, body: { targets: ["sum_up+"] } });
-  expect(useTries.getState().tries["chat/0"]).toEqual({ env: "work", commit: "c1", run: "run-1", nodes: ["sum_up"] });
+  expect(useTries.getState().tries["chat/0"]).toEqual({
+    project: "shop",
+    env: "work",
+    commit: "c1",
+    run: "run-1",
+    nodes: ["sum_up"],
+  });
   expect(unsavedIn(useFlowDocument.getState().base, useFlowDocument.getState().files)).toEqual([]);
 });
 
@@ -75,7 +81,7 @@ test("nothing is built when only something was deleted, because no target would 
   const tried = await tryStart(place, "chat/0", undefined);
   expect(commit).toHaveBeenCalledOnce();
   expect(build).not.toHaveBeenCalled();
-  expect(tried).toEqual({ env: "work", commit: "c1", run: "", nodes: [] });
+  expect(tried).toEqual({ project: "shop", env: "work", commit: "c1", run: "", nodes: [] });
 });
 
 test("nothing is tried on main, and a newer version of somebody else builds nothing", async () => {

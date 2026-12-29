@@ -98,6 +98,8 @@ export type FlowGraph = {
 export const NOTE_COLORS = ["yellow", "blue", "green", "pink"] as const;
 export type NoteColor = (typeof NOTE_COLORS)[number];
 export const MANIFEST = "datenstrecke.yaml";
+/** Rules of the project for the assistant and other agents. The server reads this one file and no other. */
+export const AGENTS = "AGENTS.md";
 export const TRANSFORM_TYPES: BuiltIn[] = [
   "query",
   "filter",

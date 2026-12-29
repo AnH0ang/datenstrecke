@@ -55,7 +55,7 @@ class Payload(BaseModel):
     connections: dict[str, dict[str, Any]] = {}
     current: dict[str, str] = {}
     overrides: dict[str, str] = {}
-    """Unsaved text of YAML files, by path."""
+    """Unsaved text of YAML files, and of the fixtures of flow tests, by path."""
     tracking_uri: str = ""
     workspace: str = ""
     commit: str = ""

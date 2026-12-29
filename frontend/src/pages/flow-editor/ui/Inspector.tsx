@@ -25,6 +25,7 @@ import {
   flowName,
   type FlowNode,
   isSingle,
+  isTestable,
   NodeTile,
   nodeSet,
   useFlowDocument,
@@ -65,7 +66,7 @@ type Props = {
   onRename: () => void;
   /** Rename a column of the dataset, and everything after it that names the column. */
   onColumnRename: (column: string) => void;
-  /** Asks the assistant for descriptions, with the words of the question. Left out for who has no assistant. */
+  /** Asks the assistant for descriptions or drafts, with the words of the question. Left out for who has no assistant. */
   onDescribe: ((question: string) => void) | undefined;
   menu: ReactNode;
 };
@@ -143,6 +144,23 @@ function Undescribed({
     </div>
   );
 }
+
+/** The way to let the assistant draft something for the node, which a person then takes or leaves out. */
+const Drafting = ({
+  text,
+  action,
+  question,
+  locked,
+  onDescribe,
+}: Pick<Props, "locked" | "onDescribe"> & { text: string; action: string; question: string }) =>
+  onDescribe && (
+    <div className="flex items-center justify-between gap-3 text-sm">
+      <span className="text-muted-foreground">{text}</span>
+      <ActionButton size="sm" variant="secondary" blocked={locked} onClick={() => onDescribe(question)}>
+        <SparklesIcon /> {action}
+      </ActionButton>
+    </div>
+  );
 
 function FlowInspector({ graph, flow, locked, check, onClose, onDescribe }: Props) {
   const { files, edit } = useFlowDocument();
@@ -520,6 +538,17 @@ function NodeInspector({
                   </Button>
                 )}
               </NodeForm>
+              {onDescribe && isTestable(node) && (
+                <div className="mt-6 border-t pt-4">
+                  <Drafting
+                    text="A flow test says when this transform gives other rows than it should."
+                    action="Draft flow tests"
+                    question={`Draft flow tests for \`${node.name}\`.`}
+                    locked={locked}
+                    onDescribe={onDescribe}
+                  />
+                </div>
+              )}
             </div>
           </ScrollArea>
         </TabsContent>
@@ -549,6 +578,15 @@ function NodeInspector({
               )
             }
           />
+          {state?.snapshot && node.kind === "table" && (
+            <Drafting
+              text="The assistant can choose checks that fit the rows, and say what each is for."
+              action="Draft checks"
+              question={`Draft checks for \`${node.name}\`.`}
+              locked={locked}
+              onDescribe={onDescribe}
+            />
+          )}
           {(state?.checks.length ?? 0) > 0 && (
             <div className="space-y-3 border-t pt-4">
               <h3 className="text-sm font-bold">Last results</h3>

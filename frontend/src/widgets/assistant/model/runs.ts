@@ -90,20 +90,23 @@ const stepFacts = (step: Execution, clean: (text: string) => string) =>
   });
 
 /** The flows as they were when something was built. */
-async function filesAt(desk: Desk, ref: string): Promise<Record<string, string>> {
+async function filesAt(desk: Pick<Desk, "project">, ref: string): Promise<Record<string, string>> {
   const { data } = await flowFileList({ path: { project: desk.project }, query: { ref }, throwOnError: true });
   return Object.fromEntries(data.files.map(({ path, content }) => [path, content]));
 }
 
 /** Takes values out of a text, for a model that may not see rows. The words of the project stay. */
-function cleaner(desk: Desk, texts: string[], columns: string[] = []): (text: string) => string {
+function cleaner(desk: Pick<Desk, "seesRows">, texts: string[], columns: string[] = []): (text: string) => string {
   if (desk.seesRows) return (text) => text;
   const known = wordsIn([...texts, ...columns]);
   return (text) => masked(text, known);
 }
 
-export const cleanerAt = async (desk: Desk, ref: string) =>
-  cleaner(desk, desk.seesRows ? [] : Object.values(await filesAt(desk, ref || desk.branch)));
+export const cleanerAt = async (
+  desk: Pick<Desk, "project" | "branch" | "seesRows">,
+  ref: string,
+  columns: string[] = [],
+) => cleaner(desk, desk.seesRows ? [] : Object.values(await filesAt(desk, ref || desk.branch)), columns);
 
 async function runFind(desk: Desk, id: string, branch: string): Promise<RunGetOutput> {
   const address = addressOf(desk, branch);
@@ -180,7 +183,7 @@ export async function checksRead(desk: Desk, given: { node: string; branch: stri
 }
 
 /** The code of the project that a python transform names, such as `steps.features:bin_recency`. */
-async function codeAt(desk: Desk, ref: string, name: string): Promise<string> {
+export async function codeAt(desk: Desk, ref: string, name: string): Promise<string> {
   const path = `${name.split(":")[0]?.replaceAll(".", "/")}.py`;
   if (!name) return "";
   const { data } = await fileGet({ path: { project: desk.project, path }, query: { ref }, throwOnError: true });

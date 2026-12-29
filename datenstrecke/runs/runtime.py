@@ -116,7 +116,7 @@ class Runtime:
             self.rows_write(found.rows)
         if found.plan is not None:
             self.workspace.store.rows_sink(self.payload.frame, found.plan)
-        return {**found.values(), "datasets": exploration.datasets(self.workspace)}
+        return {**found.values(), "datasets": exploration.datasets_read(self.workspace)}
 
     def run_report(self) -> dict[str, Any]:
         return values_of(report_read(self.workspace, self.payload.report))
@@ -141,7 +141,8 @@ class Runtime:
         return watch_look(self.workspace, self.payload.trigger).model_dump(mode="json")
 
     def run_test(self) -> dict[str, Any]:
-        return {"tests": [result.model_dump(mode="json") for result in flow_tests_run(self.workspace)]}
+        results = flow_tests_run(self.workspace, self.payload.overrides)
+        return {"tests": [result.model_dump(mode="json") for result in results]}
 
 
 def values_of(answer: BaseModel) -> dict[str, Any]:
