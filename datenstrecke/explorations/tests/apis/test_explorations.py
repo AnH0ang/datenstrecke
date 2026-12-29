@@ -7,7 +7,7 @@ from django.urls import reverse
 from datenstrecke.access.models import AuditEntry
 from datenstrecke.access.tests.factories import BindingFactory
 from datenstrecke.connections.services import connection_set
-from datenstrecke.engine.tests.web_service import serving
+from datenstrecke.connections.tests.types.web_service import serving
 from datenstrecke.integrations.store import store_open
 from datenstrecke.runs.tests.utils import build
 from datenstrecke.users.tests.factories import UserFactory

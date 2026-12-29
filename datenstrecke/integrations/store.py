@@ -2,7 +2,7 @@ from pathlib import PurePosixPath
 
 from django.conf import settings
 
-from datenstrecke.engine.store import Store
+from datenstrecke.snapshots.store import Store
 
 
 def store_open(slug: str) -> Store:

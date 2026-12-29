@@ -2,8 +2,8 @@ import pytest
 from django.urls import reverse
 from rest_framework.test import APIClient
 
-from datenstrecke.engine.templates import TEMPLATES
 from datenstrecke.projects.services.projects import project_create
+from datenstrecke.projects.templates import TEMPLATES
 
 
 @pytest.mark.parametrize("template", TEMPLATES)

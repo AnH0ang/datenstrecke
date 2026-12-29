@@ -10,16 +10,16 @@ from datenstrecke.access.models import Role, RoleBinding
 from datenstrecke.access.services import binding_set
 from datenstrecke.common.services import model_update
 from datenstrecke.connections.services import connection_set
-from datenstrecke.engine.documents import document_dump, document_load
-from datenstrecke.engine.flow import MANIFEST
-from datenstrecke.engine.formatting import document_format
-from datenstrecke.engine.loading import project_load
-from datenstrecke.engine.templates import template_get
+from datenstrecke.core.documents import document_dump, document_load
+from datenstrecke.core.formatting import document_format
+from datenstrecke.flows.flow import MANIFEST
+from datenstrecke.flows.loading import project_load
 from datenstrecke.integrations.mlflow import models_delete
 from datenstrecke.integrations.store import store_open
 from datenstrecke.projects import repositories
 from datenstrecke.projects.models import MAIN, Project
 from datenstrecke.projects.services.remotes import remote_check
+from datenstrecke.projects.templates import template_get
 from datenstrecke.runs.services.triggers import triggers_hold
 from datenstrecke.users.models import User
 from datenstrecke.users.services import service_account_create

@@ -1,6 +1,6 @@
 from dataclasses import dataclass, field
 
-from datenstrecke.engine.project import Project as Definition
+from datenstrecke.flows.project import Project as Definition
 from datenstrecke.projects.models import Project, branch_of
 from datenstrecke.projects.selectors.projects import definition_get
 from datenstrecke.runs.models import CheckResult, NodeExecution, Pointer, Snapshot

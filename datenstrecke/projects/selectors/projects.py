@@ -1,8 +1,8 @@
 from datenstrecke.common.utils import get_object
 from datenstrecke.core.exceptions import ApplicationError
-from datenstrecke.engine.flow import MANIFEST, Manifest
-from datenstrecke.engine.loading import project_load
-from datenstrecke.engine.project import Project as Definition
+from datenstrecke.flows.flow import MANIFEST, Manifest
+from datenstrecke.flows.loading import project_load
+from datenstrecke.flows.project import Project as Definition
 from datenstrecke.projects import repositories
 from datenstrecke.projects.models import Project, branch_of
 

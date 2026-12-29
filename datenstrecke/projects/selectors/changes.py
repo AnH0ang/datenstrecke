@@ -1,8 +1,8 @@
 from dataclasses import dataclass, field
 
 from datenstrecke.core.exceptions import ApplicationError
-from datenstrecke.engine.loading import project_load
-from datenstrecke.engine.project import Project as Definition
+from datenstrecke.flows.loading import project_load
+from datenstrecke.flows.project import Project as Definition
 from datenstrecke.projects import repositories
 from datenstrecke.projects.models import MAIN, MergeRequest, Project
 from datenstrecke.projects.selectors.reviews import BranchReview, branch_review_get

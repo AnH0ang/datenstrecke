@@ -17,3 +17,17 @@ class NotFoundError(ApplicationError):
 
     def __init__(self, message: str = "Not found.") -> None:
         super().__init__(message, code="not_found")
+
+
+class DefinitionError(Exception):
+    """A project definition is wrong. The message is written for the person who edits it."""
+
+    def __init__(self, message: str, field: str = "", code: str = "invalid") -> None:
+        super().__init__(message)
+        self.message = message
+        self.field = field
+        self.code = code
+
+
+class StepError(Exception):
+    """A step failed while it ran."""

@@ -3,10 +3,10 @@
 from typing import Any
 
 from datenstrecke.core.exceptions import NotFoundError
-from datenstrecke.engine.learning.forecasting.timeline import Timeline
-from datenstrecke.engine.learning.metrics import metrics_sort
-from datenstrecke.engine.learning.unlabeled.clustering import Clustering
-from datenstrecke.engine.learning.unlabeled.traits import traits_tell
+from datenstrecke.learning.forecasting.timeline import Timeline
+from datenstrecke.learning.metrics import metrics_sort
+from datenstrecke.learning.unlabeled.clustering import Clustering
+from datenstrecke.learning.unlabeled.traits import traits_tell
 from datenstrecke.projects.models import Project
 from datenstrecke.registry.documents.content import Document, Section, Table
 from datenstrecke.registry.models import ModelCard

@@ -3,10 +3,10 @@
 from django.conf import settings
 
 from datenstrecke.connections.services import channel_send
-from datenstrecke.engine.notify import Notify
 from datenstrecke.projects.models import PROD, Project
 from datenstrecke.projects.selectors.projects import manifest_get
 from datenstrecke.runs.models import Alert, CheckResult, NodeExecution, Run
+from datenstrecke.runs.notify import Notify
 from datenstrecke.runs.selectors.checks import check_list_warned
 from datenstrecke.runs.services.alerts import alert_close, alert_open, alert_tell, build_subject
 

@@ -3,17 +3,17 @@
 from dataclasses import dataclass
 from typing import Any
 
+from datenstrecke.checks.drift import Drift
 from datenstrecke.common.utils import get_object
-from datenstrecke.engine.checks.drift import Drift
-from datenstrecke.engine.drift import ColumnDrift
-from datenstrecke.engine.project import Project as Definition
-from datenstrecke.engine.record import Record
-from datenstrecke.engine.store import Manifest
+from datenstrecke.drift import ColumnDrift
+from datenstrecke.flows.project import Project as Definition
 from datenstrecke.integrations.store import store_open
 from datenstrecke.projects.models import Project, branch_of
 from datenstrecke.projects.selectors.projects import definition_get
 from datenstrecke.runs.models import CheckResult, Snapshot
 from datenstrecke.runs.selectors.snapshots import snapshot_history
+from datenstrecke.snapshots.record import Record
+from datenstrecke.snapshots.store import Manifest
 
 
 @dataclass(frozen=True)

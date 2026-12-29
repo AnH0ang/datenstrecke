@@ -1,9 +1,9 @@
 from dataclasses import dataclass
 
 from datenstrecke.core.exceptions import NotFoundError
-from datenstrecke.engine.reports.loading import reports_load
 from datenstrecke.projects.models import MAIN, Project, branch_of
 from datenstrecke.projects.selectors.projects import definition_get
+from datenstrecke.reports.loading import reports_load
 
 
 @dataclass(frozen=True)

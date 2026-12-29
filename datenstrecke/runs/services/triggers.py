@@ -9,8 +9,8 @@ from django.db import transaction
 from django.utils import timezone
 
 from datenstrecke.common.services import model_update
+from datenstrecke.core.durations import duration_parse
 from datenstrecke.core.exceptions import ApplicationError
-from datenstrecke.engine.durations import duration_parse
 from datenstrecke.integrations import temporal
 from datenstrecke.projects.models import MAIN, PROD, Project
 from datenstrecke.projects.selectors.projects import manifest_get

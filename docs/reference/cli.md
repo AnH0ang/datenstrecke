@@ -12,6 +12,8 @@ datenstrecke COMMAND [ARGUMENTS] [OPTIONS]
 ```
 
 The command is also available under the short name `ds`.
+`datenstrecke help` lists the commands, and `datenstrecke help COMMAND` shows the arguments and options of one.
+`datenstrecke --version` prints the installed version.
 
 [uv](https://docs.astral.sh/uv/) runs it without an installation.
 Outside a project, `uvx datenstrecke` downloads it from [PyPI](https://pypi.org/project/datenstrecke/).

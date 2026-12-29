@@ -1,11 +1,10 @@
 from dataclasses import dataclass
 from typing import Any
 
-from datenstrecke.core.exceptions import ApplicationError
-from datenstrecke.engine.errors import DefinitionError
-from datenstrecke.engine.learning.metrics import MINIMIZED, metrics_sort
-from datenstrecke.engine.learning.model import ModelManifest
-from datenstrecke.engine.learning.notebook import notebook_write
+from datenstrecke.core.exceptions import ApplicationError, DefinitionError
+from datenstrecke.learning.metrics import MINIMIZED, metrics_sort
+from datenstrecke.learning.model import ModelManifest
+from datenstrecke.learning.notebook import notebook_write
 from datenstrecke.projects.models import Project
 from datenstrecke.registry.selectors.versions import model_version_get
 from datenstrecke.runs.models import Snapshot

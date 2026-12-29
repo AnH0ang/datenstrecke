@@ -10,7 +10,7 @@ from datenstrecke.access.selectors import scope_granted
 from datenstrecke.api.base import ROLES, BaseApi
 from datenstrecke.api.request import Request
 from datenstrecke.api.utils import inline_serializer
-from datenstrecke.engine.schemas import Subject, schema_of
+from datenstrecke.flows.schemas import Subject, schema_of
 from datenstrecke.flows.selectors import code_get, graph_get
 from datenstrecke.flows.services import check_run, plan_create, preview_start, profile_run, task_run
 from datenstrecke.projects.models import MAIN, branch_of

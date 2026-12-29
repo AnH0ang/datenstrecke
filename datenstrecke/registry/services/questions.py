@@ -9,9 +9,9 @@ import polars as pl
 from django.core.files.uploadedfile import UploadedFile
 
 from datenstrecke.core.exceptions import ApplicationError
-from datenstrecke.engine.learning.sheets import separator_of
 from datenstrecke.flows.services import task_run
 from datenstrecke.integrations.store import store_open, upload_path
+from datenstrecke.learning.sheets import separator_of
 from datenstrecke.projects.models import Project
 from datenstrecke.registry.selectors.versions import model_version_get
 from datenstrecke.runs.models import Snapshot
@@ -23,7 +23,7 @@ LARGEST = 20 * 1024 * 1024
 
 
 def snapshot_ask(*, project: Project, environment: str, snapshot: Snapshot, type: str, **values: Any) -> dict[str, Any]:
-    """`type` names a class in `engine/questions`, and `values` are its fields."""
+    """`type` names a class in `registry/questions`, and `values` are its fields."""
     question = {"type": type, "node": snapshot.node, "fingerprint": snapshot.fingerprint, **values}
     return task_run(project=project, environment=environment, task="ask", question=question)
 

@@ -7,7 +7,7 @@ from urllib.parse import urlsplit
 from django.conf import settings
 from pydantic import Field, model_validator
 
-from datenstrecke.engine.family import BaseTyped
+from datenstrecke.core.family import BaseTyped
 
 if TYPE_CHECKING:
     from httpx2 import AsyncClient

@@ -4,10 +4,10 @@ import json
 from functools import cache
 from typing import Any
 
+from datenstrecke.checks import BaseCheck
 from datenstrecke.core.exceptions import ApplicationError
-from datenstrecke.engine.checks import BaseCheck
-from datenstrecke.engine.ops import BaseOp
-from datenstrecke.engine.schemas import schema_of
+from datenstrecke.flows.schemas import schema_of
+from datenstrecke.ops import BaseOp
 
 ABOUT = """\
 You are the assistant in datenstrecke, a studio for data pipelines and machine learning models built on Polars. You \

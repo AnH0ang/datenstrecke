@@ -7,7 +7,7 @@ from typing import Any
 from pydantic import ValidationError
 
 from datenstrecke.core.exceptions import ApplicationError
-from datenstrecke.engine.explorations.request_trial import RequestTrial
+from datenstrecke.explorations.types.request_trial import RequestTrial
 from datenstrecke.flows.services import rows_run, task_run
 from datenstrecke.integrations.store import preview_path, store_open
 from datenstrecke.projects.models import Project

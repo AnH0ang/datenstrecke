@@ -6,12 +6,12 @@ from datenstrecke.access.selectors import scope_granted
 from datenstrecke.api.base import BaseApi
 from datenstrecke.api.request import Request
 from datenstrecke.api.utils import inline_serializer
-from datenstrecke.engine.templates import TEMPLATES
 from datenstrecke.projects.models import PROD
 from datenstrecke.projects.selectors.projects import project_get
 from datenstrecke.projects.services.copies import project_copy
 from datenstrecke.projects.services.projects import project_create, project_delete, project_update
 from datenstrecke.projects.services.remotes import remote_push
+from datenstrecke.projects.templates import TEMPLATES
 from datenstrecke.runs.selectors.health import project_health, project_overview_list
 
 
