@@ -12,6 +12,7 @@ from datenstrecke.engine.local import LocalProject
 from datenstrecke.engine.plan import Plan, plan_create
 from datenstrecke.engine.project import Project
 from datenstrecke.engine.store import Manifest
+from datenstrecke.engine.templates.bakery_data import bakery_seed
 from datenstrecke.engine.templates.bikeshare_data import bikeshare_seed
 from datenstrecke.engine.templates.churn_data import churn_seed
 from datenstrecke.engine.tracking import Tracker
@@ -102,6 +103,17 @@ def built_bikeshare(tmp_path_factory: pytest.TempPathFactory) -> Folder:
     folder = Folder(root)
     folder.statuses = folder.build(env="prod")  # type: ignore[attr-defined]
     folder.approved = folder.build(env="prod", approved=frozenset({"work_orders"}))  # type: ignore[attr-defined]
+    return folder
+
+
+@pytest.fixture(scope="session")
+def built_bakery(tmp_path_factory: pytest.TempPathFactory) -> Folder:
+    """The example that forecasts, built once with fewer shops. Tests must not change it."""
+    root = tmp_path_factory.mktemp("forecasting") / "bakery"
+    shutil.copytree(EXAMPLES / "bakery", root, ignore=shutil.ignore_patterns("data", ".datenstrecke", ".venv"))
+    bakery_seed(root / "data", root / "data", shops=3, last=date(2026, 12, 25))
+    folder = Folder(root)
+    folder.statuses = folder.build()  # type: ignore[attr-defined]
     return folder
 
 

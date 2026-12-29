@@ -59,7 +59,7 @@ SPECTACULAR_SETTINGS = {
         "PrincipalKind": ["person", "service", "group"],
         "SampleKind": ["first", "last", "random", "key", "filter"],
         "Action": ["build", "reuse", "inline", "keep"],
-        "Template": ["empty", "churn", "bikeshare"],
+        "Template": ["empty", "churn", "bakery", "bikeshare"],
         "FilterOp": ["eq", "ne", "lt", "le", "gt", "ge", "contains", "starts_with", "null", "not_null"],
         "ChartKind": ["bar", "line", "area", "histogram", "scatter", "box", "heatmap", "figure"],
         "ChartMeasure": ["count", "sum", "mean", "median", "min", "max", "distinct"],

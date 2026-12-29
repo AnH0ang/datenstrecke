@@ -60,5 +60,5 @@ def test_a_new_project_can_open_every_store_and_excel(name: str) -> None:
 
 
 def test_an_unknown_template_is_refused() -> None:
-    with pytest.raises(DefinitionError, match="empty, churn, bikeshare"):
+    with pytest.raises(DefinitionError, match="empty, churn, bakery, bikeshare"):
         template_get("shop")

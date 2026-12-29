@@ -1,13 +1,14 @@
 ---
 title: "Example projects"
-description: "Two projects with demo data to start from: churn, which is small, and bikeshare, which uses every feature of the engine."
+description: "Three projects with demo data to start from: churn, which is small, bakery, which forecasts sales, and bikeshare, which uses every feature of the engine."
 ---
 
-datenstrecke comes with two example projects. Both create their own demo data, so you can build them right away, and you can change every part of them.
+datenstrecke comes with three example projects. All of them create their own demo data, so you can build them right away, and you can change every part of them.
 
 | Example | Use it to | Size |
 | --- | --- | --- |
 | **Churn** (`churn`) | Learn how a project works. The [quickstart](quickstart.md) walks through it. | 2 flows, 8 transforms, 1 model |
+| **Bakery** (`bakery`) | Forecast series over time, and turn a forecast into a plan. | 3 flows, 8 transforms, 2 models |
 | **Bike share** (`bikeshare`) | See a larger project, or look up how to write something. | 7 flows, 76 transforms, 8 models |
 
 To create one in the Studio, click **New project** on the **Projects** page, select **Example**, and choose one under **Which example**. On a laptop, name it as the template:
@@ -16,9 +17,40 @@ To create one in the Studio, click **New project** on the **Projects** page, sel
 uvx datenstrecke init bikeshare --template bikeshare
 ```
 
-The rest of this page is a tour of the bike share example.
+The next section shows the bakery example. The rest of this page is a tour of the bike share example.
 
-## What the project does
+## Forecast with the bakery example
+
+A chain with eight bakeries sells five products. How much should each shop bake tomorrow, and what will the chain earn in the next three months? The demo data is three years of sales, which end on the day before you create the project:
+
+```mermaid
+flowchart LR
+  sales["<b>sales</b><br>One row for each shop, product, and day, also for the days to come"]
+  baking["<b>baking</b><br>How much will each shop sell in the next two weeks, and how much should it bake?"]
+  outlook["<b>outlook</b><br>What will each product earn in the next three months?"]
+  sales --> baking
+  sales --> outlook
+```
+
+The two models show two kinds of forecasts:
+
+| | `sales_model` in `baking` | `revenue_model` in `outlook` |
+| --- | --- | --- |
+| Series | 40, one for each shop and product | 5, one for each product |
+| Step and horizon | 14 days | 3 months |
+| Algorithms | Learned from all series together, so a new shop profits from the others | Each series alone, which suits a short history |
+| Known in advance | Promotions, closed days, holidays, and where the shop is | Nothing |
+
+A build takes about half a minute. Then try this:
+
+- **Read the plan.** The report **What comes next** shows the sales so far and the expected ones, and the trays for each shop.
+- **Try other plans.** On the page of `sales_model`, [change the discount](models/forecast.md#try-other-plans) of the coming days and compare both forecasts.
+- **Plan a promotion.** Add a line to `promotions.csv`, which is an uploaded file in the Studio and in the folder `data` on a laptop. Then build `baking_plan` again. The model isn't trained again for that.
+- **Take less risk.** With the parameter `buffer`, you choose how far the plan goes toward the upper end of the range.
+
+Two details are worth a look, because they often go wrong with data of your own. The dataset `sales_days` has rows for the days to come, in which only `sold` is empty. That's how the model learns about planned promotions. And `add_up_months` leaves out the month that has just begun and the shop that is new, because both would look like a sudden change.
+
+## What the bike share project does
 
 A city runs a bike share with 24 stations and 300 bikes. The project answers six questions, and each one has a flow of its own that reads what the first flow cleans:
 

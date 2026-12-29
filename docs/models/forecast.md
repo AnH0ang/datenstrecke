@@ -166,5 +166,6 @@ To measure forecasts as they were made at the time, [keep them](monitor.md) and 
 
 ## Related pages
 
+- See the [bakery example](../examples.md#forecast-with-the-bakery-example) for a project that turns a forecast into a plan.
 - See [Manage model versions](versions.md) to compare versions and to promote one.
 - See the transform reference for every field of [`train_forecast`](../reference/transforms.md#train_forecast) and [`forecast`](../reference/transforms.md#forecast).

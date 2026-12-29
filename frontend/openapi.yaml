@@ -12930,6 +12930,7 @@ components:
       enum:
       - empty
       - churn
+      - bakery
       - bikeshare
       type: string
     TestRunOutput:

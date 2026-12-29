@@ -102,7 +102,7 @@ def remote(url: str, token: str, path: str, body: dict[str, Any] | None = None) 
 @app.command()
 def init(
     name: Annotated[str, typer.Argument(help="Folder and project name")],
-    template: Annotated[str, typer.Option(help="empty, churn or bikeshare")] = "empty",
+    template: Annotated[str, typer.Option(help="empty, churn, bakery or bikeshare")] = "empty",
 ) -> None:
     """Create a project skeleton."""
     from datenstrecke.engine.templates import template_get

@@ -1,0 +1,69 @@
+description: One row for each shop, product and day, with everything that a forecast can know.
+
+datasets:
+  sales:
+    description: What the tills have sold, one file per year. A day without a sale has no row.
+    connection: lake
+    path: sales/*.parquet
+
+  shops:
+    connection: lake
+    path: shops.csv
+    options: {try_parse_dates: true}
+
+  products:
+    connection: lake
+    path: products.csv
+
+  promotions:
+    description: An uploaded file with the promotions so far, and the ones that are planned.
+    connection: project
+    path: promotions.csv
+    options: {try_parse_dates: true}
+
+  shop_days:
+    stored: false
+
+  sales_days:
+    description: Every day of every shop, and the two weeks to come. **Start here** to look at the
+      data.
+    columns:
+      open: Whether the shop opens on that day
+      discount: By how many percent a promotion lowers the price
+      sold: Empty on days without a sale, and on the days to come
+    checks:
+      - unique: [shop, product, day]   # two promotions of a product at once would break this
+      - not_null: [open, discount]
+      - expr: sold IS NULL OR sold > 0
+
+transforms:
+  list_days:
+    type: python
+    description: The past and the coming days, from the opening of each shop on.
+    inputs: {sales: sales, shops: shops, products: products}
+    outputs: {data: shop_days}
+    function: steps.calendar:list_days
+    params: {ahead: 14}   # as far as the model looks ahead
+
+  add_sales:
+    type: query
+    inputs: {data: shop_days, sales: sales, promotions: promotions}
+    outputs: {data: sales_days}
+    ops:
+      - join: {with: sales, on: [shop, product, day], how: left}
+      - join:
+          with: promotions
+          on: [product]
+          where:
+            - {column: day, is: between, to: [first_day, last_day]}
+          how: left
+      - fill_null: {columns: [discount], value: 0}
+      - select: [shop, surroundings, product, day, open, discount, sold]
+
+notes:
+  days_to_come:
+    text: |
+      A forecast needs what is known about the coming days: whether a shop opens, and what is on
+      offer. So these days are rows as well, and only `sold` is empty.
+    near: sales_days
+    color: blue

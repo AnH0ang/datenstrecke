@@ -1,0 +1,66 @@
+description: How much will each shop sell of each product in the next two weeks, and how much should
+  it bake?
+
+datasets:
+  sales_model:
+    checks:
+      - metric: {name: mase, max: 1}   # 1 is as good as to repeat the last week
+
+  sales_forecast:
+    description: The past and the next two weeks of each series, ready for a chart.
+    connection: warehouse
+    path: sales/forecast.parquet
+
+  baking_plan:
+    description: How many trays go into the oven, for each shop, product and day.
+    connection: warehouse
+    path: baking/plan.csv
+    checks:
+      - unique: [shop, product, day]
+      - expr: trays > 0
+
+transforms:
+  learn_sales:
+    type: train_forecast
+    description: One model for all 40 series. So a new shop profits from what the others did.
+    inputs: {data: sales_days}
+    outputs: {model: sales_model}
+    target: sold
+    time: day
+    series: [shop, product]
+    horizon: 14
+    known: [surroundings, open, discount]   # what somebody knows about the days to come
+    holidays: [DE]
+    missing: zero   # no row means that nothing was sold
+    preset: quick
+    interval: 0.8   # the truth is above the range on one day in ten
+    seed: 1
+
+  forecast_sales:
+    type: forecast
+    description: Goes on after the last sale. The model is not trained again for that.
+    inputs: {model: sales_model, data: sales_days}
+    outputs: {data: sales_forecast}
+    history: true
+
+  plan_baking:
+    type: sql
+    description: Between the expected sales and the upper end of the range, in whole trays.
+    inputs: {forecast: sales_forecast, days: sales_days, products: products}
+    outputs: {data: baking_plan}
+    query: |
+      SELECT
+        forecast.day,
+        forecast.shop,
+        forecast.product,
+        ROUND(forecast.prediction, 1) AS expected,
+        CAST(CEIL(
+          (forecast.prediction + ${params.buffer} * (forecast.prediction_high - forecast.prediction))
+          / products.tray
+        ) AS BIGINT) AS trays
+      FROM forecast
+      JOIN days
+        ON forecast.shop = days.shop AND forecast.product = days.product AND forecast.day = days.day
+      JOIN products ON forecast.product = products.product
+      WHERE forecast.prediction IS NOT NULL AND days.open
+      ORDER BY forecast.day, forecast.shop, forecast.product
