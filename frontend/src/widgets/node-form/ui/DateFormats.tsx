@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { SparklesIcon } from "lucide-react";
 
 import { Button } from "@/shared/ui/button";
@@ -27,7 +29,7 @@ export function DateFormats({ column, value, onChange }: Props) {
       <Rows
         entries={value.map((format): [string, null] => [format, null])}
         onChange={(entries) => onChange(entries.map(([format]) => format))}
-        add="Add a format"
+        add={t`Add a format`}
         fresh={() => ["%Y-%m-%d", null]}
         disabled={disabled}
         row={([format], update) => (
@@ -36,7 +38,7 @@ export function DateFormats({ column, value, onChange }: Props) {
               value={format}
               onCommit={(next) => update([next, null])}
               placeholder="%d.%m.%Y"
-              aria-label="Format"
+              aria-label={t`Format`}
               disabled={disabled}
             />
             <span className="flex h-9 w-48 shrink-0 items-center truncate text-sm text-muted-foreground">
@@ -49,7 +51,7 @@ export function DateFormats({ column, value, onChange }: Props) {
         <div className="space-y-1">
           <p className="flex items-center gap-2 text-sm text-muted-foreground">
             <SparklesIcon className="size-3.5" />
-            {value.length ? "Formats for the values that are left:" : "Formats that fit the values:"}
+            {value.length ? t`Formats for the values that are left:` : t`Formats that fit the values:`}
           </p>
           <div className="flex flex-wrap gap-2">
             {readings.map((item) => (
@@ -62,7 +64,9 @@ export function DateFormats({ column, value, onChange }: Props) {
               >
                 <span className="font-mono text-[0.8125rem]">{item.format}</span>
                 <span className="text-xs text-muted-foreground">
-                  {item.text} is {item.date} · {item.hits} of {texts.length}
+                  <Trans>
+                    {item.text} is {item.date} · {item.hits} of {texts.length}
+                  </Trans>
                 </span>
               </Button>
             ))}
@@ -71,8 +75,10 @@ export function DateFormats({ column, value, onChange }: Props) {
       )}
       {column && !isFetching && open.length > 0 && readings.length === 0 && (
         <p className="text-sm text-muted-foreground">
-          {open.length} of {texts.length} values fit no format and become null, such as{" "}
-          <span className="font-mono text-[0.8125rem]">{open[0]}</span>
+          <Trans>
+            {open.length} of {texts.length} values fit no format and become null, such as{" "}
+            <span className="font-mono text-[0.8125rem]">{open[0]}</span>
+          </Trans>
         </p>
       )}
     </div>

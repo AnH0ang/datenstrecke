@@ -1,5 +1,7 @@
+import { plural } from "@lingui/core/macro";
+
 import { type Files, type FlowNode, graphDerive } from "@/entities/flow";
-import { plural } from "@/shared/lib/format";
+import { word } from "@/shared/i18n";
 
 export type Change = { name: string; kind: "added" | "changed" | "removed"; about: string };
 
@@ -7,9 +9,9 @@ export type Change = { name: string; kind: "added" | "changed" | "removed"; abou
 const meaningOf = (node: FlowNode) => JSON.stringify([node.type, node.value]);
 
 function aboutOf(node: FlowNode): string {
-  if (node.role === "dataset") return node.kind || "dataset";
+  if (node.role === "dataset") return word(node.kind || "dataset");
   const steps = Array.isArray(node.value.ops) ? node.value.ops.length : 0;
-  return steps ? `${node.type}, ${plural(steps, "step")}` : node.type;
+  return steps ? `${node.type}, ${plural(steps, { one: "# step", other: "# steps" })}` : node.type;
 }
 
 /** The nodes that differ between two states of the files. */

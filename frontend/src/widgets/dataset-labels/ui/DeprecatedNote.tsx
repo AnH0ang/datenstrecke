@@ -1,3 +1,4 @@
+import { Trans } from "@lingui/react/macro";
 import { ArchiveIcon } from "lucide-react";
 
 import type { NodeState } from "@/shared/api";
@@ -11,15 +12,17 @@ export function DeprecatedNote({ state }: { state: Pick<NodeState, "kind" | "tru
   return (
     <Alert>
       <ArchiveIcon />
-      <AlertTitle>Do not build on it any more</AlertTitle>
+      <AlertTitle>
+        <Trans>Do not build on it any more</Trans>
+      </AlertTitle>
       <AlertDescription>
         <p>
           {state.instead && (
-            <>
-              Use <InsteadLink kind={state.kind} instead={state.instead} /> instead.{" "}
-            </>
-          )}
-          The check warns about everything that still reads it.
+            <Trans>
+              Use <InsteadLink kind={state.kind} instead={state.instead} /> instead.
+            </Trans>
+          )}{" "}
+          <Trans>The check warns about everything that still reads it.</Trans>
         </p>
       </AlertDescription>
     </Alert>

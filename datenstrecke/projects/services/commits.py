@@ -3,6 +3,8 @@ from dataclasses import dataclass
 from pathlib import PurePosixPath
 from typing import Any
 
+from django.utils.translation import gettext_noop as _
+
 from datenstrecke.core.documents import DocumentError
 from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.core.formatting import document_format
@@ -31,14 +33,14 @@ class Committed:
 def path_check(path: str) -> str:
     parts = PurePosixPath(path).parts
     if not path or path.startswith("/") or ".." in parts or ".git" in parts or "\\" in path or len(path) > 300:
-        raise ApplicationError(f"{path!r} is not a valid path", code="invalid_path")
+        raise ApplicationError(_("{path!r} is not a valid path"), code="invalid_path", values={"path": path})
     return path
 
 
 def commit_create(*, project: Project, branch: str, message: str, files: list[FileWrite], actor: User) -> Committed:
     """The only write path for files. The Studio, `datenstrecke push` and notebooks all end here."""
     if branch == MAIN:
-        raise ApplicationError("main changes only through a publish. Edit on a branch", code="protected_branch")
+        raise ApplicationError(_("main changes only through a publish. Edit on a branch"), code="protected_branch")
     before = repositories.files_read(project.slug, branch)
     hashes = {file.path: file.hash for file in repositories.file_list(project.slug, branch)}
     writes: dict[str, str | None] = {}
@@ -46,9 +48,10 @@ def commit_create(*, project: Project, branch: str, message: str, files: list[Fi
         path = path_check(file.path)
         if hashes.get(path) != file.base_hash:
             raise ApplicationError(
-                f"{path} has a newer version on {branch}. Merge it into your edit",
+                _("{path} has a newer version on {branch}. Merge it into your edit"),
                 code="stale_file",
                 extra=[{"code": "stale_file", "detail": path, "attr": "files"}],
+                values={"path": path, "branch": branch},
             )
         if file.content is None and path not in hashes:
             continue
@@ -68,7 +71,7 @@ def commit_create(*, project: Project, branch: str, message: str, files: list[Fi
 def commit_revert(*, project: Project, branch: str, commit: str, actor: User) -> str:
     """Undo a commit of a branch with a new one."""
     if branch == MAIN:
-        raise ApplicationError("main changes only through a publish", code="protected_branch")
+        raise ApplicationError(_("main changes only through a publish"), code="protected_branch")
     return repositories.commit_revert(project.slug, branch, commit, actor.label, actor.email)
 
 
@@ -86,7 +89,7 @@ def files_validate(*, before: dict[str, str], writes: dict[str, str | None]) -> 
     """Refuse errors in the files that are saved. An error elsewhere does not block the save."""
     merged = {path: text for path, text in {**before, **writes}.items() if text is not None}
     if MANIFEST not in merged:
-        raise ApplicationError(f"A project needs {MANIFEST}", code="no_manifest")
+        raise ApplicationError(_("A project needs {manifest}"), code="no_manifest", values={"manifest": MANIFEST})
     project = project_load(merged)
     reports = [item for report in reports_load(project).values() for item in report.diagnostics]
     wrong = [item for item in [*project.errors, *reports] if item.file in writes]

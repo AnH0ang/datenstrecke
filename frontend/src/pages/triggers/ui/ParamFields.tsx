@@ -1,3 +1,4 @@
+import { Trans } from "@lingui/react/macro";
 import { ChevronRightIcon } from "lucide-react";
 
 import { isNumber, type Param, paramProblem } from "@/entities/flow";
@@ -21,7 +22,7 @@ export const ParamFields = withForm({
           size="sm"
           className="-ml-2 text-muted-foreground [&[data-state=open]>svg]:rotate-90"
         >
-          <ChevronRightIcon className="transition-transform" /> Parameters
+          <ChevronRightIcon className="transition-transform" /> <Trans>Parameters</Trans>
         </Button>
       </CollapsibleTrigger>
       <CollapsibleContent>

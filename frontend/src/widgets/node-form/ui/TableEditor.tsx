@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { cn } from "cn";
 import { PlusIcon, XIcon } from "lucide-react";
 import { type ClipboardEvent, type KeyboardEvent, useState } from "react";
@@ -134,7 +136,7 @@ export function TableEditor({ table, onChange, disabled = false, className }: Pr
         <table className="w-full border-separate border-spacing-0 text-left">
           <thead className="sticky top-0 z-10 bg-secondary">
             <tr>
-              <th className="w-10 min-w-10 border-r border-b" aria-label="Row" />
+              <th className="w-10 min-w-10 border-r border-b" aria-label={t`Row`} />
               {columns.map((column, at) => (
                 <th
                   key={at}
@@ -144,13 +146,13 @@ export function TableEditor({ table, onChange, disabled = false, className }: Pr
                     <TextInput
                       value={column.name}
                       onCommit={(name) => rename(at, name.trim())}
-                      aria-label={`Name of column ${at + 1}`}
+                      aria-label={t`Name of column ${at + 1}`}
                       disabled={disabled}
                       className="h-7 min-w-0 flex-1 px-2 font-bold"
                     />
                     {!disabled && columns.length > 1 && (
                       <IconButton
-                        label={`Remove ${column.name}`}
+                        label={t`Remove ${column.name}`}
                         type="button"
                         size="icon-xs"
                         onClick={() => {
@@ -183,8 +185,8 @@ export function TableEditor({ table, onChange, disabled = false, className }: Pr
                     <button
                       type="button"
                       className="h-7 w-full"
-                      aria-label={`Remove row ${index + 1}`}
-                      title="Remove the row"
+                      aria-label={t`Remove row ${index + 1}`}
+                      title={t`Remove the row`}
                       onClick={() => {
                         show(null);
                         onChange({ ...table, rows: without(rows, index) });
@@ -203,7 +205,7 @@ export function TableEditor({ table, onChange, disabled = false, className }: Pr
                       {here ? (
                         <input
                           autoFocus
-                          aria-label={`${column.name}, row ${index + 1}`}
+                          aria-label={t`${column.name}, row ${index + 1}`}
                           className="h-7 w-full bg-accent px-2 font-mono text-[0.8125rem] outline-2 -outline-offset-2 outline-main"
                           value={text}
                           onChange={(event) => setText(event.target.value)}
@@ -216,8 +218,8 @@ export function TableEditor({ table, onChange, disabled = false, className }: Pr
                         <button
                           type="button"
                           disabled={disabled}
-                          aria-label={`${column.name}, row ${index + 1}: ${cell || "empty"}`}
-                          title={cellFits(cell, column.type) ? undefined : `This is no ${column.type}`}
+                          aria-label={t`${column.name}, row ${index + 1}: ${cell || "empty"}`}
+                          title={cellFits(cell, column.type) ? undefined : t`This is no ${column.type}`}
                           className={cn(
                             "block h-7 w-full cursor-text truncate px-2 text-left font-mono text-[0.8125rem] hover:bg-accent",
                             ["Int64", "Float64"].includes(column.type) && "text-right",
@@ -250,7 +252,7 @@ export function TableEditor({ table, onChange, disabled = false, className }: Pr
             disabled={rows.length >= MOST_ROWS}
             onClick={() => go({ row: rows.length, at: 0 })}
           >
-            <PlusIcon /> Row
+            <PlusIcon /> <Trans>Row</Trans>
           </Button>
           <Button
             type="button"
@@ -261,7 +263,7 @@ export function TableEditor({ table, onChange, disabled = false, className }: Pr
               onChange({ columns: [...columns, { name, type: "String" }], rows: rows.map((row) => [...row, ""]) });
             }}
           >
-            <PlusIcon /> Column
+            <PlusIcon /> <Trans>Column</Trans>
           </Button>
         </div>
       )}

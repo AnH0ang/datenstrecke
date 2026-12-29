@@ -1,9 +1,11 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { cn } from "cn";
 import { useMemo } from "react";
 
-import { count } from "@/shared/lib/format";
+import { count, percent } from "@/shared/lib/format";
 
-import { type Branch, percent, short, type Tree } from "../model/report";
+import { type Branch, short, type Tree } from "../model/report";
 import { treePlace } from "../model/tree";
 
 const [WIDTH, HEIGHT, GAP_X, GAP_Y] = [188, 54, 44, 10];
@@ -27,7 +29,7 @@ export function TreeView({ tree, word, weight, color }: Props) {
   const whole = tree.nodes[0]?.rows;
   const [width, height] = [(depth + 1) * WIDTH + depth * GAP_X, lines * (HEIGHT + GAP_Y) - GAP_Y];
   return (
-    <div className="max-h-160 overflow-auto p-1" tabIndex={0} role="region" aria-label="Tree">
+    <div className="max-h-160 overflow-auto p-1" tabIndex={0} role="region" aria-label={t`Tree`}>
       <div className="in-pixels relative" style={{ width, height }}>
         <svg width={width} height={height} className="absolute inset-0" aria-hidden>
           {placed.map((node) => {
@@ -63,7 +65,7 @@ export function TreeView({ tree, word, weight, color }: Props) {
             return (
               <li
                 key={node.index}
-                title={node.path.join("\nand ")}
+                title={node.path.join(`\n${t`and`} `)}
                 className={cn(
                   "absolute flex flex-col justify-center overflow-hidden rounded-md border bg-card px-2.5 text-xs",
                   cut && "border-dashed",
@@ -76,13 +78,15 @@ export function TreeView({ tree, word, weight, color }: Props) {
                   background: `color-mix(in oklab, ${color} ${Math.round(weight(node, tree.nodes) * 50)}%, var(--card))`,
                 }}
               >
-                <span className="truncate font-mono text-[11px]">{node.rule || "All rows"}</span>
+                <span className="truncate font-mono text-[11px]">{node.rule || t`All rows`}</span>
                 <span className="flex items-baseline justify-between gap-2">
                   <span className="truncate text-sm font-bold tabular-nums">
                     {value} {node.label || word}
                   </span>
                   {node.rows !== null && (
-                    <span className="shrink-0 text-muted-foreground tabular-nums">{count(node.rows)} rows</span>
+                    <span className="shrink-0 text-muted-foreground tabular-nums">
+                      <Trans>{count(node.rows)} rows</Trans>
+                    </span>
                   )}
                 </span>
               </li>

@@ -1,3 +1,4 @@
+import { t } from "@lingui/core/macro";
 import { SparklesIcon } from "lucide-react";
 
 import type { Value } from "@/entities/flow";
@@ -25,7 +26,7 @@ export function MapForm({ inner, patch, errors }: Props) {
   const open = values.filter((item) => !entries.some(([old]) => old === item.value));
   return (
     <>
-      <FieldRow id="map-column" label="Column" errors={errors.filter((item) => !mistakes.includes(item))}>
+      <FieldRow id="map-column" label={t`Column`} errors={errors.filter((item) => !mistakes.includes(item))}>
         <ColumnSelect
           id="map-column"
           value={column}
@@ -34,11 +35,15 @@ export function MapForm({ inner, patch, errors }: Props) {
           disabled={disabled}
         />
       </FieldRow>
-      <FieldRow label="New values" errors={mistakes} hint="Old values are compared as text, so 1 is also the number 1">
+      <FieldRow
+        label={t`New values`}
+        errors={mistakes}
+        hint={t`Old values are compared as text, so 1 is also the number 1`}
+      >
         <Rows
           entries={entries}
           onChange={(next) => patch({ to: toMapping(next) })}
-          add="Add a value"
+          add={t`Add a value`}
           fresh={() => [open[0]?.value ?? "", ""]}
           disabled={disabled}
           row={([old, now], update) => (
@@ -48,14 +53,14 @@ export function MapForm({ inner, patch, errors }: Props) {
                 value={old}
                 onChange={(next) => update([next, now])}
                 options={values.map((item) => ({ value: item.value, hint: count(item.count) }))}
-                placeholder="Old value"
+                placeholder={t`Old value`}
                 disabled={disabled}
               />
               <TextInput
                 value={valueShow(now)}
                 onCommit={(next) => update([old, valueParse(next)])}
-                placeholder="New value"
-                aria-label={`New value of ${old}`}
+                placeholder={t`New value`}
+                aria-label={t`New value of ${old}`}
                 disabled={disabled}
               />
             </>
@@ -73,18 +78,21 @@ export function MapForm({ inner, patch, errors }: Props) {
               })
             }
           >
-            <SparklesIcon /> Fill in the {open.length} {entries.length ? "other values" : "values"} of the column
+            <SparklesIcon />{" "}
+            {entries.length
+              ? t`Fill in the ${open.length} other values of the column`
+              : t`Fill in the ${open.length} values of the column`}
           </Button>
         )}
       </FieldRow>
-      <FieldRow label="All other values">
+      <FieldRow label={t`All other values`}>
         <GivenInput
-          nothing="stay as they are"
+          nothing={t`stay as they are`}
           value={inner.otherwise}
           onChange={(otherwise) => patch({ otherwise: otherwise ?? undefined })}
         />
       </FieldRow>
-      <FieldRow id="map-into" label="New column" hint="Empty replaces the old values in their column">
+      <FieldRow id="map-into" label={t`New column`} hint={t`Empty replaces the old values in their column`}>
         <TextInput
           id="map-into"
           value={textOf(inner.into)}

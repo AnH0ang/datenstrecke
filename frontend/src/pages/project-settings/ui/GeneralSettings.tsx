@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
@@ -38,7 +40,7 @@ export function GeneralSettings() {
   const update = useMutation({
     ...projectUpdateMutation(),
     onSuccess: () => {
-      toast.success("Saved");
+      toast.success(t`Saved`);
       void refresh();
     },
     onError: failed,
@@ -47,7 +49,7 @@ export function GeneralSettings() {
     ...projectSyncMutation(),
     onSuccess: (data) => {
       if (data.remote_error) toast.error(data.remote_error);
-      else toast.success("All branches are pushed");
+      else toast.success(t`All branches are pushed`);
       void refresh();
     },
     onError: failed,
@@ -57,7 +59,7 @@ export function GeneralSettings() {
     onSuccess: async () => {
       await navigate({ to: "/" });
       await client.invalidateQueries({ queryKey: projectListQueryKey() });
-      toast.success(`${project} is deleted`);
+      toast.success(t`${project} is deleted`);
     },
     onError: failed,
   });
@@ -101,25 +103,25 @@ export function GeneralSettings() {
   return (
     <Page>
       <PageHeader
-        title="General"
-        description="What the project is, where it is mirrored, and how long it keeps data."
+        title={t`General`}
+        description={t`What the project is, where it is mirrored, and how long it keeps data.`}
       />
       <Loaded query={found}>
         {(data) => (
           <>
             <Section
-              title="Description"
+              title={t`Description`}
               description={
-                <>
+                <Trans>
                   The key of the project is <Name>{data.slug}</Name>. It is part of every address and cannot change.
-                </>
+                </Trans>
               }
               note={
-                <>
+                <Trans>
                   Stored in the manifest, as a commit on <Name>{branch}</Name>
-                </>
+                </Trans>
               }
-              action="Save"
+              action={t`Save`}
               blocked={locked}
               disabled={same.about || manifest.saving}
               form={about}
@@ -131,31 +133,31 @@ export function GeneralSettings() {
                     onChange={(event) => field.handleChange(event.target.value)}
                     onBlur={field.handleBlur}
                     disabled={Boolean(locked)}
-                    aria-label="Description"
-                    placeholder="What the project is for"
+                    aria-label={t`Description`}
+                    placeholder={t`What the project is for`}
                   />
                 )}
               </about.Field>
             </Section>
             <Section
-              title="Git remote"
-              description="Every publish pushes the branches to this repository."
+              title={t`Git remote`}
+              description={t`Every publish pushes the branches to this repository.`}
               note={
                 data.remote_url ? (
                   data.remote_error ? (
                     <StatusBadge tone="destructive">{data.remote_error}</StatusBadge>
                   ) : data.remote_synced_at ? (
                     <>
-                      Pushed <Ago at={data.remote_synced_at} />
+                      <Trans>Pushed</Trans> <Ago at={data.remote_synced_at} />
                     </>
                   ) : (
-                    "Not pushed yet"
+                    t`Not pushed yet`
                   )
                 ) : (
-                  "Stored on the server. Takes effect at once"
+                  t`Stored on the server. Takes effect at once`
                 )
               }
-              action="Save"
+              action={t`Save`}
               blocked={blocked}
               disabled={update.isPending || same.remote}
               form={remote}
@@ -165,7 +167,7 @@ export function GeneralSettings() {
                   {(field) => (
                     <field.TextField
                       id="remote-url"
-                      label="Address"
+                      label={t`Address`}
                       type="url"
                       placeholder="https://github.com/acme/churn.git"
                       disabled={Boolean(blocked)}
@@ -176,11 +178,11 @@ export function GeneralSettings() {
                   {(field) => (
                     <field.TextField
                       id="remote-token"
-                      label="Access token"
-                      description="It can be replaced but never read back."
+                      label={t`Access token`}
+                      description={t`It can be replaced but never read back.`}
                       type="password"
                       autoComplete="off"
-                      placeholder="Unchanged"
+                      placeholder={t`Unchanged`}
                       disabled={Boolean(blocked)}
                     />
                   )}
@@ -195,16 +197,16 @@ export function GeneralSettings() {
                     disabled={sync.isPending}
                     onClick={() => sync.mutate({ path })}
                   >
-                    Push now
+                    <Trans>Push now</Trans>
                   </ActionButton>
                 )}
               </FieldGroup>
             </Section>
             <Section
-              title="Snapshot retention"
-              description="A daily collector deletes snapshots that nothing uses. What an environment points at is always kept."
-              note="Stored on the server. Takes effect with the next collection"
-              action="Save"
+              title={t`Snapshot retention`}
+              description={t`A daily collector deletes snapshots that nothing uses. What an environment points at is always kept.`}
+              note={t`Stored on the server. Takes effect with the next collection`}
+              action={t`Save`}
               blocked={blocked}
               disabled={update.isPending || same.keep}
               form={keep}
@@ -214,7 +216,7 @@ export function GeneralSettings() {
                   {(field) => (
                     <field.TextField
                       id="keep-snapshots"
-                      label="Newest snapshots per dataset and environment"
+                      label={t`Newest snapshots per dataset and environment`}
                       type="number"
                       min={1}
                       disabled={Boolean(blocked)}
@@ -225,7 +227,7 @@ export function GeneralSettings() {
                   {(field) => (
                     <field.TextField
                       id="keep-days"
-                      label="And everything younger than (days)"
+                      label={t`And everything younger than (days)`}
                       type="number"
                       min={0}
                       disabled={Boolean(blocked)}
@@ -235,17 +237,17 @@ export function GeneralSettings() {
               </div>
             </Section>
             <Section
-              title="Copy the project"
-              description="A new project with the files on main and their history, for a try or for another team."
-              note="Changes nothing here"
-              action="Copy…"
+              title={t`Copy the project`}
+              description={t`A new project with the files on main and their history, for a try or for another team.`}
+              note={t`Changes nothing here`}
+              action={t`Copy…`}
               blocked={creatable("project:create")}
               form={twin}
             />
             <Section
               destructive
-              title="Delete the project"
-              description="Deletes the repository, every snapshot and model, the runs and the uploaded files. This cannot be undone."
+              title={t`Delete the project`}
+              description={t`Deletes the repository, every snapshot and model, the runs and the uploaded files. This cannot be undone.`}
               note={
                 <goodbye.Field name="typed">
                   {(field) => (
@@ -253,15 +255,15 @@ export function GeneralSettings() {
                       value={field.state.value}
                       onChange={(event) => field.handleChange(event.target.value)}
                       onBlur={field.handleBlur}
-                      placeholder={`Type ${project} to confirm`}
-                      aria-label={`Type ${project} to confirm`}
+                      placeholder={t`Type ${project} to confirm`}
+                      aria-label={t`Type ${project} to confirm`}
                       className="w-64 max-w-full"
                       disabled={Boolean(allowed("project:delete"))}
                     />
                   )}
                 </goodbye.Field>
               }
-              action="Delete project"
+              action={t`Delete project`}
               blocked={allowed("project:delete")}
               disabled={!confirmed}
               form={goodbye}
@@ -273,9 +275,9 @@ export function GeneralSettings() {
       <Confirm
         open={deleting}
         onOpenChange={setDeleting}
-        title={`Delete ${project} for good?`}
-        description="The repository, all data and all history are gone at once."
-        action="Delete project"
+        title={t`Delete ${project} for good?`}
+        description={t`The repository, all data and all history are gone at once.`}
+        action={t`Delete project`}
         destructive
         onConfirm={() => remove.mutate({ path, body: { confirm: project } })}
       />

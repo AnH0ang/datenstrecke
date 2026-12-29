@@ -4577,8 +4577,8 @@ paths:
   /schema/check.json:
     get:
       operationId: check_schema_get
-      description: The JSON Schema of a part of the file format. It is the same for
-        everybody.
+      description: The JSON Schema of a part of the file format, with its descriptions
+        in the language of the reader.
       tags:
       - flows
       security:
@@ -4595,8 +4595,8 @@ paths:
   /schema/connection.json:
     get:
       operationId: connection_schema_get
-      description: The JSON Schema of a part of the file format. It is the same for
-        everybody.
+      description: The JSON Schema of a part of the file format, with its descriptions
+        in the language of the reader.
       tags:
       - flows
       security:
@@ -4613,8 +4613,8 @@ paths:
   /schema/flow.json:
     get:
       operationId: flow_schema_get
-      description: The JSON Schema of a part of the file format. It is the same for
-        everybody.
+      description: The JSON Schema of a part of the file format, with its descriptions
+        in the language of the reader.
       tags:
       - flows
       security:
@@ -4631,8 +4631,8 @@ paths:
   /schema/manifest.json:
     get:
       operationId: manifest_schema_get
-      description: The JSON Schema of a part of the file format. It is the same for
-        everybody.
+      description: The JSON Schema of a part of the file format, with its descriptions
+        in the language of the reader.
       tags:
       - flows
       security:
@@ -4649,8 +4649,8 @@ paths:
   /schema/report.json:
     get:
       operationId: report_schema_get
-      description: The JSON Schema of a part of the file format. It is the same for
-        everybody.
+      description: The JSON Schema of a part of the file format, with its descriptions
+        in the language of the reader.
       tags:
       - flows
       security:

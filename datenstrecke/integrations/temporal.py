@@ -14,6 +14,7 @@ from django.apps import apps
 from django.conf import settings
 from django.db import close_old_connections, connection
 from django.utils.module_loading import module_has_submodule
+from django.utils.translation import gettext_noop as _
 from temporalio.api.enums.v1 import TaskQueueType
 from temporalio.api.taskqueue.v1 import TaskQueue
 from temporalio.api.workflowservice.v1 import DescribeTaskQueueRequest
@@ -60,7 +61,7 @@ def waited[T](call: Coroutine[Any, Any, T], timeout: float = 30) -> T:
         if isinstance(error, RPCError) and error.status == RPCStatusCode.NOT_FOUND:
             raise
         logger.warning("temporal cannot be reached", error=str(error))
-        raise ApplicationError("The workflow service cannot be reached", code="temporal_offline") from error
+        raise ApplicationError(_("The workflow service cannot be reached"), code="temporal_offline") from error
 
 
 CLIENTS: list[Client] = []
@@ -95,7 +96,7 @@ def workflow_run(name: str, *args: Any, id: str, pool: str, timeout: float) -> A
         while cause.__cause__ is not None:
             cause = cause.__cause__
         if isinstance(cause, TemporalTimeout):
-            raise ApplicationError("This took too long and was stopped", code="timeout") from error
+            raise ApplicationError(_("This took too long and was stopped"), code="timeout") from error
         raise ApplicationError(str(cause), code="task_failed") from error
 
 
@@ -116,7 +117,7 @@ def workflow_signal(id: str, signal: str, *args: Any) -> None:
     try:
         waited(send())
     except RPCError as error:
-        raise ApplicationError("The run has already ended", code="run_ended") from error
+        raise ApplicationError(_("The run has already ended"), code="run_ended") from error
 
 
 def pool_workers(pool: str) -> list[dict[str, Any]]:

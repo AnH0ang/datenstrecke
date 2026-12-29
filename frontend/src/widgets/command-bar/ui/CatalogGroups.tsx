@@ -1,3 +1,4 @@
+import { t } from "@lingui/core/macro";
 import { useNavigate } from "@tanstack/react-router";
 import { PresentationIcon, Table2Icon, WorkflowIcon } from "lucide-react";
 
@@ -8,11 +9,11 @@ import { MarkdownLine } from "@/shared/kit";
 import { CommandGroup, CommandItem } from "@/shared/ui/command";
 
 const GROUPS = [
-  { title: "Datasets", kinds: ["table", "evaluation"] },
-  { title: "Models", kinds: ["model"] },
-  { title: "Reports", kinds: ["report"] },
-  { title: "Flows", kinds: ["flow"] },
-  { title: "Columns", kinds: ["column"] },
+  { title: t`Datasets`, kinds: ["table", "evaluation"] },
+  { title: t`Models`, kinds: ["model"] },
+  { title: t`Reports`, kinds: ["report"] },
+  { title: t`Flows`, kinds: ["flow"] },
+  { title: t`Columns`, kinds: ["column"] },
 ];
 
 type Props = {
@@ -48,7 +49,7 @@ export function CatalogGroups({ entries, text, project, run }: Props) {
     const shown = entries.filter((entry) => kinds.includes(entry.kind) && (own || entry.project !== project));
     if (!shown.length) return null;
     return (
-      <CommandGroup key={title} heading={project && !own ? `${title} of other projects` : title}>
+      <CommandGroup key={title} heading={project && !own ? t`${title} of other projects` : title}>
         {shown.map((entry) => (
           <CommandItem
             key={`${entry.project} ${entry.dataset} ${entry.name}`}

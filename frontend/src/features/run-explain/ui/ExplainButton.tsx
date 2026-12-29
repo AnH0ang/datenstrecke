@@ -1,3 +1,4 @@
+import { Trans } from "@lingui/react/macro";
 import { useNavigate } from "@tanstack/react-router";
 import { SparklesIcon } from "lucide-react";
 
@@ -22,7 +23,7 @@ export function ExplainButton({ run, step }: { run: string; step: string }) {
         void navigate({ to: "/projects/$project", params: { project }, search: { env, ...(step && { node: step }) } });
       }}
     >
-      <SparklesIcon /> Explain
+      <SparklesIcon /> <Trans>Explain</Trans>
     </Button>
   );
 }

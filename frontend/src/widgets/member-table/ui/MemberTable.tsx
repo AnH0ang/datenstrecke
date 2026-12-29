@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { BotIcon, UsersIcon, UserIcon } from "lucide-react";
 import { useState } from "react";
 
@@ -29,9 +31,9 @@ type Props = {
 
 const ICONS = { person: UserIcon, group: UsersIcon, service: BotIcon };
 const HINTS = {
-  person: "Pick a person, or type an e-mail address of somebody who has not signed in yet",
+  person: t`Pick a person, or type an e-mail address of somebody who has not signed in yet`,
   group: "Groups come from the identity provider. Type the name of a new one",
-  service: "A service account of this project",
+  service: t`A service account of this project`,
 };
 
 /** Bindings of people, groups and service accounts to roles. */
@@ -61,9 +63,17 @@ export function MemberTable({
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Member</TableHead>
-              <TableHead>Role</TableHead>
-              {!instance && <TableHead>Environments</TableHead>}
+              <TableHead>
+                <Trans>Member</Trans>
+              </TableHead>
+              <TableHead>
+                <Trans>Role</Trans>
+              </TableHead>
+              {!instance && (
+                <TableHead>
+                  <Trans>Environments</Trans>
+                </TableHead>
+              )}
               <TableHead className="w-40" />
             </TableRow>
           </TableHeader>
@@ -83,8 +93,8 @@ export function MemberTable({
                           {binding.kind === "person"
                             ? binding.email
                             : binding.kind === "group"
-                              ? "Group from the identity provider"
-                              : "Service account"}
+                              ? t`Group from the identity provider`
+                              : t`Service account`}
                         </span>
                       </span>
                     </span>
@@ -105,14 +115,14 @@ export function MemberTable({
                               : "neutral"
                         }
                       >
-                        {binding.environments === "all" ? "All" : binding.environments}
+                        {binding.environments === "all" ? t`All` : binding.environments}
                       </StatusBadge>
                     </TableCell>
                   )}
                   <TableCell className="space-x-1 text-right">
                     {onInspect && binding.kind !== "group" && (
                       <Button size="sm" variant="ghost" onClick={() => onInspect(binding)}>
-                        Scopes
+                        <Trans>Scopes</Trans>
                       </Button>
                     )}
                     <Button
@@ -122,7 +132,7 @@ export function MemberTable({
                       title={blocked}
                       onClick={() => setRemoving(binding)}
                     >
-                      Remove
+                      <Trans>Remove</Trans>
                     </Button>
                   </TableCell>
                 </TableRow>
@@ -135,14 +145,18 @@ export function MemberTable({
         <SheetContent className="sm:max-w-120">
           <Form form={form} className="flex h-full min-h-0 flex-col">
             <SheetHeader>
-              <SheetTitle>{instance ? "Give access to the instance" : "Add a member"}</SheetTitle>
-              <SheetDescription>You can give only scopes that you hold yourself.</SheetDescription>
+              <SheetTitle>{instance ? t`Give access to the instance` : t`Add a member`}</SheetTitle>
+              <SheetDescription>
+                <Trans>You can give only scopes that you hold yourself.</Trans>
+              </SheetDescription>
             </SheetHeader>
             <FieldGroup className="min-h-0 flex-1 overflow-auto p-5">
               <form.Field name="kind" listeners={{ onChange: () => form.setFieldValue("principal", "") }}>
                 {({ state: { value: kind }, handleChange }) => (
                   <Field>
-                    <FieldLabel>Who</FieldLabel>
+                    <FieldLabel>
+                      <Trans>Who</Trans>
+                    </FieldLabel>
                     <ToggleGroup
                       type="single"
                       variant="outline"
@@ -150,9 +164,17 @@ export function MemberTable({
                       value={kind}
                       onValueChange={(next) => next && handleChange(next as PrincipalKind)}
                     >
-                      <ToggleGroupItem value="person">Person</ToggleGroupItem>
-                      <ToggleGroupItem value="group">Group</ToggleGroupItem>
-                      {!instance && <ToggleGroupItem value="service">Service account</ToggleGroupItem>}
+                      <ToggleGroupItem value="person">
+                        <Trans>Person</Trans>
+                      </ToggleGroupItem>
+                      <ToggleGroupItem value="group">
+                        <Trans>Group</Trans>
+                      </ToggleGroupItem>
+                      {!instance && (
+                        <ToggleGroupItem value="service">
+                          <Trans>Service account</Trans>
+                        </ToggleGroupItem>
+                      )}
                     </ToggleGroup>
                     <form.Field name="principal">
                       {(field) => (
@@ -164,7 +186,7 @@ export function MemberTable({
                           options={data.principals
                             .filter((item) => item.kind === kind)
                             .map((item) => ({ value: item.id, label: item.name, hint: item.email }))}
-                          placeholder="Choose…"
+                          placeholder={t`Choose…`}
                         />
                       )}
                     </form.Field>
@@ -177,7 +199,9 @@ export function MemberTable({
                   const role = data.roles.find((item) => item.id === field.state.value);
                   return (
                     <Field>
-                      <FieldLabel>Role</FieldLabel>
+                      <FieldLabel>
+                        <Trans>Role</Trans>
+                      </FieldLabel>
                       <Combobox
                         value={field.state.value}
                         onChange={field.handleChange}
@@ -186,7 +210,7 @@ export function MemberTable({
                           label: item.name,
                           hint: item.description,
                         }))}
-                        placeholder="Choose a role"
+                        placeholder={t`Choose a role`}
                       />
                       {role && (
                         <FieldDescription className="font-mono text-xs">{role.scopes.join(", ")}</FieldDescription>
@@ -199,7 +223,9 @@ export function MemberTable({
                 <form.Field name="environments">
                   {(field) => (
                     <Field>
-                      <FieldLabel>Environments</FieldLabel>
+                      <FieldLabel>
+                        <Trans>Environments</Trans>
+                      </FieldLabel>
                       <ToggleGroup
                         type="single"
                         variant="outline"
@@ -207,13 +233,19 @@ export function MemberTable({
                         value={field.state.value}
                         onValueChange={(next) => next && field.handleChange(next as NewBinding["environments"])}
                       >
-                        <ToggleGroupItem value="all">All</ToggleGroupItem>
+                        <ToggleGroupItem value="all">
+                          <Trans>All</Trans>
+                        </ToggleGroupItem>
                         <ToggleGroupItem value="prod">prod</ToggleGroupItem>
-                        <ToggleGroupItem value="dev">Branches</ToggleGroupItem>
+                        <ToggleGroupItem value="dev">
+                          <Trans>Branches</Trans>
+                        </ToggleGroupItem>
                       </ToggleGroup>
                       <FieldDescription>
-                        developer on branches and viewer on prod gives a four-eyes rule: such a person builds anything
-                        on a branch, and somebody else publishes it.
+                        <Trans>
+                          developer on branches and viewer on prod gives a four-eyes rule: such a person builds anything
+                          on a branch, and somebody else publishes it.
+                        </Trans>
                       </FieldDescription>
                     </Field>
                   )}
@@ -222,12 +254,12 @@ export function MemberTable({
             </FieldGroup>
             <SheetFooter className="flex-row justify-end">
               <Button type="button" variant="outline" onClick={() => setAdding(false)}>
-                Cancel
+                <Trans>Cancel</Trans>
               </Button>
               <form.Subscribe selector={({ values }) => !values.principal || !values.role}>
                 {(incomplete) => (
                   <Button type="submit" disabled={incomplete || pending}>
-                    Add
+                    <Trans>Add</Trans>
                   </Button>
                 )}
               </form.Subscribe>
@@ -238,9 +270,9 @@ export function MemberTable({
       <Confirm
         open={removing !== null}
         onOpenChange={() => setRemoving(null)}
-        title={`Remove ${removing?.role ?? ""} from ${removing?.name ?? ""}?`}
-        description="It takes effect at once. Other roles of the same member stay."
-        action="Remove"
+        title={t`Remove ${removing?.role ?? ""} from ${removing?.name ?? ""}?`}
+        description={t`It takes effect at once. Other roles of the same member stay.`}
+        action={t`Remove`}
         destructive
         onConfirm={() => removing && onRemove(removing)}
       />

@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { cn } from "cn";
 import { ArrowRightIcon, ChevronLeftIcon, ChevronRightIcon, XIcon } from "lucide-react";
@@ -5,6 +7,7 @@ import { useState } from "react";
 
 import { useAllowed } from "@/entities/session";
 import { differenceList } from "@/shared/api";
+import { language, word } from "@/shared/i18n";
 import { IconButton, Problem } from "@/shared/kit";
 import { type Cell, rowsRead } from "@/shared/lib/arrow";
 import { count } from "@/shared/lib/format";
@@ -15,9 +18,15 @@ import type { Compared, Kind, Rules } from "../model/comparison";
 import { differencesRead, type Pair } from "../model/differences";
 
 const PAGE = 100;
-const number = new Intl.NumberFormat("en", { maximumFractionDigits: 6 });
+const number = new Intl.NumberFormat(language, { maximumFractionDigits: 6 });
 const shown = (value: Cell) =>
   value === null ? "null" : typeof value === "number" ? number.format(value) : String(value);
+
+const NONE: Record<Kind, string> = {
+  changed: t`No row changed`,
+  added: t`No row was added`,
+  removed: t`No row was removed`,
+};
 
 type Props = {
   compared: Compared;
@@ -71,19 +80,26 @@ export function DifferenceRows({ compared, rules, keys, kind, column, onColumn, 
   return (
     <section>
       <div className="flex min-h-12 items-center gap-3 border-t px-5 py-2">
-        <h3 className="text-sm font-bold">Rows</h3>
+        <h3 className="text-sm font-bold">
+          <Trans>Rows</Trans>
+        </h3>
         <span className="text-xs text-muted-foreground" aria-live="polite">
-          {!total ? `None is ${kind}` : data && `${count(offset + 1)} to ${count(last)} of ${count(total)} ${kind}`}
+          {!total
+            ? NONE[kind]
+            : data && `${t`${count(offset + 1)} to ${count(last)} of ${count(total)}`} · ${word(kind)}`}
         </span>
         {column && (
           <Button size="xs" variant="outline" onClick={() => onColumn("")}>
-            in <span className="font-mono">{column}</span> <XIcon aria-label="Show all changed rows" />
+            <Trans>
+              in <span className="font-mono">{column}</span>
+            </Trans>{" "}
+            <XIcon aria-label={t`Show all changed rows`} />
           </Button>
         )}
         {isFetching && <Spinner className="size-3.5" />}
         <div className="ml-auto flex items-center gap-1">
           <IconButton
-            label="Previous rows"
+            label={t`Previous rows`}
             size="icon-xs"
             disabled={offset === 0 || isFetching}
             onClick={() => setPage({ of, offset: Math.max(offset - PAGE, 0) })}
@@ -91,7 +107,7 @@ export function DifferenceRows({ compared, rules, keys, kind, column, onColumn, 
             <ChevronLeftIcon />
           </IconButton>
           <IconButton
-            label="Next rows"
+            label={t`Next rows`}
             size="icon-xs"
             disabled={last >= total || isFetching}
             onClick={() => setPage({ of, offset: offset + PAGE })}
@@ -106,7 +122,7 @@ export function DifferenceRows({ compared, rules, keys, kind, column, onColumn, 
           className={cn("max-h-96 overflow-auto border-y", isFetching && "opacity-60")}
           tabIndex={0}
           role="region"
-          aria-label="Rows that are different"
+          aria-label={t`Rows that are different`}
         >
           <table className="w-full border-separate border-spacing-0 font-mono text-xs">
             <thead className="sticky top-0 z-10 bg-secondary text-secondary-foreground">
@@ -119,7 +135,7 @@ export function DifferenceRows({ compared, rules, keys, kind, column, onColumn, 
                     <span className="block truncate font-bold">{name}</span>
                     <span className="block font-sans text-[0.6875rem] font-normal text-muted-foreground">
                       {type}
-                      {keys.includes(name) && " · key"}
+                      {keys.includes(name) && ` · ${t`key`}`}
                     </span>
                   </th>
                 ))}
@@ -161,7 +177,7 @@ function Value({ pair: { now, was }, numeric }: { pair: Pair; numeric: boolean }
       {was !== undefined && (
         <>
           <span className="text-muted-foreground">{shown(was)}</span>
-          <ArrowRightIcon className="mx-1 inline size-3 text-muted-foreground" aria-label="now" />
+          <ArrowRightIcon className="mx-1 inline size-3 text-muted-foreground" aria-label={t`now`} />
         </>
       )}
       <span className={cn(was !== undefined && "font-bold", now === null && "text-muted-foreground")}>

@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { cn } from "cn";
 import { ArrowDownIcon, ArrowUpIcon } from "lucide-react";
@@ -111,7 +113,7 @@ export function DataTable({ grid, sorting, marked, profile, outdated = false, he
     <div
       ref={scroll}
       className={cn("overflow-auto outline-none", className)}
-      {...(onCell ? {} : { tabIndex: 0, role: "region", "aria-label": "Rows" })}
+      {...(onCell ? {} : { tabIndex: 0, role: "region", "aria-label": t`Rows` })}
     >
       <table
         className="group/rows w-full border-separate border-spacing-0 font-mono text-xs outline-none"
@@ -119,7 +121,7 @@ export function DataTable({ grid, sorting, marked, profile, outdated = false, he
           ? {
               role: "grid",
               tabIndex: 0,
-              "aria-label": "Rows",
+              "aria-label": t`Rows`,
               "aria-rowcount": rows.length,
               "aria-activedescendant": active ? cellId(...active) : undefined,
               onKeyDown: keys,
@@ -136,7 +138,7 @@ export function DataTable({ grid, sorting, marked, profile, outdated = false, he
                   type="button"
                   className="flex w-full items-center gap-1.5 text-left"
                   onClick={() => toggle(column.name)}
-                  title={sorted ? "Sort all rows" : "Sort the rows shown"}
+                  title={sorted ? t`Sort all rows` : t`Sort the rows shown`}
                 >
                   <span className="min-w-0">
                     <span className={cn("block truncate font-bold", marked?.has(column.name) && "text-info-ink")}>
@@ -144,7 +146,7 @@ export function DataTable({ grid, sorting, marked, profile, outdated = false, he
                     </span>
                     <span className="block font-sans text-[0.6875rem] font-normal text-muted-foreground">
                       {column.type}
-                      {marked?.has(column.name) && " · new"}
+                      {marked?.has(column.name) && ` · ${t`new`}`}
                     </span>
                   </span>
                   {order === "descending" && <ArrowDownIcon className="size-3" />}
@@ -207,7 +209,11 @@ export function DataTable({ grid, sorting, marked, profile, outdated = false, he
           {last && last.end < virtual.getTotalSize() && <tr style={{ height: virtual.getTotalSize() - last.end }} />}
         </tbody>
       </table>
-      {rows.length === 0 && <p className="p-6 text-center text-sm text-muted-foreground">No rows</p>}
+      {rows.length === 0 && (
+        <p className="p-6 text-center text-sm text-muted-foreground">
+          <Trans>No rows</Trans>
+        </p>
+      )}
     </div>
   );
 }

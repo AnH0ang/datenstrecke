@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Plural, Trans } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
 import { PlusIcon, XIcon } from "lucide-react";
 import { useState } from "react";
@@ -11,7 +13,7 @@ import {
   type Version,
 } from "@/shared/api";
 import { Combobox, IconButton, Loading } from "@/shared/kit";
-import { count, plural } from "@/shared/lib/format";
+import { count } from "@/shared/lib/format";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
 import { Table, TableBody, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
@@ -24,10 +26,10 @@ type Side = { node: string; fingerprint: string; version: string };
 const nameOf = ({ node, version }: Side) => `${node} v${version}`;
 
 const RESIDUALS = {
-  title: "Spread of the residuals",
-  hint: "Actual minus predicted. The narrower and the closer to 0, the better",
-  x: "Residual",
-  y: "Share of the rows",
+  title: t`Spread of the residuals`,
+  hint: t`Actual minus predicted. The narrower and the closer to 0, the better`,
+  x: t`Residual`,
+  y: t`Share of the rows`,
 };
 
 function Result({ answer, sides }: { answer: EvaluationCompareOutput; sides: Side[] }) {
@@ -52,7 +54,9 @@ function Result({ answer, sides }: { answer: EvaluationCompareOutput; sides: Sid
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Measure</TableHead>
+              <TableHead>
+                <Trans>Measure</Trans>
+              </TableHead>
               {sides.map((side, index) => (
                 <TableHead key={side.fingerprint}>
                   <span className="flex items-center gap-2 font-mono text-[0.8125rem]">
@@ -65,7 +69,11 @@ function Result({ answer, sides }: { answer: EvaluationCompareOutput; sides: Sid
                   </span>
                 </TableHead>
               ))}
-              {pair && <TableHead className="text-right">Second against first</TableHead>}
+              {pair && (
+                <TableHead className="text-right">
+                  <Trans>Second against first</Trans>
+                </TableHead>
+              )}
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -78,9 +86,9 @@ function Result({ answer, sides }: { answer: EvaluationCompareOutput; sides: Sid
       <div className="space-y-4">
         {classes.length > 1 && (
           <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
-            Curves of the class
+            <Trans>Curves of the class</Trans>
             <Select value={chosen} onValueChange={setPicked}>
-              <SelectTrigger size="sm" aria-label="Class" className="font-mono text-[0.8125rem]">
+              <SelectTrigger size="sm" aria-label={t`Class`} className="font-mono text-[0.8125rem]">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -147,16 +155,18 @@ export function CompareModels({ node, version, versions }: Props) {
     <div className="space-y-4">
       <Card className="gap-5 py-5">
         <CardHeader className="px-5">
-          <CardTitle>On the same rows</CardTitle>
+          <CardTitle>
+            <Trans>On the same rows</Trans>
+          </CardTitle>
           <CardDescription>
             {compared.data
-              ? `Every model has just predicted the same ${count(compared.data.rows)} rows of ${compared.data.source}`
-              : "Every model predicts the rows of one evaluation, also a model that was never measured on them"}
+              ? t`Every model has just predicted the same ${count(compared.data.rows)} rows of ${compared.data.source}`
+              : t`Every model predicts the rows of one evaluation, also a model that was never measured on them`}
           </CardDescription>
           {version.evaluations.length > 1 && (
             <CardAction className={BELOW}>
               <Select value={evaluation.fingerprint} onValueChange={setPicked}>
-                <SelectTrigger size="sm" aria-label="Rows of the evaluation" className="font-mono text-[0.8125rem]">
+                <SelectTrigger size="sm" aria-label={t`Rows of the evaluation`} className="font-mono text-[0.8125rem]">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -180,7 +190,7 @@ export function CompareModels({ node, version, versions }: Props) {
               {nameOf(side)}
               {index >= own.length && (
                 <IconButton
-                  label={`Leave out ${nameOf(side)}`}
+                  label={t`Leave out ${nameOf(side)}`}
                   size="icon-xs"
                   className="-mr-1.5"
                   onClick={() => setAdded(added.filter(({ fingerprint }) => fingerprint !== side.fingerprint))}
@@ -192,13 +202,13 @@ export function CompareModels({ node, version, versions }: Props) {
           ))}
           {sides.length < MOST_LINES && others.length > 0 && (
             <Combobox
-              label="Add a model"
+              label={t`Add a model`}
               className="w-56"
               value=""
-              placeholder="Add a model…"
+              placeholder={t`Add a model…`}
               options={others.map((other) => ({
                 value: other.node,
-                hint: `version ${other.version}`,
+                hint: t`version ${other.version}`,
                 icon: <PlusIcon className="size-3.5" />,
               }))}
               onChange={(name) => {
@@ -210,12 +220,16 @@ export function CompareModels({ node, version, versions }: Props) {
           {sides.length < 2 && (
             <span className="text-sm text-muted-foreground">
               {others.length
-                ? "Add a model that predicts the same, or tick versions in the list of versions."
-                : "Tick versions in the list of versions, or train another model that predicts the same."}
+                ? t`Add a model that predicts the same, or tick versions in the list of versions.`
+                : t`Tick versions in the list of versions, or train another model that predicts the same.`}
             </span>
           )}
           {sides.length > 1 && compared.isFetching && (
-            <span className="text-sm text-muted-foreground">{plural(sides.length, "model")} predict the rows…</span>
+            <span className="text-sm text-muted-foreground">
+              <Trans>
+                <Plural value={sides.length} one="# model" other="# models" /> predict the rows…
+              </Trans>
+            </span>
           )}
           {compared.error && (
             <p className="w-full text-sm text-destructive-ink" role="alert">

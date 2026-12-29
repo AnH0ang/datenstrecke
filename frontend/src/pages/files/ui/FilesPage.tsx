@@ -1,3 +1,5 @@
+import { plural, t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { cn } from "cn";
@@ -96,7 +98,7 @@ function Folder({
           <FileIcon className="size-4 shrink-0 text-muted-foreground" />
           <span className="truncate">{path.split("/").at(-1)}</span>
           {changed.has(path) && (
-            <span className="ml-auto size-2.5 shrink-0 rounded-full border-[1.5px] bg-warning" title="Unsaved" />
+            <span className="ml-auto size-2.5 shrink-0 rounded-full border-[1.5px] bg-warning" title={t`Unsaved`} />
           )}
         </button>
       ))}
@@ -157,17 +159,18 @@ export function FilesPage() {
     ...testRunMutation(),
     onSuccess: ({ tests: results }) => {
       const failed = results.filter((item) => !item.passed);
-      if (!results.length) toast.info("There are no flow tests in the tests folder");
+      if (!results.length) toast.info(t`There are no flow tests in the tests folder`);
       else if (failed.length)
-        toast.error(`${failed.length} of ${results.length} flow tests failed`, {
+        toast.error(t`${failed.length} of ${results.length} flow tests failed`, {
           // A flow test runs one transform on fixture rows.
           description: failed
             .map(
-              (item) => `${item.name}${item.transform ? `, on ${item.transform}` : ""}: ${item.message.split("\n")[0]}`,
+              (item) =>
+                `${item.transform ? t`${item.name}, on ${item.transform}` : item.name}: ${item.message.split("\n")[0]}`,
             )
             .join("\n"),
         });
-      else toast.success(`All ${results.length} flow tests passed`);
+      else toast.success(t`All ${results.length} flow tests passed`);
     },
     onError: (error) => toast.error(errorText(error)),
   });
@@ -176,7 +179,7 @@ export function FilesPage() {
   const text = drafts[open] ?? file.data?.content;
   const dirty = drafts[open] !== undefined && drafts[open] !== file.data?.content;
   const changed = useMemo(() => new Set(Object.keys(drafts)), [drafts]);
-  const lock = isMain ? "main is read-only. Edit on a branch" : allowed(isYaml(open) ? "flow:write" : "code:write");
+  const lock = isMain ? t`main is read-only. Edit on a branch` : allowed(isYaml(open) ? "flow:write" : "code:write");
   const commit = () => {
     if (!dirty || lock) return;
     save.mutate(
@@ -190,22 +193,22 @@ export function FilesPage() {
   useCommands([
     {
       id: "file:save",
-      title: `Save ${open}`,
+      title: t`Save ${open}`,
       group: "Page",
       shortcut: "mod+s",
       run: commit,
-      disabled: lock ?? (dirty ? undefined : "Nothing to save"),
+      disabled: lock ?? (dirty ? undefined : t`Nothing to save`),
     },
     {
       id: "file:new",
-      title: "New file",
+      title: t`New file`,
       group: "Page",
       run: () => setCreating(true),
-      disabled: isMain ? "main is read-only" : undefined,
+      disabled: isMain ? t`main is read-only` : undefined,
     },
     {
       id: "file:tests",
-      title: "Run the flow tests",
+      title: t`Run the flow tests`,
       group: "Page",
       run: () => tests.mutate({ path, query }),
       disabled: allowed("flow:run"),
@@ -225,10 +228,10 @@ export function FilesPage() {
           disabled={tests.isPending}
           onClick={() => tests.mutate({ path, query })}
         >
-          <FlaskConicalIcon /> {tests.isPending ? "Testing…" : "Run flow tests"}
+          <FlaskConicalIcon /> {tests.isPending ? t`Testing…` : t`Run flow tests`}
         </ActionButton>
         <ActionButton size="sm" blocked={lock} disabled={!dirty || save.isPending} onClick={commit}>
-          <SaveIcon /> Save
+          <SaveIcon /> <Trans>Save</Trans>
         </ActionButton>
       </HeaderActions>
       <ResizablePanelGroup
@@ -245,16 +248,16 @@ export function FilesPage() {
         >
           <div className="flex h-full flex-col">
             <div className="flex h-12 shrink-0 items-center justify-between border-b bg-card pr-2 pl-4 text-xs text-muted-foreground">
-              {list.data?.files.length ?? 0} files
+              {plural(list.data?.files.length ?? 0, { one: "# file", other: "# files" })}
               <IconButton
-                label="New file"
-                blocked={isMain ? "main is read-only. Edit on a branch" : undefined}
+                label={t`New file`}
+                blocked={isMain ? t`main is read-only. Edit on a branch` : undefined}
                 onClick={() => setCreating(true)}
               >
                 <PlusIcon />
               </IconButton>
             </div>
-            <nav className="min-h-0 flex-1 overflow-auto p-2" aria-label="Files">
+            <nav className="min-h-0 flex-1 overflow-auto p-2" aria-label={t`Files`}>
               {list.data ? (
                 <Folder
                   tree={treeOf(list.data.files.map((item) => item.path))}
@@ -281,14 +284,14 @@ export function FilesPage() {
               )}
               {!lock && entry && open !== MANIFEST && (
                 <div className="ml-auto flex">
-                  <IconButton label="Delete the file" onClick={() => setDeleting(true)}>
+                  <IconButton label={t`Delete the file`} onClick={() => setDeleting(true)}>
                     <Trash2Icon />
                   </IconButton>
                 </div>
               )}
             </div>
             {list.data && !entry ? (
-              <EmptyState icon={FileIcon} title={`No file ${open} on ${branch}`} className="border-0" />
+              <EmptyState icon={FileIcon} title={t`No file ${open} on ${branch}`} className="border-0" />
             ) : file.error ? (
               <ErrorState error={file.error} className="border-0" />
             ) : text === undefined ? (
@@ -320,9 +323,11 @@ export function FilesPage() {
         <DialogContent>
           <Form form={creation} className="grid gap-6">
             <DialogHeader>
-              <DialogTitle>New file</DialogTitle>
+              <DialogTitle>
+                <Trans>New file</Trans>
+              </DialogTitle>
               <DialogDescription>
-                Flows live in flows/, Python steps in steps/, tests in tests/, reports in reports/.
+                <Trans>Flows live in flows/, Python steps in steps/, tests in tests/, reports in reports/.</Trans>
               </DialogDescription>
             </DialogHeader>
             <creation.Field name="path">
@@ -333,19 +338,19 @@ export function FilesPage() {
                   onChange={(event) => field.handleChange(event.target.value)}
                   onBlur={field.handleBlur}
                   placeholder="steps/cleaning.py"
-                  aria-label="Path"
+                  aria-label={t`Path`}
                   className="font-mono"
                 />
               )}
             </creation.Field>
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setCreating(false)}>
-                Cancel
+                <Trans>Cancel</Trans>
               </Button>
               <creation.Subscribe selector={(state) => !state.values.path.trim()}>
                 {(empty) => (
                   <Button type="submit" disabled={empty || save.isPending}>
-                    Create
+                    <Trans>Create</Trans>
                   </Button>
                 )}
               </creation.Subscribe>
@@ -356,9 +361,9 @@ export function FilesPage() {
       <Confirm
         open={deleting}
         onOpenChange={setDeleting}
-        title={`Delete ${open}?`}
-        description="It is one commit on the branch, so the history keeps the file."
-        action="Delete"
+        title={t`Delete ${open}?`}
+        description={t`It is one commit on the branch, so the history keeps the file.`}
+        action={t`Delete`}
         destructive
         onConfirm={() =>
           save.mutate(
@@ -368,7 +373,7 @@ export function FilesPage() {
         }
       />
       <span className={cn("sr-only")} aria-live="polite">
-        {dirty ? "Unsaved changes" : ""}
+        {dirty ? t`Unsaved changes` : ""}
       </span>
     </>
   );

@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { SquareFunctionIcon } from "lucide-react";
 import { useState } from "react";
 
@@ -23,7 +25,7 @@ export function FunctionHelp({ onPick }: { onPick: (item: SqlFunction) => void }
           <IconButton
             type="button"
             size="icon-xs"
-            label="Functions with examples"
+            label={t`Functions with examples`}
             aria-expanded={open}
             onClick={() => setOpen(!open)}
           >
@@ -38,9 +40,11 @@ export function FunctionHelp({ onPick }: { onPick: (item: SqlFunction) => void }
         onCloseAutoFocus={(event) => event.preventDefault()}
       >
         <Command>
-          <CommandInput placeholder="What do you want to compute?" />
+          <CommandInput placeholder={t`What do you want to compute?`} />
           <CommandList className="max-h-96">
-            <CommandEmpty>No such function</CommandEmpty>
+            <CommandEmpty>
+              <Trans>No such function</Trans>
+            </CommandEmpty>
             {FUNCTION_GROUPS.map((group) => (
               <CommandGroup key={group.title} heading={group.title}>
                 {group.about && <p className="px-2 pb-1 text-xs text-muted-foreground">{group.about}</p>}

@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+
 /**
  * Conditions as rows of column, operator and value, and as groups of such rows. They are read from Polars SQL and
  * written back as such.
@@ -382,26 +384,26 @@ export function operatorsFor(type: string): Operator[] {
 export function operatorLabel(operator: Operator, type: string): string {
   const time = /^(Date|Time)/.test(type);
   const labels: Record<Operator, string> = {
-    eq: "is",
-    ne: "is not",
+    eq: t`is`,
+    ne: t`is not`,
     // Beside a missing value, nothing is unequal. This one keeps such rows.
-    differs: "is not, or is empty",
-    in: "is one of",
-    not_in: "is none of",
-    gt: time ? "is after" : "is greater than",
-    ge: time ? "is on or after" : "is at least",
-    lt: time ? "is before" : "is less than",
-    le: time ? "is on or before" : "is at most",
-    between: "is between",
-    contains: "contains",
-    not_contains: "does not contain",
-    starts: "starts with",
-    ends: "ends with",
-    matches: "matches the pattern",
-    last: "is in the last",
-    this: "is in this",
-    empty: "is empty",
-    filled: "is not empty",
+    differs: t`is not, or is empty`,
+    in: t`is one of`,
+    not_in: t`is none of`,
+    gt: time ? t`is after` : t`is greater than`,
+    ge: time ? t`is on or after` : t`is at least`,
+    lt: time ? t`is before` : t`is less than`,
+    le: time ? t`is on or before` : t`is at most`,
+    between: t`is between`,
+    contains: t`contains`,
+    not_contains: t`does not contain`,
+    starts: t`starts with`,
+    ends: t`ends with`,
+    matches: t`matches the pattern`,
+    last: t`is in the last`,
+    this: t`is in this`,
+    empty: t`is empty`,
+    filled: t`is not empty`,
   };
   return labels[operator];
 }

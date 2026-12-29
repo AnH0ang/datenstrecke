@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useMutation } from "@tanstack/react-query";
 
 import { useEnvironment } from "@/entities/environment";
@@ -11,8 +13,8 @@ import { Switch } from "@/shared/ui/switch";
 
 type Type = LanguageModel["type"];
 export const TYPES: Record<Type, { label: string; home: string; model: string }> = {
-  openai: { label: "OpenAI-compatible", home: "https://api.openai.com/v1", model: "The name that the server uses" },
-  anthropic: { label: "Anthropic", home: "https://api.anthropic.com", model: "Such as claude-opus-5-6" },
+  openai: { label: t`OpenAI-compatible`, home: "https://api.openai.com/v1", model: t`The name that the server uses` },
+  anthropic: { label: "Anthropic", home: "https://api.anthropic.com", model: t`Such as claude-opus-5-6` },
 };
 
 type Values = {
@@ -45,7 +47,7 @@ const headersOf = (text: string) =>
     linesOf(text).map((line) => [line.slice(0, line.indexOf(":")).trim(), line.slice(line.indexOf(":") + 1).trim()]),
   );
 const headerLines: Check = ({ value }) =>
-  linesOf(value).every((line) => /^\s*[\w-]+\s*:\s*\S/.test(line)) ? undefined : "Write each header as Name: value";
+  linesOf(value).every((line) => /^\s*[\w-]+\s*:\s*\S/.test(line)) ? undefined : t`Write each header as Name: value`;
 
 /** Connects a language model or changes one. */
 export function LanguageModelForm({
@@ -67,20 +69,25 @@ export function LanguageModelForm({
   const { type, base_url: address } = useStore(form.store, (state) => state.values);
   // The server drops the secrets then, so that nobody can have them sent somewhere else.
   const kept = address === values.base_url && type === values.type ? secrets : [];
-  const secretHint = (name: string) => (kept.includes(name) ? "•••••••• set, leave empty to keep it" : "");
+  const secretHint = (name: string) => (kept.includes(name) ? t`•••••••• set, leave empty to keep it` : "");
   return (
     <Form form={form} className="flex h-full min-h-0 flex-col">
       <SheetHeader>
-        <SheetTitle>{known ? `Edit ${values.name}` : "Connect a model"}</SheetTitle>
+        <SheetTitle>{known ? t`Edit ${values.name}` : t`Connect a model`}</SheetTitle>
         <SheetDescription>
-          Whoever may use the assistant in this project uses this model, with this key. It has to be able to call tools.
+          <Trans>
+            Whoever may use the assistant in this project uses this model, with this key. It has to be able to call
+            tools.
+          </Trans>
         </SheetDescription>
       </SheetHeader>
       <FieldGroup className="min-h-0 flex-1 overflow-auto p-5">
         <form.Field name="type">
           {(field) => (
             <Field>
-              <FieldLabel htmlFor="model-type">Type</FieldLabel>
+              <FieldLabel htmlFor="model-type">
+                <Trans>Type</Trans>
+              </FieldLabel>
               <Select
                 value={field.state.value}
                 onValueChange={(next) => {
@@ -103,42 +110,42 @@ export function LanguageModelForm({
               </Select>
               <FieldDescription>
                 {type === "openai"
-                  ? "OpenAI, Azure, OpenRouter, Ollama, vLLM and everything else with the Chat Completions API of OpenAI."
-                  : "The API of Anthropic, for Claude."}
+                  ? t`OpenAI, Azure, OpenRouter, Ollama, vLLM and everything else with the Chat Completions API of OpenAI.`
+                  : t`The API of Anthropic, for Claude.`}
               </FieldDescription>
             </Field>
           )}
         </form.Field>
         <form.AppField name="name" validators={{ onSubmit: every(required, key) }}>
           {(field) => (
-            <field.TextField id="model-name" label="Name" disabled={known} className="font-mono" placeholder="gpt" />
+            <field.TextField id="model-name" label={t`Name`} disabled={known} className="font-mono" placeholder="gpt" />
           )}
         </form.AppField>
         <form.AppField name="base_url" validators={{ onSubmit: every(required, url) }}>
           {(field) => (
             <field.TextField
               id="model-address"
-              label="Address"
+              label={t`Address`}
               className="font-mono"
               placeholder={TYPES[type].home}
-              description="The server of datenstrecke has to reach it. For Ollama, that is http://<host>:11434/v1."
+              description={t`The server of datenstrecke has to reach it. For Ollama, that is http://<host>:11434/v1.`}
             />
           )}
         </form.AppField>
         <form.AppField name="model" validators={{ onSubmit: required }}>
           {(field) => (
-            <field.TextField id="model-model" label="Model" className="font-mono" description={TYPES[type].model} />
+            <field.TextField id="model-model" label={t`Model`} className="font-mono" description={TYPES[type].model} />
           )}
         </form.AppField>
         <form.AppField name="api_key">
           {(field) => (
             <field.TextField
               id="model-key"
-              label="API key"
+              label={t`API key`}
               type="password"
               autoComplete="off"
               placeholder={secretHint("api_key")}
-              description="Written once and never shown. A server of your own may need none."
+              description={t`Written once and never shown. A server of your own may need none.`}
             />
           )}
         </form.AppField>
@@ -146,11 +153,11 @@ export function LanguageModelForm({
           {(field) => (
             <field.TextAreaField
               id="model-headers"
-              label="Headers"
+              label={t`Headers`}
               rows={2}
               className="font-mono text-xs"
               placeholder={secretHint("headers")}
-              description="For a gateway that wants more than the key, one per line, such as X-Team: data."
+              description={t`For a gateway that wants more than the key, one per line, such as X-Team: data.`}
             />
           )}
         </form.AppField>
@@ -158,10 +165,14 @@ export function LanguageModelForm({
           {(field) => (
             <Field orientation="horizontal">
               <FieldContent>
-                <FieldLabel htmlFor="model-rows">It may see rows</FieldLabel>
+                <FieldLabel htmlFor="model-rows">
+                  <Trans>It may see rows</Trans>
+                </FieldLabel>
                 <FieldDescription>
-                  Rows, and values such as the smallest and the largest one, can then be sent to this address. Without
-                  it, the assistant works from names, types and counts.
+                  <Trans>
+                    Rows, and values such as the smallest and the largest one, can then be sent to this address. Without
+                    it, the assistant works from names, types and counts.
+                  </Trans>
                 </FieldDescription>
               </FieldContent>
               <Switch id="model-rows" checked={field.state.value} onCheckedChange={field.handleChange} />
@@ -172,10 +183,10 @@ export function LanguageModelForm({
       </FieldGroup>
       <SheetFooter className="flex-row justify-end">
         <Button type="button" variant="outline" onClick={onClose}>
-          Cancel
+          <Trans>Cancel</Trans>
         </Button>
         <Button type="submit" disabled={save.isPending}>
-          Save and test
+          <Trans>Save and test</Trans>
         </Button>
       </SheetFooter>
     </Form>

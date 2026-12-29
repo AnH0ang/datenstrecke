@@ -1,4 +1,7 @@
 /** The checks that the editor offers, and the suggested ones that are still missing. */
+
+import { t } from "@lingui/core/macro";
+
 import { checkKey, type Value } from "@/entities/flow";
 import type { CheckProposal } from "@/shared/api";
 
@@ -12,53 +15,53 @@ type CheckType = {
 };
 
 export const CHECKS: Record<string, CheckType> = {
-  not_null: { title: "No nulls", hint: "Listed columns have a value in every row", start: { not_null: [] } },
-  unique: { title: "Unique key", hint: "Listed columns identify each row", start: { unique: [] } },
-  expr: { title: "Rule", hint: "An expression is true for every row", start: { expr: "" } },
+  not_null: { title: t`No nulls`, hint: t`Listed columns have a value in every row`, start: { not_null: [] } },
+  unique: { title: t`Unique key`, hint: t`Listed columns identify each row`, start: { unique: [] } },
+  expr: { title: t`Rule`, hint: t`An expression is true for every row`, start: { expr: "" } },
   share: {
-    title: "Expected share",
-    hint: "An expression is true for a share of the rows of a segment",
+    title: t`Expected share`,
+    hint: t`An expression is true for a share of the rows of a segment`,
     start: { share: { where: "", expr: "", min: 0.9 } },
   },
   accepted_values: {
-    title: "Accepted values",
-    hint: "A column holds only listed values",
+    title: t`Accepted values`,
+    hint: t`A column holds only listed values`,
     start: { accepted_values: {} },
   },
   exists_in: {
-    title: "Exists in another dataset",
-    hint: "Every value of a column is there in another dataset as well",
+    title: t`Exists in another dataset`,
+    hint: t`Every value of a column is there in another dataset as well`,
     start: { exists_in: { dataset: "", columns: { "": "" } } },
   },
   statistic: {
-    title: "Statistic",
-    hint: "The mean, the sum or another statistic of a column is within bounds",
+    title: t`Statistic`,
+    hint: t`The mean, the sum or another statistic of a column is within bounds`,
     start: { statistic: { column: "", name: "min", min: 0 } },
   },
-  row_count: { title: "Row count", hint: "The number of rows is within bounds", start: { row_count: { min: 1 } } },
+  row_count: { title: t`Row count`, hint: t`The number of rows is within bounds`, start: { row_count: { min: 1 } } },
   usual: {
-    title: "As usual",
-    hint: "The row count or a statistic is about the same as in the last builds",
+    title: t`As usual`,
+    hint: t`The row count or a statistic is about the same as in the last builds`,
     start: { usual: { name: "rows" }, severity: "warn" },
   },
   freshness: {
-    title: "Freshness",
-    hint: "The newest value is recent enough",
+    title: t`Freshness`,
+    hint: t`The newest value is recent enough`,
     start: { freshness: { column: "", max_age: "2d" } },
   },
-  schema: { title: "Schema contract", hint: "Columns and types match a pinned contract", start: { schema: {} } },
+  schema: { title: t`Schema contract`, hint: t`Columns and types match a pinned contract`, start: { schema: {} } },
   metric: {
-    title: "Metric",
-    hint: "A model metric meets a bound",
+    title: t`Metric`,
+    hint: t`A model metric meets a bound`,
     start: { metric: { name: "roc_auc", min: 0.7 } },
     models: true,
   },
   drift: {
-    title: "Drift",
-    hint: "A distribution stays close to a reference",
+    title: t`Drift`,
+    hint: t`A distribution stays close to a reference`,
     start: { drift: { against: "previous", max_psi: 0.2 } },
   },
-  approval: { title: "Approval", hint: "A person approves the snapshot", start: { approval: "prod" } },
+  approval: { title: t`Approval`, hint: t`A person approves the snapshot`, start: { approval: "prod" } },
 };
 
 /** The checks that can let some rows break their rule. */
@@ -90,6 +93,6 @@ export function proposalsLeft(proposals: CheckProposal[], checks: Value[]): Chec
     if (!left.length) return [];
     if (left.length === aspects(proposal.check).length || checkKey(proposal.check) !== "not_null") return [proposal];
     const columns = names(proposal.check.not_null).filter((column) => left.includes(`not_null ${column}`));
-    return [{ ...proposal, title: `No nulls in ${columns.join(", ")}`, check: { not_null: columns } }];
+    return [{ ...proposal, title: t`No nulls in ${columns.join(", ")}`, check: { not_null: columns } }];
   });
 }

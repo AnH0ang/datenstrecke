@@ -1,12 +1,14 @@
+import { t } from "@lingui/core/macro";
+
 import type { Value } from "@/entities/flow";
 
 import { TextInput, valueShow } from "./inputs";
 
 const KINDS = [
-  ["true_positive", "Found"],
-  ["false_positive", "False alarm"],
-  ["false_negative", "Missed"],
-  ["true_negative", "Rightly left alone"],
+  ["true_positive", t`Found`],
+  ["false_positive", t`False alarm`],
+  ["false_negative", t`Missed`],
+  ["true_negative", t`Rightly left alone`],
 ] as const;
 
 type Props = { value: unknown; set: (value: unknown) => void; disabled?: boolean | undefined };

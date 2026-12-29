@@ -1,3 +1,5 @@
+import { language } from "@/shared/i18n";
+
 "use client"
 
 import * as React from "react"
@@ -254,7 +256,7 @@ function ChartTooltipContent({
                       {item.value != null && (
                         <span className="font-mono font-medium text-foreground tabular-nums">
                           {typeof item.value === "number"
-                            ? item.value.toLocaleString()
+                            ? item.value.toLocaleString(language)
                             : String(item.value)}
                         </span>
                       )}

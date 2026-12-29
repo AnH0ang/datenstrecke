@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+
 import { textOf } from "@/shared/lib/text";
 
 import { useStep } from "../model/step";
@@ -24,8 +26,8 @@ export function GivenInput({
         className="w-40 shrink-0"
         value={kind}
         options={[
-          { value: "value", label: "the value" },
-          { value: "expression", label: "an expression" },
+          { value: "value", label: t`the value` },
+          { value: "expression", label: t`an expression` },
           { value: "none", label: nothing },
         ]}
         onChange={(next) => onChange(next === "none" ? null : next === "value" ? "" : { expr: "" })}
@@ -36,7 +38,7 @@ export function GivenInput({
           value={valueShow(value)}
           onCommit={(next) => onChange(valueParse(next))}
           placeholder="high"
-          aria-label="Value"
+          aria-label={t`Value`}
           disabled={disabled}
         />
       )}

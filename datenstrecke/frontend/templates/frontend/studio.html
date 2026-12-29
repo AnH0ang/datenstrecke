@@ -1,6 +1,7 @@
-{% load django_vite static %}
+{% load django_vite i18n static %}
+{% get_current_language as language %}
 <!doctype html>
-<html lang="en">
+<html lang="{{ language }}">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -16,6 +17,9 @@
     {% vite_react_refresh %}
     {% vite_hmr_client %}
     {% vite_asset "src/app/main.tsx" %}
+    {# The script above loads the language first and then the app. With this, the browser fetches both at once. #}
+    {% with "src/app/locales/"|add:language|add:".po" as catalog %}{% vite_preload_asset catalog %}{% endwith %}
+    {% vite_preload_asset "src/app/App.tsx" %}
   </head>
   <body>
     <div id="root"></div>

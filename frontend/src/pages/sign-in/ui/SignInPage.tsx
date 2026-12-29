@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, useSearch } from "@tanstack/react-router";
 
@@ -36,14 +38,21 @@ export function SignInPage() {
       </div>
       <Card className="w-full max-w-sm">
         <CardHeader>
-          <CardTitle className="text-xl">Sign in</CardTitle>
-          <CardDescription>Build, run and ship data flows and models.</CardDescription>
+          <CardTitle className="text-xl">
+            <Trans>Sign in</Trans>
+          </CardTitle>
+          <CardDescription>
+            <Trans>Build, run and ship data flows and models.</Trans>
+          </CardDescription>
         </CardHeader>
         <CardContent>
           <FieldGroup>
             {refused && (
               <FieldError>
-                You were not let in. Check that the provider has verified your e-mail address, or ask an administrator.
+                <Trans>
+                  You were not let in. Check that the provider has verified your e-mail address, or ask an
+                  administrator.
+                </Trans>
               </FieldError>
             )}
             {providers.length > 0 && (
@@ -54,24 +63,28 @@ export function SignInPage() {
                     <input type="hidden" name="csrfmiddlewaretoken" value={csrf()} />
                     <Button type="submit" variant={id === "oidc" ? "default" : "outline"} className="w-full">
                       <ProviderIcon id={id} />
-                      Continue with {name}
+                      <Trans>Continue with {name}</Trans>
                     </Button>
                   </form>
                 ))}
               </div>
             )}
-            {providers.length > 0 && session?.password_sign_in && <FieldSeparator>or</FieldSeparator>}
+            {providers.length > 0 && session?.password_sign_in && (
+              <FieldSeparator>
+                <Trans>or</Trans>
+              </FieldSeparator>
+            )}
             {session?.password_sign_in && (
               <Form form={form}>
                 <FieldGroup>
                   <form.AppField name="email" validators={{ onSubmit: every(required, email) }}>
-                    {(field) => <field.TextField id="email" label="E-mail" type="email" autoComplete="username" />}
+                    {(field) => <field.TextField id="email" label={t`E-mail`} type="email" autoComplete="username" />}
                   </form.AppField>
                   <form.AppField name="password" validators={{ onSubmit: required }}>
                     {(field) => (
                       <field.TextField
                         id="password"
-                        label="Password"
+                        label={t`Password`}
                         type="password"
                         autoComplete="current-password"
                         error={signIn.isError ? errorText(signIn.error) : undefined}
@@ -79,11 +92,13 @@ export function SignInPage() {
                     )}
                   </form.AppField>
                   <Button type="submit" variant={company ? "outline" : "default"} disabled={signIn.isPending}>
-                    Sign in
+                    <Trans>Sign in</Trans>
                   </Button>
                   {session.sign_up && (
                     <FieldDescription className="text-center">
-                      New here? <Link to="/sign-up">Sign up</Link>
+                      <Trans>
+                        New here? <Link to="/sign-up">Sign up</Link>
+                      </Trans>
                     </FieldDescription>
                   )}
                 </FieldGroup>
@@ -91,7 +106,9 @@ export function SignInPage() {
             )}
             {session && providers.length === 0 && !session.password_sign_in && (
               <p className="text-sm text-muted-foreground">
-                No way to sign in is configured. Set an identity provider in the environment of the server.
+                <Trans>
+                  No way to sign in is configured. Set an identity provider in the environment of the server.
+                </Trans>
               </p>
             )}
           </FieldGroup>

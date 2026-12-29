@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 import { useState } from "react";
@@ -10,9 +12,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Plot, type Tree, TreeView } from "@/widgets/evaluation-report";
 
 const UNITS: Record<string, string> = {
-  share: "Each node shows the share of its rows that have the class",
-  value: "Each node shows the average of its rows",
-  score: "Each node shows what it adds to the score. The model adds up the scores of all trees",
+  share: t`Each node shows the share of its rows that have the class`,
+  value: t`Each node shows the average of its rows`,
+  score: t`Each node shows what it adds to the score. The model adds up the scores of all trees`,
 };
 
 /** How far a value is from that of all rows, which decides how much its node stands out. */
@@ -40,18 +42,18 @@ export function TreesTab({ node, version }: { node: string; version: Version }) 
   const total = version.trees;
   return (
     <Plot
-      title={total > 1 ? `Tree ${number + 1} of ${count(total)}` : "Decision tree"}
-      hint={UNITS[found.data?.tree?.unit ?? ""] ?? "The model is being loaded, which takes a few seconds"}
+      title={total > 1 ? t`Tree ${number + 1} of ${count(total)}` : t`Decision tree`}
+      hint={UNITS[found.data?.tree?.unit ?? ""] ?? t`The model is being loaded, which takes a few seconds`}
       action={
         <div className="flex items-center gap-2">
           <Select value={String(depth)} onValueChange={(next) => setDepth(Number(next))}>
-            <SelectTrigger size="sm" aria-label="Depth">
+            <SelectTrigger size="sm" aria-label={t`Depth`}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
               {[2, 3, 4, 5, 6, 8].map((levels) => (
                 <SelectItem key={levels} value={String(levels)}>
-                  {levels} levels
+                  <Trans>{levels} levels</Trans>
                 </SelectItem>
               ))}
             </SelectContent>
@@ -59,7 +61,7 @@ export function TreesTab({ node, version }: { node: string; version: Version }) 
           {total > 1 && (
             <>
               <IconButton
-                label="The tree before"
+                label={t`The tree before`}
                 variant="outline"
                 disabled={number === 0}
                 onClick={() => setNumber(number - 1)}
@@ -67,7 +69,7 @@ export function TreesTab({ node, version }: { node: string; version: Version }) 
                 <ChevronLeftIcon />
               </IconButton>
               <IconButton
-                label="The next tree"
+                label={t`The next tree`}
                 variant="outline"
                 disabled={number >= total - 1}
                 onClick={() => setNumber(number + 1)}
@@ -85,7 +87,10 @@ export function TreesTab({ node, version }: { node: string; version: Version }) 
             <div className={found.isPlaceholderData ? "opacity-50" : ""}>
               <TreeView tree={tree} weight={weight(tree)} color="var(--chart-2)" />
               <p className="mt-3 text-xs text-muted-foreground">
-                The thicker a line, the more rows take it. A dashed node has more below it: show more levels to see it.
+                <Trans>
+                  The thicker a line, the more rows take it. A dashed node has more below it: show more levels to see
+                  it.
+                </Trans>
               </p>
             </div>
           )

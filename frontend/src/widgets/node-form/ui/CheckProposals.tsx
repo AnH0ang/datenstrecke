@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
 import { PlusIcon, SparklesIcon } from "lucide-react";
 import { useState } from "react";
@@ -27,7 +29,7 @@ export function CheckProposals({
   if (!open) {
     return (
       <Button type="button" variant="secondary" size="sm" onClick={() => setOpen(true)}>
-        <SparklesIcon /> Suggest checks
+        <SparklesIcon /> <Trans>Suggest checks</Trans>
       </Button>
     );
   }
@@ -39,16 +41,18 @@ export function CheckProposals({
           return (
             <p className="text-sm text-muted-foreground">
               {proposals.length
-                ? "Every suggested check is there."
-                : "Nothing to suggest yet. The suggestions come from the rows, so build the dataset first."}
+                ? t`Every suggested check is there.`
+                : t`Nothing to suggest yet. The suggestions come from the rows, so build the dataset first.`}
             </p>
           );
         }
         return (
-          <section className="w-full rounded-lg border bg-secondary-background" aria-label="Suggested checks">
+          <section className="w-full rounded-lg border bg-secondary-background" aria-label={t`Suggested checks`}>
             <div className="flex items-center gap-2 border-b px-3 py-2">
               <SparklesIcon className="size-4" />
-              <h3 className="text-sm font-bold">Suggested checks</h3>
+              <h3 className="text-sm font-bold">
+                <Trans>Suggested checks</Trans>
+              </h3>
               {left.length > 1 && (
                 <Button
                   type="button"
@@ -57,7 +61,7 @@ export function CheckProposals({
                   className="ml-auto"
                   onClick={() => onAdd(left.map((proposal) => proposal.check))}
                 >
-                  Add all {left.length}
+                  <Trans>Add all {left.length}</Trans>
                 </Button>
               )}
             </div>
@@ -72,10 +76,10 @@ export function CheckProposals({
                     type="button"
                     variant="outline"
                     size="xs"
-                    aria-label={`Add the check: ${proposal.title}`}
+                    aria-label={t`Add the check: ${proposal.title}`}
                     onClick={() => onAdd([proposal.check])}
                   >
-                    <PlusIcon /> Add
+                    <PlusIcon /> <Trans>Add</Trans>
                   </Button>
                 </li>
               ))}

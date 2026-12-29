@@ -1,3 +1,4 @@
+import { t } from "@lingui/core/macro";
 import { cn } from "cn";
 
 import { metric } from "@/shared/lib/format";
@@ -22,8 +23,8 @@ export function Strip({ values, mean, low, high, strong }: Props) {
       role="img"
       aria-label={
         values.length > 1
-          ? `${metric(mean)} on average, from ${metric(least)} to ${metric(most)}`
-          : `${metric(mean)} on one part of the rows`
+          ? t`${metric(mean)} on average, from ${metric(least)} to ${metric(most)}`
+          : t`${metric(mean)} on one part of the rows`
       }
       className="relative block h-5 w-full min-w-24"
     >
@@ -38,7 +39,7 @@ export function Strip({ values, mean, low, high, strong }: Props) {
         values.map((value, index) => (
           <span
             key={index}
-            title={`Fold ${index + 1}: ${metric(value)}`}
+            title={t`Fold ${index + 1}: ${metric(value)}`}
             className="absolute top-1/2 size-2 -translate-1/2 rounded-full bg-chart-2/60 ring-1 ring-card"
             style={{ left: at(value) }}
           />

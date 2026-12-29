@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+
 import { Lines } from "./Lines";
 import { Plot } from "./Plot";
 
@@ -11,19 +13,19 @@ export function LearningCurve({ stages, metric, minimize }: { stages: Stage[]; m
   const rising = change > 0.01 * Math.abs(last.measured[metric] ?? 1);
   return (
     <Plot
-      title="Learning curve"
+      title={t`Learning curve`}
       hint={
         rising
-          ? "The model still gets better with more rows, so collecting more is worth it"
-          : "The last quarter of the rows changed little. Better features help more than more rows"
+          ? t`The model still gets better with more rows, so collecting more is worth it`
+          : t`The last quarter of the rows changed little. Better features help more than more rows`
       }
     >
       <Lines
         curves={{
-          "on rows it did not see": stages.map((stage) => [stage.rows, stage.measured[metric] ?? 0]),
-          "on rows it learned from": stages.map((stage) => [stage.rows, stage.learned[metric] ?? 0]),
+          [t`on rows it did not see`]: stages.map((stage) => [stage.rows, stage.measured[metric] ?? 0]),
+          [t`on rows it learned from`]: stages.map((stage) => [stage.rows, stage.learned[metric] ?? 0]),
         }}
-        x="Rows"
+        x={t`Rows`}
         y={metric}
       />
     </Plot>

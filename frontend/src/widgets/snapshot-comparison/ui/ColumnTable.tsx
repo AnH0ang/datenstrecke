@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { cn } from "cn";
 import { ArrowRightIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
@@ -24,11 +26,11 @@ type Props = {
 const value = (item: unknown) =>
   typeof item === "number" ? figure(item) : typeof item === "string" ? item.slice(0, 19) : "–";
 const FIGURES: { title: string; of: (stats: Stats, rows: number) => string }[] = [
-  { title: "Nulls", of: (stats, rows) => share(stats.nulls, rows) },
-  { title: "Distinct", of: (stats) => (stats.distinct === null ? "–" : count(stats.distinct)) },
-  { title: "Mean", of: (stats) => value(stats.mean) },
-  { title: "Smallest", of: (stats) => value(stats.min) },
-  { title: "Largest", of: (stats) => value(stats.max) },
+  { title: t`Nulls`, of: (stats, rows) => share(stats.nulls, rows) },
+  { title: t`Distinct`, of: (stats) => (stats.distinct === null ? "–" : count(stats.distinct)) },
+  { title: t`Mean`, of: (stats) => value(stats.mean) },
+  { title: t`Smallest`, of: (stats) => value(stats.min) },
+  { title: t`Largest`, of: (stats) => value(stats.max) },
 ];
 
 /** Every column with the share of equal values and the statistics of both snapshots. What differs comes first. */
@@ -40,27 +42,39 @@ export function ColumnTable({ found, chosen, onChoose }: Props) {
   return (
     <section>
       <div className="flex min-h-12 items-center justify-between gap-3 px-5 py-2">
-        <h3 className="text-sm font-bold">Columns</h3>
+        <h3 className="text-sm font-bold">
+          <Trans>Columns</Trans>
+        </h3>
         {different.length > 0 && different.length < ranked.length && (
           <ToggleGroup
             type="single"
             size="sm"
             variant="outline"
-            aria-label="Which columns"
+            aria-label={t`Which columns`}
             value={all ? "all" : "different"}
             onValueChange={(next) => next && setAll(next === "all")}
           >
-            <ToggleGroupItem value="different">Different {different.length}</ToggleGroupItem>
-            <ToggleGroupItem value="all">All {ranked.length}</ToggleGroupItem>
+            <ToggleGroupItem value="different">
+              <Trans>Different {different.length}</Trans>
+            </ToggleGroupItem>
+            <ToggleGroupItem value="all">
+              <Trans>All {ranked.length}</Trans>
+            </ToggleGroupItem>
           </ToggleGroup>
         )}
       </div>
       <Table className="border-t">
         <TableHeader>
           <TableRow>
-            <TableHead className="pl-5">Column</TableHead>
-            <TableHead>Type</TableHead>
-            <TableHead>Equal values</TableHead>
+            <TableHead className="pl-5">
+              <Trans>Column</Trans>
+            </TableHead>
+            <TableHead>
+              <Trans>Type</Trans>
+            </TableHead>
+            <TableHead>
+              <Trans>Equal values</Trans>
+            </TableHead>
             {FIGURES.map(({ title }) => (
               <TableHead key={title} className="text-right last:pr-5">
                 {title}
@@ -104,7 +118,7 @@ function Row({
             type="button"
             className="hover:underline"
             aria-pressed={chosen}
-            title="Show the rows in which it is different"
+            title={t`Show the rows in which it is different`}
             onClick={(event) => {
               event.stopPropagation();
               onChoose(name);
@@ -125,11 +139,17 @@ function Row({
       </TableCell>
       <TableCell>
         {!before ? (
-          <StatusBadge tone="success">New</StatusBadge>
+          <StatusBadge tone="success">
+            <Trans>New</Trans>
+          </StatusBadge>
         ) : !after ? (
-          <StatusBadge tone="destructive">Gone</StatusBadge>
+          <StatusBadge tone="destructive">
+            <Trans>Gone</Trans>
+          </StatusBadge>
         ) : found.rows?.keys.includes(name) ? (
-          <span className="text-muted-foreground">Key</span>
+          <span className="text-muted-foreground">
+            <Trans>Key</Trans>
+          </span>
         ) : differ === null ? (
           <span className="text-muted-foreground">–</span>
         ) : (
@@ -156,7 +176,7 @@ function Equal({ differ, both }: { differ: number; both: number }) {
   // What rounds to everything is not shown as everything.
   const text = !both ? "–" : !differ ? "100%" : same / both > 0.999 ? "> 99.9%" : share(same, both);
   return (
-    <span className="flex items-center gap-2" title={`${count(differ)} of ${count(both)} rows are different`}>
+    <span className="flex items-center gap-2" title={t`${count(differ)} of ${count(both)} rows are different`}>
       <span className="h-2.5 w-16 overflow-hidden rounded-full border bg-warning" aria-hidden>
         <span className="block h-full bg-success" style={{ width: `${both ? (same / both) * 100 : 100}%` }} />
       </span>
@@ -172,7 +192,7 @@ const Before = ({ was, end, children }: { was: string | null; end?: boolean; chi
   ) : (
     <span className={cn("inline-flex items-center gap-1 whitespace-nowrap", end && "justify-end")}>
       <span className="text-muted-foreground">{was}</span>
-      <ArrowRightIcon className="size-3 shrink-0 text-muted-foreground" aria-label="now" />
+      <ArrowRightIcon className="size-3 shrink-0 text-muted-foreground" aria-label={t`now`} />
       <span>{children}</span>
     </span>
   );

@@ -1,3 +1,4 @@
+import { Trans } from "@lingui/react/macro";
 import { SparklesIcon } from "lucide-react";
 
 import { Button } from "@/shared/ui/button";
@@ -25,7 +26,7 @@ export function ParamsInput({ column, value, onChange }: Props) {
       />
       {!disabled && found.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-          <SparklesIcon className="size-3.5" /> In the values:
+          <SparklesIcon className="size-3.5" /> <Trans>In the values:</Trans>
           {found.slice(0, 4).map((name) => (
             <Button
               key={name}

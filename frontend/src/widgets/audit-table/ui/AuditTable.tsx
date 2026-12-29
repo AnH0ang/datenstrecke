@@ -1,4 +1,7 @@
+import { Trans } from "@lingui/react/macro";
+
 import type { AuditListOutput } from "@/shared/api";
+import { word } from "@/shared/i18n";
 import { StatusBadge } from "@/shared/kit";
 import { moment } from "@/shared/lib/format";
 import { capital } from "@/shared/lib/text";
@@ -13,13 +16,29 @@ export const AuditTable = ({ entries, showProject }: { entries: AuditListOutput[
     <Table>
       <TableHeader>
         <TableRow>
-          <TableHead>Time</TableHead>
-          <TableHead>Who</TableHead>
-          <TableHead>What</TableHead>
-          {showProject && <TableHead>Project</TableHead>}
-          <TableHead>Environment</TableHead>
-          <TableHead>Target</TableHead>
-          <TableHead>Outcome</TableHead>
+          <TableHead>
+            <Trans>Time</Trans>
+          </TableHead>
+          <TableHead>
+            <Trans>Who</Trans>
+          </TableHead>
+          <TableHead>
+            <Trans>What</Trans>
+          </TableHead>
+          {showProject && (
+            <TableHead>
+              <Trans>Project</Trans>
+            </TableHead>
+          )}
+          <TableHead>
+            <Trans>Environment</Trans>
+          </TableHead>
+          <TableHead>
+            <Trans>Target</Trans>
+          </TableHead>
+          <TableHead>
+            <Trans>Outcome</Trans>
+          </TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -30,7 +49,11 @@ export const AuditTable = ({ entries, showProject }: { entries: AuditListOutput[
             </TableCell>
             <TableCell className="max-w-48 truncate">
               {entry.principal}
-              {entry.token && <span className="block text-xs text-muted-foreground">with token {entry.token}</span>}
+              {entry.token && (
+                <span className="block text-xs text-muted-foreground">
+                  <Trans>with token {entry.token}</Trans>
+                </span>
+              )}
             </TableCell>
             <TableCell>
               {capital(entry.operation.replaceAll("_", " "))}
@@ -43,13 +66,17 @@ export const AuditTable = ({ entries, showProject }: { entries: AuditListOutput[
             </TableCell>
             <TableCell>
               <StatusBadge tone={TONES[entry.outcome as keyof typeof TONES] ?? "neutral"}>
-                {capital(entry.outcome)}
+                {capital(word(entry.outcome))}
               </StatusBadge>
             </TableCell>
           </TableRow>
         ))}
       </TableBody>
     </Table>
-    {!entries.length && <p className="py-12 text-center text-sm text-muted-foreground">No entries</p>}
+    {!entries.length && (
+      <p className="py-12 text-center text-sm text-muted-foreground">
+        <Trans>No entries</Trans>
+      </p>
+    )}
   </Card>
 );

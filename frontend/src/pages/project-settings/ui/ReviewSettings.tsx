@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useEffect } from "react";
 
 import { useEnvironment } from "@/entities/environment";
@@ -13,13 +15,13 @@ import { Section } from "./Section";
 const RULES = [
   {
     name: "publish",
-    label: "Publishing a branch",
-    text: "It takes the approval of somebody who has no commit on the branch, and a new one after each commit.",
+    label: t`Publishing a branch`,
+    text: t`It takes the approval of somebody who has no commit on the branch, and a new one after each commit.`,
   },
   {
     name: "approval",
-    label: "Approving a snapshot",
-    text: "Whoever started the run cannot decide about what waits in it.",
+    label: t`Approving a snapshot`,
+    text: t`Whoever started the run cannot decide about what waits in it.`,
   },
 ] as const;
 
@@ -43,18 +45,18 @@ export function ReviewSettings() {
   useEffect(() => form.reset(), [form, publish, approval]);
   return (
     <Section
-      title="A second person"
-      description="With one of these, nobody brings something into prod alone. At least two people have to hold the role for it: only an administrator of the instance can publish without a review."
+      title={t`A second person`}
+      description={t`With one of these, nobody brings something into prod alone. At least two people have to hold the role for it: only an administrator of the instance can publish without a review.`}
       note={
         isMain ? (
-          "What stands here counts for every branch"
+          t`What stands here counts for every branch`
         ) : (
-          <>
+          <Trans>
             Stored in the manifest, as a commit on <Name>{branch}</Name>. It counts once it is published
-          </>
+          </Trans>
         )
       }
-      action="Save"
+      action={t`Save`}
       blocked={locked}
       disabled={same || manifest.saving}
       form={form}

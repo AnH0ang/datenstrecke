@@ -1,18 +1,19 @@
+import { t } from "@lingui/core/macro";
 import { cn } from "cn";
 import { CalendarClockIcon, FileClockIcon, ListEndIcon, WebhookIcon } from "lucide-react";
 
 import type { Start } from "../model/draft";
 
 const STARTS = [
-  { key: "cron", icon: CalendarClockIcon, title: "On a schedule", hint: "At certain times, such as every Monday" },
-  { key: "watch", icon: FileClockIcon, title: "On new data", hint: "When a file, a table or a query result changes" },
-  { key: "after", icon: ListEndIcon, title: "After a trigger", hint: "When a run of another one has succeeded" },
-  { key: "webhook", icon: WebhookIcon, title: "On a call", hint: "When a program calls the address of the trigger" },
+  { key: "cron", icon: CalendarClockIcon, title: t`On a schedule`, hint: t`At certain times, such as every Monday` },
+  { key: "watch", icon: FileClockIcon, title: t`On new data`, hint: t`When a file, a table or a query result changes` },
+  { key: "after", icon: ListEndIcon, title: t`After a trigger`, hint: t`When a run of another one has succeeded` },
+  { key: "webhook", icon: WebhookIcon, title: t`On a call`, hint: t`When a program calls the address of the trigger` },
 ] as const;
 
 /** What makes a trigger start. Every choice says what it means, before anybody takes it. */
 export const StartField = ({ value, onChange }: { value: Start; onChange: (start: Start) => void }) => (
-  <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Starts">
+  <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label={t`Starts`}>
     {STARTS.map(({ key, icon: Icon, title, hint }) => (
       <button
         key={key}

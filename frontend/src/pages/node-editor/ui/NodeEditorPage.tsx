@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "@tanstack/react-router";
 import { CheckIcon, LockIcon, WorkflowIcon } from "lucide-react";
@@ -31,19 +33,19 @@ export function NodeEditorPage() {
   useCommands([
     {
       id: "flow:undo",
-      title: "Undo",
+      title: t`Undo`,
       group: "Page",
       shortcut: "mod+z",
       run: undo,
-      disabled: past.length ? undefined : "Nothing to undo",
+      disabled: past.length ? undefined : t`Nothing to undo`,
     },
     {
       id: "flow:redo",
-      title: "Redo",
+      title: t`Redo`,
       group: "Page",
       shortcut: "mod+shift+z",
       run: redo,
-      disabled: future.length ? undefined : "Nothing to redo",
+      disabled: future.length ? undefined : t`Nothing to redo`,
     },
   ]);
   if (key !== wanted) return <Skeleton className="m-4 h-96" />;
@@ -54,10 +56,12 @@ export function NodeEditorPage() {
       <Page>
         <EmptyState
           icon={WorkflowIcon}
-          title={node ? `${name} has no full editor` : `No transform ${name} on ${branch}`}
+          title={node ? t`${name} has no full editor` : t`No transform ${name} on ${branch}`}
           action={
             <Button asChild variant="outline">
-              <Link {...back}>Back to the flow</Link>
+              <Link {...back}>
+                <Trans>Back to the flow</Trans>
+              </Link>
             </Button>
           }
         />
@@ -69,13 +73,13 @@ export function NodeEditorPage() {
       <HeaderActions>
         {locked && (
           <StatusBadge tone="neutral">
-            <LockIcon className="size-3" /> Read-only
+            <LockIcon className="size-3" /> <Trans>Read-only</Trans>
           </StatusBadge>
         )}
         <BuildButton targets={[name]} size="sm" variant="outline" />
         <Button size="sm" asChild>
           <Link {...back}>
-            <CheckIcon /> Done
+            <CheckIcon /> <Trans>Done</Trans>
           </Link>
         </Button>
       </HeaderActions>

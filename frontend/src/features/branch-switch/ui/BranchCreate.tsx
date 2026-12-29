@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
@@ -26,7 +28,7 @@ export function BranchCreate({ open, onOpenChange, start = "main", suggestion = 
     onSuccess: async ({ name: created }) => {
       await client.invalidateQueries({ queryKey: branchListQueryKey({ path }) });
       onOpenChange(false);
-      toast.success(`Switched to the new branch ${created}`);
+      toast.success(t`Switched to the new branch ${created}`);
       if (onCreated) onCreated(created);
       else await navigate({ to: ".", params: { project }, search: (search: object) => ({ ...search, env: created }) });
     },
@@ -41,18 +43,22 @@ export function BranchCreate({ open, onOpenChange, start = "main", suggestion = 
       <DialogContent>
         <Form form={form} className="grid gap-6">
           <DialogHeader>
-            <DialogTitle>Create a branch</DialogTitle>
+            <DialogTitle>
+              <Trans>Create a branch</Trans>
+            </DialogTitle>
             <DialogDescription>
-              It starts from <span className="font-mono">{start}</span> and has its own data environment. Nothing you do
-              there touches prod.
+              <Trans>
+                It starts from <span className="font-mono">{start}</span> and has its own data environment. Nothing you
+                do there touches prod.
+              </Trans>
             </DialogDescription>
           </DialogHeader>
           <form.AppField name="name">
             {(field) => (
               <field.TextField
                 id="branch-name"
-                label="Name"
-                description="Letters, digits, - _ . and /"
+                label={t`Name`}
+                description={t`Letters, digits, - _ . and /`}
                 error={create.isError ? errorText(create.error) : undefined}
                 autoFocus
                 className="font-mono"
@@ -62,12 +68,12 @@ export function BranchCreate({ open, onOpenChange, start = "main", suggestion = 
           </form.AppField>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-              Cancel
+              <Trans>Cancel</Trans>
             </Button>
             <form.Subscribe selector={(state) => !state.values.name.trim()}>
               {(empty) => (
                 <Button type="submit" disabled={empty || create.isPending}>
-                  Create branch
+                  <Trans>Create branch</Trans>
                 </Button>
               )}
             </form.Subscribe>

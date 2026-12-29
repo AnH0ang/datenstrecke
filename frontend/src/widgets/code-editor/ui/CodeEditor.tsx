@@ -1,3 +1,4 @@
+import { t } from "@lingui/core/macro";
 import { cn } from "cn";
 import { useEffect, useRef } from "react";
 
@@ -64,7 +65,7 @@ export default function CodeEditor({
     if (latest.current.onRun)
       created.addAction({
         id: "studio.run",
-        label: "Run",
+        label: t({ message: "Run", context: "verb" }),
         keybindings: [monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter],
         run: () => latest.current.onRun?.(),
       });

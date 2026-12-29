@@ -1,3 +1,5 @@
+import { plural, t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { cn } from "cn";
 import {
   ArrowDownIcon,
@@ -12,7 +14,6 @@ import {
 import { toast } from "sonner";
 
 import { NOTE_COLORS } from "@/entities/flow";
-import { plural } from "@/shared/lib/format";
 import {
   DropdownMenuGroup,
   DropdownMenuItem,
@@ -27,7 +28,9 @@ export const paint = (color: string) => ({ background: color ? `var(--note-${col
 
 export const copySteps = (steps: Steps, indexes: number[]) => {
   void navigator.clipboard.writeText(steps.text(indexes));
-  toast.success(`${plural(indexes.length, "step")} copied. Paste into the steps of any query`);
+  toast.success(
+    t`${plural(indexes.length, { one: "# step", other: "# steps" })} copied. Paste into the steps of any query`,
+  );
 };
 
 /** What can be done with one step or with several, as the entries of a menu. */
@@ -47,48 +50,50 @@ export function StepActions({
   const off = some.every((op) => op?.enabled === false);
   const copy = (
     <DropdownMenuItem onSelect={() => copySteps(steps, indexes)}>
-      <ClipboardCopyIcon /> Copy
+      <ClipboardCopyIcon /> <Trans>Copy</Trans>
     </DropdownMenuItem>
   );
   // On a protected branch a step can still be taken to another one.
   if (locked) return copy;
   return (
     <>
-      {indexes.length > 1 && <DropdownMenuLabel>{plural(indexes.length, "step")}</DropdownMenuLabel>}
+      {indexes.length > 1 && (
+        <DropdownMenuLabel>{plural(indexes.length, { one: "# step", other: "# steps" })}</DropdownMenuLabel>
+      )}
       <DropdownMenuItem onSelect={() => steps.set(indexes, { enabled: off ? undefined : false })}>
-        {off ? <PowerIcon /> : <PowerOffIcon />} {off ? "Enable" : "Disable"}
+        {off ? <PowerIcon /> : <PowerOffIcon />} {off ? t`Enable` : t`Disable`}
       </DropdownMenuItem>
       <DropdownMenuItem onSelect={() => steps.duplicate(indexes)}>
-        <CopyPlusIcon /> Duplicate
+        <CopyPlusIcon /> <Trans>Duplicate</Trans>
       </DropdownMenuItem>
       {copy}
       <DropdownMenuSeparator />
       <DropdownMenuItem disabled={Math.min(...indexes) === 0} onSelect={() => steps.shift(indexes, -1)}>
-        <ArrowUpIcon /> Move up
+        <ArrowUpIcon /> <Trans>Move up</Trans>
       </DropdownMenuItem>
       <DropdownMenuItem
         disabled={Math.max(...indexes) === steps.ops.length - 1}
         onSelect={() => steps.shift(indexes, 1)}
       >
-        <ArrowDownIcon /> Move down
+        <ArrowDownIcon /> <Trans>Move down</Trans>
       </DropdownMenuItem>
       <DropdownMenuSeparator />
       <DropdownMenuItem onSelect={() => onGroup(indexes)}>
-        <BoxSelectIcon /> Group…
+        <BoxSelectIcon /> <Trans>Group…</Trans>
       </DropdownMenuItem>
       {some.some((op) => op?.group) && (
         <DropdownMenuItem onSelect={() => steps.set(indexes, { group: undefined })}>
-          <BoxSelectIcon /> Ungroup
+          <BoxSelectIcon /> <Trans>Ungroup</Trans>
         </DropdownMenuItem>
       )}
-      <DropdownMenuGroup className="flex gap-1 px-1.5 py-1" aria-label="Colour">
+      <DropdownMenuGroup className="flex gap-1 px-1.5 py-1" aria-label={t`Colour`}>
         {COLORS.map((color) => {
           const chosen = some.every((op) => (op?.color ?? "") === color);
           return (
             <DropdownMenuItem
               key={color}
-              aria-label={color ? `Colour ${color}` : "No colour"}
-              title={color || "No colour"}
+              aria-label={color ? t`Colour ${color}` : t`No colour`}
+              title={color || t`No colour`}
               onSelect={() => steps.set(indexes, { color: color || undefined })}
               className="p-0.5"
             >
@@ -105,7 +110,7 @@ export function StepActions({
       </DropdownMenuGroup>
       <DropdownMenuSeparator />
       <DropdownMenuItem variant="destructive" onSelect={() => steps.remove(indexes)}>
-        <Trash2Icon /> Remove
+        <Trash2Icon /> <Trans>Remove</Trans>
       </DropdownMenuItem>
     </>
   );

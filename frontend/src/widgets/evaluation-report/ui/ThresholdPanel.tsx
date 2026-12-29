@@ -1,21 +1,23 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { type ReactNode, useMemo, useState } from "react";
 
-import { count, metric } from "@/shared/lib/format";
+import { count, fixed, metric, percent } from "@/shared/lib/format";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { Slider } from "@/shared/ui/slider";
 
-import { percent, type Profit, type Report, short } from "../model/report";
+import { type Profit, type Report, short } from "../model/report";
 import { bestAt, countsOf, isWorth, metricsAt, pickedAt, profitAt } from "../model/threshold";
 import { type Cell, Confusion } from "./Confusion";
 import { Lines } from "./Lines";
 import { Plot } from "./Plot";
 
 const WORTH: [keyof Profit, string][] = [
-  ["true_positive", "Found"],
-  ["false_positive", "False alarm"],
-  ["false_negative", "Missed"],
-  ["true_negative", "Rightly left alone"],
+  ["true_positive", t`Found`],
+  ["false_positive", t`False alarm`],
+  ["false_negative", t`Missed`],
+  ["true_negative", t`Rightly left alone`],
 ];
 
 /** A number that may be half typed, such as a minus sign, without being taken for 0. */
@@ -66,11 +68,11 @@ export function ThresholdPanel(props: Props) {
   return (
     <div className="grid gap-4 md:grid-cols-2">
       <Plot
-        title="Threshold"
+        title={t`Threshold`}
         hint={
-          <>
+          <Trans>
             From this probability on, a row is predicted as <span className="font-mono text-[0.93em]">{outcome}</span>
-          </>
+          </Trans>
         }
         className="md:col-span-2"
         action={action}
@@ -79,7 +81,7 @@ export function ThresholdPanel(props: Props) {
           <div className="space-y-4">
             <div className="flex items-center gap-4">
               <Slider
-                aria-label="Threshold"
+                aria-label={t`Threshold`}
                 aria-valuetext={short(now.at)}
                 min={0}
                 max={rows.length - 1}
@@ -90,17 +92,17 @@ export function ThresholdPanel(props: Props) {
             </div>
             <div className="flex flex-wrap gap-2">
               <Button size="xs" variant="outline" onClick={() => onThreshold(used.at)} disabled={now === used}>
-                In use: {short(used.at)}
+                <Trans>In use: {short(used.at)}</Trans>
               </Button>
               <Button size="xs" variant="outline" onClick={() => pick((row) => metricsAt(row).f1 ?? 0)}>
-                Best f1
+                <Trans>Best f1</Trans>
               </Button>
               <Button size="xs" variant="outline" onClick={() => pick((row) => metricsAt(row).accuracy ?? 0)}>
-                Best accuracy
+                <Trans>Best accuracy</Trans>
               </Button>
               {worth && (
                 <Button size="xs" variant="outline" onClick={() => pick((row) => profitAt(row, profit))}>
-                  Highest profit
+                  <Trans>Highest profit</Trans>
                 </Button>
               )}
             </div>
@@ -115,7 +117,7 @@ export function ThresholdPanel(props: Props) {
                     {name === "picked" ? percent(value, 1) : metric(value)}
                   </dd>
                   <dd className="h-4 text-xs text-muted-foreground tabular-nums">
-                    {Math.abs(change) >= 0.0005 && `${change > 0 ? "+" : "−"}${Math.abs(change).toFixed(3)}`}
+                    {Math.abs(change) >= 0.0005 && `${change > 0 ? "+" : "−"}${fixed(Math.abs(change), 3)}`}
                   </dd>
                 </div>
               );
@@ -124,8 +126,8 @@ export function ThresholdPanel(props: Props) {
         </div>
       </Plot>
       <Plot
-        title="Confusion matrix"
-        hint={`At a threshold of ${short(now.at)}. Rows are the truth, columns the prediction`}
+        title={t`Confusion matrix`}
+        hint={t`At a threshold of ${short(now.at)}. Rows are the truth, columns the prediction`}
       >
         <Confusion
           labels={labels}
@@ -138,15 +140,17 @@ export function ThresholdPanel(props: Props) {
         />
       </Plot>
       <Plot
-        title="Profit"
-        hint="What one prediction of each kind brings in. A cost is a negative number"
+        title={t`Profit`}
+        hint={t`What one prediction of each kind brings in. A cost is a negative number`}
         action={
           worth && (
             <span className="text-right">
               <span className="block text-xl font-extrabold tabular-nums">
                 {count(Math.round(profitAt(now, profit)))}
               </span>
-              <span className="block text-xs text-muted-foreground">from {count(report.rows)} rows</span>
+              <span className="block text-xs text-muted-foreground">
+                <Trans>from {count(report.rows)} rows</Trans>
+              </span>
             </span>
           )
         }
@@ -163,16 +167,18 @@ export function ThresholdPanel(props: Props) {
           {worth ? (
             <Lines
               curves={{ profit: rows.map((row) => [row.at, profitAt(row, profit)]) }}
-              x="Threshold"
-              y="Profit"
+              x={t`Threshold`}
+              y={t`Profit`}
               unit="across"
               level={0}
               mark={{ x: now.at, label: short(now.at) }}
             />
           ) : (
             <p className="text-sm text-muted-foreground">
-              Give at least one value to see which threshold pays off. To keep them, set{" "}
-              <span className="font-mono text-[0.93em]">profit</span> on the evaluate transform.
+              <Trans>
+                Give at least one value to see which threshold pays off. To keep them, set{" "}
+                <span className="font-mono text-[0.93em]">profit</span> on the evaluate transform.
+              </Trans>
             </p>
           )}
         </div>

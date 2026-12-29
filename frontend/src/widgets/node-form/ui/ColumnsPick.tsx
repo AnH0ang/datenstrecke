@@ -1,3 +1,6 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
+
 import { textOf } from "@/shared/lib/text";
 import { Button } from "@/shared/ui/button";
 
@@ -8,11 +11,11 @@ import { Choice, ColumnsSelect, TextInput } from "./inputs";
 export type Chosen = string[] | { type?: string; name?: string; except?: string[] };
 
 const TYPES: Record<string, { label: string; fits: (type: string) => boolean }> = {
-  any: { label: "of any type", fits: () => true },
-  number: { label: "that hold numbers", fits: isNumber },
-  text: { label: "that hold text", fits: (type) => type === "String" },
-  time: { label: "that hold dates or times", fits: isTime },
-  boolean: { label: "that hold true or false", fits: (type) => type === "Boolean" },
+  any: { label: t`of any type`, fits: () => true },
+  number: { label: t`that hold numbers`, fits: isNumber },
+  text: { label: t`that hold text`, fits: (type) => type === "String" },
+  time: { label: t`that hold dates or times`, fits: isTime },
+  boolean: { label: t`that hold true or false`, fits: (type) => type === "Boolean" },
 };
 
 /** The columns that a choice stands for right now. */
@@ -59,7 +62,7 @@ export function ColumnsPick({ value, onChange, columns, all, disabled }: Props) 
         return onChange(shared ? { type: shared } : { name: "" });
       }}
     >
-      {rule ? "Choose from a list instead" : "Choose by type or name instead"}
+      {rule ? t`Choose from a list instead` : t`Choose by type or name instead`}
     </Button>
   );
   if (Array.isArray(chosen))
@@ -75,27 +78,29 @@ export function ColumnsPick({ value, onChange, columns, all, disabled }: Props) 
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-2 text-sm">
-        All columns
-        <Choice
-          className="w-52"
-          value={textOf(chosen.type, "any")}
-          options={Object.entries(TYPES).map(([key, { label }]) => ({ value: key, label }))}
-          onChange={(next) => patch({ type: next === "any" ? undefined : next })}
-          disabled={disabled}
-        />
-        with
-        <TextInput
-          className="w-40"
-          value={chosen.name ?? ""}
-          onCommit={(next) => patch({ name: next || undefined })}
-          placeholder="^price_"
-          aria-label="Pattern of the name"
-          disabled={disabled}
-        />
-        in the name
+        <Trans>
+          All columns
+          <Choice
+            className="w-52"
+            value={textOf(chosen.type, "any")}
+            options={Object.entries(TYPES).map(([key, { label }]) => ({ value: key, label }))}
+            onChange={(next) => patch({ type: next === "any" ? undefined : next })}
+            disabled={disabled}
+          />
+          with
+          <TextInput
+            className="w-40"
+            value={chosen.name ?? ""}
+            onCommit={(next) => patch({ name: next || undefined })}
+            placeholder="^price_"
+            aria-label={t`Pattern of the name`}
+            disabled={disabled}
+          />
+          in the name
+        </Trans>
       </div>
       <div className="flex flex-wrap items-center gap-2 text-sm">
-        except
+        <Trans>except</Trans>
         <ColumnsSelect
           value={chosen.except ?? []}
           onChange={(next) => patch({ except: next.length ? next : undefined })}
@@ -105,11 +110,11 @@ export function ColumnsPick({ value, onChange, columns, all, disabled }: Props) 
       </div>
       <p className="text-sm text-muted-foreground">
         {fits.length ? (
-          <>
+          <Trans>
             Now: <span className="font-mono text-[0.8125rem]">{fits.join(", ")}</span>
-          </>
+          </Trans>
         ) : (
-          "No column fits right now"
+          t`No column fits right now`
         )}
       </p>
       {change}

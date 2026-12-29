@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { ColumnsIcon } from "lucide-react";
 import { useState } from "react";
 
@@ -40,27 +42,28 @@ export function ColumnsMenu({
     <Popover onOpenChange={() => setText("")}>
       <PopoverTrigger asChild>
         <Button variant="ghost" size="xs">
-          <ColumnsIcon /> Columns{hidden.length > 0 && ` ${names.length - hidden.length}/${names.length}`}
+          <ColumnsIcon /> <Trans>Columns</Trans>
+          {hidden.length > 0 && ` ${names.length - hidden.length}/${names.length}`}
         </Button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-80 space-y-2 p-3">
         <Input
           value={text}
           onChange={(event) => setText(event.target.value)}
-          placeholder="Find a column…"
-          aria-label="Find a column"
+          placeholder={t`Find a column…`}
+          aria-label={t`Find a column`}
           className="h-8"
         />
         <div className="flex gap-2">
           <Button variant="outline" size="xs" onClick={() => show(found, true)}>
-            Show {text ? "these" : "all"}
+            {text ? t`Show these` : t`Show all`}
           </Button>
           <Button variant="outline" size="xs" onClick={() => show(found, false)}>
-            Hide {text ? "these" : "all"}
+            {text ? t`Hide these` : t`Hide all`}
           </Button>
           {view.order.length > 0 && (
             <Button variant="outline" size="xs" onClick={() => onChange({ ...view, order: [] })}>
-              Original order
+              <Trans>Original order</Trans>
             </Button>
           )}
         </div>
@@ -68,7 +71,7 @@ export function ColumnsMenu({
           <Sortable ids={found} onMove={move}>
             {found.map((name) => (
               <SortableRow key={name} id={name} className="flex items-center gap-2 bg-popover py-1">
-                <SortableGrip label={`Move ${name}`} className="size-5" />
+                <SortableGrip label={t`Move ${name}`} className="size-5" />
                 <label className="flex min-w-0 flex-1 items-center gap-2 text-sm">
                   <Checkbox
                     checked={!view.hidden.includes(name)}
@@ -80,9 +83,15 @@ export function ColumnsMenu({
               </SortableRow>
             ))}
           </Sortable>
-          {found.length === 0 && <p className="py-2 text-sm text-muted-foreground">No such column</p>}
+          {found.length === 0 && (
+            <p className="py-2 text-sm text-muted-foreground">
+              <Trans>No such column</Trans>
+            </p>
+          )}
         </div>
-        <p className="text-xs text-muted-foreground">This changes what you see here, not the data.</p>
+        <p className="text-xs text-muted-foreground">
+          <Trans>This changes what you see here, not the data.</Trans>
+        </p>
       </PopoverContent>
     </Popover>
   );

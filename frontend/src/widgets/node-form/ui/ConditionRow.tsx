@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+
 import {
   type Operator,
   operandOf,
@@ -28,7 +30,7 @@ export function ConditionRow({ term, onChange }: Props) {
     <>
       <div className="min-w-32 flex-1">
         <ColumnSelect
-          label="Column"
+          label={t`Column`}
           value={term.column}
           onChange={(column) => {
             const next = typeOf(column);
@@ -41,7 +43,7 @@ export function ConditionRow({ term, onChange }: Props) {
         />
       </div>
       <Choice
-        label="Operator"
+        label={t`Operator`}
         className="w-40 max-w-full shrink-0"
         value={term.operator}
         options={operators.map((operator) => ({ value: operator, label: operatorLabel(operator, type) }))}
@@ -97,12 +99,12 @@ function Values({ term, type, onChange }: { term: Term; type: string; onChange: 
             className="w-18 shrink-0"
             value={values[0]?.text ?? ""}
             onCommit={(text) => onChange(valuesPut(values, 0, { kind: "number", text }))}
-            aria-label="Number"
+            aria-label={t`Number`}
             disabled={disabled}
           />
         )}
         <Choice
-          label="Unit"
+          label={t`Unit`}
           value={values[place]?.text ?? ""}
           options={UNITS.map((unit) => ({ value: unit, label: many ? `${unit}s` : unit }))}
           onChange={(text) => onChange(valuesPut(values, place, { kind: "unit", text }))}
@@ -116,8 +118,8 @@ function Values({ term, type, onChange }: { term: Term; type: string; onChange: 
       <TextInput
         value={values[0]?.text ?? ""}
         onCommit={(text) => onChange([{ kind: "text", text }])}
-        placeholder={operator === "matches" ? "^A\\d+$" : "Text"}
-        aria-label="Value"
+        placeholder={operator === "matches" ? "^A\\d+$" : t`Text`}
+        aria-label={t`Value`}
         disabled={disabled}
       />
     );

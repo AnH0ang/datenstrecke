@@ -7,9 +7,10 @@
     "build": "vite build",
     "api": "openapi-ts",
     "routes": "tsr generate",
+    "messages": "lingui extract --clean",
     "typecheck": "tsc --noEmit",
     "format": "oxfmt",
-    "lint": "oxfmt --check && oxlint && tsc --noEmit && steiger src",
+    "lint": "oxfmt --check && oxlint && tsc --noEmit && steiger src && lingui check sync --clean && lingui check missing --mode catalog",
     "test": "vitest run"
   },
   "dependencies": {
@@ -23,6 +24,8 @@
     "@fontsource-variable/inter": "^6.0.1",
     "@fontsource-variable/jetbrains-mono": "^6.0.1",
     "@fontsource-variable/source-serif-4": "^6.0.1",
+    "@lingui/core": "^6.13.0",
+    "@lingui/react": "^6.13.0",
     "@tanstack/react-form": "^1.33.6",
     "@tanstack/react-query": "^5.108.9",
     "@tanstack/react-router": "^1.172.1",
@@ -56,6 +59,9 @@
   "devDependencies": {
     "@feature-sliced/steiger-plugin": "^0.9.0",
     "@hey-api/openapi-ts": "^0.99.0",
+    "@lingui/cli": "^6.13.0",
+    "@lingui/format-po": "^6.13.0",
+    "@lingui/vite-plugin": "^6.13.0",
     "@tailwindcss/vite": "^4.3.5",
     "@tanstack/router-cli": "^1.168.4",
     "@tanstack/router-plugin": "^1.170.3",

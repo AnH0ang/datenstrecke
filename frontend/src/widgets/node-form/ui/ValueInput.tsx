@@ -1,3 +1,4 @@
+import { t } from "@lingui/core/macro";
 import { useState } from "react";
 
 import { Combobox } from "@/shared/kit";
@@ -31,7 +32,7 @@ export function ValueInput({
   if (type === "Boolean")
     return (
       <Choice
-        label="Value"
+        label={t`Value`}
         value={value?.text ?? ""}
         options={["true", "false"]}
         onChange={(text) => onChange({ kind: "boolean", text })}
@@ -42,20 +43,20 @@ export function ValueInput({
   const prefix = "column:";
   return (
     <Combobox
-      label="Value"
+      label={t`Value`}
       free
       value={value ? (value.kind === "column" ? prefix + value.text : value.text) : ""}
       onChange={(text) =>
         onChange(text.startsWith(prefix) ? { kind: "column", text: text.slice(prefix.length) } : operandOf(text, type))
       }
       onOpen={onOpen}
-      placeholder={isFetching ? "Looking up values…" : type.startsWith("Date") ? "2026-01-31" : "Value"}
+      placeholder={isFetching ? t`Looking up values…` : type.startsWith("Date") ? "2026-01-31" : t`Value`}
       options={[
         ...values.map((item) => ({ value: item.value, hint: count(item.count) })),
-        ...variables.map((name) => ({ value: `\${${name}}`, hint: "variable" })),
+        ...variables.map((name) => ({ value: `\${${name}}`, hint: t`variable` })),
         ...columns
           .filter((item) => item.name !== column && isLike(item.type, type))
-          .map((item) => ({ value: prefix + item.name, label: item.name, hint: "column" })),
+          .map((item) => ({ value: prefix + item.name, label: item.name, hint: t`column` })),
       ]}
       disabled={disabled}
     />

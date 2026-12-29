@@ -1,5 +1,8 @@
+import { t } from "@lingui/core/macro";
+
 import type { CheckMeasure, CheckResult } from "@/shared/api";
-import { figure } from "@/shared/lib/format";
+import { language } from "@/shared/i18n";
+import { eitherOf, figure } from "@/shared/lib/format";
 
 type Bounds = CheckMeasure["bounds"];
 /** What a line over time needs of a result. It need not come from a check of its own. */
@@ -28,9 +31,13 @@ export const isMeasured = (results: CheckMeasure[]) =>
       ["metric", "drift", "row_count", "freshness"].includes(type),
   );
 
-const percent = (value: number, more = 0) => `${Number((value * 100).toPrecision(3 + more))}%`;
+const percent = (value: number, more = 0) =>
+  value.toLocaleString(language, { style: "percent", maximumSignificantDigits: 3 + more });
 /** The age of a value counts from the end of the day of the run, and the words of a check from its start. */
-const days = (value: number, more = 0) => `${Number(Math.max(value - 1, 0).toFixed(1 + more))} days`;
+const days = (value: number, more = 0) => {
+  const passed = Math.max(value - 1, 0).toLocaleString(language, { maximumFractionDigits: 1 + more });
+  return t`${passed} days`;
+};
 const isShare = ({ type, bounds: { max } }: Judged) =>
   type === "share" || (TOLERANT.includes(type) && max !== null && max > 0 && max < 1);
 
@@ -67,16 +74,18 @@ export function boundsText(result: Judged, [bottom, top]: [number, number]) {
   const [least, most] = rangeOf(result.bounds);
   if (least === null && most === null) return null;
   const write = writerOf(result);
-  const expected = [
-    ...(least === null ? [] : [most === null ? `at least ${write(least)}` : write(least)]),
-    ...(most === null ? [] : [least === null ? `at most ${write(most)}` : write(most)]),
-  ].join(" to ");
+  const expected =
+    least === null
+      ? t`at most ${write(most ?? 0)}`
+      : most === null
+        ? t`at least ${write(least)}`
+        : t`${write(least)} to ${write(most)}`;
   const isDrawn = (bound: number) => bound >= bottom && bound <= top;
   const beyond = [
-    ...(min !== null && isDrawn(min) ? [`below ${write(min)}`] : []),
-    ...(max !== null && isDrawn(max) ? [`above ${write(max)}`] : []),
+    ...(min !== null && isDrawn(min) ? [t`below ${write(min)}`] : []),
+    ...(max !== null && isDrawn(max) ? [t`above ${write(max)}`] : []),
   ];
-  return { expected, fails: low === null && high === null ? "" : beyond.join(" or ") };
+  return { expected, fails: low === null && high === null ? "" : eitherOf(beyond) };
 }
 
 /** The range without a warning, as far as the axis shows it. Null where nothing is known. */

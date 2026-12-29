@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { Link, useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import { cn } from "cn";
 import {
@@ -84,11 +86,11 @@ function Detail({ name }: { name: string }) {
       <Page>
         <EmptyState
           icon={PresentationIcon}
-          title={`No report ${name} on ${branch}`}
+          title={t`No report ${name} on ${branch}`}
           action={
             <Button variant="outline" asChild>
               <Link to="/projects/$project/reports" params={{ project }} search={{ env }}>
-                All reports
+                <Trans>All reports</Trans>
               </Link>
             </Button>
           }
@@ -124,7 +126,9 @@ function Detail({ name }: { name: string }) {
           report?.viewers &&
           !editing && (
             <span className="print:hidden">
-              <StatusBadge tone="neutral">For viewers too</StatusBadge>
+              <StatusBadge tone="neutral">
+                <Trans>For viewers too</Trans>
+              </StatusBadge>
             </span>
           )
         }
@@ -134,30 +138,30 @@ function Detail({ name }: { name: string }) {
             {editing ? (
               <>
                 <Button variant="outline" onClick={() => edit(false)}>
-                  Cancel
+                  <Trans>Cancel</Trans>
                 </Button>
                 <Button disabled={save.isPending || (draft !== null && !draft.title.trim())} onClick={store}>
-                  <SaveIcon /> Save
+                  <SaveIcon /> <Trans>Save</Trans>
                 </Button>
               </>
             ) : (
               <>
                 <ActionButton variant="outline" blocked={locked} disabled={!report} onClick={() => edit(true)}>
-                  <PencilIcon /> Edit
+                  <PencilIcon /> <Trans>Edit</Trans>
                 </ActionButton>
                 <Button variant="outline" onClick={print}>
-                  <PrinterIcon /> Print
+                  <PrinterIcon /> <Trans>Print</Trans>
                 </Button>
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <Button variant="outline" size="icon" aria-label="More">
+                    <Button variant="outline" size="icon" aria-label={t`More`}>
                       <EllipsisIcon />
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end">
                     <DropdownMenuItem asChild>
                       <Link to="/projects/$project/files" params={{ project }} search={{ env, path: found.file }}>
-                        <FileCode2Icon /> Open as text
+                        <FileCode2Icon /> <Trans>Open as text</Trans>
                       </Link>
                     </DropdownMenuItem>
                     <DropdownMenuSeparator />
@@ -166,7 +170,7 @@ function Detail({ name }: { name: string }) {
                       disabled={Boolean(locked)}
                       onSelect={() => setDeleting(true)}
                     >
-                      <Trash2Icon /> Delete the report
+                      <Trash2Icon /> <Trans>Delete the report</Trans>
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
@@ -178,18 +182,17 @@ function Detail({ name }: { name: string }) {
       {oldest && (
         <p className="-mt-3 flex items-center gap-1.5 text-xs text-muted-foreground">
           <span>
-            Data of {moment(oldest)}
+            {aged ? t`Data of ${moment(oldest)} or newer` : t`Data of ${moment(oldest)}`}
             <span className="print:hidden">
               {" "}
               (<Ago at={oldest} />)
             </span>
-            {aged && " or newer"}
           </span>
           <span className="print:hidden">
             {numbers.isFetching ? (
               <Spinner className="size-3.5" />
             ) : (
-              <IconButton label="Read the numbers again" size="icon-xs" onClick={() => void numbers.refetch()}>
+              <IconButton label={t`Read the numbers again`} size="icon-xs" onClick={() => void numbers.refetch()}>
                 <RefreshCwIcon />
               </IconButton>
             )}
@@ -200,10 +203,14 @@ function Detail({ name }: { name: string }) {
       {hidden && (
         <Alert className="print:hidden">
           <LockIcon />
-          <AlertTitle>You see this report without its numbers</AlertTitle>
+          <AlertTitle>
+            <Trans>You see this report without its numbers</Trans>
+          </AlertTitle>
           <AlertDescription>
-            They can show values of rows, which your role does not include. Whoever edits the report can open it for
-            viewers.
+            <Trans>
+              They can show values of rows, which your role does not include. Whoever edits the report can open it for
+              viewers.
+            </Trans>
           </AlertDescription>
         </Alert>
       )}
@@ -230,8 +237,10 @@ function Detail({ name }: { name: string }) {
             </div>
           ) : (
             !found.problem && (
-              <EmptyState icon={PresentationIcon} title="Nothing on this report yet">
-                Draw a chart of a dataset or run a query, then click <strong>Add to report</strong> above it.
+              <EmptyState icon={PresentationIcon} title={t`Nothing on this report yet`}>
+                <Trans>
+                  Draw a chart of a dataset or run a query, then click <strong>Add to report</strong> above it.
+                </Trans>
               </EmptyState>
             )
           )}
@@ -243,9 +252,9 @@ function Detail({ name }: { name: string }) {
       <Confirm
         open={deleting}
         onOpenChange={setDeleting}
-        title={`Delete ${found.title}?`}
-        description="It is one commit on the branch, so the history keeps the report. Its datasets stay as they are."
-        action="Delete"
+        title={t`Delete ${found.title}?`}
+        description={t`It is one commit on the branch, so the history keeps the report. Its datasets stay as they are.`}
+        action={t`Delete`}
         destructive
         onConfirm={() =>
           save.mutate(

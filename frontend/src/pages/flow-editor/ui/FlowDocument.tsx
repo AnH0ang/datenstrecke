@@ -1,5 +1,6 @@
 /** The flows as a document that needs no Studio to read: one HTML file with the picture, which also prints well. */
-import { format } from "date-fns";
+import { t } from "@lingui/core/macro";
+import { Plural, Trans } from "@lingui/react/macro";
 import type { ReactNode } from "react";
 
 import {
@@ -13,8 +14,9 @@ import {
   type Value,
 } from "@/entities/flow";
 import type { CheckRunOutput, NodeState } from "@/shared/api";
+import { language, word } from "@/shared/i18n";
 import { Markdown, MarkdownLine } from "@/shared/kit";
-import { moment, plural, rows } from "@/shared/lib/format";
+import { moment, rows } from "@/shared/lib/format";
 import { htmlOf } from "@/shared/lib/markup";
 import { capital, textOf } from "@/shared/lib/text";
 import { opSummary, opTitle } from "@/widgets/node-form";
@@ -90,7 +92,7 @@ const Wires = ({ title, slots }: { title: string; slots: FlowNode["inputs"] }) =
           <a href={`#${slot.data}`}>
             <code>{slot.data}</code>
           </a>
-          {slot.port !== "data" && ` as ${slot.port}`}
+          {slot.port !== "data" && ` (${slot.port})`}
         </span>
       ))}
     </p>
@@ -104,15 +106,19 @@ function Transform({ node }: { node: FlowNode }) {
   const text = textOf(value.query) || textOf(value.code);
   return (
     <>
-      {!node.enabled && <p>Disabled. No build runs it.</p>}
-      <Wires title="Reads" slots={node.inputs} />
-      <Wires title="Writes" slots={node.outputs} />
+      {!node.enabled && (
+        <p>
+          <Trans>Disabled. No build runs it.</Trans>
+        </p>
+      )}
+      <Wires title={t`Reads`} slots={node.inputs} />
+      <Wires title={t`Writes`} slots={node.outputs} />
       {ops.length > 0 && (
         <ol>
           {ops.map((op, index) => (
             <li key={index}>
               {opTitle(op)}: <code>{opSummary(op)}</code>
-              {op.enabled === false && " (disabled)"}
+              {op.enabled === false && ` (${t`disabled`})`}
               {op.comment ? <p>{textOf(op.comment)}</p> : null}
               {computed(op).length > 0 && (
                 <ul>
@@ -164,26 +170,28 @@ function Dataset({
     <>
       <p>
         {writer ? (
-          <>
+          <Trans>
             Written by{" "}
             <a href={`#${writer.name}`}>
               <code>{writer.name}</code>
             </a>
-          </>
+          </Trans>
         ) : typed ? (
-          "Typed in"
+          t`Typed in`
         ) : (
-          "Read"
+          t`Read`
         )}
         {node.external && (
           <>
-            {writer ? " to " : " from "}
+            {writer
+              ? ` ${t({ message: "to", context: "written to a connection" })} `
+              : ` ${t({ message: "from", context: "read from a connection" })} `}
             <code>
               {textOf(value.connection)}/{textOf(value.path ?? value.table, "query")}
             </code>
           </>
         )}
-        .{state?.snapshot && ` ${capital(rows(state.snapshot.rows))}, built on ${moment(state.snapshot.built_at)}.`}
+        . {state?.snapshot && t`${capital(rows(state.snapshot.rows))}, built on ${moment(state.snapshot.built_at)}.`}
       </p>
       {columns.length > 0 && (
         <table>
@@ -226,14 +234,18 @@ function Dataset({
             const name = checkKey(check);
             return (
               <li key={index}>
-                Checked: {name} <code>{shown(check[name])}</code>
+                <Trans>
+                  Checked: {name} <code>{shown(check[name])}</code>
+                </Trans>
                 {check.tolerance !== undefined && (
                   <>
                     {" "}
-                    with the tolerance <code>{shown(check.tolerance)}</code>
+                    <Trans>
+                      with the tolerance <code>{shown(check.tolerance)}</code>
+                    </Trans>
                   </>
                 )}
-                {check.severity === "warn" && ", which only warns"}
+                {check.severity === "warn" && `, ${t`which only warns`}`}
               </li>
             );
           })}
@@ -250,8 +262,8 @@ function Page({ project, env, flow, graph, check, states, picture }: Props) {
     <main>
       <h1>{flow ? flowName(flow) : project}</h1>
       <p className="kind">
-        {flow && `Project ${project}. `}
-        {`Exported from ${env} on ${format(new Date(), "d MMMM yyyy")}.`}
+        {flow && <Trans>Project {project}.</Trans>}{" "}
+        {t`Exported from ${env} on ${new Date().toLocaleDateString(language === "en" ? "en-GB" : language, { dateStyle: "long" })}.`}
       </p>
       {/* The canvas draws it, so nothing in it comes from outside unescaped. */}
       <figure dangerouslySetInnerHTML={{ __html: picture }} />
@@ -262,7 +274,10 @@ function Page({ project, env, flow, graph, check, states, picture }: Props) {
           <section key={item.file}>
             {!flow && <h2>{flowName(item.file)}</h2>}
             <p className="kind">
-              {plural(count("dataset"), "dataset")} and {plural(count("transform"), "transform")}
+              <Trans>
+                <Plural value={count("dataset")} one="# dataset" other="# datasets" /> and{" "}
+                <Plural value={count("transform")} one="# transform" other="# transforms" />
+              </Trans>
             </p>
             {item.description && <About text={item.description} graph={graph} />}
             {graph.notes
@@ -274,7 +289,7 @@ function Page({ project, env, flow, graph, check, states, picture }: Props) {
               <article key={node.name}>
                 <h3 id={node.name}>
                   {node.name}{" "}
-                  <span className="kind">{node.role === "dataset" ? node.kind : `${node.type} transform`}</span>
+                  <span className="kind">{node.role === "dataset" ? word(node.kind) : t`${node.type} transform`}</span>
                 </h3>
                 {textOf(node.value.description) && <About text={textOf(node.value.description)} graph={graph} />}
                 {graph.notes
@@ -302,7 +317,7 @@ export function documentOf(props: Props): string {
   const head = `<title>${title.replaceAll("&", "&amp;").replaceAll("<", "&lt;")}</title>`;
   return [
     "<!doctype html>",
-    '<html lang="en">',
+    `<html lang="${language}">`,
     `<head><meta charset="utf-8"><meta name="viewport" content="width=device-width">${head}<style>${STYLE}</style></head>`,
     `<body>${htmlOf(<Page {...props} />)}</body>`,
     "</html>",

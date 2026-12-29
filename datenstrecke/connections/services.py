@@ -9,6 +9,7 @@ import httpx
 import structlog
 from django.db import transaction
 from django.utils import timezone
+from django.utils.translation import gettext_noop as _
 from pydantic import ValidationError
 
 from datenstrecke.common.services import model_update
@@ -31,7 +32,7 @@ def connection_set(
 ) -> Connection:
     """Create or change a connection. A secret that is left out keeps its value."""
     if name == BUILT_IN:
-        raise ApplicationError("`project` is built in. Upload files to it instead", code="reserved_name")
+        raise ApplicationError(_("`project` is built in. Upload files to it instead"), code="reserved_name")
     connection = Connection.objects.filter(project=project, name=name).first() or Connection(project=project, name=name)
     connection.description = description
     connection.full_clean()
@@ -43,14 +44,20 @@ def connection_set(
             connection_binding_set(connection=connection, kind=kind, values=dict(values))
     names = {secret_name(other.name, "") for other in project.connections.exclude(id=connection.id)}
     if secret_name(name, "") in names:
-        raise ApplicationError(f"{name} is too close to the name of another connection", code="reserved_name")
+        raise ApplicationError(
+            _("{name} is too close to the name of another connection"), code="reserved_name", values={"name": name}
+        )
     return connection
 
 
 def connection_binding_set(*, connection: Connection, kind: str, values: dict[str, Any]) -> Binding:
     type_name = values.pop("type", "")
     if type_name not in BaseConnection.registry:
-        raise ApplicationError(f"Unknown connection type {type_name}{broken_shown()}", code="unknown_type")
+        raise ApplicationError(
+            _("Unknown connection type {type_name}{value}"),
+            code="unknown_type",
+            values={"type_name": type_name, "value": broken_shown()},
+        )
     if type_name == "local":
         values["root"] = local_root_resolve(project=connection.project, given=str(values.get("root", "")))
     secret_fields = BaseConnection.registry[type_name].secrets
@@ -104,7 +111,7 @@ def local_root_resolve(*, project: Project, given: str) -> str:
     base = project.data_folder.resolve()
     root = (base / given.strip("/")).resolve() if not given.startswith(str(base)) else Path(given).resolve()
     if not root.is_relative_to(base):
-        raise ApplicationError("The folder must stay inside the data folder of the project", code="invalid_path")
+        raise ApplicationError(_("The folder must stay inside the data folder of the project"), code="invalid_path")
     root.mkdir(parents=True, exist_ok=True)
     return str(root)
 
@@ -143,13 +150,13 @@ def channel_set(*, project: Project, name: str, kind: str, target: str, url: str
     channel = Channel.objects.filter(project=project, name=name).first() or Channel(project=project, name=name)
     if kind == Channel.Kind.EMAIL:
         if "@" not in target:
-            raise ApplicationError("Give an e-mail address", code="invalid_channel")
+            raise ApplicationError(_("Give an e-mail address"), code="invalid_channel")
         channel.target, channel.secrets = target, {}
     else:
         address = url or channel.secrets.get("url", "")
         parts = urlsplit(address)
         if parts.scheme not in ("http", "https") or not parts.hostname:
-            raise ApplicationError("Give the address of the webhook", code="invalid_channel")
+            raise ApplicationError(_("Give the address of the webhook"), code="invalid_channel")
         # The address of a webhook is its password, so only the host is shown.
         channel.target, channel.secrets = parts.hostname, {"url": address}
     channel.kind = kind

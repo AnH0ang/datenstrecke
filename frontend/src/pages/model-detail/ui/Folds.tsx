@@ -1,5 +1,8 @@
+import { t } from "@lingui/core/macro";
+import { Plural, Trans } from "@lingui/react/macro";
+
 import type { Training } from "@/shared/api";
-import { metric, plural, spread } from "@/shared/lib/format";
+import { metric, spread } from "@/shared/lib/format";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
 
@@ -12,21 +15,35 @@ export function Folds({ training }: { training: Training }) {
   return (
     <Card className="gap-4 overflow-hidden pt-5 pb-0">
       <CardHeader className="px-5">
-        <CardTitle>Metrics per fold</CardTitle>
+        <CardTitle>
+          <Trans>Metrics per fold</Trans>
+        </CardTitle>
         <CardDescription>
-          The version was measured {plural(folds.length, "time")}, each time on other rows. A wide spread says that the
-          score depends on the rows
+          <Trans>
+            The version was measured <Plural value={folds.length} one="# time" other="# times" />, each time on other
+            rows. A wide spread says that the score depends on the rows
+          </Trans>
         </CardDescription>
       </CardHeader>
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead className="pl-5">Metric</TableHead>
-            <TableHead className="text-right">Mean</TableHead>
-            <TableHead className="text-right">Spread</TableHead>
-            <TableHead className="text-right">Lowest</TableHead>
-            <TableHead className="hidden w-2/5 sm:table-cell" aria-label="Folds" />
-            <TableHead className="pr-5 text-right">Highest</TableHead>
+            <TableHead className="pl-5">
+              <Trans>Metric</Trans>
+            </TableHead>
+            <TableHead className="text-right">
+              <Trans>Mean</Trans>
+            </TableHead>
+            <TableHead className="text-right">
+              <Trans>Spread</Trans>
+            </TableHead>
+            <TableHead className="text-right">
+              <Trans>Lowest</Trans>
+            </TableHead>
+            <TableHead className="hidden w-2/5 sm:table-cell" aria-label={t`Folds`} />
+            <TableHead className="pr-5 text-right">
+              <Trans>Highest</Trans>
+            </TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>

@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { BotIcon, KeyRoundIcon, PlusIcon } from "lucide-react";
 import { useState } from "react";
@@ -65,11 +67,11 @@ export function MembersSettings() {
   return (
     <Page>
       <PageHeader
-        title="Members"
-        description="A binding gives a role to a person, a group or a service account, in all environments, in prod or on branches."
+        title={t`Members`}
+        description={t`A binding gives a role to a person, a group or a service account, in all environments, in prod or on branches.`}
         actions={
           <ActionButton blocked={allowed("member:write")} onClick={() => setAdding(true)}>
-            <PlusIcon /> Add member
+            <PlusIcon /> <Trans>Add member</Trans>
           </ActionButton>
         }
       />
@@ -89,8 +91,12 @@ export function MembersSettings() {
       </Loaded>
       <Card className="gap-4 overflow-hidden pt-5 pb-0">
         <CardHeader className="px-5">
-          <CardTitle>Service accounts</CardTitle>
-          <CardDescription>For CI and other systems. Give one a role above, then a token here.</CardDescription>
+          <CardTitle>
+            <Trans>Service accounts</Trans>
+          </CardTitle>
+          <CardDescription>
+            <Trans>For CI and other systems. Give one a role above, then a token here.</Trans>
+          </CardDescription>
           {/* Below the text where both do not fit beside each other. */}
           <CardAction className="@max-md/card-header:col-start-1 @max-md/card-header:row-start-3 @max-md/card-header:mt-2 @max-md/card-header:justify-self-start">
             <Form form={account} className="flex gap-2">
@@ -103,7 +109,7 @@ export function MembersSettings() {
                       onBlur={field.handleBlur}
                       placeholder="ci"
                       className="h-8 w-32"
-                      aria-label="Name of the service account"
+                      aria-label={t`Name of the service account`}
                       disabled={Boolean(writable)}
                     />
                     <ActionButton
@@ -113,7 +119,7 @@ export function MembersSettings() {
                       blocked={writable}
                       disabled={!field.state.value.trim() || create.isPending}
                     >
-                      <PlusIcon /> Add
+                      <PlusIcon /> <Trans>Add</Trans>
                     </ActionButton>
                   </>
                 )}
@@ -132,7 +138,9 @@ export function MembersSettings() {
                       <span className="flex-1">
                         {item.name}{" "}
                         {item.built_in && (
-                          <span className="text-xs text-muted-foreground">built in, runs the triggers</span>
+                          <span className="text-xs text-muted-foreground">
+                            <Trans>built in, runs the triggers</Trans>
+                          </span>
                         )}
                       </span>
                       {!item.built_in && (
@@ -147,10 +155,10 @@ export function MembersSettings() {
                               setTokenFor(item);
                             }}
                           >
-                            <KeyRoundIcon /> New token
+                            <KeyRoundIcon /> <Trans>New token</Trans>
                           </ActionButton>
                           <Button size="sm" variant="ghost" disabled={Boolean(writable)} onClick={() => setGone(item)}>
-                            Delete
+                            <Trans>Delete</Trans>
                           </Button>
                         </>
                       )}
@@ -175,7 +183,7 @@ export function MembersSettings() {
       <TokenSheet
         open={tokenFor !== null}
         onOpenChange={(open) => !open && setTokenFor(null)}
-        title={`Token for ${tokenFor?.name ?? ""}`}
+        title={t`Token for ${tokenFor?.name ?? ""}`}
         offered={(roles.data?.scopes ?? []).filter((scope) => !scope.instance_only).map((scope) => scope.scope)}
         secret={secret}
         error={token.isError ? errorText(token.error) : undefined}
@@ -186,9 +194,9 @@ export function MembersSettings() {
       <Confirm
         open={gone !== null}
         onOpenChange={() => setGone(null)}
-        title={`Delete the service account ${gone?.name ?? ""}?`}
-        description="Its tokens stop working at once, and its roles are removed."
-        action="Delete"
+        title={t`Delete the service account ${gone?.name ?? ""}?`}
+        description={t`Its tokens stop working at once, and its roles are removed.`}
+        action={t`Delete`}
         destructive
         onConfirm={() => gone && drop.mutate({ path: { ...path, account: gone.id } })}
       />
@@ -207,22 +215,30 @@ function EffectiveScopes({ binding, onClose }: { binding: Binding | null; onClos
     <Sheet open={binding !== null} onOpenChange={(open) => !open && onClose()}>
       <SheetContent className="sm:max-w-120">
         <SheetHeader>
-          <SheetTitle>What {binding?.name} may do</SheetTitle>
-          <SheetDescription>All roles together, also those from groups and from the instance.</SheetDescription>
+          <SheetTitle>
+            <Trans>What {binding?.name} may do</Trans>
+          </SheetTitle>
+          <SheetDescription>
+            <Trans>All roles together, also those from groups and from the instance.</Trans>
+          </SheetDescription>
         </SheetHeader>
         <div className="min-h-0 flex-1 space-y-6 overflow-auto p-5">
           <Loaded query={scopes} rows={3}>
             {(data) =>
               (["prod", "dev"] as const).map((kind) => (
                 <section key={kind} className="space-y-2">
-                  <h3 className="text-sm font-bold">{kind === "prod" ? "In prod" : "On branches"}</h3>
+                  <h3 className="text-sm font-bold">{kind === "prod" ? t`In prod` : t`On branches`}</h3>
                   <div className="flex flex-wrap gap-1">
                     {data[kind].map((scope) => (
                       <Badge key={scope} variant="outline" className="font-mono font-normal">
                         {scope}
                       </Badge>
                     ))}
-                    {!data[kind].length && <p className="text-sm text-muted-foreground">Nothing</p>}
+                    {!data[kind].length && (
+                      <p className="text-sm text-muted-foreground">
+                        <Trans>Nothing</Trans>
+                      </p>
+                    )}
                   </div>
                 </section>
               ))

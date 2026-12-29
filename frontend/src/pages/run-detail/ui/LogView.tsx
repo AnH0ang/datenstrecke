@@ -1,3 +1,4 @@
+import { t } from "@lingui/core/macro";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 
@@ -40,11 +41,11 @@ export function LogView({ run, node, live }: { run: string; node: string; live: 
       ref={box}
       className="max-h-96 min-h-32 overflow-auto rounded-lg border bg-muted p-4 font-mono text-xs leading-5 whitespace-pre-wrap"
       tabIndex={0}
-      aria-label={`Log of ${node}`}
+      aria-label={t`Log of ${node}`}
     >
       {error
         ? errorText(error)
-        : text || (isPending || live ? "Waiting for output…" : "This step wrote nothing to its log.")}
+        : text || (isPending || live ? t`Waiting for output…` : t`This step wrote nothing to its log.`)}
     </pre>
   );
 }

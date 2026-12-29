@@ -1,3 +1,4 @@
+import { Trans } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { WorkflowIcon } from "lucide-react";
@@ -25,7 +26,7 @@ export function ProjectOverviewPage() {
         actions={
           <Button asChild>
             <Link to="/projects/$project" params={{ project }} search={{ env }}>
-              <WorkflowIcon /> Open the flow
+              <WorkflowIcon /> <Trans>Open the flow</Trans>
             </Link>
           </Button>
         }

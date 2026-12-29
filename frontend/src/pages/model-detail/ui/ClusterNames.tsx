@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { TagsIcon } from "lucide-react";
@@ -35,19 +37,19 @@ export function ClusterNames({ node, clusters }: Props) {
     const writer = byName[byName[node]?.writer?.name ?? ""];
     if (writer?.type === "train_clusters")
       setAsked({ writer: writer.name, names: namesNow(clusters, writer.value.names) });
-    else toast.info(`No train_clusters transform writes ${node} on ${branch}`);
+    else toast.info(t`No train_clusters transform writes ${node} on ${branch}`);
   };
   const save = (writer: string, names: string[]) => {
     useFlowDocument.getState().edit((files) => nodeSet(files, writer, ["names"], namesOf(names)));
-    toast.success(`The names are set in ${writer}`, {
-      description: "Save the flow and retrain the model. The new version has them.",
+    toast.success(t`The names are set in ${writer}`, {
+      description: t`Save the flow and retrain the model. The new version has them.`,
     });
     void navigate({ to: "/projects/$project", params: { project }, search: { env, node: writer } });
   };
   return (
     <>
       <ActionButton size="sm" variant="outline" blocked={locked} disabled={!data && !locked} onClick={ask}>
-        <TagsIcon /> Name them
+        <TagsIcon /> <Trans>Name them</Trans>
       </ActionButton>
       <Dialog open={asked !== null} onOpenChange={() => setAsked(null)}>
         <DialogContent className="flex max-h-[85vh] flex-col">
@@ -76,10 +78,14 @@ function NamesForm({ names, onClose, onSave }: FormProps) {
   return (
     <Form form={form} className="contents">
       <DialogHeader>
-        <DialogTitle>Name the clusters</DialogTitle>
+        <DialogTitle>
+          <Trans>Name the clusters</Trans>
+        </DialogTitle>
         <DialogDescription>
-          Predictions use these names. They go by size, the largest cluster first, so look at them again when other rows
-          or another number of clusters change the order.
+          <Trans>
+            Predictions use these names. They go by size, the largest cluster first, so look at them again when other
+            rows or another number of clusters change the order.
+          </Trans>
         </DialogDescription>
       </DialogHeader>
       <div className="-mx-1 min-h-0 flex-1 space-y-3 overflow-y-auto p-1">
@@ -89,7 +95,9 @@ function NamesForm({ names, onClose, onSave }: FormProps) {
               <Field orientation="horizontal" className="gap-3">
                 <FieldLabel htmlFor={`cluster-${place}`} className="flex-none">
                   <ClusterMark place={place} />
-                  <span className="sr-only">Name of cluster {place + 1}</span>
+                  <span className="sr-only">
+                    <Trans>Name of cluster {place + 1}</Trans>
+                  </span>
                 </FieldLabel>
                 <Input
                   id={`cluster-${place}`}
@@ -108,10 +116,10 @@ function NamesForm({ names, onClose, onSave }: FormProps) {
             {typeof problem === "string" && <FieldError>{problem}</FieldError>}
             <DialogFooter>
               <Button type="button" variant="outline" onClick={onClose}>
-                Cancel
+                <Trans>Cancel</Trans>
               </Button>
               <Button type="submit" disabled={!ready}>
-                Set in the flow
+                <Trans>Set in the flow</Trans>
               </Button>
             </DialogFooter>
           </>

@@ -2,6 +2,8 @@ import tomllib
 from dataclasses import dataclass, field
 from typing import Any
 
+from django.utils.translation import gettext_noop as _
+
 from datenstrecke.common.utils import get_object
 from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.packages.models import PackageChange
@@ -44,7 +46,7 @@ def environment_get(*, project: Project, ref: str) -> Environment:
     commit = repositories.commit_get(project.slug, ref).id
     files = repositories.files_read(project.slug, commit)
     if MANIFEST not in files:
-        raise ApplicationError(f"The project has no {MANIFEST}", code="unknown_file")
+        raise ApplicationError(_("The project has no {manifest}"), code="unknown_file", values={"manifest": MANIFEST})
     asked = {requirement.key: requirement for requirement in requirements_read(files[MANIFEST])}
     locked = lock_read(files.get(LOCK, ""))
     needed: dict[str, set[str]] = {}

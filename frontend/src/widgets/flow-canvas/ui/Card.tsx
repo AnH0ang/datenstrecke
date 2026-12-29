@@ -1,3 +1,4 @@
+import { t } from "@lingui/core/macro";
 import {
   Handle,
   type HandleProps,
@@ -13,6 +14,7 @@ import { ArrowUpRightIcon, CircleAlertIcon, LayersIcon, PlugIcon, PowerOffIcon }
 import { type CSSProperties, memo, type ReactNode, useEffect } from "react";
 
 import { nodeColor, NodeIcon } from "@/entities/flow";
+import { word } from "@/shared/i18n";
 import { StatusDot, type Tone } from "@/shared/kit";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/ui/tooltip";
 
@@ -188,7 +190,7 @@ function DataCard({ data, selected }: NodeProps<CardNode>) {
           {detail === "full" && (
             <div className="flex min-h-0 flex-1 flex-col justify-center gap-0.5 px-2.5">
               <div className="flex items-center gap-1 truncate text-xs text-muted-foreground">
-                {card.place && <PlugIcon className="size-3 shrink-0" aria-label="Lives in a connection" />}
+                {card.place && <PlugIcon className="size-3 shrink-0" aria-label={t`Lives in a connection`} />}
                 <span className="truncate">{card.detail}</span>
               </div>
               {card.look !== "stub" && (
@@ -254,7 +256,7 @@ function PortHandle({
       position={position}
       isConnectable={connectable && side === "in"}
       isConnectableStart={false}
-      title={`${port.port}${port.kind ? `: ${port.kind}` : ""}${open ? ", not wired" : ""}`}
+      title={`${port.port}${port.kind ? `: ${word(port.kind)}` : ""}${open ? `, ${t`not wired`}` : ""}`}
       kind={port.kind}
       open={open}
       faded={faded}

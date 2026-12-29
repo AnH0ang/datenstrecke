@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useNavigate } from "@tanstack/react-router";
 
 import { useEnvironment } from "@/entities/environment";
@@ -46,27 +48,35 @@ export function NewReport({ open, onOpenChange, taken }: Props) {
       <DialogContent>
         <Form form={form} className="grid gap-6">
           <DialogHeader>
-            <DialogTitle>New report</DialogTitle>
+            <DialogTitle>
+              <Trans>New report</Trans>
+            </DialogTitle>
             <DialogDescription>
-              One commit on <Name>{branch}</Name>. prod shows it once the branch is published.
+              <Trans>
+                One commit on <Name>{branch}</Name>. prod shows it once the branch is published.
+              </Trans>
             </DialogDescription>
           </DialogHeader>
           <FieldGroup className="gap-4">
             <form.AppField name="title" validators={{ onSubmit: ({ value }) => required({ value: value.trim() }) }}>
-              {(field) => <field.TextField id="title" label="Title" placeholder="Sales at a glance" autoFocus />}
+              {(field) => <field.TextField id="title" label={t`Title`} placeholder={t`Sales at a glance`} autoFocus />}
             </form.AppField>
             <form.AppField name="description">
               {(field) => (
-                <field.TextField id="description" label="Description" placeholder="What it answers, and for whom" />
+                <field.TextField
+                  id="description"
+                  label={t`Description`}
+                  placeholder={t`What it answers, and for whom`}
+                />
               )}
             </form.AppField>
           </FieldGroup>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-              Cancel
+              <Trans>Cancel</Trans>
             </Button>
             <Button type="submit" disabled={save.isPending}>
-              Create
+              <Trans>Create</Trans>
             </Button>
           </DialogFooter>
         </Form>

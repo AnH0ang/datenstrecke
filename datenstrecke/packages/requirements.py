@@ -4,6 +4,8 @@ import re
 import tomllib
 from dataclasses import dataclass, field
 
+from django.utils.translation import gettext_noop as _
+
 from datenstrecke.core.exceptions import ApplicationError
 
 ENGINE = "datenstrecke"
@@ -41,7 +43,7 @@ def key_of(name: str) -> str:
 def requirement_parse(text: str) -> Requirement:
     found = re.fullmatch(rf"\s*({NAME})\s*(?:\[([^\]]*)\])?\s*([^;@]*?)\s*([;@].*)?", text, re.DOTALL)
     if not found:
-        raise ApplicationError(f"pyproject.toml: {text!r} is not a dependency", code="syntax")
+        raise ApplicationError(_("pyproject.toml: {text!r} is not a dependency"), code="syntax", values={"text": text})
     name, extras, version, rest = found.groups()
     listed = [extra.strip() for extra in (extras or "").split(",") if extra.strip()]
     return Requirement(name, listed, version, f" {rest}" if rest else "", text)
@@ -53,12 +55,18 @@ def requirement_build(*, name: str, extras: list[str], version: str) -> Requirem
     if re.fullmatch(r"\d[A-Za-z0-9.*+!_-]*", wanted):
         wanted = f"=={wanted}"
     if not re.fullmatch(NAME, name):
-        raise ApplicationError(f"{name!r} is not the name of a package", code="package_name")
+        raise ApplicationError(_("{name!r} is not the name of a package"), code="package_name", values={"name": name})
     if wanted and not re.fullmatch(rf"{CLAUSE}(?:,{CLAUSE})*", wanted):
-        raise ApplicationError(f"{version!r} is not a version. Write one such as 2.1 or >=2,<3", code="package_version")
+        raise ApplicationError(
+            _("{version!r} is not a version. Write one such as 2.1 or >=2,<3"),
+            code="package_version",
+            values={"version": version},
+        )
     for extra in extras:
         if not re.fullmatch(NAME, extra):
-            raise ApplicationError(f"{extra!r} is not the name of an extra", code="package_extra")
+            raise ApplicationError(
+                _("{extra!r} is not the name of an extra"), code="package_extra", values={"extra": extra}
+            )
     return Requirement(name, extras, wanted)
 
 
@@ -75,8 +83,9 @@ def requirement_replace(pyproject: str, before: Requirement, after: Requirement)
     pattern = re.compile(rf"""(["']){re.escape(before.text)}\1""")
     if len(pattern.findall(pyproject)) != 1:
         raise ApplicationError(
-            f"{before.name} stands in pyproject.toml in a way that only a person can change. Edit it in Files",
+            _("{name} stands in pyproject.toml in a way that only a person can change. Edit it in Files"),
             code="package_entry",
+            values={"name": before.name},
         )
     quote = '"' if '"' not in after.written() else "'"
     return pattern.sub(lambda _: f"{quote}{after.written()}{quote}", pyproject)

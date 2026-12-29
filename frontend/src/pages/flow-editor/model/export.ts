@@ -1,9 +1,11 @@
+import { t } from "@lingui/core/macro";
+
 import { download, pngOf } from "@/shared/lib/download";
 
 export const EXPORTS = {
-  png: "Picture (PNG)",
-  svg: "Picture (SVG)",
-  html: "Document (HTML)",
+  png: t`Picture (PNG)`,
+  svg: t`Picture (SVG)`,
+  html: t`Document (HTML)`,
 } as const;
 export type Export = keyof typeof EXPORTS;
 

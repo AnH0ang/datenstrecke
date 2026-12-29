@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { cn } from "cn";
@@ -22,15 +24,15 @@ type Way = "example" | "empty" | "git";
 type Example = Exclude<Template, "empty">;
 
 const WAYS: { key: Way; icon: LucideIcon; title: string; hint: string }[] = [
-  { key: "git", icon: GitBranchIcon, title: "Git repository", hint: "Import flows that already exist" },
-  { key: "empty", icon: FileIcon, title: "Empty", hint: "Start with an upload or a connection" },
-  { key: "example", icon: FlaskConicalIcon, title: "Example", hint: "Ready to build, with demo data" },
+  { key: "git", icon: GitBranchIcon, title: t`Git repository`, hint: t`Import flows that already exist` },
+  { key: "empty", icon: FileIcon, title: t`Empty`, hint: t`Start with an upload or a connection` },
+  { key: "example", icon: FlaskConicalIcon, title: t`Example`, hint: t`Ready to build, with demo data` },
 ];
 
 const EXAMPLES: { key: Example; title: string; hint: string }[] = [
-  { key: "churn", title: "Churn", hint: "Two flows with features, a model and scores. A good first project." },
-  { key: "bakery", title: "Bakery", hint: "Three flows that forecast sales and revenue, and plan what to bake." },
-  { key: "bikeshare", title: "Bike share", hint: "Seven flows and eight models that use every feature." },
+  { key: "churn", title: t`Churn`, hint: t`Two flows with features, a model and scores. A good first project.` },
+  { key: "bakery", title: t`Bakery`, hint: t`Three flows that forecast sales and revenue, and plan what to bake.` },
+  { key: "bikeshare", title: t`Bike share`, hint: t`Seven flows and eight models that use every feature.` },
 ];
 
 export function NewProject({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
@@ -76,13 +78,17 @@ export function NewProject({ open, onOpenChange }: { open: boolean; onOpenChange
       <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
         <Form form={form} className="grid gap-6">
           <DialogHeader>
-            <DialogTitle>New project</DialogTitle>
-            <DialogDescription>A project is a git repository of flows, steps and notebooks.</DialogDescription>
+            <DialogTitle>
+              <Trans>New project</Trans>
+            </DialogTitle>
+            <DialogDescription>
+              <Trans>A project is a git repository of flows, steps and notebooks.</Trans>
+            </DialogDescription>
           </DialogHeader>
           <FieldGroup className="gap-5">
             <form.Field name="way">
               {(field) => (
-                <div className="grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label="Start from">
+                <div className="grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label={t`Start from`}>
                   {WAYS.map(({ key, icon: Icon, title, hint }) => (
                     <button
                       key={key}
@@ -110,7 +116,7 @@ export function NewProject({ open, onOpenChange }: { open: boolean; onOpenChange
                     {(field) => (
                       <FieldSet>
                         <FieldLegend variant="label" className="font-bold">
-                          Which example
+                          <Trans>Which example</Trans>
                         </FieldLegend>
                         <RadioGroup
                           value={field.state.value}
@@ -138,8 +144,8 @@ export function NewProject({ open, onOpenChange }: { open: boolean; onOpenChange
                   {(field) => (
                     <field.TextField
                       id="slug"
-                      label="Key"
-                      description="Lower-case letters, digits, - and _. It is part of every address and cannot change."
+                      label={t`Key`}
+                      description={t`Lower-case letters, digits, - and _. It is part of every address and cannot change.`}
                       error={create.isError ? errorText(create.error) : undefined}
                       autoFocus
                       className="font-mono"
@@ -157,7 +163,7 @@ export function NewProject({ open, onOpenChange }: { open: boolean; onOpenChange
                       {(field) => (
                         <field.TextField
                           id="url"
-                          label="Repository address"
+                          label={t`Repository address`}
                           type="url"
                           placeholder="https://github.com/acme/churn.git"
                         />
@@ -167,8 +173,8 @@ export function NewProject({ open, onOpenChange }: { open: boolean; onOpenChange
                       {(field) => (
                         <field.TextField
                           id="token"
-                          label="Access token"
-                          description="Only for a private repository. It is stored encrypted and never shown again."
+                          label={t`Access token`}
+                          description={t`Only for a private repository. It is stored encrypted and never shown again.`}
                           type="password"
                           autoComplete="off"
                         />
@@ -178,7 +184,11 @@ export function NewProject({ open, onOpenChange }: { open: boolean; onOpenChange
                 ) : (
                   <form.AppField name="description">
                     {(field) => (
-                      <field.TextField id="description" label="Description" placeholder="What the project is for" />
+                      <field.TextField
+                        id="description"
+                        label={t`Description`}
+                        placeholder={t`What the project is for`}
+                      />
                     )}
                   </form.AppField>
                 )
@@ -187,10 +197,10 @@ export function NewProject({ open, onOpenChange }: { open: boolean; onOpenChange
           </FieldGroup>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-              Cancel
+              <Trans>Cancel</Trans>
             </Button>
             <Button type="submit" disabled={create.isPending}>
-              {create.isPending ? "Creating…" : "Create project"}
+              {create.isPending ? t`Creating…` : t`Create project`}
             </Button>
           </DialogFooter>
         </Form>

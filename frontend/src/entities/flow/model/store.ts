@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { create } from "zustand";
 
 import type { Files } from "./graph";
@@ -105,3 +106,14 @@ export const overridesOf = (base: Base, files: Files): Record<string, string> =>
   Object.fromEntries(
     changedFiles(base, files).flatMap(({ path, content }) => (content === null ? [] : [[path, content]])),
   );
+
+/** Asks before the page is left with unsaved edits, which live in no other place. */
+export const useLeaveWarning = () =>
+  useEffect(() => {
+    const warn = (event: BeforeUnloadEvent) => {
+      const { base, files } = useFlowDocument.getState();
+      if (changedFiles(base, files).length) event.preventDefault();
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, []);

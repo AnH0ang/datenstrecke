@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { SendIcon } from "lucide-react";
 
@@ -18,18 +20,18 @@ import { RequestAnswer } from "./RequestAnswer";
 const NO_PAGES = "-";
 /** How each way to the next page reads. One that is not named here shows its own name. */
 const WAYS: Record<string, string> = {
-  number: "By the number of the page",
-  offset: "By the number of rows to skip",
-  cursor: "By a mark or an address in the answer",
-  link: "By the header Link",
+  number: t`By the number of the page`,
+  offset: t`By the number of rows to skip`,
+  cursor: t`By a mark or an address in the answer`,
+  link: t`By the header Link`,
 };
 /** What a new one starts with, where the engine has no default. */
 const FRESH: Record<string, Value> = { cursor: { cursor: "" } };
 const PAGE_LABELS: Record<string, string> = {
-  param: "Parameter",
-  start: "First page",
-  cursor: "Where the mark is",
-  limit: "Pages at most",
+  param: t`Parameter`,
+  start: t`First page`,
+  cursor: t`Where the mark is`,
+  limit: t`Pages at most`,
 };
 
 type Props = {
@@ -73,9 +75,11 @@ export function RequestField({ node, errors, definitions, disabled }: Props) {
     <>
       <FieldRow
         id={id("path")}
-        label="Address"
+        label={t`Address`}
         hint={
-          binding ? `What comes after ${textOf(binding.config.url)}/` : "What comes after the address of the connection"
+          binding
+            ? t`What comes after ${textOf(binding.config.url)}/`
+            : t`What comes after the address of the connection`
         }
         errors={[...errors.filter((item) => item.field === "request"), ...own("path")]}
       >
@@ -88,14 +92,14 @@ export function RequestField({ node, errors, definitions, disabled }: Props) {
         />
       </FieldRow>
       <FieldRow
-        label="Parameters"
-        hint="What stands behind the ? in the address, such as since: ${run.date}"
+        label={t`Parameters`}
+        hint={t`What stands behind the ? in the address, such as ${"since: ${run.date}"}`}
         errors={own("params")}
       >
         <Rows
           entries={Object.entries((request.params ?? {}) as Value)}
           onChange={(next) => set(["params"], next.length ? toMapping(next) : undefined)}
-          add="Add a parameter"
+          add={t`Add a parameter`}
           fresh={() => ["", ""]}
           disabled={disabled}
           row={([key, value], update) => (
@@ -103,15 +107,15 @@ export function RequestField({ node, errors, definitions, disabled }: Props) {
               <TextInput
                 value={key}
                 onCommit={(next) => update([next, value])}
-                placeholder="Name"
-                aria-label="Name of the parameter"
+                placeholder={t`Name`}
+                aria-label={t`Name of the parameter`}
                 disabled={disabled}
               />
               <TextInput
                 value={valueShow(value)}
                 onCommit={(next) => update([key, paramParse(next)])}
-                placeholder="Value"
-                aria-label={`Value of ${key || "the parameter"}`}
+                placeholder={t`Value`}
+                aria-label={key ? t`Value of ${key}` : t`Value of the parameter`}
                 disabled={disabled}
               />
             </>
@@ -127,11 +131,11 @@ export function RequestField({ node, errors, definitions, disabled }: Props) {
           disabled={!name || tried.isPending}
           onClick={send}
         >
-          <SendIcon /> {tried.isPending ? "Waiting for the answer…" : "Try it"}
+          <SendIcon /> {tried.isPending ? t`Waiting for the answer…` : t`Try it`}
         </ActionButton>
         {!tried.data && !tried.isError && (
           <p className="text-sm text-muted-foreground">
-            Sends one request and shows what comes back. Nothing is stored.
+            <Trans>Sends one request and shows what comes back. Nothing is stored.</Trans>
           </p>
         )}
         {tried.isError && <FieldError>{errorText(tried.error)}</FieldError>}
@@ -146,8 +150,8 @@ export function RequestField({ node, errors, definitions, disabled }: Props) {
       </div>
       <FieldRow
         id={id("rows")}
-        label="Where the rows are"
-        hint="In JSON, such as data.items. Empty takes the whole answer"
+        label={t`Where the rows are`}
+        hint={t`In JSON, such as data.items. Empty takes the whole answer`}
         errors={own("rows")}
       >
         <Combobox
@@ -157,22 +161,22 @@ export function RequestField({ node, errors, definitions, disabled }: Props) {
           onChange={(next) => set(["rows"], next || undefined)}
           options={(tried.data?.lists ?? [])
             .filter((item) => item.path)
-            .map((item) => ({ value: item.path, hint: `${count(item.rows)} rows` }))}
-          placeholder="The whole answer"
+            .map((item) => ({ value: item.path, hint: t`${count(item.rows)} rows` }))}
+          placeholder={t`The whole answer`}
           disabled={disabled}
         />
       </FieldRow>
       <FieldRow
         id={id("pages")}
-        label="Next page"
-        hint={way?.description ?? "For a service that hands out its rows in parts"}
+        label={t`Next page`}
+        hint={way?.description ?? t`For a service that hands out its rows in parts`}
         errors={errors.filter((item) => item.field === "request.pages")}
       >
         <Choice
           id={id("pages")}
           value={textOf(pages?.type) || NO_PAGES}
           options={[
-            { value: NO_PAGES, label: "One answer holds everything" },
+            { value: NO_PAGES, label: t`One answer holds everything` },
             ...ways.map((item) => {
               const type = textOf(item.properties?.type?.const);
               return { value: type, label: WAYS[type] ?? type };

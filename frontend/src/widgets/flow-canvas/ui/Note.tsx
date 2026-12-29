@@ -1,3 +1,4 @@
+import { t } from "@lingui/core/macro";
 import { type Node, type NodeProps, useViewportStore, type ViewportStore } from "@xyflow/react";
 import { cn } from "cn";
 import { CheckIcon, Trash2Icon } from "lucide-react";
@@ -48,7 +49,7 @@ export const Note = memo(function Note({ data }: NodeProps<NoteNode>) {
         {editable ? (
           <button
             type="button"
-            aria-label={`Note: ${note.text}`}
+            aria-label={t`Note: ${note.text}`}
             className={cn(look, "block outline-none focus-visible:shadow-[0_0_0_3px_var(--main)]")}
             style={paper}
             onClick={open}
@@ -77,8 +78,8 @@ export const Note = memo(function Note({ data }: NodeProps<NoteNode>) {
       <textarea
         // The note was opened to be written in.
         autoFocus
-        aria-label="Text of the note"
-        placeholder="What should others know?"
+        aria-label={t`Text of the note`}
+        placeholder={t`What should others know?`}
         className="nodrag nopan nowheel absolute inset-0 h-full w-full resize-none border px-3 py-2 shadow-[0_0_0_3px_var(--main)] outline-none"
         style={paper}
         value={text}
@@ -94,7 +95,7 @@ export const Note = memo(function Note({ data }: NodeProps<NoteNode>) {
           <button
             key={color}
             type="button"
-            aria-label={`Colour ${color}`}
+            aria-label={t`Colour ${color}`}
             aria-pressed={color === note.color}
             className="flex size-6 items-center justify-center rounded-full border"
             style={{ background: `var(--note-${color})` }}
@@ -106,7 +107,7 @@ export const Note = memo(function Note({ data }: NodeProps<NoteNode>) {
           </button>
         ))}
         <IconButton
-          label="Delete the note"
+          label={t`Delete the note`}
           size="icon-xs"
           onMouseDown={(event) => event.preventDefault()}
           onClick={() => {

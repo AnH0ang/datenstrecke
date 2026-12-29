@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { BellRingIcon, MoreHorizontalIcon, PencilIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import { useState } from "react";
 
@@ -30,15 +32,17 @@ export function RuleList({ channels }: { channels: string[] | undefined }) {
     );
   const add = (
     <ActionButton size="sm" variant="outline" blocked={locked} onClick={() => setOpen(rules.length)}>
-      <PlusIcon /> Add rule
+      <PlusIcon /> <Trans>Add rule</Trans>
     </ActionButton>
   );
   return (
     <Card className="gap-0 overflow-hidden py-0">
       <CardHeader className="px-5 py-4">
-        <CardTitle>Rules</CardTitle>
+        <CardTitle>
+          <Trans>Rules</Trans>
+        </CardTitle>
         <CardDescription>
-          Which events of prod go to which channels. A problem that goes on is told once.
+          <Trans>Which events of prod go to which channels. A problem that goes on is told once.</Trans>
         </CardDescription>
         {rules.length > 0 && <CardAction>{add}</CardAction>}
       </CardHeader>
@@ -46,8 +50,12 @@ export function RuleList({ channels }: { channels: string[] | undefined }) {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>When</TableHead>
-              <TableHead>Send to</TableHead>
+              <TableHead>
+                <Trans>When</Trans>
+              </TableHead>
+              <TableHead>
+                <Trans>Send to</Trans>
+              </TableHead>
               <TableHead className="w-12" />
             </TableRow>
           </TableHeader>
@@ -69,7 +77,9 @@ export function RuleList({ channels }: { channels: string[] | undefined }) {
                       <span key={name} className="flex items-center gap-2">
                         <span className="font-mono text-[0.8125rem]">{name}</span>
                         {channels && !channels.includes(name) && (
-                          <StatusBadge tone="warning">No such channel yet</StatusBadge>
+                          <StatusBadge tone="warning">
+                            <Trans>No such channel yet</Trans>
+                          </StatusBadge>
                         )}
                       </span>
                     ))}
@@ -78,13 +88,13 @@ export function RuleList({ channels }: { channels: string[] | undefined }) {
                 <TableCell>
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                      <Button variant="ghost" size="icon-sm" aria-label={`Actions for rule ${index + 1}`}>
+                      <Button variant="ghost" size="icon-sm" aria-label={t`Actions for rule ${index + 1}`}>
                         <MoreHorizontalIcon />
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
                       <DropdownMenuItem disabled={Boolean(locked)} onSelect={() => setOpen(index)}>
-                        <PencilIcon /> Edit
+                        <PencilIcon /> <Trans>Edit</Trans>
                       </DropdownMenuItem>
                       <DropdownMenuItem
                         variant="destructive"
@@ -96,7 +106,7 @@ export function RuleList({ channels }: { channels: string[] | undefined }) {
                           )
                         }
                       >
-                        <Trash2Icon /> Delete
+                        <Trash2Icon /> <Trans>Delete</Trans>
                       </DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
@@ -110,13 +120,15 @@ export function RuleList({ channels }: { channels: string[] | undefined }) {
           <Loading rows={1} />
         </div>
       ) : (
-        <EmptyState icon={BellRingIcon} title="No rules yet" action={add} className="">
-          Without a rule, nobody hears about prod. Start with failed runs and checks.
+        <EmptyState icon={BellRingIcon} title={t`No rules yet`} action={add} className="">
+          <Trans>Without a rule, nobody hears about prod. Start with failed runs and checks.</Trans>
         </EmptyState>
       )}
       <CardFooter className="border-t bg-muted px-5 py-3 text-sm text-muted-foreground [.border-t]:pt-3">
         <span>
-          Stored in the manifest on <Name>{branch}</Name>. prod follows after you publish.
+          <Trans>
+            Stored in the manifest on <Name>{branch}</Name>. prod follows after you publish.
+          </Trans>
         </span>
       </CardFooter>
       <Sheet open={open !== null} onOpenChange={(shown) => !shown && setOpen(null)}>

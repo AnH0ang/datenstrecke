@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { ArrowUpIcon, SparklesIcon } from "lucide-react";
 import { type ReactNode, useId } from "react";
 
@@ -64,13 +66,13 @@ type Props = {
 const list = (value: unknown): string[] => (Array.isArray(value) ? value.map(String) : []);
 /** Where the value for a null comes from. The first ones take it from other rows, which can be the ones of a group. */
 const FILLS = [
-  { value: "forward", label: "the value before" },
-  { value: "backward", label: "the value after" },
-  { value: "mean", label: "the mean" },
-  { value: "median", label: "the median" },
-  { value: "mode", label: "the most frequent value" },
-  { value: "min", label: "the smallest value" },
-  { value: "max", label: "the largest value" },
+  { value: "forward", label: t`the value before` },
+  { value: "backward", label: t`the value after` },
+  { value: "mean", label: t`the mean` },
+  { value: "median", label: t`the median` },
+  { value: "mode", label: t`the most frequent value` },
+  { value: "min", label: t`the smallest value` },
+  { value: "max", label: t`the largest value` },
   { value: "zero", label: "0" },
   { value: "one", label: "1" },
 ];
@@ -124,7 +126,7 @@ function OpFields({ op, onChange, errors }: Pick<Props, "op" | "onChange" | "err
             value={name}
             onCommit={(next) => update([next, sql])}
             className="w-40 shrink-0"
-            aria-label="Column name"
+            aria-label={t`Column name`}
             {...shared}
           />
           <ExpressionInput
@@ -151,7 +153,7 @@ function OpFields({ op, onChange, errors }: Pick<Props, "op" | "onChange" | "err
   const forms: Record<string, () => ReactNode> = {
     filter: () => (
       <>
-        <FieldRow label="Keep the rows" errors={errors}>
+        <FieldRow label={t`Keep the rows`} errors={errors}>
           <ConditionInput
             value={textOf(inner.where ?? value)}
             onChange={(where) => set(inner.rest ? { where, rest: inner.rest } : where)}
@@ -159,7 +161,7 @@ function OpFields({ op, onChange, errors }: Pick<Props, "op" | "onChange" | "err
           />
         </FieldRow>
         <OutputSwitch
-          label="Send the other rows to a dataset of their own"
+          label={t`Send the other rows to a dataset of their own`}
           start="rest"
           port={textOf(inner.rest)}
           onChange={(rest) => set(rest ? { where: inner.where ?? value, rest } : inner.where)}
@@ -172,19 +174,19 @@ function OpFields({ op, onChange, errors }: Pick<Props, "op" | "onChange" | "err
     resample: () => <ResampleForm inner={inner} patch={patch} errors={errors} />,
     extract: () => <ExtractForm inner={inner} patch={patch} errors={errors} />,
     with_columns: () =>
-      expressions(mapping(value), (entries) => set(toMapping(entries)), "Add column", "COALESCE(amount, 0)"),
+      expressions(mapping(value), (entries) => set(toMapping(entries)), t`Add column`, "COALESCE(amount, 0)"),
     select: () => (
-      <FieldRow label="Columns to keep, in order" errors={rest}>
+      <FieldRow label={t`Columns to keep, in order`} errors={rest}>
         <ColumnsPick value={value} onChange={set} columns={columns} all={columns} {...shared} />
       </FieldRow>
     ),
     drop: () => (
-      <FieldRow label="Columns to remove" errors={rest}>
+      <FieldRow label={t`Columns to remove`} errors={rest}>
         <ColumnsPick value={value} onChange={set} columns={columns} all={columns} {...shared} />
       </FieldRow>
     ),
     explode: () => (
-      <FieldRow label="List columns" errors={rest}>
+      <FieldRow label={t`List columns`} errors={rest}>
         <ColumnsSelect
           value={list(value)}
           onChange={set}
@@ -194,16 +196,16 @@ function OpFields({ op, onChange, errors }: Pick<Props, "op" | "onChange" | "err
       </FieldRow>
     ),
     drop_nulls: () => (
-      <FieldRow label="Columns to test" hint="Empty tests every column" errors={rest}>
+      <FieldRow label={t`Columns to test`} hint={t`Empty tests every column`} errors={rest}>
         <ColumnsPick value={value} onChange={set} columns={columns} all={columns} {...shared} />
       </FieldRow>
     ),
     rename: () => (
-      <FieldRow label="New names" errors={rest}>
+      <FieldRow label={t`New names`} errors={rest}>
         <Rows
           entries={mapping(value)}
           onChange={(entries) => set(toMapping(entries))}
-          add="Rename a column"
+          add={t`Rename a column`}
           fresh={() => [columns.find((column) => !(column.name in inner))?.name ?? "", ""]}
           disabled={disabled}
           row={([from, to], update) => (
@@ -212,7 +214,7 @@ function OpFields({ op, onChange, errors }: Pick<Props, "op" | "onChange" | "err
               <TextInput
                 value={String(to)}
                 onCommit={(next) => update([from, next])}
-                placeholder="new name"
+                placeholder={t`new name`}
                 {...shared}
               />
             </>
@@ -221,11 +223,11 @@ function OpFields({ op, onChange, errors }: Pick<Props, "op" | "onChange" | "err
       </FieldRow>
     ),
     cast: () => (
-      <FieldRow label="New types" errors={rest}>
+      <FieldRow label={t`New types`} errors={rest}>
         <Rows
           entries={mapping(value)}
           onChange={(entries) => set(toMapping(entries))}
-          add="Change a type"
+          add={t`Change a type`}
           fresh={() => [columns.find((column) => !(column.name in inner))?.name ?? "", "String"]}
           disabled={disabled}
           row={([column, type], update) => (
@@ -246,16 +248,16 @@ function OpFields({ op, onChange, errors }: Pick<Props, "op" | "onChange" | "err
       </FieldRow>
     ),
     sort: () => (
-      <FieldRow label="Order by" errors={rest}>
+      <FieldRow label={t`Order by`} errors={rest}>
         <OrderInput value={list(value)} onChange={set} columns={columns} {...shared} />
       </FieldRow>
     ),
     unique: () => (
       <>
-        <FieldRow label="Key columns" hint="Empty compares whole rows" errors={rest}>
+        <FieldRow label={t`Key columns`} hint={t`Empty compares whole rows`} errors={rest}>
           <ColumnsSelect value={list(inner.by)} onChange={(by) => patch({ by })} columns={columns} {...shared} />
         </FieldRow>
-        <FieldRow label="Row to keep">
+        <FieldRow label={t`Row to keep`}>
           <Choice
             value={textOf(inner.keep, "first")}
             options={["first", "last", "any", "none"]}
@@ -265,8 +267,8 @@ function OpFields({ op, onChange, errors }: Pick<Props, "op" | "onChange" | "err
         </FieldRow>
         <FieldRow
           id={id}
-          label="Count the rows"
-          hint="A new column with the number of rows that had the same key. Empty adds none"
+          label={t`Count the rows`}
+          hint={t`A new column with the number of rows that had the same key. Empty adds none`}
         >
           <TextInput
             id={id}
@@ -280,7 +282,7 @@ function OpFields({ op, onChange, errors }: Pick<Props, "op" | "onChange" | "err
     ),
     fill_null: () => (
       <>
-        <FieldRow label="Columns" errors={rest}>
+        <FieldRow label={t`Columns`} errors={rest}>
           <ColumnsPick
             value={inner.columns}
             onChange={(next) => patch({ columns: next })}
@@ -289,11 +291,11 @@ function OpFields({ op, onChange, errors }: Pick<Props, "op" | "onChange" | "err
             {...shared}
           />
         </FieldRow>
-        <FieldRow label="Fill with">
+        <FieldRow label={t`Fill with`}>
           <div className="flex gap-2">
             <Choice
               value={inner.strategy ? textOf(inner.strategy) : "value"}
-              options={[{ value: "value", label: "a value" }, ...FILLS]}
+              options={[{ value: "value", label: t`a value` }, ...FILLS]}
               onChange={(next) =>
                 patch({
                   ...(next === "value" ? { strategy: undefined, value: 0 } : { strategy: next, value: undefined }),
@@ -312,7 +314,10 @@ function OpFields({ op, onChange, errors }: Pick<Props, "op" | "onChange" | "err
           </div>
         </FieldRow>
         {!ALONE.has(textOf(inner.strategy)) && (
-          <FieldRow label="Within each" hint="The value comes from rows of the same group. Empty looks at all rows">
+          <FieldRow
+            label={t`Within each`}
+            hint={t`The value comes from rows of the same group. Empty looks at all rows`}
+          >
             <ColumnsSelect
               value={list(inner.by)}
               onChange={(by) => patch({ by: by.length ? by : undefined })}
@@ -324,7 +329,7 @@ function OpFields({ op, onChange, errors }: Pick<Props, "op" | "onChange" | "err
       </>
     ),
     limit: () => (
-      <FieldRow id={id} label="Rows to keep" errors={rest}>
+      <FieldRow id={id} label={t`Rows to keep`} errors={rest}>
         <Input
           id={id}
           type="number"
@@ -337,18 +342,18 @@ function OpFields({ op, onChange, errors }: Pick<Props, "op" | "onChange" | "err
     ),
     group_by: () => (
       <>
-        <FieldRow label="Group by" errors={own("by")}>
+        <FieldRow label={t`Group by`} errors={own("by")}>
           <ColumnsSelect value={list(inner.by)} onChange={(by) => patch({ by })} columns={columns} {...shared} />
         </FieldRow>
         <FieldRow
-          label="Aggregates"
-          hint="Such as SUM(amount) or COUNT(*) FILTER (WHERE kind = 'purchase')"
+          label={t`Aggregates`}
+          hint={t`Such as SUM(amount) or COUNT(*) FILTER (WHERE kind = 'purchase')`}
           errors={rest}
         >
           {expressions(
             mapping(inner.agg),
             (entries) => patch({ agg: toMapping(entries) }),
-            "Add aggregate",
+            t`Add aggregate`,
             "SUM(amount)",
           )}
         </FieldRow>
@@ -371,7 +376,7 @@ function OpFields({ op, onChange, errors }: Pick<Props, "op" | "onChange" | "err
       return (
         <>
           {!single && (
-            <FieldRow id={id} label="Join with" errors={rest}>
+            <FieldRow id={id} label={t`Join with`} errors={rest}>
               <PortSelect
                 id={id}
                 value={textOf(inner.with)}
@@ -382,10 +387,10 @@ function OpFields({ op, onChange, errors }: Pick<Props, "op" | "onChange" | "err
             </FieldRow>
           )}
           {single && <Mistakes errors={rest} />}
-          <FieldRow label="Time or number to match on">
+          <FieldRow label={t`Time or number to match on`}>
             <ColumnSelect value={textOf(inner.on)} onChange={(on) => patch({ on })} columns={both} {...shared} />
           </FieldRow>
-          <FieldRow label="Within the same">
+          <FieldRow label={t`Within the same`}>
             <ColumnsSelect
               value={list(inner.by)}
               onChange={(by) => patch({ by: by.length ? by : undefined })}
@@ -393,7 +398,7 @@ function OpFields({ op, onChange, errors }: Pick<Props, "op" | "onChange" | "err
               {...shared}
             />
           </FieldRow>
-          <FieldRow label="Direction">
+          <FieldRow label={t`Direction`}>
             <Choice
               value={textOf(inner.strategy, "backward")}
               options={["backward", "forward", "nearest"]}
@@ -401,7 +406,7 @@ function OpFields({ op, onChange, errors }: Pick<Props, "op" | "onChange" | "err
               {...shared}
             />
           </FieldRow>
-          <FieldRow label="Tolerance" hint="Such as 2d or 1h. Empty has no limit">
+          <FieldRow label={t`Tolerance`} hint={t`Such as 2d or 1h. Empty has no limit`}>
             <TextInput
               value={valueShow(inner.tolerance)}
               onCommit={(next) => patch({ tolerance: next ? valueParse(next) : undefined })}
@@ -414,11 +419,11 @@ function OpFields({ op, onChange, errors }: Pick<Props, "op" | "onChange" | "err
     concat: () => (
       <>
         {!single && (
-          <FieldRow label="Datasets to append" errors={rest}>
+          <FieldRow label={t`Datasets to append`} errors={rest}>
             <Rows
               entries={list(inner.with).map((name) => [name, null] as [string, null])}
               onChange={(entries) => patch({ with: entries.map(([name]) => name) })}
-              add="Add a dataset"
+              add={t`Add a dataset`}
               fresh={() => ["", null]}
               disabled={disabled}
               row={([name], update) => (
@@ -429,8 +434,8 @@ function OpFields({ op, onChange, errors }: Pick<Props, "op" | "onChange" | "err
         )}
         {single && <Mistakes errors={rest} />}
         <FieldRow
-          label="Columns that differ"
-          hint="Diagonal keeps all columns and fills with null. Relaxed finds a common type"
+          label={t`Columns that differ`}
+          hint={t`Diagonal keeps all columns and fills with null. Relaxed finds a common type`}
         >
           <Choice
             value={textOf(inner.how, "vertical")}
@@ -443,10 +448,10 @@ function OpFields({ op, onChange, errors }: Pick<Props, "op" | "onChange" | "err
     ),
     unpivot: () => (
       <>
-        <FieldRow label="Columns that become rows" errors={rest}>
+        <FieldRow label={t`Columns that become rows`} errors={rest}>
           <ColumnsPick value={inner.on} onChange={(on) => patch({ on })} columns={columns} all={columns} {...shared} />
         </FieldRow>
-        <FieldRow label="Columns to keep">
+        <FieldRow label={t`Columns to keep`}>
           <ColumnsSelect
             value={list(inner.index)}
             onChange={(index) => patch({ index })}
@@ -455,14 +460,14 @@ function OpFields({ op, onChange, errors }: Pick<Props, "op" | "onChange" | "err
           />
         </FieldRow>
         <div className="grid grid-cols-2 gap-4">
-          <FieldRow label="Name column">
+          <FieldRow label={t`Name column`}>
             <TextInput
               value={textOf(inner.variable_name, "variable")}
               onCommit={(next) => patch({ variable_name: next })}
               {...shared}
             />
           </FieldRow>
-          <FieldRow label="Value column">
+          <FieldRow label={t`Value column`}>
             <TextInput
               value={textOf(inner.value_name, "value")}
               onCommit={(next) => patch({ value_name: next })}
@@ -518,7 +523,7 @@ function JoinForm({ inner, patch, columns, other, errors, wiring, disabled }: Jo
   return (
     <>
       {!single && (
-        <FieldRow id={id} label="Join with" errors={errors.filter((item) => item.field.endsWith("with"))}>
+        <FieldRow id={id} label={t`Join with`} errors={errors.filter((item) => item.field.endsWith("with"))}>
           <PortSelect
             id={id}
             value={textOf(inner.with)}
@@ -530,14 +535,14 @@ function JoinForm({ inner, patch, columns, other, errors, wiring, disabled }: Jo
       )}
       {how !== "cross" && !named && (
         <FieldRow
-          label="Key columns"
+          label={t`Key columns`}
           errors={errors.filter((item) => !item.field.endsWith("with"))}
-          hint={other.length && !both.length ? "No column has the same name on both sides" : undefined}
+          hint={other.length && !both.length ? t`No column has the same name on both sides` : undefined}
         >
           <ColumnsSelect value={keys} onChange={(on) => patch({ on })} columns={both} disabled={disabled} />
           {keys.length === 0 && suggested.length > 0 && !disabled && (
             <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-              <SparklesIcon className="size-3.5" /> Same name and type:
+              <SparklesIcon className="size-3.5" /> <Trans>Same name and type:</Trans>
               {suggested.slice(0, 4).map((column) => (
                 <Button
                   key={column.name}
@@ -555,26 +560,26 @@ function JoinForm({ inner, patch, columns, other, errors, wiring, disabled }: Jo
         </FieldRow>
       )}
       {how !== "cross" && (named || (!both.length && other.length > 0)) && (
-        <FieldRow label="Keys with different names">
+        <FieldRow label={t`Keys with different names`}>
           <div className="grid grid-cols-2 gap-2">
             <ColumnSelect
               value={list(inner.left_on)[0] ?? ""}
               onChange={(next) => patch({ left_on: [next], right_on: inner.right_on ?? [""], on: undefined })}
               columns={columns}
-              placeholder="Here"
+              placeholder={t`Here`}
               disabled={disabled}
             />
             <ColumnSelect
               value={list(inner.right_on)[0] ?? ""}
               onChange={(next) => patch({ right_on: [next], left_on: inner.left_on ?? [""], on: undefined })}
               columns={other}
-              placeholder="There"
+              placeholder={t`There`}
               disabled={disabled}
             />
           </div>
           {named && !disabled && (
             <IconButton
-              label="Use columns with the same name"
+              label={t`Use columns with the same name`}
               type="button"
               variant="outline"
               onClick={() => patch({ left_on: undefined, right_on: undefined, on: [] })}
@@ -585,7 +590,10 @@ function JoinForm({ inner, patch, columns, other, errors, wiring, disabled }: Jo
         </FieldRow>
       )}
       {(MATCHED.has(how) || Array.isArray(inner.where)) && (
-        <FieldRow label="More conditions" hint="What must be true besides equal keys, such as a time within a period">
+        <FieldRow
+          label={t`More conditions`}
+          hint={t`What must be true besides equal keys, such as a time within a period`}
+        >
           <div className="@container">
             <JoinConditions
               value={inner.where}
@@ -597,18 +605,18 @@ function JoinForm({ inner, patch, columns, other, errors, wiring, disabled }: Jo
           </div>
         </FieldRow>
       )}
-      <FieldRow id={`${id}-how`} label="Rows to keep">
+      <FieldRow id={`${id}-how`} label={t`Rows to keep`}>
         <Choice
           id={`${id}-how`}
           value={how}
           options={[
-            { value: "left", label: "Left: every row from here" },
-            { value: "inner", label: "Inner: rows with a match" },
-            { value: "right", label: "Right: every row from there" },
-            { value: "full", label: "Full: every row from both" },
-            { value: "semi", label: "Semi: rows from here that have a match" },
-            { value: "anti", label: "Anti: rows from here without a match" },
-            { value: "cross", label: "Cross: every combination" },
+            { value: "left", label: t`Left: every row from here` },
+            { value: "inner", label: t`Inner: rows with a match` },
+            { value: "right", label: t`Right: every row from there` },
+            { value: "full", label: t`Full: every row from both` },
+            { value: "semi", label: t`Semi: rows from here that have a match` },
+            { value: "anti", label: t`Anti: rows from here without a match` },
+            { value: "cross", label: t`Cross: every combination` },
           ]}
           onChange={(next) =>
             patch({
@@ -622,15 +630,15 @@ function JoinForm({ inner, patch, columns, other, errors, wiring, disabled }: Jo
         />
       </FieldRow>
       {how !== "cross" && (
-        <FieldRow label="Rows without a match">
+        <FieldRow label={t`Rows without a match`}>
           <OutputSwitch
-            label="Send the ones from here to a dataset of their own"
+            label={t`Send the ones from here to a dataset of their own`}
             start="unmatched"
             port={textOf(inner.unmatched)}
             onChange={(unmatched) => patch({ unmatched })}
           />
           <OutputSwitch
-            label="Send the ones from there to a dataset of their own"
+            label={t`Send the ones from there to a dataset of their own`}
             start="unmatched_with"
             port={textOf(inner.unmatched_with)}
             onChange={(unmatched_with) => patch({ unmatched_with })}
@@ -655,7 +663,7 @@ function PivotForm({ inner, patch, errors }: Pick<JoinProps, "inner" | "patch" |
   const alone = (items: string[], none: string) => (items.length > 1 ? items : (items[0] ?? none));
   return (
     <>
-      <FieldRow label="Column whose values become columns" errors={errors}>
+      <FieldRow label={t`Column whose values become columns`} errors={errors}>
         <ColumnSelect
           value={on}
           onChange={(next) => patch({ on: next, on_columns: undefined })}
@@ -664,11 +672,11 @@ function PivotForm({ inner, patch, errors }: Pick<JoinProps, "inner" | "patch" |
         />
       </FieldRow>
       <FieldRow
-        label="Those values"
+        label={t`Those values`}
         hint={
           wanted.length
-            ? "Only these become columns, also when others appear later"
-            : "Empty finds them in the data with every build. The columns are then known only after a build"
+            ? t`Only these become columns, also when others appear later`
+            : t`Empty finds them in the data with every build. The columns are then known only after a build`
         }
       >
         <ValuesInput
@@ -685,11 +693,11 @@ function PivotForm({ inner, patch, errors }: Pick<JoinProps, "inner" | "patch" |
             className="w-fit"
             onClick={() => patch({ on_columns: values.map((item) => valueParse(item.value)) })}
           >
-            <SparklesIcon /> List the {values.length} values that are there now
+            <SparklesIcon /> <Trans>List the {values.length} values that are there now</Trans>
           </Button>
         )}
       </FieldRow>
-      <FieldRow label="One row per">
+      <FieldRow label={t`One row per`}>
         <ColumnsSelect
           value={list(inner.index)}
           onChange={(index) => patch({ index })}
@@ -697,7 +705,7 @@ function PivotForm({ inner, patch, errors }: Pick<JoinProps, "inner" | "patch" |
           disabled={disabled}
         />
       </FieldRow>
-      <FieldRow label="Values from">
+      <FieldRow label={t`Values from`}>
         <ColumnsSelect
           value={sources}
           onChange={(next) => patch({ values: alone(next, "") })}
@@ -705,7 +713,7 @@ function PivotForm({ inner, patch, errors }: Pick<JoinProps, "inner" | "patch" |
           disabled={disabled}
         />
       </FieldRow>
-      <FieldRow label="If several" hint="More than one gives a set of columns for each">
+      <FieldRow label={t`If several`} hint={t`More than one gives a set of columns for each`}>
         <ToggleGroup
           type="multiple"
           variant="outline"

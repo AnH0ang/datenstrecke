@@ -1,3 +1,4 @@
+import { t } from "@lingui/core/macro";
 import { useState } from "react";
 
 import type { ChartCreateOutput } from "@/shared/api";
@@ -36,7 +37,7 @@ export function HeatMap({ spec, answer }: { spec: ChartSpec; answer: ChartCreate
         <svg
           data-plot
           role="img"
-          aria-label={`${rows.length} rows and ${columns.length} columns of colored cells, from ${figure(low)} to ${figure(high)}`}
+          aria-label={t`${rows.length} rows and ${columns.length} columns of colored cells, from ${figure(low)} to ${figure(high)}`}
           viewBox={`0 0 ${width} ${height}`}
           width={width}
           height={height}
@@ -118,8 +119,8 @@ export function HeatMap({ spec, answer }: { spec: ChartSpec; answer: ChartCreate
             title={`${rows[row]} · ${columns[column]}`}
             lines={[
               [
-                measure === "count" ? MEASURES.count : `${MEASURES[measure]} of ${spec.y}`,
-                value === null || value === undefined ? "none" : figure(value),
+                measure === "count" ? MEASURES.count : t`${MEASURES[measure]} of ${spec.y ?? ""}`,
+                value === null || value === undefined ? t`none` : figure(value),
               ],
             ]}
           />

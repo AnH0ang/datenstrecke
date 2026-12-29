@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import {
@@ -16,7 +18,7 @@ import { toast } from "sonner";
 import { columnKind, type Filter, TrustBadge } from "@/entities/dataset";
 import { useEnvironment } from "@/entities/environment";
 import { flowName, nodeColor, NodeIcon, ProjectMarkdown, useCheck } from "@/entities/flow";
-import { CheckBadge, CheckChart, CheckList, hasRows, valueText } from "@/entities/run";
+import { CheckBadge, CheckChart, CheckList, hasRows, reasonText, valueText } from "@/entities/run";
 import { BuildButton } from "@/features/build-start";
 import {
   type CheckMeasure,
@@ -28,6 +30,7 @@ import {
   profileGetOptions,
   type SnapshotGetOutput,
 } from "@/shared/api";
+import { word } from "@/shared/i18n";
 import { ActionButton, Ago, EmptyState, Facts, Loaded, Page, PageHeader, Problem, StatusBadge } from "@/shared/kit";
 import { bytes, count, duration, metric, moment } from "@/shared/lib/format";
 import { Badge } from "@/shared/ui/badge";
@@ -140,12 +143,12 @@ function Detail({ data, older }: { data: NodeGetOutput; older?: SnapshotGetOutpu
   const origin: Record<string, ReactNode> = {
     ...(state.transform
       ? {
-          "Written by": (
+          [t`Written by`]: (
             <Link
               to="/projects/$project"
               params={{ project }}
               search={{ env, node: state.transform }}
-              title={`The ${state.type} transform ${state.transform}`}
+              title={t`The ${state.type} transform ${state.transform}`}
               className="inline-flex max-w-full items-baseline gap-1.5 font-mono text-[0.8125rem] text-info-ink hover:underline"
             >
               <NodeIcon type={state.type} className="size-3.5 shrink-0 self-center" />
@@ -156,26 +159,26 @@ function Detail({ data, older }: { data: NodeGetOutput; older?: SnapshotGetOutpu
       : {}),
     ...(place
       ? {
-          [place.written ? "Written to" : "Read from"]: (
+          [place.written ? t`Written to` : t`Read from`]: (
             <span className="font-mono text-[0.8125rem]">{place.connection}</span>
           ),
-          Target:
+          [t`Target`]:
             place.target === "query" ? (
-              "a query"
+              t`a query`
             ) : (
               <span className="font-mono text-[0.8125rem]" title={place.target}>
                 {place.target}
               </span>
             ),
-          ...(place.written ? { Mode: place.mode } : {}),
+          ...(place.written ? { [t`Mode`]: place.mode } : {}),
         }
       : {}),
-    Flow: flowName(state.flow),
+    [t`Flow`]: flowName(state.flow),
   };
   const explore = useMutation({
     ...notebookCreateMutation(),
     onSuccess: ({ path: created }) => {
-      toast.success(`${created} is ready`);
+      toast.success(t`${created} is ready`);
       void navigate({ to: "/projects/$project/notebooks", params: { project }, search: { env } });
     },
     onError: (error) => toast.error(errorText(error)),
@@ -187,13 +190,13 @@ function Detail({ data, older }: { data: NodeGetOutput; older?: SnapshotGetOutpu
         badges={
           <>
             <Badge className="on-bright gap-1.5" style={{ background: nodeColor(state.kind) }}>
-              <NodeIcon type={state.kind} className="size-3" /> {state.kind}
+              <NodeIcon type={state.kind} className="size-3" /> {word(state.kind)}
             </Badge>
             <TrustBadge trust={state.trust} />
             {older && <StatusBadge tone="info">{moment(older.built_at)}</StatusBadge>}
             {!older && step && step.action !== "inline" && (
               <StatusBadge tone={step.settled ? "success" : "warning"}>
-                {step.settled ? "Current" : `Stale: ${step.reason}`}
+                {step.settled ? t`Current` : t`Stale: ${reasonText(step.reason)}`}
               </StatusBadge>
             )}
           </>
@@ -204,26 +207,26 @@ function Detail({ data, older }: { data: NodeGetOutput; older?: SnapshotGetOutpu
             {!older && (
               <ActionButton
                 variant="outline"
-                blocked={isMain ? "Notebooks are added on a branch" : allowed("code:write")}
+                blocked={isMain ? t`Notebooks are added on a branch` : allowed("code:write")}
                 disabled={!state.snapshot || explore.isPending}
                 onClick={() =>
                   explore.mutate({ path, body: { branch, name: `explore_${state.node}`, dataset: state.node } })
                 }
               >
-                <BookOpenIcon /> Open in a notebook
+                <BookOpenIcon /> <Trans>Open in a notebook</Trans>
               </ActionButton>
             )}
             {!evaluation && !older && (
               <Button variant="outline" asChild>
                 <Link to="/projects/$project/query" params={{ project }} search={{ env, dataset: state.node }}>
-                  <DatabaseZapIcon /> Query
+                  <DatabaseZapIcon /> <Trans>Query</Trans>
                 </Link>
               </Button>
             )}
             {!evaluation && <ExportMenu node={state.node} rows={snapshot?.rows ?? null} snapshot={old} />}
             <Button variant="outline" asChild>
               <Link to="/projects/$project" params={{ project }} search={{ env, flow: state.flow, node: state.node }}>
-                <WorkflowIcon /> Open in flow
+                <WorkflowIcon /> <Trans>Open in flow</Trans>
               </Link>
             </Button>
             {!older && <BuildButton targets={[state.node]} />}
@@ -263,31 +266,47 @@ function Detail({ data, older }: { data: NodeGetOutput; older?: SnapshotGetOutpu
       />
       <Tabs value={tab} onValueChange={(next) => show({ tab: next as Tab })} className="gap-6">
         <TabsList variant="line" className="max-w-full justify-start overflow-x-auto overflow-y-hidden">
-          <TabsTrigger value="overview">Overview</TabsTrigger>
+          <TabsTrigger value="overview">
+            <Trans>Overview</Trans>
+          </TabsTrigger>
           {!evaluation && (
             <>
-              <TabsTrigger value="data">Data</TabsTrigger>
-              <TabsTrigger value="charts">Charts</TabsTrigger>
-              <TabsTrigger value="correlations">Correlations</TabsTrigger>
+              <TabsTrigger value="data">
+                <Trans>Data</Trans>
+              </TabsTrigger>
+              <TabsTrigger value="charts">
+                <Trans>Charts</Trans>
+              </TabsTrigger>
+              <TabsTrigger value="correlations">
+                <Trans>Correlations</Trans>
+              </TabsTrigger>
             </>
           )}
           {!older && (
             <TabsTrigger value="checks">
-              Checks{" "}
+              <Trans>Checks</Trans>{" "}
               {state.checks.length > 0 && <span className="text-xs text-muted-foreground">{state.checks.length}</span>}
             </TabsTrigger>
           )}
-          <TabsTrigger value="history">Snapshots</TabsTrigger>
-          {!older && <TabsTrigger value="lineage">Lineage</TabsTrigger>}
+          <TabsTrigger value="history">
+            <Trans>Snapshots</Trans>
+          </TabsTrigger>
+          {!older && (
+            <TabsTrigger value="lineage">
+              <Trans>Lineage</Trans>
+            </TabsTrigger>
+          )}
         </TabsList>
         <TabsContent value="overview" className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
           {evaluation && state.snapshot ? (
             <div className="min-w-0 space-y-4">
               <Card className="gap-4 py-5">
                 <CardHeader className="px-5">
-                  <CardTitle>Metrics</CardTitle>
+                  <CardTitle>
+                    <Trans>Metrics</Trans>
+                  </CardTitle>
                   <CardDescription>
-                    Measured <Ago at={state.snapshot.built_at} />
+                    <Trans>Measured</Trans> <Ago at={state.snapshot.built_at} />
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="flex flex-wrap gap-x-8 gap-y-3 px-5">
@@ -319,9 +338,9 @@ function Detail({ data, older }: { data: NodeGetOutput; older?: SnapshotGetOutpu
               note={
                 aged && (
                   <p className="text-sm text-muted-foreground">
-                    This snapshot is older than some of the statistics.{" "}
+                    <Trans>This snapshot is older than some of the statistics.</Trans>{" "}
                     <Button size="xs" variant="outline" disabled={profile.isFetching} onClick={() => setAsked(true)}>
-                      {profile.isFetching && <Spinner />} Compute them
+                      {profile.isFetching && <Spinner />} <Trans>Compute them</Trans>
                     </Button>
                   </p>
                 )
@@ -332,17 +351,17 @@ function Detail({ data, older }: { data: NodeGetOutput; older?: SnapshotGetOutpu
               icon={Table2Icon}
               title={
                 !unstored
-                  ? "Not built yet"
+                  ? t`Not built yet`
                   : state.transform
-                    ? "Keeps no snapshot"
+                    ? t`Keeps no snapshot`
                     : typed
-                      ? "Typed in"
-                      : "Read in place"
+                      ? t`Typed in`
+                      : t`Read in place`
               }
               action={
                 unstored ? (
                   <Button variant="outline" disabled={profile.isFetching} onClick={() => setAsked(true)}>
-                    {profile.isFetching ? <Spinner /> : <SigmaIcon />} Compute statistics
+                    {profile.isFetching ? <Spinner /> : <SigmaIcon />} <Trans>Compute statistics</Trans>
                   </Button>
                 ) : (
                   <BuildButton targets={[state.node]} />
@@ -350,30 +369,37 @@ function Detail({ data, older }: { data: NodeGetOutput; older?: SnapshotGetOutpu
               }
             >
               {unstored
-                ? `${state.transform ? "What reads it reads through it" : typed ? "Its rows stand in the flow" : "Files are never copied"}, so there is no snapshot with statistics. They can be computed now, from all rows.`
+                ? [
+                    state.transform
+                      ? t`What reads it reads through it, so there is no snapshot with statistics.`
+                      : typed
+                        ? t`Its rows stand in the flow, so there is no snapshot with statistics.`
+                        : t`Files are never copied, so there is no snapshot with statistics.`,
+                    t`They can be computed now, from all rows.`,
+                  ].join(" ")
                 : evaluation
-                  ? "Build it once to see its metrics, its report and its history."
-                  : "Build it once to see its columns, statistics and history."}
+                  ? t`Build it once to see its metrics, its report and its history.`
+                  : t`Build it once to see its columns, statistics and history.`}
             </EmptyState>
           )}
           <div className="space-y-6">
             {snapshot && (
               <Card className="gap-4 py-5">
                 <CardHeader className="px-5">
-                  <CardTitle>{older ? "This snapshot" : "Current snapshot"}</CardTitle>
+                  <CardTitle>{older ? t`This snapshot` : t`Current snapshot`}</CardTitle>
                 </CardHeader>
                 <CardContent className="px-5">
                   <Facts
                     items={{
-                      ...(evaluation ? {} : { Rows: count(snapshot.rows ?? 0) }),
-                      Size: bytes(snapshot.size),
-                      Built: <Ago at={snapshot.built_at} />,
-                      Took: duration(snapshot.duration),
-                      "Built in": <span className="font-mono text-[0.8125rem]">{snapshot.environment}</span>,
-                      Fingerprint: <span className="font-mono text-[0.8125rem]">{snapshot.fingerprint}</span>,
+                      ...(evaluation ? {} : { [t`Rows`]: count(snapshot.rows ?? 0) }),
+                      [t`Size`]: bytes(snapshot.size),
+                      [t`Built`]: <Ago at={snapshot.built_at} />,
+                      [t`Took`]: duration(snapshot.duration),
+                      [t`Built in`]: <span className="font-mono text-[0.8125rem]">{snapshot.environment}</span>,
+                      [t`Fingerprint`]: <span className="font-mono text-[0.8125rem]">{snapshot.fingerprint}</span>,
                       ...(snapshot.run
                         ? {
-                            Run: (
+                            [t`Run`]: (
                               <Link
                                 to="/projects/$project/runs/$run"
                                 params={{ project, run: snapshot.run }}
@@ -393,7 +419,9 @@ function Detail({ data, older }: { data: NodeGetOutput; older?: SnapshotGetOutpu
             <LabelsCard state={state} />
             <Card className="gap-4 py-5">
               <CardHeader className="px-5">
-                <CardTitle>Where it comes from</CardTitle>
+                <CardTitle>
+                  <Trans>Where it comes from</Trans>
+                </CardTitle>
               </CardHeader>
               <CardContent className="px-5">
                 <Facts items={origin} />
@@ -403,7 +431,7 @@ function Detail({ data, older }: { data: NodeGetOutput; older?: SnapshotGetOutpu
               <Card className="gap-4 py-5">
                 <CardHeader className="px-5">
                   <CardTitle className="flex items-center justify-between">
-                    Checks {state.checks.length > 0 && <CheckBadge status={state.check_status} />}
+                    <Trans>Checks</Trans> {state.checks.length > 0 && <CheckBadge status={state.check_status} />}
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="px-5">
@@ -411,7 +439,7 @@ function Detail({ data, older }: { data: NodeGetOutput; older?: SnapshotGetOutpu
                     <CheckList checks={state.checks} />
                   ) : (
                     <p className="text-sm text-muted-foreground">
-                      No checks. Add one on the dataset, so that bad data does not reach what reads it.
+                      <Trans>No checks. Add one on the dataset, so that bad data does not reach what reads it.</Trans>
                     </p>
                   )}
                 </CardContent>
@@ -429,7 +457,7 @@ function Detail({ data, older }: { data: NodeGetOutput; older?: SnapshotGetOutpu
                 className="h-full"
                 actions={
                   <Button size="xs" variant="outline" onClick={() => setBroken(null)}>
-                    Show all rows
+                    <Trans>Show all rows</Trans>
                   </Button>
                 }
               />
@@ -471,8 +499,8 @@ function Detail({ data, older }: { data: NodeGetOutput; older?: SnapshotGetOutpu
                 />
               </>
             ) : (
-              <EmptyState icon={ChartColumnIcon} title="No columns to draw yet" className="border-0">
-                Build the dataset once, or compute its statistics on the Overview tab.
+              <EmptyState icon={ChartColumnIcon} title={t`No columns to draw yet`} className="border-0">
+                <Trans>Build the dataset once, or compute its statistics on the Overview tab.</Trans>
               </EmptyState>
             )}
           </Card>
@@ -491,8 +519,12 @@ function Detail({ data, older }: { data: NodeGetOutput; older?: SnapshotGetOutpu
           {state.checks.length ? (
             <Card className="gap-4 py-5">
               <CardHeader className="px-5">
-                <CardTitle>Latest results</CardTitle>
-                <CardDescription>Checks are edited on the dataset, and run on the full snapshot.</CardDescription>
+                <CardTitle>
+                  <Trans>Latest results</Trans>
+                </CardTitle>
+                <CardDescription>
+                  <Trans>Checks are edited on the dataset, and run on the full snapshot.</Trans>
+                </CardDescription>
               </CardHeader>
               <CardContent className="px-5">
                 <CheckList
@@ -507,7 +539,7 @@ function Detail({ data, older }: { data: NodeGetOutput; older?: SnapshotGetOutpu
                           show({ tab: "data" });
                         }}
                       >
-                        <TriangleAlertIcon /> Show the rows
+                        <TriangleAlertIcon /> <Trans>Show the rows</Trans>
                       </Button>
                     )
                   }
@@ -515,8 +547,8 @@ function Detail({ data, older }: { data: NodeGetOutput; older?: SnapshotGetOutpu
               </CardContent>
             </Card>
           ) : (
-            <EmptyState icon={CheckIcon} title="No checks yet">
-              Open the dataset in the flow to add one.
+            <EmptyState icon={CheckIcon} title={t`No checks yet`}>
+              <Trans>Open the dataset in the flow to add one.</Trans>
             </EmptyState>
           )}
           <CheckHistory results={data.check_history} />
@@ -552,7 +584,9 @@ function CheckHistory({ results }: { results: CheckMeasure[] }) {
         <Card key={label} className="gap-4 py-5">
           <CardHeader className="px-5">
             <CardTitle className="truncate font-mono text-[0.9375rem]">{label}</CardTitle>
-            <CardDescription>{valueText(items.at(-1))} now</CardDescription>
+            <CardDescription>
+              <Trans>{valueText(items.at(-1))} now</Trans>
+            </CardDescription>
           </CardHeader>
           <CardContent className="px-5">
             <CheckChart results={items} className="h-28" />

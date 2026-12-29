@@ -1,7 +1,10 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { CircleCheckIcon, CircleXIcon, ClockIcon, TriangleAlertIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import type { CheckResult } from "@/shared/api";
+import { word } from "@/shared/i18n";
 import { StatusBadge, type Tone } from "@/shared/kit";
 import { capital } from "@/shared/lib/text";
 
@@ -24,11 +27,11 @@ const EXECUTION: Record<string, Tone> = {
   skipped: "neutral",
 };
 const CHECKS: Record<string, { tone: Tone; label: string }> = {
-  none: { tone: "neutral", label: "No checks" },
-  passed: { tone: "success", label: "Passed" },
-  warned: { tone: "warning", label: "Warning" },
-  failed: { tone: "destructive", label: "Failed" },
-  waiting: { tone: "warning", label: "Waiting" },
+  none: { tone: "neutral", label: t`No checks` },
+  passed: { tone: "success", label: t`Passed` },
+  warned: { tone: "warning", label: t`Warning` },
+  failed: { tone: "destructive", label: t`Failed` },
+  waiting: { tone: "warning", label: t`Waiting` },
 };
 
 export const executionTone = (status: string): Tone => EXECUTION[status] ?? "neutral";
@@ -36,27 +39,29 @@ export const checkTone = (status: string): Tone => CHECKS[status]?.tone ?? "neut
 
 export const RunBadge = ({ status, waiting }: { status: string; waiting?: boolean }) =>
   waiting && status === "running" ? (
-    <StatusBadge tone="warning">Waiting for approval</StatusBadge>
+    <StatusBadge tone="warning">
+      <Trans>Waiting for approval</Trans>
+    </StatusBadge>
   ) : (
-    <StatusBadge tone={RUN[status] ?? "neutral"}>{capital(status)}</StatusBadge>
+    <StatusBadge tone={RUN[status] ?? "neutral"}>{capital(word(status))}</StatusBadge>
   );
 
 export const ExecutionBadge = ({ status }: { status: string }) => (
-  <StatusBadge tone={executionTone(status)}>{capital(status)}</StatusBadge>
+  <StatusBadge tone={executionTone(status)}>{capital(word(status))}</StatusBadge>
 );
 
 export const CheckBadge = ({ status }: { status: string }) => (
-  <StatusBadge tone={checkTone(status)}>{CHECKS[status]?.label ?? status}</StatusBadge>
+  <StatusBadge tone={checkTone(status)}>{CHECKS[status]?.label ?? word(status)}</StatusBadge>
 );
 
 function CheckIcon({ check }: { check: CheckResult }) {
   if (check.status === "passed")
-    return <CircleCheckIcon className="mt-0.5 size-4 shrink-0 text-success-ink" aria-label="Passed" />;
+    return <CircleCheckIcon className="mt-0.5 size-4 shrink-0 text-success-ink" aria-label={t`Passed`} />;
   if (check.status === "waiting")
-    return <ClockIcon className="mt-0.5 size-4 shrink-0 text-warning-ink" aria-label="Waiting" />;
+    return <ClockIcon className="mt-0.5 size-4 shrink-0 text-warning-ink" aria-label={t`Waiting`} />;
   if (check.severity === "warn")
-    return <TriangleAlertIcon className="mt-0.5 size-4 shrink-0 text-warning-ink" aria-label="Warning" />;
-  return <CircleXIcon className="mt-0.5 size-4 shrink-0 text-destructive-ink" aria-label="Failed" />;
+    return <TriangleAlertIcon className="mt-0.5 size-4 shrink-0 text-warning-ink" aria-label={t`Warning`} />;
+  return <CircleXIcon className="mt-0.5 size-4 shrink-0 text-destructive-ink" aria-label={t`Failed`} />;
 }
 
 /** The checks of datasets, each with what it found. */

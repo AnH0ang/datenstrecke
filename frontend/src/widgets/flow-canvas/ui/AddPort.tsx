@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { Handle, Position, useViewportStore, type ViewportStore } from "@xyflow/react";
 import { cn } from "cn";
 import { PlusIcon } from "lucide-react";
@@ -66,7 +68,7 @@ export function AddPort({ name, kind, vertical, last, selected, busy, onAdd }: P
           type="source"
           position={vertical ? Position.Bottom : Position.Right}
           role="button"
-          aria-label={`Add a transform after ${name}`}
+          aria-label={t`Add a transform after ${name}`}
           className="group/port size-3! cursor-pointer! border-0! bg-transparent!"
           onMouseDown={(event) => {
             pressed.current = { x: event.clientX, y: event.clientY };
@@ -104,7 +106,7 @@ export function AddPort({ name, kind, vertical, last, selected, busy, onAdd }: P
       </TooltipTrigger>
       {!busy && (
         <TooltipContent side={vertical ? "right" : "bottom"} align="start" sideOffset={plus / 2}>
-          Click to add a transform, drag to connect one
+          <Trans>Click to add a transform, drag to connect one</Trans>
         </TooltipContent>
       )}
     </Tooltip>

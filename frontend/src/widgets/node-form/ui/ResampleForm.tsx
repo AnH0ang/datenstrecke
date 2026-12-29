@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+
 import type { Value } from "@/entities/flow";
 import type { Diagnostic } from "@/shared/api";
 import { textOf } from "@/shared/lib/text";
@@ -12,21 +14,21 @@ type Props = { inner: Value; patch: (changes: Value) => void; errors: Diagnostic
 
 const STEPS = ["minute", "hour", "day", "week", "month", "quarter", "year"];
 const AGGREGATES = [
-  { value: "sum", label: "Total" },
-  { value: "mean", label: "Mean" },
-  { value: "min", label: "Smallest" },
-  { value: "max", label: "Largest" },
-  { value: "first", label: "First in time" },
-  { value: "last", label: "Last in time" },
-  { value: "count", label: "Number of values" },
+  { value: "sum", label: t`Total` },
+  { value: "mean", label: t`Mean` },
+  { value: "min", label: t`Smallest` },
+  { value: "max", label: t`Largest` },
+  { value: "first", label: t`First in time` },
+  { value: "last", label: t`Last in time` },
+  { value: "count", label: t`Number of values` },
 ];
 const EMPTY = "empty";
 const FILLS = [
-  { value: EMPTY, label: "Leave gaps empty" },
-  { value: "zero", label: "Fill gaps with 0" },
-  { value: "forward", label: "Take the value before" },
-  { value: "backward", label: "Take the value after" },
-  { value: "linear", label: "Draw a line between" },
+  { value: EMPTY, label: t`Leave gaps empty` },
+  { value: "zero", label: t`Fill gaps with 0` },
+  { value: "forward", label: t`Take the value before` },
+  { value: "backward", label: t`Take the value after` },
+  { value: "linear", label: t`Draw a line between` },
 ];
 const list = (value: unknown): string[] => (Array.isArray(value) ? value.map(String) : []);
 
@@ -40,9 +42,9 @@ export function ResampleForm({ inner, patch, errors }: Props) {
   const date = columns.find((column) => column.name === inner.column)?.type === "Date";
   return (
     <>
-      <FieldRow label="Date or time">
+      <FieldRow label={t`Date or time`}>
         <ColumnSelect
-          label="Date or time"
+          label={t`Date or time`}
           value={textOf(inner.column)}
           onChange={(column) => patch({ column })}
           columns={times.length ? times : columns}
@@ -50,18 +52,18 @@ export function ResampleForm({ inner, patch, errors }: Props) {
         />
       </FieldRow>
       <FieldRow
-        label="One row for each"
-        hint="From the first to the last one that the rows have. Weeks start on Monday"
+        label={t`One row for each`}
+        hint={t`From the first to the last one that the rows have. Weeks start on Monday`}
       >
         <Choice
-          label="One row for each"
+          label={t`One row for each`}
           value={textOf(inner.every, "day")}
           options={date ? STEPS.slice(2) : STEPS}
           onChange={(every) => patch({ every })}
           disabled={disabled}
         />
       </FieldRow>
-      <FieldRow label="Within each" hint="Each one gets steps of its own. Empty takes all rows as one group">
+      <FieldRow label={t`Within each`} hint={t`Each one gets steps of its own. Empty takes all rows as one group`}>
         <ColumnsSelect
           value={list(inner.by)}
           onChange={(by) => patch({ by: by.length ? by : undefined })}
@@ -69,12 +71,12 @@ export function ResampleForm({ inner, patch, errors }: Props) {
           disabled={disabled}
         />
       </FieldRow>
-      <FieldRow label="Values" hint="Columns that are not here are left out" errors={errors}>
+      <FieldRow label={t`Values`} hint={t`Columns that are not here are left out`} errors={errors}>
         <div className="@container">
           <Rows<Stepped>
             entries={entries}
             onChange={(next) => patch({ values: toMapping(next) })}
-            add="Add a column"
+            add={t`Add a column`}
             fresh={() => {
               const left = free.filter((column) => !entries.some(([name]) => name === column.name));
               const next = left.find((column) => isNumber(column.type)) ?? left[0];
@@ -84,21 +86,21 @@ export function ResampleForm({ inner, patch, errors }: Props) {
             row={([name, value], update) => (
               <div className="grid min-w-0 flex-1 gap-2 @md:grid-cols-3">
                 <ColumnSelect
-                  label="Column"
+                  label={t`Column`}
                   value={name}
                   onChange={(next) => update([next, value])}
                   columns={free}
                   disabled={disabled}
                 />
                 <Choice
-                  label="Several rows of a step"
+                  label={t`Several rows of a step`}
                   value={value.aggregate}
                   options={AGGREGATES}
                   onChange={(aggregate) => update([name, { ...value, aggregate }])}
                   disabled={disabled}
                 />
                 <Choice
-                  label="A step without a value"
+                  label={t`A step without a value`}
                   value={value.fill ?? EMPTY}
                   options={FILLS}
                   onChange={(fill) =>

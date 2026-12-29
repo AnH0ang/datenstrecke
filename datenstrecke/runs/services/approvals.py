@@ -3,6 +3,7 @@
 import structlog
 from django.db import transaction
 from django.utils import timezone
+from django.utils.translation import gettext_noop as _
 
 from datenstrecke.checks import CheckResult as EngineCheck
 from datenstrecke.common.services import model_update
@@ -23,9 +24,9 @@ def approval_decide(*, run: Run, node: str, approve: bool, comment: str, actor: 
             Approval.objects.select_for_update().filter(run=run, node=node, status=Approval.Status.WAITING).first()
         )
         if approval is None:
-            raise ApplicationError(f"{node} does not wait for an approval", code="not_waiting")
+            raise ApplicationError(_("{node} does not wait for an approval"), code="not_waiting", values={"node": node})
         if approval_needs_other(run=run, user=actor):
-            raise ApplicationError("A person who did not start the run has to decide", code="own_run")
+            raise ApplicationError(_("A person who did not start the run has to decide"), code="own_run")
         data = {
             "status": Approval.Status.APPROVED if approve else Approval.Status.REJECTED,
             "comment": comment,

@@ -1,3 +1,4 @@
+import { Trans } from "@lingui/react/macro";
 import { type ConnectionLineComponentProps, getSmoothStepPath, useReactFlow } from "@xyflow/react";
 
 import { type Box, boxAt, draftBox, landing } from "../model/draft";
@@ -54,7 +55,7 @@ export function Pull(props: ConnectionLineComponentProps<AnyNode>) {
             fill="var(--foreground)"
             className="text-xs font-bold"
           >
-            + New transform
+            <Trans>+ New transform</Trans>
           </text>
         </g>
       )}

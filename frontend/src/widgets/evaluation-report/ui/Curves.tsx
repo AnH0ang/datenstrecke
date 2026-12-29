@@ -1,6 +1,9 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useState } from "react";
 import { Bar, BarChart, CartesianGrid, ReferenceLine, Scatter, ScatterChart, XAxis, YAxis } from "recharts";
 
+import { percent } from "@/shared/lib/format";
 import { type ChartConfig, ChartContainer, ChartTooltip, ChartTooltipContent } from "@/shared/ui/chart";
 import { ToggleGroup, ToggleGroupItem } from "@/shared/ui/toggle-group";
 
@@ -21,47 +24,47 @@ type Spec = {
 /** The curves that tell one class from all others, in the order in which people look at them. */
 export const PLOTS: Record<string, Spec> = {
   roc: {
-    title: "ROC curve",
-    hint: "The further above the diagonal, the better",
-    x: "False positive rate",
-    y: "True positive rate",
+    title: t`ROC curve`,
+    hint: t`The further above the diagonal, the better`,
+    x: t`False positive rate`,
+    y: t`True positive rate`,
     unit: true,
     diagonal: true,
   },
   precision_recall: {
-    title: "Precision and recall",
-    hint: "How precise the model stays as it finds more",
-    x: "Recall",
-    y: "Precision",
+    title: t`Precision and recall`,
+    hint: t`How precise the model stays as it finds more`,
+    x: t`Recall`,
+    y: t`Precision`,
     unit: true,
   },
   gain: {
-    title: "Cumulative gain",
-    hint: "Take the most likely rows first: how many of the class do they hold?",
-    x: "Share of the rows",
-    y: "Share of the class found",
+    title: t`Cumulative gain`,
+    hint: t`Take the most likely rows first: how many of the class do they hold?`,
+    x: t`Share of the rows`,
+    y: t`Share of the class found`,
     unit: true,
     diagonal: true,
   },
   lift: {
-    title: "Lift",
-    hint: "How many times better the most likely rows are than random ones",
-    x: "Share of the rows",
-    y: "Times better than chance",
+    title: t`Lift`,
+    hint: t`How many times better the most likely rows are than random ones`,
+    x: t`Share of the rows`,
+    y: t`Times better than chance`,
     unit: "across",
     level: 1,
   },
   calibration: {
-    title: "Calibration",
-    hint: "On the diagonal, a predicted 30% happens in 30% of cases",
-    x: "Predicted",
-    y: "Observed",
+    title: t`Calibration`,
+    hint: t`On the diagonal, a predicted 30% happens in 30% of cases`,
+    x: t`Predicted`,
+    y: t`Observed`,
     unit: true,
     diagonal: true,
   },
 };
 
-const config = { y: { label: "Value", color: "var(--chart-2)" } } satisfies ChartConfig;
+const config = { y: { label: t`Value`, color: "var(--chart-2)" } } satisfies ChartConfig;
 
 function Dots({ points, x, y, level }: { points: Point[]; x: string; y: string; level?: number }) {
   return (
@@ -103,20 +106,20 @@ function Dots({ points, x, y, level }: { points: Point[]; x: string; y: string; 
 const Regression = ({ curves }: { curves: CurveSet }) => (
   <>
     {curves.actual_predicted && (
-      <Plot title="Actual and predicted" hint="On the diagonal, the prediction is exact">
-        <Dots points={curves.actual_predicted} x="Actual" y="Predicted" />
+      <Plot title={t`Actual and predicted`} hint={t`On the diagonal, the prediction is exact`}>
+        <Dots points={curves.actual_predicted} x={t`Actual`} y={t`Predicted`} />
       </Plot>
     )}
     {curves.residuals && (
       <Plot
-        title="Residuals"
-        hint="Actual minus predicted. A pattern around the line is something the model has missed"
+        title={t`Residuals`}
+        hint={t`Actual minus predicted. A pattern around the line is something the model has missed`}
       >
-        <Dots points={curves.residuals} x="Predicted" y="Residual" level={0} />
+        <Dots points={curves.residuals} x={t`Predicted`} y={t`Residual`} level={0} />
       </Plot>
     )}
     {curves.residual_density && (
-      <Plot title="Spread of the residuals" hint="A tail on one side means that the model errs in that direction">
+      <Plot title={t`Spread of the residuals`} hint={t`A tail on one side means that the model errs in that direction`}>
         <ChartContainer config={config} className="aspect-auto h-64 w-full">
           <BarChart
             data={curves.residual_density.map(([x, y]) => ({ x, y }))}
@@ -127,14 +130,14 @@ const Regression = ({ curves }: { curves: CurveSet }) => (
             <XAxis
               dataKey="x"
               tickFormatter={short}
-              label={{ value: "Residual", position: "insideBottom", offset: -8, fontSize: 11 }}
+              label={{ value: t`Residual`, position: "insideBottom", offset: -8, fontSize: 11 }}
             />
-            <YAxis tickFormatter={(value: number) => `${short(value * 100)}%`} width={40} />
+            <YAxis tickFormatter={(value: number) => percent(value)} width={40} />
             <ChartTooltip
               content={
                 <ChartTooltipContent
-                  labelFormatter={(_, items) => `Around ${short(Number(items[0]?.payload.x ?? 0))}`}
-                  formatter={(value) => `${short(Number(value) * 100)}% of the rows`}
+                  labelFormatter={(_, items) => t`Around ${short(Number(items[0]?.payload.x ?? 0))}`}
+                  formatter={(value) => t`${percent(Number(value), 1)} of the rows`}
                 />
               }
             />
@@ -148,14 +151,17 @@ const Regression = ({ curves }: { curves: CurveSet }) => (
 
 /** How the probabilities of the class and of all other rows are spread. The less they overlap, the better. */
 const Density = ({ points, outcome, mark }: { points: Point[]; outcome: string; mark?: Mark | undefined }) => (
-  <Plot title="Spread of the probabilities" hint="The less the two overlap, the better the model tells them apart">
+  <Plot
+    title={t`Spread of the probabilities`}
+    hint={t`The less the two overlap, the better the model tells them apart`}
+  >
     <Lines
       curves={{
         [outcome]: points.map(([x = 0, inside = 0]) => [x, inside]),
-        "all others": points.map(([x = 0, , outside = 0]) => [x, outside]),
+        [t`all others`]: points.map(([x = 0, , outside = 0]) => [x, outside]),
       }}
-      x="Predicted probability"
-      y="Share of the rows"
+      x={t`Predicted probability`}
+      y={t`Share of the rows`}
       unit="across"
       mark={mark}
     />
@@ -199,7 +205,7 @@ export function Curves({ report, threshold }: { report: Report; threshold?: numb
   const classes = Object.keys(report.class_curves);
   const [picked, setPicked] = useState(classes.slice(0, MOST_LINES));
   const outcome = report.outcomes[0] ?? "";
-  const mark = threshold === undefined ? undefined : { x: threshold, label: `threshold ${short(threshold)}` };
+  const mark = threshold === undefined ? undefined : { x: threshold, label: t`threshold ${short(threshold)}` };
   // In the order of the classes, so that a class keeps its colour while others come and go.
   const shown = classes.filter((name) => picked.includes(name));
   const sets: Record<string, CurveSet> = classes.length
@@ -209,8 +215,10 @@ export function Curves({ report, threshold }: { report: Report; threshold?: numb
     <div className="space-y-4">
       {classes.length > 1 && (
         <div className="flex flex-wrap items-center gap-3">
-          <span className="text-sm text-muted-foreground">Each class against all others</span>
-          <NamePicker names={classes} chosen={picked} onChange={setPicked} label="Classes" />
+          <span className="text-sm text-muted-foreground">
+            <Trans>Each class against all others</Trans>
+          </span>
+          <NamePicker names={classes} chosen={picked} onChange={setPicked} label={t`Classes`} />
         </div>
       )}
       <div className="grid gap-4 md:grid-cols-2">
@@ -227,7 +235,7 @@ export function Curves({ report, threshold }: { report: Report; threshold?: numb
           );
         })}
         {report.curves.density && (
-          <Density points={report.curves.density} outcome={outcome || "the class"} mark={mark} />
+          <Density points={report.curves.density} outcome={outcome || t`the class`} mark={mark} />
         )}
         <Regression curves={report.curves} />
       </div>

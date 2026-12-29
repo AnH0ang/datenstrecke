@@ -1,3 +1,5 @@
+import { plural, t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { isToolUIPart, getToolName, type UIMessage } from "ai";
 import { CheckIcon, ChevronRightIcon, CircleAlertIcon, Undo2Icon } from "lucide-react";
 import { memo, type ReactNode } from "react";
@@ -5,7 +7,6 @@ import { stringify } from "yaml";
 
 import type { FlowGraph } from "@/entities/flow";
 import { ActionButton, Markdown } from "@/shared/kit";
-import { plural } from "@/shared/lib/format";
 import { textOf } from "@/shared/lib/text";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/shared/ui/collapsible";
 import { Spinner } from "@/shared/ui/spinner";
@@ -82,7 +83,7 @@ const Sent = ({ failure }: { failure: Record<string, unknown> }) => (
     title={
       <>
         <ChevronRightIcon className="size-3.5 shrink-0 transition-transform group-data-[state=open]:rotate-90" />
-        What the model was told about the build
+        <Trans>What the model was told about the build</Trans>
       </>
     }
   >
@@ -91,9 +92,9 @@ const Sent = ({ failure }: { failure: Record<string, unknown> }) => (
 );
 
 const SIGNS = {
-  added: { sign: "+", label: "Added", ink: "text-success-ink" },
-  changed: { sign: "~", label: "Changed", ink: "text-warning-ink" },
-  removed: { sign: "−", label: "Deleted", ink: "text-destructive-ink" },
+  added: { sign: "+", label: t`Added`, ink: "text-success-ink" },
+  changed: { sign: "~", label: t`Changed`, ink: "text-warning-ink" },
+  removed: { sign: "−", label: t`Deleted`, ink: "text-destructive-ink" },
 };
 
 /** What an answer did to the flow, with the way back. */
@@ -109,10 +110,12 @@ function Changes({
   return (
     <div className="overflow-hidden rounded-lg border bg-card text-sm shadow-xs">
       <div className="flex h-10 items-center justify-between border-b px-3">
-        <span className="font-bold">{undone ? "Undone" : plural(changes.length, "change")}</span>
+        <span className="font-bold">
+          {undone ? t`Undone` : plural(changes.length, { one: "# change", other: "# changes" })}
+        </span>
         {!undone && (
           <ActionButton size="xs" variant="outline" blocked={blocked} onClick={onUndo}>
-            <Undo2Icon /> Undo
+            <Undo2Icon /> <Trans>Undo</Trans>
           </ActionButton>
         )}
       </div>
@@ -134,7 +137,11 @@ function Changes({
           </li>
         ))}
       </ul>
-      {!undone && <p className="border-t px-3 py-1.5 text-xs text-muted-foreground">On the canvas, not saved yet</p>}
+      {!undone && (
+        <p className="border-t px-3 py-1.5 text-xs text-muted-foreground">
+          <Trans>On the canvas, not saved yet</Trans>
+        </p>
+      )}
     </div>
   );
 }
@@ -183,7 +190,7 @@ export function Answer({
       )}
       {busy && !writing && !working && (
         <div role="status" className="flex items-center gap-2 text-xs text-muted-foreground">
-          <Spinner className="size-3.5" /> Thinking
+          <Spinner className="size-3.5" /> <Trans>Thinking</Trans>
         </div>
       )}
       {edited && !busy && <Changes edited={edited} onPick={onPick} onUndo={onUndo} />}

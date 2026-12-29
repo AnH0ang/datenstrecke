@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { PlusIcon, SlidersHorizontalIcon } from "lucide-react";
 import { useState } from "react";
 
@@ -24,6 +26,9 @@ const EMPTY: ParameterDraft = {
 
 const shown = (value: unknown) => (value === undefined || value === null ? "" : textOf(value));
 
+/** How an expression names a parameter. In a text of its own, it would be read as a place for a value. */
+const EXPRESSION = "${params.name}";
+
 export function ParametersSettings() {
   const { branch, locked } = useEnvironment();
   const manifest = useManifest();
@@ -39,18 +44,18 @@ export function ParametersSettings() {
       .map((node) => node.name);
   const add = (
     <ActionButton blocked={locked} onClick={() => setDraft(EMPTY)}>
-      <PlusIcon /> Add parameter
+      <PlusIcon /> <Trans>Add parameter</Trans>
     </ActionButton>
   );
   return (
     <Page>
       <PageHeader
-        title="Parameters"
+        title={t`Parameters`}
         description={
-          <>
-            Values that expressions use as <Name>{"${params.name}"}</Name>. What uses a value is rebuilt when the value
+          <Trans>
+            Values that expressions use as <Name>{EXPRESSION}</Name>. What uses a value is rebuilt when the value
             changes. Stored in the manifest on <Name>{branch}</Name>.
-          </>
+          </Trans>
         }
         actions={add}
       />
@@ -61,11 +66,19 @@ export function ParametersSettings() {
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Parameter</TableHead>
-                    <TableHead>Type</TableHead>
-                    <TableHead>Default</TableHead>
+                    <TableHead>
+                      <Trans>Parameter</Trans>
+                    </TableHead>
+                    <TableHead>
+                      <Trans>Type</Trans>
+                    </TableHead>
+                    <TableHead>
+                      <Trans>Default</Trans>
+                    </TableHead>
                     <TableHead>prod</TableHead>
-                    <TableHead>Branches</TableHead>
+                    <TableHead>
+                      <Trans>Branches</Trans>
+                    </TableHead>
                     <TableHead className="w-24" />
                   </TableRow>
                 </TableHeader>
@@ -83,10 +96,18 @@ export function ParametersSettings() {
                         <TableCell className="text-muted-foreground">{shown(param.type)}</TableCell>
                         <TableCell className="font-mono text-[0.8125rem]">{shown(param.default)}</TableCell>
                         <TableCell className="font-mono text-[0.8125rem]">
-                          {over("prod") || <span className="font-sans text-sm text-muted-foreground">Default</span>}
+                          {over("prod") || (
+                            <span className="font-sans text-sm text-muted-foreground">
+                              <Trans>Default</Trans>
+                            </span>
+                          )}
                         </TableCell>
                         <TableCell className="font-mono text-[0.8125rem]">
-                          {over("dev") || <span className="font-sans text-sm text-muted-foreground">Default</span>}
+                          {over("dev") || (
+                            <span className="font-sans text-sm text-muted-foreground">
+                              <Trans>Default</Trans>
+                            </span>
+                          )}
                         </TableCell>
                         <TableCell className="space-x-1 text-right">
                           <ActionButton
@@ -105,10 +126,10 @@ export function ParametersSettings() {
                               })
                             }
                           >
-                            Edit
+                            <Trans>Edit</Trans>
                           </ActionButton>
                           <ActionButton size="sm" variant="ghost" blocked={locked} onClick={() => setDeleting(name)}>
-                            Delete
+                            <Trans>Delete</Trans>
                           </ActionButton>
                         </TableCell>
                       </TableRow>
@@ -118,9 +139,11 @@ export function ParametersSettings() {
               </Table>
             </Card>
           ) : (
-            <EmptyState icon={SlidersHorizontalIcon} title="No parameters yet" action={add}>
-              A parameter gives one value a name, such as the first day of the training data, and may differ between
-              prod and branches.
+            <EmptyState icon={SlidersHorizontalIcon} title={t`No parameters yet`} action={add}>
+              <Trans>
+                A parameter gives one value a name, such as the first day of the training data, and may differ between
+                prod and branches.
+              </Trans>
             </EmptyState>
           )
         }
@@ -133,13 +156,13 @@ export function ParametersSettings() {
       <Confirm
         open={deleting !== null}
         onOpenChange={() => setDeleting(null)}
-        title={`Delete the parameter ${deleting ?? ""}?`}
+        title={t`Delete the parameter ${deleting ?? ""}?`}
         description={
           deleting && users(deleting).length
-            ? `These datasets and transforms use it and will have an error: ${users(deleting).join(", ")}`
-            : "No open flow uses it."
+            ? t`These datasets and transforms use it and will have an error: ${users(deleting).join(", ")}`
+            : t`No open flow uses it.`
         }
-        action="Delete"
+        action={t`Delete`}
         destructive
         onConfirm={() =>
           deleting &&

@@ -1,4 +1,7 @@
 /** What a training transform says about its feature columns, and what happens without it. */
+
+import { t } from "@lingui/core/macro";
+
 import type { Value } from "@/entities/flow";
 
 import { type ColumnInfo, isNumber, isTime } from "./context";
@@ -21,20 +24,20 @@ export type Option = { value: string; label: string };
 export const USUAL = "usual";
 export const WORDS = 100;
 
-export const KINDS: Record<Kind, string> = { number: "Number", category: "Category", text: "Text", date: "Date" };
+export const KINDS: Record<Kind, string> = { number: t`Number`, category: t`Category`, text: t`Text`, date: "Date" };
 
 /** How a column can be read, the usual way first. Empty for a type that no model learns from. */
 export function kindsOf(type: string): Kind[] {
   if (isNumber(type) || type === "Boolean" || type === "Null") return ["number", "category"];
   if (/^(String|Categorical|Enum)/.test(type)) return ["category", "text"];
-  return isTime(type) && !type.startsWith("Time") ? ["date"] : [];
+  return isTime(type) && !type.startsWith(t`Time`) ? ["date"] : [];
 }
 
 const MISSING: Record<string, string> = {
-  median: "Median",
-  mean: "Mean",
-  most_frequent: "Most frequent",
-  constant: "This value",
+  median: t`Median`,
+  mean: t`Mean`,
+  most_frequent: t`Most frequent`,
+  constant: t`This value`,
 };
 /** What a missing value can become, the usual way first. */
 export const missingOf = (kind: Kind): Option[] =>
@@ -42,7 +45,7 @@ export const missingOf = (kind: Kind): Option[] =>
     ? []
     : kind === "category"
       ? [
-          { value: USUAL, label: "A value of its own" },
+          { value: USUAL, label: t`A value of its own` },
           ...["most_frequent", "constant"].map((value) => ({ value, label: MISSING[value]! })),
         ]
       : ["median", "mean", "most_frequent", ...(kind === "number" ? ["constant"] : [])].map((value) => ({
@@ -51,24 +54,24 @@ export const missingOf = (kind: Kind): Option[] =>
         }));
 
 export const ENCODINGS: Option[] = [
-  { value: USUAL, label: "A column per value" },
-  { value: "ordinal", label: "A number per value" },
-  { value: "frequency", label: "How frequent it is" },
-  { value: "target", label: "Average of the target" },
-  { value: "native", label: "As it is, for boosted trees" },
+  { value: USUAL, label: t`A column per value` },
+  { value: "ordinal", label: t`A number per value` },
+  { value: "frequency", label: t`How frequent it is` },
+  { value: "target", label: t`Average of the target` },
+  { value: "native", label: t`As it is, for boosted trees` },
 ];
 /** The ones that need neither a target nor boosted trees. */
 export const ENCODINGS_UNLABELED = ENCODINGS.filter((item) => !["target", "native"].includes(item.value));
 
 const SCALES: Record<string, string> = {
-  standard: "Standard",
-  min_max: "From 0 to 1",
-  robust: "Robust to outliers",
-  none: "As it is",
+  standard: t`Standard`,
+  min_max: t`From 0 to 1`,
+  robust: t`Robust to outliers`,
+  none: t`As it is`,
 };
 /** `scaled` says whether the algorithm needs numbers of the same size. Several algorithms leave it open. */
 export const scalesOf = (scaled: boolean | undefined): Option[] => {
-  const usual = scaled === undefined ? "Standard if needed" : scaled ? SCALES.standard! : SCALES.none!;
+  const usual = scaled === undefined ? t`Standard if needed` : scaled ? SCALES.standard! : SCALES.none!;
   return [{ value: USUAL, label: usual }, ...Object.entries(SCALES).map(([value, label]) => ({ value, label }))];
 };
 /** Whether the numbers of a column can be scaled: some encodings only say yes or no. */
@@ -76,16 +79,16 @@ export const isScaled = (kind: Kind, way: Way) =>
   kind === "number" || kind === "date" || ["ordinal", "frequency", "target"].includes(way.encode ?? "");
 
 export const PARTS: Record<string, string> = {
-  year: "Year",
-  quarter: "Quarter",
-  month: "Month",
-  week: "Week",
-  day: "Day",
-  day_of_year: "Day of the year",
-  weekday: "Weekday",
-  weekend: "Weekend",
-  hour: "Hour",
-  minute: "Minute",
+  year: t`Year`,
+  quarter: t`Quarter`,
+  month: t`Month`,
+  week: t`Week`,
+  day: t`Day`,
+  day_of_year: t`Day of the year`,
+  weekday: t`Weekday`,
+  weekend: t`Weekend`,
+  hour: t`Hour`,
+  minute: t`Minute`,
 };
 const ONCE = ["year", "weekend"];
 const CLOCK = ["hour", "minute"];
@@ -104,7 +107,7 @@ export function partsUsual(type: string, scaled: boolean | undefined): { parts: 
 
 /** The parts of a date in a few words. */
 export const partsShow = ({ parts = [], cycles = [] }: Way) =>
-  [...parts.map((part) => PARTS[part] ?? part), ...cycles.map((part) => `${PARTS[part] ?? part} as a circle`)].join(
+  [...parts.map((part) => PARTS[part] ?? part), ...cycles.map((part) => t`${PARTS[part] ?? part} as a circle`)].join(
     ", ",
   );
 
@@ -150,11 +153,11 @@ export function featuresOf(value: Value, columns: ColumnInfo[]): Feature[] {
       const apart = named.includes(name)
         ? undefined
         : divides.includes(name)
-          ? "Divides the rows. Name it under Features to learn from it as well"
+          ? t`Divides the rows. Name it under Features to learn from it as well`
           : value.weight === name
-            ? "Says how much a row counts. Name it under Features to learn from it as well"
+            ? t`Says how much a row counts. Name it under Features to learn from it as well`
             : undefined;
-      const reason = kinds.length ? apart : `No model learns from ${type}. Turn it into a number or a text first`;
+      const reason = kinds.length ? apart : t`No model learns from ${type}. Turn it into a number or a text first`;
       return {
         ...column,
         used: named.length ? named.includes(name) : !excluded.includes(name) && !apart,

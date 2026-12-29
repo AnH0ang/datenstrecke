@@ -1,3 +1,5 @@
+import { plural, t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
@@ -29,7 +31,6 @@ import {
   popAt,
   StatusBadge,
 } from "@/shared/kit";
-import { plural } from "@/shared/lib/format";
 import { useStored } from "@/shared/lib/storage";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/shared/ui/input-group";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
@@ -45,10 +46,18 @@ const Health = ({ project }: { project: ProjectRow }) => {
       {run ? (
         <RunBadge status={run.status} waiting={waiting > 0} />
       ) : (
-        <StatusBadge tone="neutral">No runs yet</StatusBadge>
+        <StatusBadge tone="neutral">
+          <Trans>No runs yet</Trans>
+        </StatusBadge>
       )}
-      {failing > 0 && <StatusBadge tone="destructive">{plural(failing, "failing check")}</StatusBadge>}
-      {waiting > 0 && <StatusBadge tone="warning">{plural(waiting, "approval")}</StatusBadge>}
+      {failing > 0 && (
+        <StatusBadge tone="destructive">
+          {plural(failing, { one: "# failing check", other: "# failing checks" })}
+        </StatusBadge>
+      )}
+      {waiting > 0 && (
+        <StatusBadge tone="warning">{plural(waiting, { one: "# approval", other: "# approvals" })}</StatusBadge>
+      )}
     </div>
   );
 };
@@ -56,12 +65,19 @@ const Health = ({ project }: { project: ProjectRow }) => {
 const LastRun = ({ project }: { project: ProjectRow }) =>
   project.health.last_run ? (
     <>
-      prod ran <Ago at={project.health.last_run.created_at} />
-      {project.health.last_run.trigger && ` by ${project.health.last_run.trigger}`}
+      {project.health.last_run.trigger ? (
+        <Trans>
+          prod ran <Ago at={project.health.last_run.created_at} /> by {project.health.last_run.trigger}
+        </Trans>
+      ) : (
+        <Trans>
+          prod ran <Ago at={project.health.last_run.created_at} />
+        </Trans>
+      )}
     </>
   ) : (
     <>
-      Created <Ago at={project.created_at} />
+      <Trans>Created</Trans> <Ago at={project.created_at} />
     </>
   );
 
@@ -77,12 +93,12 @@ export function ProjectListPage() {
     setStars(stars.includes(slug) ? stars.filter((item) => item !== slug) : [...stars, slug]);
   const create = (
     <ActionButton blocked={allowed("project:create")} onClick={() => setCreating(true)}>
-      <PlusIcon /> New project
+      <PlusIcon /> <Trans>New project</Trans>
     </ActionButton>
   );
   const Star = ({ slug, className }: { slug: string; className?: string }) => (
     <IconButton
-      label={stars.includes(slug) ? "Remove from favourites" : "Add to favourites"}
+      label={stars.includes(slug) ? t`Remove from favourites` : t`Add to favourites`}
       className={cn("relative z-10", className)}
       onClick={(event) => {
         event.preventDefault();
@@ -94,7 +110,7 @@ export function ProjectListPage() {
   );
   const Copy = ({ project, className }: { project: ProjectRow; className?: string }) => (
     <IconButton
-      label={`Copy ${project.slug}`}
+      label={t`Copy ${project.slug}`}
       blocked={allowed("project:create")}
       className={cn("relative z-10 text-muted-foreground", className)}
       onClick={(event) => {
@@ -108,23 +124,25 @@ export function ProjectListPage() {
   return (
     <Page>
       <PageHeader
-        title="Projects"
-        description="Each project is a git repository of flows, steps and notebooks."
+        title={t`Projects`}
+        description={t`Each project is a git repository of flows, steps and notebooks.`}
         actions={create}
       />
       <Loaded query={projects}>
         {({ projects: all }) => {
           if (!all.length && allowed("project:create")) {
             return (
-              <EmptyState icon={FolderKanbanIcon} title="No access yet">
-                Ask an administrator to add you to a project.
+              <EmptyState icon={FolderKanbanIcon} title={t`No access yet`}>
+                <Trans>Ask an administrator to add you to a project.</Trans>
               </EmptyState>
             );
           }
           if (!all.length) {
             return (
-              <EmptyState icon={FolderKanbanIcon} title="No projects yet" action={create}>
-                Start with the churn example. It trains a model on demo data, and every part of it can be changed.
+              <EmptyState icon={FolderKanbanIcon} title={t`No projects yet`} action={create}>
+                <Trans>
+                  Start with the churn example. It trains a model on demo data, and every part of it can be changed.
+                </Trans>
               </EmptyState>
             );
           }
@@ -142,10 +160,10 @@ export function ProjectListPage() {
                     <SearchIcon />
                   </InputGroupAddon>
                   <InputGroupInput
-                    placeholder="Search projects…"
+                    placeholder={t`Search projects…`}
                     value={search}
                     onChange={(event) => setSearch(event.target.value)}
-                    aria-label="Search projects"
+                    aria-label={t`Search projects`}
                   />
                 </InputGroup>
                 <ToggleGroup
@@ -155,16 +173,18 @@ export function ProjectListPage() {
                   value={view}
                   onValueChange={(value) => value && setView(value as "grid" | "list")}
                 >
-                  <ToggleGroupItem value="grid" aria-label="Cards">
+                  <ToggleGroupItem value="grid" aria-label={t`Cards`}>
                     <LayoutGridIcon />
                   </ToggleGroupItem>
-                  <ToggleGroupItem value="list" aria-label="List">
+                  <ToggleGroupItem value="list" aria-label={t`List`}>
                     <ListIcon />
                   </ToggleGroupItem>
                 </ToggleGroup>
               </div>
               {!shown.length && (
-                <p className="py-12 text-center text-sm text-muted-foreground">No project matches “{search}”</p>
+                <p className="py-12 text-center text-sm text-muted-foreground">
+                  <Trans>No project matches “{search}”</Trans>
+                </p>
               )}
               {view === "grid" ? (
                 <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
@@ -197,7 +217,7 @@ export function ProjectListPage() {
                           </span>
                         </div>
                         <CardDescription className="line-clamp-2 min-h-10">
-                          <MarkdownLine text={project.description || "No description"} />
+                          <MarkdownLine text={project.description || t`No description`} />
                         </CardDescription>
                       </CardHeader>
                       <CardContent className="space-y-4 px-5 py-4">
@@ -217,9 +237,13 @@ export function ProjectListPage() {
                   <Table>
                     <TableHeader>
                       <TableRow>
-                        <TableHead>Project</TableHead>
+                        <TableHead>
+                          <Trans>Project</Trans>
+                        </TableHead>
                         <TableHead>prod</TableHead>
-                        <TableHead>Last run</TableHead>
+                        <TableHead>
+                          <Trans>Last run</Trans>
+                        </TableHead>
                         <TableHead className="w-20" />
                       </TableRow>
                     </TableHeader>

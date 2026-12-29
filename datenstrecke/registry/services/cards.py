@@ -1,3 +1,5 @@
+from django.utils.translation import gettext_noop as _
+
 from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.projects.models import Project
 from datenstrecke.registry.models import ModelCard
@@ -10,7 +12,7 @@ def model_card_set(
 ) -> ModelCard:
     """What only a person can say about a model."""
     if not Snapshot.objects.filter(project=project, node=node, kind=Snapshot.Kind.MODEL).exists():
-        raise ApplicationError(f"{node} is not a model that was trained", code="not_a_model")
+        raise ApplicationError(_("{node} is not a model that was trained"), code="not_a_model", values={"node": node})
     values = {
         "purpose": purpose.strip(),
         "limitations": limitations.strip(),

@@ -1,7 +1,8 @@
-import { format, parseISO } from "date-fns";
+import { t } from "@lingui/core/macro";
+import { parseISO } from "date-fns";
 
 import type { ChartCreateOutput } from "@/shared/api";
-import { figure } from "@/shared/lib/format";
+import { dated, figure } from "@/shared/lib/format";
 
 import { type ChartSpec, isAdded } from "./spec";
 
@@ -18,9 +19,9 @@ export type Box = {
 export type Dot = { x: number; y: number };
 
 const TIMES: Record<string, string> = {
-  hour: "d MMM, HH:mm",
-  day: "d MMM yyyy",
-  week: "d MMM yyyy",
+  hour: "{day}, HH:mm",
+  day: "{day} yyyy",
+  week: "{day} yyyy",
   month: "MMM yyyy",
   quarter: "QQQ yyyy",
   year: "yyyy",
@@ -31,9 +32,9 @@ const timeOf = (place: unknown) => parseISO(String(place).slice(0, 19));
 
 /** A place on the axis in words. */
 export function placeLabel(place: unknown, { axis, step, every }: Pick<ChartCreateOutput, "axis" | "step" | "every">) {
-  if (axis === "time") return format(timeOf(place), TIMES[every] ?? "d MMM yyyy, HH:mm");
+  if (axis === "time") return dated(timeOf(place), TIMES[every] ?? "{day} yyyy, HH:mm");
   if (typeof place !== "number") return String(place);
-  return step ? `${figure(place)} to ${figure(place + step)}` : figure(place);
+  return step ? t`${figure(place)} to ${figure(place + step)}` : figure(place);
 }
 
 /** One row per place with the value of every series. A place without rows counts as 0, and has no mean. */

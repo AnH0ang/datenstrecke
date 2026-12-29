@@ -1,12 +1,15 @@
 /** Which tabs a version has, and what stands at the top of its page. That depends on what kind of model it is. */
+
+import { plural, t } from "@lingui/core/macro";
+
 import type { Version } from "@/shared/api";
-import { count, metric, plural, share } from "@/shared/lib/format";
+import { count, metric, share } from "@/shared/lib/format";
 
 /** The tab with what such a version found or says. None for a classifier and a regressor. */
 export const FOUND: Record<string, string> = {
-  clustering: "Clusters",
-  anomalies: "Anomalies",
-  forecasting: "Forecast",
+  clustering: t`Clusters`,
+  anomalies: t`Anomalies`,
+  forecasting: t`Forecast`,
 };
 
 /** The tabs that compare predictions with the truth, or say how that went. */
@@ -27,7 +30,12 @@ export function tabOf(chosen: string | null, task: string): string {
 
 /** In one sentence: what a model without a target is for. */
 export const purposeOf = ({ task, features }: Pick<Version, "task" | "features">): string =>
-  `${task === "clustering" ? "Groups similar rows" : "Finds rows that are unlike the others,"} by ${plural(features.length, "feature")}.`;
+  task === "clustering"
+    ? plural(features.length, { one: "Groups similar rows by # feature.", other: "Groups similar rows by # features." })
+    : plural(features.length, {
+        one: "Finds rows that are unlike the others, by # feature.",
+        other: "Finds rows that are unlike the others, by # features.",
+      });
 
 const whole = (value: number | undefined) => (value === undefined ? "–" : count(value));
 
@@ -35,13 +43,13 @@ const whole = (value: number | undefined) => (value === undefined ? "–" : coun
 export function figuresOf({ task, metrics }: Pick<Version, "task" | "metrics">): [string, string, string][] {
   if (task === "clustering")
     return [
-      ["Clusters", whole(metrics.clusters), "Groups of similar rows"],
-      ["Silhouette", metric(metrics.silhouette), "From -1 to 1. Near 1, the clusters lie far apart"],
+      [t`Clusters`, whole(metrics.clusters), t`Groups of similar rows`],
+      [t`Silhouette`, metric(metrics.silhouette), t`From -1 to 1. Near 1, the clusters lie far apart`],
     ];
   if (task === "anomalies")
     return [
-      ["Anomalies", whole(metrics.anomalies), "Marked rows among those it learned from"],
-      ["Share", metrics.share === undefined ? "–" : share(metrics.share, 1), "How much of these rows that is"],
+      [t`Anomalies`, whole(metrics.anomalies), t`Marked rows among those it learned from`],
+      [t`Share`, metrics.share === undefined ? "–" : share(metrics.share, 1), t`How much of these rows that is`],
     ];
   return [];
 }
@@ -49,7 +57,7 @@ export function figuresOf({ task, metrics }: Pick<Version, "task" | "metrics">):
 /** How to read the main metric of a version. */
 export const validationHint = (main: string, { task, version }: Pick<Version, "task" | "version">): string =>
   task !== "forecasting"
-    ? `Version ${version}, on rows it did not learn from`
+    ? t`Version ${version}, on rows it did not learn from`
     : main === "mase"
-      ? `Version ${version}. 1 is what usually changes from season to season`
-      : `Version ${version}, on days it did not learn from`;
+      ? t`Version ${version}. 1 is what usually changes from season to season`
+      : t`Version ${version}, on days it did not learn from`;

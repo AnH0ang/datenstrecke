@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "@tanstack/react-router";
 import { BookOpenIcon, CircleStopIcon } from "lucide-react";
@@ -25,7 +27,7 @@ export function NotebookDetailPage() {
   const back = (
     <Button asChild variant="outline">
       <Link to="/projects/$project/notebooks" params={{ project }} search={{ env }}>
-        All notebooks
+        <Trans>All notebooks</Trans>
       </Link>
     </Button>
   );
@@ -44,8 +46,8 @@ export function NotebookDetailPage() {
       >
         <Spinner className="size-5" />{" "}
         {stopping
-          ? "Stopping, and committing what you changed…"
-          : "Starting the notebook in the environment of the project…"}
+          ? t`Stopping, and committing what you changed…`
+          : t`Starting the notebook in the environment of the project…`}
       </div>
     );
   }
@@ -54,10 +56,10 @@ export function NotebookDetailPage() {
       <Page>
         <EmptyState
           icon={BookOpenIcon}
-          title={data.status === "failed" ? "The notebook did not start" : "The session has stopped"}
+          title={data.status === "failed" ? t`The notebook did not start` : t`The session has stopped`}
           action={back}
         >
-          {data.error || (data.commit ? "Your changes are committed to the branch." : "Nothing was changed.")}
+          {data.error || (data.commit ? t`Your changes are committed to the branch.` : t`Nothing was changed.`)}
         </EmptyState>
       </Page>
     );
@@ -66,10 +68,16 @@ export function NotebookDetailPage() {
     <>
       <HeaderActions>
         <span className="font-mono text-[0.8125rem]">{data.path}</span>
-        <StatusBadge tone="success">Running</StatusBadge>
-        {isMain && <StatusBadge tone="warning">Changes on main are not kept</StatusBadge>}
+        <StatusBadge tone="success">
+          <Trans>Running</Trans>
+        </StatusBadge>
+        {isMain && (
+          <StatusBadge tone="warning">
+            <Trans>Changes on main are not kept</Trans>
+          </StatusBadge>
+        )}
         <Button size="sm" variant="outline" onClick={() => stop.mutate({ path: { project, session }, query })}>
-          <CircleStopIcon /> Stop session
+          <CircleStopIcon /> <Trans>Stop session</Trans>
         </Button>
       </HeaderActions>
       <iframe

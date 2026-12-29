@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { cn } from "cn";
 import { ArrowRightToLineIcon, ListChecksIcon, RotateCcwIcon, TrendingUpIcon } from "lucide-react";
 
@@ -97,7 +99,9 @@ export function ComingSteps(props: Props) {
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead className={cn(NAME, "bg-secondary")}>Step</TableHead>
+            <TableHead className={cn(NAME, "bg-secondary")}>
+              <Trans>Step</Trans>
+            </TableHead>
             {points.map(({ time }) => (
               <TableHead key={time} className="text-right whitespace-nowrap">
                 {timeShow(time, every)}
@@ -108,7 +112,7 @@ export function ComingSteps(props: Props) {
         <TableBody className="[&>tr]:bg-card [&>tr:hover]:bg-accent">
           <TableRow>
             <TableHead scope="row" className={cn(NAME, !changed && "font-bold")}>
-              Forecast
+              <Trans>Forecast</Trans>
             </TableHead>
             {points.map(({ time, predicted }) => (
               <TableCell key={time} className={cn("text-right tabular-nums", !changed && "font-bold")}>
@@ -119,7 +123,7 @@ export function ComingSteps(props: Props) {
           {changed && (
             <TableRow>
               <TableHead scope="row" className={cn(NAME, "font-bold")}>
-                With your plans
+                <Trans>With your plans</Trans>
               </TableHead>
               {points.map(({ time, predicted, planned }) => (
                 <TableCell key={time} className="text-right font-bold tabular-nums">
@@ -134,7 +138,7 @@ export function ComingSteps(props: Props) {
           {ranged && (
             <TableRow>
               <TableHead scope="row" className={NAME}>
-                Range
+                <Trans>Range</Trans>
               </TableHead>
               {points.map(({ time, range }) => (
                 <TableCell
@@ -153,14 +157,16 @@ export function ComingSteps(props: Props) {
                   <span className="flex items-center gap-1.5 font-mono text-[0.8125rem]">
                     {column.name}
                     {column.assumed && (
-                      <Hint text="Nobody has given these values, so the last season is repeated">
-                        <Badge variant="secondary">assumed</Badge>
+                      <Hint text={t`Nobody has given these values, so the last season is repeated`}>
+                        <Badge variant="secondary">
+                          <Trans>assumed</Trans>
+                        </Badge>
                       </Hint>
                     )}
                     <IconButton
                       type="button"
                       size="icon-xs"
-                      label={`Take the first value of ${column.name} for every step`}
+                      label={t`Take the first value of ${column.name} for every step`}
                       onClick={() => onPlans(planRepeat(plans, column.name))}
                     >
                       <ArrowRightToLineIcon />
@@ -186,17 +192,21 @@ export function ComingSteps(props: Props) {
       {planning ? (
         <div className="flex flex-wrap items-center gap-2">
           <Button type="submit" disabled={pending || !edited || !valid}>
-            {pending ? <Spinner /> : <TrendingUpIcon />} Forecast with these plans
+            {pending ? <Spinner /> : <TrendingUpIcon />} <Trans>Forecast with these plans</Trans>
           </Button>
           <Button type="button" variant="outline" disabled={!edited && !changed} onClick={props.onReset}>
-            <RotateCcwIcon /> Start over
+            <RotateCcwIcon /> <Trans>Start over</Trans>
           </Button>
-          {pending && <span className="text-xs text-muted-foreground">The model is being loaded.</span>}
+          {pending && (
+            <span className="text-xs text-muted-foreground">
+              <Trans>The model is being loaded.</Trans>
+            </span>
+          )}
         </div>
       ) : (
         onPlan && (
           <Button type="button" variant="outline" onClick={onPlan}>
-            <ListChecksIcon /> Try other plans
+            <ListChecksIcon /> <Trans>Try other plans</Trans>
           </Button>
         )
       )}

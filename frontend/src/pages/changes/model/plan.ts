@@ -1,3 +1,4 @@
+import { reasonText } from "@/entities/run";
 import type { PlanStep } from "@/shared/api";
 
 const BUILT = "already built with this definition";
@@ -5,7 +6,7 @@ const BUILT = "already built with this definition";
 /** The datasets of a step. One that is there already says what it still needs before it is the current one. */
 const named = (step: PlanStep) =>
   step.action === "reuse" && !step.settled && step.reason !== BUILT
-    ? step.outputs.map((name) => `${name} (${step.reason})`)
+    ? step.outputs.map((name) => `${name} (${reasonText(step.reason)})`)
     : step.outputs;
 
 /** What the next build of prod does with each dataset, once a branch is published. */

@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { ListIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
 
@@ -58,8 +60,8 @@ export function EvaluationReport({ node, fingerprint, report, metrics, threshold
       ) : (
         report.confusion && (
           <Plot
-            title="Confusion matrix"
-            hint="Rows are the truth, columns the prediction. Click a cell to see its rows"
+            title={t`Confusion matrix`}
+            hint={t`Rows are the truth, columns the prediction. Click a cell to see its rows`}
           >
             <Confusion {...report.confusion} onPick={pick} blocked={blocked} />
           </Plot>
@@ -77,7 +79,7 @@ export function EvaluationReport({ node, fingerprint, report, metrics, threshold
       <Mistakes report={report} />
       <div className="flex justify-end">
         <ActionButton variant="outline" blocked={blocked} onClick={() => setWanted({})}>
-          <ListIcon /> Show the largest errors
+          <ListIcon /> <Trans>Show the largest errors</Trans>
         </ActionButton>
       </div>
       <RowsSheet

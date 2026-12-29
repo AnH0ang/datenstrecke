@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+
 /** The one shape of every failure: a type and a list of errors with stable codes. */
 export type ApiError = {
   type: string;
@@ -9,9 +11,9 @@ function shaped(error: unknown): error is ApiError {
 }
 
 export function errorText(error: unknown): string {
-  if (shaped(error)) return error.errors[0]?.detail ?? "The request failed";
-  if (error instanceof TypeError) return "The server cannot be reached";
-  return error instanceof Error ? error.message : "The request failed";
+  if (shaped(error)) return error.errors[0]?.detail ?? t`The request failed`;
+  if (error instanceof TypeError) return t`The server cannot be reached`;
+  return error instanceof Error ? error.message : t`The request failed`;
 }
 
 export function errorCode(error: unknown): string {

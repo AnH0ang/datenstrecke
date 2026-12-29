@@ -1,10 +1,13 @@
+import { plural, t } from "@lingui/core/macro";
+
 import type { FlowGraph, FlowNode } from "@/entities/flow";
 import { flowName, isSingle, reach, singleOp } from "@/entities/flow";
-import { executionTone } from "@/entities/run";
+import { executionTone, reasonText } from "@/entities/run";
 import type { CheckRunOutput, Diagnostic, NodeState, RunGetOutput } from "@/shared/api";
+import { language, word } from "@/shared/i18n";
 import type { Tone } from "@/shared/kit";
-import { ago, plural, rows } from "@/shared/lib/format";
-import { textOf } from "@/shared/lib/text";
+import { ago, count, fixed, percent, rows, units } from "@/shared/lib/format";
+import { capital, textOf } from "@/shared/lib/text";
 import { type CanvasCard, type CanvasEdge, type CanvasNote, cardShape } from "@/widgets/flow-canvas";
 import { opSummary } from "@/widgets/node-form";
 
@@ -12,13 +15,13 @@ import type { Found } from "./find";
 import type { Folded } from "./folds";
 
 export const COLORS = {
-  status: "Status",
-  checks: "Check result",
-  age: "Last build",
-  rows: "Row count",
-  pool: "Pool",
-  connection: "Connection",
-  changes: "Changes on the branch",
+  status: t`Status`,
+  checks: t`Check result`,
+  age: t`Last build`,
+  rows: t`Row count`,
+  pool: t`Pool`,
+  connection: t`Connection`,
+  changes: t`Changes on the branch`,
 } as const;
 export type Color = keyof typeof COLORS;
 
@@ -43,40 +46,44 @@ export type Known = Pick<Input, "check" | "states" | "run">;
 
 /** The step of a plan that brings a node up to date: the transform, or the read of a dataset that has none. */
 export const stepOf = (node: FlowNode) => (node.role === "transform" ? node.name : (node.writer?.name ?? node.name));
-const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 /** A transform says how its last run went and whether it has to run again. */
 function transformStatus(node: FlowNode, { check, states, run }: Known): Status {
   const execution = run?.nodes.find((item) => item.node === node.name);
   if (execution && !["reused", "inlined", "kept"].includes(execution.status)) {
     return {
-      state: capital(execution.status),
+      state: capital(word(execution.status)),
       tone: executionTone(execution.status),
-      reason: execution.error || execution.reason,
+      reason: execution.error || reasonText(execution.reason),
     };
   }
   if (!node.enabled)
-    return { state: "Disabled", tone: "neutral", reason: "No build runs it. What it wrote before stays as it is" };
+    return { state: t`Disabled`, tone: "neutral", reason: t`No build runs it. What it wrote before stays as it is` };
   const [step, state] = [check?.steps[node.name], states[node.name]];
-  const took = state?.last_duration
-    ? ` It took ${state.last_duration < 10 ? state.last_duration.toFixed(1) : Math.round(state.last_duration)} s`
-    : "";
-  if (!step) return { state: state?.last_status ? capital(state.last_status) : "", tone: "neutral", reason: "" };
+  const took = state?.last_duration;
+  const why = step ? reasonText(step.reason) : "";
+  if (!step) return { state: state?.last_status ? capital(word(state.last_status)) : "", tone: "neutral", reason: "" };
   if (step.action === "inline")
     return {
-      state: "Read through",
+      state: t`Read through`,
       tone: "neutral",
-      reason: "What it writes keeps no snapshot. What reads that runs it",
+      reason: t`What it writes keeps no snapshot. What reads that runs it`,
     };
-  if (step.action === "keep") return { state: "Held back", tone: "neutral", reason: capital(step.reason) };
+  if (step.action === "keep") return { state: t`Held back`, tone: "neutral", reason: capital(why) };
   if (step.action === "build") {
     if (state?.last_status === "failed")
-      return { state: "Failed", tone: "destructive", reason: `${state.last_error}. Now: ${step.reason}` };
-    if (!state?.last_status) return { state: "Never run", tone: "neutral", reason: "Build what it writes to run it" };
-    return { state: `Stale: ${step.reason}`, tone: "warning", reason: `It has to run again, because ${step.reason}` };
+      return { state: t`Failed`, tone: "destructive", reason: t`${state.last_error}. Now: ${why}` };
+    if (!state?.last_status) return { state: t`Never run`, tone: "neutral", reason: t`Build what it writes to run it` };
+    return { state: t`Stale: ${why}`, tone: "warning", reason: t`It has to run again. Reason: ${why}` };
   }
-  if (!step.settled) return { state: "Not published yet", tone: "warning", reason: step.reason };
-  return { state: "Up to date", tone: "success", reason: `What it writes is current.${took}` };
+  if (!step.settled) return { state: t`Not published yet`, tone: "warning", reason: why };
+  return {
+    state: t`Up to date`,
+    tone: "success",
+    reason: took
+      ? t`What it writes is current. It took ${took < 10 ? fixed(took, 1) : Math.round(took)} s`
+      : t`What it writes is current.`,
+  };
 }
 
 /** A dataset says whether what it holds is current, and what its checks found. */
@@ -84,41 +91,50 @@ function dataStatus(node: FlowNode, { check, states, run }: Known): Status {
   const name = stepOf(node);
   const execution = run?.nodes.find((item) => item.node === name);
   if (execution && ["queued", "running", "waiting"].includes(execution.status)) {
-    const words: Record<string, string> = { queued: "Queued", running: "Being written", waiting: "Waits for approval" };
-    return { state: words[execution.status] ?? "", tone: executionTone(execution.status), reason: execution.reason };
+    const words: Record<string, string> = {
+      queued: t`Queued`,
+      running: t`Being written`,
+      waiting: t`Waits for approval`,
+    };
+    return {
+      state: words[execution.status] ?? "",
+      tone: executionTone(execution.status),
+      reason: reasonText(execution.reason),
+    };
   }
   const [step, state] = [check?.steps[name], states[node.name]];
-  const built = state?.snapshot ? `Built ${ago(state.snapshot.built_at)}` : "";
+  const why = step ? reasonText(step.reason) : "";
+  const built = state?.snapshot ? t`Built ${ago(state.snapshot.built_at)}` : "";
   if (node.typed && node.value.stored !== true)
-    return { state: "Typed in", tone: "neutral", reason: "Its rows stand in the flow, so there is nothing to build" };
+    return { state: t`Typed in`, tone: "neutral", reason: t`Its rows stand in the flow, so there is nothing to build` };
   if (step?.action === "keep")
     return {
-      state: built || "Never built",
+      state: built || t`Never built`,
       tone: "neutral",
-      reason: step.reason === "disabled" ? `${name} is disabled, so this stays as it is` : capital(step.reason),
+      reason: step.reason === "disabled" ? t`${name} is disabled, so this stays as it is` : capital(why),
     };
   if (!node.writer && (step ? step.action === "inline" : !state?.snapshot))
     return {
-      state: "Read in place",
+      state: t`Read in place`,
       tone: "neutral",
-      reason: "It is read from its connection each time and keeps no snapshot",
+      reason: t`It is read from its connection each time and keeps no snapshot`,
     };
   if (node.value.stored === false)
-    return { state: "Read through", tone: "neutral", reason: "It keeps no snapshot. What reads it reads through it" };
+    return { state: t`Read through`, tone: "neutral", reason: t`It keeps no snapshot. What reads it reads through it` };
   if (step?.action === "build") {
-    if (!state?.snapshot) return { state: "Never built", tone: "neutral", reason: "Build it to see what it holds" };
-    return { state: `Stale: ${step.reason}`, tone: "warning", reason: `Stale, because ${step.reason}. ${built}` };
+    if (!state?.snapshot) return { state: t`Never built`, tone: "neutral", reason: t`Build it to see what it holds` };
+    return { state: t`Stale: ${why}`, tone: "warning", reason: t`Stale: ${why}. ${built}` };
   }
   if (step && !step.settled) {
     if (state?.check_status === "failed")
-      return { state: "Check failed", tone: "destructive", reason: "A check failed, so the pointer did not move" };
+      return { state: t`Check failed`, tone: "destructive", reason: t`A check failed, so the pointer did not move` };
     if (state?.check_status === "waiting")
-      return { state: "Waits for approval", tone: "warning", reason: "A person has to approve the new snapshot" };
-    return { state: "Not published yet", tone: "warning", reason: step.reason };
+      return { state: t`Waits for approval`, tone: "warning", reason: t`A person has to approve the new snapshot` };
+    return { state: t`Not published yet`, tone: "warning", reason: why };
   }
-  if (step) return { state: built || "Current", tone: "success", reason: `Current. ${built}` };
+  if (step) return { state: built || t`Current`, tone: "success", reason: t`Current. ${built}` };
   if (state?.snapshot) return { state: built, tone: "neutral", reason: built };
-  return { state: node.writer ? "Never built" : "Read in place", tone: "neutral", reason: "" };
+  return { state: node.writer ? t`Never built` : t`Read in place`, tone: "neutral", reason: "" };
 }
 
 /** One status with its reason. A running build comes first, then what is wrong, then what is stale. */
@@ -128,69 +144,76 @@ export const statusOf = (node: FlowNode, known: Known): Status =>
 /** The share of odd rows that a `train_anomalies` transform expects without a setting. */
 const SHARE = 0.01;
 /** How many clusters are looked for: a number, or a range of which the best one is kept. */
-const clustersShow = (value: unknown): string =>
-  Array.isArray(value) ? `${value.join(" to ")} clusters` : value === undefined ? "" : `${textOf(value)} clusters`;
+function clustersShow(value: unknown): string {
+  if (value === undefined) return "";
+  return Array.isArray(value)
+    ? t`${value[0]} to ${value.at(-1)} clusters`
+    : plural(Number(value), { one: "# cluster", other: "# clusters" });
+}
+
+const shareShow = (value: number) => value.toLocaleString(language, { style: "percent", maximumSignificantDigits: 3 });
 
 /** How far a forecast looks ahead, such as `7 days`. Without a step of its own, the rows say how long one is. */
 function aheadShow({ horizon, every }: FlowNode["value"]): string {
   const steps = Number(horizon) || 0;
-  const [, number, word = "step"] = /^(?:(\d+)_)?(\w+?)s?$/.exec(textOf(every)) ?? [];
-  return steps ? plural(steps * Number(number ?? 1), word) : "";
+  const [, number, unit = "step"] = /^(?:(\d+)_)?(\w+?)s?$/.exec(textOf(every)) ?? [];
+  return steps ? units(steps * Number(number ?? 1), unit) : "";
 }
 
 /** The second line of a card: one fact about what the node holds or does. */
 function detailOf(node: FlowNode, state: NodeState | undefined): string {
   const { value, type } = node;
+  const kind = word(node.kind);
   if (node.role === "dataset") {
-    if (state?.version) return `${node.kind} · version ${state.version}`;
+    if (state?.version) return t`${kind} · version ${state.version}`;
     const metric = Object.entries(state?.metrics ?? {})[0];
-    if (node.kind !== "table" && metric) return `${node.kind} · ${metric[0]} ${metric[1].toFixed(3)}`;
+    if (node.kind !== "table" && metric) return `${kind} · ${metric[0]} ${fixed(metric[1], 3)}`;
     if (node.typed) {
       const { rows: typed } = node.value.values as { rows?: unknown };
-      return `${node.kind} · ${rows(Array.isArray(typed) ? typed.length : 0)}`;
+      return `${kind} · ${rows(Array.isArray(typed) ? typed.length : 0)}`;
     }
     if (node.external) {
       const { path } = (value.request ?? {}) as { path?: unknown };
       const place = textOf(value.path ?? value.table ?? path, "query");
       return [textOf(value.connection), place].filter(Boolean).join(" · ");
     }
-    const count = state?.snapshot?.rows;
-    return count === null || count === undefined ? node.kind : `${node.kind} · ${rows(count)}`;
+    const known = state?.snapshot?.rows;
+    return known === null || known === undefined ? kind : `${kind} · ${rows(known)}`;
   }
   const fact =
     type === "query"
-      ? plural(Array.isArray(value.ops) ? value.ops.length : 0, "step")
+      ? plural(Array.isArray(value.ops) ? value.ops.length : 0, { one: "# step", other: "# steps" })
       : type === "train"
         ? textOf(value.estimator).split(".").at(-1)
         : type === "train_auto"
           ? Array.isArray(value.algorithms) && value.algorithms.length
-            ? plural(value.algorithms.length, "algorithm")
+            ? plural(value.algorithms.length, { one: "# algorithm", other: "# algorithms" })
             : textOf(value.preset, "quick")
           : type === "split"
             ? Object.values((value.into as Record<string, number> | null) ?? {})
-                .map((share) => `${Math.round(share * 100)}%`)
+                .map((share) => percent(share))
                 .join(" · ")
             : type === "python" || type === "train_python"
               ? typeof value.code === "string"
-                ? plural(value.code.trimEnd().split("\n").length, "line")
+                ? plural(value.code.trimEnd().split("\n").length, { one: "# line", other: "# lines" })
                 : textOf(value.function).split(":").at(-1)
               : type === "train_clusters"
                 ? clustersShow(value.clusters)
                 : type === "train_anomalies"
-                  ? `${Number(((Number(value.share) || SHARE) * 100).toPrecision(3))}% of the rows`
+                  ? t`${shareShow(Number(value.share) || SHARE)} of the rows`
                   : type === "train_forecast" || type === "forecast"
                     ? aheadShow(value)
                     : isSingle(type)
                       ? opSummary(singleOp(node))
                       : "";
-  return fact ? `${type} · ${textOf(fact)}` : type || "unknown type";
+  return fact ? `${type} · ${textOf(fact)}` : type || t`unknown type`;
 }
 
 const CHECK_TONE: Record<string, { tone: Tone; label: string } | undefined> = {
-  passed: { tone: "success", label: "checks" },
-  warned: { tone: "warning", label: "checks" },
-  failed: { tone: "destructive", label: "checks" },
-  waiting: { tone: "warning", label: "approval" },
+  passed: { tone: "success", label: t`checks` },
+  warned: { tone: "warning", label: t`checks` },
+  failed: { tone: "destructive", label: t`checks` },
+  waiting: { tone: "warning", label: t`approval` },
 };
 const CHART = [1, 2, 3, 4, 5].map((index) => `var(--chart-${index})`);
 const CHECK_TINT: Record<string, string> = {
@@ -219,19 +242,19 @@ function tintOf(node: FlowNode, input: Input, legend: Map<string, string>): stri
     case "age": {
       if (!data || !state?.snapshot) return "var(--muted)";
       const days = (Date.now() - Date.parse(state.snapshot.built_at)) / 86_400_000;
-      return named(days < 1 ? "last day" : days < 7 ? "last week" : days < 30 ? "last month" : "older");
+      return named(days < 1 ? t`last day` : days < 7 ? t`last week` : days < 30 ? t`last month` : t`older`);
     }
     case "rows": {
-      const count = state?.snapshot?.rows;
-      if (!data || count === null || count === undefined) return "var(--muted)";
+      const known = state?.snapshot?.rows;
+      if (!data || known === null || known === undefined) return "var(--muted)";
       return named(
-        count < 1000
-          ? "under 1,000"
-          : count < 100_000
-            ? "under 100,000"
-            : count < 10_000_000
-              ? "under 10M"
-              : "10M and more",
+        known < 1000
+          ? t`under ${count(1000)}`
+          : known < 100_000
+            ? t`under ${count(100_000)}`
+            : known < 10_000_000
+              ? t`under 10M`
+              : t`10M and more`,
       );
     }
     case "pool":
@@ -294,8 +317,8 @@ export function cardsBuild(input: Input): Built {
         role: "dataset",
         title: group,
         type: "group",
-        detail: plural(members.length, "node"),
-        state: stale ? `${stale} need attention` : "Click to expand",
+        detail: plural(members.length, { one: "# node", other: "# nodes" }),
+        state: stale ? t`${stale} need attention` : t`Click to expand`,
         tone,
         reason: members.map((member) => member.name).join(", "),
         look: "box",
@@ -336,10 +359,10 @@ export function cardsBuild(input: Input): Built {
         title: other.name,
         role: other.role,
         type: other.role === "dataset" ? other.kind || "table" : other.type,
-        detail: `in ${flowName(other.file)}`,
-        state: "In another flow",
+        detail: t`in ${flowName(other.file)}`,
+        state: t`In another flow`,
         tone: "neutral",
-        reason: `Opens ${other.file}`,
+        reason: t`Opens ${other.file}`,
         look: "stub",
         folded: folded.counts[other.name],
         dimmed: faded(other),

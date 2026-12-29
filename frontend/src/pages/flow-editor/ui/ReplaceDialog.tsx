@@ -1,3 +1,5 @@
+import { plural, t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { cn } from "cn";
 import { ArrowRightIcon, TriangleAlertIcon } from "lucide-react";
 
@@ -16,7 +18,6 @@ import {
 } from "@/entities/flow";
 import { every, Form, required, useAppForm, useStore } from "@/shared/form";
 import { Code, Combobox } from "@/shared/kit";
-import { plural } from "@/shared/lib/format";
 import { Alert, AlertDescription } from "@/shared/ui/alert";
 import { Button } from "@/shared/ui/button";
 import { Checkbox } from "@/shared/ui/checkbox";
@@ -56,8 +57,8 @@ const TITLES = {
     "Find and replace a column",
     "Every place in the flows that names it. Texts with the same word are left alone.",
   ],
-  rename: ["Rename a column", "The new name goes along through everything that comes after."],
-  carry: ["Carry the new name on", "These places still have the old one. Each step after them is followed too."],
+  rename: [t`Rename a column`, t`The new name goes along through everything that comes after.`],
+  carry: [t`Carry the new name on`, t`These places still have the old one. Each step after them is followed too.`],
 } as const;
 
 /** Two texts of this length stand below each other, so that they can be compared. */
@@ -108,7 +109,7 @@ function ReplaceForm({ replacing, graph, flow, known, onClose, onSubmit }: Props
       )
     : [];
   const nodes = [...new Set(edits.map((edit) => edit.node))];
-  const other = ({ value }: { value: string }) => (value.trim() === from ? "This is the name that it has" : undefined);
+  const other = ({ value }: { value: string }) => (value.trim() === from ? t`This is the name that it has` : undefined);
   return (
     <Form form={form} className="flex min-h-0 flex-col gap-4">
       <DialogHeader>
@@ -119,14 +120,16 @@ function ReplaceForm({ replacing, graph, flow, known, onClose, onSubmit }: Props
         <form.Field name="from">
           {(field) => (
             <Field>
-              <FieldLabel htmlFor="column-from">Column</FieldLabel>
+              <FieldLabel htmlFor="column-from">
+                <Trans>Column</Trans>
+              </FieldLabel>
               <Combobox
                 free
                 id="column-from"
                 value={field.state.value}
                 onChange={field.handleChange}
                 options={columnsKnown(known.schemas).map((value) => ({ value }))}
-                placeholder="Choose a column"
+                placeholder={t`Choose a column`}
                 disabled={kind !== "find"}
               />
             </Field>
@@ -137,7 +140,7 @@ function ReplaceForm({ replacing, graph, flow, known, onClose, onSubmit }: Props
           {(field) => (
             <field.TextField
               id="column-to"
-              label="New name"
+              label={t`New name`}
               className="font-mono"
               autoFocus={from !== ""}
               disabled={kind === "carry"}
@@ -150,7 +153,10 @@ function ReplaceForm({ replacing, graph, flow, known, onClose, onSubmit }: Props
           {(field) => (
             <Label className="font-normal">
               <Checkbox checked={field.state.value} onCheckedChange={(on) => field.handleChange(on === true)} />
-              Also in the other flows, not only in <span className="font-mono text-[0.8125rem]">{flowName(flow)}</span>
+              <Trans>
+                Also in the other flows, not only in{" "}
+                <span className="font-mono text-[0.8125rem]">{flowName(flow)}</span>
+              </Trans>
             </Label>
           )}
         </form.Field>
@@ -161,19 +167,25 @@ function ReplaceForm({ replacing, graph, flow, known, onClose, onSubmit }: Props
           <AlertDescription>
             {sources.length > 0 && (
               <p>
+                <Trans>Read from a connection:</Trans>{" "}
                 {sources.map(({ name }, index) => (
                   <span key={name}>
                     {index > 0 && ", "}
                     <Code>{name}</Code>
                   </span>
-                ))}{" "}
-                {sources.length === 1 ? "is" : "are"} read from a connection, where the column keeps the name{" "}
-                <Code>{from}</Code>. Leave out the places that read it there, or rename the column in a first step.
+                ))}
+                {". "}
+                <Trans>
+                  The column keeps the name <Code>{from}</Code> there. Leave out the places that read it, or rename the
+                  column in a first step.
+                </Trans>
               </p>
             )}
             {taken.map(([dataset]) => (
               <p key={dataset}>
-                <Code>{dataset}</Code> already has a column <Code>{to}</Code>.
+                <Trans>
+                  <Code>{dataset}</Code> already has a column <Code>{to}</Code>.
+                </Trans>
               </p>
             ))}
             {notes.map(({ node, message }) => (
@@ -188,11 +200,11 @@ function ReplaceForm({ replacing, graph, flow, known, onClose, onSubmit }: Props
         {edits.length === 0 && (
           <p className="p-6 text-center text-sm text-muted-foreground">
             {from ? (
-              <>
+              <Trans>
                 Nothing names <Code>{from}</Code>
-              </>
+              </Trans>
             ) : (
-              "Choose a column to see where it is used"
+              t`Choose a column to see where it is used`
             )}
           </p>
         )}
@@ -241,12 +253,14 @@ function ReplaceForm({ replacing, graph, flow, known, onClose, onSubmit }: Props
         ))}
       </div>
       <DialogFooter className="items-center">
-        <span className="mr-auto text-sm text-muted-foreground">Undo brings the old name back.</span>
+        <span className="mr-auto text-sm text-muted-foreground">
+          <Trans>Undo brings the old name back.</Trans>
+        </span>
         <Button type="button" variant="outline" onClick={onClose}>
-          Cancel
+          <Trans>Cancel</Trans>
         </Button>
         <Button type="submit" disabled={!to || to === from || !chosen.length}>
-          {chosen.length ? `Replace ${plural(chosen.length, "place")}` : "Replace"}
+          {chosen.length ? t`Replace ${plural(chosen.length, { one: "# place", other: "# places" })}` : t`Replace`}
         </Button>
       </DialogFooter>
     </Form>

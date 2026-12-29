@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { cn } from "cn";
 import { ArrowUpIcon, SquareIcon } from "lucide-react";
 import { type KeyboardEvent, useRef, useState } from "react";
@@ -79,7 +81,7 @@ export function Composer({
         <div
           id="assistant-names"
           role="listbox"
-          aria-label="Datasets and transforms"
+          aria-label={t`Datasets and transforms`}
           className="absolute inset-x-3 bottom-full mb-1 rounded-lg border bg-popover p-1 shadow-md"
         >
           {names.map((name, index) => (
@@ -108,7 +110,7 @@ export function Composer({
       )}
       <div className="rounded-lg border bg-secondary-background has-[textarea:focus-visible]:ring-2 has-[textarea:focus-visible]:ring-ring has-[textarea:focus-visible]:ring-offset-2 has-[textarea:focus-visible]:ring-offset-background">
         {selected.length > 0 && (
-          <div className="flex flex-wrap gap-1 px-3 pt-2" title="What is selected on the canvas goes along">
+          <div className="flex flex-wrap gap-1 px-3 pt-2" title={t`What is selected on the canvas goes along`}>
             {selected.slice(0, 3).map((name) => (
               <Badge key={name} variant="secondary" className="max-w-48 truncate font-mono">
                 {name}
@@ -121,14 +123,14 @@ export function Composer({
           ref={field}
           value={text}
           rows={2}
-          aria-label="Message to the assistant"
+          aria-label={t`Message to the assistant`}
           role="combobox"
           aria-expanded={names.length > 0}
           aria-controls="assistant-names"
           aria-activedescendant={names.length ? `assistant-name-${at}` : undefined}
           aria-autocomplete="list"
           className="field-sizing-content max-h-48 min-h-16 w-full resize-none bg-transparent px-3 py-2 text-sm outline-none placeholder:text-muted-foreground"
-          placeholder={building ? "Describe a change, or name a dataset with @" : "Ask about the flow"}
+          placeholder={building ? t`Describe a change, or name a dataset with @` : t`Ask about the flow`}
           onChange={(event) => look(event.target.value, event.target.selectionStart)}
           onBlur={() => setBegun(null)}
           onKeyDown={press}
@@ -138,20 +140,20 @@ export function Composer({
             type="single"
             size="sm"
             variant="outline"
-            aria-label="What the assistant may do"
+            aria-label={t`What the assistant may do`}
             value={building ? "build" : "ask"}
             onValueChange={(value) => value && assistant.setBuilding(value === "build")}
           >
-            <ToggleGroupItem value="build" disabled={Boolean(locked)} title={locked ?? "It changes the flow"}>
-              Build
+            <ToggleGroupItem value="build" disabled={Boolean(locked)} title={locked ?? t`It changes the flow`}>
+              <Trans>Build</Trans>
             </ToggleGroupItem>
-            <ToggleGroupItem value="ask" title="It only answers">
-              Ask
+            <ToggleGroupItem value="ask" title={t`It only answers`}>
+              <Trans>Ask</Trans>
             </ToggleGroupItem>
           </ToggleGroup>
           {models.length > 1 ? (
             <Select value={model?.name ?? ""} onValueChange={assistant.setModel}>
-              <SelectTrigger size="sm" className="min-w-0 font-mono text-xs" aria-label="Language model">
+              <SelectTrigger size="sm" className="min-w-0 font-mono text-xs" aria-label={t`Language model`}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -167,11 +169,11 @@ export function Composer({
           )}
           <div className="ml-auto">
             {busy ? (
-              <IconButton label="Stop" variant="outline" onClick={assistant.stop}>
+              <IconButton label={t`Stop`} variant="outline" onClick={assistant.stop}>
                 <SquareIcon />
               </IconButton>
             ) : (
-              <IconButton label="Send" variant="default" disabled={!text.trim()} onClick={submit}>
+              <IconButton label={t`Send`} variant="default" disabled={!text.trim()} onClick={submit}>
                 <ArrowUpIcon />
               </IconButton>
             )}

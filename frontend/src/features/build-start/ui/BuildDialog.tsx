@@ -1,3 +1,5 @@
+import { plural, t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { ChevronRightIcon, PlayIcon, TriangleAlertIcon } from "lucide-react";
@@ -6,11 +8,12 @@ import { toast } from "sonner";
 
 import { useEnvironment } from "@/entities/environment";
 import { changedFiles, fileParse, MANIFEST, NodeTile, useFlowDocument, type Value } from "@/entities/flow";
-import { isRead, stepEffect } from "@/entities/run";
+import { isRead, reasonText, stepEffect } from "@/entities/run";
 import { errorText, fileGetOptions, planCreate, type PlanStep, runCreateMutation, runListQueryKey } from "@/shared/api";
 import { useAppForm, useStore } from "@/shared/form";
+import { word } from "@/shared/i18n";
 import { ActionButton, Code, Loading, Name } from "@/shared/kit";
-import { duration, plural } from "@/shared/lib/format";
+import { duration } from "@/shared/lib/format";
 import { capital, textOf } from "@/shared/lib/text";
 import { Alert, AlertDescription } from "@/shared/ui/alert";
 import { Badge } from "@/shared/ui/badge";
@@ -29,12 +32,15 @@ export type BuildRequest = { targets: string[]; title?: string };
 /** Why the engine keeps a step that only waits to be asked for, in its words. */
 const ON_REQUEST = "rebuilt only on request";
 
+/** How an expression names it. In a text of its own, it would be read as a place for a value. */
+const RUN_DATE = "${run.date}";
+
 const summary = (steps: PlanStep[]) => {
   const number = (action: string) => steps.filter((step) => step.action === action).length;
   const parts = [
-    `${plural(number("build"), "step")} ${number("build") === 1 ? "runs" : "run"}`,
-    number("reuse") ? `${number("reuse")} reused` : "",
-    number("keep") ? `${number("keep")} kept` : "",
+    plural(number("build"), { one: "# step runs", other: "# steps run" }),
+    number("reuse") ? t`${number("reuse")} reused` : "",
+    number("keep") ? t`${number("keep")} kept` : "",
   ];
   return parts.filter(Boolean).join(", ");
 };
@@ -71,9 +77,9 @@ function Plan({ request, onClose }: { request: BuildRequest; onClose: () => void
     onSuccess: async (run) => {
       await client.invalidateQueries({ queryKey: runListQueryKey({ path, query }) });
       onClose();
-      toast.success("The build has started", {
+      toast.success(t`The build has started`, {
         action: {
-          label: "Open run",
+          label: t`Open run`,
           onClick: () =>
             void navigate({ to: "/projects/$project/runs/$run", params: { project, run: run.id }, search: { env } }),
         },
@@ -130,17 +136,21 @@ function Plan({ request, onClose }: { request: BuildRequest; onClose: () => void
     <>
       <DialogHeader>
         <DialogTitle>
-          Plan for <Name>{env}</Name>
+          <Trans>
+            Plan for <Name>{env}</Name>
+          </Trans>
         </DialogTitle>
         <DialogDescription>
-          {request.title ?? (request.targets.length ? request.targets.join(", ") : "Everything that is stale")}
-          {plan.data && `. ${summary(shown)}. Nothing runs until you start the build.`}
+          {request.title ?? (request.targets.length ? request.targets.join(", ") : t`Everything that is stale`)}
+          {plan.data && `. ${summary(shown)}. ${t`Nothing runs until you start the build.`}`}
         </DialogDescription>
       </DialogHeader>
       {unsaved && (
         <Alert>
           <TriangleAlertIcon />
-          <AlertDescription>Unsaved changes are not part of a build. Save them first to build them.</AlertDescription>
+          <AlertDescription>
+            <Trans>Unsaved changes are not part of a build. Save them first to build them.</Trans>
+          </AlertDescription>
         </Alert>
       )}
       <div className="-mx-6 min-h-0 flex-1 overflow-auto px-6">
@@ -156,10 +166,18 @@ function Plan({ request, onClose }: { request: BuildRequest; onClose: () => void
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Step</TableHead>
-                  <TableHead className="w-20">Action</TableHead>
-                  <TableHead>Reason</TableHead>
-                  <TableHead className="w-24 text-right">Usually</TableHead>
+                  <TableHead>
+                    <Trans>Step</Trans>
+                  </TableHead>
+                  <TableHead className="w-20">
+                    <Trans>Action</Trans>
+                  </TableHead>
+                  <TableHead>
+                    <Trans>Reason</Trans>
+                  </TableHead>
+                  <TableHead className="w-24 text-right">
+                    <Trans>Usually</Trans>
+                  </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -178,10 +196,10 @@ function Plan({ request, onClose }: { request: BuildRequest; onClose: () => void
                     </TableCell>
                     <TableCell>
                       <Badge variant={step.action === "build" ? "secondary" : "outline"} className="font-normal">
-                        {capital(step.action)}
+                        {capital(word(step.action))}
                       </Badge>
                     </TableCell>
-                    <TableCell className="whitespace-normal">{step.reason}</TableCell>
+                    <TableCell className="whitespace-normal">{reasonText(step.reason)}</TableCell>
                     <TableCell className="text-right tabular-nums">
                       {step.action === "build" ? duration(step.usual_duration) : ""}
                     </TableCell>
@@ -203,9 +221,13 @@ function Plan({ request, onClose }: { request: BuildRequest; onClose: () => void
                       form.setFieldValue("include", on ? [...include, node] : include.filter((item) => item !== node))
                     }
                   />
-                  Also run <span className="font-mono text-[0.8125rem]">{node}</span>
+                  <Trans>
+                    Also run <span className="font-mono text-[0.8125rem]">{node}</span>
+                  </Trans>
                   <span className="text-muted-foreground">
-                    which {outputs.length ? `writes ${outputs.join(", ")} and ` : ""}otherwise runs only on request
+                    {outputs.length
+                      ? t`which writes ${outputs.join(", ")} and otherwise runs only on request`
+                      : t`which otherwise runs only on request`}
                   </span>
                 </Label>
               );
@@ -219,7 +241,7 @@ function Plan({ request, onClose }: { request: BuildRequest; onClose: () => void
               size="sm"
               className="-ml-2 text-muted-foreground [&[data-state=open]>svg]:rotate-90"
             >
-              <ChevronRightIcon className="transition-transform" /> Parameters, date and force
+              <ChevronRightIcon className="transition-transform" /> <Trans>Parameters, date and force</Trans>
             </Button>
           </CollapsibleTrigger>
           <CollapsibleContent>
@@ -232,7 +254,7 @@ function Plan({ request, onClose }: { request: BuildRequest; onClose: () => void
                       label={<span className="font-mono text-[0.8125rem]">{name}</span>}
                       description={
                         <>
-                          {textOf(param.description)} {plan.data && `Now ${textOf(plan.data.params[name])}.`}
+                          {textOf(param.description)} {plan.data && t`Now ${textOf(plan.data.params[name])}.`}
                         </>
                       }
                       type={param.type === "date" ? "date" : "text"}
@@ -245,11 +267,11 @@ function Plan({ request, onClose }: { request: BuildRequest; onClose: () => void
                 {(field) => (
                   <field.TextField
                     id="run-date"
-                    label="Date of the run"
+                    label={t`Date of the run`}
                     description={
-                      <>
-                        The value of <Code>{"${run.date}"}</Code>. Today when empty.
-                      </>
+                      <Trans>
+                        The value of <Code>{RUN_DATE}</Code>. Today when empty.
+                      </Trans>
                     }
                     type="date"
                   />
@@ -260,7 +282,7 @@ function Plan({ request, onClose }: { request: BuildRequest; onClose: () => void
                   <Field orientation="horizontal">
                     <Switch id="force" checked={field.state.value} onCheckedChange={field.handleChange} />
                     <FieldLabel htmlFor="force" className="font-normal">
-                      Build the targets even if they are current
+                      <Trans>Build the targets even if they are current</Trans>
                     </FieldLabel>
                   </Field>
                 )}
@@ -271,10 +293,12 @@ function Plan({ request, onClose }: { request: BuildRequest; onClose: () => void
       </div>
       <DialogFooter className="items-center">
         {usual > 0 && (
-          <span className="mr-auto text-sm text-muted-foreground">Usually about {duration(usual)} of work</span>
+          <span className="mr-auto text-sm text-muted-foreground">
+            <Trans>Usually about {duration(usual)} of work</Trans>
+          </span>
         )}
         <Button variant="outline" onClick={onClose}>
-          Cancel
+          <Trans>Cancel</Trans>
         </Button>
         <ActionButton
           blocked={blocked}
@@ -283,8 +307,10 @@ function Plan({ request, onClose }: { request: BuildRequest; onClose: () => void
         >
           <PlayIcon />{" "}
           {plan.data && !work.length
-            ? "Everything is current"
-            : `Build ${work.length ? plural(work.length, "step") : ""}`}
+            ? t`Everything is current`
+            : work.length
+              ? plural(work.length, { one: "Build # step", other: "Build # steps" })
+              : t`Build`}
         </ActionButton>
       </DialogFooter>
     </>

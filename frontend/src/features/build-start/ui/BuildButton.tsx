@@ -1,3 +1,4 @@
+import { t } from "@lingui/core/macro";
 import { PlayIcon } from "lucide-react";
 import { type ComponentProps, useState } from "react";
 
@@ -12,7 +13,7 @@ type Props = Pick<ComponentProps<typeof ActionButton>, "size" | "variant" | "cla
   label?: string;
 };
 
-export function BuildButton({ targets = [], title, label = "Build", ...button }: Props) {
+export function BuildButton({ targets = [], title, label = t`Build`, ...button }: Props) {
   const { allowed } = useEnvironment();
   const [request, setRequest] = useState<BuildRequest | null>(null);
   return (

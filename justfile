@@ -106,6 +106,13 @@ gen-api-schema:
 gen-api-client: gen-api-schema
     pnpm --dir frontend api
 
+# Write the texts that are new in the code into the catalogs, and compile the ones of the server. Needs GNU gettext
+[group('gen')]
+gen-messages:
+    pnpm --dir frontend messages
+    DATABASE_URL= DJANGO_DEBUG=on uv run --no-sync python manage.py makemessages --locale de --no-wrap --add-location file --ignore frontend --ignore '*/tests/*'
+    DATABASE_URL= DJANGO_DEBUG=on uv run --no-sync python manage.py compilemessages --locale de --ignore .venv --ignore frontend
+
 # --- lint ---------------------------------------------------------------
 
 alias fmt := format

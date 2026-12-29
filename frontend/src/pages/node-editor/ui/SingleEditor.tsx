@@ -1,3 +1,4 @@
+import { Trans } from "@lingui/react/macro";
 import { useState } from "react";
 
 import { useEnvironment } from "@/entities/environment";
@@ -55,14 +56,20 @@ export function SingleEditor({ node, locked }: { node: FlowNode; locked: string 
                   value={side}
                   onValueChange={(value) => value && setSide(value as "before" | "after")}
                 >
-                  <ToggleGroupItem value="before">Before</ToggleGroupItem>
-                  <ToggleGroupItem value="after">After</ToggleGroupItem>
+                  <ToggleGroupItem value="before">
+                    <Trans>Before</Trans>
+                  </ToggleGroupItem>
+                  <ToggleGroupItem value="after">
+                    <Trans>After</Trans>
+                  </ToggleGroupItem>
                 </ToggleGroup>
               </>
             }
           />
         ) : (
-          <p className="p-6 text-center text-sm text-muted-foreground">Choose a dataset for the input data first</p>
+          <p className="p-6 text-center text-sm text-muted-foreground">
+            <Trans>Choose a dataset for the input data first</Trans>
+          </p>
         )}
       </ResizablePanel>
     </ResizablePanelGroup>

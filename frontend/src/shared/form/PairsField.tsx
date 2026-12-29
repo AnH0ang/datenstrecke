@@ -1,3 +1,4 @@
+import { t } from "@lingui/core/macro";
 import { PlusIcon, XIcon } from "lucide-react";
 
 import { Button } from "@/shared/ui/button";
@@ -22,15 +23,15 @@ export function PairsField({ add, ...frame }: Props) {
           <div key={index} className="flex items-center gap-2">
             <Input
               id={index === 0 ? frame.id : undefined}
-              aria-label={`${frame.label} ${index + 1}, name`}
-              placeholder="Name"
+              aria-label={t`${frame.label} ${index + 1}, name`}
+              placeholder={t`Name`}
               className="font-mono text-[0.8125rem] md:text-[0.8125rem]"
               value={name}
               onChange={(event) => change(index, [event.target.value, value])}
             />
             <Input
-              aria-label={`${frame.label} ${index + 1}, value`}
-              placeholder="Value"
+              aria-label={t`${frame.label} ${index + 1}, value`}
+              placeholder={t`Value`}
               className="font-mono text-[0.8125rem] md:text-[0.8125rem]"
               value={value}
               onChange={(event) => change(index, [name, event.target.value])}
@@ -39,7 +40,7 @@ export function PairsField({ add, ...frame }: Props) {
               type="button"
               size="icon"
               variant="ghost"
-              aria-label="Remove"
+              aria-label={t`Remove`}
               onClick={() => field.handleChange(pairs.filter((_, at) => at !== index))}
             >
               <XIcon />

@@ -1,3 +1,4 @@
+import { Trans } from "@lingui/react/macro";
 import { cn } from "cn";
 import { lazy, Suspense, useMemo } from "react";
 
@@ -6,7 +7,9 @@ import { codeSet, type FlowNode, nodeSet, useCheck, useFlowDocument } from "@/en
 import { textOf } from "@/shared/lib/text";
 import { Skeleton } from "@/shared/ui/skeleton";
 
-const CodeEditor = lazy(() => import("./CodeEditor"));
+import { monacoTexts } from "../model/texts";
+
+const CodeEditor = lazy(() => monacoTexts().then(() => import("./CodeEditor")));
 
 /** The line of the code that an error of the check is about, as in `code.4`. */
 const lineOf = (field: string) => Number(/^code\.(\d+)$/.exec(field)?.[1] ?? 0);
@@ -66,7 +69,11 @@ export function SourceEditor({ node, locked, onRun, wrap = false, className }: P
           )}
           role="alert"
         >
-          {lineOf(item.field) > 0 && <span className="font-bold">Line {lineOf(item.field)}: </span>}
+          {lineOf(item.field) > 0 && (
+            <span className="font-bold">
+              <Trans>Line {lineOf(item.field)}:</Trans>{" "}
+            </span>
+          )}
           {item.message}
         </p>
       ))}

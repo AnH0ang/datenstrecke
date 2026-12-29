@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { PlusIcon, XIcon } from "lucide-react";
 import { useState } from "react";
 
@@ -28,7 +30,9 @@ export function ReferenceList({ references, onChange }: Props) {
   return (
     <div className="min-w-0 space-y-1.5">
       <Label asChild>
-        <span>Lines</span>
+        <span>
+          <Trans>Lines</Trans>
+        </span>
       </Label>
       {drafts.map((draft, index) => (
         // A line has no name of its own.
@@ -36,25 +40,25 @@ export function ReferenceList({ references, onChange }: Props) {
           <Input
             value={draft.value}
             inputMode="decimal"
-            placeholder="Value"
-            aria-label={`Value of line ${index + 1}`}
+            placeholder={t`Value`}
+            aria-label={t`Value of line ${index + 1}`}
             aria-invalid={draft.value !== "" && !isNumber(draft.value)}
             className="w-20 shrink-0"
             onChange={(event) => set(drafts.with(index, { ...draft, value: event.target.value }))}
           />
           <Input
             value={draft.label}
-            placeholder="Name, such as Goal"
-            aria-label={`Name of line ${index + 1}`}
+            placeholder={t`Name, such as Goal`}
+            aria-label={t`Name of line ${index + 1}`}
             onChange={(event) => set(drafts.with(index, { ...draft, label: event.target.value }))}
           />
-          <IconButton label="Remove the line" onClick={() => set(drafts.toSpliced(index, 1))}>
+          <IconButton label={t`Remove the line`} onClick={() => set(drafts.toSpliced(index, 1))}>
             <XIcon />
           </IconButton>
         </div>
       ))}
       <Button variant="outline" size="sm" onClick={() => setDrafts([...drafts, { value: "", label: "" }])}>
-        <PlusIcon /> Add a line
+        <PlusIcon /> <Trans>Add a line</Trans>
       </Button>
     </div>
   );

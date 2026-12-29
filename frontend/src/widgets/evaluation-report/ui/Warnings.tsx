@@ -1,3 +1,4 @@
+import { t } from "@lingui/core/macro";
 import { TriangleAlertIcon } from "lucide-react";
 
 import { Name } from "@/shared/kit";
@@ -6,16 +7,16 @@ import { Alert, AlertDescription, AlertTitle } from "@/shared/ui/alert";
 import type { Warning } from "../model/report";
 
 const TITLES: Record<string, string> = {
-  few_rows: "Few rows",
-  free_text: "Texts that are not used",
-  imbalance: "A rare class",
-  leakage: "Too good to be true",
-  names: "Names without a cluster",
-  no_skill: "No better than a guess",
-  overfitting: "Learned by heart",
-  seen_rows: "Measured on rows it knows",
-  shifted: "Worse than when it was validated",
-  unused_features: "Features without use",
+  few_rows: t`Few rows`,
+  free_text: t`Texts that are not used`,
+  imbalance: t`A rare class`,
+  leakage: t`Too good to be true`,
+  names: t`Names without a cluster`,
+  no_skill: t`No better than a guess`,
+  overfitting: t`Learned by heart`,
+  seen_rows: t`Measured on rows it knows`,
+  shifted: t`Worse than when it was validated`,
+  unused_features: t`Features without use`,
 };
 
 /** What is worth a second look before anybody relies on the model. */

@@ -1,3 +1,5 @@
+import { plural, t } from "@lingui/core/macro";
+import { Plural, Trans } from "@lingui/react/macro";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import {
@@ -47,7 +49,7 @@ import { errorCode, errorText, uploadCreateMutation, uploadListQueryKey } from "
 import { NameDialog } from "@/shared/form";
 import { ActionButton, Combobox, Confirm, EmptyState, ErrorState, IconButton, Page, StatusBadge } from "@/shared/kit";
 import { type Command, useCommands } from "@/shared/lib/commands";
-import { ago, plural } from "@/shared/lib/format";
+import { ago } from "@/shared/lib/format";
 import { useMedia } from "@/shared/lib/media";
 import { useStored } from "@/shared/lib/storage";
 import { Button } from "@/shared/ui/button";
@@ -100,6 +102,16 @@ type Naming =
   | { kind: "move"; nodes: string[] }
   | { kind: "flow" };
 
+/** What brings back or takes away the nodes on one side of the selection. */
+const foldTitle = (side: "before" | "after", hidden: boolean) =>
+  side === "before"
+    ? hidden
+      ? t`Show what is before the selection`
+      : t`Hide what is before the selection`
+    : hidden
+      ? t`Show what is after the selection`
+      : t`Hide what is after the selection`;
+
 const DATA_FILE = /\.(parquet|csv|tsv|ndjson|jsonl|json|xlsx|arrow|ipc|feather|avro)$/i;
 
 export function FlowEditorPage() {
@@ -111,7 +123,11 @@ export function FlowEditorPage() {
       </Page>
     );
   }
-  return document.ready ? <Editor /> : <Skeleton className="m-4 h-[calc(100%-2rem)]" aria-label="Loading the flow" />;
+  return document.ready ? (
+    <Editor />
+  ) : (
+    <Skeleton className="m-4 h-[calc(100%-2rem)]" aria-label={t`Loading the flow`} />
+  );
 }
 
 function Editor() {
@@ -310,11 +326,11 @@ function Editor() {
   };
   const copy = () => {
     void navigator.clipboard.writeText(flows.nodesCopy(files, selected));
-    toast.success(`${plural(selected.length, "node")} copied as YAML`);
+    toast.success(t`${plural(selected.length, { one: "# node", other: "# nodes" })} copied as YAML`);
   };
   const paste = async (text?: string) => {
     const pasted = flows.nodesPaste(files, writeTo, text ?? (await navigator.clipboard.readText()));
-    if (!pasted.names.length) return toast.error("The clipboard holds no datasets or transforms");
+    if (!pasted.names.length) return toast.error(t`The clipboard holds no datasets or transforms`);
     edit(() => pasted.files);
     setExtra(pasted.names.slice(1));
     return set({ node: pasted.names[0] });
@@ -360,13 +376,13 @@ function Editor() {
     const on = steps.length > 0 && steps.every((name) => !graph.byName[name]?.enabled);
     return {
       on,
-      blocked: locked ?? (steps.length ? undefined : "Nothing here runs in a build. Disable what reads it"),
+      blocked: locked ?? (steps.length ? undefined : t`Nothing here runs in a build. Disable what reads it`),
       run: () => edit((before) => flows.nodesEnable(before, steps, on)),
     };
   };
   const exportAs = (kind: Export) => {
     const picture = canvas.current?.picture();
-    if (!picture) return void toast.error("The canvas is still being drawn. Try again in a moment");
+    if (!picture) return void toast.error(t`The canvas is still being drawn. Try again in a moment`);
     const name = `${project}-${flow ? flows.flowName(flow).replaceAll("/", "-") : "flows"}`;
     const page = (svg: string) => documentOf({ project, env, flow, graph, check: check.data, states, picture: svg });
     exportSave(kind, name, picture, page).catch((error: unknown) => toast.error(errorText(error)));
@@ -385,7 +401,7 @@ function Editor() {
       );
       edit((before) => flows.datasetAdd(before, writeTo, title, { connection: "project", path: name }));
       set({ node: title });
-      toast.success(`${name} is uploaded and added as a dataset`);
+      toast.success(t`${name} is uploaded and added as a dataset`);
     },
     onError: (error) => toast.error(errorText(error)),
   });
@@ -393,7 +409,7 @@ function Editor() {
     event.preventDefault();
     if (locked) return toast.error(locked);
     const accepted = [...event.dataTransfer.files].filter((file) => DATA_FILE.test(file.name));
-    if (!accepted.length) return toast.error("Drop a data file, such as Parquet, CSV or Excel");
+    if (!accepted.length) return toast.error(t`Drop a data file, such as Parquet, CSV or Excel`);
     for (const file of accepted) upload.mutate({ path, body: { file } });
     return undefined;
   };
@@ -432,63 +448,72 @@ function Editor() {
     setInspector(!(inspector && asking));
     setSide("assistant");
   };
-  const none = selected.length ? undefined : "Select a dataset or a transform first";
+  const none = selected.length ? undefined : t`Select a dataset or a transform first`;
   const buildTargets = (targets: string[], title?: string) => setBuild({ targets, ...(title ? { title } : {}) });
   /** A plus at the end of a target asks for everything that comes after it as well. */
-  const buildAfter = (names: string[], title = names.length > 3 ? plural(names.length, "node") : names.join(", ")) =>
+  const buildAfter = (
+    names: string[],
+    title = names.length > 3 ? plural(names.length, { one: "# node", other: "# nodes" }) : names.join(", "),
+  ) =>
     buildTargets(
       names.map((name) => `${name}+`),
-      `${title} and everything after ${names.length === 1 ? "it" : "them"}`,
+      names.length === 1 ? t`${title} and everything after it` : t`${title} and everything after them`,
     );
   const toggle = switchOf(selected);
   const canvasCommand = (command: Omit<Command, "where">): Command => ({ ...command, where: "canvas" });
   useCommands([
     {
       id: "flow:save",
-      title: "Save",
+      title: t`Save`,
       group: "Flow",
       shortcut: "mod+s",
       run: () => setSaving(true),
-      disabled: locked ?? (dirty.length ? undefined : "Nothing to save"),
+      disabled: locked ?? (dirty.length ? undefined : t`Nothing to save`),
     },
     {
       id: "flow:undo",
-      title: "Undo",
+      title: t`Undo`,
       group: "Flow",
       shortcut: "mod+z",
       run: undo,
-      disabled: past.length ? undefined : "Nothing to undo",
+      disabled: past.length ? undefined : t`Nothing to undo`,
     },
     {
       id: "flow:redo",
-      title: "Redo",
+      title: t`Redo`,
       group: "Flow",
       shortcut: "mod+shift+z",
       run: redo,
-      disabled: future.length ? undefined : "Nothing to redo",
+      disabled: future.length ? undefined : t`Nothing to redo`,
     },
     {
       id: "flow:build",
-      title: "Build everything that is stale",
+      title: t`Build everything that is stale`,
       group: "Flow",
       run: () => buildTargets([]),
       disabled: allowed("run:read"),
     },
-    { id: "flow:new", title: "New flow", group: "Flow", run: () => setNaming({ kind: "flow" }), disabled: locked },
-    { id: "add:dataset", title: "Add a dataset", group: "Flow", run: () => add("dataset"), disabled: locked },
-    { id: "add:table", title: "Type or paste a small table", group: "Flow", run: () => add("table"), disabled: locked },
+    { id: "flow:new", title: t`New flow`, group: "Flow", run: () => setNaming({ kind: "flow" }), disabled: locked },
+    { id: "add:dataset", title: t`Add a dataset`, group: "Flow", run: () => add("dataset"), disabled: locked },
+    {
+      id: "add:table",
+      title: t`Type or paste a small table`,
+      group: "Flow",
+      run: () => add("table"),
+      disabled: locked,
+    },
     canvasCommand({
       id: "add:note",
-      title: "Add a note",
+      title: t`Add a note`,
       group: "Flow",
       shortcut: "n",
       keywords: ["comment", "annotation", "remark"],
       run: () => note(primary),
-      disabled: locked ?? (graph.nodes.length ? undefined : "Start with a dataset"),
+      disabled: locked ?? (graph.nodes.length ? undefined : t`Start with a dataset`),
     }),
     canvasCommand({
       id: "column:replace",
-      title: "Find and replace a column",
+      title: t`Find and replace a column`,
       group: "Flow",
       shortcut: "r",
       keywords: ["rename"],
@@ -497,29 +522,29 @@ function Editor() {
     }),
     ...(Object.keys(EXPORTS) as Export[]).map((kind) => ({
       id: `export:${kind}`,
-      title: `Export as ${EXPORTS[kind].toLowerCase().replace(/\((.+)\)/, (_, name: string) => name.toUpperCase())}`,
+      title: t`Export: ${EXPORTS[kind]}`,
       group: "Flow",
       run: () => exportAs(kind),
-      disabled: graph.nodes.length ? undefined : "Nothing on the canvas",
+      disabled: graph.nodes.length ? undefined : t`Nothing on the canvas`,
     })),
     ...[...flows.TRANSFORM_TYPES, ...plugins.map((plugin) => plugin.type)].map((type) => ({
       id: `add:${type}`,
-      title: `Add a ${type} transform`,
+      title: t`Add a ${type} transform`,
       group: "Flow",
       run: () => add(type),
       disabled: locked,
     })),
     canvasCommand({
       id: "flow:add",
-      title: "Add a transform after the selection",
+      title: t`Add a transform after the selection`,
       group: "Flow",
       shortcut: "a",
       run: () => canvas.current && setPending(next ? { from: next.name } : {}),
-      disabled: locked ?? (graph.nodes.length ? undefined : "Start with a dataset"),
+      disabled: locked ?? (graph.nodes.length ? undefined : t`Start with a dataset`),
     }),
     canvasCommand({
       id: "node:preview",
-      title: "Preview the selection",
+      title: t`Preview the selection`,
       group: "Selection",
       shortcut: "p",
       run: () => setDrawer(drawer === "preview" ? null : "preview"),
@@ -527,7 +552,7 @@ function Editor() {
     }),
     canvasCommand({
       id: "node:build",
-      title: "Build the selection",
+      title: t`Build the selection`,
       group: "Selection",
       shortcut: "b",
       run: () => buildTargets(selected),
@@ -535,7 +560,7 @@ function Editor() {
     }),
     canvasCommand({
       id: "node:build-after",
-      title: "Build the selection and everything after it",
+      title: t`Build the selection and everything after it`,
       group: "Selection",
       shortcut: "shift+b",
       run: () => buildAfter(selected),
@@ -543,7 +568,7 @@ function Editor() {
     }),
     canvasCommand({
       id: "node:enable",
-      title: toggle.on ? "Enable the selection" : "Disable the selection",
+      title: toggle.on ? t`Enable the selection` : t`Disable the selection`,
       group: "Selection",
       shortcut: "d",
       keywords: ["skip", "deactivate"],
@@ -553,7 +578,7 @@ function Editor() {
     ...(["before", "after"] as const).map((side) =>
       canvasCommand({
         id: `view:hide-${side}`,
-        title: `${node && folds.includes(foldOf(node.name, side)) ? "Show" : "Hide"} what is ${side} the selection`,
+        title: foldTitle(side, Boolean(node && folds.includes(foldOf(node.name, side)))),
         group: "View",
         shortcut: side === "before" ? "[" : "]",
         run: () => node && fold(node.name, side),
@@ -562,28 +587,28 @@ function Editor() {
     ),
     {
       id: "view:show-all",
-      title: "Show everything that is hidden",
+      title: t`Show everything that is hidden`,
       group: "View",
       run: () => setFolds([]),
-      disabled: folded.hidden.size ? undefined : "Nothing is hidden",
+      disabled: folded.hidden.size ? undefined : t`Nothing is hidden`,
     },
     {
       id: "view:collapse",
-      title: "Collapse all groups",
+      title: t`Collapse all groups`,
       group: "View",
       run: () => collapse(groups),
-      disabled: groups.length > closed.length ? undefined : "No group is open",
+      disabled: groups.length > closed.length ? undefined : t`No group is open`,
     },
     {
       id: "view:expand",
-      title: "Expand all groups",
+      title: t`Expand all groups`,
       group: "View",
       run: expand,
-      disabled: closed.length ? undefined : "No group is collapsed",
+      disabled: closed.length ? undefined : t`No group is collapsed`,
     },
     canvasCommand({
       id: "node:open",
-      title: "Open the full editor",
+      title: t`Open the full editor`,
       group: "Selection",
       shortcut: "enter",
       run: () => node && open(node.name),
@@ -591,24 +616,24 @@ function Editor() {
     }),
     {
       id: "node:duplicate",
-      title: "Duplicate",
+      title: t`Duplicate`,
       group: "Selection",
       shortcut: "mod+d",
       run: () => void paste(flows.nodesCopy(files, selected)),
       disabled: locked ?? none,
     },
-    { id: "node:copy", title: "Copy as YAML", group: "Selection", run: copy, disabled: none },
-    { id: "node:paste", title: "Paste", group: "Flow", run: () => void paste(), disabled: locked },
+    { id: "node:copy", title: t`Copy as YAML`, group: "Selection", run: copy, disabled: none },
+    { id: "node:paste", title: t`Paste`, group: "Flow", run: () => void paste(), disabled: locked },
     {
       id: "node:rename",
-      title: "Rename",
+      title: t`Rename`,
       group: "Selection",
       run: () => node && setNaming({ kind: "rename", node: node.name }),
       disabled: locked ?? none,
     },
     {
       id: "node:group",
-      title: "Group the selection",
+      title: t`Group the selection`,
       group: "Selection",
       shortcut: "mod+g",
       run: () => setNaming({ kind: "group", nodes: selected }),
@@ -616,7 +641,7 @@ function Editor() {
     },
     canvasCommand({
       id: "node:delete",
-      title: "Delete",
+      title: t`Delete`,
       group: "Selection",
       shortcut: "delete",
       run: () => setDeleting(selected),
@@ -624,7 +649,7 @@ function Editor() {
     }),
     canvasCommand({
       id: "view:search",
-      title: "Search on the canvas",
+      title: t`Search on the canvas`,
       group: "View",
       shortcut: "/",
       keywords: ["find", "filter", "failed", "stale", "disabled", "warnings"],
@@ -632,14 +657,14 @@ function Editor() {
     }),
     canvasCommand({
       id: "view:fit",
-      title: "Fit the graph",
+      title: t`Fit the graph`,
       group: "View",
       shortcut: "f",
       run: () => canvas.current?.fit(),
     }),
     canvasCommand({
       id: "view:fit-selection",
-      title: "Fit the selection",
+      title: t`Fit the selection`,
       group: "View",
       shortcut: "shift+f",
       run: () => canvas.current?.fit(selected),
@@ -647,14 +672,14 @@ function Editor() {
     }),
     canvasCommand({
       id: "view:yaml",
-      title: "Show or hide the YAML",
+      title: t`Show or hide the YAML`,
       group: "View",
       shortcut: "y",
       run: () => set({ yaml: !search.yaml }),
     }),
     canvasCommand({
       id: "view:assistant",
-      title: "Show or hide the assistant",
+      title: t`Show or hide the assistant`,
       group: "View",
       shortcut: "i",
       keywords: ["ai", "chat", "language model"],
@@ -663,7 +688,7 @@ function Editor() {
     }),
     canvasCommand({
       id: "view:clear",
-      title: "Clear the selection",
+      title: t`Clear the selection`,
       group: "View",
       shortcut: "escape",
       run: () => select([]),
@@ -672,10 +697,10 @@ function Editor() {
       canvasCommand({
         id: `move:${key}`,
         title: {
-          left: "Select what it comes from",
-          right: "Select what comes from it",
-          up: "Select the node above",
-          down: "Select the node below",
+          left: t`Select what it comes from`,
+          right: t`Select what comes from it`,
+          up: t`Select the node above`,
+          down: t`Select the node below`,
         }[key],
         group: "View",
         shortcut: `arrow${key}`,
@@ -715,23 +740,23 @@ function Editor() {
   );
   const menuItems = (
     <DropdownMenuContent align="start" className="w-64">
-      {entry(Table2Icon, "Preview", () => setDrawer("preview"), { keys: "P", blocked: allowed("dataset:preview") })}
-      {entry(PlayIcon, "Build", () => buildTargets(selected), { keys: "B", blocked: allowed("run:read") })}
-      {entry(StepForwardIcon, "Build with everything after", () => buildAfter(selected), {
+      {entry(Table2Icon, t`Preview`, () => setDrawer("preview"), { keys: "P", blocked: allowed("dataset:preview") })}
+      {entry(PlayIcon, t`Build`, () => buildTargets(selected), { keys: "B", blocked: allowed("run:read") })}
+      {entry(StepForwardIcon, t`Build with everything after`, () => buildAfter(selected), {
         keys: "⇧B",
         blocked: allowed("run:read"),
       })}
-      {entry(toggle.on ? PowerIcon : PowerOffIcon, toggle.on ? "Enable" : "Disable", toggle.run, {
+      {entry(toggle.on ? PowerIcon : PowerOffIcon, toggle.on ? t`Enable` : t`Disable`, toggle.run, {
         keys: "D",
         blocked: toggle.blocked,
       })}
       {node?.role === "transform" &&
         (flows.isSingle(node.type) || ["query", "sql", "python", "train_python"].includes(node.type)) &&
-        entry(SquarePenIcon, "Open the full editor", () => open(node.name), { keys: "↵" })}
+        entry(SquarePenIcon, t`Open the full editor`, () => open(node.name), { keys: "↵" })}
       {node?.role === "dataset" && (
         <DropdownMenuItem asChild>
           <Link to={page} params={{ project, node: node.name }} search={{ env }}>
-            <ExternalLinkIcon /> {node.kind === "model" ? "Open the model" : "Open the data"}
+            <ExternalLinkIcon /> {node.kind === "model" ? t`Open the model` : t`Open the data`}
           </Link>
         </DropdownMenuItem>
       )}
@@ -743,42 +768,42 @@ function Editor() {
           const nothing = !flows.reach(graph, node.name, side === "before" ? "upstream" : "downstream").size;
           return (
             <Fragment key={side}>
-              {entry(
-                away ? EyeIcon : EyeOffIcon,
-                `${away ? "Show" : "Hide"} what is ${side}`,
-                () => fold(node.name, side),
-                {
-                  keys: side === "before" ? "[" : "]",
-                  blocked: nothing ? `Nothing is ${side} it` : undefined,
-                },
-              )}
+              {entry(away ? EyeIcon : EyeOffIcon, foldTitle(side, away), () => fold(node.name, side), {
+                keys: side === "before" ? "[" : "]",
+                blocked: nothing ? (side === "before" ? t`Nothing is before it` : t`Nothing is after it`) : undefined,
+              })}
             </Fragment>
           );
         })}
       {selected.length === 1 &&
-        entry(StickyNoteIcon, "Add a note", () => note(primary), { keys: "N", blocked: locked })}
+        entry(StickyNoteIcon, t`Add a note`, () => note(primary), { keys: "N", blocked: locked })}
       <DropdownMenuSeparator />
       {selected.length === 1 &&
         node &&
-        entry(PencilIcon, "Rename", () => setNaming({ kind: "rename", node: node.name }), { blocked: locked })}
-      {entry(CopyIcon, "Duplicate", () => void paste(flows.nodesCopy(files, selected)), {
+        entry(PencilIcon, t`Rename`, () => setNaming({ kind: "rename", node: node.name }), { blocked: locked })}
+      {entry(CopyIcon, t`Duplicate`, () => void paste(flows.nodesCopy(files, selected)), {
         keys: "⌘D",
         blocked: locked,
       })}
-      {entry(FileTextIcon, "Copy as YAML", copy)}
-      {entry(BoxSelectIcon, "Group", () => setNaming({ kind: "group", nodes: selected }), {
-        keys: "⌘G",
-        blocked: locked,
-      })}
+      {entry(FileTextIcon, t`Copy as YAML`, copy)}
+      {entry(
+        BoxSelectIcon,
+        t({ message: "Group", context: "verb" }),
+        () => setNaming({ kind: "group", nodes: selected }),
+        {
+          keys: "⌘G",
+          blocked: locked,
+        },
+      )}
       {selected.some((name) => graph.byName[name]?.value.group) &&
-        entry(BoxSelectIcon, "Ungroup", () => edit((before) => flows.nodesGroup(before, selected, undefined)), {
+        entry(BoxSelectIcon, t`Ungroup`, () => edit((before) => flows.nodesGroup(before, selected, undefined)), {
           blocked: locked,
         })}
-      {entry(FolderInputIcon, "Move to a new flow", () => setNaming({ kind: "move", nodes: selected }), {
+      {entry(FolderInputIcon, t`Move to a new flow`, () => setNaming({ kind: "move", nodes: selected }), {
         blocked: locked,
       })}
       <DropdownMenuSeparator />
-      {entry(Trash2Icon, "Delete", () => setDeleting(selected), { keys: "⌫", blocked: locked, danger: true })}
+      {entry(Trash2Icon, t`Delete`, () => setDeleting(selected), { keys: "⌫", blocked: locked, danger: true })}
     </DropdownMenuContent>
   );
   /** What can be done with a group, or with a flow where all of them are shown. */
@@ -789,19 +814,21 @@ function Editor() {
     return (
       <DropdownMenuContent align="start" className="w-64">
         {collapsed.includes(group)
-          ? entry(FoldHorizontalIcon, "Expand", () => setCollapsed(collapsed.filter((item) => item !== group)))
-          : entry(FoldHorizontalIcon, "Collapse", () => collapse([group]))}
-        {file && entry(WorkflowIcon, "Open the flow", () => set({ flow: file, node: undefined }))}
+          ? entry(FoldHorizontalIcon, t`Expand`, () => setCollapsed(collapsed.filter((item) => item !== group)))
+          : entry(FoldHorizontalIcon, t`Collapse`, () => collapse([group]))}
+        {file && entry(WorkflowIcon, t`Open the flow`, () => set({ flow: file, node: undefined }))}
         <DropdownMenuSeparator />
-        {entry(PlayIcon, "Build", () => buildTargets(file ? [file] : members, group), { blocked: allowed("run:read") })}
-        {entry(StepForwardIcon, "Build with everything after", () => buildAfter(members, group), {
+        {entry(PlayIcon, t`Build`, () => buildTargets(file ? [file] : members, group), {
           blocked: allowed("run:read"),
         })}
-        {entry(all.on ? PowerIcon : PowerOffIcon, all.on ? "Enable" : "Disable", all.run, { blocked: all.blocked })}
+        {entry(StepForwardIcon, t`Build with everything after`, () => buildAfter(members, group), {
+          blocked: allowed("run:read"),
+        })}
+        {entry(all.on ? PowerIcon : PowerOffIcon, all.on ? t`Enable` : t`Disable`, all.run, { blocked: all.blocked })}
         {flow && (
           <>
             <DropdownMenuSeparator />
-            {entry(BoxSelectIcon, "Ungroup", () => edit((before) => flows.nodesGroup(before, members, undefined)), {
+            {entry(BoxSelectIcon, t`Ungroup`, () => edit((before) => flows.nodesGroup(before, members, undefined)), {
               blocked: locked,
             })}
           </>
@@ -811,31 +838,31 @@ function Editor() {
   };
   const placeItems = ({ place, near }: Menu) => (
     <DropdownMenuContent align="start" className="w-64">
-      {entry(StickyNoteIcon, near ? `Add a note beside ${near}` : "Add a note here", () => note(near, place), {
+      {entry(StickyNoteIcon, near ? t`Add a note beside ${near}` : t`Add a note here`, () => note(near, place), {
         blocked: locked,
       })}
       {entry(
         WorkflowIcon,
-        "Add a transform here",
+        t`Add a transform here`,
         () => setPending(next ? { from: next.name, at: place } : { at: place }),
         {
           blocked: locked,
         },
       )}
-      {entry(KeyboardIcon, "Type a small table", () => add("table"), { blocked: locked })}
+      {entry(KeyboardIcon, t`Type a small table`, () => add("table"), { blocked: locked })}
       <DropdownMenuSeparator />
-      {entry(FoldHorizontalIcon, "Collapse all groups", () => collapse(groups), {
-        blocked: groups.length > closed.length ? undefined : "No group is open",
+      {entry(FoldHorizontalIcon, t`Collapse all groups`, () => collapse(groups), {
+        blocked: groups.length > closed.length ? undefined : t`No group is open`,
       })}
-      {entry(EyeIcon, "Show everything that is hidden", () => setFolds([]), {
-        blocked: folded.hidden.size ? undefined : "Nothing is hidden",
+      {entry(EyeIcon, t`Show everything that is hidden`, () => setFolds([]), {
+        blocked: folded.hidden.size ? undefined : t`Nothing is hidden`,
       })}
     </DropdownMenuContent>
   );
   const nodeMenu = (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon-sm" aria-label="Actions">
+        <Button variant="ghost" size="icon-sm" aria-label={t`Actions`}>
           <MoreHorizontalIcon />
         </Button>
       </DropdownMenuTrigger>
@@ -924,16 +951,22 @@ function Editor() {
               >
                 <TriangleAlertIcon className="size-4 shrink-0 text-destructive-ink" />
                 <span title={`${broken[0]}: ${broken[1].message}`}>
-                  Syntax error on line {broken[1].line}. This is the last valid state
+                  <Trans>Syntax error on line {broken[1].line}. This is the last valid state</Trans>
                 </span>
               </button>
             ) : due && !locked ? (
               <div className="flex items-center gap-3 rounded-lg border bg-popover px-3 py-1.5 text-sm shadow-xs">
                 <span>
-                  In <span className="font-mono text-[0.8125rem]">{due.dataset}</span>,{" "}
-                  <span className="font-mono text-[0.8125rem]">{due.from}</span> is now{" "}
-                  <span className="font-mono text-[0.8125rem]">{due.to}</span>. {plural(due.edits.length, "place")}{" "}
-                  after it {due.edits.length === 1 ? "has" : "have"} the old name
+                  <Trans>
+                    In <span className="font-mono text-[0.8125rem]">{due.dataset}</span>,{" "}
+                    <span className="font-mono text-[0.8125rem]">{due.from}</span> is now{" "}
+                    <span className="font-mono text-[0.8125rem]">{due.to}</span>.
+                  </Trans>{" "}
+                  <Plural
+                    value={due.edits.length}
+                    one="# place after it has the old name"
+                    other="# places after it have the old name"
+                  />
                 </span>
                 <Button
                   size="xs"
@@ -947,9 +980,9 @@ function Editor() {
                     })
                   }
                 >
-                  Update
+                  <Trans>Update</Trans>
                 </Button>
-                <IconButton label="Leave them as they are" size="icon-xs" onClick={() => dismiss(due)}>
+                <IconButton label={t`Leave them as they are`} size="icon-xs" onClick={() => dismiss(due)}>
                   <XIcon />
                 </IconButton>
               </div>
@@ -957,10 +990,10 @@ function Editor() {
               locked && (
                 <div className="flex items-center gap-3 rounded-lg border bg-popover px-3 py-1.5 text-sm shadow-xs">
                   <LockIcon className="size-4 text-muted-foreground" />
-                  <span>{isMain ? "main is read-only" : locked}</span>
+                  <span>{isMain ? t`main is read-only` : locked}</span>
                   {!allowed("flow:write") && (
                     <Button size="xs" variant="outline" onClick={() => setBranching(true)}>
-                      Edit on a branch
+                      <Trans>Edit on a branch</Trans>
                     </Button>
                   )}
                 </div>
@@ -974,19 +1007,19 @@ function Editor() {
                   to="/projects/$project/runs/$run"
                   params={{ project, run: newest.id }}
                   search={{ env }}
-                  title={`Started ${ago(newest.created_at)}`}
+                  title={t`Started ${ago(newest.created_at)}`}
                 >
                   <RunBadge status={newest.status} />
                 </Link>
               )}
               {stale > 0 && (
-                <button type="button" title="Find what is stale" onClick={() => find(["stale"])}>
-                  <StatusBadge tone="warning">{stale} stale</StatusBadge>
+                <button type="button" title={t`Find what is stale`} onClick={() => find(["stale"])}>
+                  <StatusBadge tone="warning">{t`${stale} stale`}</StatusBadge>
                 </button>
               )}
               {folded.hidden.size > 0 && (
-                <button type="button" title="Show everything that is hidden" onClick={() => setFolds([])}>
-                  <StatusBadge tone="neutral">{folded.hidden.size} hidden</StatusBadge>
+                <button type="button" title={t`Show everything that is hidden`} onClick={() => setFolds([])}>
+                  <StatusBadge tone="neutral">{t`${folded.hidden.size} hidden`}</StatusBadge>
                 </button>
               )}
             </div>
@@ -1094,7 +1127,7 @@ function Editor() {
       status={status}
       state={node ? states[node.name] : undefined}
       check={check.data}
-      locked={locked ?? (node && graph.broken[node.file] ? `Fix the syntax error in ${node.file} first` : undefined)}
+      locked={locked ?? (node && graph.broken[node.file] ? t`Fix the syntax error in ${node.file} first` : undefined)}
       tab={search.tab}
       onTab={(tab) => set({ tab })}
       onClose={assistant.denied ? () => setInspector(false) : undefined}
@@ -1124,18 +1157,20 @@ function Editor() {
           variant="outline"
           value={side}
           onValueChange={(value) => value && setSide(value as "inspector" | "assistant")}
-          aria-label="What the pane shows"
+          aria-label={t`What the pane shows`}
         >
-          <ToggleGroupItem value="inspector">Inspector</ToggleGroupItem>
+          <ToggleGroupItem value="inspector">
+            <Trans>Inspector</Trans>
+          </ToggleGroupItem>
           <ToggleGroupItem value="assistant">
-            <SparklesIcon /> Assistant
+            <SparklesIcon /> <Trans>Assistant</Trans>
           </ToggleGroupItem>
         </ToggleGroup>
         {/* On a small screen the sheet around it has a button to close it, which takes this place. */}
         <div className="ml-auto flex max-lg:mr-9">
           {asking && <AssistantActions assistant={assistant} />}
           {!narrow && (
-            <IconButton label="Close the pane" onClick={() => setInspector(false)}>
+            <IconButton label={t`Close the pane`} onClick={() => setInspector(false)}>
               <PanelRightCloseIcon />
             </IconButton>
           )}
@@ -1155,13 +1190,13 @@ function Editor() {
           value={flow}
           onChange={(value) => set({ flow: value || undefined, node: undefined })}
           options={[
-            { value: "", label: "All flows" },
+            { value: "", label: t`All flows` },
             ...graph.flows.map((item) => ({ value: item.file, label: flows.flowName(item.file) })),
-            ...(locked ? [] : [{ value: "+", label: "New flow…" }]),
+            ...(locked ? [] : [{ value: "+", label: t`New flow…` }]),
           ].filter((item) => item.value !== "+")}
-          placeholder="All flows"
+          placeholder={t`All flows`}
         />
-        <IconButton label="New flow" blocked={locked} onClick={() => setNaming({ kind: "flow" })}>
+        <IconButton label={t`New flow`} blocked={locked} onClick={() => setNaming({ kind: "flow" })}>
           <PlusIcon />
         </IconButton>
         <button
@@ -1170,14 +1205,18 @@ function Editor() {
           className="hidden md:block"
         >
           {check.error ? (
-            <StatusBadge tone="warning">{offline ? "Checks are offline" : "Not checked"}</StatusBadge>
+            <StatusBadge tone="warning">{offline ? t`Checks are offline` : t`Not checked`}</StatusBadge>
           ) : !check.data && check.isFetching ? (
-            <StatusBadge tone="neutral">Checking…</StatusBadge>
+            <StatusBadge tone="neutral">
+              <Trans>Checking…</Trans>
+            </StatusBadge>
           ) : errors.length ? (
-            <StatusBadge tone="destructive">{plural(errors.length, "problem")}</StatusBadge>
+            <StatusBadge tone="destructive">
+              {plural(errors.length, { one: "# problem", other: "# problems" })}
+            </StatusBadge>
           ) : (
             <StatusBadge tone={problems.length ? "warning" : "success"}>
-              {problems.length ? plural(problems.length, "warning") : "Check passed"}
+              {problems.length ? plural(problems.length, { one: "# warning", other: "# warnings" }) : t`Check passed`}
             </StatusBadge>
           )}
         </button>
@@ -1189,12 +1228,14 @@ function Editor() {
           onValueChange={(value) => value && set({ yaml: value === "yaml" })}
           className="hidden md:flex"
         >
-          <ToggleGroupItem value="graph">Graph</ToggleGroupItem>
+          <ToggleGroupItem value="graph">
+            <Trans>Graph</Trans>
+          </ToggleGroupItem>
           <ToggleGroupItem value="yaml">YAML</ToggleGroupItem>
         </ToggleGroup>
         {!assistant.denied && (
           <IconButton
-            label={inspector && asking ? "Hide the assistant" : "Assistant"}
+            label={inspector && asking ? t`Hide the assistant` : t`Assistant`}
             variant={inspector && asking ? "default" : "outline"}
             onClick={assist}
           >
@@ -1209,26 +1250,28 @@ function Editor() {
             disabled={!dirty.length}
             onClick={() => setSaving(true)}
           >
-            <SaveIcon /> Save
+            <SaveIcon /> <Trans>Save</Trans>
             {dirty.length > 0 && (
-              <span className="size-2.5 rounded-full border-[1.5px] bg-warning" title="Unsaved changes" />
+              <span className="size-2.5 rounded-full border-[1.5px] bg-warning" title={t`Unsaved changes`} />
             )}
           </ActionButton>
         )}
         {!isMain && (
           <Button size="sm" variant="outline" asChild className="hidden lg:inline-flex">
             <Link to="/projects/$project/changes" params={{ project }} search={{ env }}>
-              {/* A narrower header needs the space for the name of the flow. */}
-              <GitMergeIcon className="hidden xl:block" /> Publish
+              <Trans>
+                {/* A narrower header needs the space for the name of the flow. */}
+                <GitMergeIcon className="hidden xl:block" /> Publish
+              </Trans>
             </Link>
           </Button>
         )}
         <ActionButton
           size="sm"
           blocked={allowed("run:read")}
-          onClick={() => buildTargets(flow ? [flow] : [], flow ? `The flow ${flows.flowName(flow)}` : undefined)}
+          onClick={() => buildTargets(flow ? [flow] : [], flow ? t`The flow ${flows.flowName(flow)}` : undefined)}
         >
-          <PlayIcon /> Build
+          <PlayIcon /> <Trans>Build</Trans>
         </ActionButton>
       </HeaderActions>
 
@@ -1265,9 +1308,11 @@ function Editor() {
                         value={drawer}
                         onValueChange={(value) => value && setDrawer(value as "preview" | "problems")}
                       >
-                        <ToggleGroupItem value="preview">Preview</ToggleGroupItem>
+                        <ToggleGroupItem value="preview">
+                          <Trans>Preview</Trans>
+                        </ToggleGroupItem>
                         <ToggleGroupItem value="problems">
-                          Problems{" "}
+                          <Trans>Problems</Trans>{" "}
                           {problems.length > 0 && (
                             <span className="text-xs text-muted-foreground">{problems.length}</span>
                           )}
@@ -1277,7 +1322,7 @@ function Editor() {
                         <span className="font-mono text-xs text-muted-foreground">{node.name}</span>
                       )}
                       <div className="ml-auto flex">
-                        <IconButton label="Close" onClick={() => setDrawer(null)}>
+                        <IconButton label={t`Close`} onClick={() => setDrawer(null)}>
                           <PanelBottomCloseIcon />
                         </IconButton>
                       </div>
@@ -1303,10 +1348,10 @@ function Editor() {
                     ) : (
                       <p className="p-6 text-center text-sm text-muted-foreground">
                         {node?.kind === "model"
-                          ? "A model has no rows. Open its page to see its versions"
+                          ? t`A model has no rows. Open its page to see its versions`
                           : node
-                            ? `A ${node.type} transform shows no rows. Select what it writes`
-                            : "Select a dataset to see its rows"}
+                            ? t`A ${node.type} transform shows no rows. Select what it writes`
+                            : t`Select a dataset to see its rows`}
                       </p>
                     )}
                   </div>
@@ -1334,9 +1379,9 @@ function Editor() {
         <Sheet open={inspector && (asking || node !== undefined)} onOpenChange={setInspector}>
           <SheetContent className="w-full p-0 sm:max-w-105">
             <SheetHeader className="sr-only">
-              <SheetTitle>{asking ? "Assistant" : "Inspector"}</SheetTitle>
+              <SheetTitle>{asking ? t`Assistant` : t`Inspector`}</SheetTitle>
               <SheetDescription>
-                {asking ? "A chat about this flow" : "The selected dataset or transform"}
+                {asking ? t`A chat about this flow` : t`The selected dataset or transform`}
               </SheetDescription>
             </SheetHeader>
             {sideView}
@@ -1359,7 +1404,7 @@ function Editor() {
         onClose={() => setReplacing(null)}
         onSubmit={(edits) => {
           edit((before) => flows.editsApply(before, edits));
-          toast.success(`${plural(edits.length, "place")} changed`);
+          toast.success(plural(edits.length, { one: "# place changed", other: "# places changed" }));
         }}
       />
       <BuildDialog request={build} onClose={() => setBuild(null)} />
@@ -1368,51 +1413,55 @@ function Editor() {
       <Confirm
         open={deleting !== null}
         onOpenChange={() => setDeleting(null)}
-        title={`Delete ${deleting?.length === 1 ? deleting[0] : plural(deleting?.length ?? 0, "node")}?`}
+        title={
+          deleting?.length === 1
+            ? t`Delete ${deleting[0] ?? ""}?`
+            : plural(deleting?.length ?? 0, { one: "Delete # node?", other: "Delete # nodes?" })
+        }
         description={
           <>
             {removal(deleting ?? []).along.length > 0 && (
-              <>
+              <Trans>
                 A transform and what it writes go together, so this also deletes{" "}
-                <span className="font-mono text-foreground">{removal(deleting ?? []).along.join(", ")}</span>.{" "}
-              </>
-            )}
+                <span className="font-mono text-foreground">{removal(deleting ?? []).along.join(", ")}</span>.
+              </Trans>
+            )}{" "}
             {removal(deleting ?? []).readers.length ? (
-              <>
+              <Trans>
                 These transforms read what is deleted and will have an error:{" "}
                 <span className="font-mono text-foreground">{removal(deleting ?? []).readers.join(", ")}</span>
-              </>
+              </Trans>
             ) : (
-              "Nothing else reads it. Undo brings it back."
+              t`Nothing else reads it. Undo brings it back.`
             )}
           </>
         }
-        action="Delete"
+        action={t`Delete`}
         destructive
         onConfirm={() => remove(deleting ?? [])}
       />
       <Confirm
         open={cutting !== null}
         onOpenChange={() => setCutting(null)}
-        title={`Disconnect ${cutting?.source ?? ""} from ${cutting?.target ?? ""}?`}
-        description={`${cutting?.target ?? "The transform"} loses its input ${cutting?.port ?? ""}. A port that it needs stays on the canvas, empty.`}
-        action="Disconnect"
+        title={t`Disconnect ${cutting?.source ?? ""} from ${cutting?.target ?? ""}?`}
+        description={t`${cutting?.target ?? ""} loses its input ${cutting?.port ?? ""}. A port that it needs stays on the canvas, empty.`}
+        action={t`Disconnect`}
         onConfirm={() => cutting && edit((before) => flows.edgeDelete(before, cutting.target, cutting.port))}
       />
       <NameDialog
         open={naming?.kind === "rename"}
         onClose={() => setNaming(null)}
-        title={`Rename ${naming?.kind === "rename" ? naming.node : ""}`}
+        title={t`Rename ${naming?.kind === "rename" ? naming.node : ""}`}
         initial={naming?.kind === "rename" ? naming.node : ""}
         taken={names}
-        action="Rename"
+        action={t`Rename`}
         effect={(name) => {
           if (naming?.kind !== "rename" || !name || name === naming.node) return null;
           const after = flows.nodeRename(files, naming.node, name);
           const touched = Object.keys(files).filter((file) => files[file] !== after[file]);
           return (
             <p className="text-sm text-muted-foreground">
-              Changes every place that names it in {touched.join(", ")}. What reads it is rebuilt.
+              <Trans>Changes every place that names it in {touched.join(", ")}. What reads it is rebuilt.</Trans>
             </p>
           );
         }}
@@ -1427,24 +1476,24 @@ function Editor() {
         free
         open={naming?.kind === "group"}
         onClose={() => setNaming(null)}
-        title="Group the selection"
-        description="A group is a frame around datasets and transforms. It changes nothing in the data."
+        title={t`Group the selection`}
+        description={t`A group is a frame around datasets and transforms. It changes nothing in the data.`}
         initial={textOf(node?.value.group)}
         taken={[]}
-        action="Group"
+        action={t({ message: "Group", context: "verb" })}
         onSubmit={(name) => naming?.kind === "group" && edit((before) => flows.nodesGroup(before, naming.nodes, name))}
       />
       <NameDialog
         open={naming?.kind === "move" || naming?.kind === "flow"}
         onClose={() => setNaming(null)}
-        title={naming?.kind === "move" ? "Move to a new flow" : "New flow"}
+        title={naming?.kind === "move" ? t`Move to a new flow` : t`New flow`}
         description={
           naming?.kind === "move"
-            ? "Everything keeps working, because names are unique in the project."
-            : "A flow is one YAML file and one page of the canvas."
+            ? t`Everything keeps working, because names are unique in the project.`
+            : t`A flow is one YAML file and one page of the canvas.`
         }
         taken={graph.flows.map((item) => flows.flowName(item.file))}
-        action={naming?.kind === "move" ? "Move" : "Create"}
+        action={naming?.kind === "move" ? t`Move` : t`Create`}
         onSubmit={(name) => {
           const file = `flows/${name}.yaml`;
           if (naming?.kind === "move") edit((before) => flows.nodesMove(before, naming.nodes, file));
@@ -1475,9 +1524,17 @@ function ProblemList({
   onPick: (item: Problem) => void;
 }) {
   if (error)
-    return <p className="p-4 text-sm text-warning-ink">{errorText(error)}. Editing and building still work.</p>;
+    return (
+      <p className="p-4 text-sm text-warning-ink">
+        <Trans>{errorText(error)}. Editing and building still work.</Trans>
+      </p>
+    );
   if (!problems.length)
-    return <p className="p-6 text-center text-sm text-muted-foreground">No problems. Every schema could be derived.</p>;
+    return (
+      <p className="p-6 text-center text-sm text-muted-foreground">
+        <Trans>No problems. Every schema could be derived.</Trans>
+      </p>
+    );
   return (
     <ul className="overflow-auto">
       {problems.map((item, index) => (
@@ -1528,27 +1585,27 @@ function EmptyFlow({
   return (
     <EmptyState
       icon={WorkflowIcon}
-      title="Start with some data"
+      title={t`Start with some data`}
       className="h-full"
       action={
         locked ? (
           <Button size="sm" onClick={onBranch}>
-            Create a branch to edit
+            <Trans>Create a branch to edit</Trans>
           </Button>
         ) : (
           <div className="flex flex-wrap justify-center gap-2">
             <Button size="sm" onClick={() => field.current?.click()}>
-              <UploadIcon /> Upload a file
+              <UploadIcon /> <Trans>Upload a file</Trans>
             </Button>
             <Button size="sm" variant="outline" onClick={onAdd}>
-              <DatabaseIcon /> Read from a connection
+              <DatabaseIcon /> <Trans>Read from a connection</Trans>
             </Button>
             <Button size="sm" variant="outline" onClick={onType}>
-              <KeyboardIcon /> Type a small table
+              <KeyboardIcon /> <Trans>Type a small table</Trans>
             </Button>
             {onDescribe && (
               <Button size="sm" variant="outline" onClick={onDescribe}>
-                <SparklesIcon /> Describe what to build
+                <SparklesIcon /> <Trans>Describe what to build</Trans>
               </Button>
             )}
             <input
@@ -1562,8 +1619,8 @@ function EmptyFlow({
       }
     >
       {locked
-        ? "main holds what runs in production. Edit on a branch, which has its own data."
-        : "Drop a Parquet, CSV or Excel file here, or read from a connection. Every transform after it shows its rows at once."}
+        ? t`main holds what runs in production. Edit on a branch, which has its own data.`
+        : t`Drop a Parquet, CSV or Excel file here, or read from a connection. Every transform after it shows its rows at once.`}
     </EmptyState>
   );
 }

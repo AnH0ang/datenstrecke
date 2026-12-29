@@ -1,3 +1,5 @@
+import { plural, t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
 import { ChartSplineIcon } from "lucide-react";
 import { useState } from "react";
@@ -5,7 +7,6 @@ import { useState } from "react";
 import { useEnvironment } from "@/entities/environment";
 import { errorText, modelForecast, modelTrainingGetOptions, type Training, type Version } from "@/shared/api";
 import { EmptyState, Loaded, Loading, Name } from "@/shared/kit";
-import { plural } from "@/shared/lib/format";
 import {
   answerPlace,
   type Forecast,
@@ -40,8 +41,8 @@ export function ForecastTab({ node, version }: Props) {
         found.forecast ? (
           <Found node={node} version={version} training={found} forecast={found.forecast} />
         ) : (
-          <EmptyState icon={ChartSplineIcon} title={`Version ${version.version} does not say how its series go on`}>
-            Train the model again to see it.
+          <EmptyState icon={ChartSplineIcon} title={t`Version ${version.version} does not say how its series go on`}>
+            <Trans>Train the model again to see it.</Trans>
           </EmptyState>
         )
       }
@@ -97,21 +98,22 @@ function Found({ node, version, training, forecast }: Props & { training: Traini
     <div className="space-y-4">
       {version.warnings.length > 0 && <Warnings items={version.warnings} />}
       {blocked ? (
-        <EmptyState icon={ChartSplineIcon} title="The values are hidden">
-          {blocked}. How good the forecasts are shows below.
+        <EmptyState icon={ChartSplineIcon} title={t`The values are hidden`}>
+          <Trans>{blocked}. How good the forecasts are shows below.</Trans>
         </EmptyState>
       ) : (
         <Plot
           title={
             <>
-              The next {stepsSay(forecast.horizon, forecast.every)}
-              {key.length > 0 && (
-                <>
-                  {" for "}
+              {key.length > 0 ? (
+                <Trans>
+                  The next {stepsSay(forecast.horizon, forecast.every)} for{" "}
                   <span className="font-mono text-[0.93em]">
-                    {forecast.series.map((name, index) => `${name} ${key[index] || "(empty)"}`).join(", ")}
+                    {forecast.series.map((name, index) => `${name} ${key[index] || t`(empty)`}`).join(", ")}
                   </span>
-                </>
+                </Trans>
+              ) : (
+                <Trans>The next {stepsSay(forecast.horizon, forecast.every)}</Trans>
               )}
             </>
           }
@@ -146,14 +148,10 @@ function Found({ node, version, training, forecast }: Props & { training: Traini
               />
               {forecast.assumed.length > 0 && !planning && (
                 <p className="text-xs text-muted-foreground">
-                  Nobody has given values of{" "}
-                  {forecast.assumed.map((name, index) => (
-                    <span key={name}>
-                      {index > 0 && ", "}
-                      <Name>{name}</Name>
-                    </span>
-                  ))}{" "}
-                  for these steps, so their last season is repeated here.
+                  <Trans>
+                    Nobody has given values of <Name>{forecast.assumed.join(", ")}</Name> for these steps, so their last
+                    season is repeated here.
+                  </Trans>
                 </p>
               )}
             </div>
@@ -182,9 +180,9 @@ function Found({ node, version, training, forecast }: Props & { training: Traini
 const hintOf = ({ windows, count }: Forecast, tested: boolean) =>
   [
     tested && windows.length > 0
-      ? `Between the thin lines, the past was forecast ${plural(windows.length, "time")} from what was known before`
+      ? t`Between the thin lines, the past was forecast ${plural(windows.length, { one: "# time", other: "# times" })} from what was known before`
       : "",
-    count > 1 ? `One of ${plural(count, "series", "series")}` : "",
+    count > 1 ? t`One of ${plural(count, { one: "# series", other: "# series" })}` : "",
   ]
     .filter(Boolean)
     .join(". ");

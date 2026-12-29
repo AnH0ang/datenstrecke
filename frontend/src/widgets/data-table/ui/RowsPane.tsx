@@ -1,3 +1,5 @@
+import { plural, t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { cn } from "cn";
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
@@ -68,23 +70,33 @@ export function RowsPane({ node, version, snapshot = "", columns, filters, onFil
   });
   const about = data?.about;
   const last = about ? about.offset + (data?.grid.rows.length ?? 0) : 0;
+  const from = count(about ? about.offset + 1 : 0);
+  const to = count(last);
+  const total = count(about?.total ?? 0);
+  const filtered = data?.filters.length ?? 0;
   const known = columns.length ? columns : (data?.grid.columns ?? []);
   return (
     <div className={cn("flex min-h-0 flex-col bg-card", className)}>
       <div className="flex min-h-10 shrink-0 items-center gap-3 border-b px-4 py-1.5 text-xs text-muted-foreground">
         <span className="truncate" aria-live="polite">
           {!about
-            ? "Rows"
+            ? t`Rows`
             : about.total === 0
-              ? "No rows"
-              : `Rows ${count(about.offset + 1)} to ${count(last)} of ${count(about.total)}`}
-          {data && data.filters.length > 0 && ` that fit the ${data.filters.length === 1 ? "filter" : "filters"}`}
+              ? filtered > 0
+                ? plural(filtered, { one: "No rows that fit the filter", other: "No rows that fit the filters" })
+                : t`No rows`
+              : filtered > 0
+                ? plural(filtered, {
+                    one: `Rows ${from} to ${to} of ${total} that fit the filter`,
+                    other: `Rows ${from} to ${to} of ${total} that fit the filters`,
+                  })
+                : t`Rows ${from} to ${to} of ${total}`}
         </span>
         {isFetching && <Spinner className="size-3.5" />}
         <div className="ml-auto flex items-center gap-1">
           {actions}
           <IconButton
-            label="Previous rows"
+            label={t`Previous rows`}
             size="icon-xs"
             disabled={offset === 0 || isFetching}
             onClick={() => turn(offset - PAGE)}
@@ -92,7 +104,7 @@ export function RowsPane({ node, version, snapshot = "", columns, filters, onFil
             <ChevronLeftIcon />
           </IconButton>
           <IconButton
-            label="Next rows"
+            label={t`Next rows`}
             size="icon-xs"
             disabled={!about || last >= about.total || isFetching}
             onClick={() => turn(offset + PAGE)}
@@ -110,7 +122,12 @@ export function RowsPane({ node, version, snapshot = "", columns, filters, onFil
           className={cn("min-h-0 flex-1", isFetching && "opacity-60")}
         />
       ) : (
-        !error && !blocked && <p className="p-6 text-center text-sm text-muted-foreground">Reading the rows…</p>
+        !error &&
+        !blocked && (
+          <p className="p-6 text-center text-sm text-muted-foreground">
+            <Trans>Reading the rows…</Trans>
+          </p>
+        )
       )}
     </div>
   );

@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { PlusIcon, SparklesIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
@@ -34,7 +36,9 @@ export function ColumnMenu({
           <Button
             variant="ghost"
             size="icon-xs"
-            aria-label={`Steps for ${column.name}${fitting.length ? `, ${fitting.length} suggested` : ""}`}
+            aria-label={
+              fitting.length ? t`Steps for ${column.name}, ${fitting.length} suggested` : t`Steps for ${column.name}`
+            }
           >
             {fitting.length ? <SparklesIcon /> : <PlusIcon />}
           </Button>
@@ -42,7 +46,9 @@ export function ColumnMenu({
         <DropdownMenuContent align="start" className="max-w-80">
           {fitting.length > 0 && (
             <>
-              <DropdownMenuLabel>Suggested</DropdownMenuLabel>
+              <DropdownMenuLabel>
+                <Trans>Suggested</Trans>
+              </DropdownMenuLabel>
               {fitting.map((item) => (
                 <DropdownMenuItem key={item.title} onSelect={() => onPick(item.op)}>
                   <SparklesIcon />
@@ -53,7 +59,9 @@ export function ColumnMenu({
                 </DropdownMenuItem>
               ))}
               <DropdownMenuSeparator />
-              <DropdownMenuLabel>All</DropdownMenuLabel>
+              <DropdownMenuLabel>
+                <Trans>All</Trans>
+              </DropdownMenuLabel>
             </>
           )}
           {columnSteps(column.name, column.type).map((item) => (

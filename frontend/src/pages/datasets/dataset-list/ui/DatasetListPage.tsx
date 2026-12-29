@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { PlugIcon, SearchIcon, Table2Icon } from "lucide-react";
@@ -6,7 +8,7 @@ import { useState } from "react";
 import { labelsFit, TagLinks, TrustBadge } from "@/entities/dataset";
 import { useEnvironment } from "@/entities/environment";
 import { flowName, NodeIcon, NodeTile, useCheck } from "@/entities/flow";
-import { CheckBadge } from "@/entities/run";
+import { CheckBadge, reasonText } from "@/entities/run";
 import { BuildButton } from "@/features/build-start";
 import { nodeListOptions, type NodeState } from "@/shared/api";
 import { Ago, EmptyState, Hint, Loaded, MarkdownLine, Name, Page, PageHeader, StatusBadge } from "@/shared/kit";
@@ -38,13 +40,13 @@ export function DatasetListPage() {
   return (
     <Page>
       <PageHeader
-        title="Datasets"
+        title={t`Datasets`}
         description={
-          <>
+          <Trans>
             Every dataset that holds rows or metrics in <Name>{env}</Name>. Search also finds columns.
-          </>
+          </Trans>
         }
-        actions={<BuildButton label="Build all" title="Everything that is stale" />}
+        actions={<BuildButton label={t`Build all`} title={t`Everything that is stale`} />}
       />
       <Loaded query={nodes}>
         {({ nodes: all }) => {
@@ -53,8 +55,8 @@ export function DatasetListPage() {
           );
           if (!datasets.length)
             return (
-              <EmptyState icon={Table2Icon} title="No datasets yet">
-                Every dataset of a flow that holds rows or metrics shows up here.
+              <EmptyState icon={Table2Icon} title={t`No datasets yet`}>
+                <Trans>Every dataset of a flow that holds rows or metrics shows up here.</Trans>
               </EmptyState>
             );
           const typed = search.trim().toLowerCase();
@@ -89,10 +91,10 @@ export function DatasetListPage() {
                     <SearchIcon />
                   </InputGroupAddon>
                   <InputGroupInput
-                    placeholder="Name, description, column or transform"
+                    placeholder={t`Name, description, column or transform`}
                     value={search}
                     onChange={(event) => setSearch(event.target.value)}
-                    aria-label="Search datasets"
+                    aria-label={t`Search datasets`}
                   />
                 </InputGroup>
                 <ToggleGroup
@@ -101,9 +103,15 @@ export function DatasetListPage() {
                   value={state}
                   onValueChange={(value) => value && setState(value)}
                 >
-                  <ToggleGroupItem value="all">All</ToggleGroupItem>
-                  <ToggleGroupItem value="stale">Stale</ToggleGroupItem>
-                  <ToggleGroupItem value="failing">Failing checks</ToggleGroupItem>
+                  <ToggleGroupItem value="all">
+                    <Trans>All</Trans>
+                  </ToggleGroupItem>
+                  <ToggleGroupItem value="stale">
+                    <Trans>Stale</Trans>
+                  </ToggleGroupItem>
+                  <ToggleGroupItem value="failing">
+                    <Trans>Failing checks</Trans>
+                  </ToggleGroupItem>
                 </ToggleGroup>
                 <LabelFilters
                   datasets={datasets}
@@ -117,14 +125,32 @@ export function DatasetListPage() {
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Dataset</TableHead>
-                      <TableHead>Comes from</TableHead>
-                      {labelled && <TableHead>Owner</TableHead>}
-                      <TableHead>State</TableHead>
-                      <TableHead>Checks</TableHead>
-                      <TableHead className="text-right">Rows</TableHead>
-                      <TableHead className="text-right">Size</TableHead>
-                      <TableHead>Last build</TableHead>
+                      <TableHead>
+                        <Trans>Dataset</Trans>
+                      </TableHead>
+                      <TableHead>
+                        <Trans>Comes from</Trans>
+                      </TableHead>
+                      {labelled && (
+                        <TableHead>
+                          <Trans>Owner</Trans>
+                        </TableHead>
+                      )}
+                      <TableHead>
+                        <Trans>State</Trans>
+                      </TableHead>
+                      <TableHead>
+                        <Trans>Checks</Trans>
+                      </TableHead>
+                      <TableHead className="text-right">
+                        <Trans>Rows</Trans>
+                      </TableHead>
+                      <TableHead className="text-right">
+                        <Trans>Size</Trans>
+                      </TableHead>
+                      <TableHead>
+                        <Trans>Last build</Trans>
+                      </TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -150,7 +176,7 @@ export function DatasetListPage() {
                                 </span>
                                 <span className="block truncate text-xs text-muted-foreground">
                                   {hits.length ? (
-                                    `Columns: ${hits.join(", ")}`
+                                    t`Columns: ${hits.join(", ")}`
                                   ) : (
                                     <MarkdownLine text={node.description || measured(node)} />
                                   )}
@@ -160,7 +186,7 @@ export function DatasetListPage() {
                           </TableCell>
                           <TableCell className="max-w-56">
                             {node.transform ? (
-                              <Hint text={`Written by the ${node.type} transform ${node.transform}`}>
+                              <Hint text={t`Written by the ${node.type} transform ${node.transform}`}>
                                 <Link
                                   to="/projects/$project"
                                   params={{ project }}
@@ -175,15 +201,21 @@ export function DatasetListPage() {
                               <span className="flex items-center gap-1.5 text-muted-foreground">
                                 <PlugIcon className="size-3.5 shrink-0" aria-hidden />
                                 <span className="truncate">
-                                  read from <span className="font-mono text-[0.8125rem]">{node.connection}</span>
+                                  <Trans>
+                                    read from <span className="font-mono text-[0.8125rem]">{node.connection}</span>
+                                  </Trans>
                                 </span>
                               </span>
                             ) : (
-                              <span className="text-muted-foreground">typed into the flow</span>
+                              <span className="text-muted-foreground">
+                                <Trans>typed into the flow</Trans>
+                              </span>
                             )}
                             {node.transform && node.connection && (
                               <div className="truncate pl-5 text-xs text-muted-foreground">
-                                written to <span className="font-mono">{node.connection}</span>
+                                <Trans>
+                                  written to <span className="font-mono">{node.connection}</span>
+                                </Trans>
                               </div>
                             )}
                           </TableCell>
@@ -196,31 +228,35 @@ export function DatasetListPage() {
                           <TableCell>
                             {!current ? (
                               <StatusBadge tone="neutral">
-                                {node.snapshot ? "Built" : node.transform ? "Never built" : "Read in place"}
+                                {node.snapshot ? t`Built` : node.transform ? t`Never built` : t`Read in place`}
                               </StatusBadge>
                             ) : current.action === "inline" ? (
                               <Hint
                                 text={
                                   node.transform
-                                    ? "It keeps no snapshot. What reads it reads through it"
+                                    ? t`It keeps no snapshot. What reads it reads through it`
                                     : node.connection
-                                      ? "It is read from its connection each time and keeps no snapshot"
-                                      : "Its rows stand in the flow, so there is nothing to build"
+                                      ? t`It is read from its connection each time and keeps no snapshot`
+                                      : t`Its rows stand in the flow, so there is nothing to build`
                                 }
                               >
                                 <span className="relative">
                                   <StatusBadge tone="neutral">
-                                    {node.transform ? "Read through" : node.connection ? "Read in place" : "Typed in"}
+                                    {node.transform
+                                      ? t`Read through`
+                                      : node.connection
+                                        ? t`Read in place`
+                                        : t`Typed in`}
                                   </StatusBadge>
                                 </span>
                               </Hint>
                             ) : (
-                              <Hint text={current.reason}>
+                              <Hint text={reasonText(current.reason)}>
                                 <span className="relative">
                                   <StatusBadge
                                     tone={current.settled ? "success" : node.snapshot ? "warning" : "neutral"}
                                   >
-                                    {current.settled ? "Current" : node.snapshot ? "Stale" : "Never built"}
+                                    {current.settled ? t`Current` : node.snapshot ? t`Stale` : t`Never built`}
                                   </StatusBadge>
                                 </span>
                               </Hint>
@@ -249,7 +285,11 @@ export function DatasetListPage() {
                     })}
                   </TableBody>
                 </Table>
-                {!shown.length && <p className="py-12 text-center text-sm text-muted-foreground">Nothing matches</p>}
+                {!shown.length && (
+                  <p className="py-12 text-center text-sm text-muted-foreground">
+                    <Trans>Nothing matches</Trans>
+                  </p>
+                )}
               </Card>
             </>
           );

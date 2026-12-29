@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { BellIcon, MoreHorizontalIcon, PencilIcon, PlugZapIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import { useState } from "react";
@@ -32,8 +34,8 @@ export function NotificationsSettings() {
   const test = useMutation({
     ...channelTestMutation(),
     onSuccess: (channel) => {
-      if (channel.send_error) toast.error("The message did not arrive", { description: channel.send_error });
-      else toast.success(`A test message is on its way to ${channel.name}`);
+      if (channel.send_error) toast.error(t`The message did not arrive`, { description: channel.send_error });
+      else toast.success(t`A test message is on its way to ${channel.name}`);
       void refresh();
     },
     onError: failed,
@@ -45,14 +47,14 @@ export function NotificationsSettings() {
       blocked={blocked}
       onClick={() => setDraft({ known: false, name: "", kind: "slack", target: "", url: "" })}
     >
-      <PlusIcon /> Add channel
+      <PlusIcon /> <Trans>Add channel</Trans>
     </ActionButton>
   );
   return (
     <Page>
       <PageHeader
-        title="Notifications"
-        description="Channels are stored on the server. The rules that use them are part of the manifest."
+        title={t`Notifications`}
+        description={t`Channels are stored on the server. The rules that use them are part of the manifest.`}
         actions={add}
       />
       <Loaded query={channels} rows={2}>
@@ -62,9 +64,15 @@ export function NotificationsSettings() {
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Channel</TableHead>
-                    <TableHead>Goes to</TableHead>
-                    <TableHead>Last message</TableHead>
+                    <TableHead>
+                      <Trans>Channel</Trans>
+                    </TableHead>
+                    <TableHead>
+                      <Trans>Goes to</Trans>
+                    </TableHead>
+                    <TableHead>
+                      <Trans>Last message</Trans>
+                    </TableHead>
                     <TableHead className="w-12" />
                   </TableRow>
                 </TableHeader>
@@ -89,7 +97,7 @@ export function NotificationsSettings() {
                         <TableCell>
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
-                              <Button variant="ghost" size="icon-sm" aria-label={`Actions for ${channel.name}`}>
+                              <Button variant="ghost" size="icon-sm" aria-label={t`Actions for ${channel.name}`}>
                                 <MoreHorizontalIcon />
                               </Button>
                             </DropdownMenuTrigger>
@@ -106,20 +114,20 @@ export function NotificationsSettings() {
                                   })
                                 }
                               >
-                                <PencilIcon /> Edit
+                                <PencilIcon /> <Trans>Edit</Trans>
                               </DropdownMenuItem>
                               <DropdownMenuItem
                                 disabled={Boolean(blocked) || test.isPending}
                                 onSelect={() => test.mutate({ path: { ...path, name: channel.name } })}
                               >
-                                <PlugZapIcon /> Test
+                                <PlugZapIcon /> <Trans>Test</Trans>
                               </DropdownMenuItem>
                               <DropdownMenuItem
                                 variant="destructive"
                                 disabled={Boolean(blocked)}
                                 onSelect={() => setDeleting(channel.name)}
                               >
-                                <Trash2Icon /> Delete
+                                <Trash2Icon /> <Trans>Delete</Trans>
                               </DropdownMenuItem>
                             </DropdownMenuContent>
                           </DropdownMenu>
@@ -131,9 +139,11 @@ export function NotificationsSettings() {
               </Table>
             </Card>
           ) : (
-            <EmptyState icon={BellIcon} title="No channels yet" action={add}>
-              A failed run or check should reach a person. Send it to Slack, Teams or Discord, to a webhook or by
-              e-mail.
+            <EmptyState icon={BellIcon} title={t`No channels yet`} action={add}>
+              <Trans>
+                A failed run or check should reach a person. Send it to Slack, Teams or Discord, to a webhook or by
+                e-mail.
+              </Trans>
             </EmptyState>
           )
         }
@@ -147,13 +157,13 @@ export function NotificationsSettings() {
       <Confirm
         open={deleting !== null}
         onOpenChange={() => setDeleting(null)}
-        title={`Delete the channel ${deleting ?? ""}?`}
+        title={t`Delete the channel ${deleting ?? ""}?`}
         description={
           rules.some((rule) => rule.to.includes(deleting ?? ""))
-            ? "A rule below still names it, so its messages go nowhere."
-            : "No rule on this branch uses it."
+            ? t`A rule below still names it, so its messages go nowhere.`
+            : t`No rule on this branch uses it.`
         }
-        action="Delete"
+        action={t`Delete`}
         destructive
         onConfirm={() => deleting && remove.mutate({ path: { ...path, name: deleting } })}
       />

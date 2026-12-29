@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { CircleAlertIcon, CircleXIcon, InboxIcon } from "lucide-react";
@@ -27,14 +29,14 @@ export function InboxPage() {
   const [kind, setKind] = useState("all");
   return (
     <Page>
-      <PageHeader title="Inbox" description="Approvals that wait for you, and what is broken in prod." />
+      <PageHeader title={t`Inbox`} description={t`Approvals that wait for you, and what is broken in prod.`} />
       <Loaded query={inbox}>
         {({ items }) => {
           const shown = items.filter((item) => kind === "all" || (kind === "approval") === (item.kind === "approval"));
           if (!items.length) {
             return (
-              <EmptyState icon={InboxIcon} title="Nothing needs you">
-                Approvals and failed runs of prod show up here.
+              <EmptyState icon={InboxIcon} title={t`Nothing needs you`}>
+                <Trans>Approvals and failed runs of prod show up here.</Trans>
               </EmptyState>
             );
           }
@@ -46,9 +48,15 @@ export function InboxPage() {
                 value={kind}
                 onValueChange={(value) => value && setKind(value)}
               >
-                <ToggleGroupItem value="all">All</ToggleGroupItem>
-                <ToggleGroupItem value="approval">Approvals</ToggleGroupItem>
-                <ToggleGroupItem value="failed">Failures</ToggleGroupItem>
+                <ToggleGroupItem value="all">
+                  <Trans>All</Trans>
+                </ToggleGroupItem>
+                <ToggleGroupItem value="approval">
+                  <Trans>Approvals</Trans>
+                </ToggleGroupItem>
+                <ToggleGroupItem value="failed">
+                  <Trans>Failures</Trans>
+                </ToggleGroupItem>
               </ToggleGroup>
               <ItemGroup className="gap-4">
                 {shown.map((item) =>
@@ -63,11 +71,11 @@ export function InboxPage() {
                         item.can_decide
                           ? undefined
                           : item.needs_other
-                            ? "A person who did not start the run has to decide"
-                            : "Missing scope run:approve"
+                            ? t`A person who did not start the run has to decide`
+                            : t`Missing scope run:approve`
                       }
                       description={
-                        <>
+                        <Trans>
                           In <Name>{item.project}</Name>, environment <Name>{item.environment}</Name>, since{" "}
                           <Ago at={item.created_at} />.{" "}
                           <Link
@@ -78,7 +86,7 @@ export function InboxPage() {
                           >
                             Open the run
                           </Link>
-                        </>
+                        </Trans>
                       }
                     />
                   ) : (
@@ -93,14 +101,14 @@ export function InboxPage() {
                       <ItemContent>
                         <ItemTitle>
                           <span className="font-mono text-[0.8125rem]">{item.project}</span>
-                          {item.kind === "check" ? "A check failed in prod" : "The last run failed in prod"}
+                          {item.kind === "check" ? t`A check failed in prod` : t`The last run failed in prod`}
                         </ItemTitle>
                         <ItemDescription>
                           {item.text} · <Ago at={item.created_at} />
                         </ItemDescription>
                       </ItemContent>
                       <ItemActions>
-                        <RunLink item={item} label="Open run" />
+                        <RunLink item={item} label={t`Open run`} />
                       </ItemActions>
                     </Item>
                   ),

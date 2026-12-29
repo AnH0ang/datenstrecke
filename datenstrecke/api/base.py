@@ -1,6 +1,7 @@
 import re
 from typing import Any
 
+from django.utils.translation import gettext_lazy as _
 from rest_framework import serializers
 from rest_framework.views import APIView
 
@@ -45,7 +46,7 @@ class BaseApi(APIView):
     def initial(self, request: Any, *args: Any, **kwargs: Any) -> None:
         super().initial(request, *args, **kwargs)
         if self.scope in ENVIRONMENT_SCOPES and "env" not in request.query_params:
-            raise serializers.ValidationError({"env": "Name the environment"})
+            raise serializers.ValidationError({"env": _("Name the environment")})
 
     def finalize_response(self, request: Any, response: Any, *args: Any, **kwargs: Any) -> Any:
         found = super().finalize_response(request, response, *args, **kwargs)

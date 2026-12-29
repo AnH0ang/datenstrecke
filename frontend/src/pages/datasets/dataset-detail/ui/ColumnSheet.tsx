@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import {
   ChartColumnIcon,
   ChevronLeftIcon,
@@ -14,7 +16,6 @@ import { count, figure, share } from "@/shared/lib/format";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/shared/ui/sheet";
-
 import { Histogram } from "@/widgets/data-table";
 import { valueText } from "./SchemaCard";
 
@@ -67,18 +68,18 @@ export function ColumnSheet({
                 </Badge>
               </SheetTitle>
               <SheetDescription>
-                <MarkdownLine text={described[column.name] ?? `Column ${at + 1} of ${columns.length}`} />
+                <MarkdownLine text={described[column.name] ?? t`Column ${at + 1} of ${columns.length}`} />
               </SheetDescription>
               <div className="absolute top-3 right-12 flex">
                 <IconButton
-                  label="Previous column"
+                  label={t`Previous column`}
                   disabled={at === 0}
                   onClick={() => onOpen(columns[at - 1]?.name ?? null)}
                 >
                   <ChevronLeftIcon />
                 </IconButton>
                 <IconButton
-                  label="Next column"
+                  label={t`Next column`}
                   disabled={at === columns.length - 1}
                   onClick={() => onOpen(columns[at + 1]?.name ?? null)}
                 >
@@ -89,29 +90,29 @@ export function ColumnSheet({
             <div className="space-y-6 p-5">
               <div className="flex flex-wrap gap-2">
                 <Button size="sm" variant="outline" onClick={() => onChart(column)}>
-                  <ChartColumnIcon /> Chart
+                  <ChartColumnIcon /> <Trans>Chart</Trans>
                 </Button>
                 <Button
                   size="sm"
                   variant="outline"
                   onClick={() => onFilter({ column: column.name, op: "not_null", value: "" })}
                 >
-                  <ListFilterIcon /> Filter rows
+                  <ListFilterIcon /> <Trans>Filter rows</Trans>
                 </Button>
                 {columnKind(column.type) !== "nested" && (
                   <Button size="sm" variant="outline" onClick={() => onRelations(column)}>
-                    <WaypointsIcon /> Correlations
+                    <WaypointsIcon /> <Trans>Correlations</Trans>
                   </Button>
                 )}
                 {onLineage && (
                   <Button size="sm" variant="outline" onClick={() => onLineage(column)}>
-                    <GitForkIcon /> Lineage
+                    <GitForkIcon /> <Trans>Lineage</Trans>
                   </Button>
                 )}
               </div>
               <Shape column={column} total={total} onFilter={onFilter} />
-              <Figures title="Values" items={counted(column, total)} />
-              {column.median !== null && <Figures title="Spread" items={spread(column)} />}
+              <Figures title={t`Values`} items={counted(column, total)} />
+              {column.median !== null && <Figures title={t`Spread`} items={spread(column)} />}
             </div>
           </>
         )}
@@ -124,30 +125,30 @@ type Item = [name: string, value: string, hint?: string];
 
 function counted(column: Column, total: number): Item[] {
   const items: Item[] = [
-    ["Rows", count(total)],
-    ["Nulls", count(column.nulls), share(column.nulls, total)],
+    [t`Rows`, count(total)],
+    [t`Nulls`, count(column.nulls), share(column.nulls, total)],
   ];
-  if (column.distinct !== null) items.push(["Distinct", count(column.distinct), share(column.distinct, total)]);
-  if (column.zeros !== null) items.push(["Zeros", count(column.zeros), share(column.zeros, total)]);
-  if (column.outliers !== null) items.push(["Outliers", count(column.outliers), share(column.outliers, total)]);
+  if (column.distinct !== null) items.push([t`Distinct`, count(column.distinct), share(column.distinct, total)]);
+  if (column.zeros !== null) items.push([t`Zeros`, count(column.zeros), share(column.zeros, total)]);
+  if (column.outliers !== null) items.push([t`Outliers`, count(column.outliers), share(column.outliers, total)]);
   // Numbers have their ends in the spread.
   if (column.median === null && column.min !== null && column.min !== undefined)
-    items.push(["First", valueText(column.min)], ["Last", valueText(column.max)]);
+    items.push([t`First`, valueText(column.min)], [t`Last`, valueText(column.max)]);
   return items;
 }
 
 const known = (value: number | null) => (value === null ? "–" : figure(value));
 
 const spread = (column: Column): Item[] => [
-  ["Smallest", valueText(column.min)],
-  ["5% are below", known(column.q05)],
-  ["25% are below", known(column.q25)],
-  ["Median", known(column.median)],
-  ["75% are below", known(column.q75)],
-  ["95% are below", known(column.q95)],
-  ["Largest", valueText(column.max)],
-  ["Mean", known(column.mean)],
-  ["Standard deviation", known(column.std)],
+  [t`Smallest`, valueText(column.min)],
+  [t`5% are below`, known(column.q05)],
+  [t`25% are below`, known(column.q25)],
+  [t`Median`, known(column.median)],
+  [t`75% are below`, known(column.q75)],
+  [t`95% are below`, known(column.q95)],
+  [t`Largest`, valueText(column.max)],
+  [t`Mean`, known(column.mean)],
+  [t`Standard deviation`, known(column.std)],
 ];
 
 const Figures = ({ title, items }: { title: string; items: Item[] }) => (
@@ -176,13 +177,15 @@ function Shape({ column, total, onFilter }: ShapeProps) {
     const left = total - column.nulls - shown;
     return (
       <section>
-        <h3 className="mb-2 text-sm font-bold">Most frequent values</h3>
+        <h3 className="mb-2 text-sm font-bold">
+          <Trans>Most frequent values</Trans>
+        </h3>
         <ul className="space-y-1">
           {column.histogram.map((bin) => (
             <li key={bin.label}>
               <button
                 type="button"
-                title="Show the rows with this value"
+                title={t`Show the rows with this value`}
                 className="relative flex w-full items-center gap-3 overflow-hidden rounded-sm px-2 py-1 text-left text-sm hover:bg-accent"
                 onClick={() => onFilter({ column: column.name, op: "eq", value: bin.label })}
               >
@@ -190,7 +193,7 @@ function Shape({ column, total, onFilter }: ShapeProps) {
                   className="absolute inset-y-0 left-0 rounded-sm bg-chart-2/25"
                   style={{ width: `${(bin.count / Math.max(total, 1)) * 100}%` }}
                 />
-                <span className="relative truncate font-mono text-[0.8125rem]">{bin.label || "(empty text)"}</span>
+                <span className="relative truncate font-mono text-[0.8125rem]">{bin.label || t`(empty text)`}</span>
                 <span className="relative ml-auto tabular-nums">{count(bin.count)}</span>
                 <span className="relative w-14 text-right text-xs text-muted-foreground tabular-nums">
                   {share(bin.count, total)}
@@ -199,13 +202,19 @@ function Shape({ column, total, onFilter }: ShapeProps) {
             </li>
           ))}
         </ul>
-        {left > 0 && <p className="mt-2 px-2 text-xs text-muted-foreground">{count(left)} rows have other values</p>}
+        {left > 0 && (
+          <p className="mt-2 px-2 text-xs text-muted-foreground">
+            <Trans>{count(left)} rows have other values</Trans>
+          </p>
+        )}
       </section>
     );
   }
   return (
     <section>
-      <h3 className="mb-2 text-sm font-bold">Distribution</h3>
+      <h3 className="mb-2 text-sm font-bold">
+        <Trans>Distribution</Trans>
+      </h3>
       <Histogram column={column} total={total} className="h-32 w-full border-b" />
       <BoxStrip column={column} />
       <div className="mt-1 flex justify-between text-xs text-muted-foreground tabular-nums">
@@ -225,7 +234,7 @@ function BoxStrip({ column: { min, max, q05, q25, median, q75, q95 } }: { column
     <div
       className="relative mt-2 h-4"
       role="img"
-      aria-label={`Half of the values lie between ${figure(q25)} and ${figure(q75)}`}
+      aria-label={t`Half of the values lie between ${figure(q25)} and ${figure(q75)}`}
     >
       <span
         className="absolute top-1/2 h-0.5 -translate-y-1/2 bg-border"

@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import {
   ArrowDownIcon,
   ArrowRightIcon,
@@ -82,38 +84,40 @@ export function Toolbar(props: Props) {
     <div
       className="flex max-w-full items-center gap-0.5 rounded-xl border bg-popover p-2 shadow-md"
       role="toolbar"
-      aria-label="Canvas"
+      aria-label={t`Canvas`}
     >
       <AddButton source={props.source} locked={locked} onPick={props.onAdd} />
       {/* The shadow of the button takes some of the space. */}
       <span className="w-1.5 shrink-0" />
       {/* On a narrow canvas it is in the menus and in the command bar. */}
       <span className="hidden @xl:contents">
-        <IconButton label="Add a note" blocked={locked} onClick={props.onNote}>
+        <IconButton label={t`Add a note`} blocked={locked} onClick={props.onNote}>
           <StickyNoteIcon />
         </IconButton>
       </span>
       <Line />
-      <IconButton label="Undo" onClick={props.onUndo} disabled={!props.canUndo}>
+      <IconButton label={t`Undo`} onClick={props.onUndo} disabled={!props.canUndo}>
         <Undo2Icon />
       </IconButton>
-      <IconButton label="Redo" onClick={props.onRedo} disabled={!props.canRedo}>
+      <IconButton label={t`Redo`} onClick={props.onRedo} disabled={!props.canRedo}>
         <Redo2Icon />
       </IconButton>
       <Line />
-      <IconButton label="Tidy up" onClick={props.onTidy}>
+      <IconButton label={t`Tidy up`} onClick={props.onTidy}>
         <WandSparklesIcon />
       </IconButton>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <span>
-            <IconButton label={`Colour by: ${COLORS[color]}`} variant={color === "status" ? "ghost" : "secondary"}>
+            <IconButton label={t`Colour by: ${COLORS[color]}`} variant={color === "status" ? "ghost" : "secondary"}>
               <PaletteIcon />
             </IconButton>
           </span>
         </DropdownMenuTrigger>
         <DropdownMenuContent side="top">
-          <DropdownMenuLabel className="text-xs text-muted-foreground">Colour by</DropdownMenuLabel>
+          <DropdownMenuLabel className="text-xs text-muted-foreground">
+            <Trans>Colour by</Trans>
+          </DropdownMenuLabel>
           <DropdownMenuRadioGroup value={color} onValueChange={(value) => props.onColor(value as Color)}>
             {Object.entries(COLORS).map(([key, label]) => (
               <DropdownMenuRadioItem key={key} value={key}>
@@ -126,33 +130,38 @@ export function Toolbar(props: Props) {
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <span>
-            <IconButton label="More" variant={props.collapsed || props.hidden ? "secondary" : "ghost"}>
+            <IconButton label={t`More`} variant={props.collapsed || props.hidden ? "secondary" : "ghost"}>
               <MoreHorizontalIcon />
             </IconButton>
           </span>
         </DropdownMenuTrigger>
         <DropdownMenuContent side="top" className="w-72">
           <DropdownMenuItem disabled={Boolean(locked)} title={locked} onSelect={props.onReplace}>
-            <ReplaceIcon /> Find and replace a column
-            <DropdownMenuShortcut>R</DropdownMenuShortcut>
+            <ReplaceIcon />{" "}
+            <Trans>
+              Find and replace a column
+              <DropdownMenuShortcut>R</DropdownMenuShortcut>
+            </Trans>
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem onSelect={props.onDirection}>
             {props.vertical ? <ArrowRightIcon /> : <ArrowDownIcon />}
-            {props.vertical ? "Lay out left to right" : "Lay out top to bottom"}
+            {props.vertical ? t`Lay out left to right` : t`Lay out top to bottom`}
           </DropdownMenuItem>
           <DropdownMenuItem disabled={!props.groups} onSelect={props.onCollapse}>
-            <FoldHorizontalIcon /> Collapse all groups
+            <FoldHorizontalIcon /> <Trans>Collapse all groups</Trans>
           </DropdownMenuItem>
           <DropdownMenuItem disabled={!props.collapsed} onSelect={props.onExpand}>
-            <UnfoldHorizontalIcon /> Expand all groups
+            <UnfoldHorizontalIcon /> <Trans>Expand all groups</Trans>
           </DropdownMenuItem>
           <DropdownMenuItem disabled={!props.hidden} onSelect={props.onUnhide}>
-            <EyeIcon /> Show what is hidden
+            <EyeIcon /> <Trans>Show what is hidden</Trans>
             {props.hidden > 0 && <DropdownMenuShortcut>{props.hidden}</DropdownMenuShortcut>}
           </DropdownMenuItem>
           <DropdownMenuSeparator />
-          <DropdownMenuLabel className="text-xs text-muted-foreground">Export</DropdownMenuLabel>
+          <DropdownMenuLabel className="text-xs text-muted-foreground">
+            <Trans>Export</Trans>
+          </DropdownMenuLabel>
           {Object.entries(EXPORTS).map(([kind, label]) => (
             <DropdownMenuItem key={kind} onSelect={() => props.onExport(kind as Export)}>
               {kind === "html" ? <FileTextIcon /> : <ImageDownIcon />} {label}
@@ -171,7 +180,7 @@ export function Toolbar(props: Props) {
         onClose={props.find.onClose}
       />
       <span className="contents @3xl:hidden">
-        <IconButton label="Search on the canvas" onClick={props.find.onOpen}>
+        <IconButton label={t`Search on the canvas`} onClick={props.find.onOpen}>
           <SearchIcon />
         </IconButton>
       </span>

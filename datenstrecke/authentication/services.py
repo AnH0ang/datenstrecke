@@ -7,6 +7,7 @@ from django.conf import settings
 from django.contrib.auth.password_validation import validate_password
 from django.db import transaction
 from django.utils import timezone
+from django.utils.translation import gettext_noop as _
 
 from datenstrecke.access.scopes import ENVIRONMENT_SCOPES
 from datenstrecke.access.selectors import scope_matches, scopes_held
@@ -24,7 +25,7 @@ from datenstrecke.users.services import group_sync, user_create
 def account_create(*, name: str, email: str, password: str) -> User:
     """Sign up. The account sees no project until somebody gives it a role."""
     if not sign_up_open():
-        raise ApplicationError("Accounts come from the identity provider", code="sign_up_closed")
+        raise ApplicationError(_("Accounts come from the identity provider"), code="sign_up_closed")
     validate_password(password)
     return user_create(name=name, email=email, password=password)
 
@@ -60,8 +61,12 @@ def token_create(*, owner: User, project: Project, name: str, scopes: list[str],
     everywhere = scopes_held(user=owner, project=project.slug, environment="")
     for scope in scopes:
         if scope not in everywhere and not scope_matches(scope=scope, patterns=everywhere):
-            kind = "in any environment" if scope in ENVIRONMENT_SCOPES else "here"
-            raise ApplicationError(f"{owner.label} does not hold {scope} {kind}", code="grant_ceiling")
+            message = (
+                _("{label} does not hold {scope} in any environment")
+                if scope in ENVIRONMENT_SCOPES
+                else _("{label} does not hold {scope} here")
+            )
+            raise ApplicationError(message, code="grant_ceiling", values={"label": owner.label, "scope": scope})
     secret = f"dst_{secrets.token_urlsafe(32)}"
     token = Token(
         user=owner,

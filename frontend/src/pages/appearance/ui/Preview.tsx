@@ -1,3 +1,5 @@
+import { Trans } from "@lingui/react/macro";
+
 import { NodeTile } from "@/entities/flow";
 import { StatusBadge } from "@/shared/kit";
 import type { Grid } from "@/shared/lib/arrow";
@@ -26,8 +28,12 @@ const CODE = `def features(orders):
 export const Preview = () => (
   <Card className="gap-4 overflow-hidden pt-5 pb-0">
     <CardHeader className="px-5">
-      <CardTitle>Preview</CardTitle>
-      <CardDescription>The rest of the Studio changes along.</CardDescription>
+      <CardTitle>
+        <Trans>Preview</Trans>
+      </CardTitle>
+      <CardDescription>
+        <Trans>The rest of the Studio changes along.</Trans>
+      </CardDescription>
     </CardHeader>
     <CardContent className="space-y-5 border-t bg-background px-5 paper py-5" inert>
       <div className="flex items-center">
@@ -46,18 +52,28 @@ export const Preview = () => (
         {CODE}
       </pre>
       <div className="flex flex-wrap gap-2">
-        <StatusBadge tone="success">Succeeded</StatusBadge>
-        <StatusBadge tone="info">Running</StatusBadge>
-        <StatusBadge tone="warning">Outdated</StatusBadge>
-        <StatusBadge tone="destructive">Failed</StatusBadge>
+        <StatusBadge tone="success">
+          <Trans>Succeeded</Trans>
+        </StatusBadge>
+        <StatusBadge tone="info">
+          <Trans>Running</Trans>
+        </StatusBadge>
+        <StatusBadge tone="warning">
+          <Trans>Outdated</Trans>
+        </StatusBadge>
+        <StatusBadge tone="destructive">
+          <Trans>Failed</Trans>
+        </StatusBadge>
       </div>
       <div className="flex flex-wrap gap-3">
-        <Button size="sm">Build</Button>
+        <Button size="sm">
+          <Trans>Build</Trans>
+        </Button>
         <Button size="sm" variant="outline">
-          Cancel
+          <Trans>Cancel</Trans>
         </Button>
         <Button size="sm" variant="destructive">
-          Delete
+          <Trans>Delete</Trans>
         </Button>
       </div>
     </CardContent>

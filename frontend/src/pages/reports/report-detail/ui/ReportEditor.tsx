@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { ChartColumnIcon, HashIcon, type LucideIcon, PlusIcon, Table2Icon, Trash2Icon, TypeIcon } from "lucide-react";
 import { useRef } from "react";
 
@@ -17,7 +19,7 @@ const ICONS: Record<ReportItem["type"], LucideIcon> = { chart: ChartColumnIcon, 
 /** What an item is called as long as it has no title. */
 const placeholder = (item: ReportItem) => {
   const spec = item.type === "chart" ? specRead(item) : undefined;
-  return spec ? specTitle(spec) : item.type === "table" ? "Table" : "No title";
+  return spec ? specTitle(spec) : item.type === "table" ? t`Table` : t`No title`;
 };
 
 type Props = { report: Report; onChange: (change: Partial<Report>) => void };
@@ -47,11 +49,15 @@ export function ReportEditor({ report, onChange }: Props) {
     // Above the report where there is no room beside it.
     <Card className="order-first gap-4 py-5 lg:order-0 print:hidden">
       <CardHeader className="px-5">
-        <CardTitle>Edit the report</CardTitle>
+        <CardTitle>
+          <Trans>Edit the report</Trans>
+        </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4 px-5">
         <div className="space-y-1.5">
-          <Label htmlFor="report-title">Title</Label>
+          <Label htmlFor="report-title">
+            <Trans>Title</Trans>
+          </Label>
           <Input
             id="report-title"
             value={report.title}
@@ -60,7 +66,9 @@ export function ReportEditor({ report, onChange }: Props) {
           />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="report-description">Description</Label>
+          <Label htmlFor="report-description">
+            <Trans>Description</Trans>
+          </Label>
           <Textarea
             id="report-description"
             rows={2}
@@ -70,10 +78,14 @@ export function ReportEditor({ report, onChange }: Props) {
         </div>
         <div className="flex items-start justify-between gap-3">
           <div className="space-y-1">
-            <Label htmlFor="report-viewers">For viewers too</Label>
+            <Label htmlFor="report-viewers">
+              <Trans>For viewers too</Trans>
+            </Label>
             <p className="text-xs text-muted-foreground">
-              Once it is published, people who may not see rows see these numbers. A chart or a table can show the
-              values of single rows.
+              <Trans>
+                Once it is published, people who may not see rows see these numbers. A chart or a table can show the
+                values of single rows.
+              </Trans>
             </p>
           </div>
           <Switch id="report-viewers" checked={report.viewers} onCheckedChange={(viewers) => onChange({ viewers })} />
@@ -90,27 +102,27 @@ export function ReportEditor({ report, onChange }: Props) {
                 id={ids[index] as number}
                 className="flex items-start gap-2 border-b border-border/20 bg-card px-3 py-2.5 last:border-b-0"
               >
-                <SortableGrip label={`Move ${name}`} className="h-9 w-5" />
+                <SortableGrip label={t`Move ${name}`} className="h-9 w-5" />
                 <Icon className="mt-2.5 size-4 shrink-0 text-muted-foreground" />
                 <div className="min-w-0 flex-1 space-y-1.5">
                   <Input
                     value={item.title ?? ""}
                     placeholder={placeholder(item)}
-                    aria-label={`Title of item ${index + 1}`}
+                    aria-label={t`Title of item ${index + 1}`}
                     onChange={(event) => set(index, { title: event.target.value })}
                   />
                   {item.type === "text" && (
                     <Textarea
                       rows={4}
                       value={String(item.text ?? "")}
-                      placeholder="Markdown"
-                      aria-label={`Text of item ${index + 1}`}
+                      placeholder={t`Markdown`}
+                      aria-label={t`Text of item ${index + 1}`}
                       onChange={(event) => set(index, { text: event.target.value })}
                     />
                   )}
                   <div className="flex items-center gap-2">
                     <Select value={widthOf(item)} onValueChange={(width) => set(index, { width: width as Width })}>
-                      <SelectTrigger size="sm" className="flex-1" aria-label={`Width of item ${index + 1}`}>
+                      <SelectTrigger size="sm" className="flex-1" aria-label={t`Width of item ${index + 1}`}>
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -121,7 +133,10 @@ export function ReportEditor({ report, onChange }: Props) {
                         ))}
                       </SelectContent>
                     </Select>
-                    <IconButton label={`Remove ${name}`} onClick={() => onChange({ items: items.toSpliced(index, 1) })}>
+                    <IconButton
+                      label={t`Remove ${name}`}
+                      onClick={() => onChange({ items: items.toSpliced(index, 1) })}
+                    >
                       <Trash2Icon />
                     </IconButton>
                   </div>
@@ -132,8 +147,10 @@ export function ReportEditor({ report, onChange }: Props) {
         </Sortable>
         {items.length === 0 && (
           <p className="p-5 text-sm text-muted-foreground">
-            Nothing yet. Charts and tables come from the page of a dataset and from the Query page, with{" "}
-            <strong>Add to report</strong>.
+            <Trans>
+              Nothing yet. Charts and tables come from the page of a dataset and from the Query page, with{" "}
+              <strong>Add to report</strong>.
+            </Trans>
           </p>
         )}
       </div>
@@ -141,9 +158,9 @@ export function ReportEditor({ report, onChange }: Props) {
         <Button
           variant="outline"
           size="sm"
-          onClick={() => onChange({ items: [...items, { type: "text", text: "New text" }] })}
+          onClick={() => onChange({ items: [...items, { type: "text", text: t`New text` }] })}
         >
-          <PlusIcon /> Add a text
+          <PlusIcon /> <Trans>Add a text</Trans>
         </Button>
       </CardContent>
     </Card>

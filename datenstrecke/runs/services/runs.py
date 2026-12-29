@@ -8,6 +8,7 @@ from typing import Any
 import structlog
 from django.db import transaction
 from django.utils import timezone
+from django.utils.translation import gettext_noop as _
 
 from datenstrecke.common.services import model_update
 from datenstrecke.core.durations import duration_parse
@@ -99,7 +100,7 @@ def run_start(*, run: Run) -> None:
 
 def run_cancel(*, run: Run) -> Run:
     if run.status not in Run.ACTIVE:
-        raise ApplicationError("The run has already ended", code="run_ended")
+        raise ApplicationError(_("The run has already ended"), code="run_ended")
     temporal.workflow_cancel(str(run.id))
     return run
 

@@ -1,8 +1,10 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { CartesianGrid, ReferenceLine, Scatter, ScatterChart, XAxis, YAxis } from "recharts";
 
-import { figure } from "@/shared/lib/format";
+import { figure, percent } from "@/shared/lib/format";
 import { type ChartConfig, ChartContainer, ChartTooltip } from "@/shared/ui/chart";
-import { percent, Plot, short } from "@/widgets/evaluation-report";
+import { Plot } from "@/widgets/evaluation-report";
 
 import { type DriftColumn, reachOf, stateOf } from "../model/drift";
 
@@ -73,8 +75,8 @@ export function DriftImportance({ columns }: { columns: DriftColumn[] }) {
   const top = Math.max(...points.map(({ reach }) => reach), 2) * 1.15;
   return (
     <Plot
-      title="Drift and importance"
-      hint="How many times its bound a column has reached. What lies above the line has drifted, and the further right, the more the model depends on it"
+      title={t`Drift and importance`}
+      hint={t`How many times its bound a column has reached. What lies above the line has drifted, and the further right, the more the model depends on it`}
     >
       <ChartContainer config={{} satisfies ChartConfig} className="aspect-auto h-64 w-full">
         <ScatterChart margin={{ left: 0, right: 16, top: 8, bottom: 16 }}>
@@ -83,8 +85,8 @@ export function DriftImportance({ columns }: { columns: DriftColumn[] }) {
             type="number"
             dataKey="importance"
             domain={[0, "auto"]}
-            tickFormatter={(value: number) => `${short(value * 100)}%`}
-            label={{ value: "Importance", position: "insideBottom", offset: -8, fontSize: 11 }}
+            tickFormatter={(value: number) => percent(value)}
+            label={{ value: t`Importance`, position: "insideBottom", offset: -8, fontSize: 11 }}
           />
           {/* A column that is far beyond its bound would press all others onto the axis. */}
           <YAxis
@@ -105,9 +107,13 @@ export function DriftImportance({ columns }: { columns: DriftColumn[] }) {
                 <div className="rounded-lg border bg-secondary-background px-2.5 py-1.5 text-xs shadow-xs">
                   <div className="font-mono font-medium">{point.name}</div>
                   <div>
-                    {stateOf(point).title}, {figure(point.reach)} times the bound
+                    <Trans>
+                      {stateOf(point).title}, {figure(point.reach)} times the bound
+                    </Trans>
                   </div>
-                  <div className="text-muted-foreground">{percent(point.importance, 1)} of what the model uses</div>
+                  <div className="text-muted-foreground">
+                    <Trans>{percent(point.importance, 1)} of what the model uses</Trans>
+                  </div>
                 </div>
               ) : null;
             }}

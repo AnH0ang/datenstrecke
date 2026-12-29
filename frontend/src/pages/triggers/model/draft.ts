@@ -1,6 +1,10 @@
+import { t } from "@lingui/core/macro";
 import cronstrue from "cronstrue";
+import "cronstrue/locales/de";
 
 import { type Param, paramProblem, paramTyped, type Value } from "@/entities/flow";
+import { language } from "@/shared/i18n";
+import { eitherOf, units } from "@/shared/lib/format";
 
 /** What makes a trigger start. In the manifest, it is the field with this name. */
 export type Start = "cron" | "watch" | "after" | "webhook";
@@ -108,7 +112,7 @@ export function isReady(draft: Draft, known: Record<string, Param>): boolean {
 
 export function inWords(cron: string): string | null {
   try {
-    return cronstrue.toString(cron, { use24HourTimeFormat: true, throwExceptionOnParseError: true });
+    return cronstrue.toString(cron, { locale: language, use24HourTimeFormat: true, throwExceptionOnParseError: true });
   } catch {
     return null;
   }
@@ -116,11 +120,20 @@ export function inWords(cron: string): string | null {
 
 const UNITS: Record<string, string> = { s: "second", m: "minute", h: "hour", d: "day", w: "week" };
 
+/** Apart from the others, because many languages leave out the number here. */
+const ONE: Record<string, string> = {
+  s: t`Every second`,
+  m: t`Every minute`,
+  h: t`Every hour`,
+  d: t`Every day`,
+  w: t`Every week`,
+};
+
 /** An interval such as 5m, for a person. */
 export function everyText(every: string): string {
   const [, count, unit = ""] = /^(\d+)([smhdw])$/.exec(every) ?? [];
-  if (!count) return `Every ${every}`;
-  return count === "1" ? `Every ${UNITS[unit]}` : `Every ${count} ${UNITS[unit]}s`;
+  if (count === "1") return ONE[unit] ?? "";
+  return t`Every ${count ? units(Number(count), UNITS[unit] ?? "") : every}`;
 }
 
 /** When a trigger starts, for a person. */
@@ -129,12 +142,12 @@ export function startText(written: Written): string {
   switch (startOf(written)) {
     case "watch":
       return watch?.query
-        ? `When a query on ${watch.connection} changes`
-        : `When ${watch?.datasets?.join(" or ")} changes`;
+        ? t`When a query on ${watch.connection ?? ""} changes`
+        : t`When ${eitherOf(watch?.datasets ?? [])} changes`;
     case "after":
-      return `After ${after} has succeeded`;
+      return t`After ${after ?? ""} has succeeded`;
     case "webhook":
-      return "When its address is called";
+      return t`When its address is called`;
     default:
       return inWords(cron) ?? cron;
   }

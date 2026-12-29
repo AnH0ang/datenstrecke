@@ -1,14 +1,17 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { useEnvironment } from "@/entities/environment";
 import { errorText, modelTogetherGetOptions, type ModelTogetherGetOutput, type Version } from "@/shared/api";
 import { Combobox } from "@/shared/kit";
+import { percent } from "@/shared/lib/format";
 import { textOf } from "@/shared/lib/text";
 import { Button } from "@/shared/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
 import { Spinner } from "@/shared/ui/spinner";
-import { percent, Plot, short } from "@/widgets/evaluation-report";
+import { Plot, short } from "@/widgets/evaluation-report";
 
 const written = (value: unknown) => (typeof value === "number" ? short(value) : textOf(value));
 
@@ -36,7 +39,7 @@ function Cells({ pair, outcome }: { pair: ModelTogetherGetOutput; outcome: strin
           ))}
         </span>
         {show(high)}
-        <span>{outcome ? `probability of ${outcome}` : "prediction"}</span>
+        <span>{outcome ? t`probability of ${outcome}` : t`prediction`}</span>
       </div>
       <div className="overflow-x-auto">
         <table className="w-full border-separate border-spacing-0.5 text-center text-xs tabular-nums">
@@ -103,20 +106,22 @@ export function TogetherCard({ node, version }: { node: string; version: Version
   const options = (other: string) => features.filter((name) => name !== other).map((name) => ({ value: name }));
   return (
     <Plot
-      title="Two features at once"
-      hint="The average prediction while both change and the rest stays. Where the colours do not follow one axis alone, the features depend on each other"
+      title={t`Two features at once`}
+      hint={t`The average prediction while both change and the rest stays. Where the colours do not follow one axis alone, the features depend on each other`}
     >
       <div className="space-y-5">
         <div className="flex flex-wrap items-center gap-2">
-          <Combobox label="Across" className="w-52" value={first} onChange={setFirst} options={options(second)} />
-          <span className="text-sm">and</span>
-          <Combobox label="Up" className="w-52" value={second} onChange={setSecond} options={options(first)} />
+          <Combobox label={t`Across`} className="w-52" value={first} onChange={setFirst} options={options(second)} />
+          <span className="text-sm">
+            <Trans>and</Trans>
+          </span>
+          <Combobox label={t`Up`} className="w-52" value={second} onChange={setSecond} options={options(first)} />
           <Button variant="outline" disabled={pair.isFetching} onClick={() => setAsked({ first, second })}>
-            {pair.isFetching && <Spinner />} Show
+            {pair.isFetching && <Spinner />} <Trans>Show</Trans>
           </Button>
           {outcomes.length > 1 && (
             <Select value={outcome} onValueChange={setPicked}>
-              <SelectTrigger aria-label="Class" className="ml-auto font-mono text-[0.8125rem]">
+              <SelectTrigger aria-label={t`Class`} className="ml-auto font-mono text-[0.8125rem]">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

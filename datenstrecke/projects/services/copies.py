@@ -3,6 +3,7 @@ from dataclasses import dataclass
 
 import structlog
 from django.db import transaction
+from django.utils.translation import gettext_noop as _
 
 from datenstrecke.connections.services import connections_copy
 from datenstrecke.core.documents import DocumentError, document_dump, document_load
@@ -54,7 +55,11 @@ def project_copy(*, source: Project, slug: str, description: str, data: bool, ac
         repositories.repository_delete(slug)
         shutil.rmtree(project.data_folder, ignore_errors=True)
         if isinstance(error, OSError):
-            raise ApplicationError(f"The data of {source.slug} could not be copied: {error}", code="copy") from error
+            raise ApplicationError(
+                _("The data of {slug} could not be copied: {error}"),
+                code="copy",
+                values={"slug": source.slug, "error": error},
+            ) from error
         raise
     logger.info("project copied", project=slug, source=source.slug, data=data)
     return Copied(project=project, without_secrets=without_secrets, paused=paused)
@@ -62,15 +67,23 @@ def project_copy(*, source: Project, slug: str, description: str, data: bool, ac
 
 def manifest_rename(*, project: Project, source: Project, description: str, actor: User) -> None:
     """The first commit of the copy. `datenstrecke push` finds the project by the name in its manifest."""
-    text, _ = repositories.file_read(project.slug, MAIN, MANIFEST)
+    text = repositories.file_read(project.slug, MAIN, MANIFEST)[0]
     try:
         manifest = document_load(text)
     except DocumentError as error:
-        raise ApplicationError(f"{MANIFEST} of {source.slug} can't be read: {error.message}", code="syntax") from error
+        raise ApplicationError(
+            _("{manifest} of {slug} can't be read: {message}"),
+            code="syntax",
+            values={"manifest": MANIFEST, "slug": source.slug, "message": error.message},
+        ) from error
     manifest["project"] = project.slug
     if description:
         manifest["description"] = description
     files = {MANIFEST: document_format(document_dump(manifest))}
     repositories.commit_write(project.slug, MAIN, files, f"Copy {source.slug}", actor.label, actor.email)
     if definition_get(project=project, ref=MAIN).manifest is None:
-        raise ApplicationError(f"{MANIFEST} of {source.slug} has errors. Correct them first", code="invalid_definition")
+        raise ApplicationError(
+            _("{manifest} of {slug} has errors. Correct them first"),
+            code="invalid_definition",
+            values={"manifest": MANIFEST, "slug": source.slug},
+        )

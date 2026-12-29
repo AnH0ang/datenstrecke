@@ -1,3 +1,4 @@
+import { t } from "@lingui/core/macro";
 import { z } from "zod";
 
 import {
@@ -12,7 +13,6 @@ import {
 } from "@/entities/flow";
 import { connectionBrowse, connectionList, errorText, nodeGet, previewCreate } from "@/shared/api";
 import { rowsRead } from "@/shared/lib/arrow";
-import { plural } from "@/shared/lib/format";
 import { textOf } from "@/shared/lib/text";
 
 import { describe, missingIn, namesIn, partOf, type Proposal, proposalsOf } from "./descriptions";
@@ -31,7 +31,7 @@ const tool = <Input>(definition: Tool<Input>) => definition as Tool<unknown>;
 const MOST = 20;
 /** Characters of YAML that go along with a list of what has no description. */
 const LONGEST = 20_000;
-const listed = (names: string[] | undefined) => (names?.length ? names.join(", ") : "nodes");
+const listed = (names: string[] | undefined) => (names?.length ? names.join(", ") : t`nodes`);
 
 /** The problems of the flow as it is now, and the columns of some datasets. */
 async function checked(desk: Desk, names: string[]) {
@@ -121,7 +121,7 @@ const unfenced = (text: string) => text.replace(/^\s*```\w*\n/, "").replace(/\n`
 export const TOOLS: Record<string, Tool<unknown>> = {
   flow_get: tool({
     input: z.object({ flow: z.string().default("") }),
-    title: ({ flow }) => (flow ? `Read ${flow}` : "Read the flow"),
+    title: ({ flow }) => (flow ? t`Read ${flow}` : t`Read the flow`),
     run: async ({ flow }, desk) => {
       const { files } = documentOf(desk);
       const file = flow || desk.flow;
@@ -147,7 +147,7 @@ export const TOOLS: Record<string, Tool<unknown>> = {
   }),
   nodes_set: tool({
     input: NodesSet,
-    title: () => "Changed the flow",
+    title: () => t`Changed the flow`,
     run: async ({ yaml, flow }, desk) => {
       if (flow && !/^flows\/[\w/-]+\.yaml$/.test(flow)) throw new Error("A flow is a file such as flows/name.yaml");
       const home = flow || desk.flow;
@@ -166,7 +166,7 @@ export const TOOLS: Record<string, Tool<unknown>> = {
   }),
   nodes_delete: tool({
     input: z.object({ names: z.array(z.string()).min(1) }),
-    title: ({ names }) => `Deleted ${listed(names)}`,
+    title: ({ names }) => t`Deleted ${listed(names)}`,
     run: async ({ names }, desk) => {
       const { byName } = graphDerive(documentOf(desk).files);
       const unknown = names.filter((name) => !byName[name]);
@@ -178,7 +178,7 @@ export const TOOLS: Record<string, Tool<unknown>> = {
   }),
   node_rename: tool({
     input: z.object({ name: z.string(), to: z.string() }),
-    title: ({ name, to }) => `Renamed ${name ?? "a node"} to ${to ?? "…"}`,
+    title: ({ name, to }) => t`Renamed ${name ?? "…"} to ${to ?? "…"}`,
     run: async ({ name, to }, desk) => {
       const { byName } = graphDerive(documentOf(desk).files);
       if (!byName[name]) throw new Error(`There is no ${name}`);
@@ -190,7 +190,7 @@ export const TOOLS: Record<string, Tool<unknown>> = {
   }),
   dataset_get: tool({
     input: z.object({ name: z.string() }),
-    title: ({ name }) => `Looked at ${name ?? "a dataset"}`,
+    title: ({ name }) => (name ? t`Looked at ${name}` : t`Looked at a dataset`),
     run: async ({ name }, desk) => {
       const node = graphDerive(documentOf(desk).files).byName[name];
       if (node?.role !== "dataset") throw new Error(`There is no dataset ${name}`);
@@ -207,7 +207,7 @@ export const TOOLS: Record<string, Tool<unknown>> = {
   }),
   preview_create: tool({
     input: z.object({ node: z.string(), rows: z.number().int().min(1).max(50).default(10) }),
-    title: ({ node }) => `Previewed ${node ?? "rows"}`,
+    title: ({ node }) => (node ? t`Previewed ${node}` : t`Previewed rows`),
     run: async ({ node, rows }, desk) => {
       const { base, files } = documentOf(desk);
       const found = await previewCreate({
@@ -223,7 +223,7 @@ export const TOOLS: Record<string, Tool<unknown>> = {
   }),
   connection_list: tool({
     input: z.object({}),
-    title: () => "Looked at the connections",
+    title: () => t`Looked at the connections`,
     run: async (_, desk) => {
       const { data } = await connectionList({ path: { project: desk.project }, throwOnError: true });
       const named = data.connections.map(({ name, description, bindings }) => ({
@@ -236,7 +236,7 @@ export const TOOLS: Record<string, Tool<unknown>> = {
   }),
   connection_browse: tool({
     input: z.object({ connection: z.string(), prefix: z.string().default("") }),
-    title: ({ connection }) => `Looked into ${connection ?? "a connection"}`,
+    title: ({ connection }) => (connection ? t`Looked into ${connection}` : t`Looked into a connection`),
     run: async ({ connection, prefix }, desk) => {
       const { data } = await connectionBrowse({
         path: { project: desk.project, name: connection },
@@ -252,32 +252,32 @@ export const TOOLS: Record<string, Tool<unknown>> = {
       node: z.string().default(""),
       failed: z.boolean().default(false),
     }),
-    title: ({ branch }) => `Looked at the builds${branch ? ` of ${branch}` : ""}`,
+    title: ({ branch }) => (branch ? t`Looked at the builds of ${branch}` : t`Looked at the builds`),
     run: (given, desk) => runsRead(desk, given),
   }),
   run_get: tool({
     input: z.object({ run: z.string().min(6), branch: z.string().default("") }),
-    title: ({ run }) => `Looked at build ${run ? shownAs(run) : "…"}`,
+    title: ({ run }) => t`Looked at build ${run ? shownAs(run) : "…"}`,
     run: (given, desk) => runRead(desk, given),
   }),
   log_get: tool({
     input: z.object({ run: z.string().min(6), node: z.string(), branch: z.string().default("") }),
-    title: ({ node }) => `Read the log of ${node ?? "a step"}`,
+    title: ({ node }) => (node ? t`Read the log of ${node}` : t`Read the log of a step`),
     run: (given, desk) => logRead(desk, given),
   }),
   plan_create: tool({
     input: z.object({ targets: z.array(z.string()).default([]), branch: z.string().default("") }),
-    title: ({ targets }) => `Planned a build${targets?.length ? ` of ${targets.join(", ")}` : ""}`,
+    title: ({ targets }) => (targets?.length ? t`Planned a build of ${targets.join(", ")}` : t`Planned a build`),
     run: (given, desk) => planRead(desk, given),
   }),
   check_list: tool({
     input: z.object({ node: z.string().default(""), branch: z.string().default("") }),
-    title: ({ node }) => `Looked at the checks${node ? ` of ${node}` : ""}`,
+    title: ({ node }) => (node ? t`Looked at the checks of ${node}` : t`Looked at the checks`),
     run: (given, desk) => checksRead(desk, given),
   }),
   descriptions_missing: tool({
     input: z.object({ nodes: z.array(z.string()).default([]) }),
-    title: () => "Looked for missing descriptions",
+    title: () => t`Looked for missing descriptions`,
     run: async ({ nodes }, desk) => {
       const { missing, graph, files, schemas } = await undescribed(desk, nodes);
       const part = partOf(missing);
@@ -318,7 +318,7 @@ export const TOOLS: Record<string, Tool<unknown>> = {
   }),
   descriptions_propose: tool({
     input: z.object({ descriptions: z.array(Description).min(1) }),
-    title: () => "Proposed descriptions",
+    title: () => t`Proposed descriptions`,
     run: async ({ descriptions }, desk) => {
       const { missing } = await undescribed(
         desk,
@@ -333,7 +333,7 @@ export const TOOLS: Record<string, Tool<unknown>> = {
       const written = new Map(proposals.map((item) => [keyOf(item), item.text]));
       const changed = taken.filter((item) => item.text !== written.get(keyOf(item)));
       return {
-        taken: `${taken.length} of ${plural(proposals.length, "text")}`,
+        taken: `${taken.length} of ${proposals.length} ${proposals.length === 1 ? "text" : "texts"}`,
         // How the person writes, for the next part.
         ...(changed.length && { changed_by_the_person: changed }),
       };
@@ -344,6 +344,7 @@ export const TOOLS: Record<string, Tool<unknown>> = {
 /** What a tool did, in words. The server runs the ones that are not in the list. */
 export function toolTitle(name: string, input: unknown): string {
   const given = (typeof input === "object" && input ? input : {}) as Record<string, unknown>;
-  if (name === "schema_get") return `Read about ${Array.isArray(given.parts) ? given.parts.join(", ") : "the format"}`;
+  if (name === "schema_get")
+    return Array.isArray(given.parts) ? t`Read about ${given.parts.join(", ")}` : t`Read about the format`;
   return TOOLS[name]?.title(given) ?? name;
 }

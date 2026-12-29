@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { PlusIcon, XIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 
@@ -32,7 +34,7 @@ export function FilterBar({ filters, onChange, columns }: Props) {
   return (
     <form
       className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-b px-4 py-2"
-      aria-label="Filters"
+      aria-label={t`Filters`}
       onSubmit={(event) => {
         event.preventDefault();
         if (changed && ready) onChange(draft);
@@ -45,7 +47,7 @@ export function FilterBar({ filters, onChange, columns }: Props) {
           // Filters have no name of their own, and only the last one can be added.
           // oxlint-disable-next-line react/no-array-index-key
           <div key={index} className="flex max-w-full flex-wrap items-center gap-1.5">
-            <span className="w-9 text-xs text-muted-foreground">{index ? "and" : "where"}</span>
+            <span className="w-9 text-xs text-muted-foreground">{index ? t`and` : t`where`}</span>
             <Combobox
               className="h-8 w-40"
               value={filter.column}
@@ -56,7 +58,7 @@ export function FilterBar({ filters, onChange, columns }: Props) {
               }}
             />
             <Select value={filter.op} onValueChange={(op) => set(index, { op: op as Filter["op"] })}>
-              <SelectTrigger size="sm" className="w-32" aria-label="Comparison">
+              <SelectTrigger size="sm" className="w-32" aria-label={t`Comparison`}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -70,8 +72,8 @@ export function FilterBar({ filters, onChange, columns }: Props) {
             {!["null", "not_null"].includes(filter.op) &&
               (kind === "boolean" ? (
                 <Select value={filter.value} onValueChange={(value) => set(index, { value })}>
-                  <SelectTrigger size="sm" className="w-32" aria-label="Value">
-                    <SelectValue placeholder="Choose…" />
+                  <SelectTrigger size="sm" className="w-32" aria-label={t`Value`}>
+                    <SelectValue placeholder={t`Choose…`} />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="true">true</SelectItem>
@@ -81,14 +83,14 @@ export function FilterBar({ filters, onChange, columns }: Props) {
               ) : (
                 <Input
                   className="h-8 w-40 font-mono text-[0.8125rem]"
-                  aria-label="Value"
-                  placeholder={kind === "time" ? "2026-12-31" : kind === "number" ? "0" : "text"}
+                  aria-label={t`Value`}
+                  placeholder={kind === "time" ? "2026-12-31" : kind === "number" ? "0" : t`text`}
                   inputMode={kind === "number" ? "decimal" : "text"}
                   value={filter.value}
                   onChange={(event) => set(index, { value: event.target.value })}
                 />
               ))}
-            <IconButton label="Remove the filter" type="button" size="icon-xs" onClick={() => remove(index)}>
+            <IconButton label={t`Remove the filter`} type="button" size="icon-xs" onClick={() => remove(index)}>
               <XIcon />
             </IconButton>
           </div>
@@ -104,11 +106,11 @@ export function FilterBar({ filters, onChange, columns }: Props) {
             first && setDraft([...draft, { column: first.name, op: opsOf(first.type)[0] ?? "eq", value: "" }])
           }
         >
-          <PlusIcon /> Add a filter
+          <PlusIcon /> <Trans>Add a filter</Trans>
         </Button>
         {changed && (
           <Button type="submit" size="xs" disabled={!ready}>
-            Apply
+            <Trans>Apply</Trans>
           </Button>
         )}
       </div>

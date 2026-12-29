@@ -1,6 +1,7 @@
 import json
 
 from django.http import HttpResponse, StreamingHttpResponse
+from django.utils.translation import gettext_lazy as _
 from drf_spectacular.types import OpenApiTypes
 from rest_framework import serializers
 from rest_framework.response import Response
@@ -173,9 +174,9 @@ class ChartCreateApi(BaseApi):
 
         def validate(self, attrs: dict) -> dict:
             if bool(attrs["node"]) == bool(attrs["query"]):
-                raise serializers.ValidationError("Give either node or query")
+                raise serializers.ValidationError(_("Give either node or query"))
             if attrs["snapshot"] and attrs["query"]:
-                raise serializers.ValidationError("A query reads the current snapshots")
+                raise serializers.ValidationError(_("A query reads the current snapshots"))
             return attrs
 
     class OutputSerializer(serializers.Serializer):

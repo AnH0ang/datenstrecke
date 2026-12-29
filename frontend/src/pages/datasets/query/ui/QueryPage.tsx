@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { cn } from "cn";
@@ -85,7 +87,7 @@ export function QueryPage() {
     setRecent([written, ...recent.filter((item) => item !== written)].slice(0, KEPT));
   };
   useCommands([
-    { id: "query-run", title: "Run the query", group: "Query", shortcut: "mod+enter", run, disabled: blocked },
+    { id: "query-run", title: t`Run the query`, group: "Query", shortcut: "mod+enter", run, disabled: blocked },
   ]);
 
   const columns = useMemo(() => data?.grid.columns ?? [], [data]);
@@ -96,18 +98,18 @@ export function QueryPage() {
   return (
     <Page className="max-w-none">
       <PageHeader
-        title="Query"
+        title={t`Query`}
         description={
-          <>
+          <Trans>
             Polars SQL over every dataset in <Name>{env}</Name>. It reads whole datasets and changes nothing.
-          </>
+          </Trans>
         }
         actions={
           <>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="outline" disabled={!recent.length}>
-                  <HistoryIcon /> Recent
+                  <HistoryIcon /> <Trans>Recent</Trans>
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="max-h-96 w-96">
@@ -120,7 +122,7 @@ export function QueryPage() {
             </DropdownMenu>
             <FlowAdd query={text} sources={sources.data ?? []} />
             <ActionButton blocked={blocked} disabled={!text.trim()} onClick={run}>
-              {isFetching ? <Spinner /> : <PlayIcon />} Run
+              {isFetching ? <Spinner /> : <PlayIcon />} <Trans context="verb">Run</Trans>
               <Kbd className="bg-transparent text-inherit">{shortcutKeys("mod+enter").join("")}</Kbd>
             </ActionButton>
           </>
@@ -140,13 +142,13 @@ export function QueryPage() {
           <Card className="gap-0 overflow-hidden py-0">
             <div className="flex min-h-12 items-center gap-3 border-b px-4 py-2 text-xs text-muted-foreground">
               <span className="truncate" aria-live="polite">
-                {data ? summary(data.grid.rows.length, data.about.total) : "Result"}
+                {data ? summary(data.grid.rows.length, data.about.total) : t`Result`}
               </span>
               {data && asked && (
                 <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
                   <ResultMenu query={asked.query} rows={data.about.total} />
                   {view === "table" && (
-                    <AddToReport item={{ type: "table", query: asked.query }} title="Table" disabled={isFetching} />
+                    <AddToReport item={{ type: "table", query: asked.query }} title={t`Table`} disabled={isFetching} />
                   )}
                   <ToggleGroup
                     type="single"
@@ -156,10 +158,10 @@ export function QueryPage() {
                     onValueChange={(value) => value && setView(value)}
                   >
                     <ToggleGroupItem value="table">
-                      <Table2Icon /> Table
+                      <Table2Icon /> <Trans>Table</Trans>
                     </ToggleGroupItem>
                     <ToggleGroupItem value="chart">
-                      <ChartColumnIcon /> Chart
+                      <ChartColumnIcon /> <Trans>Chart</Trans>
                     </ToggleGroupItem>
                   </ToggleGroup>
                 </div>
@@ -170,7 +172,9 @@ export function QueryPage() {
               !error &&
               !blocked && (
                 <p className="p-10 text-center text-sm text-muted-foreground">
-                  {isFetching ? "Running the query…" : "Run a query to see its rows, or click a dataset to start one."}
+                  {isFetching
+                    ? t`Running the query…`
+                    : t`Run a query to see its rows, or click a dataset to start one.`}
                 </p>
               )
             ) : view === "table" || !fits ? (
@@ -200,10 +204,12 @@ export function QueryPage() {
 
 /** The first rows of a longer result are never mistaken for all of it. */
 const summary = (shown: number, total: number) =>
-  shown < total ? `First ${count(shown)} of ${count(total)} rows. A chart counts all of them` : `${count(total)} rows`;
+  shown < total
+    ? t`First ${count(shown)} of ${count(total)} rows. A chart counts all of them`
+    : t`${count(total)} rows`;
 
 const completions = (sources: Source[]) => [
-  ...sources.map((source) => ({ name: source.name, detail: "dataset" })),
+  ...sources.map((source) => ({ name: source.name, detail: t`dataset` })),
   ...[
     ...Map.groupBy(
       sources.flatMap((source) => source.columns.map((column) => ({ column: column.name, dataset: source.name }))),

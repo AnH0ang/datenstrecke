@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Plural, Trans } from "@lingui/react/macro";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { PlusIcon } from "lucide-react";
 import { useState } from "react";
@@ -7,7 +9,6 @@ import { useInstanceAllowed } from "@/entities/session";
 import { errorText, type Pool, poolDeleteMutation, poolListOptions, poolSetMutation } from "@/shared/api";
 import { every, Form, key, required, useAppForm } from "@/shared/form";
 import { ActionButton, Ago, Code, Confirm, Loaded, Page, PageHeader, StatusBadge } from "@/shared/kit";
-import { plural } from "@/shared/lib/format";
 import { Button } from "@/shared/ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
@@ -35,11 +36,11 @@ export function PoolsPage() {
   return (
     <Page>
       <PageHeader
-        title="Pools"
-        description="A pool is a named group of workers. A transform chooses one, for example for more memory."
+        title={t`Pools`}
+        description={t`A pool is a named group of workers. A transform chooses one, for example for more memory.`}
         actions={
           <ActionButton blocked={blocked} onClick={() => setDraft(FRESH)}>
-            <PlusIcon /> New pool
+            <PlusIcon /> <Trans>New pool</Trans>
           </ActionButton>
         }
       />
@@ -55,10 +56,10 @@ export function PoolsPage() {
                       tone={!pool.reachable ? "warning" : pool.workers.length ? "success" : "destructive"}
                       className="font-sans"
                     >
-                      {!pool.reachable ? "Unknown" : pool.workers.length ? "Online" : "Offline"}
+                      {!pool.reachable ? t`Unknown` : pool.workers.length ? t`Online` : t`Offline`}
                     </StatusBadge>
                   </CardTitle>
-                  <CardDescription>{pool.description || "No description"}</CardDescription>
+                  <CardDescription>{pool.description || t`No description`}</CardDescription>
                   {!blocked && (
                     <CardAction className="flex gap-2">
                       <Button
@@ -66,11 +67,11 @@ export function PoolsPage() {
                         variant="outline"
                         onClick={() => setDraft({ name: pool.name, description: pool.description, known: true })}
                       >
-                        Edit
+                        <Trans>Edit</Trans>
                       </Button>
                       {!["default", "interactive"].includes(pool.name) && (
                         <Button size="sm" variant="outline" onClick={() => setDeleting(pool)}>
-                          Delete
+                          <Trans>Delete</Trans>
                         </Button>
                       )}
                     </CardAction>
@@ -78,19 +79,24 @@ export function PoolsPage() {
                 </CardHeader>
                 <CardContent className="space-y-2 px-5 text-sm">
                   <p className="text-muted-foreground">
-                    {plural(pool.workers.length, "worker")} · {plural(pool.running, "step")} running
+                    <Trans>
+                      <Plural value={pool.workers.length} one="# worker" other="# workers" /> ·{" "}
+                      <Plural value={pool.running} one="# step" other="# steps" /> running
+                    </Trans>
                   </p>
                   {pool.workers.map((worker) => (
                     <div key={worker.identity} className="flex items-baseline justify-between gap-4 text-xs">
                       <span className="truncate font-mono">{worker.identity}</span>
                       <span className="shrink-0 text-muted-foreground">
-                        seen <Ago at={worker.seen_at} />
+                        <Trans>seen</Trans> <Ago at={worker.seen_at} />
                       </span>
                     </div>
                   ))}
                   {pool.reachable && !pool.workers.length && (
                     <p className="text-muted-foreground">
-                      Start a worker with <Code>manage.py worker --pool {pool.name}</Code>
+                      <Trans>
+                        Start a worker with <Code>manage.py worker --pool {pool.name}</Code>
+                      </Trans>
                     </p>
                   )}
                 </CardContent>
@@ -112,9 +118,9 @@ export function PoolsPage() {
       <Confirm
         open={deleting !== null}
         onOpenChange={() => setDeleting(null)}
-        title={`Delete the pool ${deleting?.name ?? ""}?`}
-        description="Transforms that name it wait until a pool with this name is back."
-        action="Delete"
+        title={t`Delete the pool ${deleting?.name ?? ""}?`}
+        description={t`Transforms that name it wait until a pool with this name is back.`}
+        action={t`Delete`}
         destructive
         onConfirm={() => deleting && remove.mutate({ path: { pool: deleting.id } })}
       />
@@ -138,27 +144,35 @@ function PoolForm({
   return (
     <Form form={form} className="grid gap-6">
       <DialogHeader>
-        <DialogTitle>{known ? `Edit ${pool.name}` : "New pool"}</DialogTitle>
-        <DialogDescription>The pool works as soon as a worker with its name is running.</DialogDescription>
+        <DialogTitle>{known ? t`Edit ${pool.name}` : t`New pool`}</DialogTitle>
+        <DialogDescription>
+          <Trans>The pool works as soon as a worker with its name is running.</Trans>
+        </DialogDescription>
       </DialogHeader>
       <FieldGroup>
         <form.AppField name="name" validators={{ onSubmit: every(required, key) }}>
           {(field) => (
-            <field.TextField id="pool-name" label="Name" disabled={known} className="font-mono" placeholder="highmem" />
+            <field.TextField
+              id="pool-name"
+              label={t`Name`}
+              disabled={known}
+              className="font-mono"
+              placeholder="highmem"
+            />
           )}
         </form.AppField>
         <form.AppField name="description">
           {(field) => (
-            <field.TextField id="pool-about" label="Description" placeholder="64 GB machines for wide joins" />
+            <field.TextField id="pool-about" label={t`Description`} placeholder={t`64 GB machines for wide joins`} />
           )}
         </form.AppField>
       </FieldGroup>
       <DialogFooter>
         <Button type="button" variant="outline" onClick={onClose}>
-          Cancel
+          <Trans>Cancel</Trans>
         </Button>
         <Button type="submit" disabled={pending}>
-          Save
+          <Trans>Save</Trans>
         </Button>
       </DialogFooter>
     </Form>

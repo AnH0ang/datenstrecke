@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+
 import { type FlowGraph, type FlowNode, opKey, ordered, type Value } from "@/entities/flow";
 import { textOf } from "@/shared/lib/text";
 import { opTitle } from "@/widgets/node-form";
@@ -5,7 +7,7 @@ import { opTitle } from "@/widgets/node-form";
 import { type Known, stepOf, statusOf } from "./cards";
 
 /** What nodes can be filtered by, besides a text. */
-export const FILTERS = { failed: "Failed", stale: "Stale", disabled: "Disabled", warnings: "Warnings" } as const;
+export const FILTERS = { failed: t`Failed`, stale: t`Stale`, disabled: t`Disabled`, warnings: t`Warnings` } as const;
 export type Filter = keyof typeof FILTERS;
 
 /** The filters in an address, such as `failed,stale`. */
@@ -24,8 +26,8 @@ export type Found = {
   elsewhere: number;
 };
 
-const FIELDS: Record<string, string> = { query: "SQL", code: "Python code" };
-const words = (name: string) => FIELDS[name] ?? `the field ${name}`;
+const FIELDS: Record<string, string> = { query: "SQL", code: t`Python code` };
+const words = (name: string) => FIELDS[name] ?? t`the field ${name}`;
 /** Names of other nodes, and what has a place of its own. */
 const ELSEWHERE = new Set(["type", "inputs", "outputs", "description", "ops", "checks"]);
 
@@ -43,18 +45,18 @@ function placesOf(node: FlowNode, columns: string[], code: string): { where: str
   const list = (value: unknown) => (Array.isArray(value) ? (value as Value[]) : []);
   return [
     { where: "", texts: [node.name] },
-    { where: "its type", texts: [node.type, node.kind] },
-    { where: "a column", texts: columns },
-    { where: "its description", texts: [textOf(node.value.description)] },
+    { where: t`its type`, texts: [node.type, node.kind] },
+    { where: t`a column`, texts: columns },
+    { where: t`its description`, texts: [textOf(node.value.description)] },
     ...list(node.value.ops).map((op, index) => ({
-      where: `step ${index + 1}, ${opTitle(op)}`,
+      where: t`step ${index + 1}, ${opTitle(op)}`,
       texts: [opKey(op), opTitle(op), ...textsIn(op[opKey(op)]), textOf(op.comment)],
     })),
-    ...list(node.value.checks).map((check, index) => ({ where: `check ${index + 1}`, texts: textsIn(check) })),
+    ...list(node.value.checks).map((check, index) => ({ where: t`check ${index + 1}`, texts: textsIn(check) })),
     ...Object.entries(node.value).flatMap(([name, value]) =>
       ELSEWHERE.has(name) ? [] : [{ where: words(name), texts: textsIn(value) }],
     ),
-    { where: `the code of ${textOf(node.value.function)}`, texts: [code] },
+    { where: t`the code of ${textOf(node.value.function)}`, texts: [code] },
   ];
 }
 

@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
 import { CopyIcon } from "lucide-react";
 import type { ReactNode } from "react";
@@ -58,13 +60,19 @@ export function TokenSheet({
         <Form form={form} className="flex h-full min-h-0 flex-col">
           <SheetHeader>
             <SheetTitle>{title}</SheetTitle>
-            <SheetDescription>For the command line and for CI. It is sent as a bearer token.</SheetDescription>
+            <SheetDescription>
+              <Trans>For the command line and for CI. It is sent as a bearer token.</Trans>
+            </SheetDescription>
           </SheetHeader>
           {secret ? (
             <div className="flex-1 space-y-4 p-5">
               <Alert>
-                <AlertTitle>Copy it now</AlertTitle>
-                <AlertDescription>It is stored as a hash and cannot be shown again.</AlertDescription>
+                <AlertTitle>
+                  <Trans>Copy it now</Trans>
+                </AlertTitle>
+                <AlertDescription>
+                  <Trans>It is stored as a hash and cannot be shown again.</Trans>
+                </AlertDescription>
               </Alert>
               <div className="flex gap-2">
                 <Input
@@ -72,17 +80,17 @@ export function TokenSheet({
                   value={secret}
                   className="font-mono text-xs"
                   onFocus={(event) => event.target.select()}
-                  aria-label="Token"
+                  aria-label={t`Token`}
                 />
                 <Button
                   type="button"
                   variant="outline"
                   onClick={() => {
                     void navigator.clipboard.writeText(secret);
-                    toast.success("Copied");
+                    toast.success(t`Copied`);
                   }}
                 >
-                  <CopyIcon /> Copy
+                  <CopyIcon /> <Trans>Copy</Trans>
                 </Button>
               </div>
             </div>
@@ -90,20 +98,24 @@ export function TokenSheet({
             <FieldGroup className="min-h-0 flex-1 overflow-auto p-5">
               {extra}
               <form.AppField name="name" validators={{ onSubmit: required }}>
-                {(field) => <field.TextField id="token-name" label="Name" maxLength={64} placeholder="CI on GitHub" />}
+                {(field) => (
+                  <field.TextField id="token-name" label={t`Name`} maxLength={64} placeholder={t`CI on GitHub`} />
+                )}
               </form.AppField>
               <form.Field name="days">
                 {(field) => (
                   <Field>
-                    <FieldLabel>Expires after</FieldLabel>
+                    <FieldLabel>
+                      <Trans>Expires after</Trans>
+                    </FieldLabel>
                     <Select value={field.state.value} onValueChange={field.handleChange}>
-                      <SelectTrigger aria-label="Expires after">
+                      <SelectTrigger aria-label={t`Expires after`}>
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
                         {[7, 30, 90, 180, 365].map((value) => (
                           <SelectItem key={value} value={String(value)}>
-                            {value} days
+                            <Trans>{value} days</Trans>
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -114,8 +126,12 @@ export function TokenSheet({
               <form.Field name="scopes">
                 {(field) => (
                   <Field>
-                    <FieldLabel>Scopes</FieldLabel>
-                    <FieldDescription>Give only what the token needs.</FieldDescription>
+                    <FieldLabel>
+                      <Trans>Scopes</Trans>
+                    </FieldLabel>
+                    <FieldDescription>
+                      <Trans>Give only what the token needs.</Trans>
+                    </FieldDescription>
                     <div className="space-y-2.5">
                       {offered.map((scope) => (
                         <Label key={scope} className="items-start font-normal">
@@ -143,17 +159,17 @@ export function TokenSheet({
           <SheetFooter className="flex-row justify-end">
             {secret ? (
               <Button type="button" onClick={() => onOpenChange(false)}>
-                Done
+                <Trans>Done</Trans>
               </Button>
             ) : (
               <>
                 <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-                  Cancel
+                  <Trans>Cancel</Trans>
                 </Button>
                 <form.Subscribe selector={({ values }) => !values.name || !values.scopes.length}>
                   {(incomplete) => (
                     <Button type="submit" disabled={incomplete || pending || !ready}>
-                      Create token
+                      <Trans>Create token</Trans>
                     </Button>
                   )}
                 </form.Subscribe>
@@ -180,11 +196,19 @@ export const TokenTable = ({
   <Table>
     <TableHeader>
       <TableRow>
-        <TableHead>Token</TableHead>
-        <TableHead>{showOwner ? "Account" : "Project"}</TableHead>
-        <TableHead>Scopes</TableHead>
-        <TableHead>Last used</TableHead>
-        <TableHead>Expires</TableHead>
+        <TableHead>
+          <Trans>Token</Trans>
+        </TableHead>
+        <TableHead>{showOwner ? t`Account` : t`Project`}</TableHead>
+        <TableHead>
+          <Trans>Scopes</Trans>
+        </TableHead>
+        <TableHead>
+          <Trans>Last used</Trans>
+        </TableHead>
+        <TableHead>
+          <Trans>Expires</Trans>
+        </TableHead>
         <TableHead className="w-24" />
       </TableRow>
     </TableHeader>
@@ -200,11 +224,13 @@ export const TokenTable = ({
             {token.scopes.join(", ")}
           </TableCell>
           <TableCell className="text-muted-foreground">
-            {token.last_used_at ? <Ago at={token.last_used_at} /> : "Never"}
+            {token.last_used_at ? <Ago at={token.last_used_at} /> : t`Never`}
           </TableCell>
           <TableCell>
             {token.expired ? (
-              <StatusBadge tone="destructive">Expired</StatusBadge>
+              <StatusBadge tone="destructive">
+                <Trans>Expired</Trans>
+              </StatusBadge>
             ) : (
               <span className="text-muted-foreground">{moment(token.expires_at)}</span>
             )}
@@ -217,7 +243,7 @@ export const TokenTable = ({
               title={blocked}
               onClick={() => onRevoke(token)}
             >
-              Revoke
+              <Trans>Revoke</Trans>
             </Button>
           </TableCell>
         </TableRow>

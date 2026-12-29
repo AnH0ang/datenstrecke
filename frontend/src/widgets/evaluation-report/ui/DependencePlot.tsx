@@ -1,3 +1,4 @@
+import { t } from "@lingui/core/macro";
 import { useState } from "react";
 import { Bar, BarChart, CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts";
 
@@ -11,7 +12,7 @@ import { Plot } from "./Plot";
 function Shape({ item }: { item: Dependence }) {
   const names = Object.keys(item.average).slice(0, MOST_LINES);
   const config = Object.fromEntries(
-    names.map((name, index) => [`y${index}`, { label: name || "Prediction", color: LINES[index]?.color ?? "" }]),
+    names.map((name, index) => [`y${index}`, { label: name || t`Prediction`, color: LINES[index]?.color ?? "" }]),
   );
   const numeric = item.values.every((value) => typeof value === "number");
   // Dates lie on a line as well, as far apart as they are.
@@ -31,7 +32,7 @@ function Shape({ item }: { item: Dependence }) {
           <ChartTooltipContent
             labelFormatter={(_, items) => {
               const at = items[0]?.payload.x as number | string | undefined;
-              return `${item.feature} ${typeof at === "number" ? show(at) : `is ${at}`}`;
+              return `${item.feature} ${typeof at === "number" ? show(at) : t`is ${at ?? ""}`}`;
             }}
           />
         }
@@ -108,11 +109,13 @@ export function DependencePlot({ report }: { report: Report }) {
   const outcome = report.outcomes[0];
   return (
     <Plot
-      title="Partial dependence"
+      title={t`Partial dependence`}
       hint={
         item.lines.length > 0
-          ? `The average ${outcome ? `probability of ${outcome}` : "prediction"} while one feature changes and the rest stays. Each thin line is one row`
-          : "The average probability of each class while one feature changes and the rest stays"
+          ? outcome
+            ? t`The average probability of ${outcome} while one feature changes and the rest stays. Each thin line is one row`
+            : t`The average prediction while one feature changes and the rest stays. Each thin line is one row`
+          : t`The average probability of each class while one feature changes and the rest stays`
       }
     >
       <div className="space-y-4">
@@ -122,7 +125,7 @@ export function DependencePlot({ report }: { report: Report }) {
           size="sm"
           spacing={1}
           className="flex-wrap"
-          aria-label="Feature"
+          aria-label={t`Feature`}
           value={item.feature}
           onValueChange={(next) => next && setPicked(next)}
         >

@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { cn } from "cn";
 import { Area, CartesianGrid, ComposedChart, Line, ReferenceLine, XAxis, YAxis } from "recharts";
 
@@ -7,10 +9,10 @@ import { type ChartConfig, ChartContainer, ChartTooltip, ChartTooltipContent } f
 import { axisOf, boundsText, expectedOf, type Judged, ticksOf, valueText } from "../model/checks";
 
 const CONFIG = {
-  value: { label: "Value", color: "var(--chart-2)" },
-  expected: { label: "Expected", color: "var(--success)" },
-  min: { label: "Fails below", color: "var(--destructive-ink)" },
-  max: { label: "Fails above", color: "var(--destructive-ink)" },
+  value: { label: t`Value`, color: "var(--chart-2)" },
+  expected: { label: t`Expected`, color: "var(--success)" },
+  min: { label: t`Fails below`, color: "var(--destructive-ink)" },
+  max: { label: t`Fails above`, color: "var(--destructive-ink)" },
 } satisfies ChartConfig;
 
 type Point = Judged & { at: string; min: number | null; max: number | null };
@@ -139,11 +141,12 @@ export function CheckChart({ results, className, axes = false, marks = [] }: Pro
       {text && (
         <p className="flex flex-wrap gap-x-4 gap-y-1 pt-2 text-xs text-muted-foreground">
           <span className="flex items-center gap-1.5">
-            <span className="size-3 border bg-success/25" /> Expected {text.expected}
+            <span className="size-3 border bg-success/25" /> <Trans>Expected {text.expected}</Trans>
           </span>
           {text.fails && (
             <span className="flex items-center gap-1.5">
-              <span className="w-4 border-t-[1.5px] border-dashed border-destructive-ink" /> Fails {text.fails}
+              <span className="w-4 border-t-[1.5px] border-dashed border-destructive-ink" />{" "}
+              <Trans>Fails {text.fails}</Trans>
             </span>
           )}
         </p>

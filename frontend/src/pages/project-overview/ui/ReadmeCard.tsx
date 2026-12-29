@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { BookOpenTextIcon, FileTextIcon, PencilIcon } from "lucide-react";
@@ -25,10 +27,10 @@ export function ReadmeCard() {
     return (
       <EmptyState
         icon={BookOpenTextIcon}
-        title="No README yet"
+        title={t`No README yet`}
         action={
           <ActionButton
-            blocked={isMain ? "main is read-only. Write it on a branch" : allowed("code:write")}
+            blocked={isMain ? t`main is read-only. Write it on a branch` : allowed("code:write")}
             disabled={save.isPending}
             onClick={() =>
               save.mutate({
@@ -37,11 +39,13 @@ export function ReadmeCard() {
               })
             }
           >
-            Start one
+            <Trans>Start one</Trans>
           </ActionButton>
         }
       >
-        The file README.md of the project shows up here. Say in it what the project is for, and where to start.
+        <Trans>
+          The file README.md of the project shows up here. Say in it what the project is for, and where to start.
+        </Trans>
       </EmptyState>
     );
   }
@@ -52,7 +56,7 @@ export function ReadmeCard() {
         <CardAction>
           <Button size="sm" variant="outline" asChild>
             <Link to="/projects/$project/files" params={{ project }} search={{ env, path: file }}>
-              {isMain ? <FileTextIcon /> : <PencilIcon />} {isMain ? "Open" : "Edit"}
+              {isMain ? <FileTextIcon /> : <PencilIcon />} {isMain ? t`Open` : t`Edit`}
             </Link>
           </Button>
         </CardAction>

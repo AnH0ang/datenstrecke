@@ -6,6 +6,7 @@ from typing import Any
 
 import polars as pl
 import xlsxwriter
+from django.utils.translation import gettext_noop as _
 
 from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.integrations.store import store_open
@@ -41,7 +42,11 @@ def snapshot_export(
     else:
         snapshot = snapshot_current(project=project, environment=environment, node=node)
     if snapshot is None or not snapshot.manifest.get("output"):
-        raise ApplicationError(f"{node} has no rows in {environment}", code="no_snapshot")
+        raise ApplicationError(
+            _("{node} has no rows in {environment}"),
+            code="no_snapshot",
+            values={"node": node, "environment": environment},
+        )
     store, manifest = store_open(project.slug), Manifest.model_validate(snapshot.manifest)
     return rows_export(store=store, path=store.rows_path(manifest), name=node, ending=ending)
 
@@ -56,8 +61,9 @@ def rows_export(*, store: Store, path: str, name: str, ending: str) -> Iterator[
         total = rows.select(pl.len()).collect().item()
         if total > SHEET_ROWS:
             raise ApplicationError(
-                f"{name} has {total:,} rows, and Excel takes {SHEET_ROWS:,}. Download it as CSV or Parquet",
+                _("{name} has {total:,} rows, and Excel takes {sheet_rows:,}. Download it as CSV or Parquet"),
                 code="too_many_rows",
+                values={"name": name, "total": total, "sheet_rows": SHEET_ROWS},
             )
         return xlsx_chunks(flat(rows), name)
     return file_chunks(store.files.open(path, "rb"))

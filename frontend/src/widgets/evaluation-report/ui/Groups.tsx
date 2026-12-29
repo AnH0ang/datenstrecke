@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { cn } from "cn";
 
 import { count, metric } from "@/shared/lib/format";
@@ -17,17 +19,19 @@ export function Groups({ item, report, metrics }: { item: Grouping; report: Repo
   return (
     <Plot
       title={
-        <>
+        <Trans>
           By <span className="font-mono text-[0.93em]">{item.column}</span>
-        </>
+        </Trans>
       }
-      hint={`The metrics of each group. Over all rows, ${main} is ${metric(whole)}`}
+      hint={t`The metrics of each group. Over all rows, ${main} is ${metric(whole)}`}
     >
       <Table>
         <TableHeader>
           <TableRow>
             <TableHead className="font-mono text-[0.8125rem]">{item.column}</TableHead>
-            <TableHead className="text-right">Rows</TableHead>
+            <TableHead className="text-right">
+              <Trans>Rows</Trans>
+            </TableHead>
             {shown.map((name) => (
               <TableHead key={name} className="text-right font-mono text-[0.8125rem]">
                 {name}

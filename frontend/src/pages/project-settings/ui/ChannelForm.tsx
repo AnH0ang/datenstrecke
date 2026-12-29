@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { useEnvironment } from "@/entities/environment";
@@ -29,15 +31,17 @@ export function ChannelForm({ draft: { known, ...channel }, onClose }: { draft: 
   return (
     <Form form={form} className="flex h-full min-h-0 flex-col">
       <SheetHeader>
-        <SheetTitle>{known ? `Edit ${channel.name}` : "Add a channel"}</SheetTitle>
-        <SheetDescription>Stored on the server. The rules of the manifest refer to it by name.</SheetDescription>
+        <SheetTitle>{known ? t`Edit ${channel.name}` : t`Add a channel`}</SheetTitle>
+        <SheetDescription>
+          <Trans>Stored on the server. The rules of the manifest refer to it by name.</Trans>
+        </SheetDescription>
       </SheetHeader>
       <FieldGroup className="min-h-0 flex-1 overflow-auto p-5">
         <form.AppField name="name" validators={{ onSubmit: every(required, key) }}>
           {(field) => (
             <field.TextField
               id="channel-name"
-              label="Name"
+              label={t`Name`}
               disabled={known}
               className="font-mono"
               placeholder="ml-alerts"
@@ -48,7 +52,7 @@ export function ChannelForm({ draft: { known, ...channel }, onClose }: { draft: 
           {(field) => (
             <field.SelectField
               id="channel-kind"
-              label="Kind"
+              label={t`Kind`}
               options={Object.entries(CHANNEL_KINDS).map(([value, { label, icon: Icon }]) => ({
                 value,
                 label: (
@@ -64,18 +68,23 @@ export function ChannelForm({ draft: { known, ...channel }, onClose }: { draft: 
           {(kind) =>
             kind === "email" ? (
               <form.AppField name="target" validators={{ onSubmit: every(required, email) }}>
-                {(field) => <field.TextField id="channel-target" label="Address" type="email" />}
+                {(field) => <field.TextField id="channel-target" label={t`Address`} type="email" />}
               </form.AppField>
             ) : (
               <form.AppField name="url" validators={{ onSubmit: known ? url : every(required, url) }}>
                 {(field) => (
                   <field.TextField
                     id="channel-url"
-                    label="Webhook address"
-                    description={`${CHANNEL_KINDS[kind].help} Whoever has it can post, so it is stored encrypted and only its host is shown.`}
+                    label={t`Webhook address`}
+                    description={[
+                      CHANNEL_KINDS[kind].help,
+                      t`Whoever has it can post, so it is stored encrypted and only its host is shown.`,
+                    ]
+                      .filter(Boolean)
+                      .join(" ")}
                     type="url"
                     autoComplete="off"
-                    placeholder={known ? "Unchanged" : CHANNEL_KINDS[kind].example}
+                    placeholder={known ? t`Unchanged` : CHANNEL_KINDS[kind].example}
                   />
                 )}
               </form.AppField>
@@ -86,10 +95,10 @@ export function ChannelForm({ draft: { known, ...channel }, onClose }: { draft: 
       </FieldGroup>
       <SheetFooter className="flex-row justify-end">
         <Button type="button" variant="outline" onClick={onClose}>
-          Cancel
+          <Trans>Cancel</Trans>
         </Button>
         <Button type="submit" disabled={save.isPending}>
-          Save
+          <Trans>Save</Trans>
         </Button>
       </SheetFooter>
     </Form>

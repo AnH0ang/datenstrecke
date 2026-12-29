@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { cn } from "cn";
 import { ArrowRightIcon } from "lucide-react";
@@ -55,21 +57,23 @@ function Comparison({ compared, choices }: { compared: Compared; choices: Props[
     <>
       <SheetHeader>
         <SheetTitle>
-          What changed in <Name>{node}</Name>
+          <Trans>
+            What changed in <Name>{node}</Name>
+          </Trans>
         </SheetTitle>
         <SheetDescription asChild>
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             {choices ? (
               <>
                 <Snapshots
-                  label="Older snapshot"
+                  label={t`Older snapshot`}
                   value={before}
                   sides={choices.sides}
                   onChange={(side) => choices.onChange(side, after)}
                 />
-                <ArrowRightIcon className="size-4" aria-label="compared with" />
+                <ArrowRightIcon className="size-4" aria-label={t`compared with`} />
                 <Snapshots
-                  label="Newer snapshot"
+                  label={t`Newer snapshot`}
                   value={after}
                   sides={choices.sides}
                   onChange={(side) => choices.onChange(before, side)}
@@ -78,7 +82,7 @@ function Comparison({ compared, choices }: { compared: Compared; choices: Props[
             ) : (
               <>
                 <Built side={before} />
-                <ArrowRightIcon className="size-4" aria-label="compared with" />
+                <ArrowRightIcon className="size-4" aria-label={t`compared with`} />
                 <Built side={after} />
               </>
             )}
@@ -87,7 +91,9 @@ function Comparison({ compared, choices }: { compared: Compared; choices: Props[
       </SheetHeader>
       <div className="flex min-h-12 shrink-0 flex-wrap items-center gap-x-6 gap-y-2 border-b bg-secondary-background px-5 py-2 text-sm">
         <div className="flex min-w-0 items-center gap-2">
-          <span className="shrink-0 text-muted-foreground">A row is named by</span>
+          <span className="shrink-0 text-muted-foreground">
+            <Trans>A row is named by</Trans>
+          </span>
           <KeyPicker columns={both} value={keys} onChange={(next) => setRules({ ...rules, keys: next })} />
         </div>
         <Tolerance value={rules.tolerance} onChange={(tolerance) => setRules({ ...rules, tolerance })} />
@@ -105,7 +111,9 @@ function Comparison({ compared, choices }: { compared: Compared; choices: Props[
         ) : (
           !error && (
             <div className="space-y-4 p-5">
-              <p className="text-sm text-muted-foreground">Comparing the rows of both snapshots…</p>
+              <p className="text-sm text-muted-foreground">
+                <Trans>Comparing the rows of both snapshots…</Trans>
+              </p>
               <Loading rows={5} />
             </div>
           )
@@ -127,43 +135,45 @@ function Found({ compared, rules, found }: { compared: Compared; rules: Rules; f
         <div className="grid grid-cols-2 gap-3 border-b p-5 sm:grid-cols-4">
           <Tile
             tone="warning"
-            title="Changed"
+            title={t`Changed`}
             rows={rows.changed}
             of={rows.both}
-            hint="of the rows in both"
+            hint={t`of the rows in both`}
             chosen={kind === "changed"}
             onChoose={() => setChosen({ kind: "changed", column: "" })}
           />
           <Tile
             tone="success"
-            title="Added"
+            title={t`Added`}
             rows={rows.added}
             of={found.after}
-            hint="of the rows now"
+            hint={t`of the rows now`}
             chosen={kind === "added"}
             onChoose={() => setChosen({ kind: "added", column: "" })}
           />
           <Tile
             tone="destructive"
-            title="Removed"
+            title={t`Removed`}
             rows={rows.removed}
             of={found.before}
-            hint="of the rows before"
+            hint={t`of the rows before`}
             chosen={kind === "removed"}
             onChoose={() => setChosen({ kind: "removed", column: "" })}
           />
           <Tile
             tone="neutral"
-            title="The same"
+            title={t`The same`}
             rows={rows.both - rows.changed}
             of={rows.both}
-            hint="of the rows in both"
+            hint={t`of the rows in both`}
           />
         </div>
       ) : (
         <p className="border-b px-5 py-4 text-sm text-muted-foreground">
-          {count(found.before)} rows before, {count(found.after)} now. Nothing is known that names a row, so only the
-          columns are compared. Choose the columns that name a row, such as an id, to compare the rows as well.
+          <Trans>
+            {count(found.before)} rows before, {count(found.after)} now. Nothing is known that names a row, so only the
+            columns are compared. Choose the columns that name a row, such as an id, to compare the rows as well.
+          </Trans>
         </p>
       )}
       <ColumnTable
@@ -226,8 +236,10 @@ function Tile({ tone, title, rows, of, hint, chosen, onChoose }: TileProps) {
 
 const Built = ({ side }: { side: Side }) => (
   <span>
-    <span className="font-mono text-[0.8125rem] text-foreground">{side.environment}</span>, built{" "}
-    <Ago at={side.built_at} />
+    <Trans>
+      <span className="font-mono text-[0.8125rem] text-foreground">{side.environment}</span>, built{" "}
+      <Ago at={side.built_at} />
+    </Trans>
   </span>
 );
 
@@ -280,7 +292,7 @@ function Tolerance({ value, onChange }: { value: number; onChange: (tolerance: n
       }}
     >
       <Label htmlFor="tolerance" className="font-normal text-muted-foreground">
-        Decimal numbers may differ by
+        <Trans>Decimal numbers may differ by</Trans>
       </Label>
       <Input
         id="tolerance"

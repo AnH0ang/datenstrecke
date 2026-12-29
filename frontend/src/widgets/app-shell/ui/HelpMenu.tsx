@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import {
   BookOpenIcon,
   BugIcon,
@@ -27,20 +29,20 @@ const ISSUES = "https://github.com/AnH0ang/datenstrecke/issues";
 const docsAddress = (page = "") => (page ? `${DOCS}${page}/` : DOCS);
 
 const LINKS = [
-  { id: "docs", title: "Documentation", to: docsAddress(), icon: BookOpenIcon, keywords: ["help", "manual", "guide"] },
+  { id: "docs", title: t`Documentation`, to: docsAddress(), icon: BookOpenIcon, keywords: ["help", "manual", "guide"] },
   {
     id: "news",
-    title: "What's new",
+    title: t`What's new`,
     to: docsAddress("reference/changelog"),
     icon: MegaphoneIcon,
     keywords: ["changelog", "release", "version"],
   },
-  { id: "issue", title: "Report a problem", to: ISSUES, icon: BugIcon, keywords: ["bug", "issue", "feedback"] },
+  { id: "issue", title: t`Report a problem`, to: ISSUES, icon: BugIcon, keywords: ["bug", "issue", "feedback"] },
 ];
 
 /** The ways to the documentation. Its first entry is about the page that is open. */
 export function HelpMenu({ page }: { page: Entry | undefined }) {
-  const here = page?.docs ? { title: `Help for ${page.title}`, to: docsAddress(page.docs) } : undefined;
+  const here = page?.docs ? { title: t`Help for ${page.title}`, to: docsAddress(page.docs) } : undefined;
   const open = (address: string) => window.open(address, "_blank", "noreferrer");
   useCommands([
     ...(here ? [{ id: "help:page", title: here.title, group: "Help", run: () => open(here.to) }] : []),
@@ -56,9 +58,11 @@ export function HelpMenu({ page }: { page: Entry | undefined }) {
     <SidebarMenuItem>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <SidebarMenuButton tooltip="Help">
+          <SidebarMenuButton tooltip={t`Help`}>
             <CircleQuestionMarkIcon />
-            <span>Help</span>
+            <span>
+              <Trans>Help</Trans>
+            </span>
           </SidebarMenuButton>
         </DropdownMenuTrigger>
         <DropdownMenuContent className="w-56" align="start" side="top">
@@ -81,7 +85,7 @@ export function HelpMenu({ page }: { page: Entry | undefined }) {
           ))}
           <DropdownMenuSeparator />
           <DropdownMenuItem onSelect={() => useCommandRegistry.getState().commands["shortcuts"]?.run()}>
-            <KeyboardIcon /> Keyboard shortcuts
+            <KeyboardIcon /> <Trans>Keyboard shortcuts</Trans>
             <DropdownMenuShortcut>{shortcutKeys("?").join("")}</DropdownMenuShortcut>
           </DropdownMenuItem>
         </DropdownMenuContent>

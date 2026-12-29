@@ -1,0 +1,682 @@
+# The texts of the server. `just gen-messages` adds new ones, and compiles them.
+msgid ""
+msgstr ""
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-29 10:42+0000\n"
+"Language: de\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: datenstrecke/access/models.py
+msgid "Bind a role to a user or to a group"
+msgstr "Binden Sie eine Rolle an einen Benutzer oder an eine Gruppe"
+
+#: datenstrecke/access/scopes.py
+msgid "See the project and its settings"
+msgstr "Das Projekt und seine Einstellungen sehen"
+
+#: datenstrecke/access/scopes.py
+msgid "Change project settings"
+msgstr "Einstellungen des Projekts ändern"
+
+#: datenstrecke/access/scopes.py
+msgid "Delete the project"
+msgstr "Das Projekt löschen"
+
+#: datenstrecke/access/scopes.py
+msgid "Read files, the graph and diffs"
+msgstr "Dateien, den Graphen und Unterschiede lesen"
+
+#: datenstrecke/access/scopes.py
+msgid "Commit YAML files to unprotected branches"
+msgstr "YAML-Dateien auf ungeschützte Branches committen"
+
+#: datenstrecke/access/scopes.py
+msgid "Commit Python files, code in flows, notebooks and dependencies"
+msgstr "Python-Dateien, Code in Flows, Notebooks und Abhängigkeiten committen"
+
+#: datenstrecke/access/scopes.py
+msgid "Merge into main"
+msgstr "In main zusammenführen"
+
+#: datenstrecke/access/scopes.py
+msgid "Start builds"
+msgstr "Builds starten"
+
+#: datenstrecke/access/scopes.py
+msgid "See runs, plans and logs"
+msgstr "Läufe, Pläne und Logs sehen"
+
+#: datenstrecke/access/scopes.py
+msgid "Cancel runs"
+msgstr "Läufe abbrechen"
+
+#: datenstrecke/access/scopes.py
+msgid "Approve or reject waiting snapshots"
+msgstr "Wartende Snapshots freigeben oder ablehnen"
+
+#: datenstrecke/access/scopes.py
+msgid "See schemas, statistics, correlations, check results, lineage and reports for viewers"
+msgstr "Schemas, Statistiken, Korrelationen, Prüfergebnisse, Herkunft und Berichte für Betrachter sehen"
+
+#: datenstrecke/access/scopes.py
+msgid "See rows, draw charts and run queries"
+msgstr "Zeilen sehen, Diagramme zeichnen und Abfragen ausführen"
+
+#: datenstrecke/access/scopes.py
+msgid "Download whole snapshots and the results of queries"
+msgstr "Ganze Snapshots und die Ergebnisse von Abfragen herunterladen"
+
+#: datenstrecke/access/scopes.py
+msgid "See model versions and metrics"
+msgstr "Modellversionen und Metriken sehen"
+
+#: datenstrecke/access/scopes.py
+msgid "Write notes, tags and the card of a model"
+msgstr "Notizen, Schlagwörter und die Karte eines Modells schreiben"
+
+#: datenstrecke/access/scopes.py
+msgid "Move a model pointer forward or back"
+msgstr "Den Zeiger eines Modells vor- oder zurücksetzen"
+
+#: datenstrecke/access/scopes.py
+msgid "Open notebook sessions"
+msgstr "Notebook-Sitzungen öffnen"
+
+#: datenstrecke/access/scopes.py
+msgid "Pause and resume triggers, and make the addresses that start them"
+msgstr "Trigger pausieren und fortsetzen und die Adressen erstellen, die sie starten"
+
+#: datenstrecke/access/scopes.py
+msgid "See connection names and non-secret settings"
+msgstr "Namen und nicht geheime Einstellungen von Verbindungen sehen"
+
+#: datenstrecke/access/scopes.py
+msgid "Run builds that read or write through connections"
+msgstr "Builds ausführen, die über Verbindungen lesen oder schreiben"
+
+#: datenstrecke/access/scopes.py
+msgid "Create and change connections and their secrets"
+msgstr "Verbindungen und ihre Geheimnisse anlegen und ändern"
+
+#: datenstrecke/access/scopes.py
+msgid "Chat with the assistant, which sends parts of the project to a language model"
+msgstr "Mit dem Assistenten chatten, der Teile des Projekts an ein Sprachmodell sendet"
+
+#: datenstrecke/access/scopes.py
+msgid "See role bindings"
+msgstr "Rollenbindungen sehen"
+
+#: datenstrecke/access/scopes.py
+msgid "Change role bindings"
+msgstr "Rollenbindungen ändern"
+
+#: datenstrecke/access/scopes.py
+msgid "Create and revoke tokens and service accounts"
+msgstr "Tokens und Dienstkonten anlegen und widerrufen"
+
+#: datenstrecke/access/scopes.py
+msgid "Read the audit log"
+msgstr "Das Audit-Log lesen"
+
+#: datenstrecke/access/scopes.py
+msgid "Create projects"
+msgstr "Projekte anlegen"
+
+#: datenstrecke/access/scopes.py
+msgid "Create and change custom roles"
+msgstr "Eigene Rollen anlegen und ändern"
+
+#: datenstrecke/access/scopes.py
+msgid "Name and describe pools"
+msgstr "Pools benennen und beschreiben"
+
+#: datenstrecke/access/scopes.py
+msgid "Administer the instance"
+msgstr "Die Instanz administrieren"
+
+#: datenstrecke/access/scopes.py
+msgid "Sees everything but rows and secrets"
+msgstr "Sieht alles außer Zeilen und Geheimnissen"
+
+#: datenstrecke/access/scopes.py
+msgid "Builds flows without code"
+msgstr "Baut Flows ohne Code"
+
+#: datenstrecke/access/scopes.py
+msgid "Writes code and notebooks as well"
+msgstr "Schreibt auch Code und Notebooks"
+
+#: datenstrecke/access/scopes.py
+msgid "Publishes, approves and keeps prod healthy"
+msgstr "Veröffentlicht, gibt frei und hält prod gesund"
+
+#: datenstrecke/access/scopes.py
+msgid "Every scope of a project"
+msgstr "Jede Berechtigung eines Projekts"
+
+#: datenstrecke/access/scopes.py
+msgid "Creates projects"
+msgstr "Legt Projekte an"
+
+#: datenstrecke/access/scopes.py
+msgid "Every scope on the instance and in every project"
+msgstr "Jede Berechtigung auf der Instanz und in jedem Projekt"
+
+#: datenstrecke/access/scopes.py
+msgid "What the built-in trigger account needs"
+msgstr "Was das eingebaute Triggerkonto braucht"
+
+#: datenstrecke/access/services.py
+#, python-brace-format
+msgid "You do not hold {scope}, so you cannot grant it"
+msgstr "Sie haben {scope} nicht und können es deshalb nicht vergeben"
+
+#: datenstrecke/access/services.py
+#, python-brace-format
+msgid "{principal} has no account. Ask them to sign up first"
+msgstr "{principal} hat kein Konto. Bitten Sie darum, sich zuerst zu registrieren"
+
+#: datenstrecke/access/services.py
+#, python-brace-format
+msgid "{name} is a role of the instance"
+msgstr "{name} ist eine Rolle der Instanz"
+
+#: datenstrecke/access/services.py
+msgid "A service account belongs to one project"
+msgstr "Ein Dienstkonto gehört zu einem Projekt"
+
+#: datenstrecke/access/services.py
+msgid "This is the last instance administrator"
+msgstr "Das ist der letzte Administrator der Instanz"
+
+#: datenstrecke/access/services.py
+#, python-brace-format
+msgid "Unknown scope {value}"
+msgstr "Unbekannte Berechtigung {value}"
+
+#: datenstrecke/access/services.py
+msgid "Preset roles cannot be edited"
+msgstr "Vorgegebene Rollen lassen sich nicht bearbeiten"
+
+#: datenstrecke/access/services.py
+msgid "Preset roles cannot be deleted"
+msgstr "Vorgegebene Rollen lassen sich nicht löschen"
+
+#: datenstrecke/access/services.py
+msgid "The role is still in use. Remove its bindings first"
+msgstr "Die Rolle wird noch verwendet. Entfernen Sie zuerst ihre Bindungen"
+
+#: datenstrecke/api/base.py
+msgid "Name the environment"
+msgstr "Nennen Sie die Umgebung"
+
+#: datenstrecke/api/permissions.py
+#, python-brace-format
+msgid "Missing scope {scope}"
+msgstr "Die Berechtigung {scope} fehlt"
+
+#: datenstrecke/assistant/instructions.py
+#, python-brace-format
+msgid "No part {value}"
+msgstr "Kein Teil {value}"
+
+#: datenstrecke/assistant/problems.py
+msgid "The key is wrong"
+msgstr "Der Schlüssel ist falsch"
+
+#: datenstrecke/assistant/problems.py
+msgid "The key may not do this"
+msgstr "Der Schlüssel darf das nicht"
+
+#: datenstrecke/assistant/problems.py
+msgid "No such model or address"
+msgstr "Dieses Modell oder diese Adresse gibt es nicht"
+
+#: datenstrecke/assistant/problems.py
+#, python-brace-format
+msgid "The language model answered {status}"
+msgstr "Das Sprachmodell hat mit {status} geantwortet"
+
+#: datenstrecke/assistant/problems.py
+#, python-brace-format
+msgid "The language model gave no answer: {error}"
+msgstr "Das Sprachmodell hat nicht geantwortet: {error}"
+
+#: datenstrecke/assistant/selectors.py
+#, python-brace-format
+msgid "Unknown type {type}"
+msgstr "Unbekannter Typ {type}"
+
+#: datenstrecke/assistant/services/answers.py
+msgid "These are no messages of the AI SDK"
+msgstr "Das sind keine Nachrichten des AI SDK"
+
+#: datenstrecke/assistant/services/answers.py
+#, python-brace-format
+msgid "This chat can hold rows, which {name} may not see. Start a new chat"
+msgstr "Dieser Chat kann Zeilen enthalten, die {name} nicht sehen darf. Beginnen Sie einen neuen Chat"
+
+#: datenstrecke/authentication/apis.py
+msgid "Sign in through the identity provider"
+msgstr "Melden Sie sich über den Identitätsanbieter an"
+
+#: datenstrecke/authentication/apis.py
+msgid "The e-mail address or the password is wrong"
+msgstr "Die E-Mail-Adresse oder das Passwort ist falsch"
+
+#: datenstrecke/authentication/apis.py
+msgid "A token cannot create tokens"
+msgstr "Ein Token kann keine Tokens anlegen"
+
+#: datenstrecke/authentication/services.py
+msgid "Accounts come from the identity provider"
+msgstr "Konten kommen vom Identitätsanbieter"
+
+#: datenstrecke/authentication/services.py
+#, python-brace-format
+msgid "{label} does not hold {scope} in any environment"
+msgstr "{label} hat {scope} in keiner Umgebung"
+
+#: datenstrecke/authentication/services.py
+#, python-brace-format
+msgid "{label} does not hold {scope} here"
+msgstr "{label} hat {scope} hier nicht"
+
+#: datenstrecke/connections/selectors.py
+msgid "Create a branch first. Dev bindings are used on branches"
+msgstr "Legen Sie zuerst einen Branch an. Dev-Bindungen werden auf Branches verwendet"
+
+#: datenstrecke/connections/services.py
+msgid "`project` is built in. Upload files to it instead"
+msgstr "`project` ist eingebaut. Laden Sie stattdessen Dateien dorthin hoch"
+
+#: datenstrecke/connections/services.py
+#, python-brace-format
+msgid "{name} is too close to the name of another connection"
+msgstr "{name} ist dem Namen einer anderen Verbindung zu ähnlich"
+
+#: datenstrecke/connections/services.py
+#, python-brace-format
+msgid "Unknown connection type {type_name}{value}"
+msgstr "Unbekannter Verbindungstyp {type_name}{value}"
+
+#: datenstrecke/connections/services.py
+msgid "The folder must stay inside the data folder of the project"
+msgstr "Der Ordner muss im Datenordner des Projekts bleiben"
+
+#: datenstrecke/connections/services.py
+msgid "Give an e-mail address"
+msgstr "Geben Sie eine E-Mail-Adresse an"
+
+#: datenstrecke/connections/services.py
+msgid "Give the address of the webhook"
+msgstr "Geben Sie die Adresse des Webhooks an"
+
+#: datenstrecke/explorations/apis/explorations.py
+msgid "Give either node or query"
+msgstr "Geben Sie entweder node oder query an"
+
+#: datenstrecke/explorations/apis/explorations.py
+msgid "A query reads the current snapshots"
+msgstr "Eine Abfrage liest die aktuellen Snapshots"
+
+#: datenstrecke/flows/selectors.py
+msgid "Only flows and the manifest can be tried before they are saved"
+msgstr "Nur Flows und das Manifest lassen sich vor dem Speichern ausprobieren"
+
+#: datenstrecke/flows/selectors.py
+#, python-brace-format
+msgid "{node} has errors. Fix them to see its code"
+msgstr "{node} hat Fehler. Beheben Sie sie, um den Code zu sehen"
+
+#: datenstrecke/flows/services.py
+msgid "The interactive pool is offline, so previews and checks do not work"
+msgstr "Der Pool interactive ist offline, deshalb funktionieren Vorschauen und Prüfungen nicht"
+
+#: datenstrecke/integrations/runtime.py
+msgid "The project has no uv.lock. Lock its dependencies first"
+msgstr "Das Projekt hat keine uv.lock. Legen Sie zuerst seine Abhängigkeiten fest"
+
+#: datenstrecke/integrations/runtime.py
+#, python-brace-format
+msgid "The Python environment cannot be installed: {reason}"
+msgstr "Die Python-Umgebung lässt sich nicht installieren: {reason}"
+
+#: datenstrecke/integrations/temporal.py
+msgid "The workflow service cannot be reached"
+msgstr "Der Workflow-Dienst ist nicht erreichbar"
+
+#: datenstrecke/integrations/temporal.py
+msgid "This took too long and was stopped"
+msgstr "Das hat zu lange gedauert und wurde angehalten"
+
+#: datenstrecke/integrations/temporal.py datenstrecke/runs/services/runs.py
+msgid "The run has already ended"
+msgstr "Der Lauf ist schon beendet"
+
+#: datenstrecke/notebooks/services.py
+msgid "The session has already stopped"
+msgstr "Die Sitzung ist schon beendet"
+
+#: datenstrecke/packages/requirements.py
+msgid "pyproject.toml: {text!r} is not a dependency"
+msgstr "pyproject.toml: {text!r} ist keine Abhängigkeit"
+
+#: datenstrecke/packages/requirements.py
+msgid "{name!r} is not the name of a package"
+msgstr "{name!r} ist kein Name eines Pakets"
+
+#: datenstrecke/packages/requirements.py
+msgid "{version!r} is not a version. Write one such as 2.1 or >=2,<3"
+msgstr "{version!r} ist keine Version. Schreiben Sie eine wie 2.1 oder >=2,<3"
+
+#: datenstrecke/packages/requirements.py
+msgid "{extra!r} is not the name of an extra"
+msgstr "{extra!r} ist kein Name eines Extras"
+
+#: datenstrecke/packages/requirements.py
+#, python-brace-format
+msgid "{name} stands in pyproject.toml in a way that only a person can change. Edit it in Files"
+msgstr "{name} steht so in pyproject.toml, dass es nur eine Person ändern kann. Bearbeiten Sie es unter Dateien"
+
+#: datenstrecke/packages/selectors.py
+#, python-brace-format
+msgid "The project has no {manifest}"
+msgstr "Das Projekt hat keine {manifest}"
+
+#: datenstrecke/packages/services.py
+msgid "The version of datenstrecke comes from the server"
+msgstr "Die Version von datenstrecke kommt vom Server"
+
+#: datenstrecke/packages/services.py
+msgid "The project runs on datenstrecke, so it can't be removed"
+msgstr "Das Projekt läuft mit datenstrecke, deshalb lässt es sich nicht entfernen"
+
+#: datenstrecke/packages/services.py datenstrecke/projects/services/commits.py
+msgid "main changes only through a publish. Edit on a branch"
+msgstr "main ändert sich nur durch eine Veröffentlichung. Bearbeiten Sie auf einem Branch"
+
+#: datenstrecke/packages/services.py
+#, python-brace-format
+msgid "{manifest} on {branch} does not name {name}"
+msgstr "{manifest} auf {branch} nennt {name} nicht"
+
+#: datenstrecke/packages/services.py
+#, python-brace-format
+msgid "Another change of the packages is still running on {branch}. Wait until it has ended"
+msgstr "Auf {branch} läuft noch eine andere Änderung der Pakete. Warten Sie, bis sie beendet ist"
+
+#: datenstrecke/packages/services.py
+msgid "The interactive pool is offline, so packages can't be changed"
+msgstr "Der Pool interactive ist offline, deshalb lassen sich Pakete nicht ändern"
+
+#: datenstrecke/projects/apis/projects.py
+#, python-brace-format
+msgid "Write {project} to delete the project"
+msgstr "Schreiben Sie {project}, um das Projekt zu löschen"
+
+#: datenstrecke/projects/repositories.py
+#, python-brace-format
+msgid "Cannot clone {url}: {error}"
+msgstr "{url} lässt sich nicht klonen: {error}"
+
+#: datenstrecke/projects/repositories.py
+#, python-brace-format
+msgid "{url} has no commits yet"
+msgstr "{url} hat noch keine Commits"
+
+#: datenstrecke/projects/repositories.py
+#, python-brace-format
+msgid "{name} is not a valid branch name"
+msgstr "{name} ist kein gültiger Name für einen Branch"
+
+#: datenstrecke/projects/repositories.py
+#, python-brace-format
+msgid "No branch or commit {ref}"
+msgstr "Kein Branch und kein Commit {ref}"
+
+#: datenstrecke/projects/repositories.py
+#, python-brace-format
+msgid "No file {path} on {ref}"
+msgstr "Keine Datei {path} auf {ref}"
+
+#: datenstrecke/projects/repositories.py
+#, python-brace-format
+msgid "{path} is not a text file"
+msgstr "{path} ist keine Textdatei"
+
+#: datenstrecke/projects/repositories.py
+msgid "The branch has a newer commit. Load it and try again"
+msgstr "Der Branch hat einen neueren Commit. Laden Sie ihn und versuchen Sie es erneut"
+
+#: datenstrecke/projects/repositories.py
+#, python-brace-format
+msgid "The branch {name} exists already"
+msgstr "Den Branch {name} gibt es schon"
+
+#: datenstrecke/projects/repositories.py
+#, python-brace-format
+msgid "Cannot create {name}: {error}"
+msgstr "{name} lässt sich nicht anlegen: {error}"
+
+#: datenstrecke/projects/repositories.py
+#, python-brace-format
+msgid "No branch {name}"
+msgstr "Kein Branch {name}"
+
+#: datenstrecke/projects/repositories.py
+#, python-brace-format
+msgid "{one} and {other} have no common history"
+msgstr "{one} und {other} haben keinen gemeinsamen Verlauf"
+
+#: datenstrecke/projects/repositories.py
+msgid "The first commit cannot be reverted, because nothing came before it"
+msgstr "Der erste Commit lässt sich nicht rückgängig machen, weil nichts davor war"
+
+#: datenstrecke/projects/repositories.py
+msgid "Later commits changed the same lines. Edit the files instead"
+msgstr "Spätere Commits haben dieselben Zeilen geändert. Bearbeiten Sie stattdessen die Dateien"
+
+#: datenstrecke/projects/repositories.py
+msgid "Nothing is left to revert"
+msgstr "Es gibt nichts mehr rückgängig zu machen"
+
+#: datenstrecke/projects/selectors/changes.py
+#: datenstrecke/projects/services/merge_requests.py
+#: datenstrecke/projects/services/reviews.py
+#: datenstrecke/runs/services/publishing.py
+#, python-brace-format
+msgid "No branch {branch}"
+msgstr "Kein Branch {branch}"
+
+#: datenstrecke/projects/services/branches.py
+msgid "main cannot be deleted"
+msgstr "main lässt sich nicht löschen"
+
+#: datenstrecke/projects/services/branches.py
+msgid "main is always up to date with itself"
+msgstr "main ist immer auf seinem eigenen Stand"
+
+#: datenstrecke/projects/services/branches.py
+msgid "Conflict markers are left in the text"
+msgstr "Im Text stehen noch Konfliktmarkierungen"
+
+#: datenstrecke/projects/services/branches.py
+msgid "Both sides changed the same lines"
+msgstr "Beide Seiten haben dieselben Zeilen geändert"
+
+#: datenstrecke/projects/services/branches.py
+msgid "Publish a branch, not main"
+msgstr "Veröffentlichen Sie einen Branch, nicht main"
+
+#: datenstrecke/projects/services/branches.py
+msgid "main has changed the same lines. Update the branch first"
+msgstr "main hat dieselben Zeilen geändert. Aktualisieren Sie zuerst den Branch"
+
+#: datenstrecke/projects/services/commits.py
+msgid "{path!r} is not a valid path"
+msgstr "{path!r} ist kein gültiger Pfad"
+
+#: datenstrecke/projects/services/commits.py
+#, python-brace-format
+msgid "{path} has a newer version on {branch}. Merge it into your edit"
+msgstr "{path} hat auf {branch} eine neuere Version. Übernehmen Sie sie in Ihre Änderung"
+
+#: datenstrecke/projects/services/commits.py
+msgid "main changes only through a publish"
+msgstr "main ändert sich nur durch eine Veröffentlichung"
+
+#: datenstrecke/projects/services/commits.py
+#, python-brace-format
+msgid "A project needs {manifest}"
+msgstr "Ein Projekt braucht {manifest}"
+
+#: datenstrecke/projects/services/copies.py
+#, python-brace-format
+msgid "The data of {slug} could not be copied: {error}"
+msgstr "Die Daten von {slug} konnten nicht kopiert werden: {error}"
+
+#: datenstrecke/projects/services/copies.py
+#, python-brace-format
+msgid "{manifest} of {slug} can't be read: {message}"
+msgstr "{manifest} von {slug} lässt sich nicht lesen: {message}"
+
+#: datenstrecke/projects/services/copies.py
+#, python-brace-format
+msgid "{manifest} of {slug} has errors. Correct them first"
+msgstr "{manifest} von {slug} hat Fehler. Beheben Sie sie zuerst"
+
+#: datenstrecke/projects/services/remotes.py
+msgid "Give an https address without a user name or password"
+msgstr "Geben Sie eine https-Adresse ohne Benutzernamen und Passwort an"
+
+#: datenstrecke/projects/services/reviews.py
+#, python-brace-format
+msgid "{branch} has a newer commit. Look at it first"
+msgstr "{branch} hat einen neueren Commit. Sehen Sie ihn sich zuerst an"
+
+#: datenstrecke/projects/services/reviews.py
+#: datenstrecke/runs/services/publishing.py
+msgid "The branch changes nothing"
+msgstr "Der Branch ändert nichts"
+
+#: datenstrecke/projects/services/reviews.py
+msgid "Only a person can approve a branch"
+msgstr "Nur eine Person kann einen Branch freigeben"
+
+#: datenstrecke/projects/services/reviews.py
+#, python-brace-format
+msgid "You have a commit on {branch}, so somebody else has to approve it"
+msgstr "Sie haben einen Commit auf {branch}, deshalb muss ihn jemand anderes freigeben"
+
+#: datenstrecke/projects/services/uploads.py
+msgid "{name!r} is not a valid file name"
+msgstr "{name!r} ist kein gültiger Dateiname"
+
+#: datenstrecke/projects/services/uploads.py
+#, python-brace-format
+msgid "No file {name}"
+msgstr "Keine Datei {name}"
+
+#: datenstrecke/registry/services/cards.py
+#, python-brace-format
+msgid "{node} is not a model that was trained"
+msgstr "{node} ist kein trainiertes Modell"
+
+#: datenstrecke/registry/services/pointers.py
+#, python-brace-format
+msgid "This version failed a check in {environment}: {label}"
+msgstr "Diese Version hat in {environment} eine Prüfung nicht bestanden: {label}"
+
+#: datenstrecke/registry/services/questions.py
+msgid "Say what is wanted: an outcome, or min or max"
+msgstr "Sagen Sie, was gewünscht ist: ein Ergebnis oder min oder max"
+
+#: datenstrecke/registry/services/questions.py
+msgid "Upload a CSV, Excel (.xlsx) or Parquet file"
+msgstr "Laden Sie eine CSV-, Excel- (.xlsx) oder Parquet-Datei hoch"
+
+#: datenstrecke/registry/services/questions.py
+#, python-brace-format
+msgid "The file is larger than {value} MB. Score it with a predict transform"
+msgstr "Die Datei ist größer als {value} MB. Bewerten Sie sie mit einer predict-Transformation"
+
+#: datenstrecke/reports/selectors.py
+#, python-brace-format
+msgid "No report {name}"
+msgstr "Kein Bericht {name}"
+
+#: datenstrecke/runs/selectors/exports.py
+#, python-brace-format
+msgid "{node} has no rows in {environment}"
+msgstr "{node} hat in {environment} keine Zeilen"
+
+#: datenstrecke/runs/selectors/exports.py
+msgid "{name} has {total:,} rows, and Excel takes {sheet_rows:,}. Download it as CSV or Parquet"
+msgstr "{name} hat {total:,} Zeilen, und Excel nimmt {sheet_rows:,}. Laden Sie es als CSV oder Parquet herunter"
+
+#: datenstrecke/runs/selectors/triggers.py
+#, python-brace-format
+msgid "No trigger {name} on main"
+msgstr "Kein Trigger {name} auf main"
+
+#: datenstrecke/runs/selectors/webhooks.py
+msgid "This address is unknown, or it was taken back"
+msgstr "Diese Adresse ist unbekannt oder wurde zurückgezogen"
+
+#: datenstrecke/runs/services/approvals.py
+#, python-brace-format
+msgid "{node} does not wait for an approval"
+msgstr "{node} wartet nicht auf eine Freigabe"
+
+#: datenstrecke/runs/services/approvals.py
+msgid "A person who did not start the run has to decide"
+msgstr "Das muss jemand entscheiden, der den Lauf nicht gestartet hat"
+
+#: datenstrecke/runs/services/pools.py
+msgid "Every installation needs this pool"
+msgstr "Jede Installation braucht diesen Pool"
+
+#: datenstrecke/runs/services/publishing.py
+msgid "main has newer commits. Update the branch first"
+msgstr "main hat neuere Commits. Aktualisieren Sie zuerst den Branch"
+
+#: datenstrecke/runs/services/publishing.py
+#, python-brace-format
+msgid "{branch} needs the approval of somebody who has no commit on it"
+msgstr "{branch} braucht die Freigabe von jemandem ohne Commit darauf"
+
+#: datenstrecke/runs/services/publishing.py
+#, python-brace-format
+msgid "The check in prod failed. {message}"
+msgstr "Die Prüfung in prod ist fehlgeschlagen. {message}"
+
+#: datenstrecke/runs/services/publishing.py
+#, python-brace-format
+msgid "{broken} of {tests} flow tests fail. {name}: {reason}"
+msgstr "{broken} von {tests} Flow-Tests schlagen fehl. {name}: {reason}"
+
+#: datenstrecke/runs/services/triggers.py
+#, python-brace-format
+msgid "The trigger {name} is paused"
+msgstr "Der Trigger {name} ist pausiert"
+
+#: datenstrecke/runs/services/triggers.py
+#, python-brace-format
+msgid "A run of the trigger {name} is still going"
+msgstr "Ein Lauf des Triggers {name} ist noch im Gange"
+
+#: datenstrecke/runs/services/webhooks.py
+#, python-brace-format
+msgid "The trigger {name} has no `webhook: true` on main"
+msgstr "Der Trigger {name} hat auf main kein `webhook: true`"
+
+#: datenstrecke/users/services.py
+msgid "Triggers need this account"
+msgstr "Trigger brauchen dieses Konto"
+
+#~ msgid "Not found."
+#~ msgstr "Nicht gefunden."

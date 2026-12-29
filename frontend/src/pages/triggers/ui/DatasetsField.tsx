@@ -1,3 +1,4 @@
+import { t } from "@lingui/core/macro";
 import { XIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
@@ -27,7 +28,7 @@ export const DatasetsField = ({ label, description, targets, value, onChange }: 
             {name}
             <button
               type="button"
-              aria-label={`Remove ${name}`}
+              aria-label={t`Remove ${name}`}
               onClick={() => onChange(value.filter((item) => item !== name))}
             >
               <XIcon className="size-3" />
@@ -43,7 +44,7 @@ export const DatasetsField = ({ label, description, targets, value, onChange }: 
       options={targets
         .filter((target) => !value.includes(target.name))
         .map((target) => ({ value: target.name, hint: target.kind }))}
-      placeholder="Add a dataset"
+      placeholder={t`Add a dataset`}
     />
     <FieldDescription>{description}</FieldDescription>
   </Field>

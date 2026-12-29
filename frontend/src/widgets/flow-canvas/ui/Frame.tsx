@@ -1,3 +1,4 @@
+import { t } from "@lingui/core/macro";
 import { type Node, type NodeProps, useViewportStore, type ViewportStore } from "@xyflow/react";
 import { cn } from "cn";
 import { ChevronDownIcon, MoreHorizontalIcon } from "lucide-react";
@@ -37,7 +38,7 @@ export const Frame = memo(function Frame({ data }: NodeProps<FrameNode>) {
         <Button
           variant="ghost"
           size="icon-xs"
-          aria-label={`Collapse ${data.label}`}
+          aria-label={t`Collapse ${data.label}`}
           onClick={() => data.onToggle(data.label)}
         >
           <ChevronDownIcon />
@@ -57,7 +58,7 @@ export const Frame = memo(function Frame({ data }: NodeProps<FrameNode>) {
           <Button
             variant="ghost"
             size="icon-xs"
-            aria-label={`Actions for ${data.label}`}
+            aria-label={t`Actions for ${data.label}`}
             onClick={(event) => {
               const { left, bottom } = event.currentTarget.getBoundingClientRect();
               data.onMenu?.(data.label, { x: left, y: bottom });

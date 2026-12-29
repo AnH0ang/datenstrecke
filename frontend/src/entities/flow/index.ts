@@ -93,7 +93,7 @@ export {
 } from "./model/table";
 export { sqlName } from "./model/sql";
 export { stepsAlone, stepsCopy, stepsPaste } from "./model/steps";
-export { changedFiles, overridesOf, useFlowDocument } from "./model/store";
+export { changedFiles, overridesOf, useFlowDocument, useLeaveWarning } from "./model/store";
 export { useBranchGraph, useFlowGraph, useFunctions, usePlugins } from "./model/use-graph";
 export { isTraining, type Place, WHOLE } from "./model/follow";
 export { type ColumnLineage, columnLineage, type Gap, type Hop, type Use } from "./model/lineage";

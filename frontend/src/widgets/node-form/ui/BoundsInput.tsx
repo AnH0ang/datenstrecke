@@ -1,3 +1,4 @@
+import { t } from "@lingui/core/macro";
 import { cn } from "cn";
 import { Fragment } from "react";
 
@@ -6,7 +7,7 @@ import type { Value } from "@/entities/flow";
 import { type Common, TextInput, valueShow } from "./inputs";
 import { amount, cleaned, Verdict } from "./LimitInput";
 
-const SIDES: Record<string, string> = { min: "at least", max: "at most" };
+const SIDES: Record<string, string> = { min: t`at least`, max: t`at most` };
 
 /** A check with bounds on both sides: outside of the first row it fails, and outside of the second it warns. */
 export function BoundsInput({
@@ -35,7 +36,7 @@ export function BoundsInput({
     { isWarning: warns, bounds: value, set: (next: Value) => onChange(cleaned(next)), hint: placeholder },
     ...(warns
       ? []
-      : [{ isWarning: true, bounds: (value.warn ?? {}) as Value, set: warnSet, hint: narrow ? "–" : "optional" }]),
+      : [{ isWarning: true, bounds: (value.warn ?? {}) as Value, set: warnSet, hint: narrow ? "–" : t`optional` }]),
   ];
   return (
     <div
@@ -51,7 +52,7 @@ export function BoundsInput({
         </span>
       ))}
       {rows.map(({ isWarning, bounds, set, hint }) => {
-        const title = isWarning ? "Warns unless" : "Fails unless";
+        const title = isWarning ? t`Warns unless` : t`Fails unless`;
         return (
           <Fragment key={title}>
             <Verdict warns={isWarning}>{title}</Verdict>

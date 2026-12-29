@@ -1,9 +1,9 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { cn } from "cn";
 
-import { count } from "@/shared/lib/format";
+import { count, percent } from "@/shared/lib/format";
 import { Hint } from "@/shared/kit";
-
-import { percent } from "../model/report";
 
 export type Cell = { actual: string; predicted: string };
 
@@ -26,7 +26,7 @@ export function Confusion({ labels, counts, onPick, blocked }: Props) {
           <tr>
             {/* As narrow as its labels, so that the counts fill the card like the plots beside them. */}
             <th className="w-px pr-2 text-right text-xs font-normal whitespace-nowrap text-muted-foreground">
-              is ↓ said →
+              <Trans>is ↓ said →</Trans>
             </th>
             {labels.map((label) => (
               <th key={label} className="pb-1 font-mono text-xs font-normal text-muted-foreground">
@@ -46,12 +46,12 @@ export function Confusion({ labels, counts, onPick, blocked }: Props) {
                 </th>
                 {row.map((value, place) => {
                   const predicted = labels[place] ?? "";
-                  const text = `${count(value)} rows are ${actual} and predicted ${predicted}: ${percent(whole ? value / whole : 0)} of all ${actual}`;
+                  const text = t`${count(value)} rows are ${actual} and predicted ${predicted}: ${percent(whole ? value / whole : 0)} of all ${actual}`;
                   const open = onPick && !blocked && value > 0;
                   return (
                     <td key={predicted} className="p-0">
                       <Hint
-                        text={open ? `${text}. Click to see them` : blocked && onPick ? `${text}. ${blocked}` : text}
+                        text={open ? t`${text}. Click to see them` : blocked && onPick ? `${text}. ${blocked}` : text}
                       >
                         <button
                           type="button"

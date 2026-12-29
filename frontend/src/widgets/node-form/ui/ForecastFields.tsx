@@ -1,4 +1,8 @@
 /** The controls of a `train_forecast` transform: what the columns mean, and how far the model looks ahead. */
+
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
+
 import { textOf } from "@/shared/lib/text";
 import { Switch } from "@/shared/ui/switch";
 
@@ -27,8 +31,8 @@ const ColumnField =
     );
   };
 
-export const TimeField = ColumnField(isTime, "A column with a date or a time");
-export const NumberField = ColumnField(isNumber, "A column with a number");
+export const TimeField = ColumnField(isTime, t`A column with a date or a time`);
+export const NumberField = ColumnField(isNumber, t`A column with a number`);
 
 /** Several columns with the same task. */
 export function RoleField({ node, name, value, set, columns, disabled, id }: FieldProps) {
@@ -68,7 +72,7 @@ export function NumbersField({ value, set, disabled, invalid, id }: FieldProps) 
         const numbers = numbersParse(next);
         set(numbers.length ? numbers : undefined);
       }}
-      placeholder="Chosen by the season"
+      placeholder={t`Chosen by the season`}
       disabled={disabled}
       invalid={invalid}
     />
@@ -81,9 +85,9 @@ export function BlendField({ value, set, disabled, id }: FieldProps) {
       id={id}
       value={value === undefined || value === null ? "preset" : value ? "yes" : "no"}
       options={[
-        { value: "preset", label: "As the preset does" },
-        { value: "yes", label: "Yes, their average competes" },
-        { value: "no", label: "No" },
+        { value: "preset", label: t`As the preset does` },
+        { value: "yes", label: t`Yes, their average competes` },
+        { value: "no", label: t`No` },
       ]}
       onChange={(next) => set(next === "preset" ? undefined : next === "yes")}
       disabled={disabled}
@@ -104,7 +108,7 @@ export function RangeField({ value, set, schema, disabled, id }: FieldProps) {
         disabled={disabled ?? false}
       />
       {on && (
-        <>
+        <Trans>
           that holds
           <TextInput
             type="number"
@@ -113,12 +117,12 @@ export function RangeField({ value, set, schema, disabled, id }: FieldProps) {
               const share = Number(next);
               set(share > 0 && share < 1 && share !== usual ? share : undefined);
             }}
-            aria-label="Share of the cases"
+            aria-label={t`Share of the cases`}
             className="w-20"
             disabled={disabled}
           />
           of the cases
-        </>
+        </Trans>
       )}
     </div>
   );

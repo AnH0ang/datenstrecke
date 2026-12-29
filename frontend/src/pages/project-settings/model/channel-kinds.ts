@@ -1,3 +1,4 @@
+import { t } from "@lingui/core/macro";
 import {
   type LucideIcon,
   MailIcon,
@@ -22,25 +23,25 @@ export const CHANNEL_KINDS: Record<ChannelKind, Kind> = {
     label: "Slack",
     icon: MessageSquareIcon,
     example: "https://hooks.slack.com/services/…",
-    help: "An incoming webhook of a Slack app.",
+    help: t`An incoming webhook of a Slack app.`,
   },
   teams: {
-    label: "Teams",
+    label: t`Teams`,
     icon: UsersRoundIcon,
     example: "https://….api.powerplatform.com/…/workflows/…",
-    help: "The webhook of a workflow in Microsoft Teams that posts to a channel or a chat.",
+    help: t`The webhook of a workflow in Microsoft Teams that posts to a channel or a chat.`,
   },
   discord: {
     label: "Discord",
     icon: MessagesSquareIcon,
     example: "https://discord.com/api/webhooks/…",
-    help: "A webhook from the integrations of a Discord channel.",
+    help: t`A webhook from the integrations of a Discord channel.`,
   },
   webhook: {
-    label: "Webhook",
+    label: t`Webhook`,
     icon: WebhookIcon,
     example: "https://example.com/hook",
-    help: "Any address that takes JSON. It may also start something, such as a retraining when data drifts.",
+    help: t`Any address that takes JSON. It may also start something, such as a retraining when data drifts.`,
   },
-  email: { label: "E-mail", icon: MailIcon },
+  email: { label: t`E-mail`, icon: MailIcon },
 };

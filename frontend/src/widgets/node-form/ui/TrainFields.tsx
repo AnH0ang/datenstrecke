@@ -1,4 +1,6 @@
 /** The controls of the transforms that fit a model. */
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { cn } from "cn";
 import { CheckIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import type { ReactNode } from "react";
@@ -151,9 +153,9 @@ function MetricField({ value, set, schema, disabled, invalid, id }: FieldProps) 
       onChange={(next) => set(next || undefined)}
       options={[
         ...usual.map((name) => ({ value: name })),
-        ...measures.map((item) => ({ value: item.function, hint: item.description || "of the project" })),
+        ...measures.map((item) => ({ value: item.function, hint: item.description || t`of the project` })),
       ]}
-      placeholder="The usual one for the task"
+      placeholder={t`The usual one for the task`}
       disabled={disabled}
       invalid={invalid}
     />
@@ -169,7 +171,7 @@ function MetricsField({ value, set, disabled, id }: FieldProps) {
       value={list(value)}
       onChange={(next) => set(next.length ? next : undefined)}
       columns={measures.map((item) => ({ name: item.function, type: "" }))}
-      placeholder="Add a function"
+      placeholder={t`Add a function`}
       noun="function"
       disabled={disabled}
     />
@@ -182,7 +184,7 @@ function ValidationField({ node, value, set, columns, disabled }: FieldProps) {
   if (wired)
     return (
       <p className="text-sm text-muted-foreground">
-        On the dataset of the input validation. Remove that input to measure another way.
+        <Trans>On the dataset of the input validation. Remove that input to measure another way.</Trans>
       </p>
     );
   const inner = (value ?? { holdout: 0.2 }) as Value;
@@ -195,8 +197,8 @@ function ValidationField({ node, value, set, columns, disabled }: FieldProps) {
         <Choice
           value={kind}
           options={[
-            { value: "holdout", label: "Hold out a share" },
-            { value: "folds", label: "Cross-validate in folds" },
+            { value: "holdout", label: t`Hold out a share` },
+            { value: "folds", label: t`Cross-validate in folds` },
           ]}
           onChange={(next) => set({ [next]: next === "folds" ? 5 : 0.2, ...way })}
           disabled={disabled}
@@ -205,7 +207,7 @@ function ValidationField({ node, value, set, columns, disabled }: FieldProps) {
           type="number"
           value={valueShow(inner[kind])}
           onCommit={(next) => set({ ...inner, [kind]: Number(next) })}
-          aria-label={kind === "folds" ? "Number of folds" : "Share of the rows"}
+          aria-label={kind === "folds" ? t`Number of folds` : t`Share of the rows`}
           className="w-24 shrink-0"
           disabled={disabled}
         />
@@ -213,9 +215,9 @@ function ValidationField({ node, value, set, columns, disabled }: FieldProps) {
       <Choice
         value={divided}
         options={[
-          { value: "random", label: "Divide the rows at random" },
-          { value: "order", label: "By time: learn from the past, measure later rows" },
-          { value: "by", label: "By key: rows of one key stay together" },
+          { value: "random", label: t`Divide the rows at random` },
+          { value: "order", label: t`By time: learn from the past, measure later rows` },
+          { value: "by", label: t`By key: rows of one key stay together` },
         ]}
         onChange={(next) =>
           set({
@@ -234,7 +236,7 @@ function ValidationField({ node, value, set, columns, disabled }: FieldProps) {
           value={textOf(way.order)}
           onChange={(order) => set({ [kind]: inner[kind], order })}
           columns={columns.filter((column) => isTime(column.type) || isNumber(column.type))}
-          placeholder="The column with the time"
+          placeholder={t`The column with the time`}
           invalid={!way.order}
           disabled={disabled}
         />
@@ -244,7 +246,7 @@ function ValidationField({ node, value, set, columns, disabled }: FieldProps) {
           value={list(way.by)}
           onChange={(by) => set({ [kind]: inner[kind], by })}
           columns={columns}
-          placeholder="Add a key column"
+          placeholder={t`Add a key column`}
           disabled={disabled}
         />
       )}
@@ -255,7 +257,8 @@ function ValidationField({ node, value, set, columns, disabled }: FieldProps) {
 const KINDS = ["int", "float", "choice"];
 const range = (values: Value) => {
   const kind = KINDS.find((key) => key in values) ?? "float";
-  return list(values[kind]).join(kind === "choice" ? ", " : " to ");
+  const given = list(values[kind]);
+  return kind === "choice" ? given.join(", ") : t`${given[0] ?? ""} to ${given.at(-1) ?? ""}`;
 };
 
 /** A search with the values that the engine usually tries, or with ones of its own. */
@@ -279,7 +282,7 @@ function TuneField({ node, value, set, disabled }: FieldProps) {
       <div className="space-y-2">
         {auto && (
           <p className="text-sm text-muted-foreground">
-            {trials ? `The preset tries ${trials} sets of parameters for each algorithm.` : "The preset tries none."}
+            {trials ? t`The preset tries ${trials} sets of parameters for each algorithm.` : t`The preset tries none.`}
           </p>
         )}
         <Button
@@ -289,7 +292,7 @@ function TuneField({ node, value, set, disabled }: FieldProps) {
           disabled={disabled}
           onClick={() => set({ trials: trials || 20, ...(open || auto ? {} : { space: first }) })}
         >
-          <PlusIcon /> {auto && trials ? "Change the search" : "Search for good parameters"}
+          <PlusIcon /> {auto && trials ? t`Change the search` : t`Search for good parameters`}
         </Button>
       </div>
     );
@@ -302,24 +305,24 @@ function TuneField({ node, value, set, disabled }: FieldProps) {
           value={valueShow(inner.trials ?? 20)}
           onCommit={(next) => set({ ...inner, trials: Number(next) || 20 })}
           className="w-18"
-          aria-label="Trials"
+          aria-label={t`Trials`}
           disabled={disabled}
         />
-        {auto ? "each, for" : "trials, for"}
+        {auto ? t`each, for` : t`trials, for`}
         <TextInput
           value={textOf(inner.timeout)}
           onCommit={(next) => {
             const { timeout: _, ...rest } = inner;
             set(next ? { ...inner, timeout: next } : rest);
           }}
-          placeholder="any time"
+          placeholder={t`any time`}
           className="w-24"
-          aria-label="Stop after"
+          aria-label={t`Stop after`}
           disabled={disabled}
         />
         {!disabled && (
           <div className="ml-auto flex">
-            <IconButton label="Remove the search" type="button" onClick={() => set(undefined)}>
+            <IconButton label={t`Remove the search`} type="button" onClick={() => set(undefined)}>
               <Trash2Icon />
             </IconButton>
           </div>
@@ -343,12 +346,16 @@ function TuneField({ node, value, set, disabled }: FieldProps) {
               className="h-auto p-0 text-muted-foreground"
               onClick={() => set({ ...inner, space: usual })}
             >
-              Try other values
+              <Trans>Try other values</Trans>
             </Button>
           )}
         </>
       )}
-      {auto && <p className="text-xs text-muted-foreground">Each algorithm tries its usual values.</p>}
+      {auto && (
+        <p className="text-xs text-muted-foreground">
+          <Trans>Each algorithm tries its usual values.</Trans>
+        </p>
+      )}
       {(own || (!open && !auto)) && (
         <Rows
           entries={Object.entries(space)}
@@ -356,7 +363,7 @@ function TuneField({ node, value, set, disabled }: FieldProps) {
             const { space: _, ...rest } = inner;
             set(entries.length ? { ...inner, space: toMapping(entries) } : rest);
           }}
-          add="Add a parameter"
+          add={t`Add a parameter`}
           fresh={() => ["", { float: [0.01, 0.3] }]}
           disabled={disabled}
           row={([param, values], update) => {
@@ -366,7 +373,7 @@ function TuneField({ node, value, set, disabled }: FieldProps) {
                 <TextInput
                   value={param}
                   onCommit={(next) => update([next, values])}
-                  aria-label="Parameter"
+                  aria-label={t`Parameter`}
                   disabled={disabled}
                 />
                 <Choice
@@ -381,7 +388,7 @@ function TuneField({ node, value, set, disabled }: FieldProps) {
                   onCommit={(next) =>
                     update([param, { ...values, [kind]: next.split(",").map((item) => valueParse(item.trim())) }])
                   }
-                  aria-label="Range"
+                  aria-label={t`Range`}
                   disabled={disabled}
                 />
               </>
@@ -400,7 +407,7 @@ function MonotonicField({ value, set, columns, disabled }: FieldProps) {
     <Rows
       entries={entries}
       onChange={(next) => set(next.length ? toMapping(next) : undefined)}
-      add="Add a feature"
+      add={t`Add a feature`}
       fresh={() => ["", "increasing"]}
       disabled={disabled}
       row={([feature, way], update) => (
@@ -409,7 +416,7 @@ function MonotonicField({ value, set, columns, disabled }: FieldProps) {
             value={feature}
             onChange={(next) => update([next, way])}
             columns={numbers}
-            placeholder="A feature"
+            placeholder={t`A feature`}
             disabled={disabled}
           />
           <Choice
@@ -433,13 +440,13 @@ function WeightField({ value, set, columns, disabled, invalid, id }: FieldProps)
         value={textOf(value)}
         onChange={set}
         columns={columns.filter((column) => isNumber(column.type))}
-        placeholder="Every row counts the same"
+        placeholder={t`Every row counts the same`}
         disabled={disabled}
         invalid={invalid}
       />
       {textOf(value) && !disabled && (
         <Button type="button" variant="ghost" size="sm" onClick={() => set(undefined)}>
-          Clear
+          <Trans>Clear</Trans>
         </Button>
       )}
     </div>
@@ -468,9 +475,9 @@ function SelectField({ value, set, disabled, id }: FieldProps) {
         id={id}
         value={kind}
         options={[
-          { value: "all", label: "Learn from all of them" },
-          { value: "useful", label: "Those that say more than chance" },
-          { value: "best", label: "The best ones" },
+          { value: "all", label: t`Learn from all of them` },
+          { value: "useful", label: t`Those that say more than chance` },
+          { value: "best", label: t`The best ones` },
         ]}
         onChange={(next) => set(next === "all" ? undefined : next === "best" ? BEST : next)}
         disabled={disabled}
@@ -480,7 +487,7 @@ function SelectField({ value, set, disabled, id }: FieldProps) {
           type="number"
           value={valueShow(value)}
           onCommit={(next) => set(Math.max(Math.round(Number(next)), 1) || BEST)}
-          aria-label="How many"
+          aria-label={t`How many`}
           className="w-24 shrink-0"
           disabled={disabled}
         />
@@ -502,18 +509,18 @@ function StoppingField({ value, set, disabled, id }: FieldProps) {
         disabled={disabled ?? false}
       />
       {value !== undefined && (
-        <>
+        <Trans>
           after
           <TextInput
             type="number"
             value={valueShow(value)}
             onCommit={(next) => set(Math.max(Math.round(Number(next)), 1) || PATIENCE)}
-            aria-label="Trees without a gain"
+            aria-label={t`Trees without a gain`}
             className="w-20"
             disabled={disabled}
           />
           trees without a gain
-        </>
+        </Trans>
       )}
     </div>
   );
@@ -612,6 +619,6 @@ export const isBoosted = (node: FieldProps["node"]) =>
 export const SetCount = ({ count }: { count: number }) =>
   count > 0 ? (
     <Badge variant="secondary" className="ml-2 tabular-nums">
-      {count} set
+      <Trans>{count} set</Trans>
     </Badge>
   ) : null;

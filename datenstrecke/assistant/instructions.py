@@ -4,6 +4,8 @@ import json
 from functools import cache
 from typing import Any
 
+from django.utils.translation import gettext_noop as _
+
 from datenstrecke.checks import BaseCheck
 from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.flows.schemas import schema_of
@@ -111,7 +113,7 @@ def schema_parts(names: list[str]) -> str:
     """The JSON Schema of some parts, and of what they refer to."""
     known = schema_of("flow")["$defs"]
     if unknown := set(names) - set(known):
-        raise ApplicationError(f"No part {', '.join(sorted(unknown))}", code="unknown_part")
+        raise ApplicationError(_("No part {value}"), code="unknown_part", values={"value": ", ".join(sorted(unknown))})
     # A query refers to all ops and a dataset to all checks. They are in the overview, and most of them are not needed.
     many = {member.__name__ for family in (BaseOp, BaseCheck) for member in family.registry.values()}
     found: dict[str, Any] = {}

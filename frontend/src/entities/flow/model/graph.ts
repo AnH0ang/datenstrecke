@@ -1,5 +1,7 @@
+import { t } from "@lingui/core/macro";
 import { parseDocument } from "yaml";
 
+import { word } from "@/shared/i18n";
 import { textOf } from "@/shared/lib/text";
 
 import { type Functions, type Kind, type Port, signatureOf } from "./ports";
@@ -376,18 +378,22 @@ export function connectionProblem(
   port?: string | null,
 ): string | null {
   const [from, to] = [graph.byName[source], graph.byName[target]];
-  if (!from || !to) return "Unknown node";
-  if (source === target) return "A node cannot read itself";
+  if (!from || !to) return t`Unknown node`;
+  if (source === target) return t`A node cannot read itself`;
   if (from.role === "transform")
-    return `${to.name} is written by ${to.writer?.name ?? "nothing"}. A transform names what it writes in its outputs`;
-  if (to.role === "dataset") return "A dataset is read by a transform. Add one between the two";
-  if (!isReadable(from)) return `${from.name} is written with mode ${textOf(from.value.mode)}, so it cannot be read`;
+    return to.writer
+      ? t`${to.name} is written by ${to.writer.name}. A transform names what it writes in its outputs`
+      : t`Nothing writes ${to.name}. A transform names what it writes in its outputs`;
+  if (to.role === "dataset") return t`A dataset is read by a transform. Add one between the two`;
+  if (!isReadable(from)) return t`${from.name} is written with mode ${textOf(from.value.mode)}, so it cannot be read`;
   const wanted = port ?? portFor(graph, source, target);
-  if (!wanted) return `A ${to.type} transform takes no ${from.kind}`;
+  if (!wanted) return t`A ${to.type} transform takes no ${word(from.kind)}`;
   const slot = wanted === "+" ? to.more : (to.inputs.find((item) => item.port === wanted) ?? to.more);
-  if (!slot) return `A ${to.type} transform has no input ${wanted}`;
+  if (!slot) return t`A ${to.type} transform has no input ${wanted}`;
   if (slot.kind && slot.kind !== from.kind)
-    return `${wanted === "+" ? "This input" : `The input ${wanted}`} takes a ${slot.kind}, and ${from.name} is a ${from.kind}`;
-  if (reach(graph, target, "downstream").has(source)) return "This would close a cycle";
+    return wanted === "+"
+      ? t`This input takes a ${word(slot.kind)}, and ${from.name} is a ${word(from.kind)}`
+      : t`The input ${wanted} takes a ${word(slot.kind)}, and ${from.name} is a ${word(from.kind)}`;
+  if (reach(graph, target, "downstream").has(source)) return t`This would close a cycle`;
   return null;
 }

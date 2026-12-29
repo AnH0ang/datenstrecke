@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { PencilIcon } from "lucide-react";
 import { useState } from "react";
 
@@ -20,11 +22,13 @@ export function LabelsCard({ state }: { state: Labels }) {
   return (
     <Card className="gap-4 py-5">
       <CardHeader className="px-5">
-        <CardTitle>Owner and tags</CardTitle>
+        <CardTitle>
+          <Trans>Owner and tags</Trans>
+        </CardTitle>
         {!editing && (
           <CardAction>
             <ActionButton size="sm" variant="outline" blocked={locked} onClick={() => setEditing(true)}>
-              <PencilIcon /> {empty ? "Add" : "Edit"}
+              <PencilIcon /> {empty ? t`Add` : t`Edit`}
             </ActionButton>
           </CardAction>
         )}
@@ -34,19 +38,19 @@ export function LabelsCard({ state }: { state: Labels }) {
           <LabelsForm state={state} onClose={() => setEditing(false)} />
         ) : empty ? (
           <p className="text-sm text-muted-foreground">
-            Nothing yet. Say who answers for it, so that others know whom to ask.
+            <Trans>Nothing yet. Say who answers for it, so that others know whom to ask.</Trans>
           </p>
         ) : (
           <Facts
             items={{
-              ...(state.owner ? { Owner: state.owner } : {}),
-              ...(state.trust ? { Label: <TrustBadge trust={state.trust} /> } : {}),
+              ...(state.owner ? { [t`Owner`]: state.owner } : {}),
+              ...(state.trust ? { [t`Label`]: <TrustBadge trust={state.trust} /> } : {}),
               ...(state.instead
                 ? {
-                    "Use instead": <InsteadLink kind={state.kind} instead={state.instead} />,
+                    [t`Use instead`]: <InsteadLink kind={state.kind} instead={state.instead} />,
                   }
                 : {}),
-              ...(state.tags.length ? { Tags: <TagLinks project={project} env={env} tags={state.tags} /> } : {}),
+              ...(state.tags.length ? { [t`Tags`]: <TagLinks project={project} env={env} tags={state.tags} /> } : {}),
             }}
           />
         )}

@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { ChevronRightIcon } from "lucide-react";
 
 import type { Value } from "@/entities/flow";
@@ -12,9 +14,9 @@ import { cleaned, LimitInput } from "./LimitInput";
 
 const MEASURES = [
   { value: "psi", label: "PSI", unit: "PSI" },
-  { value: "jensen_shannon", label: "Jensen-Shannon distance", unit: "from 0 to 1" },
-  { value: "kolmogorov_smirnov", label: "Kolmogorov-Smirnov distance", unit: "from 0 to 1" },
-  { value: "total_variation", label: "Total variation", unit: "of the rows" },
+  { value: "jensen_shannon", label: t`Jensen-Shannon distance`, unit: t`from 0 to 1` },
+  { value: "kolmogorov_smirnov", label: t`Kolmogorov-Smirnov distance`, unit: t`from 0 to 1` },
+  { value: "total_variation", label: t`Total variation`, unit: t`of the rows` },
 ];
 
 type Props = Common & {
@@ -35,7 +37,7 @@ export function DriftFields({ value, onChange, columns, warns, disabled }: Props
   return (
     <>
       <Choice
-        label="Measure"
+        label={t`Measure`}
         value={measure}
         options={MEASURES.map(({ value: name, label }) => ({ value: name, label }))}
         onChange={(next) => onChange(measureSet(value, next))}
@@ -45,7 +47,7 @@ export function DriftFields({ value, onChange, columns, warns, disabled }: Props
         value={value}
         // The older name stands in many files, so it stays the one for this measure.
         field={measure === "psi" && value.max === undefined ? "max_psi" : "max"}
-        word="above"
+        word={t`above`}
         unit={MEASURES.find((item) => item.value === measure)?.unit ?? ""}
         placeholder={measure === "psi" ? "0.2" : "0.1"}
         warns={warns}
@@ -62,7 +64,7 @@ export function DriftFields({ value, onChange, columns, warns, disabled }: Props
           {...shared}
         />
         <p className="text-xs text-muted-foreground">
-          The columns to compare. Without any, all that both sides have, except times and free text.
+          <Trans>The columns to compare. Without any, all that both sides have, except times and free text.</Trans>
         </p>
       </div>
       <Collapsible defaultOpen={own.length > 0}>
@@ -73,7 +75,7 @@ export function DriftFields({ value, onChange, columns, warns, disabled }: Props
             size="sm"
             className="-ml-2 text-muted-foreground [&[data-state=open]>svg]:rotate-90"
           >
-            <ChevronRightIcon className="transition-transform" /> Bounds for single columns
+            <ChevronRightIcon className="transition-transform" /> <Trans>Bounds for single columns</Trans>
           </Button>
         </CollapsibleTrigger>
         <CollapsibleContent className="pt-1">
@@ -83,7 +85,7 @@ export function DriftFields({ value, onChange, columns, warns, disabled }: Props
               const { bounds: _, ...rest } = value;
               onChange(entries.length ? { ...rest, bounds: Object.fromEntries(entries) } : rest);
             }}
-            add="Add a column"
+            add={t`Add a column`}
             fresh={(): [string, Value] => ["", {}]}
             row={([column, limits], update) => (
               <div className="min-w-0 flex-1 space-y-2">
@@ -94,10 +96,10 @@ export function DriftFields({ value, onChange, columns, warns, disabled }: Props
                   {...shared}
                 />
                 <Choice
-                  label="Measure of the column"
+                  label={t`Measure of the column`}
                   value={textOf(limits.measure, "same")}
                   options={[
-                    { value: "same", label: "With the same measure" },
+                    { value: "same", label: t`With the same measure` },
                     ...MEASURES.map(({ value: name, label }) => ({ value: name, label })),
                   ]}
                   // Its bounds were on another scale.
@@ -107,8 +109,8 @@ export function DriftFields({ value, onChange, columns, warns, disabled }: Props
                 <LimitInput
                   value={limits}
                   field="max"
-                  word="above"
-                  placeholder={limits.measure === undefined ? "as above" : limits.measure === "psi" ? "0.2" : "0.1"}
+                  word={t`above`}
+                  placeholder={limits.measure === undefined ? t`as above` : limits.measure === "psi" ? "0.2" : "0.1"}
                   warns={warns && !("warn" in limits)}
                   onChange={(next) => update([column, next])}
                   {...shared}

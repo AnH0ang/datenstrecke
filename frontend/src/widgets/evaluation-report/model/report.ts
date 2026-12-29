@@ -1,3 +1,5 @@
+import { language } from "@/shared/i18n";
+
 /** What the engine records about an evaluation. The server passes it on as it is. */
 
 export type Point = number[];
@@ -142,12 +144,10 @@ export const MOST_LINES = LINES.length;
 /** Numbers on an axis or in a sentence: as many digits as it takes to tell them apart. */
 export const short = (value: number): string => {
   const size = Math.abs(value);
-  if (size >= 10_000) return new Intl.NumberFormat("en", { notation: "compact" }).format(value);
-  if (size >= 100 || Number.isInteger(value)) return String(Math.round(value));
-  return String(Number(value.toPrecision(3)));
+  if (size >= 10_000) return value.toLocaleString(language, { notation: "compact" });
+  if (size >= 100 || Number.isInteger(value)) return Math.round(value).toLocaleString(language, { useGrouping: false });
+  return value.toLocaleString(language, { maximumSignificantDigits: 3 });
 };
-
-export const percent = (value: number, digits = 0): string => `${(value * 100).toFixed(digits)}%`;
 
 /** A change with its sign, also when there is none. */
 export const signed = (value: number, shown: (size: number) => string): string =>

@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { CalendarClockIcon, KeyRoundIcon } from "lucide-react";
@@ -60,16 +62,20 @@ function CopyForm({ source, onClose }: { source: Source; onClose: () => void }) 
   return (
     <Form form={form} className="grid gap-6">
       <DialogHeader>
-        <DialogTitle>Copy {source.slug}</DialogTitle>
-        <DialogDescription>A new project with the files on main and their history.</DialogDescription>
+        <DialogTitle>
+          <Trans>Copy {source.slug}</Trans>
+        </DialogTitle>
+        <DialogDescription>
+          <Trans>A new project with the files on main and their history.</Trans>
+        </DialogDescription>
       </DialogHeader>
       <FieldGroup className="gap-5">
         <form.AppField name="slug" validators={{ onSubmit: every(required, key) }}>
           {(field) => (
             <field.TextField
               id="copy-slug"
-              label="Key"
-              description="It is part of every address and cannot change."
+              label={t`Key`}
+              description={t`It is part of every address and cannot change.`}
               error={copy.isError ? errorText(copy.error) : undefined}
               autoFocus
               className="font-mono"
@@ -77,7 +83,7 @@ function CopyForm({ source, onClose }: { source: Source; onClose: () => void }) 
           )}
         </form.AppField>
         <form.AppField name="description">
-          {(field) => <field.TextField id="copy-description" label="Description" />}
+          {(field) => <field.TextField id="copy-description" label={t`Description`} />}
         </form.AppField>
         <form.Field name="data">
           {(field) => (
@@ -89,11 +95,13 @@ function CopyForm({ source, onClose }: { source: Source; onClose: () => void }) 
                 disabled={Boolean(blocked)}
               />
               <FieldContent>
-                <FieldLabel htmlFor="copy-data">Copy the uploaded files</FieldLabel>
+                <FieldLabel htmlFor="copy-data">
+                  <Trans>Copy the uploaded files</Trans>
+                </FieldLabel>
                 <FieldDescription>
                   {blocked
-                    ? `Whoever makes a copy can read all of it. ${blocked} in prod`
-                    : "And the folders of connections of the type local. Without them, sources have no files to read."}
+                    ? t`Whoever makes a copy can read all of it. ${blocked} in prod`
+                    : t`And the folders of connections of the type local. Without them, sources have no files to read.`}
                 </FieldDescription>
               </FieldContent>
             </Field>
@@ -101,24 +109,30 @@ function CopyForm({ source, onClose }: { source: Source; onClose: () => void }) 
         </form.Field>
         <div className="space-y-2 rounded-lg border bg-muted p-3 text-sm">
           <p>
-            <span className="font-bold">Without their secrets:</span> the connections. They lead to the same places, so
-            change the ones that the copy writes to.
+            <Trans>
+              <span className="font-bold">Without their secrets:</span> the connections. They lead to the same places,
+              so change the ones that the copy writes to.
+            </Trans>
           </p>
           <p>
-            <span className="font-bold">Paused:</span> the triggers.
+            <Trans>
+              <span className="font-bold">Paused:</span> the triggers.
+            </Trans>
           </p>
           <p>
-            <span className="font-bold">Not copied:</span> snapshots, models, and runs, which a build makes again. Other
-            branches, members, notification channels, and the git remote.
+            <Trans>
+              <span className="font-bold">Not copied:</span> snapshots, models, and runs, which a build makes again.
+              Other branches, members, notification channels, and the git remote.
+            </Trans>
           </p>
         </div>
       </FieldGroup>
       <DialogFooter>
         <Button type="button" variant="outline" onClick={onClose}>
-          Cancel
+          <Trans>Cancel</Trans>
         </Button>
         <Button type="submit" disabled={copy.isPending}>
-          {copy.isPending ? "Copying…" : "Copy project"}
+          {copy.isPending ? t`Copying…` : t`Copy project`}
         </Button>
       </DialogFooter>
     </Form>
@@ -157,7 +171,7 @@ function Ready({
       icon: <KeyRoundIcon className="size-4" />,
       title: (
         <Link to="/projects/$project/settings/connections" {...link}>
-          Enter the secrets again
+          <Trans>Enter the secrets again</Trans>
         </Link>
       ),
       names: open,
@@ -166,7 +180,7 @@ function Ready({
       icon: <CalendarClockIcon className="size-4" />,
       title: (
         <Link to="/projects/$project/triggers" {...link}>
-          Resume the triggers
+          <Trans>Resume the triggers</Trans>
         </Link>
       ),
       names: paused,
@@ -175,8 +189,12 @@ function Ready({
   return (
     <div className="grid gap-6">
       <DialogHeader>
-        <DialogTitle>{slug} is ready</DialogTitle>
-        <DialogDescription>Before it can run by itself, this is left to do:</DialogDescription>
+        <DialogTitle>
+          <Trans>{slug} is ready</Trans>
+        </DialogTitle>
+        <DialogDescription>
+          <Trans>Before it can run by itself, this is left to do:</Trans>
+        </DialogDescription>
       </DialogHeader>
       <ul className="divide-y divide-border/20 text-sm">
         {left
@@ -194,7 +212,9 @@ function Ready({
           ))}
       </ul>
       <DialogFooter>
-        <Button onClick={onEnter}>Open the project</Button>
+        <Button onClick={onEnter}>
+          <Trans>Open the project</Trans>
+        </Button>
       </DialogFooter>
     </div>
   );

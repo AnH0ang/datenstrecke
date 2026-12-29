@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
@@ -18,7 +20,7 @@ export function ReviewCard({ change }: { change: ChangeGetOutput }) {
   const approve = useMutation({
     ...branchApproveMutation(),
     onSuccess: async () => {
-      toast.success(`${branch} is approved and can be published`);
+      toast.success(t`${branch} is approved and can be published`);
       await client.invalidateQueries({ queryKey: changeGetQueryKey({ path, query: { branch } }) });
     },
     onError: (error) => toast.error(errorText(error)),
@@ -33,12 +35,14 @@ export function ReviewCard({ change }: { change: ChangeGetOutput }) {
   return (
     <Card className="gap-4 py-5">
       <CardHeader className="px-5">
-        <CardTitle>Review</CardTitle>
+        <CardTitle>
+          <Trans>Review</Trans>
+        </CardTitle>
         <CardDescription>
-          {missing ? "Somebody without a commit on the branch has to approve it" : "Approved as it is now"}
+          {missing ? t`Somebody without a commit on the branch has to approve it` : t`Approved as it is now`}
         </CardDescription>
         <CardAction>
-          <StatusBadge tone={missing ? "warning" : "success"}>{missing ? "Waiting" : "Approved"}</StatusBadge>
+          <StatusBadge tone={missing ? "warning" : "success"}>{missing ? t`Waiting` : t`Approved`}</StatusBadge>
         </CardAction>
       </CardHeader>
       <CardContent className="space-y-4 px-5 text-sm">
@@ -49,13 +53,23 @@ export function ReviewCard({ change }: { change: ChangeGetOutput }) {
                 <div>
                   <span className="font-bold">{item.reviewer}</span>{" "}
                   <span className="text-muted-foreground">
-                    approved {item.counts ? "it" : <span className="font-mono text-xs">{shortHash(item.commit)}</span>},{" "}
-                    <Ago at={item.created_at} />
+                    {item.counts ? (
+                      <Trans>
+                        approved it, <Ago at={item.created_at} />
+                      </Trans>
+                    ) : (
+                      <Trans>
+                        approved <span className="font-mono text-xs">{shortHash(item.commit)}</span>,{" "}
+                        <Ago at={item.created_at} />
+                      </Trans>
+                    )}
                   </span>
                 </div>
                 {item.comment && <p className="wrap-break-word whitespace-pre-wrap">{item.comment}</p>}
                 {!item.counts && (
-                  <p className="text-warning-ink">The branch has changed since, so this does not count any more.</p>
+                  <p className="text-warning-ink">
+                    <Trans>The branch has changed since, so this does not count any more.</Trans>
+                  </p>
                 )}
               </li>
             ))}
@@ -64,7 +78,7 @@ export function ReviewCard({ change }: { change: ChangeGetOutput }) {
         {missing &&
           (own ? (
             <p className="text-muted-foreground">
-              You have a commit on this branch. Send its address to somebody who may publish.
+              <Trans>You have a commit on this branch. Send its address to somebody who may publish.</Trans>
             </p>
           ) : (
             <Form form={form} className="space-y-3">
@@ -72,10 +86,10 @@ export function ReviewCard({ change }: { change: ChangeGetOutput }) {
                 {(field) => (
                   <field.TextAreaField
                     id="review-comment"
-                    label="Comment"
+                    label={t`Comment`}
                     rows={2}
                     maxLength={2000}
-                    placeholder="What you have looked at (optional)"
+                    placeholder={t`What you have looked at (optional)`}
                   />
                 )}
               </form.AppField>
@@ -86,7 +100,7 @@ export function ReviewCard({ change }: { change: ChangeGetOutput }) {
                 blocked={prod("flow:publish")}
                 disabled={approve.isPending}
               >
-                Approve
+                <Trans>Approve</Trans>
               </ActionButton>
             </Form>
           ))}

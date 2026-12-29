@@ -1,13 +1,13 @@
+import { plural, t } from "@lingui/core/macro";
+import { Plural, Trans } from "@lingui/react/macro";
 import { ClipboardPasteIcon, EllipsisIcon, XIcon } from "lucide-react";
 import { type ClipboardEvent, type KeyboardEvent, useState } from "react";
 
 import { NameDialog } from "@/shared/form";
 import { IconButton, Sortable } from "@/shared/kit";
-import { plural } from "@/shared/lib/format";
 import { textOf } from "@/shared/lib/text";
 import { Button } from "@/shared/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/shared/ui/dropdown-menu";
-
 import type { ColumnInfo } from "@/widgets/node-form";
 
 import { runsOf } from "../model/steps";
@@ -96,11 +96,13 @@ export function StepList({
       {steps.picked.length > 1 && (
         <div className="sticky top-0 z-20 flex items-center gap-1 rounded-lg border bg-popover py-1 pr-1 pl-3 text-sm shadow-sm">
           <span className="font-bold" role="status">
-            {plural(steps.picked.length, "step")} picked
+            <Trans>
+              <Plural value={steps.picked.length} one="# step" other="# steps" /> picked
+            </Trans>
           </span>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon-xs" aria-label="More for the picked steps" className="ml-auto">
+              <Button variant="ghost" size="icon-xs" aria-label={t`More for the picked steps`} className="ml-auto">
                 <EllipsisIcon />
               </Button>
             </DropdownMenuTrigger>
@@ -108,7 +110,7 @@ export function StepList({
               <StepActions steps={steps} indexes={steps.picked} locked={locked} onGroup={setGrouping} />
             </DropdownMenuContent>
           </DropdownMenu>
-          <IconButton size="icon-xs" label="Pick none" onClick={() => steps.pick([])}>
+          <IconButton size="icon-xs" label={t`Pick none`} onClick={() => steps.pick([])}>
             <XIcon />
           </IconButton>
         </div>
@@ -119,8 +121,10 @@ export function StepList({
         onClick={() => steps.open(-1)}
         className="flex items-center gap-3 rounded-lg border bg-card p-3 text-left text-sm hover:bg-accent aria-current:shadow-sm aria-current:on-main"
       >
-        <span className="text-muted-foreground">Input</span>
-        <span className="truncate font-mono text-[0.8125rem]">{input || "not chosen"}</span>
+        <span className="text-muted-foreground">
+          <Trans>Input</Trans>
+        </span>
+        <span className="truncate font-mono text-[0.8125rem]">{input || t`not chosen`}</span>
       </button>
       <Sortable ids={visible} onMove={steps.drop}>
         {runs.map((run) => {
@@ -152,10 +156,10 @@ export function StepList({
           <Button
             variant="outline"
             size="sm"
-            title="Paste copied steps after the open one"
+            title={t`Paste copied steps after the open one`}
             onClick={() => void navigator.clipboard.readText().then(steps.paste)}
           >
-            <ClipboardPasteIcon /> Paste
+            <ClipboardPasteIcon /> <Trans>Paste</Trans>
           </Button>
         </div>
       )}
@@ -163,11 +167,11 @@ export function StepList({
         free
         open={grouping !== null}
         onClose={() => setGrouping(null)}
-        title={`Group ${plural(grouping?.length ?? 0, "step")}`}
-        description="Steps next to each other with the same group are shown in one frame. It changes nothing in the data."
+        title={plural(grouping?.length ?? 0, { one: "Group # step", other: "Group # steps" })}
+        description={t`Steps next to each other with the same group are shown in one frame. It changes nothing in the data.`}
         initial={textOf(steps.ops[grouping?.[0] ?? -1]?.group)}
         taken={[]}
-        action="Group"
+        action={t({ message: "Group", context: "verb" })}
         onSubmit={(name) => grouping && steps.set(grouping, { group: name })}
       />
     </div>

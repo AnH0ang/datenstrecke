@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { cn } from "cn";
 import { GitCompareArrowsIcon } from "lucide-react";
@@ -28,19 +30,21 @@ export function DataChanges() {
   return (
     <Card className="gap-4 overflow-hidden pt-5 pb-0">
       <CardHeader className="px-5">
-        <CardTitle>What changes in the data</CardTitle>
+        <CardTitle>
+          <Trans>What changes in the data</Trans>
+        </CardTitle>
         <CardDescription>
           {blocked ?? (
-            <>
+            <Trans>
               Tables that hold something else in <Name>{env}</Name> than in <Name>prod</Name>. Click one for the
               details.
-            </>
+            </Trans>
           )}
         </CardDescription>
         {count > 0 && (
           <CardAction className="max-sm:col-start-1 max-sm:row-span-1 max-sm:row-start-3 max-sm:mt-2 max-sm:justify-self-start">
             <Button size="sm" variant="outline" disabled={asked} onClick={() => setAsked(true)}>
-              <GitCompareArrowsIcon /> Compare the rows
+              <GitCompareArrowsIcon /> <Trans>Compare the rows</Trans>
             </Button>
           </CardAction>
         )}
@@ -52,8 +56,10 @@ export function DataChanges() {
               <Changes changes={changes} asked={asked} />
             ) : (
               <div className="flex flex-wrap items-center justify-between gap-3 border-t px-5 py-4 text-sm text-muted-foreground">
-                <span>Nothing was built here since the branch left prod, so both hold the same data.</span>
-                <BuildButton size="sm" variant="outline" label="Build the branch" />
+                <span>
+                  <Trans>Nothing was built here since the branch left prod, so both hold the same data.</Trans>
+                </span>
+                <BuildButton size="sm" variant="outline" label={t`Build the branch`} />
               </div>
             )
           }
@@ -87,10 +93,18 @@ function Changes({ changes, asked }: { changes: Change[]; asked: boolean }) {
       <Table className="border-t">
         <TableHeader>
           <TableRow>
-            <TableHead className="pl-5">Dataset</TableHead>
-            <TableHead className="text-right">Rows</TableHead>
-            <TableHead>Columns</TableHead>
-            <TableHead className="pr-5">Rows that differ</TableHead>
+            <TableHead className="pl-5">
+              <Trans>Dataset</Trans>
+            </TableHead>
+            <TableHead className="text-right">
+              <Trans>Rows</Trans>
+            </TableHead>
+            <TableHead>
+              <Trans>Columns</Trans>
+            </TableHead>
+            <TableHead className="pr-5">
+              <Trans>Rows that differ</Trans>
+            </TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -123,19 +137,26 @@ function Changes({ changes, asked }: { changes: Change[]; asked: boolean }) {
                       <span className="font-mono text-[0.8125rem]">{node}</span>
                     )}
                     {stale && !stale.settled && (
-                      <Hint text="The branch or its sources changed after this was built. Build it to compare what it gives now">
+                      <Hint
+                        text={t`The branch or its sources changed after this was built. Build it to compare what it gives now`}
+                      >
                         <span tabIndex={0}>
-                          <StatusBadge tone="warning">Stale</StatusBadge>
+                          <StatusBadge tone="warning">
+                            <Trans>Stale</Trans>
+                          </StatusBadge>
                         </span>
                       </Hint>
                     )}
                   </div>
                   <div className="text-xs text-muted-foreground max-sm:min-w-36 max-sm:whitespace-normal">
-                    Built <Ago at={after.built_at} />
-                    {before && (
-                      <>
-                        , in prod <Ago at={before.built_at} />
-                      </>
+                    {before ? (
+                      <Trans>
+                        Built <Ago at={after.built_at} />, in prod <Ago at={before.built_at} />
+                      </Trans>
+                    ) : (
+                      <Trans>
+                        Built <Ago at={after.built_at} />
+                      </Trans>
                     )}
                   </div>
                 </TableCell>
@@ -145,17 +166,21 @@ function Changes({ changes, asked }: { changes: Change[]; asked: boolean }) {
                 <TableCell className="whitespace-normal">{before ? <Columns columns={columns} /> : ""}</TableCell>
                 <TableCell className="pr-5 whitespace-normal" aria-live="polite">
                   {!before ? (
-                    <StatusBadge tone="success">New</StatusBadge>
+                    <StatusBadge tone="success">
+                      <Trans>New</Trans>
+                    </StatusBadge>
                   ) : result?.data ? (
                     summary(result.data)
                   ) : result?.error ? (
                     <span className="text-destructive-ink">{errorText(result.error)}</span>
                   ) : asked ? (
                     <span className="flex items-center gap-2 text-muted-foreground">
-                      {index === done ? <Spinner className="size-3.5" /> : "Waiting…"}
+                      {index === done ? <Spinner className="size-3.5" /> : t`Waiting…`}
                     </span>
                   ) : (
-                    <span className="text-muted-foreground">Not compared</span>
+                    <span className="text-muted-foreground">
+                      <Trans>Not compared</Trans>
+                    </span>
                   )}
                 </TableCell>
               </TableRow>
@@ -170,7 +195,12 @@ function Changes({ changes, asked }: { changes: Change[]; asked: boolean }) {
 
 /** What is different in the schema: "1 new, 2 gone". The names are in the hint. */
 function Columns({ columns }: { columns: Change["columns"] }) {
-  if (!columns.length) return <span className="text-muted-foreground">The same</span>;
+  if (!columns.length)
+    return (
+      <span className="text-muted-foreground">
+        <Trans>The same</Trans>
+      </span>
+    );
   const kinds = [
     { word: "new", names: columns.filter((column) => !column.before) },
     { word: "gone", names: columns.filter((column) => !column.after) },

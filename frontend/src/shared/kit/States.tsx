@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { type LucideIcon, TriangleAlertIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
@@ -25,12 +27,12 @@ export const EmptyState = ({ icon: Icon, title, children, action, className }: E
 export const ErrorState = ({ error, retry, className }: { error: unknown; retry?: () => void; className?: string }) => (
   <EmptyState
     icon={TriangleAlertIcon}
-    title="This could not be loaded"
+    title={t`This could not be loaded`}
     className={className ?? "border"}
     action={
       retry && (
         <Button variant="outline" onClick={retry}>
-          Try again
+          <Trans>Try again</Trans>
         </Button>
       )
     }
@@ -40,7 +42,7 @@ export const ErrorState = ({ error, retry, className }: { error: unknown; retry?
 );
 
 export const Loading = ({ rows = 6 }: { rows?: number }) => (
-  <div className="space-y-3" aria-busy="true" aria-label="Loading">
+  <div className="space-y-3" aria-busy="true" aria-label={t`Loading`}>
     {Array.from({ length: rows }, (_, index) => (
       <Skeleton key={index} className="h-11 w-full" />
     ))}

@@ -1,9 +1,10 @@
+import { t } from "@lingui/core/macro";
 import { useQuery } from "@tanstack/react-query";
 
 import { useEnvironment } from "@/entities/environment";
 import { modelTrainingGetOptions, type Version } from "@/shared/api";
 import { Loaded } from "@/shared/kit";
-import { plural } from "@/shared/lib/format";
+import { count } from "@/shared/lib/format";
 import { Plot, type RowValues, short, Warnings } from "@/widgets/evaluation-report";
 
 import { ScoreChart } from "./ScoreChart";
@@ -28,8 +29,11 @@ export function AnomaliesTab({ node, version, onTry }: Props) {
         {({ anomalies }) =>
           anomalies && (
             <Plot
-              title="Scores"
-              hint={`How unlike the others each row is, from 0 to 1. ${plural(anomalies.rows, "row")} above ${short(anomalies.limit)} ${anomalies.rows === 1 ? "is" : "are"} marked`}
+              title={t`Scores`}
+              hint={[
+                t`How unlike the others each row is, from 0 to 1.`,
+                t`Marked rows above ${short(anomalies.limit)}: ${count(anomalies.rows)}`,
+              ].join(" ")}
             >
               <ScoreChart anomalies={anomalies} />
             </Plot>

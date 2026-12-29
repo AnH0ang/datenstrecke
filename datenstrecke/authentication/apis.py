@@ -2,6 +2,7 @@ from typing import Any
 
 from django.conf import settings
 from django.contrib.auth import authenticate, login, logout
+from django.utils.translation import gettext_noop as _
 from rest_framework import serializers
 from rest_framework.response import Response
 from rest_framework.throttling import SimpleRateThrottle
@@ -94,14 +95,14 @@ class SessionCreateApi(BaseApi):
 
     def post(self, request: Request) -> Response:
         if not settings.DATENSTRECKE_PASSWORD_SIGN_IN:
-            raise ApplicationError("Sign in through the identity provider", code="password_disabled")
+            raise ApplicationError(_("Sign in through the identity provider"), code="password_disabled")
         serializer = self.InputSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
         values = serializer.validated_data
         user = authenticate(request._request, username=values["email"].lower(), password=values["password"])
         if user is None or user.kind != User.Kind.PERSON:  # type: ignore[attr-defined]
-            raise ApplicationError("The e-mail address or the password is wrong", code="wrong_credentials")
+            raise ApplicationError(_("The e-mail address or the password is wrong"), code="wrong_credentials")
         login(request._request, user)
         data = self.OutputSerializer({"user": user}).data
         return Response(data)
@@ -208,7 +209,7 @@ class TokenCreateApi(BaseApi):
 
     def post(self, request: Request) -> Response:
         if request.auth:
-            raise ApplicationError("A token cannot create tokens", code="needs_session")
+            raise ApplicationError(_("A token cannot create tokens"), code="needs_session")
         serializer = self.InputSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 

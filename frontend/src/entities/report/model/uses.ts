@@ -1,4 +1,7 @@
 /** What in a report counts on a column. */
+
+import { t } from "@lingui/core/macro";
+
 import { type Place, sqlNames, sqlRename, sqlTables } from "@/entities/flow/@x/report";
 
 import type { ReportItem } from "./report";
@@ -15,7 +18,7 @@ const MARK = "\u0001";
 export const itemsUsing = (items: ReportItem[], dataset: string, column: string): Place[] =>
   items.flatMap((item, index) =>
     (item.query ? queryUses(item.query, dataset, column) : itemUses(item, dataset, column))
-      ? [{ label: item.title || `Item ${index + 1}`, text: column || dataset }]
+      ? [{ label: item.title || t`Item ${index + 1}`, text: column || dataset }]
       : [],
   );
 

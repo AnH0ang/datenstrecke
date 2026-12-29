@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import {
@@ -79,14 +81,14 @@ export function TriggersPage() {
   const edit = (name: string) => setDraft(draftOf(name, written[name] ?? {}));
   const create = (
     <ActionButton blocked={locked} onClick={() => setDraft(FRESH)}>
-      <PlusIcon /> New trigger
+      <PlusIcon /> <Trans>New trigger</Trans>
     </ActionButton>
   );
   return (
     <Page>
       <PageHeader
-        title="Triggers"
-        description="What builds datasets in prod without a person: a schedule, new data, another trigger or a call. With nothing stale, nothing runs and no run is recorded."
+        title={t`Triggers`}
+        description={t`What builds datasets in prod without a person: a schedule, new data, another trigger or a call. With nothing stale, nothing runs and no run is recorded.`}
         actions={create}
       />
       <Loaded query={triggers}>
@@ -96,10 +98,10 @@ export function TriggersPage() {
             : Object.keys(written).filter((name) => !live.some((trigger) => trigger.name === name));
           if (!live.length && !drafts.length) {
             return (
-              <EmptyState icon={CalendarClockIcon} title="No triggers yet" action={create}>
+              <EmptyState icon={CalendarClockIcon} title={t`No triggers yet`} action={create}>
                 {isMain
-                  ? "Switch to a branch to add one, then publish it."
-                  : "Build scores every Monday, or as soon as a new file arrives."}
+                  ? t`Switch to a branch to add one, then publish it.`
+                  : t`Build scores every Monday, or as soon as a new file arrives.`}
               </EmptyState>
             );
           }
@@ -108,19 +110,25 @@ export function TriggersPage() {
               {!online && (
                 <Alert>
                   <InfoIcon />
-                  <AlertTitle>The scheduler cannot be reached</AlertTitle>
+                  <AlertTitle>
+                    <Trans>The scheduler cannot be reached</Trans>
+                  </AlertTitle>
                   <AlertDescription>
-                    Next runs are not shown, and pausing does not work until it is back.
+                    <Trans>Next runs are not shown, and pausing does not work until it is back.</Trans>
                   </AlertDescription>
                 </Alert>
               )}
               {live.length > 0 && live.every((trigger) => trigger.paused && !trigger.last_run) && (
                 <Alert>
                   <InfoIcon />
-                  <AlertTitle>No trigger is active yet</AlertTitle>
+                  <AlertTitle>
+                    <Trans>No trigger is active yet</Trans>
+                  </AlertTitle>
                   <AlertDescription>
-                    The triggers of a new project are paused, so that nothing runs before you want it to. Switch on the
-                    ones that you need.
+                    <Trans>
+                      The triggers of a new project are paused, so that nothing runs before you want it to. Switch on
+                      the ones that you need.
+                    </Trans>
                   </AlertDescription>
                 </Alert>
               )}
@@ -128,12 +136,24 @@ export function TriggersPage() {
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Trigger</TableHead>
-                      <TableHead>Starts</TableHead>
-                      <TableHead>Builds</TableHead>
-                      <TableHead>Next run</TableHead>
-                      <TableHead>Last run</TableHead>
-                      <TableHead>Active</TableHead>
+                      <TableHead>
+                        <Trans>Trigger</Trans>
+                      </TableHead>
+                      <TableHead>
+                        <Trans>Starts</Trans>
+                      </TableHead>
+                      <TableHead>
+                        <Trans>Builds</Trans>
+                      </TableHead>
+                      <TableHead>
+                        <Trans>Next run</Trans>
+                      </TableHead>
+                      <TableHead>
+                        <Trans>Last run</Trans>
+                      </TableHead>
+                      <TableHead>
+                        <Trans>Active</Trans>
+                      </TableHead>
                       <TableHead className="w-24" />
                     </TableRow>
                   </TableHeader>
@@ -150,11 +170,13 @@ export function TriggersPage() {
                         </TableCell>
                         <TableCell className="text-muted-foreground">
                           {trigger.paused
-                            ? "Paused"
+                            ? t`Paused`
                             : trigger.next_run_at
-                              ? `${trigger.watch ? "Looks " : ""}${moment(trigger.next_run_at)}`
+                              ? trigger.watch
+                                ? t`Looks ${moment(trigger.next_run_at)}`
+                                : moment(trigger.next_run_at)
                               : online && (trigger.cron || trigger.watch)
-                                ? "Not scheduled. Pause and resume it"
+                                ? t`Not scheduled. Pause and resume it`
                                 : "–"}
                         </TableCell>
                         <TableCell>
@@ -169,16 +191,18 @@ export function TriggersPage() {
                               <Ago at={trigger.last_run.created_at} className="text-xs text-muted-foreground" />
                             </Link>
                           ) : (
-                            <span className="text-muted-foreground">Never</span>
+                            <span className="text-muted-foreground">
+                              <Trans>Never</Trans>
+                            </span>
                           )}
                         </TableCell>
                         <TableCell>
-                          <Hint text={allowed("trigger:write") ?? (trigger.paused ? "Resume" : "Pause")}>
+                          <Hint text={allowed("trigger:write") ?? (trigger.paused ? t`Resume` : t`Pause`)}>
                             <span>
                               <Switch
                                 checked={!trigger.paused}
                                 disabled={Boolean(allowed("trigger:write")) || pause.isPending}
-                                aria-label={`${trigger.name} is active`}
+                                aria-label={t`${trigger.name} is active`}
                                 onCheckedChange={(on) =>
                                   pause.mutate({ path: { project, name: trigger.name }, body: { paused: !on } })
                                 }
@@ -189,7 +213,7 @@ export function TriggersPage() {
                         <TableCell className="text-right">
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
-                              <Button variant="ghost" size="icon-sm" aria-label="Actions">
+                              <Button variant="ghost" size="icon-sm" aria-label={t`Actions`}>
                                 <MoreHorizontalIcon />
                               </Button>
                             </DropdownMenuTrigger>
@@ -200,22 +224,22 @@ export function TriggersPage() {
                                   run.mutate({ path: { project, name: trigger.name }, query: { env: "prod" } })
                                 }
                               >
-                                <PlayIcon /> Run now
+                                <PlayIcon /> <Trans>Run now</Trans>
                               </DropdownMenuItem>
                               {trigger.webhook && (
                                 <DropdownMenuItem onSelect={() => setAddressed(trigger.name)}>
-                                  <WebhookIcon /> Address
+                                  <WebhookIcon /> <Trans>Address</Trans>
                                 </DropdownMenuItem>
                               )}
                               <DropdownMenuItem disabled={Boolean(locked)} onSelect={() => edit(trigger.name)}>
-                                <PencilIcon /> Edit{isMain && " on a branch"}
+                                <PencilIcon /> {isMain ? t`Edit on a branch` : t`Edit`}
                               </DropdownMenuItem>
                               <DropdownMenuItem
                                 variant="destructive"
                                 disabled={Boolean(locked) || !(trigger.name in written)}
                                 onSelect={() => setDeleting(trigger.name)}
                               >
-                                <Trash2Icon /> Delete
+                                <Trash2Icon /> <Trans>Delete</Trans>
                               </DropdownMenuItem>
                             </DropdownMenuContent>
                           </DropdownMenu>
@@ -228,11 +252,13 @@ export function TriggersPage() {
                         <TableCell className="whitespace-normal">{startText(written[name] ?? {})}</TableCell>
                         <TableCell className="font-mono text-[0.8125rem]">{written[name]?.build?.join(", ")}</TableCell>
                         <TableCell colSpan={3}>
-                          <StatusBadge tone="info">Starts after {branch} is published</StatusBadge>
+                          <StatusBadge tone="info">
+                            <Trans>Starts after {branch} is published</Trans>
+                          </StatusBadge>
                         </TableCell>
                         <TableCell className="text-right">
                           <Button variant="ghost" size="sm" onClick={() => edit(name)}>
-                            Edit
+                            <Trans>Edit</Trans>
                           </Button>
                         </TableCell>
                       </TableRow>
@@ -242,8 +268,10 @@ export function TriggersPage() {
               </Card>
               {!isMain && (
                 <p className="text-sm text-muted-foreground">
-                  Changes to a trigger are saved on <Name>{branch}</Name> and take effect when you publish it. Pausing
-                  takes effect at once.
+                  <Trans>
+                    Changes to a trigger are saved on <Name>{branch}</Name> and take effect when you publish it. Pausing
+                    takes effect at once.
+                  </Trans>
                 </p>
               )}
             </>
@@ -265,9 +293,9 @@ export function TriggersPage() {
       <Confirm
         open={deleting !== null}
         onOpenChange={() => setDeleting(null)}
-        title={`Delete the trigger ${deleting ?? ""}?`}
-        description="It goes on running in prod until this branch is published."
-        action="Delete on the branch"
+        title={t`Delete the trigger ${deleting ?? ""}?`}
+        description={t`It goes on running in prod until this branch is published.`}
+        action={t`Delete on the branch`}
         destructive
         onConfirm={() =>
           deleting &&
@@ -296,7 +324,7 @@ function StartDetail({ trigger }: { trigger: TriggerListOutputTriggers }) {
   if (error || (webhook && !address))
     return (
       <div className="mt-1" title={error}>
-        <StatusBadge tone={error ? "destructive" : "warning"}>{error.slice(0, 80) || "No address yet"}</StatusBadge>
+        <StatusBadge tone={error ? "destructive" : "warning"}>{error.slice(0, 80) || t`No address yet`}</StatusBadge>
       </div>
     );
   return (
@@ -311,20 +339,20 @@ function StartDetail({ trigger }: { trigger: TriggerListOutputTriggers }) {
           {everyText(watch.every)} ·{" "}
           {looked_at ? (
             <>
-              looked <Ago at={looked_at} />
+              <Trans>looked</Trans> <Ago at={looked_at} />
             </>
           ) : (
-            "not looked yet"
+            t`not looked yet`
           )}
         </>
       )}
       {address &&
         (address.used_at ? (
           <>
-            Last call <Ago at={address.used_at} />
+            <Trans>Last call</Trans> <Ago at={address.used_at} />
           </>
         ) : (
-          "Never called"
+          t`Never called`
         ))}
     </div>
   );

@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING, Any
 
 import structlog
 from django.conf import settings
+from django.utils.translation import gettext_noop as _
 from pydantic import ValidationError
 
 from datenstrecke.assistant.instructions import instructions_get, schema_parts
@@ -43,11 +44,11 @@ def answer_stream(
     try:
         run_input = StudioAdapter.build_run_input(json.dumps(question).encode())
     except ValidationError as error:
-        raise ApplicationError("These are no messages of the AI SDK", code="invalid_messages") from error
+        raise ApplicationError(_("These are no messages of the AI SDK"), code="invalid_messages") from error
     held = project.conversations.filter(user=user, id=question["id"], sees_rows=True)
     if not language_model.sees_rows and held.exists():
-        message = f"This chat can hold rows, which {language_model.name} may not see. Start a new chat"
-        raise ApplicationError(message, code="rows_in_conversation")
+        message = _("This chat can hold rows, which {name} may not see. Start a new chat")
+        raise ApplicationError(message, code="rows_in_conversation", values={"name": language_model.name})
     relay = Relay()
 
     async def pieces() -> AsyncIterator[str]:

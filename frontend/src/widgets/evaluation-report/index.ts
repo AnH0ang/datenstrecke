@@ -4,7 +4,6 @@ export {
   type Forecast,
   LINES,
   MOST_LINES,
-  percent,
   type Report,
   reportRead,
   short,

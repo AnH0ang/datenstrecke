@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
 import { LockIcon, SquareArrowOutUpRightIcon } from "lucide-react";
@@ -64,14 +66,14 @@ function DataItem({ item, answer, hidden, pending, aged }: Props) {
   const plot = useRef<HTMLDivElement>(null);
   const spec = item.type === "chart" ? specRead(item) : undefined;
   const chart = answer?.chart;
-  const title = item.title || (spec ? specTitle(spec, chart?.every) : "Table");
+  const title = item.title || (spec ? specTitle(spec, chart?.every) : t`Table`);
   const single = spec?.kind === "figure";
-  const age = aged && answer?.built_at ? `built ${ago(answer.built_at)}` : "";
+  const age = aged && answer?.built_at ? t`built ${ago(answer.built_at)}` : "";
   // A number of rows says itself how many there are.
   const counted = single && (spec.measure ?? "count") === "count";
   const shown = chart && !counted ? chartNote(chart) : answer?.table ? tableNote(answer.table) : "";
   let content: ReactNode;
-  if (hidden) content = <LockIcon className="size-4 text-muted-foreground" aria-label="Not shown" />;
+  if (hidden) content = <LockIcon className="size-4 text-muted-foreground" aria-label={t`Not shown`} />;
   else if (answer?.error) content = <p className="py-4 text-sm text-destructive-ink">{answer.error}</p>;
   else if (answer?.table) content = <Rows table={answer.table} />;
   else if (chart && spec)
@@ -79,10 +81,17 @@ function DataItem({ item, answer, hidden, pending, aged }: Props) {
       chart.points.length || single ? (
         <ChartPlot spec={spec} answer={chart} height="h-64" />
       ) : (
-        <p className="py-10 text-center text-sm text-muted-foreground">No rows to draw</p>
+        <p className="py-10 text-center text-sm text-muted-foreground">
+          <Trans>No rows to draw</Trans>
+        </p>
       );
   else if (pending) content = <Skeleton className={single ? "h-10 w-28" : "h-64"} aria-busy="true" />;
-  else content = <p className="py-4 text-sm text-muted-foreground">Its numbers show once the report is saved</p>;
+  else
+    content = (
+      <p className="py-4 text-sm text-muted-foreground">
+        <Trans>Its numbers show once the report is saved</Trans>
+      </p>
+    );
   return (
     <Card className={cn("group/card min-w-0 gap-3 p-5 print:break-inside-avoid print:shadow-none", spanOf(item))}>
       <div className="flex items-start gap-2">
@@ -117,8 +126,8 @@ function Source({ item }: { item: ReportItem }) {
           to="/projects/$project/query"
           params={{ project }}
           search={{ env, query: item.query, ...(spec ? { chart: spec } : {}) }}
-          aria-label="Open the query"
-          title="Open the query"
+          aria-label={t`Open the query`}
+          title={t`Open the query`}
         >
           <SquareArrowOutUpRightIcon />
         </Link>
@@ -132,8 +141,8 @@ function Source({ item }: { item: ReportItem }) {
             ...(filters.length ? { filters } : {}),
             ...(spec ? { chart: spec } : {}),
           }}
-          aria-label="Open the dataset"
-          title="Open the dataset"
+          aria-label={t`Open the dataset`}
+          title={t`Open the dataset`}
         >
           <SquareArrowOutUpRightIcon />
         </Link>
@@ -144,7 +153,7 @@ function Source({ item }: { item: ReportItem }) {
 
 type TableAnswer = NonNullable<Answer["table"]>;
 const tableNote = ({ rows, total }: TableAnswer) =>
-  rows.length < total ? `${count(rows.length)} of ${count(total)} rows` : `${count(total)} rows`;
+  rows.length < total ? t`${count(rows.length)} of ${count(total)} rows` : t`${count(total)} rows`;
 
 function cellText(value: Cell | object): string {
   if (value === null) return "–";
@@ -154,7 +163,12 @@ function cellText(value: Cell | object): string {
 
 function Rows({ table }: { table: TableAnswer }) {
   const numeric = table.columns.map((column) => /^(U?Int|Float|Decimal)/.test(column.type));
-  if (!table.rows.length) return <p className="py-10 text-center text-sm text-muted-foreground">No rows</p>;
+  if (!table.rows.length)
+    return (
+      <p className="py-10 text-center text-sm text-muted-foreground">
+        <Trans>No rows</Trans>
+      </p>
+    );
   return (
     <Table className="print:text-xs">
       <TableHeader>

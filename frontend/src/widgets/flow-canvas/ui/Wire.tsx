@@ -1,9 +1,9 @@
+import { t } from "@lingui/core/macro";
 import { BaseEdge, type Edge, EdgeLabelRenderer, type EdgeProps, getSmoothStepPath } from "@xyflow/react";
 import { PlusIcon } from "lucide-react";
 import { memo } from "react";
 
 import { Button } from "@/shared/ui/button";
-
 import type { Point } from "@/shared/lib/layout";
 
 import { wirePath } from "../model/route";
@@ -63,7 +63,7 @@ export const Wire = memo(function Wire({
               variant="outline"
               size="icon-xs"
               className="size-5 rounded-full opacity-0 shadow-none transition-opacity hover:translate-x-0 hover:translate-y-0 hover:bg-main hover:opacity-100 focus-visible:opacity-100"
-              aria-label={`Insert a transform between ${data.edge.source} and ${data.edge.target}`}
+              aria-label={t`Insert a transform between ${data.edge.source} and ${data.edge.target}`}
               onClick={() => data.onInsert?.(data.edge, { x, y })}
             >
               <PlusIcon />

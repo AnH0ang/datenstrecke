@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import type { QueryClient } from "@tanstack/react-query";
 import { createRootRouteWithContext, Link, Outlet } from "@tanstack/react-router";
 import { CompassIcon } from "lucide-react";
@@ -28,10 +30,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     <Page>
       <EmptyState
         icon={CompassIcon}
-        title="There is nothing at this address"
+        title={t`There is nothing at this address`}
         action={
           <Button asChild variant="outline">
-            <Link to="/">All projects</Link>
+            <Link to="/">
+              <Trans>All projects</Trans>
+            </Link>
           </Button>
         }
       />

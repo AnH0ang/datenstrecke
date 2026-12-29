@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { cn } from "cn";
 import { DownloadIcon, PrinterIcon } from "lucide-react";
@@ -36,7 +38,7 @@ export function CardTab({ node, version, card }: Props) {
   const save = useMutation({
     ...modelCardSetMutation(),
     onSuccess: async () => {
-      toast.success("The card is saved");
+      toast.success(t`The card is saved`);
       await Promise.all([
         client.invalidateQueries({ queryKey: modelGetQueryKey({ path: { project, node }, query }) }),
         text.refetch(),
@@ -54,14 +56,16 @@ export function CardTab({ node, version, card }: Props) {
     <div className="grid items-start gap-6 lg:grid-cols-[360px_minmax(0,1fr)]">
       <Card className="gap-5 py-5">
         <CardHeader className="px-5">
-          <CardTitle>About the model</CardTitle>
+          <CardTitle>
+            <Trans>About the model</Trans>
+          </CardTitle>
           <CardDescription>
             {card.editor ? (
               <>
-                Last written by {card.editor}, <Ago at={card.updated_at} />
+                <Trans>Last written by {card.editor},</Trans> <Ago at={card.updated_at} />
               </>
             ) : (
-              "The same for all versions. It helps others decide whether they can use it"
+              t`The same for all versions. It helps others decide whether they can use it`
             )}
           </CardDescription>
         </CardHeader>
@@ -72,10 +76,10 @@ export function CardTab({ node, version, card }: Props) {
                 {(field) => (
                   <field.TextAreaField
                     id="card-purpose"
-                    label="Purpose"
+                    label={t`Purpose`}
                     rows={4}
                     disabled={Boolean(blocked)}
-                    placeholder="Which decision it supports, and for whom"
+                    placeholder={t`Which decision it supports, and for whom`}
                   />
                 )}
               </form.AppField>
@@ -83,10 +87,10 @@ export function CardTab({ node, version, card }: Props) {
                 {(field) => (
                   <field.TextAreaField
                     id="card-limitations"
-                    label="Limitations"
+                    label={t`Limitations`}
                     rows={4}
                     disabled={Boolean(blocked)}
-                    placeholder="Where it must not be used, and what it does not know"
+                    placeholder={t`Where it must not be used, and what it does not know`}
                   />
                 )}
               </form.AppField>
@@ -94,10 +98,10 @@ export function CardTab({ node, version, card }: Props) {
                 {(field) => (
                   <field.TextField
                     id="card-contact"
-                    label="Contact"
+                    label={t`Contact`}
                     maxLength={200}
                     disabled={Boolean(blocked)}
-                    placeholder="Who answers questions about it"
+                    placeholder={t`Who answers questions about it`}
                   />
                 )}
               </form.AppField>
@@ -105,15 +109,19 @@ export function CardTab({ node, version, card }: Props) {
           </CardContent>
           <CardFooter className="px-5">
             <ActionButton type="submit" blocked={blocked} disabled={save.isPending}>
-              Save
+              <Trans>Save</Trans>
             </ActionButton>
           </CardFooter>
         </Form>
       </Card>
       <Card className="min-w-0 gap-4 py-5">
         <CardHeader className="px-5">
-          <CardTitle>Model card, version {version.version}</CardTitle>
-          <CardDescription>With its data, its metrics and its warnings, to keep beside a decision</CardDescription>
+          <CardTitle>
+            <Trans>Model card, version {version.version}</Trans>
+          </CardTitle>
+          <CardDescription>
+            <Trans>With its data, its metrics and its warnings, to keep beside a decision</Trans>
+          </CardDescription>
           <CardAction className={cn("flex gap-2", BELOW)}>
             <Button
               size="sm"
@@ -121,12 +129,12 @@ export function CardTab({ node, version, card }: Props) {
               disabled={!text.data}
               onClick={() => page.current?.contentWindow?.print()}
             >
-              <PrinterIcon /> Print
+              <PrinterIcon /> <Trans>Print</Trans>
             </Button>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button size="sm" variant="outline" disabled={!text.data}>
-                  <DownloadIcon /> Download
+                  <DownloadIcon /> <Trans>Download</Trans>
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
@@ -135,14 +143,14 @@ export function CardTab({ node, version, card }: Props) {
                     text.data && download(`${name}.html`, new Blob([text.data.html], { type: "text/html" }))
                   }
                 >
-                  As a page (HTML)
+                  <Trans>As a page (HTML)</Trans>
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   onSelect={() =>
                     text.data && download(`${name}.md`, new Blob([text.data.markdown], { type: "text/markdown" }))
                   }
                 >
-                  As Markdown
+                  <Trans>As Markdown</Trans>
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -154,7 +162,7 @@ export function CardTab({ node, version, card }: Props) {
               // Without scripts. `allow-modals` is what the print dialog takes.
               <iframe
                 ref={page}
-                title={`Model card, version ${version.version}`}
+                title={t`Model card, version ${version.version}`}
                 srcDoc={html}
                 sandbox="allow-same-origin allow-modals"
                 className="h-[80vh] w-full rounded-md border bg-white"

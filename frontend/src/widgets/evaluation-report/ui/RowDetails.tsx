@@ -1,3 +1,4 @@
+import { Trans } from "@lingui/react/macro";
 import { FlaskConicalIcon } from "lucide-react";
 
 import { brief } from "@/shared/lib/format";
@@ -43,7 +44,7 @@ export const RowDetails = ({ row, names, title, chance, onTry }: Props) => (
     </dl>
     {onTry && (
       <Button size="sm" variant="outline" onClick={() => onTry(row.values)}>
-        <FlaskConicalIcon /> What if it were different?
+        <FlaskConicalIcon /> <Trans>What if it were different?</Trans>
       </Button>
     )}
   </div>

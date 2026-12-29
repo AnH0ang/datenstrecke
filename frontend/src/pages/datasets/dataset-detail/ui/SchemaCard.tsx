@@ -1,3 +1,5 @@
+import { plural, t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { PinIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
@@ -8,7 +10,6 @@ import { count, figure, share } from "@/shared/lib/format";
 import { Badge } from "@/shared/ui/badge";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
-
 import { Histogram } from "@/widgets/data-table";
 
 /** Above it, the engine estimates distinct values and quantiles. */
@@ -33,14 +34,18 @@ export function SchemaCard({ columns, described, total, pinned, onOpen, note }: 
   return (
     <Card className="gap-4 self-start overflow-hidden pt-5 pb-0">
       <CardHeader className="px-5">
-        <CardTitle>Schema</CardTitle>
+        <CardTitle>
+          <Trans>Schema</Trans>
+        </CardTitle>
         <CardDescription>
-          {count(columns.length)} columns. The statistics come from all {count(total)} rows
-          {total > EXACT ? ", with estimates for distinct values and quantiles" : " and are exact"}. Click a column to
-          see its profile.
+          {plural(columns.length, { one: "# column.", other: "# columns." })}{" "}
+          {total > EXACT
+            ? t`The statistics come from all ${count(total)} rows, with estimates for distinct values and quantiles.`
+            : t`The statistics come from all ${count(total)} rows and are exact.`}{" "}
+          <Trans>Click a column to see its profile.</Trans>
           {pinned && (
             <span className="ml-2 inline-flex items-center gap-1">
-              <PinIcon className="size-3" /> pinned by a contract
+              <PinIcon className="size-3" /> <Trans>pinned by a contract</Trans>
             </span>
           )}
         </CardDescription>
@@ -49,13 +54,27 @@ export function SchemaCard({ columns, described, total, pinned, onOpen, note }: 
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>Column</TableHead>
-            <TableHead>Type</TableHead>
-            <TableHead className="text-right">Nulls</TableHead>
-            <TableHead className="text-right">Distinct</TableHead>
-            <TableHead className="text-right">Median</TableHead>
-            <TableHead>Range</TableHead>
-            <TableHead>Distribution</TableHead>
+            <TableHead>
+              <Trans>Column</Trans>
+            </TableHead>
+            <TableHead>
+              <Trans>Type</Trans>
+            </TableHead>
+            <TableHead className="text-right">
+              <Trans>Nulls</Trans>
+            </TableHead>
+            <TableHead className="text-right">
+              <Trans>Distinct</Trans>
+            </TableHead>
+            <TableHead className="text-right">
+              <Trans>Median</Trans>
+            </TableHead>
+            <TableHead>
+              <Trans>Range</Trans>
+            </TableHead>
+            <TableHead>
+              <Trans>Distribution</Trans>
+            </TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>

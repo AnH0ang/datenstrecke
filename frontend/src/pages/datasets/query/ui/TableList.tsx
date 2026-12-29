@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronRightIcon, SearchIcon } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -49,25 +51,29 @@ export function TableList({ sources: { data, error }, onInsert }: Props) {
           <SearchIcon />
         </InputGroupAddon>
         <InputGroupInput
-          placeholder="Dataset or column"
-          aria-label="Search datasets"
+          placeholder={t`Dataset or column`}
+          aria-label={t`Search datasets`}
           value={search}
           onChange={(event) => setSearch(event.target.value)}
         />
       </InputGroup>
       <div className="min-h-0 overflow-y-auto p-2">
         {error ? <ErrorState error={error} /> : !shown && <Loading rows={5} />}
-        {shown?.length === 0 && <p className="p-4 text-center text-sm text-muted-foreground">Nothing found</p>}
+        {shown?.length === 0 && (
+          <p className="p-4 text-center text-sm text-muted-foreground">
+            <Trans>Nothing found</Trans>
+          </p>
+        )}
         {shown?.map(({ name, columns }) => (
           <Collapsible key={name} className="group/table">
             <div className="flex items-center rounded-sm hover:bg-accent">
-              <CollapsibleTrigger className="p-1.5" aria-label={`Columns of ${name}`}>
+              <CollapsibleTrigger className="p-1.5" aria-label={t`Columns of ${name}`}>
                 <ChevronRightIcon className="size-3.5 transition-transform group-data-[state=open]/table:rotate-90" />
               </CollapsibleTrigger>
               <button
                 type="button"
                 className="flex min-w-0 flex-1 items-center gap-1.5 py-1 pr-2 text-left font-mono text-[0.8125rem]"
-                title={`Insert ${name}`}
+                title={t`Insert ${name}`}
                 onClick={() => onInsert(name)}
               >
                 <NodeIcon type="table" className="size-3.5 shrink-0 opacity-60" />
@@ -81,7 +87,7 @@ export function TableList({ sources: { data, error }, onInsert }: Props) {
                     <button
                       type="button"
                       className="flex w-full items-baseline gap-2 rounded-sm px-1.5 py-0.5 text-left hover:bg-accent"
-                      title={`Insert ${column.name}`}
+                      title={t`Insert ${column.name}`}
                       onClick={() => onInsert(column.name)}
                     >
                       <span className="truncate font-mono text-xs">{column.name}</span>

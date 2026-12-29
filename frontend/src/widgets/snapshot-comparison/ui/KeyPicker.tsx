@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { CheckIcon, ChevronDownIcon, KeyRoundIcon } from "lucide-react";
 import { useState } from "react";
 
@@ -23,19 +25,21 @@ export function KeyPicker({ columns, value, onChange }: Props) {
       }}
     >
       <PopoverTrigger asChild>
-        <Button variant="outline" size="sm" aria-label="Columns that name a row" className="max-w-64 min-w-0">
+        <Button variant="outline" size="sm" aria-label={t`Columns that name a row`} className="max-w-64 min-w-0">
           <KeyRoundIcon />
           <span className={value.length ? "truncate font-mono text-[0.8125rem]" : "text-muted-foreground"}>
-            {value.join(", ") || "Choose a key"}
+            {value.join(", ") || t`Choose a key`}
           </span>
           <ChevronDownIcon className="opacity-60" />
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-64 p-0" align="start">
         <Command>
-          <CommandInput placeholder="Search…" />
+          <CommandInput placeholder={t`Search…`} />
           <CommandList>
-            <CommandEmpty>Nothing found</CommandEmpty>
+            <CommandEmpty>
+              <Trans>Nothing found</Trans>
+            </CommandEmpty>
             <CommandGroup>
               {columns.map((name) => (
                 <CommandItem key={name} value={name} onSelect={() => toggle(name)}>

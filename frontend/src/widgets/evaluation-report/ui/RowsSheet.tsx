@@ -1,13 +1,14 @@
+import { plural, t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { useEnvironment } from "@/entities/environment";
 import { evaluationRowList, type EvaluationRowListOutput } from "@/shared/api";
 import { Loaded, Name } from "@/shared/kit";
-import { count, metric, plural } from "@/shared/lib/format";
+import { count, metric, percent } from "@/shared/lib/format";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/shared/ui/sheet";
 
-import { percent } from "../model/report";
 import type { Cell } from "./Confusion";
 import { RowDetails, type RowValues, valueShow } from "./RowDetails";
 
@@ -30,7 +31,12 @@ function Rows({ found, onTry }: { found: EvaluationRowListOutput; onTry: Props["
   const others = found.columns
     .map((column) => column.name)
     .filter((name) => !found.features.includes(name) && name !== found.target);
-  if (!found.rows.length) return <p className="p-5 text-sm text-muted-foreground">No rows here.</p>;
+  if (!found.rows.length)
+    return (
+      <p className="p-5 text-sm text-muted-foreground">
+        <Trans>No rows here.</Trans>
+      </p>
+    );
   return (
     <ul className="divide-y">
       {found.rows.map((row, index) => (
@@ -45,21 +51,23 @@ function Rows({ found, onTry }: { found: EvaluationRowListOutput; onTry: Props["
               {others
                 .slice(0, 2)
                 .map((name) => `${name} ${valueShow(row.values[name])}`)
-                .join(" · ") || `Row ${index + 1}`}
+                .join(" · ") || t`Row ${index + 1}`}
             </span>
             <span className="shrink-0 text-xs text-muted-foreground">
-              is <span className="font-mono text-foreground">{valueShow(row.actual)}</span>, said{" "}
-              <span className="font-mono text-foreground">
-                {typeof row.predicted === "number" ? metric(row.predicted) : valueShow(row.predicted)}
-              </span>
-              {found.outcomes.length === 1 && chance && ` at ${percent(row.outputs[0] ?? 0)}`}
+              <Trans>
+                is <span className="font-mono text-foreground">{valueShow(row.actual)}</span>, said{" "}
+                <span className="font-mono text-foreground">
+                  {typeof row.predicted === "number" ? metric(row.predicted) : valueShow(row.predicted)}
+                </span>
+              </Trans>
+              {found.outcomes.length === 1 && chance && ` (${percent(row.outputs[0] ?? 0)})`}
             </span>
           </button>
           {open === index && (
             <RowDetails
               row={row}
               names={[...others, ...found.features]}
-              title="What moved this prediction the most"
+              title={t`What moved this prediction the most`}
               chance={chance}
               onTry={onTry}
             />
@@ -100,17 +108,19 @@ export function RowsSheet({ node, fingerprint, wanted, onClose, onTry }: Props) 
         <SheetHeader>
           <SheetTitle>
             {wanted?.actual === undefined ? (
-              "The largest errors"
+              t`The largest errors`
             ) : (
-              <>
+              <Trans>
                 Is <Name>{wanted.actual}</Name>, predicted <Name>{wanted.predicted}</Name>
-              </>
+              </Trans>
             )}
           </SheetTitle>
           <SheetDescription>
             {rows.data
-              ? `${count(rows.data.rows.length)} of ${plural(rows.data.total, "row")}, ${right && wanted?.actual !== undefined ? "the least certain" : "the furthest off"} first`
-              : "The model scores the rows again, which takes a few seconds"}
+              ? right && wanted?.actual !== undefined
+                ? t`${count(rows.data.rows.length)} of ${plural(rows.data.total, { one: "# row", other: "# rows" })}, the least certain first`
+                : t`${count(rows.data.rows.length)} of ${plural(rows.data.total, { one: "# row", other: "# rows" })}, the furthest off first`
+              : t`The model scores the rows again, which takes a few seconds`}
           </SheetDescription>
         </SheetHeader>
         <div className="min-h-0 flex-1 overflow-auto">

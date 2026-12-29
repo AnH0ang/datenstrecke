@@ -1,4 +1,7 @@
 /** Where a column comes from, and what comes from it. */
+
+import { t } from "@lingui/core/macro";
+
 import { textOf } from "@/shared/lib/text";
 
 import { derived, featuresOf, isTable, type Known, left, partsOf, TRAINERS } from "./carry";
@@ -28,7 +31,9 @@ type Schema = Record<string, string>;
 /** A name that no column has, so that every place where a column is meant shows. */
 const MARK = "\u0001";
 /** How a place is called at which a model learns from a column, also when it is only one of all columns. */
-export const FEATURE = "Feature";
+export const FEATURE = t`Feature`;
+/** The same for the source text of a function. */
+const CODE = t`Code`;
 /** The model or the evaluation as a whole. */
 export const WHOLE = "";
 
@@ -51,7 +56,7 @@ export function transformFollow(
   // One expression can name a column twice. Code is long, and it is enough to say that the column is in it.
   const places = found.places.map(({ label, text }) => ({
     label,
-    text: label === "Code" ? column : text.replaceAll(/\s+/g, " ").trim(),
+    text: label === CODE ? column : text.replaceAll(/\s+/g, " ").trim(),
   }));
   return { ...found, places: [...new Map(places.map((place) => [`${place.label}\n${place.text}`, place])).values()] };
 }
@@ -98,7 +103,7 @@ function follow(graph: FlowGraph, node: FlowNode, port: string, column: string, 
         found.places = [{ label: "SQL", text: sqlName(column) }];
       const result = sqlFollow(query, tables);
       if (result) give(DATA, result);
-      else found.unknown = "Its SQL is not followed";
+      else found.unknown = t`Its SQL is not followed`;
       return found;
     }
     case "train":
@@ -124,7 +129,7 @@ function follow(graph: FlowGraph, node: FlowNode, port: string, column: string, 
       const target = graph.byName[graph.byName[model]?.writer?.name ?? ""]?.value.target;
       if (features?.has(column)) found.places.push({ label: FEATURE, text: column });
       if (node.type === "evaluate") {
-        if (column === target) found.places.push({ label: "Target", text: column });
+        if (column === target) found.places.push({ label: t`Target`, text: column });
         found.places.push(...named(node.value, []));
         if (whole || found.places.length) give(node.outputs[0]?.port ?? "", new Map([[WHOLE, "made"]]));
         return found;
@@ -132,13 +137,13 @@ function follow(graph: FlowGraph, node: FlowNode, port: string, column: string, 
       const [before, after] = [schemaOf(slot(DATA)), schemaOf(node.outputs[0])];
       const rules = Array.isArray(node.value.overrides) ? node.value.overrides.filter(plain) : [];
       const ruled = rules.filter((rule) => sqlRename(textOf(rule.when), marks(tracked)) !== textOf(rule.when));
-      found.places.push(...ruled.map((rule) => ({ label: "Override", text: textOf(rule.when) })));
+      found.places.push(...ruled.map((rule) => ({ label: t`Override`, text: textOf(rule.when) })));
       const result: Tracked = whole ? new Map() : new Map(tracked);
       if (whole || found.places.length) {
         for (const name of Object.keys(after ?? {})) if (!(name in (before ?? {}))) result.set(name, "made");
-        if (!before || !after) found.unknown = "The columns that it adds are only known after a build";
+        if (!before || !after) found.unknown = t`The columns that it adds are only known after a build`;
       }
-      if (!whole && model && !features) found.unknown = `What ${model} learned from is not known from here`;
+      if (!whole && model && !features) found.unknown = t`What ${model} learned from is not known from here`;
       give(DATA, result);
       return found;
     }
@@ -147,7 +152,7 @@ function follow(graph: FlowGraph, node: FlowNode, port: string, column: string, 
     default:
       if (isSingle(node.type)) return opsFollow(node, port, tracked, known, found, give);
       found.places = named(node.value, []);
-      found.unknown = "It runs Python code, which is not followed";
+      found.unknown = t`It runs Python code, which is not followed`;
       return found;
   }
 }
@@ -161,7 +166,7 @@ export function checksNaming(graph: FlowGraph, { dataset, column }: Spot): { nod
     const places = editsIn(node, own, [], { names, made: false }).map(({ label, before }) => ({ label, text: before }));
     for (const { exists_in: key } of node.value.checks.filter(plain))
       if (plain(key) && key.dataset === dataset && plain(key.columns) && Object.values(key.columns).includes(column))
-        places.push({ label: "Check · exists_in", text: column });
+        places.push({ label: t`Check · exists_in`, text: column });
     return places.length ? [{ node: node.name, places }] : [];
   });
 }
@@ -202,7 +207,7 @@ function opsFollow(
       before: stages[index],
       after: stages[index + 1],
       behind,
-      label: single ? kind : `Step ${index + 1} · ${kind}`,
+      label: single ? kind : t`Step ${index + 1} · ${kind}`,
     };
     if (inner.rest) aside.set(portOf("rest"), tracked);
     if (inner.unmatched) aside.set(portOf("unmatched"), tracked);
@@ -210,7 +215,7 @@ function opsFollow(
     const result = opFollow(step);
     found.places.push(...result.places);
     if (!result.tracked) {
-      found.unknown = `${step.label} ${result.unknown}`;
+      found.unknown = t`${step.label} ${result.unknown ?? ""}`;
       tracked = new Map();
       break;
     }
@@ -322,19 +327,19 @@ function opFollow(step: OpStep): OpResult {
     }
     case "unpivot": {
       const on = chosen(inner.on, tracked, before);
-      if (!on) return { tracked: null, places, unknown: "chooses its columns by a rule that is not followed" };
+      if (!on) return { tracked: null, places, unknown: t`chooses its columns by a rule that is not followed` };
       if (on.length) result.set(textOf(inner.value_name, "value"), "made");
       return { tracked: result, places };
     }
     case "transpose":
-      return { tracked: null, places, unknown: "swaps rows and columns, which is not followed" };
+      return { tracked: null, places, unknown: t`swaps rows and columns, which is not followed` };
     default:
   }
   if (ROWS.includes(kind) || kind === "select" || kind === "cast") return { tracked: result, places };
   const parts = partsOf(kind, inner);
   if (typeof inner.suffix === "string" || kind === "outliers" || kind === "across" || parts.length) {
     const columns = inner.columns === undefined ? [...tracked.keys()] : chosen(inner.columns, tracked, before);
-    if (!columns) return { tracked: null, places, unknown: "chooses its columns by a rule that is not followed" };
+    if (!columns) return { tracked: null, places, unknown: t`chooses its columns by a rule that is not followed` };
     const names = new Map(columns.map((name) => [name, name + MARK]));
     // They are named one by one, so that a rule counts for no other column than the ones it chose.
     const fresh = derived(kind, { ...inner, columns: inner.columns === undefined ? undefined : columns }, names);
@@ -347,7 +352,7 @@ function opFollow(step: OpStep): OpResult {
     // Its index stays as it is. The other two make the new columns: one their names, and one their values.
     if (![...list(inner.on), ...list(inner.values)].some((name) => tracked.has(name)))
       return { tracked: result, places };
-    if (!after) return { tracked: null, places, unknown: "makes columns that are only known after a build" };
+    if (!after) return { tracked: null, places, unknown: t`makes columns that are only known after a build` };
   }
   // Any other op names its new columns in `into`, or the check knows them.
   const into = list(inner.into);

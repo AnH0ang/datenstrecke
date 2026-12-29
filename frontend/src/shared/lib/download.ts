@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+
 /** Saves something that was made in the browser as a file. */
 export function download(name: string, content: Blob) {
   const link = document.createElement("a");
@@ -22,7 +24,7 @@ export async function pngOf(svg: string): Promise<Blob> {
     [canvas.width, canvas.height] = [Math.ceil(image.width * scale), Math.ceil(image.height * scale)];
     canvas.getContext("2d")?.drawImage(image, 0, 0, canvas.width, canvas.height);
     const png = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
-    if (!png) throw new Error("The browser could not draw the picture. Export it as SVG instead");
+    if (!png) throw new Error(t`The browser could not draw the picture. Export it as SVG instead`);
     return png;
   } finally {
     URL.revokeObjectURL(url);

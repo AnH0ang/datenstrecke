@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { CheckIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 
@@ -23,14 +25,14 @@ function OwnAccent() {
       <InputGroupAddon>
         <input
           type="color"
-          aria-label="Pick your own accent"
+          aria-label={t`Pick your own accent`}
           value={accent}
           onChange={(event) => change(event.target.value)}
           className="size-5 cursor-pointer appearance-none rounded-full border bg-transparent p-0 [&::-moz-color-swatch]:rounded-full [&::-moz-color-swatch]:border-0 [&::-webkit-color-swatch]:rounded-full [&::-webkit-color-swatch]:border-0 [&::-webkit-color-swatch-wrapper]:p-0"
         />
       </InputGroupAddon>
       <InputGroupInput
-        aria-label="Code of the accent"
+        aria-label={t`Code of the accent`}
         value={typed}
         onChange={(event) => change(event.target.value)}
         // What is not a colour yet has changed nothing.
@@ -75,7 +77,9 @@ export function AccentPicker(label: { "aria-labelledby": string }) {
       </div>
       {shown !== accent && (
         <p className="text-sm text-muted-foreground" role="status">
-          Shown as <Code>{shown}</Code>, so that the dark text on it can be read.
+          <Trans>
+            Shown as <Code>{shown}</Code>, so that the dark text on it can be read.
+          </Trans>
         </p>
       )}
     </div>

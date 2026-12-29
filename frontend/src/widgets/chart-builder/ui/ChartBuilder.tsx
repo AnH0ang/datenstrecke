@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { cn } from "cn";
 import {
@@ -40,16 +42,16 @@ import { PictureMenu } from "./PictureMenu";
 import { ReferenceList } from "./ReferenceList";
 
 const KINDS: Record<ChartKind, { title: string; icon: LucideIcon }> = {
-  bar: { title: "Bars", icon: ChartNoAxesColumnIcon },
-  line: { title: "Line", icon: ChartLineIcon },
-  area: { title: "Area", icon: ChartAreaIcon },
-  histogram: { title: "Histogram", icon: ChartColumnIcon },
-  scatter: { title: "Scatter", icon: ChartScatterIcon },
-  box: { title: "Box plot", icon: SquareSplitVerticalIcon },
-  heatmap: { title: "Heat map", icon: Grid3x3Icon },
-  figure: { title: "Key figure", icon: HashIcon },
+  bar: { title: t`Bars`, icon: ChartNoAxesColumnIcon },
+  line: { title: t`Line`, icon: ChartLineIcon },
+  area: { title: t`Area`, icon: ChartAreaIcon },
+  histogram: { title: t`Histogram`, icon: ChartColumnIcon },
+  scatter: { title: t`Scatter`, icon: ChartScatterIcon },
+  box: { title: t`Box plot`, icon: SquareSplitVerticalIcon },
+  heatmap: { title: t`Heat map`, icon: Grid3x3Icon },
+  figure: { title: t`Key figure`, icon: HashIcon },
 };
-const NONE = "(one color)";
+const NONE = t`(one color)`;
 
 type Props = {
   /** What is drawn: a dataset, or an older snapshot of it, or a query over the datasets. */
@@ -105,7 +107,7 @@ export function ChartBuilder({ source, version, columns, filters = [], spec, onS
           size="sm"
           variant="outline"
           className="max-w-full overflow-x-auto"
-          aria-label="Type of the chart"
+          aria-label={t`Type of the chart`}
           value={kind}
           onValueChange={(value) => value && set({ kind: value as ChartKind })}
         >
@@ -143,7 +145,9 @@ export function ChartBuilder({ source, version, columns, filters = [], spec, onS
                   <ChartPlot spec={drawn} answer={data.answer} />
                 </div>
               ) : (
-                <p className="p-10 text-center text-sm text-muted-foreground">No rows to draw</p>
+                <p className="p-10 text-center text-sm text-muted-foreground">
+                  <Trans>No rows to draw</Trans>
+                </p>
               )}
             </figure>
           ) : (
@@ -154,7 +158,7 @@ export function ChartBuilder({ source, version, columns, filters = [], spec, onS
           {kind !== "figure" && (
             <Setting
               title={
-                kind === "scatter" || kind === "heatmap" ? "Horizontal axis" : kind === "box" ? "For each" : "Axis"
+                kind === "scatter" || kind === "heatmap" ? t`Horizontal axis` : kind === "box" ? t`For each` : t`Axis`
               }
             >
               {(id) => (
@@ -168,12 +172,12 @@ export function ChartBuilder({ source, version, columns, filters = [], spec, onS
             </Setting>
           )}
           {kind === "heatmap" && (
-            <Setting title="Vertical axis">
+            <Setting title={t`Vertical axis`}>
               {(id) => <ColumnChoice id={id} value={spec.row ?? ""} columns={plain} onChange={(row) => set({ row })} />}
             </Setting>
           )}
           {measured && (
-            <Setting title="Show">
+            <Setting title={t`Show`}>
               {(id) => (
                 <Choice
                   id={id}
@@ -185,7 +189,7 @@ export function ChartBuilder({ source, version, columns, filters = [], spec, onS
             </Setting>
           )}
           {(kind === "scatter" || kind === "box" || (measured && measure !== "count")) && (
-            <Setting title={kind === "scatter" ? "Vertical axis" : kind === "box" ? "Spread of" : "Of"}>
+            <Setting title={kind === "scatter" ? t`Vertical axis` : kind === "box" ? t`Spread of` : t`Of`}>
               {(id) => (
                 <ColumnChoice
                   id={id}
@@ -197,7 +201,7 @@ export function ChartBuilder({ source, version, columns, filters = [], spec, onS
             </Setting>
           )}
           {!["box", "heatmap", "figure"].includes(kind) && (
-            <Setting title="Color">
+            <Setting title={t`Color`}>
               {(id) => (
                 <ColumnChoice
                   id={id}
@@ -210,7 +214,7 @@ export function ChartBuilder({ source, version, columns, filters = [], spec, onS
             </Setting>
           )}
           {kind !== "scatter" && axes.includes("time") && (
-            <Setting title="One place for each">
+            <Setting title={t`One place for each`}>
               {(id) => (
                 <Choice
                   id={id}
@@ -222,34 +226,34 @@ export function ChartBuilder({ source, version, columns, filters = [], spec, onS
             </Setting>
           )}
           {kind !== "scatter" && axes.includes("number") && (
-            <Setting title="Bins">
+            <Setting title={t`Bins`}>
               {(id) => (
                 <Choice
                   id={id}
                   value={String(spec.bins ?? 20)}
-                  options={{ 5: "About 5", 10: "About 10", 20: "About 20", 50: "About 50", 100: "About 100" }}
+                  options={{ 5: t`About 5`, 10: t`About 10`, 20: t`About 20`, 50: t`About 50`, 100: t`About 100` }}
                   onChange={(value) => set({ bins: Number(value) })}
                 />
               )}
             </Setting>
           )}
           {kind !== "scatter" && (axes.includes("text") || axes.includes("boolean")) && (
-            <Setting title="Values shown">
+            <Setting title={t`Values shown`}>
               {(id) => (
                 <Choice
                   id={id}
                   value={String(spec.limit ?? 20)}
-                  options={{ 5: "First 5", 10: "First 10", 20: "First 20", 50: "First 50", 100: "First 100" }}
+                  options={{ 5: t`First 5`, 10: t`First 10`, 20: t`First 20`, 50: t`First 50`, 100: t`First 100` }}
                   onChange={(value) => set({ limit: Number(value) })}
                 />
               )}
             </Setting>
           )}
           {allows.share(spec) && (
-            <Toggled title="Share of the whole" value={spec.share ?? false} onChange={(share) => set({ share })} />
+            <Toggled title={t`Share of the whole`} value={spec.share ?? false} onChange={(share) => set({ share })} />
           )}
           {allows.log(spec) && (
-            <Toggled title="Logarithmic axis" value={spec.log ?? false} onChange={(log) => set({ log })} />
+            <Toggled title={t`Logarithmic axis`} value={spec.log ?? false} onChange={(log) => set({ log })} />
           )}
           {allows.references(spec) && (
             <ReferenceList references={spec.references ?? []} onChange={(references) => set({ references })} />
@@ -325,7 +329,7 @@ function ColumnChoice({
       id={id}
       value={optional && !value ? NONE : value}
       mono={!optional || Boolean(value)}
-      placeholder="Choose a column"
+      placeholder={t`Choose a column`}
       options={[
         ...(optional ? [{ value: NONE }] : []),
         ...columns.map((column) => ({ value: column.name, hint: column.type })),

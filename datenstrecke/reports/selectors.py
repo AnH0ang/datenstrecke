@@ -1,5 +1,7 @@
 from dataclasses import dataclass
 
+from django.utils.translation import gettext_noop as _
+
 from datenstrecke.core.exceptions import NotFoundError
 from datenstrecke.projects.models import MAIN, Project, branch_of
 from datenstrecke.projects.selectors.projects import definition_get
@@ -47,5 +49,5 @@ def report_for_viewers(*, project: Project, environment: str, name: str) -> bool
         return False
     found = reports_load(definition_get(project=project, ref=MAIN)).get(name)
     if found is None:
-        raise NotFoundError(f"No report {name}")
+        raise NotFoundError(_("No report {name}"), values={"name": name})
     return bool(found.report and found.report.viewers)

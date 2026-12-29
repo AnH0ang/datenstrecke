@@ -1,4 +1,5 @@
 from django.db import transaction
+from django.utils.translation import gettext_noop as _
 
 from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.projects import repositories
@@ -9,7 +10,7 @@ from datenstrecke.users.models import User
 @transaction.atomic
 def merge_request_set(*, project: Project, branch: str, title: str, description: str, actor: User) -> MergeRequest:
     if not repositories.branch_exists(project.slug, branch) or branch == MAIN:
-        raise ApplicationError(f"No branch {branch}", code="unknown_ref")
+        raise ApplicationError(_("No branch {branch}"), code="unknown_ref", values={"branch": branch})
     opened = MergeRequest.objects.filter(project=project, branch=branch, status=MergeRequest.Status.OPEN).first()
     request = opened or MergeRequest(project=project, branch=branch, author=actor)
     request.title, request.description = title, description

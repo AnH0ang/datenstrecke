@@ -1,4 +1,7 @@
 /** The scores of a model that finds anomalies, as the page shows them. */
+
+import { t } from "@lingui/core/macro";
+
 import type { Anomalies, StrangeRow } from "@/shared/api";
 import { figure } from "@/shared/lib/format";
 
@@ -28,5 +31,5 @@ export const reasonsShow = ({ reasons, values }: Pick<StrangeRow, "reasons" | "v
 export const reasonsTell = (reasons: StrangeRow["reasons"]): string =>
   reasons
     .filter((reason) => reason.effect > 0)
-    .map(({ feature, value }) => (value === null ? `${feature} is empty` : `${feature} = ${value}`))
+    .map(({ feature, value }) => (value === null ? t`${feature} is empty` : `${feature} = ${value}`))
     .join(", ");

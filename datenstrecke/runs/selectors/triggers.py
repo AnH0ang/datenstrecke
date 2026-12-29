@@ -2,6 +2,8 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
 
+from django.utils.translation import gettext_noop as _
+
 from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.integrations import temporal
 from datenstrecke.projects.models import MAIN, PROD, Project
@@ -24,7 +26,7 @@ def triggers_get(*, project: Project) -> dict[str, Trigger]:
 def trigger_get(*, project: Project, name: str) -> Trigger:
     trigger = triggers_get(project=project).get(name)
     if trigger is None:
-        raise ApplicationError(f"No trigger {name} on main", code="unknown_trigger")
+        raise ApplicationError(_("No trigger {name} on main"), code="unknown_trigger", values={"name": name})
     return trigger
 
 

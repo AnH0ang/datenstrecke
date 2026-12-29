@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { cn } from "cn";
 import { CodeIcon } from "lucide-react";
 
@@ -46,12 +48,20 @@ export function VersionsTab(props: Props) {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="w-10" aria-label="Compare" />
-                <TableHead>Version</TableHead>
-                <TableHead>Used in</TableHead>
-                <TableHead>Estimator</TableHead>
+                <TableHead className="w-10" aria-label={t`Compare`} />
+                <TableHead>
+                  <Trans>Version</Trans>
+                </TableHead>
+                <TableHead>
+                  <Trans>Used in</Trans>
+                </TableHead>
+                <TableHead>
+                  <Trans>Estimator</Trans>
+                </TableHead>
                 <TableHead className="text-right font-mono text-[0.8125rem]">{main}</TableHead>
-                <TableHead>Trained</TableHead>
+                <TableHead>
+                  <Trans>Trained</Trans>
+                </TableHead>
                 <TableHead className="w-28" />
               </TableRow>
             </TableHeader>
@@ -66,7 +76,7 @@ export function VersionsTab(props: Props) {
                   >
                     <TableCell onClick={(event) => event.stopPropagation()}>
                       <Checkbox
-                        aria-label={`Compare version ${version.version}`}
+                        aria-label={t`Compare version ${version.version}`}
                         checked={compared.includes(id)}
                         onCheckedChange={(on) =>
                           onCompare(on ? [...compared, id].slice(-MOST_LINES) : compared.filter((item) => item !== id))
@@ -81,7 +91,11 @@ export function VersionsTab(props: Props) {
                             <span className="font-mono">{name}</span>
                           </StatusBadge>
                         ))}
-                        {broken(version) && <StatusBadge tone="destructive">Check failed</StatusBadge>}
+                        {broken(version) && (
+                          <StatusBadge tone="destructive">
+                            <Trans>Check failed</Trans>
+                          </StatusBadge>
+                        )}
                         {version.tags.map((tag) => (
                           <Badge key={tag} variant="secondary" className="font-normal">
                             {tag}
@@ -98,15 +112,17 @@ export function VersionsTab(props: Props) {
                     </TableCell>
                     <TableCell className="text-right" onClick={(event) => event.stopPropagation()}>
                       {version === current ? (
-                        <StatusBadge tone="neutral">Current</StatusBadge>
+                        <StatusBadge tone="neutral">
+                          <Trans>Current</Trans>
+                        </StatusBadge>
                       ) : (
                         <ActionButton
                           size="sm"
                           variant={forward(version) ? "outline" : "ghost"}
-                          blocked={broken(version) ? "It failed a check" : allowed("model:promote")}
+                          blocked={broken(version) ? t`It failed a check` : allowed("model:promote")}
                           onClick={() => onMove(version)}
                         >
-                          {forward(version) ? "Promote" : "Roll back"}
+                          {forward(version) ? t`Promote` : t`Roll back`}
                         </ActionButton>
                       )}
                     </TableCell>
@@ -124,21 +140,29 @@ export function VersionsTab(props: Props) {
       <div className="space-y-6">
         <Card className="gap-4 py-5">
           <CardHeader className="px-5">
-            <CardTitle>Version {shown.version}</CardTitle>
-            <CardDescription>What it was trained from</CardDescription>
+            <CardTitle>
+              <Trans>Version {shown.version}</Trans>
+            </CardTitle>
+            <CardDescription>
+              <Trans>What it was trained from</Trans>
+            </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4 px-5">
             <Facts
               items={{
-                "Training data": (
+                [t`Training data`]: (
                   <span className="font-mono text-[0.8125rem]" title={shown.trained_on}>
                     {shown.trained_on.split("@")[0]}
                   </span>
                 ),
-                "Its fingerprint": <span className="font-mono text-[0.8125rem]">{shown.trained_on.split("@")[1]}</span>,
-                Commit: <span className="font-mono text-[0.8125rem]">{shortHash(shown.snapshot.commit) || "–"}</span>,
-                Lockfile: <span className="font-mono text-[0.8125rem]">{shown.lock || "–"}</span>,
-                Estimator: <span className="font-mono text-[0.8125rem]">{madeOf(shown)}</span>,
+                [t`Its fingerprint`]: (
+                  <span className="font-mono text-[0.8125rem]">{shown.trained_on.split("@")[1]}</span>
+                ),
+                [t`Commit`]: (
+                  <span className="font-mono text-[0.8125rem]">{shortHash(shown.snapshot.commit) || "–"}</span>
+                ),
+                [t`Lockfile`]: <span className="font-mono text-[0.8125rem]">{shown.lock || "–"}</span>,
+                [t`Estimator`]: <span className="font-mono text-[0.8125rem]">{madeOf(shown)}</span>,
                 ...Object.fromEntries(Object.entries(shown.params).map(([name, value]) => [name, short(value)])),
               }}
             />
@@ -151,7 +175,7 @@ export function VersionsTab(props: Props) {
             </div>
             {shown.estimators.length > 0 && (
               <Button variant="outline" size="sm" className="w-full" onClick={onRead}>
-                <CodeIcon /> Training code
+                <CodeIcon /> <Trans>Training code</Trans>
               </Button>
             )}
           </CardContent>
@@ -160,7 +184,9 @@ export function VersionsTab(props: Props) {
         {shown.checks.length > 0 && (
           <Card className="gap-4 py-5">
             <CardHeader className="px-5">
-              <CardTitle>Promotion gates</CardTitle>
+              <CardTitle>
+                <Trans>Promotion gates</Trans>
+              </CardTitle>
             </CardHeader>
             <CardContent className="px-5">
               <CheckList checks={shown.checks} />

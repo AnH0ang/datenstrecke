@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { BookOpenIcon, CopyIcon } from "lucide-react";
@@ -27,7 +29,7 @@ export function TrainingCode({ node, version, open, onOpenChange }: Props) {
   const create = useMutation({
     ...modelNotebookCreateMutation(),
     onSuccess: () => {
-      toast.success(`Added to the notebooks of ${branch}`);
+      toast.success(t`Added to the notebooks of ${branch}`);
       void navigate({ to: "/projects/$project/notebooks", params: { project }, search: { env } });
     },
   });
@@ -37,16 +39,20 @@ export function TrainingCode({ node, version, open, onOpenChange }: Props) {
   });
   const copy = async () => {
     await navigator.clipboard.writeText(code.data?.code ?? "");
-    toast.success("Copied");
+    toast.success(t`Copied`);
   };
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="flex h-[85vh] flex-col sm:max-w-4xl">
         <DialogHeader>
-          <DialogTitle>Training code of version {version.version}</DialogTitle>
+          <DialogTitle>
+            <Trans>Training code of version {version.version}</Trans>
+          </DialogTitle>
           <DialogDescription>
-            A marimo notebook that fits the same model from the current rows. Change it to try something that the form
-            does not offer.
+            <Trans>
+              A marimo notebook that fits the same model from the current rows. Change it to try something that the form
+              does not offer.
+            </Trans>
           </DialogDescription>
         </DialogHeader>
         <div className="min-h-0 flex-1 overflow-hidden rounded-md border">
@@ -63,21 +69,21 @@ export function TrainingCode({ node, version, open, onOpenChange }: Props) {
             {(field) => (
               <field.TextField
                 id="training-notebook-name"
-                label="Name of the notebook"
+                label={t`Name of the notebook`}
                 error={create.isError ? errorText(create.error) : undefined}
                 className="font-mono"
               />
             )}
           </form.AppField>
           <Button type="button" variant="outline" disabled={!code.data} onClick={() => void copy()}>
-            <CopyIcon /> Copy
+            <CopyIcon /> <Trans>Copy</Trans>
           </Button>
           <ActionButton
             type="submit"
             disabled={!code.data || create.isPending}
-            blocked={isMain ? "main is read-only. Switch to a branch to add a notebook" : allowed("code:write")}
+            blocked={isMain ? t`main is read-only. Switch to a branch to add a notebook` : allowed("code:write")}
           >
-            <BookOpenIcon /> Add to the notebooks
+            <BookOpenIcon /> <Trans>Add to the notebooks</Trans>
           </ActionButton>
         </Form>
       </DialogContent>

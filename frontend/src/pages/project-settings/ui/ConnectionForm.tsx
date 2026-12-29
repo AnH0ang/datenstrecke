@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { PlugZapIcon } from "lucide-react";
 import { useRef, useState } from "react";
@@ -75,7 +77,7 @@ export function ConnectionForm({
     onSuccess: ({ ok }, { path: { name }, body }) => {
       void refresh();
       if (!ok) return;
-      toast.success(`Saved, and ${name} works in ${body.kind}`);
+      toast.success(t`Saved, and ${name} works in ${body.kind}`);
       onClose();
     },
   });
@@ -86,7 +88,7 @@ export function ConnectionForm({
       const tested = bindings.find((item) => item.kind === kind) ?? bindings[0];
       if (testing.current && tested)
         return test.mutate({ path: { ...path, name }, body: { kind: tested.kind as "prod" | "dev" } });
-      toast.success("Saved. The next build uses it");
+      toast.success(t`Saved. The next build uses it`);
       return onClose();
     },
   });
@@ -104,15 +106,17 @@ export function ConnectionForm({
   return (
     <Form form={form} className="flex h-full min-h-0 flex-col">
       <SheetHeader>
-        <SheetTitle>{known ? `Edit ${connection.name}` : "Add a connection"}</SheetTitle>
-        <SheetDescription>Stored on the server and used at once. Flow files refer to it by name only.</SheetDescription>
+        <SheetTitle>{known ? t`Edit ${connection.name}` : t`Add a connection`}</SheetTitle>
+        <SheetDescription>
+          <Trans>Stored on the server and used at once. Flow files refer to it by name only.</Trans>
+        </SheetDescription>
       </SheetHeader>
       <FieldGroup className="min-h-0 flex-1 overflow-auto p-5">
         <form.AppField name="name" validators={{ onSubmit: every(required, key) }}>
           {(field) => (
             <field.TextField
               id="connection-name"
-              label="Name"
+              label={t`Name`}
               disabled={known}
               className="font-mono"
               placeholder="lake"
@@ -120,12 +124,14 @@ export function ConnectionForm({
           )}
         </form.AppField>
         <form.AppField name="description">
-          {(field) => <field.TextField id="connection-about" label="Description" />}
+          {(field) => <field.TextField id="connection-about" label={t`Description`} />}
         </form.AppField>
         <Tabs value={kind} onValueChange={(next) => setKind(next as typeof kind)}>
           <TabsList className="w-full">
             <TabsTrigger value="prod">prod</TabsTrigger>
-            <TabsTrigger value="dev">Branches</TabsTrigger>
+            <TabsTrigger value="dev">
+              <Trans>Branches</Trans>
+            </TabsTrigger>
           </TabsList>
           {(["prod", "dev"] as const).map((side) => (
             <TabsContent key={side} value={side} className="pt-3">
@@ -140,7 +146,9 @@ export function ConnectionForm({
             <FieldError>{errorText(save.error)}</FieldError>
           ) : (
             <>
-              <p className="text-sm font-bold">Saved, but it does not work</p>
+              <p className="text-sm font-bold">
+                <Trans>Saved, but it does not work</Trans>
+              </p>
               <FieldError className="wrap-break-word">{failure}</FieldError>
             </>
           )}
@@ -148,7 +156,7 @@ export function ConnectionForm({
       )}
       <SheetFooter className="flex-row flex-wrap justify-end">
         <Button type="button" variant="outline" onClick={onClose}>
-          Cancel
+          <Trans>Cancel</Trans>
         </Button>
         <Button
           type="button"
@@ -156,7 +164,7 @@ export function ConnectionForm({
           disabled={save.isPending || test.isPending}
           onClick={() => submit(true)}
         >
-          <PlugZapIcon /> {test.isPending ? "Testing…" : "Save and test"}
+          <PlugZapIcon /> {test.isPending ? t`Testing…` : t`Save and test`}
         </Button>
         <Button
           type="submit"
@@ -165,7 +173,7 @@ export function ConnectionForm({
             testing.current = false;
           }}
         >
-          Save
+          <Trans>Save</Trans>
         </Button>
       </SheetFooter>
     </Form>
@@ -183,11 +191,11 @@ const BindingFields = withForm({
             <div className="space-y-3 rounded-lg border border-dashed p-4 text-center text-sm text-muted-foreground">
               <p>
                 {kind === "dev"
-                  ? "Without a binding here, no branch can write to it by accident."
-                  : "Not used in prod."}
+                  ? t`Without a binding here, no branch can write to it by accident.`
+                  : t`Not used in prod.`}
               </p>
               <Button type="button" size="sm" variant="outline" onClick={() => handleChange({ ...side, bound: true })}>
-                Bind it {kind === "dev" ? "for branches" : "in prod"}
+                {kind === "dev" ? t`Bind it for branches` : t`Bind it in prod`}
               </Button>
             </div>
           );
@@ -199,12 +207,14 @@ const BindingFields = withForm({
         return (
           <FieldGroup className="gap-4">
             <Field>
-              <FieldLabel>Type</FieldLabel>
+              <FieldLabel>
+                <Trans>Type</Trans>
+              </FieldLabel>
               <Select
                 value={side.type}
                 onValueChange={(type) => handleChange({ ...side, type, values: {}, secrets: [] })}
               >
-                <SelectTrigger aria-label="Type">
+                <SelectTrigger aria-label={t`Type`}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -230,10 +240,10 @@ const BindingFields = withForm({
                 label: fieldLabel(name),
                 description:
                   property.description ||
-                  (property.writeOnly && "Written once and never shown. It appears in no file, log or fingerprint."),
+                  (property.writeOnly && t`Written once and never shown. It appears in no file, log or fingerprint.`),
               };
               const kept = property.writeOnly && side.secrets.includes(name);
-              const placeholder = kept ? "•••••••• set, leave empty to keep it" : String(property.default ?? "");
+              const placeholder = kept ? t`•••••••• set, leave empty to keep it` : String(property.default ?? "");
               return (
                 <form.AppField
                   key={name}
@@ -246,7 +256,7 @@ const BindingFields = withForm({
                   }}
                 >
                   {(field) => {
-                    if (property.type === "object") return <field.PairsField {...shared} add="Add a header" />;
+                    if (property.type === "object") return <field.PairsField {...shared} add={t`Add a header`} />;
                     if (property.enum) {
                       const options = property.enum.map((value) => ({ value, label: valueLabel(name, value) }));
                       return <field.SelectField {...shared} options={options} fallback={String(property.default)} />;
@@ -271,7 +281,9 @@ const BindingFields = withForm({
               );
             })}
             {side.type === "local" && (
-              <FieldDescription>Relative to the data folder of this project on the server.</FieldDescription>
+              <FieldDescription>
+                <Trans>Relative to the data folder of this project on the server.</Trans>
+              </FieldDescription>
             )}
             <Button
               type="button"
@@ -280,7 +292,7 @@ const BindingFields = withForm({
               className="self-start text-muted-foreground"
               onClick={() => handleChange(UNBOUND)}
             >
-              Remove this binding
+              <Trans>Remove this binding</Trans>
             </Button>
           </FieldGroup>
         );

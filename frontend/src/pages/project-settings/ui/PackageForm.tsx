@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useMutation } from "@tanstack/react-query";
 
 import { useEnvironment } from "@/entities/environment";
@@ -54,10 +56,12 @@ export function PackageForm({
   return (
     <Form form={form} className="flex h-full min-h-0 flex-col">
       <SheetHeader>
-        <SheetTitle>{known ? `Change ${values.name}` : "Add a package"}</SheetTitle>
+        <SheetTitle>{known ? t`Change ${values.name}` : t`Add a package`}</SheetTitle>
         <SheetDescription>
-          A worker finds versions that fit together and installs them. Only when that works, it commits them to{" "}
-          <Name>{branch}</Name>.
+          <Trans>
+            A worker finds versions that fit together and installs them. Only when that works, it commits them to{" "}
+            <Name>{branch}</Name>.
+          </Trans>
         </SheetDescription>
       </SheetHeader>
       <FieldGroup className="min-h-0 flex-1 overflow-auto p-5">
@@ -65,8 +69,8 @@ export function PackageForm({
           {(field) => (
             <field.TextField
               id="package-name"
-              label="Name"
-              description="As on PyPI, or on the package index of the project."
+              label={t`Name`}
+              description={t`As on PyPI, or on the package index of the project.`}
               error={problem("name")}
               disabled={known}
               autoFocus={!known}
@@ -82,19 +86,19 @@ export function PackageForm({
             {(field) => (
               <field.TextField
                 id="package-version"
-                label="Version"
+                label={t`Version`}
                 description={
-                  <>
+                  <Trans>
                     One version, such as <Name>2.1</Name>, or a range, such as <Name>{">=2,<3"}</Name>. Empty takes the
                     newest one that fits.
-                  </>
+                  </Trans>
                 }
                 error={problem("version")}
                 autoFocus={known}
                 autoComplete="off"
                 spellCheck={false}
                 className="font-mono"
-                placeholder="Newest"
+                placeholder={t`Newest`}
               />
             )}
           </form.AppField>
@@ -103,32 +107,32 @@ export function PackageForm({
           {(field) => (
             <field.TextField
               id="package-extras"
-              label="Extras"
+              label={t`Extras`}
               description={
                 engine ? (
-                  <>
+                  <Trans>
                     What the project uses of datenstrecke, such as <Name>ml</Name> or the driver of a connection, such
                     as <Name>snowflake</Name>. Its version comes from the server.
-                  </>
+                  </Trans>
                 ) : (
-                  "Optional parts of the package, with commas between them."
+                  t`Optional parts of the package, with commas between them.`
                 )
               }
               error={problem("extras")}
               autoComplete="off"
               spellCheck={false}
               className="font-mono"
-              placeholder="None"
+              placeholder={t`None`}
             />
           )}
         </form.AppField>
       </FieldGroup>
       <SheetFooter className="flex-row justify-end">
         <Button type="button" variant="outline" onClick={onClose}>
-          Cancel
+          <Trans>Cancel</Trans>
         </Button>
         <Button type="submit" disabled={save.isPending}>
-          {known ? "Change package" : "Add package"}
+          {known ? t`Change package` : t`Add package`}
         </Button>
       </SheetFooter>
     </Form>

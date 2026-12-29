@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useMutation } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 
@@ -8,9 +10,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/sha
 import { FieldDescription, FieldError, FieldGroup } from "@/shared/ui/field";
 
 const FIELDS = [
-  { name: "name", label: "Name", type: "text", autoComplete: "name", check: required },
-  { name: "email", label: "E-mail", type: "email", autoComplete: "username", check: every(required, email) },
-  { name: "password", label: "Password", type: "password", autoComplete: "new-password", check: required },
+  { name: "name", label: t`Name`, type: "text", autoComplete: "name", check: required },
+  { name: "email", label: t`E-mail`, type: "email", autoComplete: "username", check: every(required, email) },
+  { name: "password", label: t`Password`, type: "password", autoComplete: "new-password", check: required },
 ] as const;
 
 export function SignUpPage() {
@@ -23,8 +25,12 @@ export function SignUpPage() {
     <main className="flex min-h-svh flex-col items-center justify-center paper gap-6 bg-background p-6">
       <Card className="w-full max-w-sm">
         <CardHeader>
-          <CardTitle className="text-xl">Sign up</CardTitle>
-          <CardDescription>You see a project once somebody gives you a role in it.</CardDescription>
+          <CardTitle className="text-xl">
+            <Trans>Sign up</Trans>
+          </CardTitle>
+          <CardDescription>
+            <Trans>You see a project once somebody gives you a role in it.</Trans>
+          </CardDescription>
         </CardHeader>
         <CardContent>
           <Form form={form}>
@@ -36,10 +42,12 @@ export function SignUpPage() {
               ))}
               {signUp.isError && <FieldError>{errorText(signUp.error)}</FieldError>}
               <Button type="submit" disabled={signUp.isPending}>
-                Sign up
+                <Trans>Sign up</Trans>
               </Button>
               <FieldDescription className="text-center">
-                Have an account? <Link to="/sign-in">Sign in</Link>
+                <Trans>
+                  Have an account? <Link to="/sign-in">Sign in</Link>
+                </Trans>
               </FieldDescription>
             </FieldGroup>
           </Form>

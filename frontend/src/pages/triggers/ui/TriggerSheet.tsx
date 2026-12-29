@@ -1,3 +1,6 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
+
 import { graphDerive, manifestSet, paramsOf, useFlowDocument } from "@/entities/flow";
 import { useManifest } from "@/features/file-save";
 import { every, Form, identifier, required, useAppForm } from "@/shared/form";
@@ -39,7 +42,7 @@ function TriggerForm({ draft, targets, onClose }: Props & { draft: Draft }) {
   const triggers = Object.keys(manifest.value.triggers ?? {});
   const params = paramsOf(manifest.value);
   // Looked up with every render, because the manifest can arrive after the name was typed.
-  const taken = (name: string) => (fresh && triggers.includes(name) ? `${name} exists already` : undefined);
+  const taken = (name: string) => (fresh && triggers.includes(name) ? t`${name} exists already` : undefined);
   const form = useAppForm({
     defaultValues: draft,
     onSubmit: ({ value }) =>
@@ -58,9 +61,9 @@ function TriggerForm({ draft, targets, onClose }: Props & { draft: Draft }) {
   return (
     <Form form={form} className="flex h-full min-h-0 flex-col">
       <SheetHeader>
-        <SheetTitle>{fresh ? "New trigger" : `Edit ${draft.name}`}</SheetTitle>
+        <SheetTitle>{fresh ? t`New trigger` : t`Edit ${draft.name}`}</SheetTitle>
         <SheetDescription>
-          A trigger is part of the manifest. It starts builds in prod once the branch is published.
+          <Trans>A trigger is part of the manifest. It starts builds in prod once the branch is published.</Trans>
         </SheetDescription>
       </SheetHeader>
       <FieldGroup className="min-h-0 flex-1 overflow-auto p-5">
@@ -68,7 +71,7 @@ function TriggerForm({ draft, targets, onClose }: Props & { draft: Draft }) {
           {(field) => (
             <field.TextField
               id="trigger-name"
-              label="Name"
+              label={t`Name`}
               error={taken(field.state.value)}
               disabled={!fresh}
               className="font-mono"
@@ -90,13 +93,15 @@ function TriggerForm({ draft, targets, onClose }: Props & { draft: Draft }) {
                 <form.Field name="after">
                   {(after) => (
                     <Field>
-                      <FieldLabel>After</FieldLabel>
+                      <FieldLabel>
+                        <Trans>After</Trans>
+                      </FieldLabel>
                       <Combobox
-                        label="After"
+                        label={t`After`}
                         value={after.state.value}
                         onChange={after.handleChange}
                         options={triggers.filter((name) => name !== draft.name).map((name) => ({ value: name }))}
-                        placeholder="Choose a trigger"
+                        placeholder={t`Choose a trigger`}
                       />
                     </Field>
                   )}
@@ -108,10 +113,12 @@ function TriggerForm({ draft, targets, onClose }: Props & { draft: Draft }) {
         <form.Field name="timezone">
           {(field) => (
             <Field>
-              <FieldLabel>Time zone</FieldLabel>
+              <FieldLabel>
+                <Trans>Time zone</Trans>
+              </FieldLabel>
               <Combobox
                 mono={false}
-                label="Time zone"
+                label={t`Time zone`}
                 value={field.state.value}
                 onChange={field.handleChange}
                 options={ZONES}
@@ -122,8 +129,8 @@ function TriggerForm({ draft, targets, onClose }: Props & { draft: Draft }) {
         <form.Field name="build">
           {(field) => (
             <DatasetsField
-              label="Datasets to build"
-              description="Every dataset they come from is brought up to date as well. A model is retrained only when it is named here."
+              label={t`Datasets to build`}
+              description={t`Every dataset they come from is brought up to date as well. A model is retrained only when it is named here.`}
               targets={known}
               value={field.state.value}
               onChange={field.handleChange}
@@ -134,12 +141,12 @@ function TriggerForm({ draft, targets, onClose }: Props & { draft: Draft }) {
       </FieldGroup>
       <SheetFooter className="flex-row justify-end">
         <Button type="button" variant="outline" onClick={onClose}>
-          Cancel
+          <Trans>Cancel</Trans>
         </Button>
         <form.Subscribe selector={({ values }) => isReady(values, params) && !taken(values.name)}>
           {(ready) => (
             <Button type="submit" disabled={!ready || manifest.saving}>
-              Save to the branch
+              <Trans>Save to the branch</Trans>
             </Button>
           )}
         </form.Subscribe>

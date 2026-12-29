@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+
 import {
   type BuiltIn,
   type FlowGraph,
@@ -18,13 +20,13 @@ export type Addition = TransformType | "dataset" | "table";
 export type Family = "steps" | "rows" | "combine" | "reshape" | "models" | "connections" | "plugins";
 
 export const FAMILIES: Record<Family, string> = {
-  steps: "Steps and code",
-  rows: "Rows",
-  combine: "Combine",
-  reshape: "Reshape",
-  models: "Models",
-  connections: "Connections",
-  plugins: "From packages",
+  steps: t`Steps and code`,
+  rows: t`Rows`,
+  combine: t`Combine`,
+  reshape: t`Reshape`,
+  models: t`Models`,
+  connections: t`Connections`,
+  plugins: t`From packages`,
 };
 
 /**
@@ -122,14 +124,14 @@ const READERS: Record<string, TransformType[]> = {
 /** Where a dataset is in a flow, as far as that says what comes next. */
 type Place = "nothing" | "source" | "table" | "learn" | "measure" | "scored" | "model" | "evaluation";
 const PLACES: Record<Place, string> = {
-  nothing: "a start",
-  source: "a source",
-  table: "a table",
-  learn: "a part to learn from",
-  measure: "a part to measure on",
-  scored: "scored rows",
-  model: "a model",
-  evaluation: "an evaluation",
+  nothing: t`a start`,
+  source: t`a source`,
+  table: t`a table`,
+  learn: t`a part to learn from`,
+  measure: t`a part to measure on`,
+  scored: t`scored rows`,
+  model: t`a model`,
+  evaluation: t`an evaluation`,
 };
 
 /** How often each transform comes next, in parts of a hundred. This is what a project starts with. */
@@ -221,7 +223,7 @@ export function suggestionsFor(source: FlowNode | undefined, choices: Addition[]
     .slice(0, MOST)
     .map((choice) => {
       const count = counts.get(choice) ?? 0;
-      return { choice, reason: count ? `${count}× after ${PLACES[place]}` : "" };
+      return { choice, reason: count ? t`${count}× after ${PLACES[place]}` : "" };
     });
 }
 
@@ -233,9 +235,9 @@ export const familiesOf = (choices: Addition[]) =>
 
 export const additionLabel = (choice: Addition) =>
   choice === "dataset"
-    ? "Read files, a table or a web service"
+    ? t`Read files, a table or a web service`
     : choice === "table"
-      ? "Type or paste a small table"
+      ? t`Type or paste a small table`
       : nodeLabel(choice);
 
 /** What a text finds, in every family. A choice goes first by its name, then by its label, then by its other words. */

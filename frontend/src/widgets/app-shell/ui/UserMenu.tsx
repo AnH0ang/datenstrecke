@@ -1,3 +1,4 @@
+import { Trans } from "@lingui/react/macro";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ChevronsUpDownIcon, LogOutIcon, MonitorIcon, MoonIcon, PaletteIcon, SunIcon, UserIcon } from "lucide-react";
@@ -60,33 +61,35 @@ export function UserMenu() {
         <DropdownMenuContent className="w-56" align="start" side="top">
           <DropdownMenuItem asChild>
             <Link to="/account">
-              <UserIcon /> Account and tokens
+              <UserIcon /> <Trans>Account and tokens</Trans>
             </Link>
           </DropdownMenuItem>
           <DropdownMenuItem asChild>
             <Link to="/appearance">
-              <PaletteIcon /> Appearance
+              <PaletteIcon /> <Trans>Appearance</Trans>
             </Link>
           </DropdownMenuItem>
           <DropdownMenuSeparator />
-          <DropdownMenuLabel className="text-xs text-muted-foreground">Mode</DropdownMenuLabel>
+          <DropdownMenuLabel className="text-xs text-muted-foreground">
+            <Trans>Mode</Trans>
+          </DropdownMenuLabel>
           <DropdownMenuRadioGroup
             value={mode}
             onValueChange={(value) => setAppearance({ mode: value as Appearance["mode"] })}
           >
             <DropdownMenuRadioItem value="system">
-              <MonitorIcon /> System
+              <MonitorIcon /> <Trans>System</Trans>
             </DropdownMenuRadioItem>
             <DropdownMenuRadioItem value="light">
-              <SunIcon /> Light
+              <SunIcon /> <Trans>Light</Trans>
             </DropdownMenuRadioItem>
             <DropdownMenuRadioItem value="dark">
-              <MoonIcon /> Dark
+              <MoonIcon /> <Trans>Dark</Trans>
             </DropdownMenuRadioItem>
           </DropdownMenuRadioGroup>
           <DropdownMenuSeparator />
           <DropdownMenuItem onSelect={() => signOut.mutate({})}>
-            <LogOutIcon /> Sign out
+            <LogOutIcon /> <Trans>Sign out</Trans>
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

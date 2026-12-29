@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { cn } from "cn";
 import { KeyboardIcon, PlugIcon, PlusIcon } from "lucide-react";
 import { type KeyboardEvent, useState } from "react";
@@ -58,7 +60,7 @@ export function AddPicker({
   const tabs =
     choices.length > SHORT
       ? [
-          { title: "Suggested", choices: suggested.map((item) => item.choice) },
+          { title: t`Suggested`, choices: suggested.map((item) => item.choice) },
           ...familiesOf(choices).map((item) => ({ title: FAMILIES[item.family], choices: item.choices })),
         ]
       : [];
@@ -74,15 +76,15 @@ export function AddPicker({
     setTab((tab + step + tabs.length) % tabs.length);
   };
   return (
-    <Command shouldFilter={false} label="What to add" onKeyDown={turn}>
+    <Command shouldFilter={false} label={t`What to add`} onKeyDown={turn}>
       <CommandInput
-        placeholder={source ? `What happens to ${source.name}?` : "What do you want to add?"}
+        placeholder={source ? t`What happens to ${source.name}?` : t`What do you want to add?`}
         value={text}
         onValueChange={setText}
         autoFocus
       />
       {tabs.length > 0 && !typed && (
-        <div role="tablist" aria-label="Kinds of transforms" className="flex flex-wrap gap-1 border-b px-2 py-1.5">
+        <div role="tablist" aria-label={t`Kinds of transforms`} className="flex flex-wrap gap-1 border-b px-2 py-1.5">
           {tabs.map((item, index) => (
             <button
               key={item.title}
@@ -114,7 +116,7 @@ export function AddPicker({
                 {!typed && tab === 0 && reasons.get(choice) && (
                   <span
                     className="truncate text-xs text-muted-foreground"
-                    title="How often this project has done that before"
+                    title={t`How often this project has done that before`}
                   >
                     {reasons.get(choice)}
                   </span>
@@ -126,7 +128,7 @@ export function AddPicker({
         ))}
         {shown.length === 0 && (
           <p className="px-2 py-4 text-center text-sm text-muted-foreground">
-            {typed ? `Nothing here does “${typed}”` : "No transform can read this dataset"}
+            {typed ? t`Nothing here does “${typed}”` : t`No transform can read this dataset`}
           </p>
         )}
       </CommandList>
@@ -147,14 +149,14 @@ export function AddButton({
   const [open, setOpen] = useState(false);
   const button = (
     <ActionButton size="sm" blocked={locked}>
-      <PlusIcon /> Add
+      <PlusIcon /> <Trans>Add</Trans>
     </ActionButton>
   );
   if (locked) return button;
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>{button}</PopoverTrigger>
-      <PopoverContent side="top" sideOffset={16} className="w-96 p-0" aria-label="Add to the flow">
+      <PopoverContent side="top" sideOffset={16} className="w-96 p-0" aria-label={t`Add to the flow`}>
         <AddPicker
           source={source}
           everything

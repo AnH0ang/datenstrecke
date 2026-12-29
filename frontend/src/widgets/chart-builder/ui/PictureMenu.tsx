@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { DownloadIcon } from "lucide-react";
 import type { RefObject } from "react";
 import { toast } from "sonner";
@@ -41,18 +43,22 @@ export function PictureMenu({ holder, title, answer, small }: Props) {
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         {small ? (
-          <Button variant="ghost" size="icon-sm" aria-label="Save the chart as a picture" disabled={!answer}>
+          <Button variant="ghost" size="icon-sm" aria-label={t`Save the chart as a picture`} disabled={!answer}>
             <DownloadIcon />
           </Button>
         ) : (
           <Button variant="outline" size="sm" disabled={!answer}>
-            <DownloadIcon /> Picture
+            <DownloadIcon /> <Trans>Picture</Trans>
           </Button>
         )}
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        <DropdownMenuItem onSelect={() => start("png")}>Picture (PNG)</DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => start("svg")}>Picture (SVG)</DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => start("png")}>
+          <Trans>Picture (PNG)</Trans>
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => start("svg")}>
+          <Trans>Picture (SVG)</Trans>
+        </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   );

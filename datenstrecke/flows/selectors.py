@@ -1,15 +1,45 @@
+from functools import cache
+from gettext import translation
 from typing import Any
 
+from django.conf import settings
 from django.utils import timezone
+from django.utils.translation import gettext_noop as _
 
 from datenstrecke.core.exceptions import ApplicationError, DefinitionError
 from datenstrecke.core.expressions import Context
 from datenstrecke.flows.flow import MANIFEST, flow_files
 from datenstrecke.flows.loading import project_load
 from datenstrecke.flows.project import Project as Definition
+from datenstrecke.flows.schemas import Subject, schema_of
 from datenstrecke.projects.models import Project, branch_of
 from datenstrecke.projects.selectors.changes import node_role
 from datenstrecke.projects.selectors.projects import definition_get
+
+SPOKEN = {"description", "hint", "label"}
+"""What a schema says to a person. Everything else in it is a name."""
+
+
+@cache
+def schema_get(*, subject: Subject, language: str) -> dict[str, Any]:
+    """The JSON Schema of a part of the file format, with its descriptions in a language.
+
+    The engine writes them in English and knows no other language. Their catalog is `engine.po`, beside the one of the
+    server.
+    """
+    catalog = translation("engine", settings.LOCALE_PATHS[0], languages=[language], fallback=True)
+
+    def translated(value: Any) -> Any:
+        if isinstance(value, list):
+            return [translated(item) for item in value]
+        if not isinstance(value, dict):
+            return value
+        return {
+            name: catalog.gettext(item) if name in SPOKEN and isinstance(item, str) and item else translated(item)
+            for name, item in value.items()
+        }
+
+    return translated(schema_of(subject))
 
 
 def graph_get(*, project: Project, ref: str) -> dict[str, Any]:
@@ -55,7 +85,7 @@ def overrides_check(overrides: dict[str, str]) -> dict[str, str]:
     """Unsaved text may replace flows and the manifest, never a file of code."""
     allowed = {path for path in overrides if path == MANIFEST or path in flow_files(overrides)}
     if set(overrides) - allowed:
-        raise ApplicationError("Only flows and the manifest can be tried before they are saved", code="invalid_path")
+        raise ApplicationError(_("Only flows and the manifest can be tried before they are saved"), code="invalid_path")
     return overrides
 
 
@@ -64,7 +94,9 @@ def code_get(*, project: Project, environment: str, node: str, overrides: dict[s
     if overrides_check(overrides):
         definition = project_load({**definition.files, **overrides})
     if node not in definition.transforms:
-        raise ApplicationError(f"{node} has errors. Fix them to see its code", code="unknown_node")
+        raise ApplicationError(
+            _("{node} has errors. Fix them to see its code"), code="unknown_node", values={"node": node}
+        )
     params = definition.manifest.values(environment, {}) if definition.manifest else {}
     context = Context(run_date=timezone.localdate(), environment=environment, params=params)
     try:

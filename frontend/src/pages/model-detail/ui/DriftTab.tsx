@@ -1,3 +1,5 @@
+import { plural, t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
 import { cn } from "cn";
 import { ActivityIcon } from "lucide-react";
@@ -6,7 +8,7 @@ import { type ReactNode, useState } from "react";
 import { useEnvironment } from "@/entities/environment";
 import { modelDriftGetOptions, modelDriftListOptions } from "@/shared/api";
 import { Ago, EmptyState, Loaded, Name, StatusBadge } from "@/shared/kit";
-import { count, moment, plural } from "@/shared/lib/format";
+import { count, moment } from "@/shared/lib/format";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
 
@@ -30,23 +32,32 @@ function Details({ drift, scored, build }: { drift: Drift; scored: Scored; build
         <p className="min-w-0 text-sm">
           {names.length ? (
             <>
-              {plural(names.length, "column")} moved away from the rows that version {drift.version} learned from:{" "}
+              {plural(names.length, {
+                one: `# column moved away from the rows that version ${drift.version} learned from:`,
+                other: `# columns moved away from the rows that version ${drift.version} learned from:`,
+              })}{" "}
               {names.slice(0, 4).map((name, index) => (
                 <span key={name}>
                   {index > 0 && ", "}
                   <Name>{name}</Name>
                 </span>
               ))}
-              {names.length > 4 && ` and ${names.length - 4} more`}.
+              {names.length > 4 && ` ${t`and ${names.length - 4} more`}`}.
             </>
           ) : (
-            `The scored rows look like the ones that version ${drift.version} learned from.`
+            t`The scored rows look like the ones that version ${drift.version} learned from.`
           )}{" "}
           <span className="text-muted-foreground">
-            {count(drift.rows.after)} rows of {moment(build.built_at)} against {count(drift.rows.before)} rows of{" "}
-            {drift.trained_on.split("@")[0]}.
-            {!drift.checked && " No check has chosen bounds, so these are the usual ones."}
-            {left > 0 && ` ${plural(left, "column")} that the check leaves out moved further than its bound.`}
+            <Trans>
+              {count(drift.rows.after)} rows of {moment(build.built_at)} against {count(drift.rows.before)} rows of{" "}
+              {drift.trained_on.split("@")[0]}.
+            </Trans>{" "}
+            {!drift.checked && t`No check has chosen bounds, so these are the usual ones.`}{" "}
+            {left > 0 &&
+              plural(left, {
+                one: "# column that the check leaves out moved further than its bound.",
+                other: "# columns that the check leaves out moved further than their bounds.",
+              })}
           </span>
         </p>
       </div>
@@ -85,19 +96,24 @@ function Dataset({ node, scored, picker }: { node: string; scored: Scored; picke
           <CardTitle className="font-mono text-[0.9375rem]">{scored.node}</CardTitle>
           <CardDescription>
             {build ? (
-              <>
-                Built <Ago at={build.built_at} />
-                {build.version && `, scored by version ${build.version}`}
-              </>
+              build.version ? (
+                <Trans>
+                  Built <Ago at={build.built_at} />, scored by version {build.version}
+                </Trans>
+              ) : (
+                <Trans>
+                  Built <Ago at={build.built_at} />
+                </Trans>
+              )
             ) : (
-              "No build of it is there any more"
+              t`No build of it is there any more`
             )}
           </CardDescription>
           <CardAction className={cn("flex flex-wrap justify-end gap-2", BELOW)}>
             {picker}
             {kept.length > 1 && (
               <Select value={build?.fingerprint ?? ""} onValueChange={setPicked}>
-                <SelectTrigger size="sm" aria-label="Build">
+                <SelectTrigger size="sm" aria-label={t({ message: "Build", context: "noun" })}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -111,7 +127,11 @@ function Dataset({ node, scored, picker }: { node: string; scored: Scored; picke
             )}
           </CardAction>
         </CardHeader>
-        {!build && <CardContent className="px-5 pt-3 text-sm">Build the dataset to see its drift.</CardContent>}
+        {!build && (
+          <CardContent className="px-5 pt-3 text-sm">
+            <Trans>Build the dataset to see its drift.</Trans>
+          </CardContent>
+        )}
       </Card>
       {build && (
         <Loaded query={drift}>
@@ -134,9 +154,11 @@ export function DriftTab({ node }: { node: string }) {
           found.find((item) => item.node === picked) ?? found.find((item) => item.builds.length) ?? found[0];
         if (!scored?.builds.length && found.length < 2) {
           return (
-            <EmptyState icon={ActivityIcon} title="Nothing has been scored yet">
-              Add a predict transform that reads this model, let the dataset that it writes keep a snapshot, and build
-              it. Its rows are then compared with the ones that the model learned from.
+            <EmptyState icon={ActivityIcon} title={t`Nothing has been scored yet`}>
+              <Trans>
+                Add a predict transform that reads this model, let the dataset that it writes keep a snapshot, and build
+                it. Its rows are then compared with the ones that the model learned from.
+              </Trans>
             </EmptyState>
           );
         }
@@ -149,7 +171,7 @@ export function DriftTab({ node }: { node: string }) {
               picker={
                 found.length > 1 && (
                   <Select value={scored.node} onValueChange={setPicked}>
-                    <SelectTrigger size="sm" aria-label="Dataset" className="font-mono text-[0.8125rem]">
+                    <SelectTrigger size="sm" aria-label={t`Dataset`} className="font-mono text-[0.8125rem]">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
