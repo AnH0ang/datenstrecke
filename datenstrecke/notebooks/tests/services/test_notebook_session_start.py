@@ -1,10 +1,13 @@
 import pytest
 
+from datenstrecke.authentication.tests.utils import service_sign_in
 from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.integrations import temporal
 from datenstrecke.notebooks.models import NotebookSession
 from datenstrecke.notebooks.services import notebook_create, notebook_session_start, notebook_session_stop
 from datenstrecke.notebooks.tests.factories import NotebookSessionFactory
+from datenstrecke.users.models import User
+from datenstrecke.users.tests.factories import UserFactory
 
 
 @pytest.fixture
@@ -29,6 +32,15 @@ def test_a_person_has_one_session_per_notebook(start, started):
     session = start()
     assert start() == session
     assert started == [f"notebook:{session.id}"]
+
+
+def test_two_people_with_tokens_of_one_account_share_no_session(shop, owner, start, started):
+    account = service_sign_in(shop, owner)
+    first = start(account)
+    assert (first.token_maker, start(account)) == (owner, first)
+    other = User.objects.get(id=account.id)
+    other.token_maker = UserFactory()
+    assert start(other) != first
 
 
 def test_a_session_that_cannot_start_does_not_block_the_next(start, started, monkeypatch):

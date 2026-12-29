@@ -11,7 +11,7 @@ from datenstrecke.users.models import User
 class GivenApproval:
     approval: BranchApproval
     counts: bool
-    """False once the branch has a newer commit, or one of the reviewer."""
+    """False once the branch has a newer commit, or one that the reviewer stands behind."""
 
 
 @dataclass(frozen=True)
@@ -20,7 +20,9 @@ class BranchReview:
 
     required: bool
     authors: list[str]
-    """The addresses of everybody with a commit on the branch."""
+    """The addresses of everybody with a commit on the branch, also through a service token that they made."""
+    nameless: bool
+    """Whether a commit does not say which person stands behind it, so that anybody could be its author."""
     approvals: list[GivenApproval]
     """Newest first."""
 
@@ -40,13 +42,19 @@ def author_is(*, user: User, authors: list[str]) -> bool:
 
 
 def branch_review_get(*, project: Project, branch: str, commit: str) -> BranchReview:
-    authors = sorted({item.email.lower() for item in repositories.commit_list_ahead(project.slug, commit)})
+    commits = repositories.commit_list_ahead(project.slug, commit)
+    authors = sorted({address.lower() for item in commits for address in (item.email, item.committer)})
+    nameless = any(item.committer == repositories.NOBODY for item in commits)
     approvals = BranchApproval.objects.filter(project=project, branch=branch).select_related("reviewer")
     return BranchReview(
         required=review_rules_get(project=project).publish,
         authors=authors,
+        nameless=nameless,
         approvals=[
-            GivenApproval(item, item.commit == commit and not author_is(user=item.reviewer, authors=authors))
+            GivenApproval(
+                approval=item,
+                counts=item.commit == commit and not nameless and not author_is(user=item.reviewer, authors=authors),
+            )
             for item in approvals.order_by("-created_at")
         ],
     )

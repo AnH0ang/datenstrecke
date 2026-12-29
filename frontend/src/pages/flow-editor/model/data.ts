@@ -20,14 +20,6 @@ export function useOpenDocument() {
     if (state.key === key && (dirty || state.commit === found.data.commit)) return;
     open(key, found.data.commit, found.data.files);
   }, [found.data, key, open]);
-  useEffect(() => {
-    const warn = (event: BeforeUnloadEvent) => {
-      const { base, files } = useFlowDocument.getState();
-      if (changedFiles(base, files).length) event.preventDefault();
-    };
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, []);
   return { ready: current === key, error: found.error, retry: () => void found.refetch() };
 }
 

@@ -30,6 +30,7 @@ class Tracker:
 
     def connect(self) -> Any:
         os.environ.setdefault("MLFLOW_DISABLE_AGENT_HINT", "1")
+        os.environ.setdefault("MLFLOW_DISABLE_TELEMETRY", "true")
         os.environ.setdefault("MLFLOW_ENABLE_PROGRESS_BAR", "false")
         # Two lines for each trial would drown what the log says about them.
         os.environ.setdefault("MLFLOW_SUPPRESS_PRINTING_URL_TO_STDOUT", "true")

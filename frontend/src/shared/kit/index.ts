@@ -10,3 +10,4 @@ export { Problem } from "./Problem";
 export { Sortable, SortableGrip, SortableRow } from "./Sortable";
 export { EmptyState, ErrorState, Loaded, Loading } from "./States";
 export { StatusBadge, StatusDot, type Tone } from "./StatusBadge";
+export { UnsavedGuard } from "./UnsavedGuard";

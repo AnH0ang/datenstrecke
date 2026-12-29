@@ -1,6 +1,7 @@
 import pytest
 
 from datenstrecke.access.tests.factories import BindingFactory
+from datenstrecke.authentication.tests.utils import service_sign_in
 from datenstrecke.notebooks.models import NotebookSession
 from datenstrecke.notebooks.services import notebook_create, notebook_keep
 from datenstrecke.notebooks.tests.factories import NotebookSessionFactory
@@ -20,12 +21,17 @@ def edited(shop, owner, tmp_path):
     file = tmp_path / "session" / PATH
     file.parent.mkdir(parents=True)
 
-    def end(user=owner, environment="work", line="# mine\n", meanwhile=None):
+    def end(user=owner, environment="work", line="# mine\n", meanwhile=None, **values):
         file.write_text(text + line)
         if meanwhile:
             save(shop, owner, text + meanwhile, path=PATH)
         session = NotebookSessionFactory(
-            project=shop, owner=user, environment=environment, path=PATH, status=NotebookSession.Status.RUNNING
+            project=shop,
+            owner=user,
+            environment=environment,
+            path=PATH,
+            status=NotebookSession.Status.RUNNING,
+            **values,
         )
         notebook_keep(session=session, folder=tmp_path / "session", commit=commit)
         session.refresh_from_db()
@@ -60,3 +66,9 @@ def test_who_may_not_write_code_saves_nothing(shop, edited):
     BindingFactory(user=user, role_name="viewer", project=shop)
     assert edited(user=user).error == "The changes were not saved"
     assert edited(environment="prod").error == "The changes were not saved"
+
+
+def test_whoever_made_the_token_stands_behind_the_commit(shop, owner, edited):
+    session = edited(user=service_sign_in(shop, owner), token_maker=owner)
+    commit = repositories.commit_get("shop", "work")
+    assert (commit.id, commit.author, commit.committer) == (session.commit, "ci", owner.email)

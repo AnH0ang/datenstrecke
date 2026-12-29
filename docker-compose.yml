@@ -20,6 +20,7 @@ x-server: &server
     TEMPORAL_ADDRESS: temporal:7233
     MLFLOW_TRACKING_URI: http://mlflow:5000/mlflow
     MLFLOW_DISABLE_AGENT_HINT: "1"
+    MLFLOW_DISABLE_TELEMETRY: ${MLFLOW_DISABLE_TELEMETRY:-true}
     OIDC_SERVER_URL: ${OIDC_SERVER_URL:-}
     OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:-}
     OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:-}
@@ -200,6 +201,7 @@ services:
       - --allowed-hosts=*
     environment:
       MLFLOW_DISABLE_AGENT_HINT: "1"
+      MLFLOW_DISABLE_TELEMETRY: ${MLFLOW_DISABLE_TELEMETRY:-true}   # it sends usage data to its makers by default
       MLFLOW_SERVER_ENABLE_JOB_EXECUTION: "false"   # eight processes for scoring LLM traces, a gigabyte in all
     volumes:
       - mlartifacts:/mlartifacts

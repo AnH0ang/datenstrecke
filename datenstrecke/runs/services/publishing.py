@@ -31,8 +31,11 @@ def branch_publish(
         raise ApplicationError("main has newer commits. Update the branch first", code="behind_main")
     if not current.ahead:
         raise ApplicationError("The branch changes nothing", code="nothing_to_do")
-    if not unreviewed and branch_review_get(project=project, branch=branch, commit=current.commit.id).missing:
+    review = branch_review_get(project=project, branch=branch, commit=current.commit.id)
+    if not unreviewed and review.missing:
         message = f"{branch} needs the approval of somebody who has no commit on it"
+        if review.nameless:
+            message = f"Nobody can approve {branch}, because a commit on it does not say which person stands behind it"
         raise ApplicationError(message, code="review_missing")
     answer = task_run(project=project, environment=PROD, commit=current.commit.id, task="inspect")
     wrong = [item for item in answer["diagnostics"] if item["severity"] == "error"]

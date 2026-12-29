@@ -14,12 +14,12 @@ import {
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
-import { useEnvironment } from "@/entities/environment";
+import { branchKey, useEnvironment } from "@/entities/environment";
 import { EMPTY_FLOW, isFlow, MANIFEST, useCheck } from "@/entities/flow";
 import { useFileSave } from "@/features/file-save";
 import { errorText, fileGetOptions, fileListOptions, testRunMutation } from "@/shared/api";
 import { Form, useAppForm } from "@/shared/form";
-import { ActionButton, Confirm, EmptyState, ErrorState, IconButton, StatusBadge } from "@/shared/kit";
+import { ActionButton, Confirm, EmptyState, ErrorState, IconButton, StatusBadge, UnsavedGuard } from "@/shared/kit";
 import { useCommands } from "@/shared/lib/commands";
 import { bytes } from "@/shared/lib/format";
 import { NARROW, useMedia } from "@/shared/lib/media";
@@ -211,7 +211,9 @@ export function FilesPage() {
       disabled: allowed("flow:run"),
     },
   ]);
-  if (list.error) return <ErrorState error={list.error} retry={() => void list.refetch()} className="m-6 border" />;
+  // An error that comes later must not hide the drafts, or whoever leaves the page loses them unasked.
+  if (list.error && !changed.size)
+    return <ErrorState error={list.error} retry={() => void list.refetch()} className="m-6 border" />;
   const markers = (check.data?.diagnostics ?? [])
     .filter((item) => item.file === open && !dirty)
     .map((item) => ({ line: item.line, message: item.message, severity: item.severity }));
@@ -363,8 +365,20 @@ export function FilesPage() {
         onConfirm={() =>
           save.mutate(
             { message: `Delete ${open}`, files: [{ path: open, content: null, base_hash: entry?.hash ?? null }] },
-            { onSuccess: () => go(MANIFEST) },
+            {
+              onSuccess: () => {
+                setDrafts(({ [open]: _, ...rest }) => rest);
+                go(MANIFEST);
+              },
+            },
           )
+        }
+      />
+      <UnsavedGuard
+        unsaved={changed.size > 0}
+        warning={(next, current) =>
+          (next.pathname !== current.pathname || branchKey(next) !== branchKey(current)) &&
+          `The edits in ${[...changed].join(", ")} are not saved. Leaving this page discards them.`
         }
       />
       <span className={cn("sr-only")} aria-live="polite">

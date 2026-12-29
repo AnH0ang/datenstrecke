@@ -235,6 +235,7 @@ To edit any file of the project, including Python files and tests, click **Files
 ## Save your edits
 
 Edits stay in your browser until you save them. A build doesn't include unsaved edits.
+You can visit other pages of the project in between. Before you switch to another branch or project, or close the tab, the Studio asks whether to discard them.
 
 1. Click **Save**.
 1. In the **Message** field, enter what changes, and why.

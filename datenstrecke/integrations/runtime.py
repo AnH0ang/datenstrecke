@@ -191,6 +191,8 @@ def process_environment(home: str, secrets: dict[str, str]) -> dict[str, str]:
         "MPLCONFIGDIR": str(settings.ENVIRONMENTS_DIR / "matplotlib"),
         # A wrong address should fail in seconds, not after the minutes that MLflow waits by default.
         "MLFLOW_HTTP_REQUEST_MAX_RETRIES": "3",
+        # Off, unless the operator has said otherwise.
+        "MLFLOW_DISABLE_TELEMETRY": os.environ.get("MLFLOW_DISABLE_TELEMETRY", "true"),
         **secrets,
     }
 

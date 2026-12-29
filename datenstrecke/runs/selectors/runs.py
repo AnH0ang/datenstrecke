@@ -8,7 +8,7 @@ from datenstrecke.integrations.store import log_read, store_open
 from datenstrecke.projects.models import PROD, Project
 from datenstrecke.runs.filters import RunFilter
 from datenstrecke.runs.models import Approval, NodeExecution, Run
-from datenstrecke.runs.selectors.approvals import approval_needs_other
+from datenstrecke.runs.selectors.approvals import approval_refusal
 from datenstrecke.users.models import User
 
 
@@ -36,7 +36,7 @@ def run_get_detail(*, project: Project, environment: str, run: str, user: User) 
     nodes = [item.node for item in found.nodes.all()]
     found.usual_durations = durations_usual(project=project, nodes=nodes, environment=environment)
     waiting = any(approval.status == Approval.Status.WAITING for approval in found.approvals.all())
-    found.needs_other = waiting and approval_needs_other(run=found, user=user)
+    found.refusal = approval_refusal(run=found, user=user) if waiting else ""
     return found
 
 

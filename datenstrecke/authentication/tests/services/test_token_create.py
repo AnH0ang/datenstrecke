@@ -3,8 +3,11 @@ import pytest
 from datenstrecke.access.scopes import Scope
 from datenstrecke.access.selectors import scope_granted
 from datenstrecke.access.tests.factories import BindingFactory
+from datenstrecke.authentication.models import Token
 from datenstrecke.authentication.services import token_create, token_use
+from datenstrecke.authentication.tests.utils import service_sign_in
 from datenstrecke.core.exceptions import ApplicationError
+from datenstrecke.users.models import User
 from datenstrecke.users.tests.factories import UserFactory
 
 
@@ -27,3 +30,17 @@ def test_a_token_cannot_hold_more_than_its_owner(shop):
     BindingFactory(user=user, role_name="viewer", project=shop)
     with pytest.raises(ApplicationError, match="does not hold flow:write"):
         token_create(owner=user, project=shop, name="x", scopes=["flow:write"], days=5)
+
+
+def test_a_service_token_knows_who_made_it(shop, owner):
+    account = service_sign_in(shop, owner)
+    assert account.token_maker == owner
+    # Also a token that was made with another one.
+    assert service_sign_in(shop, account, name="second").token_maker == owner
+
+
+def test_a_token_from_before_the_maker_was_recorded_names_nobody(shop, owner):
+    account = service_sign_in(shop, owner)
+    Token.objects.update(created_by=None)
+    old = User.objects.get(id=account.id)
+    assert service_sign_in(shop, old, name="second").token_maker is None

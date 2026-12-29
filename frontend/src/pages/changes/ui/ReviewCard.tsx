@@ -27,7 +27,7 @@ export function ReviewCard({ change }: { change: ChangeGetOutput }) {
     defaultValues: { comment: "" },
     onSubmit: ({ value }) => approve.mutate({ path, body: { branch, commit: change.head, ...value } }),
   });
-  const { required, missing, authors, approvals } = change.review;
+  const { required, missing, authors, nameless, approvals } = change.review;
   if (!required) return null;
   const own = authors.includes(session?.user?.email.toLowerCase() ?? "");
   return (
@@ -35,7 +35,11 @@ export function ReviewCard({ change }: { change: ChangeGetOutput }) {
       <CardHeader className="px-5">
         <CardTitle>Review</CardTitle>
         <CardDescription>
-          {missing ? "Somebody without a commit on the branch has to approve it" : "Approved as it is now"}
+          {nameless
+            ? "Nobody can approve the branch"
+            : missing
+              ? "Somebody without a commit on the branch has to approve it"
+              : "Approved as it is now"}
         </CardDescription>
         <CardAction>
           <StatusBadge tone={missing ? "warning" : "success"}>{missing ? "Waiting" : "Approved"}</StatusBadge>
@@ -54,7 +58,7 @@ export function ReviewCard({ change }: { change: ChangeGetOutput }) {
                   </span>
                 </div>
                 {item.comment && <p className="wrap-break-word whitespace-pre-wrap">{item.comment}</p>}
-                {!item.counts && (
+                {item.commit !== change.head && (
                   <p className="text-warning-ink">The branch has changed since, so this does not count any more.</p>
                 )}
               </li>
@@ -62,9 +66,15 @@ export function ReviewCard({ change }: { change: ChangeGetOutput }) {
           </ul>
         )}
         {missing &&
-          (own ? (
+          (nameless ? (
             <p className="text-muted-foreground">
-              You have a commit on this branch. Send its address to somebody who may publish.
+              A commit on this branch does not say which person stands behind it, such as one that came with an old
+              service token. Make a new token, and bring the changes onto a new branch.
+            </p>
+          ) : own ? (
+            <p className="text-muted-foreground">
+              You have a commit on this branch, or made the token that wrote one. Send its address to somebody who may
+              publish.
             </p>
           ) : (
             <Form form={form} className="space-y-3">

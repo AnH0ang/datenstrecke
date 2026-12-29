@@ -5,6 +5,7 @@ from datenstrecke.projects import repositories
 from datenstrecke.runs.models import NodeExecution, Run
 from datenstrecke.runs.services import notifications
 from datenstrecke.runs.services.notifications import run_notify
+from datenstrecke.runs.services.runs import run_fail, run_finish
 from datenstrecke.runs.tests.factories import NodeExecutionFactory, RunFactory
 from datenstrecke.runs.tests.utils import manifest_add
 
@@ -33,6 +34,14 @@ def test_the_manifest_says_who_hears_what(shop, sent):
     assert "sum_up: no column kind" in sent[0]["text"]
     run_notify(run=run, event="run_succeeded")
     assert len(sent) == 1
+
+
+def test_a_run_that_cannot_be_planned_is_reported(shop, sent):
+    run = finished(shop)
+    run_fail(run_id=str(run.id), error="out of memory")
+    run_finish(run_id=str(run.id), cancelled=False)
+    assert [item["title"] for item in sent] == ["shop: a run failed in prod"]
+    assert "out of memory" in sent[0]["text"]
 
 
 def test_branches_are_quiet(shop, sent):

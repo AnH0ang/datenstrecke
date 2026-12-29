@@ -1,6 +1,6 @@
 import pytest
 
-from datenstrecke.integrations.runtime import environment_ensure
+from datenstrecke.integrations.runtime import environment_ensure, process_environment
 
 PROJECT = """\
 [project]
@@ -80,3 +80,10 @@ def test_the_build_of_a_package_sees_nothing_of_the_server(checkout, settings, t
     assert python.exists()
     assert "https_proxy" in seen
     assert not [name for name in ("DATABASE_URL", "DJANGO_SECRET_KEY", "SMTP_PASSWORD") if name in seen]
+
+
+def test_mlflow_sends_usage_data_only_if_the_operator_wants_it(server, monkeypatch):
+    monkeypatch.delenv("MLFLOW_DISABLE_TELEMETRY", raising=False)
+    assert process_environment("/home", {})["MLFLOW_DISABLE_TELEMETRY"] == "true"
+    monkeypatch.setenv("MLFLOW_DISABLE_TELEMETRY", "false")
+    assert process_environment("/home", {})["MLFLOW_DISABLE_TELEMETRY"] == "false"

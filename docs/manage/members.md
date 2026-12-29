@@ -68,6 +68,8 @@ A service account is a member that isn't a person. Use one for CI and for other 
 1. Click **Add member**, choose **Service account**, and give the account a role.
 1. In the row of the account, click **New token**.
 
+Whoever makes a token stands behind what the account does with it. If the project [asks for a second person](../operate/publish.md#ask-for-a-second-person), that's the person who can't approve it.
+
 Every project has a built-in service account named `trigger`, which runs the [triggers](../operate/triggers.md).
 
 Deleting a service account removes its roles, and its tokens stop working at once.

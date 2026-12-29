@@ -15,7 +15,7 @@ import { type ReactNode, Suspense, useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { useEnvironment } from "@/entities/environment";
-import { type FlowGraph, type FlowNode, NodeIcon, useCheck } from "@/entities/flow";
+import { type FlowGraph, type FlowNode, NodeIcon, useCheck, useFlowDocument } from "@/entities/flow";
 import { useAllowed, useInstanceAllowed } from "@/entities/session";
 import {
   branchDeleteMutation,
@@ -128,8 +128,7 @@ function Changes({ change }: { change: ChangeGetOutput }) {
     onSuccess: async ({ run }) => {
       toast.success(`${branch} is published. prod follows the new main`);
       await client.invalidateQueries();
-      if (run)
-        await navigate({ to: "/projects/$project/runs/$run", params: { project, run }, search: { env: "prod" } });
+      if (run) void navigate({ to: "/projects/$project/runs/$run", params: { project, run }, search: { env: "prod" } });
     },
     onError: failed,
   });
@@ -156,7 +155,13 @@ function Changes({ change }: { change: ChangeGetOutput }) {
     ...branchDeleteMutation(),
     onSuccess: async () => {
       toast.success(`${branch} is deleted`);
-      await navigate({ to: "/projects/$project", params: { project }, search: { env: "prod" } });
+      useFlowDocument.getState().discard();
+      await navigate({
+        to: "/projects/$project",
+        params: { project },
+        search: { env: "prod" },
+        ignoreBlocker: true,
+      });
       await client.invalidateQueries();
     },
     onError: failed,
@@ -178,7 +183,9 @@ function Changes({ change }: { change: ChangeGetOutput }) {
           : !change.ahead
             ? "Nothing to publish"
             : change.review.missing && !unreviewed
-              ? "Somebody else has to approve it first"
+              ? change.review.nameless
+                ? "Nobody can approve the branch as it is"
+                : "Somebody else has to approve it first"
               : undefined);
 
   if (!change.files.length && !change.behind) {

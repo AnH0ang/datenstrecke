@@ -5315,7 +5315,12 @@ components:
           type: array
           items:
             type: string
-          description: Addresses of everybody with a commit on the branch
+          description: Addresses of everybody with a commit on the branch, also through
+            a token that they made
+        nameless:
+          type: boolean
+          description: A commit does not say which person stands behind it, so nobody
+            can approve the branch
         approvals:
           type: array
           items:
@@ -5324,6 +5329,7 @@ components:
       - approvals
       - authors
       - missing
+      - nameless
       - required
     ChangeGetOutputReviewApprovals:
       type: object
@@ -7203,6 +7209,9 @@ components:
           type: boolean
           description: The project wants somebody to decide who did not start the
             run
+        refusal:
+          type: string
+          description: 'If somebody else has to decide: why the caller may not'
       required:
       - can_decide
       - created_at
@@ -7211,6 +7220,7 @@ components:
       - needs_other
       - node
       - project
+      - refusal
       - run
       - text
     InstanceAuditListOutput:
@@ -12152,6 +12162,9 @@ components:
           type: boolean
           description: An approval waits, and the project wants somebody to decide
             who did not start the run
+        refusal:
+          type: string
+          description: 'If somebody else has to decide: why the caller may not'
         usual_durations:
           type: object
           additionalProperties:
@@ -12172,6 +12185,7 @@ components:
       - needs_other
       - nodes
       - params
+      - refusal
       - run_date
       - started_at
       - starter
