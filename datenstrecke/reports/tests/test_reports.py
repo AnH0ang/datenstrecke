@@ -161,6 +161,26 @@ def test_every_item_has_its_numbers_and_their_age(sales):
     assert (table.table.rows, table.table.total) == ([[2, "b"], [3, "a"]], 3)
 
 
+def test_a_table_has_the_totals_of_its_rows(sales):
+    extra = "rows: 2\n    shares: [id]\n    totals: [{column: id}]\n    subtotals: kind"
+    sales.replace("reports/sales.yaml", "rows: 2", extra)
+    table = report_read(sales.workspace(), "sales").items[2].table
+    assert table
+    # Three rows fit the filter of the query: 2 of b, 3 of a and 4 without a kind.
+    assert [(column.name, column.whole) for column in table.columns] == [("id", 9), ("kind", None)]
+    assert table.rows == [[2, "b"], [3, "a"]]
+    assert [(total.column, total.measure, total.value) for total in table.totals] == [("id", "sum", 9)]
+    assert [(item.column, item.after, item.totals[0].value) for item in table.subtotals] == [
+        ("kind", 1, 2),
+        ("kind", 2, 3),
+    ]
+
+
+def test_a_query_reads_only_the_tables_and_not_what_shares_their_name(sales):
+    sales.replace("reports/sales.yaml", "SELECT id, kind FROM orders", "SELECT id AS totals FROM orders")
+    assert report_read(sales.workspace(), "sales").items[2].datasets == ["orders"]
+
+
 def test_what_is_read_through_is_as_old_as_what_it_reads(sales):
     sales.replace("flows/main.yaml", "datasets:\n", "datasets:\n  sorted: {stored: false}\n")
     sales.replace("reports/sales.yaml", "dataset: totals", "dataset: sorted")

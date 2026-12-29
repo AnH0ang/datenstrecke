@@ -1,16 +1,14 @@
 from typing import Literal
 
-from pydantic import Field
-
-from datenstrecke.explorations.types.rows import Rows
+from datenstrecke.explorations.types.listing import Listing
+from datenstrecke.explorations.types.table import Table
 from datenstrecke.reports.items.base_data import BaseDataItem
 
 
-class TableItem(BaseDataItem):
-    """The first rows of a dataset or of a query."""
+class TableItem(Listing, BaseDataItem):
+    """The first rows of a dataset or of a query, with what they add up to."""
 
     type: Literal["table"] = "table"
-    rows: int = Field(default=20, ge=1, le=500, description="How many rows it shows at most")
 
-    def exploration(self) -> Rows:
-        return Rows(**self.source, rows=self.rows)
+    def exploration(self) -> Table:
+        return Table(**self.source, **{name: getattr(self, name) for name in Listing.model_fields})

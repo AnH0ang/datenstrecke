@@ -167,6 +167,10 @@ A channel of the kind **Webhook** receives an HTTP POST request with a JSON body
 
 Because the body names the event and the project, a webhook can also start something, such as a retraining when a drift check fails or warns.
 
+## Send a report
+
+An email channel can also get a [report with its numbers](reports.md#send-a-report-by-email) after each build that renewed its data. That needs no rule here, because the report itself names its channels.
+
 ## When a message doesn't arrive
 
 A notification never fails a run.

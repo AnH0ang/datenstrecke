@@ -11,6 +11,7 @@ from datenstrecke.core.exceptions import DefinitionError, StepError
 from datenstrecke.core.messages import message_of, suggest
 from datenstrecke.explorations.types import BaseExploration
 from datenstrecke.explorations.types.answer import ChartAnswer
+from datenstrecke.explorations.types.listing import ListingAnswer, Subtotal, TotalAnswer
 from datenstrecke.reports.loading import reports_load
 from datenstrecke.runs.workspace import Workspace
 
@@ -18,6 +19,8 @@ from datenstrecke.runs.workspace import Workspace
 class Column(BaseModel):
     name: str
     type: str
+    whole: float | None = None
+    """The total of all rows, for a column that is shown as its share of it."""
 
 
 class TableAnswer(BaseModel):
@@ -25,6 +28,8 @@ class TableAnswer(BaseModel):
     rows: list[list[Any]]
     total: int
     """All rows, also the ones that are not shown."""
+    totals: list[TotalAnswer] = []
+    subtotals: list[Subtotal] = []
 
 
 class ItemAnswer(BaseModel):
@@ -59,6 +64,7 @@ def item_read(workspace: Workspace, asked: BaseExploration | None) -> ItemAnswer
     datasets = asked.datasets(workspace)
     try:
         found = asked.explore(workspace)
+        datasets = asked.datasets_read(workspace)
     except (DefinitionError, StepError, PolarsError, OSError) as error:
         return ItemAnswer(datasets=datasets, error=message_of(error))
     ages = [age for age in (built_at(workspace, name) for name in datasets) if age]
@@ -66,17 +72,23 @@ def item_read(workspace: Workspace, asked: BaseExploration | None) -> ItemAnswer
         datasets=datasets,
         built_at=min(ages, default=None),
         chart=found.answer if isinstance(found.answer, ChartAnswer) else None,
-        table=None if found.rows is None else table_of(found.rows, found.values()["total"]),
+        table=table_of(found.rows, found.answer)
+        if found.rows is not None and isinstance(found.answer, ListingAnswer)
+        else None,
     )
 
 
-def table_of(rows: pl.DataFrame, total: int) -> TableAnswer:
+def table_of(rows: pl.DataFrame, answer: ListingAnswer) -> TableAnswer:
     # JSON has no word for bytes.
     shown = rows.with_columns(pl.selectors.binary().bin.encode("base64"))
     return TableAnswer(
-        columns=[Column(name=name, type=str(dtype)) for name, dtype in rows.schema.items()],
+        columns=[
+            Column(name=name, type=str(dtype), whole=answer.wholes.get(name)) for name, dtype in rows.schema.items()
+        ],
         rows=[list(row) for row in shown.iter_rows()],
-        total=total,
+        total=answer.total,
+        totals=answer.totals,
+        subtotals=answer.subtotals,
     )
 
 

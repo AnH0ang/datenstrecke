@@ -71,7 +71,7 @@ See [Sign-in](sign-in.md) for how these values work together.
 
 ## Email
 
-[Notifications](../operate/notifications.md) by email, [invitations](../manage/members.md#invite-somebody-without-an-account), and [links for a new password](../manage/account.md#choose-a-new-password-if-you-forgot-yours) need a mail server. The API and the workers connect to it.
+[Notifications](../operate/notifications.md) and [reports](../operate/reports.md#send-a-report-by-email) by email, [invitations](../manage/members.md#invite-somebody-without-an-account), and [links for a new password](../manage/account.md#choose-a-new-password-if-you-forgot-yours) need a mail server. The API and the workers connect to it.
 
 | Variable | Default | Description |
 | --- | --- | --- |

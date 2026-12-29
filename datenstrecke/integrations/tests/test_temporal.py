@@ -22,4 +22,4 @@ def test_a_worker_accepts_every_workflow(monkeypatch):
     monkeypatch.setattr(temporal.Client, "connect", AsyncMock())
     monkeypatch.setattr(temporal, "Worker", worker)
     asyncio.run(temporal.worker_run(pool=temporal.DEFAULT))
-    assert {"task", "build", "notebook", "packages", "release"} <= set(accepted)
+    assert {"task", "build", "report", "notebook", "packages", "release"} <= set(accepted)

@@ -1,1 +1,2 @@
-export { ReportDetailPage, type ReportSearch } from "./ui/ReportDetailPage";
+export { type ReportSearch, reportSearchRead } from "./model/search";
+export { ReportDetailPage } from "./ui/ReportDetailPage";

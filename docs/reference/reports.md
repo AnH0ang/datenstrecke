@@ -42,6 +42,7 @@ items:
 | `title` | Text | Required. The heading of the page. |
 | `description` | Text | One or two sentences below the title. |
 | `viewers` | Boolean | `true` also shows the numbers in `prod` to people who may not see rows. See [Decide who sees the numbers](../operate/reports.md#decide-who-sees-the-numbers). Default: `false`. |
+| `send_to` | List of names | The email channels that get the report, with its numbers, after each build in `prod` that renewed its data. It counts only on `main`. A name that isn't an [email channel](../operate/notifications.md#add-a-channel) of the project gets nothing. See [Send a report by email](../operate/reports.md#send-a-report-by-email). |
 | `items` | List | What the page shows, in this order. |
 
 ## Items
@@ -91,9 +92,53 @@ A `chart` and a `table` also say what they show:
 
 ### table
 
+```yaml
+- type: table
+  title: Trips by district and rider
+  query: |
+    SELECT district, rider, COUNT(*) AS trips, COUNT(*) AS part, AVG(minutes) AS minutes
+    FROM trips
+    GROUP BY district, rider
+    ORDER BY district, rider
+  shares: [part]
+  totals:
+    - column: trips
+    - column: part
+  subtotals: district
+  colors:
+    - {column: minutes, op: gt, value: 30, color: red}
+    - {column: trips, color: green}
+```
+
 | Field | Type | Description |
 | --- | --- | --- |
 | `rows` | Integer, 1 to 500 | How many rows it shows. To choose which ones, sort them in a `query`. Default: `20`. |
+| `shares` | List of columns | Shows the numbers of these columns as their share of the sum of all rows. To show both the number and its share, select the column twice in a `query`. |
+| `totals` | List | The last row. Each entry has a `column` and a `measure`, which is `sum`, `mean`, `median`, `min`, `max`, `count`, or `distinct`. Default: `sum`. |
+| `subtotals` | Column | Also shows the `totals` for each value of this column, below its rows. |
+| `colors` | List | Colors the cells of a column. See [Colors](#colors). |
+
+Totals, subtotals, and shares are taken of all rows of the dataset or the query, also of the ones beyond `rows`:
+
+- **A mean is a mean of rows.** If the rows of a `query` are averages already, their mean is an average of averages, which gives a small group as much weight as a large one. Take such a total from the dataset, for example in a key figure.
+- **Missing values are left out** of a sum, a mean, a median, and the smallest and largest value. The mean of `2`, `4`, and a missing value is `3`. A column in which every value is missing has no total, and shows `–`. What is no number (`NaN`) counts as missing.
+- **`count` counts rows**, also the ones without a value. `distinct` counts a missing value as one more value. Both are the same as in a chart, and they are the only ones for text and times.
+- **Columns that aren't in `totals`** stay empty in these rows. A `sum` of a column that isn't made of numbers is an error of the [check](../build/edit-flows.md). True and false count as 1 and 0.
+- **`subtotals` puts the rows with the same value together**, in the order of the first row of each. Otherwise, the rows keep the order of the query. A missing value has a subtotal of its own.
+- **A share needs a sum other than 0.** Without one, the cell shows `–`.
+
+#### Colors
+
+An entry without `op` is a scale: it colors every number of the column, from pale for the lowest one in the table to strong for the highest one. An entry with `op` is a rule, and colors only the cells that fit it. The first rule that fits a cell counts, and the scale colors the others.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `column` | Column | Required. |
+| `op` | `lt`, `le`, `gt`, `ge`, `eq`, or `ne` | How a rule compares the cell with `value`, as in a filter. |
+| `value` | Number, text, or date | What a rule compares the cell with. In a column of `shares`, the rule compares the share: `0.05` is 5%. |
+| `color` | `blue`, `green`, `yellow`, or `red` | Default: `blue`. |
+
+The value of a cell always stays readable, on paper and in dark mode too. Totals have no color.
 
 ### text
 

@@ -1,16 +1,30 @@
-import { ChartColumnIcon, HashIcon, type LucideIcon, PlusIcon, Table2Icon, Trash2Icon, TypeIcon } from "lucide-react";
+import {
+  ChartColumnIcon,
+  ChevronDownIcon,
+  HashIcon,
+  type LucideIcon,
+  PlusIcon,
+  Table2Icon,
+  Trash2Icon,
+  TypeIcon,
+} from "lucide-react";
 import { useRef } from "react";
 
 import { type Report, type ReportItem, type Width, widthOf, WIDTHS } from "@/entities/report";
 import { IconButton, Sortable, SortableGrip, SortableRow } from "@/shared/kit";
 import { Button } from "@/shared/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/card";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/shared/ui/collapsible";
 import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
 import { Switch } from "@/shared/ui/switch";
 import { Textarea } from "@/shared/ui/textarea";
 import { specRead, specTitle } from "@/widgets/chart-builder";
+
+import type { Column } from "../model/listing";
+import { SendSettings } from "./SendSettings";
+import { TableSettings } from "./TableSettings";
 
 const ICONS: Record<ReportItem["type"], LucideIcon> = { chart: ChartColumnIcon, table: Table2Icon, text: TypeIcon };
 
@@ -20,10 +34,15 @@ const placeholder = (item: ReportItem) => {
   return spec ? specTitle(spec) : item.type === "table" ? "Table" : "No title";
 };
 
-type Props = { report: Report; onChange: (change: Partial<Report>) => void };
+type Props = {
+  report: Report;
+  /** The columns of a table, once its numbers are there. */
+  columnsOf: (item: ReportItem) => Column[] | undefined;
+  onChange: (change: Partial<Report>) => void;
+};
 
 /** The parts of a report as a list: their order, their size and their titles. The page beside it follows. */
-export function ReportEditor({ report, onChange }: Props) {
+export function ReportEditor({ report, columnsOf, onChange }: Props) {
   const { items } = report;
   // An item has no name, so each one gets a number that it keeps while it moves.
   const numbers = useRef(new WeakMap<ReportItem, number>());
@@ -78,6 +97,7 @@ export function ReportEditor({ report, onChange }: Props) {
           </div>
           <Switch id="report-viewers" checked={report.viewers} onCheckedChange={(viewers) => onChange({ viewers })} />
         </div>
+        <SendSettings to={report.send_to} onChange={(send_to) => onChange({ send_to })} />
       </CardContent>
       <div className="border-y">
         <Sortable ids={ids} onMove={(id, over) => move(ids.indexOf(id), ids.indexOf(over))}>
@@ -125,6 +145,23 @@ export function ReportEditor({ report, onChange }: Props) {
                       <Trash2Icon />
                     </IconButton>
                   </div>
+                  {item.type === "table" && (
+                    <Collapsible>
+                      <CollapsibleTrigger asChild>
+                        <Button variant="ghost" size="sm" className="group/settings -ml-2">
+                          <ChevronDownIcon className="transition-transform group-data-[state=open]/settings:rotate-180" />
+                          Totals and colors
+                        </Button>
+                      </CollapsibleTrigger>
+                      <CollapsibleContent>
+                        <TableSettings
+                          item={item}
+                          columns={columnsOf(item) ?? []}
+                          onChange={(change) => set(index, change)}
+                        />
+                      </CollapsibleContent>
+                    </Collapsible>
+                  )}
                 </div>
               </SortableRow>
             );

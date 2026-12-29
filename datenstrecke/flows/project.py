@@ -98,6 +98,15 @@ class Project:
         )
         return spec.stored is not False or spec.external or not plan
 
+    def snapshots_behind(self, dataset: str) -> set[str]:
+        """The datasets whose snapshots hold its rows: its own, or the ones that it is read through."""
+        if dataset not in self.datasets:
+            return set()
+        if self.stored(dataset):
+            return {dataset}
+        read = self.transforms[self.step_of(dataset)].inputs.values() if dataset in self.origins else []
+        return {name for need in read for name in self.snapshots_behind(need)}
+
     # -------------------------------------------------------------- the graph of steps
 
     def step_of(self, dataset: str) -> str:

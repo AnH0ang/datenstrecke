@@ -5,7 +5,13 @@ import { toast } from "sonner";
 
 import { useEnvironment } from "@/entities/environment";
 import { useManifest } from "@/features/file-save";
-import { channelDeleteMutation, channelListOptions, channelTestMutation, errorText } from "@/shared/api";
+import {
+  channelDeleteMutation,
+  channelListOptions,
+  channelTestMutation,
+  errorText,
+  reportListOptions,
+} from "@/shared/api";
 import { ActionButton, Ago, Confirm, EmptyState, Loaded, Page, PageHeader, StatusBadge } from "@/shared/kit";
 import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
@@ -19,7 +25,7 @@ import { type ChannelDraft, ChannelForm } from "./ChannelForm";
 import { RuleList } from "./RuleList";
 
 export function NotificationsSettings() {
-  const { path, allowed } = useEnvironment();
+  const { path, branch, allowed } = useEnvironment();
   const client = useQueryClient();
   const options = channelListOptions({ path });
   const channels = useQuery(options);
@@ -27,6 +33,8 @@ export function NotificationsSettings() {
   const [draft, setDraft] = useState<ChannelDraft | null>(null);
   const [deleting, setDeleting] = useState<string | null>(null);
   const rules = rulesOf(manifest.value.notify);
+  const reports = useQuery(reportListOptions({ path, query: { ref: branch } }));
+  const sent = reports.data?.reports.find((report) => report.send_to.includes(deleting ?? ""));
   const refresh = () => client.invalidateQueries({ queryKey: options.queryKey });
   const failed = (error: unknown) => toast.error(errorText(error));
   const test = useMutation({
@@ -151,7 +159,9 @@ export function NotificationsSettings() {
         description={
           rules.some((rule) => rule.to.includes(deleting ?? ""))
             ? "A rule below still names it, so its messages go nowhere."
-            : "No rule on this branch uses it."
+            : sent
+              ? `The report ${sent.title} still goes to it, and then goes nowhere.`
+              : "No rule and no report on this branch uses it."
         }
         action="Delete"
         destructive

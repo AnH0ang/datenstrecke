@@ -4,6 +4,7 @@ import polars as pl
 
 from datenstrecke.core.exceptions import DefinitionError
 from datenstrecke.core.expressions import Frames
+from datenstrecke.flows.project import Project
 from datenstrecke.runs.workspace import Workspace
 
 FILES = re.compile(r"\bread_\w+|'[^']*\.\w+[^']*'", re.IGNORECASE)
@@ -17,21 +18,21 @@ def statement_run(workspace: Workspace, query: str) -> pl.LazyFrame:
     # Polars also knows COPY, which writes files.
     if not SELECT.match(text):
         raise DefinitionError("Only a query that starts with SELECT or WITH can run here")
-    tables = {name: workspace.frame(name) for name in tables_named(workspace, text)}
+    tables = {name: workspace.frame(name) for name in tables_named(workspace.project, text)}
     files_refuse(text, tables)
     return pl.SQLContext(tables).execute(text, eager=False)
 
 
-def tables_named(workspace: Workspace, query: str) -> list[str]:
+def tables_named(project: Project, query: str) -> list[str]:
     """The datasets whose name stands in a query."""
     words = set(re.findall(r"\w+", query))
-    return [name for name, kind in workspace.project.kinds.items() if kind == "table" and name in words]
+    return [name for name, kind in project.kinds.items() if kind == "table" and name in words]
 
 
 def tables_read(workspace: Workspace, query: str) -> list[str]:
     """The datasets that a query reads. One that only shares its name with a column is none of them."""
     text = workspace.context.render(query)
-    tables = tables_empty({name: workspace.frame(name) for name in tables_named(workspace, text)})
+    tables = tables_empty({name: workspace.frame(name) for name in tables_named(workspace.project, text)})
 
     def runs(without: str) -> bool:
         known = {name: frame for name, frame in tables.items() if name != without}

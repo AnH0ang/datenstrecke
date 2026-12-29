@@ -1,5 +1,6 @@
 title: State of the bikes
 description: What waits for a repair, and which bikes are likely to be next.
+send_to: [workshop]   # an e-mail channel, which gets it after each build with new data
 
 items:
   - type: chart
@@ -58,4 +59,6 @@ items:
       FROM bike_risks
       ORDER BY probability DESC
     rows: 10
+    colors:
+      - {column: probability, op: ge, value: 0.3, color: red}   # goes to the workshop
     width: half

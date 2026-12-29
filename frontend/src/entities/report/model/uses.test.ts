@@ -22,6 +22,20 @@ it("finds a column in the settings, the filters and the queries of a report", ()
   expect(itemsUsing(items, "orders", "total")).toEqual([]);
 });
 
+it("finds a column in the totals, the shares and the colors of a table", () => {
+  const table: ReportItem = {
+    type: "table",
+    title: "Orders",
+    dataset: "orders",
+    shares: ["amount"],
+    totals: [{ column: "items" }],
+    subtotals: "kind",
+    colors: [{ column: "margin", op: "lt", value: 0 }],
+  };
+  const used = ["amount", "items", "kind", "margin", "id"].filter((name) => itemsUsing([table], "orders", name).length);
+  expect(used).toEqual(["amount", "items", "kind", "margin"]);
+});
+
 it("finds everything that shows a dataset", () => {
   expect(itemsUsing(items, "orders", "").map((place) => place.label)).toEqual(["Sales", "Item 3", "By kind"]);
   expect(itemsUsing(items, "people", "").map((place) => place.label)).toEqual(["Others"]);

@@ -4,6 +4,8 @@ import {
   EllipsisIcon,
   FileCode2Icon,
   LockIcon,
+  Maximize2Icon,
+  Minimize2Icon,
   PencilIcon,
   PresentationIcon,
   PrinterIcon,
@@ -22,6 +24,7 @@ import {
   Confirm,
   EmptyState,
   ErrorState,
+  Hint,
   IconButton,
   Loading,
   MarkdownLine,
@@ -31,6 +34,7 @@ import {
   StatusBadge,
   UnsavedGuard,
 } from "@/shared/kit";
+import { shortcutKeys } from "@/shared/lib/commands";
 import { moment } from "@/shared/lib/format";
 import { Alert, AlertDescription, AlertTitle } from "@/shared/ui/alert";
 import { Button } from "@/shared/ui/button";
@@ -43,15 +47,14 @@ import {
 } from "@/shared/ui/dropdown-menu";
 import { Spinner } from "@/shared/ui/spinner";
 
+import type { ReportSearch } from "../model/search";
+import { useFull } from "../model/use-full";
 import { usePaper } from "../model/use-paper";
 import { useReport } from "../model/use-report";
 import { ReportEditor } from "./ReportEditor";
 import { ReportItemCard } from "./ReportItemCard";
 
 const HOUR = 3_600_000;
-
-/** Whether it opens for editing, as a new report does. */
-export type ReportSearch = { edit?: boolean };
 
 export function ReportDetailPage() {
   const { report: name = "" } = useParams({ strict: false }) as { report?: string };
@@ -68,6 +71,7 @@ function Detail({ name }: { name: string }) {
   const [draft, setDraft] = useState<Report | null>(null);
   const [deleting, setDeleting] = useState(false);
   const { paper, print } = usePaper();
+  const { full, open, leave } = useFull();
   const editing = Boolean(search.edit) && !locked && report !== null;
   const edit = (open: boolean) => {
     setDraft(null);
@@ -120,21 +124,32 @@ function Detail({ name }: { name: string }) {
     );
   };
   return (
-    <Page className={cn("print:max-w-none print:p-0", paper && "max-w-3xl")}>
+    <Page className={cn("print:max-w-none print:p-0", paper ? "max-w-3xl" : full && "max-w-none")}>
       <PageHeader
         title={shown?.title || found.title}
         badges={
-          report?.viewers &&
-          !editing && (
-            <span className="print:hidden">
-              <StatusBadge tone="neutral">For viewers too</StatusBadge>
+          !editing &&
+          !full && (
+            <span className="flex flex-wrap gap-2 empty:hidden print:hidden">
+              {report?.viewers && <StatusBadge tone="neutral">For viewers too</StatusBadge>}
+              {Boolean(report?.send_to.length) && (
+                <Hint text={`Goes to ${report?.send_to.join(", ")} when a build in prod has renewed its data`}>
+                  <span tabIndex={0}>
+                    <StatusBadge tone="neutral">Sent by e-mail</StatusBadge>
+                  </span>
+                </Hint>
+              )}
             </span>
           )
         }
         description={shown?.description && <MarkdownLine text={shown.description} />}
         actions={
           <div className="flex flex-wrap items-center gap-2 print:hidden">
-            {editing ? (
+            {full ? (
+              <IconButton label={`Leave full screen (${shortcutKeys("escape").join("")})`} onClick={leave}>
+                <Minimize2Icon />
+              </IconButton>
+            ) : editing ? (
               <>
                 <Button variant="outline" onClick={() => edit(false)}>
                   Cancel
@@ -148,6 +163,9 @@ function Detail({ name }: { name: string }) {
                 <ActionButton variant="outline" blocked={locked} disabled={!report} onClick={() => edit(true)}>
                   <PencilIcon /> Edit
                 </ActionButton>
+                <Button variant="outline" title={`Shortcut: ${shortcutKeys("f").join("")}`} onClick={open}>
+                  <Maximize2Icon /> Full screen
+                </Button>
                 <Button variant="outline" onClick={print}>
                   <PrinterIcon /> Print
                 </Button>
@@ -240,7 +258,11 @@ function Detail({ name }: { name: string }) {
           )}
         </div>
         {editing && report && (
-          <ReportEditor report={draft ?? report} onChange={(change) => setDraft({ ...(draft ?? report), ...change })} />
+          <ReportEditor
+            report={draft ?? report}
+            columnsOf={(item) => answerOf(item)?.table?.columns}
+            onChange={(change) => setDraft({ ...(draft ?? report), ...change })}
+          />
         )}
       </div>
       <UnsavedGuard

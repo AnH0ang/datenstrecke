@@ -21,7 +21,14 @@ export type ReportItem = {
   text?: string;
   [setting: string]: unknown;
 };
-export type Report = { title: string; description: string; viewers: boolean; items: ReportItem[] };
+export type Report = {
+  title: string;
+  description: string;
+  viewers: boolean;
+  /** The e-mail channels that get it when its data is new, as the file writes it. */
+  send_to: string[];
+  items: ReportItem[];
+};
 
 const TYPES = ["chart", "table", "text"];
 
@@ -33,11 +40,12 @@ export function reportRead(text: string): Report | null {
   const document = parseDocument(text, { version: "1.2" });
   const value: unknown = document.errors.length ? null : document.toJS();
   if (typeof value !== "object" || value === null) return null;
-  const { title, description, viewers, items } = value as Record<string, unknown>;
+  const { title, description, viewers, send_to, items } = value as Record<string, unknown>;
   return {
     title: typeof title === "string" ? title : "",
     description: typeof description === "string" ? description : "",
     viewers: viewers === true,
+    send_to: Array.isArray(send_to) ? send_to.filter((name) => typeof name === "string") : [],
     items: Array.isArray(items)
       ? items.filter((item: Partial<ReportItem> | null): item is ReportItem => TYPES.includes(item?.type ?? ""))
       : [],

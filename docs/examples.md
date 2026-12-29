@@ -43,7 +43,7 @@ The two models show two kinds of forecasts:
 
 A build takes about half a minute. Then try this:
 
-- **Read the plan.** The report **What comes next** shows the sales so far and the expected ones, and the trays for each shop.
+- **Read the plan.** The report **What comes next** shows the sales so far and the expected ones, and the trays for each day.
 - **Try other plans.** On the page of `sales_model`, [change the discount](models/forecast.md#try-other-plans) of the coming days and compare both forecasts.
 - **Plan a promotion.** Add a line to `promotions.csv`, which is an uploaded file in the Studio and in the folder `data` on a laptop. Then build `baking_plan` again. The model isn't trained again for that.
 - **Take less risk.** With the parameter `buffer`, you choose how far the plan goes toward the upper end of the range.
@@ -192,6 +192,8 @@ The demo data ends on the day before you create the project. Some days later, th
 | Tests with several inputs, several outputs, and lists | `tests/` |
 | A notebook that reads datasets and a model | `notebooks/explore_demand.py` |
 | Reports with every kind of chart, one of them for viewers | `reports/demand.yaml` and `reports/fleet.yaml` |
+| Tables with totals, subtotals, shares, and colors | `reports/demand.yaml` |
+| A report that goes out by email after a build | `reports/fleet.yaml` |
 | Owners, tags, and certified datasets | `trips` in `sources` and `station_days` in `demand` |
 | A deprecated dataset that names its replacement | `station_days_sample` in `demand` |
 | What takes a second person, turned off | `review` in `datenstrecke.yaml` |

@@ -33,7 +33,7 @@ export function reportSet(text: string, change: Partial<Omit<Report, "items">>):
   return (
     textEdit(text, (document) => {
       for (const [key, value] of Object.entries(change)) {
-        if (value === "" || value === false) document.delete(key);
+        if (value === "" || value === false || (Array.isArray(value) && !value.length)) document.delete(key);
         else if (document.has(key)) document.set(key, valueMerge(document, document.get(key, true), value, [key]));
         else if (isMap(document.contents)) {
           // The items are long, so what is short stands above them.

@@ -51,6 +51,7 @@ import { type CanvasCard, cardEdges, cardShape, FlowCanvas } from "@/widgets/flo
 import { type Asked, askedOf } from "../model/contract";
 import { useGraphs, useImpact } from "../model/graphs";
 import { planGroups } from "../model/plan";
+import { reportsSent, type Sent } from "../model/reports";
 import { DataChanges } from "./DataChanges";
 import { ImpactCard } from "./ImpactCard";
 import { ReviewCard } from "./ReviewCard";
@@ -446,6 +447,7 @@ function Changes({ change }: { change: ChangeGetOutput }) {
               </Gate>
               <ColumnsGate {...impact} />
               <ContractGate asked={asked} error={contract.error} />
+              <SentGate sent={reportsSent(change.files)} />
               <Gate
                 state={change.behind ? "bad" : "good"}
                 title={change.behind ? "Behind main" : "Up to date with main"}
@@ -607,6 +609,15 @@ function ContractGate({ asked: { because, missing }, error }: { asked: Asked; er
     </Gate>
   );
 }
+
+/** Whether the numbers of a report go to somebody new. Whoever publishes the branch decides that they do. */
+const SentGate = ({ sent }: { sent: Sent[] }) =>
+  sent.length > 0 && (
+    <Gate state="warn" title={`Sends ${sent.length === 1 ? "a report" : `${sent.length} reports`} by e-mail`}>
+      {sent.map(({ title, to }) => `${title} goes to ${to.join(", ")}. `).join("")}
+      Whoever gets it sees the numbers.
+    </Gate>
+  );
 
 /** One action of the plan, with the datasets it is taken on. */
 const PlanLine = ({ label, data, hint }: { label: string; data: string[]; hint?: string }) =>

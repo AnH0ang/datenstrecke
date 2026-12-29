@@ -30,6 +30,7 @@ from temporalio.client import (
     ScheduleUpdate,
     WorkflowFailureError,
 )
+from temporalio.common import WorkflowIDConflictPolicy
 from temporalio.exceptions import TimeoutError as TemporalTimeout
 from temporalio.service import RPCError, RPCStatusCode
 from temporalio.worker import ActivityInboundInterceptor, ExecuteActivityInput, Interceptor, Worker
@@ -80,8 +81,11 @@ async def connected() -> Client:
 
 
 def workflow_start(name: str, *args: Any, id: str, pool: str = DEFAULT) -> None:
+    """Start a workflow. One with the same id that still goes on is left alone."""
+    going = WorkflowIDConflictPolicy.USE_EXISTING
+
     async def start() -> None:
-        await (await connected()).start_workflow(name, args=args, id=id, task_queue=pool)
+        await (await connected()).start_workflow(name, args=args, id=id, task_queue=pool, id_conflict_policy=going)
 
     waited(start())
 
