@@ -11,7 +11,7 @@ import structlog
 from django.utils import timezone
 
 from datenstrecke.common.services import model_update
-from datenstrecke.engine.flow import Manifest
+from datenstrecke.flows.flow import Manifest
 from datenstrecke.integrations import temporal
 from datenstrecke.projects.models import MAIN, PROD, Project
 from datenstrecke.projects.selectors.projects import definition_get, manifest_get

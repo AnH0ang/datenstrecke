@@ -3,11 +3,11 @@ from datetime import datetime
 from typing import Any
 
 from datenstrecke.core.exceptions import ApplicationError
-from datenstrecke.engine.trigger import Trigger, Watch
 from datenstrecke.integrations import temporal
 from datenstrecke.projects.models import MAIN, PROD, Project
 from datenstrecke.projects.selectors.projects import manifest_get
 from datenstrecke.runs.models import Run, TriggerState, TriggerWebhook
+from datenstrecke.runs.trigger import Trigger, Watch
 
 
 def schedule_id(*, slug: str, name: str = "") -> str:

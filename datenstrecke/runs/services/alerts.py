@@ -2,7 +2,7 @@
 
 import json
 
-from datenstrecke.engine.hashing import digest
+from datenstrecke.core.hashing import digest
 from datenstrecke.projects.models import Project
 from datenstrecke.runs.models import Alert, Run
 

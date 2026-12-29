@@ -4,9 +4,9 @@ import structlog
 from django.db import transaction
 from django.utils import timezone
 
+from datenstrecke.checks import CheckResult as EngineCheck
 from datenstrecke.common.services import model_update
 from datenstrecke.core.exceptions import ApplicationError
-from datenstrecke.engine.checks import CheckResult as EngineCheck
 from datenstrecke.integrations import temporal
 from datenstrecke.integrations.store import store_open
 from datenstrecke.runs.models import Approval, CheckResult, NodeExecution, Run

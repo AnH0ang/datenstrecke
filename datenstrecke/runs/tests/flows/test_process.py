@@ -2,10 +2,10 @@
 
 import pytest
 
-from datenstrecke.engine.executor import plan_run
-from datenstrecke.engine.local import LocalProject
-from datenstrecke.engine.plan import plan_create
 from datenstrecke.projects import repositories
+from datenstrecke.projects.local import LocalProject
+from datenstrecke.runs.executor import plan_run
+from datenstrecke.runs.plan import plan_create
 from datenstrecke.runs.tests.utils import build, statuses
 
 pytestmark = pytest.mark.django_db

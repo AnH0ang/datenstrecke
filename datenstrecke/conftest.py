@@ -1,15 +1,24 @@
-"""Fixtures for the server's tests. The engine's tests do not touch them."""
+"""Fixtures for every test: a project on the server, and a project folder for what needs no server."""
 
 import io
 import os
+import shutil
 import sys
 from collections.abc import Callable, Iterator
 from contextlib import chdir, redirect_stdout
+from datetime import date
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 from unittest.mock import patch
 
+import polars as pl
 import pytest
+
+from datenstrecke.learning.tracking import Tracker
+from datenstrecke.projects.templates.bakery_data import bakery_seed
+from datenstrecke.projects.templates.bikeshare_data import bikeshare_seed
+from datenstrecke.projects.templates.churn_data import churn_seed
+from datenstrecke.projects.tests.folders import EXAMPLES, MANIFEST, Folder
 
 if TYPE_CHECKING:
     from rest_framework.test import APIClient
@@ -90,8 +99,6 @@ def server(settings: Any, tmp_path: Path, environments: Path) -> Path:
 @pytest.fixture
 def shop(server: Path, owner: "User") -> "Project":
     """A project that reads a file, sums it up and writes the sums to a file, with a branch called `work`."""
-    import polars as pl
-
     from datenstrecke.connections.services import connection_set
     from datenstrecke.projects import repositories
     from datenstrecke.projects.services.branches import branch_create
@@ -147,8 +154,8 @@ def engine(monkeypatch: pytest.MonkeyPatch) -> None:
 
     `runs/tests/flows/test_process.py` replaces this fixture and starts the process, as a worker does.
     """
-    from datenstrecke.engine.runtime import main
     from datenstrecke.integrations import runtime
+    from datenstrecke.runs.runtime import main
 
     def process_wait(
         command: list[str], folder: Path, environment: dict[str, str], beat: object, output: Callable[[str], None]
@@ -213,3 +220,82 @@ def client_of() -> "Callable[[User], APIClient]":
         return client
 
     return make
+
+
+@pytest.fixture
+def folder(tmp_path: Path) -> Folder:
+    """Two small files to read and no flow."""
+    folder = Folder(tmp_path / "shop")
+    folder.write("datenstrecke.yaml", MANIFEST)
+    folder.write("connections.yaml", "files: {type: local, root: data}\n")
+    (folder.root / "data").mkdir()
+    pl.DataFrame({"id": [1, 2, 3, 4], "kind": ["a", "b", "a", None], "amount": [10.0, 20.0, 30.0, 40.0]}).write_parquet(
+        folder.root / "data" / "orders.parquet"
+    )
+    pl.DataFrame({"kind": ["a", "b"], "label": ["Apple", "Bread"]}).write_csv(folder.root / "data" / "kinds.csv")
+    return folder
+
+
+@pytest.fixture(scope="session")
+def built_example(tmp_path_factory: pytest.TempPathFactory) -> Folder:
+    """The golden project, built once with fewer customers. Tests must not change it."""
+    root = tmp_path_factory.mktemp("golden") / "churn"
+    shutil.copytree(EXAMPLES / "churn", root, ignore=shutil.ignore_patterns("data", ".datenstrecke", ".venv"))
+    churn_seed(root / "data" / "lake", customers=1_500)
+    folder = Folder(root)
+    folder.statuses = folder.build()  # type: ignore[attr-defined]
+    return folder
+
+
+@pytest.fixture(scope="session")
+def built_bikeshare(tmp_path_factory: pytest.TempPathFactory) -> Folder:
+    """The example with every feature, built for prod once with less data. Tests must not change it."""
+    root = tmp_path_factory.mktemp("every") / "bikeshare"
+    shutil.copytree(EXAMPLES / "bikeshare", root, ignore=shutil.ignore_patterns("data", ".datenstrecke", ".venv"))
+    bikeshare_seed(root / "data", root / "data", days=240, bikes=200, last=date(2026, 12, 25))
+    folder = Folder(root)
+    folder.statuses = folder.build(env="prod")  # type: ignore[attr-defined]
+    folder.approved = folder.build(env="prod", approved=frozenset({"work_orders"}))  # type: ignore[attr-defined]
+    return folder
+
+
+@pytest.fixture(scope="session")
+def built_bakery(tmp_path_factory: pytest.TempPathFactory) -> Folder:
+    """The example that forecasts, built once with fewer shops. Tests must not change it."""
+    root = tmp_path_factory.mktemp("forecasting") / "bakery"
+    shutil.copytree(EXAMPLES / "bakery", root, ignore=shutil.ignore_patterns("data", ".datenstrecke", ".venv"))
+    bakery_seed(root / "data", root / "data", shops=3, last=date(2026, 12, 25))
+    folder = Folder(root)
+    folder.statuses = folder.build()  # type: ignore[attr-defined]
+    return folder
+
+
+@pytest.fixture
+def example(built_example: Folder, tmp_path: Path) -> Folder:
+    """A private copy of the built golden project."""
+    shutil.copytree(built_example.root, tmp_path / "churn")
+    return Folder(tmp_path / "churn")
+
+
+@pytest.fixture(scope="session")
+def mlflow_empty(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """The folder of an MLflow without runs. To create its database takes half a second, and to copy it nothing."""
+    folder = tmp_path_factory.mktemp("mlflow")
+    Tracker.local(folder).connect().search_experiments()
+    return folder
+
+
+@pytest.fixture
+def lab(folder: Folder, mlflow_empty: Path) -> Folder:
+    shutil.copytree(mlflow_empty, folder.local().state / "mlflow")
+    rows = 400
+    pl.DataFrame(
+        {
+            "x": [float(i % 40) for i in range(rows)],
+            "g": [("a", "b", "c")[i % 3] for i in range(rows)],
+            "ok": [(i % 40) > 20 for i in range(rows)],
+            "level": [("low", "mid", "high")[min((i % 40) // 14, 2)] for i in range(rows)],
+            "y": [2.0 * (i % 40) + (i % 3) for i in range(rows)],
+        }
+    ).write_parquet(folder.root / "data/lab.parquet")
+    return folder

@@ -4,11 +4,11 @@ from datetime import timedelta
 from django.db.models import QuerySet
 from django.utils import timezone
 
-from datenstrecke.engine.proposals import Proposal, proposals
-from datenstrecke.engine.store import Manifest
 from datenstrecke.projects.models import Project
 from datenstrecke.runs.models import CheckResult, Run
 from datenstrecke.runs.selectors.snapshots import snapshot_current
+from datenstrecke.snapshots.proposals import Proposal, proposals
+from datenstrecke.snapshots.store import Manifest
 
 
 def checks_latest(*, project: Project, environment: str, node: str = "") -> dict[str, list[CheckResult]]:

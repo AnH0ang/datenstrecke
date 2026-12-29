@@ -5,10 +5,10 @@ from django.db.models import QuerySet
 from datenstrecke.common.utils import get_object
 from datenstrecke.connections.models import Binding, Channel, Connection
 from datenstrecke.core.exceptions import ApplicationError
-from datenstrecke.engine.payload import secret_name
 from datenstrecke.projects import repositories
 from datenstrecke.projects.models import MAIN, PROD, Project
 from datenstrecke.projects.selectors.projects import definition_get
+from datenstrecke.runs.payload import secret_name
 
 BUILT_IN = "project"
 

@@ -6,7 +6,7 @@ from typing import Any
 from django.db.models import F
 
 from datenstrecke.common.utils import get_object
-from datenstrecke.engine.learning.metrics import MINIMIZED, metrics_sort
+from datenstrecke.learning.metrics import MINIMIZED, metrics_sort
 from datenstrecke.projects.models import PROD, Project
 from datenstrecke.registry.models import ModelNote
 from datenstrecke.runs.models import CheckResult, Pointer, Snapshot

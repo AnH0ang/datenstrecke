@@ -1,0 +1,32 @@
+from typing import Literal
+
+import polars as pl
+from pydantic import Field
+
+from datenstrecke.core.expressions import Context, Frames
+from datenstrecke.core.family import BaseSpec
+from datenstrecke.ops.base import BaseOp
+from datenstrecke.ops.fields import Columns
+
+
+class Appending(BaseSpec):
+    how: Literal["vertical", "vertical_relaxed", "diagonal", "diagonal_relaxed"] = Field(
+        default="vertical", description="diagonal keeps columns that only one side has. relaxed finds a common type"
+    )
+
+
+class ConcatWith(Appending):
+    with_: Columns = Field(alias="with", description="The inputs to append, by their ports")
+
+
+class Concat(BaseOp):
+    concat: ConcatWith = Field(description="Appends the rows of other inputs")
+
+    def ports(self) -> list[str]:
+        return self.concat.with_
+
+    def apply(self, frame: pl.LazyFrame, frames: Frames, context: Context) -> pl.LazyFrame:
+        return pl.concat([frame, *(frames[port] for port in self.concat.with_)], how=self.concat.how)
+
+    def export(self, context: Context) -> str:
+        return f"pipe(lambda lf: pl.concat([lf, {', '.join(self.concat.with_)}], how={self.concat.how!r}))"

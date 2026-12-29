@@ -1,8 +1,8 @@
 from dataclasses import dataclass
 
-from datenstrecke.engine.review import Review
 from datenstrecke.projects import repositories
 from datenstrecke.projects.models import MAIN, BranchApproval, Project
+from datenstrecke.projects.review import Review
 from datenstrecke.projects.selectors.projects import manifest_get
 from datenstrecke.users.models import User
 

@@ -2,12 +2,11 @@ from typing import Any
 
 from django.utils import timezone
 
-from datenstrecke.core.exceptions import ApplicationError
-from datenstrecke.engine.errors import DefinitionError
-from datenstrecke.engine.expressions import Context
-from datenstrecke.engine.flow import MANIFEST, flow_files
-from datenstrecke.engine.loading import project_load
-from datenstrecke.engine.project import Project as Definition
+from datenstrecke.core.exceptions import ApplicationError, DefinitionError
+from datenstrecke.core.expressions import Context
+from datenstrecke.flows.flow import MANIFEST, flow_files
+from datenstrecke.flows.loading import project_load
+from datenstrecke.flows.project import Project as Definition
 from datenstrecke.projects.models import Project, branch_of
 from datenstrecke.projects.selectors.changes import node_role
 from datenstrecke.projects.selectors.projects import definition_get

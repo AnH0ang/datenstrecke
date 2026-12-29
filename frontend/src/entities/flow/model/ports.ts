@@ -1,5 +1,5 @@
 /**
- * The ports of every transform type. The engine holds the same table in `datenstrecke/engine/transforms`, and sends the
+ * The ports of every transform type. The engine holds the same table in `datenstrecke/transforms`, and sends the
  * ports of the types that are not here.
  */
 import { pluginOf } from "./plugins";

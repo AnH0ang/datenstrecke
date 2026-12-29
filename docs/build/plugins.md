@@ -14,13 +14,13 @@ Each class of a plugin derives from a base class of the engine. An entry point i
 
 | To add | Entry point group | Derive from | Selected in a flow by |
 | --- | --- | --- | --- |
-| A transform type | `datenstrecke.transforms` | `BaseLazyTransform` for one that is only a Polars plan, otherwise `BaseTransform`, both in `datenstrecke.engine.transforms` | Its field `type` |
-| An op for `query` transforms | `datenstrecke.ops` | `BaseBuiltOp` in `datenstrecke.engine.ops.base` | The name of its own field |
-| A check | `datenstrecke.checks` | `BaseCheck` in `datenstrecke.engine.checks` | The name of its own field |
-| A connection type | `datenstrecke.connections` | `BaseFileConnection` in `datenstrecke.engine.connections.files` for files, otherwise `BaseConnection` in `datenstrecke.engine.connections` | Its field `type` |
+| A transform type | `datenstrecke.transforms` | `BaseLazyTransform` for one that is only a Polars plan, otherwise `BaseTransform`, both in `datenstrecke.transforms` | Its field `type` |
+| An op for `query` transforms | `datenstrecke.ops` | `BaseBuiltOp` in `datenstrecke.ops.base` | The name of its own field |
+| A check | `datenstrecke.checks` | `BaseCheck` in `datenstrecke.checks` | The name of its own field |
+| A connection type | `datenstrecke.connections` | `BaseFileConnection` in `datenstrecke.connections.types.files` for files, otherwise `BaseConnection` in `datenstrecke.connections.types` | Its field `type` |
 
 The fields of a class are its settings. They are [Pydantic](https://docs.pydantic.dev) fields: a field without a default is required, and its `description` is the help text in the form.
-The built-in types are written the same way, so the folders `transforms`, `ops`, `checks`, and `connections` of [the engine](https://github.com/AnH0ang/datenstrecke/tree/main/datenstrecke/engine) hold more examples.
+The built-in types are written the same way, so the folders `transforms`, `ops`, `checks`, and `connections/types` of [the package](https://github.com/AnH0ang/datenstrecke/tree/main/datenstrecke) hold more examples.
 
 ## Write a plugin
 
@@ -60,9 +60,9 @@ from typing import Literal
 import polars as pl
 from pydantic import Field
 
-from datenstrecke.engine.expressions import Context, Frames
-from datenstrecke.engine.ops.fields import Column
-from datenstrecke.engine.transforms import DATA, BaseLazyTransform
+from datenstrecke.core.expressions import Context, Frames
+from datenstrecke.ops.fields import Column
+from datenstrecke.transforms import DATA, BaseLazyTransform
 
 
 class FillDays(BaseLazyTransform):
@@ -92,10 +92,10 @@ from typing import Any
 
 from pydantic import Field
 
-from datenstrecke.engine.family import BaseSpec
-from datenstrecke.engine.ops.base import BaseBuiltOp
-from datenstrecke.engine.ops.fields import Column, NewColumn
-from datenstrecke.engine.ops.kit import Kit
+from datenstrecke.core.family import BaseSpec
+from datenstrecke.ops.base import BaseBuiltOp
+from datenstrecke.ops.fields import Column, NewColumn
+from datenstrecke.ops.kit import Kit
 
 
 class Weekday(BaseSpec):
@@ -119,9 +119,9 @@ from typing import Any
 import polars as pl
 from pydantic import Field
 
-from datenstrecke.engine.checks import BaseCheck, Subject
-from datenstrecke.engine.checks.base import Verdict
-from datenstrecke.engine.ops.fields import Column
+from datenstrecke.checks import BaseCheck, Subject
+from datenstrecke.checks.base import Verdict
+from datenstrecke.ops.fields import Column
 
 
 class EveryDay(BaseCheck):
@@ -143,7 +143,7 @@ from typing import Literal
 
 from pydantic import Field
 
-from datenstrecke.engine.connections.files import BaseFileConnection
+from datenstrecke.connections.types.files import BaseFileConnection
 
 
 class Share(BaseFileConnection):

@@ -10,9 +10,7 @@ from django.db import transaction
 
 from datenstrecke.common.services import model_update
 from datenstrecke.core.exceptions import ApplicationError
-from datenstrecke.engine.hashing import digest
-from datenstrecke.engine.trigger import Trigger
-from datenstrecke.engine.watching import Look as Seen
+from datenstrecke.core.hashing import digest
 from datenstrecke.flows.services import task_execute
 from datenstrecke.integrations import temporal
 from datenstrecke.projects.models import PROD, Project
@@ -20,6 +18,8 @@ from datenstrecke.projects.selectors.projects import environment_commit
 from datenstrecke.runs.models import Run, TriggerState
 from datenstrecke.runs.selectors.triggers import schedule_id, triggers_get
 from datenstrecke.runs.services.triggers import trigger_account_get, trigger_fired, trigger_run
+from datenstrecke.runs.trigger import Trigger
+from datenstrecke.runs.watching import Look as Seen
 
 logger = structlog.get_logger(__name__)
 

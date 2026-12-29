@@ -8,10 +8,10 @@ import polars as pl
 import xlsxwriter
 
 from datenstrecke.core.exceptions import ApplicationError
-from datenstrecke.engine.store import Manifest, Store
 from datenstrecke.integrations.store import store_open
 from datenstrecke.projects.models import Project
 from datenstrecke.runs.selectors.snapshots import snapshot_current, snapshot_get
+from datenstrecke.snapshots.store import Manifest, Store
 
 EXPORTS = {
     "parquet": "application/vnd.apache.parquet",

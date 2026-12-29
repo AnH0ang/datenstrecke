@@ -5,10 +5,10 @@ from django.core.validators import RegexValidator
 from django.db import models
 
 from datenstrecke.common.models import BaseModel
-from datenstrecke.engine.learning.metrics import metrics_sort
-from datenstrecke.engine.statistics import ColumnStats
-from datenstrecke.engine.store import Manifest
+from datenstrecke.learning.metrics import metrics_sort
 from datenstrecke.projects.models import Project
+from datenstrecke.snapshots.statistics import ColumnStats
+from datenstrecke.snapshots.store import Manifest
 from datenstrecke.users.models import User
 
 

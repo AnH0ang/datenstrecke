@@ -8,11 +8,11 @@ from django.db import close_old_connections
 from django.utils import timezone
 
 from datenstrecke.core.exceptions import ApplicationError
-from datenstrecke.engine.templates import TEMPLATES
 from datenstrecke.integrations.environments import environments_delete
 from datenstrecke.integrations.runtime import environment_ensure, environment_name
 from datenstrecke.projects import repositories
 from datenstrecke.projects.models import Project
+from datenstrecke.projects.templates import TEMPLATES
 
 logger = structlog.get_logger(__name__)
 

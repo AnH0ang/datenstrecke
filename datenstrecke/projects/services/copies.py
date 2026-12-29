@@ -5,10 +5,10 @@ import structlog
 from django.db import transaction
 
 from datenstrecke.connections.services import connections_copy
+from datenstrecke.core.documents import DocumentError, document_dump, document_load
 from datenstrecke.core.exceptions import ApplicationError
-from datenstrecke.engine.documents import DocumentError, document_dump, document_load
-from datenstrecke.engine.flow import MANIFEST
-from datenstrecke.engine.formatting import document_format
+from datenstrecke.core.formatting import document_format
+from datenstrecke.flows.flow import MANIFEST
 from datenstrecke.projects import repositories
 from datenstrecke.projects.models import MAIN, Project
 from datenstrecke.projects.selectors.projects import definition_get

@@ -7,12 +7,13 @@ license = "Apache-2.0"
 requires-python = ">=3.12"
 dependencies = [
   "adbc-driver-postgresql>=1.13.0",
+  # the command line is made of Django management commands
+  "django>=6.1,<6.2",
   "fsspec>=2026.9",
   "httpx>=0.28",
   "polars[database]>=2.2",
   "pydantic>=2.14",
   "ruamel-yaml>=0.19",
-  "typer>=0.29",
 ]
 
 [project.optional-dependencies]
@@ -44,7 +45,6 @@ files = ["fastexcel>=0.22", "paramiko>=5.1", "xlsxwriter>=3.3"]
 mcp = ["mcp>=2.4"]
 # the API server and the Temporal workers
 server = [
-  "django>=6.1,<6.2",
   "django-allauth[socialaccount]>=65.23",
   "django-environ>=0.14",
   "django-fernet-encrypted-fields>=0.4",
@@ -67,8 +67,8 @@ server = [
 ]
 
 [project.scripts]
-datenstrecke = "datenstrecke.engine.cli:main"
-ds = "datenstrecke.engine.cli:main"
+datenstrecke = "datenstrecke.cli.main:main"
+ds = "datenstrecke.cli.main:main"
 
 [dependency-groups]
 dev = [
@@ -76,6 +76,7 @@ dev = [
   "djangorestframework-stubs>=3.16",
   "factory-boy>=3.3",
   "filelock>=3.20",
+  "import-linter>=2.3",
   "pillow>=13",
   "playwright>=1.66",
   "pyrefly>=1.5",
@@ -104,7 +105,7 @@ only-include = ["datenstrecke", "examples"]
 packages = ["datenstrecke"]
 
 [tool.hatch.build.targets.wheel.force-include]
-"examples" = "datenstrecke/engine/template_files"
+"examples" = "datenstrecke/projects/template_files"
 
 [tool.ruff]
 line-length = 120
@@ -119,6 +120,107 @@ ignore = ["RUF001", "RUF012"]
 [tool.ruff.lint.per-file-ignores]
 "**/notebooks/*.py" = ["B018"]  # the last expression of a cell is its output
 "datenstrecke/mcp/tools/*.py" = ["B006", "B008"]  # the default of an argument is a part of the tool's schema
+
+# What may import what. `just imports` checks it, and CONTRIBUTING.md says why each contract is there.
+[tool.importlinter]
+root_packages = ["datenstrecke"]
+include_external_packages = true
+exclude_type_checking_imports = true
+
+# The sources are what a worker starts, what steps read through, and the folders whose modules nothing imports by
+# name, because a family loads them. Everything that they reach counts as well.
+[[tool.importlinter.contracts]]
+name = "The engine never imports the server"
+type = "forbidden"
+source_modules = [
+  "datenstrecke.runs.runtime",
+  "datenstrecke.runs.session",
+  "datenstrecke.checks",
+  "datenstrecke.connections.types",
+  "datenstrecke.core",
+  "datenstrecke.drift",
+  "datenstrecke.explorations.types",
+  "datenstrecke.functions",
+  "datenstrecke.learning",
+  "datenstrecke.ops",
+  "datenstrecke.registry.questions",
+  "datenstrecke.reports.items",
+  "datenstrecke.snapshots",
+  "datenstrecke.steps",
+  "datenstrecke.transforms",
+]
+forbidden_modules = [
+  "allauth",
+  "config",
+  "django",
+  "environ",
+  "psycopg",
+  "pydantic_ai",
+  "pygit2",
+  "rest_framework",
+  "structlog",
+  "temporalio",
+]
+ignored_imports = ["datenstrecke.**.tests.** -> **"]
+
+[[tool.importlinter.contracts]]
+name = "The command line takes nothing of the server but the commands of Django"
+type = "forbidden"
+source_modules = ["datenstrecke.cli"]
+forbidden_modules = [
+  "allauth",
+  "config",
+  "environ",
+  "psycopg",
+  "pydantic_ai",
+  "pygit2",
+  "rest_framework",
+  "structlog",
+  "temporalio",
+  "datenstrecke.*.models",
+]
+ignored_imports = ["datenstrecke.**.tests.** -> **"]
+
+# From higher to lower. `|` separates apps that do not know each other, `:` apps that do.
+[[tool.importlinter.contracts]]
+name = "The apps of the engine build on each other in one direction"
+type = "layers"
+layers = [
+  "datenstrecke.cli",
+  "datenstrecke.projects : datenstrecke.runs : datenstrecke.flows : datenstrecke.explorations : datenstrecke.reports : datenstrecke.registry : datenstrecke.catalog",
+  "datenstrecke.transforms",
+  "datenstrecke.learning | datenstrecke.checks",
+  "datenstrecke.ops",
+  "datenstrecke.functions | datenstrecke.steps | datenstrecke.drift | datenstrecke.connections.types",
+  "datenstrecke.core",
+]
+ignored_imports = ["datenstrecke.**.tests.** -> **"]
+
+# Every module of the engine reaches `core`, so that stands for all of them.
+[[tool.importlinter.contracts]]
+name = "The MCP server is a client of the API and imports neither the server nor the engine"
+type = "forbidden"
+source_modules = ["datenstrecke.mcp"]
+forbidden_modules = ["django", "datenstrecke.core"]
+ignored_imports = ["datenstrecke.**.tests.** -> **"]
+
+[[tool.importlinter.contracts]]
+name = "Nothing below the endpoints knows HTTP"
+type = "forbidden"
+source_modules = [
+  "datenstrecke.*.models",
+  "datenstrecke.*.selectors",
+  "datenstrecke.*.services",
+  "datenstrecke.*.activities",
+  "datenstrecke.*.workflows",
+]
+forbidden_modules = ["rest_framework", "datenstrecke.*.apis", "datenstrecke.*.urls"]
+
+[[tool.importlinter.contracts]]
+name = "Models know nothing of the selectors and services above them"
+type = "forbidden"
+source_modules = ["datenstrecke.*.models"]
+forbidden_modules = ["datenstrecke.*.selectors", "datenstrecke.*.services"]
 
 [tool.pytest.ini_options]
 testpaths = ["datenstrecke"]

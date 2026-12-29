@@ -129,9 +129,14 @@ lint *args=".":
 typecheck *args:
     uv run --no-sync pyrefly check "$@"
 
-# Check lint, types and formatting, and that no function or class is private, as CI does
+# Check the import contracts of Python with import-linter
 [group('lint')]
-verify: lint typecheck verify-chart
+imports *args:
+    uv run --no-sync lint-imports "$@"
+
+# Check lint, types, imports and formatting, and that no function or class is private, as CI does
+[group('lint')]
+verify: lint typecheck imports verify-chart
     uv run --no-sync ruff format --check
     ! grep -rnE '^\s*(def|class) _[a-z]' datenstrecke --include='*.py'
 
