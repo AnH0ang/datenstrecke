@@ -7,7 +7,6 @@ location and never holds data or secrets. Secrets arrive as environment variable
 import io
 import json
 import logging
-import os
 import sys
 import traceback
 from contextlib import suppress
@@ -21,6 +20,7 @@ from pydantic import BaseModel
 
 from datenstrecke.connections.types import BaseConnection
 from datenstrecke.connections.types.missing import MissingConnection
+from datenstrecke.connections.types.shared import SHARED, SharedDatasets
 from datenstrecke.core.exceptions import DefinitionError, StepError
 from datenstrecke.core.expressions import Context
 from datenstrecke.core.messages import message_of
@@ -33,7 +33,7 @@ from datenstrecke.flows.profile import profile_read
 from datenstrecke.registry.questions import BaseQuestion
 from datenstrecke.reports.reading import report_read
 from datenstrecke.runs.executor import step_run
-from datenstrecke.runs.payload import Payload, secret_name
+from datenstrecke.runs.payload import Payload, secrets_read
 from datenstrecke.runs.plan import plan_create
 from datenstrecke.runs.watching import watch_look
 from datenstrecke.runs.workspace import Workspace
@@ -53,25 +53,33 @@ class Runtime:
             run_date=payload.run_date,
             environment=payload.environment,
             params=project.manifest.values(payload.environment, payload.params) if project.manifest else {},
-            connections=self.connections(),
+            connections=self.connections,
             root=root,
         )
         return Workspace(project, context, payload.store_open(), payload.tracker(), payload.current)
 
+    @cached_property
     def connections(self) -> dict[str, BaseConnection]:
         """Bindings from the payload, with their secrets from the environment."""
-        found: dict[str, Any] = {}
+        found: dict[str, Any] = {SHARED: SharedDatasets(snapshots=self.payload.shared)}
         for name, values in self.payload.connections.items():
+            if values.get("refusal"):
+                found[name] = MissingConnection(values["refusal"])
+                continue
             if values["type"] not in BaseConnection.registry:
                 found[name] = MissingConnection(f"Unknown connection type {values['type']}{broken_shown()}")
                 continue
-            keys = {field: secret_name(name, field) for field in BaseConnection.registry[values["type"]].secrets}
-            secrets = {field: os.environ[key] for field, key in keys.items() if key in os.environ}
+            known = BaseConnection.registry[values["type"]].secrets
+            secrets = {field: value for field, value in secrets_read(name).items() if field in known}
             found[name] = BaseConnection.parse({**values, **secrets})
         return found
 
     def run(self) -> dict[str, Any]:
-        return getattr(self, f"run_{self.payload.task}")()
+        try:
+            return getattr(self, f"run_{self.payload.task}")()
+        finally:
+            for connection in self.connections.values():
+                connection.close()
 
     def run_node(self) -> dict[str, Any]:
         plan, node = self.payload.plan, self.payload.node
@@ -131,7 +139,7 @@ class Runtime:
         return values_of(profile_read(self.workspace, self.payload.preview))
 
     def run_browse(self) -> dict[str, Any]:
-        connection = self.connections()[self.payload.connection]
+        connection = self.connections[self.payload.connection]
         return {"entries": [entry.model_dump(mode="json") for entry in connection.browse(self.payload.prefix)]}
 
     def run_ask(self) -> dict[str, Any]:

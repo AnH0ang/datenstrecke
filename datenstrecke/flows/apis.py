@@ -125,7 +125,13 @@ class CheckRunApi(BaseApi):
         serializer.is_valid(raise_exception=True)
 
         overrides, found = serializer.validated_data["overrides"], project_get(slug=project)
-        # A check runs the code of python transforms, so trying code out takes the same scope as saving it.
+        # A check asks the connections of the project, so what nobody has saved yet takes the scope for saving it.
+        editor = scope_granted(
+            user=request.user, scope=Scope.FLOW_WRITE, project=project, environment="", token=request.auth
+        )
+        if overrides and not editor:
+            self.permission_denied(request, message=f"Missing scope {Scope.FLOW_WRITE}")
+        # It runs the code of python transforms as well, which has a scope of its own.
         granted = scope_granted(
             user=request.user, scope=Scope.CODE_WRITE, project=project, environment="", token=request.auth
         )
@@ -235,6 +241,12 @@ class PreviewCreateApi(BaseApi):
 
         values, found = serializer.validated_data, project_get(slug=project)
         self.kwargs["node"], overrides = values["node"], values.pop("overrides")
+        # What nobody has saved yet takes the scope for saving it, because it can ask the connections for anything.
+        editor = scope_granted(
+            user=request.user, scope=Scope.FLOW_WRITE, project=project, environment="", token=request.auth
+        )
+        if overrides and not editor:
+            self.permission_denied(request, message=f"Missing scope {Scope.FLOW_WRITE}")
         granted = scope_granted(
             user=request.user, scope=Scope.CODE_WRITE, project=project, environment="", token=request.auth
         )
@@ -313,6 +325,12 @@ class ProfileRunApi(BaseApi):
 
         values, found = serializer.validated_data, project_get(slug=project)
         self.kwargs["node"], overrides = values["node"], values.pop("overrides")
+        # What nobody has saved yet takes the scope for saving it, because it can ask the connections for anything.
+        editor = scope_granted(
+            user=request.user, scope=Scope.FLOW_WRITE, project=project, environment="", token=request.auth
+        )
+        if overrides and not editor:
+            self.permission_denied(request, message=f"Missing scope {Scope.FLOW_WRITE}")
         granted = scope_granted(
             user=request.user, scope=Scope.CODE_WRITE, project=project, environment="", token=request.auth
         )

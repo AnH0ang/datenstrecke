@@ -3,6 +3,7 @@ from datetime import datetime
 
 from django.utils import timezone
 
+from datenstrecke.catalog.selectors.sharing import shared_snapshots
 from datenstrecke.core.durations import duration_parse
 from datenstrecke.flows.project import Project as Definition
 from datenstrecke.projects.models import PROD, Project, branch_of
@@ -40,7 +41,13 @@ class NodeState:
     """Of a transform: the datasets it writes."""
     connection: str = ""
     """Of an external dataset: the connection it lives in."""
+    dataset: str = ""
+    """Of a dataset that another project shares: that one, as `PROJECT/DATASET`."""
+    shared_with: list[str] = field(default_factory=list)
+    """Of a dataset: the projects that may read it. A star stands for every one."""
     snapshot: Snapshot | None = None
+    origin: Snapshot | None = None
+    """Of a dataset that is read from another project in place: the snapshot of that project."""
     checks: list[CheckResult] = field(default_factory=list)
     last: NodeExecution | None = None
 
@@ -56,8 +63,15 @@ class NodeState:
 
     @property
     def columns(self) -> list[str]:
-        output = self.snapshot.manifest.get("output") if self.snapshot else None
+        shown = self.snapshot or self.origin
+        output = shown.manifest.get("output") if shown else None
         return [column["name"] for column in output["columns"]] if output else []
+
+    @property
+    def built_at(self) -> datetime | None:
+        """How old its rows are, wherever they were built."""
+        shown = self.snapshot or self.origin
+        return shown.built_at if shown else None
 
     @property
     def metrics(self) -> dict[str, float]:
@@ -105,9 +119,13 @@ def node_state_list(
     }
     checks = checks_latest(project=project, environment=environment)
     last = executions_latest(project=project, environment=environment)
+    foreign = {dataset.dataset for dataset in definition.datasets.values() if dataset.dataset}
+    origins = shared_snapshots(project=project, paths=foreign)
     states = []
     for name, dataset in definition.datasets.items():
         snapshot, step = pointers.get(name), definition.step_of(name)
+        origin = None if definition.stored(name) else origins.get(dataset.dataset or "")
+        shown = snapshot or origin
         promised = dataset.max_age if environment == PROD else None
         states.append(
             NodeState(
@@ -122,10 +140,13 @@ def node_state_list(
                 trust=dataset.trust or "",
                 instead=dataset.instead or "",
                 max_age=dataset.max_age or "",
-                outdated=bool(promised and snapshot and now - snapshot.built_at > duration_parse(promised)),
+                outdated=bool(promised and shown and now - shown.built_at > duration_parse(promised)),
                 transform=step if step != name else "",
                 connection=dataset.connection or "",
+                dataset=dataset.dataset or "",
+                shared_with=dataset.shared_names,
                 snapshot=snapshot,
+                origin=origin,
                 checks=checks.get(name, []),
                 last=last.get(step),
             )

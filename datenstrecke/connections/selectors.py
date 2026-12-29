@@ -3,18 +3,40 @@ from typing import Any
 from django.db.models import QuerySet
 
 from datenstrecke.common.utils import get_object
-from datenstrecke.connections.models import Binding, Channel, Connection
+from datenstrecke.connections.models import Binding, Channel, Connection, SharedBinding, SharedConnection
 from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.projects import repositories
 from datenstrecke.projects.models import MAIN, PROD, Project
 from datenstrecke.projects.selectors.projects import definition_get
-from datenstrecke.runs.payload import secret_name
 
 BUILT_IN = "project"
+TESTED = "@tested"
+"""The name of a shared connection while it is tested. No project can have one like that."""
 
 
 def connection_list(*, project: Project) -> QuerySet[Connection]:
-    return project.connections.prefetch_related("bindings").order_by("name")
+    shared = ("bindings__shared__bindings", "bindings__shared__projects", "bindings__connection__project")
+    return project.connections.prefetch_related("bindings", *shared).order_by("name")
+
+
+def shared_connection_list() -> QuerySet[SharedConnection]:
+    related = ("bindings", "projects", "used_in__connection__project")
+    return SharedConnection.objects.prefetch_related(*related).order_by("name")
+
+
+def shared_connection_list_lent(*, project: Project) -> list[SharedConnection]:
+    """The ones that a project may use. It learns nothing of any other one."""
+    return [item for item in shared_connection_list() if item.lent_to(project)]
+
+
+def shared_connection_get(*, name: str) -> SharedConnection:
+    return get_object(shared_connection_list(), name=name)
+
+
+def connections_refused(*, project: Project) -> list[str]:
+    """The connections that lead nowhere, because an administrator would have to let the project use them."""
+    found = connection_list(project=project)
+    return [item.name for item in found if any(binding.refusal for binding in item.bindings.all())]
 
 
 def connection_users(*, project: Project) -> dict[str, list[str]]:
@@ -44,14 +66,30 @@ def channel_list(*, project: Project) -> QuerySet[Channel]:
     return project.channels.order_by("name")
 
 
-def connection_resolve(*, project: Project, environment: str) -> tuple[dict[str, dict[str, Any]], dict[str, str]]:
-    """Bindings of one environment without secrets, and the secrets as environment variables."""
+def connection_resolve(
+    *, project: Project, environment: str
+) -> tuple[dict[str, dict[str, Any]], dict[str, dict[str, str]]]:
+    """Bindings of one environment without secrets, and the secrets of each connection, by field.
+
+    A shared connection comes under the name that the project has for it, so nothing in its files says where it is from.
+    """
     kind = Binding.Kind.PROD if environment == PROD else Binding.Kind.DEV
     found: dict[str, dict[str, Any]] = {BUILT_IN: {"type": "local", "root": str(project.data_folder / "uploads")}}
-    secrets: dict[str, str] = {}
+    secrets: dict[str, dict[str, str]] = {}
     for connection in connection_list(project=project):
         binding = next((item for item in connection.bindings.all() if item.kind == kind), None)
-        if binding:
-            found[connection.name] = {"type": binding.type, **binding.config}
-            secrets |= {secret_name(connection.name, field): value for field, value in binding.secrets.items()}
+        if binding and binding.source:
+            found[connection.name] = {"type": binding.source.type, **binding.source.config}
+            if binding.source.secrets:
+                secrets[connection.name] = binding.source.secrets
+        elif binding:
+            found[connection.name] = {"type": "", "refusal": binding.refusal}
     return found, secrets
+
+
+def shared_binding_resolve(
+    *, connection: str, kind: str
+) -> tuple[dict[str, dict[str, Any]], dict[str, dict[str, str]]]:
+    """What a shared connection has for one kind of environment, to test it before any project uses it."""
+    binding = get_object(SharedBinding, connection_id=connection, kind=kind)
+    return {TESTED: {"type": binding.type, **binding.config}}, {TESTED: binding.secrets}

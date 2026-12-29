@@ -9,7 +9,7 @@ import { plural } from "@/shared/lib/format";
 import { Badge } from "@/shared/ui/badge";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
 
-import { certifiedIn } from "../model/contract";
+import { promisedIn } from "../model/contract";
 import type { ReportUse } from "../model/reports";
 
 const NOW: Record<Reader["now"], { tone: Tone; text: string; hint: string }> = {
@@ -30,7 +30,7 @@ export function ImpactCard({
 }: {
   impact: Impact;
   reports: ReportUse[][];
-  /** What the server says about certified datasets. */
+  /** What the server says about datasets that others count on. */
   contract: ContractGetOutput | undefined;
   approved: boolean;
 }) {
@@ -64,7 +64,7 @@ export function ImpactCard({
               key={`${loss.dataset} ${loss.column}`}
               loss={loss}
               reports={reports[index] ?? []}
-              certified={certifiedIn(loss, contract)}
+              promised={promisedIn(loss, contract)}
               approved={approved}
             />
           ))}
@@ -77,12 +77,12 @@ export function ImpactCard({
 function Lost({
   loss,
   reports,
-  certified,
+  promised,
   approved,
 }: {
   loss: Loss;
   reports: ReportUse[];
-  certified: string[];
+  promised: string[];
   approved: boolean;
 }) {
   const { dataset, column, whole, before, after, readers, along } = loss;
@@ -114,16 +114,16 @@ function Lost({
         ) : (
           <StatusBadge tone="destructive">Gone</StatusBadge>
         )}
-        {certified.length > 0 && (
+        {promised.length > 0 && (
           <StatusBadge tone={approved ? "success" : "warning"}>
             {approved ? "Approved" : "Needs an approval"}
           </StatusBadge>
         )}
       </div>
-      {certified.length > 0 && (
+      {promised.length > 0 && (
         <p>
-          <Name>{certified.join(", ")}</Name> {certified.length === 1 ? "is" : "are"} certified, so others count on{" "}
-          {whole ? "it" : "the column"}.{" "}
+          <Name>{promised.join(", ")}</Name> {promised.length === 1 ? "is" : "are"} certified or shared, so others count
+          on {whole ? "it" : "the column"}.{" "}
           {approved
             ? "Somebody else has approved that."
             : "Somebody without a commit on this branch has to approve that."}

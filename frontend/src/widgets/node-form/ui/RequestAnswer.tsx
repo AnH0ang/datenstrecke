@@ -42,7 +42,9 @@ export function RequestAnswer({ answer, rows, paged, onRows }: Props) {
         <FieldError className="wrap-break-word">{answer.error}</FieldError>
       ) : (
         <p>
-          {plural(answer.rows ?? 0, "row")} with {plural(answer.columns.length, "column")}
+          {answer.rows === 0
+            ? "No rows. The columns come from the schema check, or from the last snapshot"
+            : `${plural(answer.rows ?? 0, "row")} with ${plural(answer.columns.length, "column")}`}
           {paged && (answer.next ? `. The next page: ${answer.next}` : ". This is the only page")}
         </p>
       )}

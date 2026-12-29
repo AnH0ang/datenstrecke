@@ -1,13 +1,15 @@
-from collections.abc import Generator
+import re
+from collections.abc import Generator, Mapping
 from contextlib import contextmanager
 from typing import Any, ClassVar, Literal
+from urllib.parse import unquote
 
 import polars as pl
 from pydantic import Field
 
-from datenstrecke.connections.types.databases import BaseDatabaseConnection
 from datenstrecke.connections.types.merging import STAGE, merge_statements
 from datenstrecke.connections.types.place import Place
+from datenstrecke.connections.types.tunneled import BaseTunneledConnection
 from datenstrecke.core.exceptions import DefinitionError
 
 
@@ -23,27 +25,58 @@ def driver() -> Generator[None]:
         raise DefinitionError(f"{error}. {advice}", field="connection") from error
 
 
-class Database(BaseDatabaseConnection):
+USER = re.compile(r"^[\w+]+://[^:/@]*(?P<gone>:(?P<password>[^@]*))(?=@)")
+"""The password behind the user, as SQLAlchemy reads it."""
+PARAMETER = re.compile(r"(?<=[?&])(?P<gone>password=(?P<password>[^&#]*)&?)")
+"""The driver of PostgreSQL takes it behind the question mark as well."""
+PORTS = {"postgresql": 5432, "postgres": 5432, "mysql": 3306, "mariadb": 3306, "mssql": 1433, "oracle": 1521}
+
+
+class Database(BaseTunneledConnection):
     """PostgreSQL, SQLite, or any other database that Polars has a driver for."""
 
-    secrets: ClassVar[tuple[str, ...]] = ("password",)
+    secrets: ClassVar[tuple[str, ...]] = ("password", *BaseTunneledConnection.ssh_secrets)
+    tuning: ClassVar[tuple[str, ...]] = ("ssh_user",)
     type: Literal["database"] = "database"
     url: str = Field(description="Such as postgresql://user@host:5432/name, without the password")
     password: str = ""
 
+    @classmethod
+    def apart(cls, config: Mapping[str, Any]) -> tuple[dict[str, Any], dict[str, str]]:
+        """The address without the password in it, which a connection from before can have."""
+        url = str(config.get("url", ""))
+        for part in (USER, PARAMETER):
+            if found := part.search(url):
+                plain = f"{url[: found.start('gone')]}{url[found.end('gone') :]}".rstrip("?&")
+                return {**config, "url": plain}, {"password": unquote(found["password"])}
+        return dict(config), {}
+
     def address(self) -> str:
-        if not self.password:
+        if not self.password and not self.ssh_host:
             return self.url
         from sqlalchemy import make_url
 
-        return make_url(self.url).set(password=self.password).render_as_string(hide_password=False)
+        url = make_url(self.url)
+        if self.password and "user" in url.query:
+            url = url.update_query_dict({"password": self.password})
+        elif self.password:
+            url = url.set(password=self.password)
+        if self.ssh_host:
+            port = url.port or PORTS.get(url.get_backend_name())
+            if not url.host or not port:
+                raise DefinitionError("An SSH server leads to a host and a port. Give both", field="connection")
+            near, port = self.way(url.host, port)
+            url = url.set(port=port)
+            # With both, PostgreSQL connects to the one and expects the certificate of the other.
+            url = url.update_query_dict({"hostaddr": near}) if self.adbc() else url.set(host=near)
+        return url.render_as_string(hide_password=False)
 
     def adbc(self) -> Any:
         """These come with their driver. It reports a wrong password at once, where the usual one keeps trying."""
         return "adbc" if self.url.split(":")[0] in ("postgresql", "postgres", "sqlite") else None
 
     def identity(self) -> str:
-        return self.url
+        return self.behind(self.url)
 
     def source(self) -> dict[str, Any]:
         return {"connection": self.address(), "driver": self.adbc()}

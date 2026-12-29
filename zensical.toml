@@ -61,6 +61,7 @@ nav = [
       "operate/datasets.md",
       "operate/explore-data.md",
       "operate/compare-data.md",
+      "operate/share-data.md",
       "operate/reports.md",
       "operate/publish.md",
       "operate/triggers.md",
@@ -86,6 +87,7 @@ nav = [
     ] },
     { "Administer" = [
       "self-hosting/access.md",
+      "self-hosting/shared-connections.md",
       "self-hosting/pools.md",
       "self-hosting/metrics.md",
     ] },

@@ -15,6 +15,7 @@ class Snowflake(BaseDriverConnection):
     """Snowflake."""
 
     secrets: ClassVar[tuple[str, ...]] = ("password", "private_key", "private_key_passphrase")
+    tuning: ClassVar[tuple[str, ...]] = ("database", "warehouse", "role", "user")
     dialect: ClassVar[str] = "snowflake"
     module: ClassVar[str] = "adbc_driver_snowflake.dbapi"
     package: ClassVar[str] = "adbc-driver-snowflake"

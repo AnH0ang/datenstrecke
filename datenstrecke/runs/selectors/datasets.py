@@ -2,6 +2,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
 
+from datenstrecke.catalog.selectors.sharing import Reader, reader_list
 from datenstrecke.core.exceptions import NotFoundError
 from datenstrecke.flows.project import Project as Definition
 from datenstrecke.flows.selectors import lineage_get
@@ -31,6 +32,8 @@ class DatasetDetail:
     downstream: list[str]
     place: dict[str, Any] | None
     """Where an external dataset lives."""
+    readers: list[Reader]
+    """Who reads it in other projects."""
     target: str
     """The label column of a model that is trained on it, directly or further down."""
     report: dict[str, Any] | None
@@ -42,11 +45,15 @@ def dataset_get(*, project: Project, environment: str, node: str) -> DatasetDeta
     state = next((item for item in states if item.node == node and item.role == "dataset"), None)
     if state is None:
         raise NotFoundError
-    manifest = Manifest.model_validate(state.snapshot.manifest) if state.snapshot else None
+    shown = state.snapshot or state.origin
+    manifest = Manifest.model_validate(shown.manifest) if shown else None
     dataset, lineage = definition.datasets[node], lineage_get(definition=definition, node=node)
     place = {
-        "connection": dataset.connection,
-        "target": dataset.path or dataset.table or (dataset.request.path if dataset.request else "query"),
+        "connection": dataset.connection or "",
+        "target": dataset.dataset
+        or dataset.path
+        or dataset.table
+        or (dataset.request.path if dataset.request else "query"),
         "mode": dataset.mode,
         "written": node in definition.origins,
     }
@@ -59,6 +66,7 @@ def dataset_get(*, project: Project, environment: str, node: str) -> DatasetDeta
         upstream=lineage["upstream"],
         downstream=lineage["downstream"],
         place=place if dataset.external else None,
+        readers=[item for item in reader_list(project=project) if item.dataset == node] if dataset.shared else [],
         target=target_find(definition=definition, datasets=[node, *lineage["downstream"]]),
         report=manifest.report.model_dump() if manifest and manifest.report else None,
     )

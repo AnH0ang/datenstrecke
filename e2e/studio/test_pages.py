@@ -13,6 +13,7 @@ PAGES = {
     "/appearance": "Appearance",
     "/roles": "Roles",
     "/access": "Access",
+    "/connections": "Shared connections",
     "/pools": "Pools",
     "/system": "System",
     f"{P}/overview": PROJECT,

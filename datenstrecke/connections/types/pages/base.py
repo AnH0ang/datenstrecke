@@ -31,6 +31,11 @@ class BasePages(BaseTyped, ABC):
 
     limit: int = Field(default=1000, ge=1, description="At most so many pages. More are an error, so no row gets lost")
 
+    @property
+    def in_body(self) -> bool:
+        """Whether the parameters of a page belong in the body, and not in the address."""
+        return False
+
     def first(self) -> Params:
         """The parameters of the first page."""
         return {}

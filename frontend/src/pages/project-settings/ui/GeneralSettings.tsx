@@ -15,6 +15,7 @@ import {
   projectListQueryKey,
   projectSyncMutation,
   projectUpdateMutation,
+  readerListOptions,
 } from "@/shared/api";
 import { url, useAppForm, useStore, wholeNumber } from "@/shared/form";
 import { ActionButton, Ago, Confirm, Loaded, Name, Page, PageHeader, StatusBadge } from "@/shared/kit";
@@ -62,6 +63,9 @@ export function GeneralSettings() {
     },
     onError: failed,
   });
+  /** The other projects that lose something. */
+  const { data: read } = useQuery({ ...readerListOptions({ path }), enabled: !allowed("flow:read") });
+  const readers = [...new Set(read?.readers.map((reader) => reader.project))];
   const written = textOf(manifest.value.description);
   const about = useAppForm({
     defaultValues: { text: written },
@@ -178,7 +182,7 @@ export function GeneralSettings() {
                     <field.TextField
                       id="remote-token"
                       label="Access token"
-                      description="It can be replaced but never read back."
+                      description="It can be replaced but never read back. A new address needs it again."
                       type="password"
                       autoComplete="off"
                       placeholder="Unchanged"
@@ -275,10 +279,14 @@ export function GeneralSettings() {
         open={deleting}
         onOpenChange={setDeleting}
         title={`Delete ${project} for good?`}
-        description="The repository, all data and all history are gone at once."
+        description={`The repository, all data and all history are gone at once.${
+          readers.length
+            ? ` ${readers.join(" and ")} ${readers.length === 1 ? "reads" : "read"} datasets of this project, and can no longer build them: ${[...new Set(read?.readers.map((reader) => reader.dataset))].join(", ")}.`
+            : ""
+        }`}
         action="Delete project"
         destructive
-        onConfirm={() => remove.mutate({ path, body: { confirm: project } })}
+        onConfirm={() => remove.mutate({ path, body: { confirm: project, despite_readers: readers.length > 0 } })}
       />
     </Page>
   );

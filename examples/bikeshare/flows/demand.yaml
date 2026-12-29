@@ -7,6 +7,7 @@ datasets:
     owner: Data team
     tags: [trips, stations]
     trust: certified
+    shared: [city-planning]   # a project on the same server that may read it
     checks:
       - unique: [station_id, day]
       - expr: trips >= 0

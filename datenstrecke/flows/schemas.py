@@ -32,8 +32,12 @@ def schema_of(subject: Subject) -> dict[str, Any]:
         case "connection":
             schema = BaseConnection.adapter().json_schema()
             for member in BaseConnection.registry.values():
+                fields = schema["$defs"][member.__name__]["properties"]
                 for name in member.secrets:
-                    schema["$defs"][member.__name__]["properties"][name]["writeOnly"] = True
+                    fields[name]["writeOnly"] = True
+                # A form can say at once that the secrets are needed again after a change of these.
+                for name in member.leads({}):
+                    fields[name]["leads"] = True
     dialect = "https://json-schema.org/draft/2020-12/schema"
     return {"$schema": dialect, "title": f"datenstrecke {subject}", **schema}
 

@@ -28,7 +28,9 @@ def interval_check(text: str) -> str:
 class Watch(BaseSpec):
     """Data that a trigger looks at in an interval. It starts when the data is different from the last time."""
 
-    datasets: list[Name] = Field(default=[], description="Files, Delta tables or Iceberg tables that the project reads")
+    datasets: list[Name] = Field(
+        default=[], description="Files, tables of a lake or datasets of other projects that this one reads"
+    )
     connection: str | None = Field(default=None, description="The database that the query runs in")
     query: str | None = Field(
         default=None, description="Its result is compared, such as SELECT MAX(updated_at) FROM orders"

@@ -101,7 +101,7 @@ Read a project:
 | `file_list`, `file_get` | List the files of a branch and read one. |
 | `graph_get` | Shows the datasets and transforms, and how they connect. |
 | `schema_get` | Explains the fields of flow files, the manifest, checks, and reports. |
-| `connection_list`, `connection_browse` | Show the connections without their secrets, and the files and tables in them. |
+| `connection_list`, `connection_browse` | Show the connections without their secrets, the files and tables in them, and the datasets that [other projects share](../operate/share-data.md). What another project has written about a dataset is cut, and marked as its words. |
 | `dataset_list`, `dataset_get` | Show what a branch holds: snapshots, statistics, checks, metrics, and lineage. The list can be filtered by [owner, tag, and label](../operate/datasets.md#say-who-answers-for-a-dataset). |
 | `model_get` | Compares the versions of a model. |
 | `model_training_get`, `model_code_get` | Show how a version was trained: the candidates, the best trials, the metrics, what it found without a target, and the code. |
@@ -135,7 +135,7 @@ Work on a branch:
 | Tool | What it does |
 | --- | --- |
 | `branch_create`, `branch_update` | Create a branch, and merge the newest `main` into it. |
-| `check_run` | Validates a branch, also with flow files that aren't saved yet. |
+| `check_run` | Validates a branch, also with flow files that aren't saved yet. Those need `flow:write`. |
 | `preview_create` | Shows the first rows of a dataset or of what a transform would write, also with flow files that aren't saved yet. |
 | `profile_run` | Shows the statistics of a preview, and suggests the next [ops](ops.md) for it. |
 | `commit_create` | Saves files as one commit. |

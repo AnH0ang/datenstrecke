@@ -106,7 +106,7 @@ def obstacle(*, project: Project, state: TriggerState) -> str:
 def datasets_outdated_check(*, project: Project, rules: list[Notify], now: datetime) -> None:
     """Compare the age of what `prod` holds with what the datasets promise. Told once, and once when it is over."""
     promised = {state.node: state for state in node_state_list(project=project, environment=PROD, now=now)}
-    promised = {name: state for name, state in promised.items() if state.max_age and state.snapshot}
+    promised = {name: state for name, state in promised.items() if state.max_age and state.built_at}
     outdated = [state for state in promised.values() if state.outdated]
     for state in outdated:
         alert = alert_open(project=project, event="dataset_outdated", subject=state.node)
@@ -123,10 +123,13 @@ def datasets_outdated_check(*, project: Project, rules: list[Notify], now: datet
 
 
 def age_in_words(*, state: NodeState, now: datetime) -> str:
-    assert state.snapshot
-    built = state.snapshot.built_at.astimezone(UTC)
+    assert state.built_at
+    built, whose = (
+        state.built_at.astimezone(UTC),
+        "Its snapshot" if state.snapshot else f"The snapshot of {state.dataset}",
+    )
     age = in_words(now - built)
-    return f"Its snapshot is from {built:%Y-%m-%d %H:%M} UTC, {age} ago. It may get {state.max_age} old"
+    return f"{whose} is from {built:%Y-%m-%d %H:%M} UTC, {age} ago. It may get {state.max_age} old"
 
 
 def hindrance(*, state: NodeState) -> str:

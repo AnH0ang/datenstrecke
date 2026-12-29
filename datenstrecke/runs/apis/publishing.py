@@ -13,7 +13,8 @@ from datenstrecke.runs.services.publishing import branch_publish
 
 
 class ContractGetApi(BaseApi):
-    """What a branch does to the datasets that are certified on `main`: columns that go away or get another type.
+    """What a branch does to the datasets that are certified on `main` or shared with other projects there: columns that
+    go away or get another type, and projects that may no longer read them.
 
     If there is anything, somebody who has no commit on the branch has to approve it before it can be published. It
     takes the scope `dataset:read` in `prod`.
@@ -32,6 +33,11 @@ class ContractGetApi(BaseApi):
                 "column": serializers.CharField(allow_blank=True, help_text="Empty if the whole dataset goes away"),
                 "before": serializers.CharField(allow_blank=True, help_text="Its type in `prod`"),
                 "after": serializers.CharField(allow_blank=True, help_text="Its new type. Empty if it goes away"),
+                "certified": serializers.BooleanField(source="promise.certified"),
+                "readers": serializers.ListField(
+                    child=serializers.CharField(), source="promise.readers", help_text="The projects that read it"
+                ),
+                "unshared": serializers.BooleanField(help_text="It stays, and these projects may no longer read it"),
             },
         )
         unknown = serializers.ListField(
@@ -71,6 +77,10 @@ class BranchPublishApi(BaseApi):
     class OutputSerializer(serializers.Serializer):
         commit = serializers.CharField()
         run = serializers.UUIDField(allow_null=True)
+        missing = serializers.ListField(
+            child=serializers.CharField(),
+            help_text="Projects that the files name in `shared` or in a dataset, and that do not exist",
+        )
 
     def post(self, request: Request, project: str) -> Response:
         serializer = self.InputSerializer(data=request.data)
@@ -85,6 +95,7 @@ class BranchPublishApi(BaseApi):
         for scope in needed:
             if not scope_granted(user=request.user, scope=scope, project=project, environment=PROD, token=request.auth):
                 self.permission_denied(request, message=f"Missing scope {scope}")
-        commit, run = branch_publish(project=project_get(slug=project), actor=request.user, **values)
-        data = self.OutputSerializer({"commit": commit, "run": run.id if run else None}).data
+        published = branch_publish(project=project_get(slug=project), actor=request.user, **values)
+        run = published.run.id if published.run else None
+        data = self.OutputSerializer({"commit": published.commit, "run": run, "missing": published.missing}).data
         return Response(data)

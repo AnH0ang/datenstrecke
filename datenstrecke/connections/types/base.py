@@ -1,4 +1,5 @@
 from abc import ABC, abstractmethod
+from collections.abc import Mapping
 from typing import Any, ClassVar, Literal
 
 import polars as pl
@@ -21,6 +22,20 @@ class BaseConnection(BaseTyped, ABC):
     registry: ClassVar[dict[str, Any]] = {}
     secrets: ClassVar[tuple[str, ...]] = ()
     """Fields that never leave the server."""
+    tuning: ClassVar[tuple[str, ...]] = ()
+    """Fields that do not decide who gets the secrets. After a change of any other one, they have to be given again."""
+
+    @classmethod
+    def leads(cls, config: Mapping[str, Any]) -> dict[str, str]:
+        """What settings say about where the secrets go, and how safely they get there."""
+        fields = cls.model_fields.items()
+        known = {"type", *cls.secrets, *cls.tuning}
+        return {name: str(config.get(name, field.default)) for name, field in fields if name not in known}
+
+    @classmethod
+    def apart(cls, config: Mapping[str, Any]) -> tuple[dict[str, Any], dict[str, str]]:
+        """Settings that everybody may see, and the secrets that somebody has written into them."""
+        return dict(config), {}
 
     @abstractmethod
     def identity(self) -> str:
@@ -54,3 +69,7 @@ class BaseConnection(BaseTyped, ABC):
 
     @abstractmethod
     def browse(self, prefix: str = "") -> list[Entry]: ...
+
+    def close(self) -> None:
+        """Let go of what was opened. It is called after each step, and opens again when it is needed."""
+        return

@@ -21,7 +21,7 @@ def test_publishing_checks_prod_and_syncs_triggers(shop, owner, inline):
     hashes = {file.path: file.hash for file in repositories.file_list("shop", "work")}
     files = [FileWrite("datenstrecke.yaml", manifest + trigger, hashes["datenstrecke.yaml"])]
     commit_create(project=shop, branch="work", message="Schedule", files=files, actor=owner)
-    _, run = branch_publish(project=shop, branch="work", build=True, actor=owner)
+    run = branch_publish(project=shop, branch="work", build=True, actor=owner).run
     assert run.environment == "prod"
     assert list(inline.schedules) == ["trigger:shop:nightly"]
     trigger_pause(project=shop, name="nightly", paused=True)
@@ -53,7 +53,7 @@ def test_publishing_refuses_a_branch_whose_flow_tests_fail(shop, owner, inline):
     hashes = {file.path: file.hash for file in repositories.file_list("shop", "work")}
     right = [FileWrite("tests/out.csv", "kind,amount\na,3.0\n", hashes["tests/out.csv"])]
     commit_create(project=shop, branch="work", message="Expect the sum", files=right, actor=owner)
-    commit, _ = branch_publish(project=shop, branch="work", build=False, actor=owner)
+    commit = branch_publish(project=shop, branch="work", build=False, actor=owner).commit
     assert commit
 
 

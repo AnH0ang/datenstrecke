@@ -45,6 +45,8 @@ class Plan(BaseModel):
     """The steps that were asked for."""
     force: bool = False
     steps: list[Step]
+    shared: dict[str, str] = {}
+    """The datasets of other projects that it reads, each with the snapshot that all steps then use."""
 
     @property
     def work(self) -> list[Step]:
@@ -108,7 +110,13 @@ def plan_create(workspace: Workspace, targets: list[str], *, force: bool = False
         targets=asked,
         force=force,
         steps=list(steps.values()),
+        shared=shared_read(workspace, [*steps]),
     )
+
+
+def shared_read(workspace: Workspace, steps: list[str]) -> dict[str, str]:
+    read = [workspace.project.datasets[name] for name in steps if name not in workspace.project.transforms]
+    return {spec.dataset: spec.connected(workspace.context).state(spec) for spec in read if spec.dataset}
 
 
 def stored_outputs(project: Project, name: str) -> list[str]:
@@ -137,7 +145,12 @@ def steps_held(workspace: Workspace, asked: list[str]) -> dict[str, str]:
 
 def step_new(project: Project, name: str, **values: Any) -> Step:
     transform = project.transforms.get(name)
-    settings = transform.model_dump(include={"pool", "timeout", "retries"}) if transform else {}
+    settings: dict[str, Any] = {}
+    if transform:
+        settings = transform.model_dump(include={"pool", "timeout", "retries"})
+    elif (request := project.datasets[name].request) and not request.repeatable:
+        # A worker that dies may have sent it already.
+        settings = {"retries": 0}
     return Step(
         node=name,
         type=project.type_of(name),

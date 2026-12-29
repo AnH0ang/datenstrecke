@@ -91,6 +91,8 @@ A dataset can name its owner, have tags to find it by, and carry a label that sa
 The Studio writes them to the flow file as a commit. You can also change them in the inspector of the canvas, under **Owner, tags, label and age**. For a model, they are on its **Card** tab.
 They count for everybody once you [publish the branch](publish.md). They aren't part of a fingerprint, so changing them rebuilds nothing.
 
+To let another project read a dataset, see [Share data between projects](share-data.md).
+
 The check warns about each transform, each check, and each [report](reports.md) that reads a deprecated dataset, and names the replacement. Only the transform that makes the replacement out of the old dataset gets none. A warning doesn't stop a build or a publish.
 
 ## Say how old a dataset may get

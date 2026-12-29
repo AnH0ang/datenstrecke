@@ -101,7 +101,8 @@ What the copy gets:
 | --- | --- |
 | Files | Everything on `main`, with its history. The first commit of the copy changes the name in the manifest. Other branches stay behind. |
 | Uploaded files, and the folders of `local` connections | Copied if you choose it. The copy has its own files, so a change in one project doesn't reach the other. |
-| Connections | Copied with their settings and without their secrets. Except for `local` folders, they lead to the same places as before. |
+| Connections | Copied with their settings and without their secrets. For one that leads to a [shared connection](../self-hosting/shared-connections.md), an administrator has to let the copy use it. Except for `local` folders, they lead to the same places as before. |
+| [Datasets of other projects](../operate/share-data.md) | Not readable, because the other project shares them with the original by its name. The Studio lists them, so that you can ask for them. |
 | Triggers | Copied and paused, so that nothing runs by itself. Resume them on the **Triggers** page. A trigger that is [started by a call](../operate/triggers.md#by-a-call-from-outside) needs a new address. |
 | Snapshots, models, and runs | Not copied. A build makes the data and the models again. |
 | Members, tokens, notification channels, and models of the assistant | Not copied. You're the administrator of the copy. |

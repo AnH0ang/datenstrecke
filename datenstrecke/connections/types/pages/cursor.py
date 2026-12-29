@@ -3,12 +3,13 @@ from typing import Literal
 
 from pydantic import Field
 
-from datenstrecke.connections.types.pages.base import BasePages, Page, Params
+from datenstrecke.connections.types.pages.base import Page, Params
+from datenstrecke.connections.types.pages.param import BaseParamPages
 from datenstrecke.connections.types.tree import tree_pick
 from datenstrecke.core.exceptions import DefinitionError
 
 
-class Cursor(BasePages):
+class Cursor(BaseParamPages):
     """A mark in the answer that leads to the next page, or the address of that page."""
 
     type: Literal["cursor"] = "cursor"

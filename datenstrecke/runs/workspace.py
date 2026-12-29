@@ -5,6 +5,7 @@ from dataclasses import dataclass, field, replace
 
 import polars as pl
 
+from datenstrecke.connections.types.empty import EmptyAnswer
 from datenstrecke.core.exceptions import StepError
 from datenstrecke.core.expressions import Context, Frames
 from datenstrecke.core.hashing import short
@@ -48,6 +49,25 @@ class Workspace:
         same = spec.request and manifest and manifest.output and manifest.parts.definition == short(spec.place)
         return manifest if same else None
 
+    def columns_expected(self, dataset: str) -> pl.Schema:
+        """What a dataset should look like when its source shows no rows: as its last snapshot, and as its contract."""
+        manifest = self.snapshot(dataset)
+        before = self.store.scan(manifest).collect_schema() if manifest and manifest.output else {}
+        return pl.Schema({**before, **self.project.datasets[dataset].pinned})
+
+    def read(self, dataset: str, rows: int | None = None) -> pl.LazyFrame:
+        """The rows as the connection has them now: all of them, or the first ones."""
+        spec = self.project.datasets[dataset]
+        try:
+            return spec.scan(self.context) if rows is None else spec.head(self.context, rows)
+        except EmptyAnswer as answer:
+            return answer.table(self.columns_expected(dataset))
+
+    def connections_close(self) -> None:
+        """Nothing that was opened for a step or a question stays open after it, such as a tunnel."""
+        for connection in self.context.connections.values():
+            connection.close()
+
     def snapshot_shown(self, dataset: str) -> Manifest | None:
         """The snapshot that holds the rows of a dataset. A build asks a web service again, and a preview does not."""
         if not self.project.stored(dataset):
@@ -60,8 +80,10 @@ class Workspace:
         if manifest and manifest.output:
             return self.cut(self.store.scan(manifest))
         if dataset not in self.project.origins:
-            spec = self.project.datasets[dataset]
-            return spec.scan(self.context) if self.limit is None else spec.head(self.context, self.limit)
+            request = self.project.datasets[dataset].request
+            if request and request.method == "POST":
+                raise StepError(f"{dataset} sends a POST, which only a build does. Build it to see its rows")
+            return self.read(dataset, self.limit)
         name, port = self.project.origins[dataset]
         transform = self.project.transforms[name]
         if not isinstance(transform, BaseLazyTransform):

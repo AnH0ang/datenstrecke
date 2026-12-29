@@ -2,10 +2,11 @@ from typing import ClassVar, Literal
 
 from pydantic import Field
 
-from datenstrecke.connections.types.pages.base import BasePages, Page, Params
+from datenstrecke.connections.types.pages.base import Page, Params
+from datenstrecke.connections.types.pages.param import BaseParamPages
 
 
-class Offset(BasePages):
+class Offset(BaseParamPages):
     """A parameter with the number of rows to skip. An empty page is the end."""
 
     counts: ClassVar[bool] = True

@@ -1,9 +1,10 @@
-"""A small SFTP server for tests, on a free port of this machine."""
+"""A small SSH server for tests, on a free port of this machine. It has files, and leads on to other ports."""
 
 import os
+import select
 import socket
 from collections.abc import Generator
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from dataclasses import dataclass, field
 from pathlib import Path
 from threading import Thread
@@ -12,6 +13,7 @@ import paramiko
 from paramiko import (
     AUTH_FAILED,
     AUTH_SUCCESSFUL,
+    OPEN_FAILED_ADMINISTRATIVELY_PROHIBITED,
     OPEN_SUCCEEDED,
     SFTP_FAILURE,
     SFTP_OK,
@@ -32,6 +34,17 @@ class Server(paramiko.ServerInterface):
     replaces: bool = True
     """Whether it can put a file in the place of another one."""
     sessions: int = 0
+    leads: bool = True
+    """Whether it opens a way to another place."""
+    asked: list[tuple[str, int]] = field(default_factory=list)
+    """The places that somebody wanted to get to through it."""
+    transports: list[paramiko.Transport] = field(default_factory=list)
+    places: dict[int, tuple[str, int]] = field(default_factory=dict)
+
+    @property
+    def active(self) -> int:
+        """How many are signed in."""
+        return sum(transport.is_active() for transport in self.transports)
 
     def get_allowed_auths(self, username: str) -> str:
         return "password,publickey"
@@ -44,6 +57,13 @@ class Server(paramiko.ServerInterface):
 
     def check_channel_request(self, kind: str, chanid: int) -> int:
         return OPEN_SUCCEEDED
+
+    def check_channel_direct_tcpip_request(
+        self, chanid: int, origin: tuple[str, int], destination: tuple[str, int]
+    ) -> int:
+        self.asked.append(destination)
+        self.places[chanid] = destination
+        return OPEN_SUCCEEDED if self.leads else OPEN_FAILED_ADMINISTRATIVELY_PROHIBITED
 
 
 class Handle(SFTPHandle):
@@ -106,10 +126,34 @@ class Files(SFTPServerInterface):
         return SFTP_OK
 
 
+def lead(server: Server, transport: paramiko.Transport) -> None:
+    """Carry what comes through each way that somebody opens to the place, and back."""
+    kept = []
+    while transport.is_active():
+        channel = transport.accept(1)
+        if channel is None:
+            continue
+        # A session of SFTP ends when nobody holds it.
+        kept.append(channel)
+        if channel.chanid in server.places:
+            Thread(target=carry, args=(channel, server.places.pop(channel.chanid)), daemon=True).start()
+
+
+def carry(channel: paramiko.Channel, place: tuple[str, int]) -> None:
+    with suppress(OSError, EOFError), channel, socket.create_connection(place) as far:
+        other = {channel: far, far: channel}
+        while True:
+            for end in select.select([channel, far], [], [])[0]:
+                piece = end.recv(65_536)
+                if not piece:
+                    return
+                other[end].sendall(piece)
+
+
 @contextmanager
 def serving(root: Path) -> Generator[Server]:
     listener = socket.create_server(("127.0.0.1", 0))
-    server, transports = Server(root, listener.getsockname()[1]), []
+    server = Server(root, listener.getsockname()[1])
 
     def accept() -> None:
         while True:
@@ -118,12 +162,13 @@ def serving(root: Path) -> Generator[Server]:
             except OSError:
                 return
             transport = paramiko.Transport(client)
-            transports.append(transport)
+            server.transports.append(transport)
             transport.add_server_key(server.key)
             transport.set_subsystem_handler("sftp", SFTPServer, Files)
             try:
                 transport.start_server(server=server)
                 server.sessions += 1
+                Thread(target=lead, args=(server, transport), daemon=True).start()
             except (paramiko.SSHException, EOFError):
                 continue
 
@@ -132,5 +177,5 @@ def serving(root: Path) -> Generator[Server]:
         yield server
     finally:
         listener.close()
-        for transport in transports:
+        for transport in server.transports:
             transport.close()

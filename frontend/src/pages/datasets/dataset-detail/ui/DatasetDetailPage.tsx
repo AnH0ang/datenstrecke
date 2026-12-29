@@ -48,6 +48,7 @@ import { ExportMenu } from "./ExportMenu";
 import { Lineage } from "./Lineage";
 import { OlderNote, OlderSnapshot } from "./OlderSnapshot";
 import { SchemaCard } from "./SchemaCard";
+import { SharingCard } from "./SharingCard";
 import { SnapshotsTab } from "./SnapshotsTab";
 
 const NO_FILTERS: Filter[] = [];
@@ -116,7 +117,7 @@ function Detail({ data, older }: { data: NodeGetOutput; older?: SnapshotGetOutpu
     retry: false,
   });
   const columns = (asked && profile.data?.columns) || (older ?? data).columns;
-  const total = (asked && profile.data?.rows) || (snapshot?.rows ?? 0);
+  const total = (asked && profile.data?.rows) || (snapshot?.rows ?? state.origin?.rows ?? 0);
   const aged = columns.some((column) => columnKind(column.type) === "number" && column.zeros === null);
   // The check knows the columns of a dataset that is not built.
   const types = useMemo(
@@ -156,10 +157,14 @@ function Detail({ data, older }: { data: NodeGetOutput; older?: SnapshotGetOutpu
       : {}),
     ...(place
       ? {
-          [place.written ? "Written to" : "Read from"]: (
-            <span className="font-mono text-[0.8125rem]">{place.connection}</span>
-          ),
-          Target:
+          ...(place.connection
+            ? {
+                [place.written ? "Written to" : "Read from"]: (
+                  <span className="font-mono text-[0.8125rem]">{place.connection}</span>
+                ),
+              }
+            : {}),
+          [state.dataset ? "Read from" : "Target"]:
             place.target === "query" ? (
               "a query"
             ) : (
@@ -170,6 +175,8 @@ function Detail({ data, older }: { data: NodeGetOutput; older?: SnapshotGetOutpu
           ...(place.written ? { Mode: place.mode } : {}),
         }
       : {}),
+    // What is read in place is as old as it is there.
+    ...(state.origin ? { Built: <Ago at={state.origin.built_at} /> } : {}),
     Flow: flowName(state.flow),
   };
   const explore = useMutation({
@@ -392,6 +399,7 @@ function Detail({ data, older }: { data: NodeGetOutput; older?: SnapshotGetOutpu
               </Card>
             )}
             <LabelsCard state={state} />
+            <SharingCard state={state} readers={data.readers} />
             <Card className="gap-4 py-5">
               <CardHeader className="px-5">
                 <CardTitle>Where it comes from</CardTitle>

@@ -5,13 +5,15 @@ from pydantic import Field
 
 from datenstrecke.connections.types.merging import STAGE
 from datenstrecke.connections.types.rows import BATCH, BaseRowsConnection
+from datenstrecke.connections.types.tunneled import BaseTunneledConnection
 from datenstrecke.core.exceptions import DefinitionError
 
 
 class SqlServer(BaseRowsConnection):
     """Microsoft SQL Server, or Azure SQL."""
 
-    secrets: ClassVar[tuple[str, ...]] = ("password",)
+    secrets: ClassVar[tuple[str, ...]] = ("password", *BaseTunneledConnection.ssh_secrets)
+    tuning: ClassVar[tuple[str, ...]] = ("ssh_user", "database", "user")
     dialect: ClassVar[str] = "mssql"
     module: ClassVar[str] = "pymssql"
     package: ClassVar[str] = "pymssql"
@@ -27,12 +29,13 @@ class SqlServer(BaseRowsConnection):
     encryption: Literal["preferred", "required"] = "preferred"
 
     def identity(self) -> str:
-        return f"sqlserver://{self.host}:{self.port}/{self.database}"
+        return self.behind(f"sqlserver://{self.host}:{self.port}/{self.database}")
 
     def connect(self) -> Any:
+        host, port = self.way(self.host, self.port)
         return self.driver().connect(
-            server=self.host,
-            port=str(self.port),
+            server=host,
+            port=str(port),
             database=self.database,
             user=self.user,
             password=self.password,

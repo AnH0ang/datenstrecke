@@ -91,7 +91,8 @@ class Project:
         spec = self.datasets[dataset]
         if dataset not in self.origins:
             # Files are scanned in place. A database is read once per build, so every reader sees the same rows.
-            return spec.stored if spec.stored is not None else spec.path is None and spec.values is None
+            in_place = spec.path is not None or spec.values is not None or spec.dataset is not None
+            return spec.stored if spec.stored is not None else not in_place
         # Only a plan can be read through. What runs, a model and what lives outside the store are kept.
         plan = (
             isinstance(self.transforms[self.origins[dataset][0]], BaseLazyTransform) and self.kinds[dataset] == "table"

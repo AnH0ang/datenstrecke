@@ -51,7 +51,7 @@ export function ReviewCard({ change, asked }: { change: ChangeGetOutput; asked: 
       <CardContent className="space-y-4 px-5 text-sm">
         {because.length > 0 && (
           <div>
-            <p>People count on certified datasets, and this branch takes something away from them:</p>
+            <p>Others count on these datasets, and this branch takes something away from them:</p>
             <ul className="mt-1 list-disc pl-4 wrap-break-word text-muted-foreground">
               {because.map((reason) => (
                 <li key={reason}>{reason}</li>

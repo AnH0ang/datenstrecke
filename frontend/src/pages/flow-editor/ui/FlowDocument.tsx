@@ -179,7 +179,9 @@ function Dataset({
           <>
             {writer ? " to " : " from "}
             <code>
-              {textOf(value.connection)}/{textOf(value.path ?? value.table, "query")}
+              {node.foreign
+                ? textOf(value.dataset)
+                : `${textOf(value.connection)}/${textOf(value.path ?? value.table, "query")}`}
             </code>
           </>
         )}

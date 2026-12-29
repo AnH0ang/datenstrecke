@@ -27,9 +27,11 @@ pytestmark = pytest.mark.xdist_group("bikeshare")
 ACCOUNTS = {
     *("Azure", "Gcs", "S3", "Database.password"),
     *("BigQuery", "Databricks", "Iceberg", "MySql", "Oracle", "Snowflake", "SqlServer"),
-    *("Rest", "Sftp", "Place.request"),
+    *("Rest", "Sftp", "WebDav", "Place.request", "Place.dataset"),
+    *(f"BaseTunneledConnection.ssh_{name}" for name in ("host", "port", "user", "host_key", "password")),
+    *(f"BaseTunneledConnection.ssh_{name}" for name in ("private_key", "private_key_passphrase")),
 }
-"""What only somebody with an account or a server can use."""
+"""What only somebody with an account, a server or a second project can use."""
 
 
 def specs_in(value: Any) -> Iterator[BaseModel]:

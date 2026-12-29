@@ -1,7 +1,10 @@
 """From a branch to `prod`."""
 
+from dataclasses import dataclass
+
 import structlog
 
+from datenstrecke.catalog.selectors.offers import projects_missing
 from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.flows.services import task_run
 from datenstrecke.projects import repositories
@@ -18,9 +21,18 @@ from datenstrecke.users.models import User
 logger = structlog.get_logger(__name__)
 
 
-def branch_publish(
-    *, project: Project, branch: str, build: bool, actor: User, unreviewed: bool = False
-) -> tuple[str, Run | None]:
+@dataclass(frozen=True)
+class Published:
+    commit: str
+    run: Run | None
+    missing: list[str]
+    """The keys that `main` names in `shared` or in a dataset of another project, and that no project has.
+
+    It tells which keys are free, so only the person who publishes may see it.
+    """
+
+
+def branch_publish(*, project: Project, branch: str, build: bool, actor: User, unreviewed: bool = False) -> Published:
     """Check a branch as `prod` would see it, test it, merge it, and bring schedules and `prod` up to date.
 
     `unreviewed` goes on without the approval that the project or a certified dataset asks for. The caller checks who
@@ -64,4 +76,5 @@ def branch_publish(
     logger.info("branch published", project=project.slug, branch=branch, commit=commit, unreviewed=unreviewed)
     trigger_sync(project=project)
     remote_push(project=project)
-    return commit, run_create(project=project, environment=PROD, actor=actor) if build else None
+    run = run_create(project=project, environment=PROD, actor=actor) if build else None
+    return Published(commit, run, projects_missing(project=project))

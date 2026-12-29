@@ -190,6 +190,14 @@ class ProjectCopyApi(BaseApi):
             child=serializers.CharField(), help_text="Connections that need their secrets again"
         )
         paused = serializers.ListField(child=serializers.CharField(), help_text="Triggers that wait to be resumed")
+        not_shared = serializers.ListField(
+            child=serializers.CharField(),
+            help_text="Datasets of other projects, as `PROJECT/DATASET`, that are shared with the original by its name",
+        )
+        refused = serializers.ListField(
+            child=serializers.CharField(),
+            help_text="Connections that lead to a shared one, which an administrator has to let the copy use",
+        )
 
     def scopes_needed(self, request: Request) -> list[Scope]:
         return [Scope.FLOW_READ, Scope.CONNECTION_READ]
@@ -242,6 +250,9 @@ class ProjectDeleteApi(BaseApi):
 
     class InputSerializer(serializers.Serializer):
         confirm = serializers.CharField(help_text="The key of the project")
+        despite_readers = serializers.BooleanField(
+            default=False, help_text="Also if other projects read its shared datasets. Their builds fail afterwards"
+        )
 
     class OutputSerializer(serializers.Serializer):
         deleted = serializers.BooleanField()
@@ -252,6 +263,6 @@ class ProjectDeleteApi(BaseApi):
 
         if serializer.validated_data["confirm"] != project:
             raise serializers.ValidationError({"confirm": f"Write {project} to delete the project"})
-        project_delete(project=project_get(slug=project))
+        project_delete(project=project_get(slug=project), despite_readers=serializer.validated_data["despite_readers"])
         data = self.OutputSerializer({"deleted": True}).data
         return Response(data)

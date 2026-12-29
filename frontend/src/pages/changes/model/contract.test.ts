@@ -3,7 +3,7 @@ import { expect, test } from "vitest";
 import type { Loss } from "@/entities/flow";
 import type { ChangeGetOutput } from "@/shared/api";
 
-import { askedOf, certifiedIn } from "./contract";
+import { askedOf, promisedIn } from "./contract";
 
 const approval = { reviewer: "Pat", comment: "", commit: "a", created_at: "2026-07-01T05:00:00Z", counts: true };
 const review = (values: Partial<ChangeGetOutput["review"]>) => ({
@@ -14,7 +14,8 @@ const review = (values: Partial<ChangeGetOutput["review"]>) => ({
   approvals: [],
   ...values,
 });
-const GONE = { dataset: "totals", column: "amount", before: "Float64", after: "" };
+const KEPT = { certified: true, readers: [], unshared: false };
+const GONE = { dataset: "totals", column: "amount", before: "Float64", after: "", ...KEPT };
 const contract = { breaches: [GONE], unknown: ["doubled"] };
 
 test("a certified dataset asks for a second person, also where the project does not", () => {
@@ -33,7 +34,7 @@ test("a certified dataset asks for a second person, also where the project does 
 test("a reason names the type or the whole dataset", () => {
   const breaches = [
     { ...GONE, after: "Int64" },
-    { dataset: "out", column: "", before: "", after: "" },
+    { ...GONE, dataset: "out", column: "", before: "" },
   ];
   expect(askedOf(review({}), { breaches, unknown: [] }).because).toEqual([
     "totals.amount changes from Float64 to Int64",
@@ -51,7 +52,17 @@ test("a loss counts for a certified dataset further down", () => {
     readers: [],
     along: [{ dataset: "totals", column: "amount", external: false }],
   };
-  expect(certifiedIn(loss, contract)).toEqual(["totals"]);
-  expect(certifiedIn({ ...loss, along: [] }, contract)).toEqual([]);
-  expect(certifiedIn(loss, undefined)).toEqual([]);
+  expect(promisedIn(loss, contract)).toEqual(["totals"]);
+  expect(promisedIn({ ...loss, along: [] }, contract)).toEqual([]);
+  expect(promisedIn(loss, undefined)).toEqual([]);
+});
+
+test("a reason names the projects that read the dataset", () => {
+  const read = { ...GONE, certified: false, readers: ["finance", "crm"] };
+  const breaches = [read, { ...read, column: "", readers: ["crm"] }, { ...read, column: "", unshared: true }];
+  expect(askedOf(review({}), { breaches, unknown: [] }).because).toEqual([
+    "totals loses amount, which finance and crm read",
+    "totals, which crm reads, goes away",
+    "totals is no longer shared with finance and crm",
+  ]);
 });
