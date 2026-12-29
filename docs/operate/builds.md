@@ -55,7 +55,7 @@ A run has one of the following states:
 | `queued` | The run waits to be planned. |
 | `running` | Steps are running, or a dataset waits for an approval. |
 | `succeeded` | Every step finished and every blocking check passed. |
-| `failed` | A step failed, or a blocking check failed. |
+| `failed` | The run could not be planned, a step failed, or a blocking check failed. |
 | `cancelled` | Somebody cancelled the run. |
 
 Each step of a run ends in one of these states: `built`, `reused`, `kept`, `inlined`, `failed`, or `skipped`. A step is skipped when a step that it needs failed.

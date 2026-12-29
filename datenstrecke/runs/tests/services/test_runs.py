@@ -5,7 +5,7 @@ from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.integrations import temporal
 from datenstrecke.runs.models import Approval, NodeExecution, Run
 from datenstrecke.runs.services.nodes import node_fail
-from datenstrecke.runs.services.runs import run_cancel, run_create, run_finish
+from datenstrecke.runs.services.runs import run_cancel, run_create, run_fail, run_finish
 from datenstrecke.runs.tests.factories import ApprovalFactory, NodeExecutionFactory, RunFactory
 
 STATUS = NodeExecution.Status
@@ -42,6 +42,15 @@ def test_a_cancelled_run_leaves_nothing_open(db):
         item.refresh_from_db()
     assert (done.status, left.status, left.error) == ("built", "skipped", "the run was cancelled")
     assert (approval.status, run.finished_at is not None) == (Approval.Status.EXPIRED, True)
+
+
+def test_a_run_that_cannot_be_planned_ends_with_the_reason(db):
+    run = RunFactory(status=Run.Status.RUNNING)
+    run_fail(run_id=str(run.id), error="out of memory" + "." * 1000)
+    assert run_finish(run_id=str(run.id), cancelled=False) == "failed"
+    run.refresh_from_db()
+    assert (run.status, run.error[:14], len(run.error)) == ("failed", "out of memory.", 1000)
+    assert run.finished_at is not None
 
 
 def test_what_reads_a_failed_step_is_skipped(db):

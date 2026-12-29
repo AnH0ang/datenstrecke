@@ -167,6 +167,12 @@ def run_plan(*, run_id: str, beat: Callable[[], None]) -> list[Step]:
     ]
 
 
+def run_fail(*, run_id: str, error: str) -> None:
+    """The infrastructure failed more often than the planning may be retried. `run_finish` then ends the run."""
+    Run.objects.filter(id=run_id).update(error=error[:1000])
+    logger.error("run could not be planned after the last attempt", run=run_id, error=error)
+
+
 def run_finish(*, run_id: str, cancelled: bool) -> str:
     run = Run.objects.select_related("project", "created_by").filter(id=run_id).first()
     if run is None:

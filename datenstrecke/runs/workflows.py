@@ -29,15 +29,7 @@ class BuildWorkflow:
     async def run(self, run_id: str) -> str:
         cancelled = False
         try:
-            # The first plan of a project may install its Python environment.
-            steps = await workflow.execute_activity(
-                activities.run_plan,
-                run_id,
-                start_to_close_timeout=timedelta(minutes=30),
-                heartbeat_timeout=BEAT,
-                retry_policy=RetryPolicy(maximum_attempts=3),
-            )
-            await self.walk(run_id, steps)
+            await self.walk(run_id, await self.plan(run_id))
         except BaseException as error:
             if not is_cancelled_exception(error):
                 raise
@@ -48,6 +40,23 @@ class BuildWorkflow:
             start_to_close_timeout=SHORT,
             cancellation_type=workflow.ActivityCancellationType.ABANDON,
         )
+
+    async def plan(self, run_id: str) -> list[Step]:
+        try:
+            # The first plan of a project may install its Python environment.
+            return await workflow.execute_activity(
+                activities.run_plan,
+                run_id,
+                start_to_close_timeout=timedelta(minutes=30),
+                heartbeat_timeout=BEAT,
+                retry_policy=RetryPolicy(maximum_attempts=3),
+            )
+        except ActivityError as error:
+            if is_cancelled_exception(error):
+                raise
+            reason = str(error.cause or error)
+            await workflow.execute_activity(activities.run_fail, args=[run_id, reason], start_to_close_timeout=SHORT)
+            return []
 
     async def walk(self, run_id: str, steps: list[Step]) -> None:
         results: dict[str, asyncio.Task[bool]] = {}

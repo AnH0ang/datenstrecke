@@ -23,6 +23,11 @@ def run_plan(run_id: str) -> list[Step]:
 
 
 @activity.defn
+def run_fail(run_id: str, error: str) -> None:
+    runs.run_fail(run_id=run_id, error=error)
+
+
+@activity.defn
 def node_execute(run_id: str, node: str) -> str:
     return nodes.node_execute(run_id=run_id, node=node, beat=beat)
 
@@ -69,6 +74,7 @@ def snapshots_collect() -> int:
 
 ACTIVITIES: list[Callable] = [
     run_plan,
+    run_fail,
     node_execute,
     node_fail,
     approval_apply,
