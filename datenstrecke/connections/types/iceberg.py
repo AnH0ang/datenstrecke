@@ -35,6 +35,7 @@ class Iceberg(BaseConnection):
     """The tables of an Apache Iceberg catalog, such as Polaris, Lakekeeper, Unity Catalog or AWS Glue."""
 
     secrets: ClassVar[tuple[str, ...]] = ("credential", "token", "secret_access_key")
+    tuning: ClassVar[tuple[str, ...]] = ("warehouse", "scope", "access_key_id")
     type: Literal["iceberg"] = "iceberg"
     uri: str = Field(description="Address of the catalog, such as https://catalog.example.com/api/catalog")
     warehouse: str = Field(default="", description="The warehouse in the catalog")

@@ -149,6 +149,7 @@ function detailOf(node: FlowNode, state: NodeState | undefined): string {
       const { rows: typed } = node.value.values as { rows?: unknown };
       return `${node.kind} · ${rows(Array.isArray(typed) ? typed.length : 0)}`;
     }
+    if (node.foreign) return textOf(value.dataset) || "another project";
     if (node.external) {
       const { path } = (value.request ?? {}) as { path?: unknown };
       const place = textOf(value.path ?? value.table ?? path, "query");
@@ -237,6 +238,7 @@ function tintOf(node: FlowNode, input: Input, legend: Map<string, string>): stri
     case "pool":
       return data ? "var(--muted)" : named(textOf(node.value.pool, "default"));
     case "connection":
+      if (node.foreign) return named(textOf(node.value.dataset).split("/")[0] ?? "");
       return node.external ? named(textOf(node.value.connection)) : "var(--muted)";
     case "changes":
       return CHANGE_TINT[input.changes[node.name] ?? ""] ?? "var(--muted)";
@@ -322,7 +324,7 @@ export function cardsBuild(input: Input): Built {
       detail: detailOf(node, states[node.name]),
       ...statusOf(node, input),
       checks: CHECK_TONE[states[node.name]?.check_status ?? "none"],
-      place: node.external ? textOf(node.value.connection) : undefined,
+      place: node.external ? textOf(node.value.connection ?? node.value.dataset) : undefined,
       hollow: node.role === "dataset" && node.value.stored === false,
       disabled: !node.enabled,
       folded: folded.counts[node.name],

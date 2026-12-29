@@ -27,6 +27,7 @@ import {
   Table2Icon,
   UserIcon,
   UsersIcon,
+  WaypointsIcon,
   WorkflowIcon,
 } from "lucide-react";
 
@@ -133,6 +134,14 @@ export const INSTANCE: Group[] = [
     entries: [
       { title: "Roles", to: "/roles", docs: "reference/scopes", icon: ShieldIcon },
       { title: "Access", to: "/access", docs: "self-hosting/access", icon: UsersIcon, scope: "instance:admin" },
+      {
+        title: "Shared connections",
+        to: "/connections",
+        docs: "self-hosting/shared-connections",
+        icon: WaypointsIcon,
+        scope: "instance:admin",
+        keywords: ["credentials", "secret", "database"],
+      },
       { title: "Pools", to: "/pools", docs: "self-hosting/pools", icon: BoxesIcon },
       { title: "System", to: "/system", docs: "self-hosting/architecture", icon: ServerIcon, scope: "instance:admin" },
     ],

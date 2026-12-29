@@ -10,6 +10,7 @@ class S3(BaseFileConnection):
     """Amazon S3, or any store that speaks its protocol."""
 
     secrets: ClassVar[tuple[str, ...]] = ("secret_access_key",)
+    tuning: ClassVar[tuple[str, ...]] = ("bucket", "access_key_id")
     type: Literal["s3"] = "s3"
     bucket: str = Field(description="Bucket, with an optional prefix such as lake/raw")
     region: str = ""

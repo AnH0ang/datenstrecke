@@ -261,6 +261,16 @@ def commit_list(slug: str, ref: str, limit: int = 50) -> list[Commit]:
     return [described(commit) for commit, _ in zip(walker, range(limit), strict=False)]
 
 
+def commit_list_past(slug: str, branch: str) -> Iterator[Commit]:
+    """Every commit that a branch has pointed to, newest first. What a merge brought along is left out."""
+    commit = resolve(repository_open(slug), branch)
+    while True:
+        yield described(commit)
+        if not commit.parents:
+            return
+        commit = commit.parents[0]
+
+
 def commit_list_ahead(slug: str, ref: str) -> list[Commit]:
     """Every commit that a branch or commit has and `main` has not, newest first."""
     repo = repository_open(slug)

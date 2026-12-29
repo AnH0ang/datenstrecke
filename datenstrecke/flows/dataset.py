@@ -7,12 +7,15 @@ import polars as pl
 from pydantic import Field, StringConstraints, model_validator
 
 from datenstrecke.checks import BaseCheck
+from datenstrecke.checks.schema import SchemaContract
 from datenstrecke.connections.types import BaseConnection, Place
+from datenstrecke.connections.types.shared import SHARED
+from datenstrecke.core.dtypes import type_parse
 from datenstrecke.core.durations import Duration, duration_parse
 from datenstrecke.core.exceptions import DefinitionError
 from datenstrecke.core.expressions import Context
 from datenstrecke.core.family import unset
-from datenstrecke.core.names import Name
+from datenstrecke.core.names import Name, ProjectNames
 from datenstrecke.flows.values import Values
 
 Trust = Literal["certified", "deprecated"]
@@ -36,6 +39,11 @@ class Dataset(Place):
     instead: Name | None = Field(
         default=None, exclude_if=unset, description="The dataset to use in the place of this deprecated one"
     )
+    shared: ProjectNames = Field(
+        default=False,
+        exclude_if=lambda shared: not shared,
+        description="The projects that may read its snapshot in prod, or true for every project on the server",
+    )
     max_age: Duration | None = Field(
         default=None,
         exclude_if=unset,
@@ -50,7 +58,12 @@ class Dataset(Place):
 
     @model_validator(mode="after")
     def one_place(self) -> Self:
-        if self.connection is None:
+        if self.dataset:
+            fields = {*Place.model_fields, "values"} - {"dataset"}
+            others = [name for name in fields if getattr(self, name) != type(self).model_fields[name].default]
+            if others:
+                raise ValueError(f"{min(others)} does not go with dataset, which says all that is needed")
+        elif self.connection is None:
             given = [name for name in Place.model_fields if getattr(self, name) != Place.model_fields[name].default]
             if given:
                 raise ValueError(f"{given[0]} needs a connection")
@@ -62,6 +75,8 @@ class Dataset(Place):
             raise ValueError("file_column needs a path, because it names the files behind it")
         if self.mode == "merge" and not self.keys:
             raise ValueError("merge needs keys")
+        if self.request and self.request.method == "POST" and self.stored is False:
+            raise ValueError("A POST needs a snapshot, or every reader would send it again. Leave stored out")
         return self
 
     @model_validator(mode="after")
@@ -72,14 +87,33 @@ class Dataset(Place):
 
     @property
     def external(self) -> bool:
-        return self.connection is not None
+        return self.connection is not None or self.dataset is not None
+
+    @property
+    def shared_names(self) -> list[str]:
+        """The projects that may read it. A star stands for every one."""
+        return self.shared if isinstance(self.shared, list) else ["*"] * self.shared
+
+    def shared_with(self, project: str) -> bool:
+        return project in self.shared if isinstance(self.shared, list) else self.shared
 
     @property
     def place(self) -> dict[str, Any]:
         """Where it lives. Part of the fingerprint of what reads or writes it."""
         return self.model_dump(mode="json", include=set(Place.model_fields))
 
+    @property
+    def pinned(self) -> pl.Schema:
+        """The columns that a `schema` check says it has, with their types."""
+        contracts = [check.contract for check in self.checks if isinstance(check, SchemaContract)]
+        return pl.Schema({name: type_parse(kind) for contract in contracts for name, kind in contract.items()})
+
     def connected(self, context: Context) -> BaseConnection:
+        if self.dataset:
+            if SHARED not in context.connections:
+                message = f"Only the server can read {self.dataset}, because it belongs to another project"
+                raise DefinitionError(message, field="dataset", code="needs_server")
+            return context.connections[SHARED]
         if self.connection not in context.connections:
             message = f"Connection {self.connection} has no binding in {context.environment}"
             raise DefinitionError(message, field="connection", code="no_binding")

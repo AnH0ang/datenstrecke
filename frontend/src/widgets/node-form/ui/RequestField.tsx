@@ -8,9 +8,12 @@ import { ActionButton, Combobox } from "@/shared/kit";
 import { count } from "@/shared/lib/format";
 import { textOf } from "@/shared/lib/text";
 import { FieldError } from "@/shared/ui/field";
+import { Switch } from "@/shared/ui/switch";
 
+import { requestWithoutBody } from "../model/body";
 import { paramParse } from "../model/place";
 import { type Definitions, resolved } from "../model/schema";
+import { BodyInput } from "./BodyInput";
 import { FieldRow } from "./FieldRow";
 import { Choice, Rows, TextInput, toMapping, valueShow } from "./inputs";
 import { RequestAnswer } from "./RequestAnswer";
@@ -30,7 +33,9 @@ const PAGE_LABELS: Record<string, string> = {
   start: "First page",
   cursor: "Where the mark is",
   limit: "Pages at most",
+  sent_in: "Sent in",
 };
+const SENT_IN: Record<string, string> = { address: "The address", body: "The body" };
 
 type Props = {
   node: FlowNode;
@@ -61,6 +66,9 @@ export function RequestField({ node, errors, definitions, disabled }: Props) {
   const id = (field: string) => `${node.name}-request-${field}`;
   const set = (field: string[], value: unknown) =>
     edit((files) => nodeSet(files, node.name, ["request", ...field], value), `${node.name}.request.${field.join(".")}`);
+  const posts = request.method === "POST";
+  const methodSet = (method: string) =>
+    method === "POST" ? set(["method"], method) : set([], requestWithoutBody(request));
   const own = (field: string) =>
     errors.filter((item) => item.field === `request.${field}` || item.field.startsWith(`request.${field}.`));
   const send = () =>
@@ -84,6 +92,23 @@ export function RequestField({ node, errors, definitions, disabled }: Props) {
           value={textOf(request.path)}
           onCommit={(next) => set(["path"], next)}
           placeholder="orders"
+          disabled={disabled}
+        />
+      </FieldRow>
+      <FieldRow
+        id={id("method")}
+        label="Method"
+        hint={posts ? undefined : "Most services answer to GET. A search or GraphQL often wants a POST"}
+        errors={own("method")}
+      >
+        <Choice
+          id={id("method")}
+          value={posts ? "POST" : "GET"}
+          options={[
+            { value: "GET", label: "GET" },
+            { value: "POST", label: "POST, with a body" },
+          ]}
+          onChange={methodSet}
           disabled={disabled}
         />
       </FieldRow>
@@ -118,12 +143,60 @@ export function RequestField({ node, errors, definitions, disabled }: Props) {
           )}
         />
       </FieldRow>
+      {posts && (
+        <>
+          <FieldRow
+            id={id("body")}
+            label="Body"
+            hint="As YAML or JSON. A text can use ${params.NAME} and ${run.date}"
+            errors={own("body")}
+          >
+            <BodyInput
+              id={id("body")}
+              value={request.body as Value | undefined}
+              onCommit={(next) => set(["body"], next)}
+              disabled={disabled}
+            />
+          </FieldRow>
+          <FieldRow id={id("encoding")} label="Sent as" errors={own("encoding")}>
+            <Choice
+              id={id("encoding")}
+              value={textOf(request.encoding, "json")}
+              options={[
+                { value: "json", label: "JSON" },
+                { value: "form", label: "A form, as a web page sends it" },
+              ]}
+              onChange={(next) => set(["encoding"], next === "json" ? undefined : next)}
+              disabled={disabled}
+            />
+          </FieldRow>
+          <FieldRow
+            id={id("read_only")}
+            label="It only reads"
+            hint={
+              request.read_only
+                ? "A build sends it again after an error"
+                : "Off: a build sends it once, because it could change something in the service"
+            }
+            errors={own("read_only")}
+          >
+            <Switch
+              id={id("read_only")}
+              checked={Boolean(request.read_only)}
+              onCheckedChange={(next) => set(["read_only"], next || undefined)}
+              disabled={disabled ?? false}
+            />
+          </FieldRow>
+        </>
+      )}
       <div className="space-y-3">
         <ActionButton
           type="button"
           variant="outline"
           size="sm"
-          blocked={allowed("dataset:preview")}
+          blocked={
+            allowed("dataset:preview") ?? (posts ? (allowed("flow:run") ?? allowed("connection:use")) : undefined)
+          }
           disabled={!name || tried.isPending}
           onClick={send}
         >
@@ -131,7 +204,9 @@ export function RequestField({ node, errors, definitions, disabled }: Props) {
         </ActionButton>
         {!tried.data && !tried.isError && (
           <p className="text-sm text-muted-foreground">
-            Sends one request and shows what comes back. Nothing is stored.
+            {posts
+              ? "Sends the POST once, for real, and shows what comes back. Previews and checks never send it."
+              : "Sends one request and shows what comes back. Nothing is stored."}
           </p>
         )}
         {tried.isError && <FieldError>{errorText(tried.error)}</FieldError>}
@@ -185,7 +260,7 @@ export function RequestField({ node, errors, definitions, disabled }: Props) {
       {way && (
         <div className="grid grid-cols-2 gap-4">
           {Object.entries(way.properties ?? {})
-            .filter(([field]) => field !== "type")
+            .filter(([field]) => field !== "type" && (field !== "sent_in" || posts))
             // Every way has a limit, and hardly anybody needs to change it.
             .toSorted(([a], [b]) => Number(a === "limit") - Number(b === "limit"))
             .map(([field, schema]) => (
@@ -197,23 +272,33 @@ export function RequestField({ node, errors, definitions, disabled }: Props) {
                 required={way.required?.includes(field) ?? false}
                 errors={own(`pages.${field}`)}
               >
-                <TextInput
-                  id={id(`pages-${field}`)}
-                  type={schema.type === "integer" ? "number" : "text"}
-                  value={valueShow(pages?.[field])}
-                  placeholder={valueShow(schema.default)}
-                  onCommit={(next) =>
-                    set(
-                      ["pages", field],
-                      next === "" && schema.default !== undefined
-                        ? undefined
-                        : schema.type === "integer"
-                          ? Number(next)
-                          : next,
-                    )
-                  }
-                  disabled={disabled}
-                />
+                {schema.enum ? (
+                  <Choice
+                    id={id(`pages-${field}`)}
+                    value={textOf(pages?.[field] ?? schema.default)}
+                    options={schema.enum.map((item) => ({ value: item, label: SENT_IN[item] ?? item }))}
+                    onChange={(next) => set(["pages", field], next === schema.default ? undefined : next)}
+                    disabled={disabled}
+                  />
+                ) : (
+                  <TextInput
+                    id={id(`pages-${field}`)}
+                    type={schema.type === "integer" ? "number" : "text"}
+                    value={valueShow(pages?.[field])}
+                    placeholder={valueShow(schema.default)}
+                    onCommit={(next) =>
+                      set(
+                        ["pages", field],
+                        next === "" && schema.default !== undefined
+                          ? undefined
+                          : schema.type === "integer"
+                            ? Number(next)
+                            : next,
+                      )
+                    }
+                    disabled={disabled}
+                  />
+                )}
               </FieldRow>
             ))}
         </div>

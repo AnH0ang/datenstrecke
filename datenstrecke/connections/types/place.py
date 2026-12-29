@@ -7,12 +7,18 @@ from datenstrecke.connections.types.request import Request
 from datenstrecke.core.durations import Duration
 from datenstrecke.core.expressions import Context
 from datenstrecke.core.family import BaseSpec, unset
+from datenstrecke.core.names import ForeignName
 
 
 class Place(BaseSpec):
     """Where a dataset lives outside the store, and how it is read or written there."""
 
     connection: str | None = Field(default=None, description="The connection it lives in, which makes it external")
+    dataset: ForeignName | None = Field(
+        default=None,
+        exclude_if=unset,
+        description="To read: a dataset that another project shares, as PROJECT/DATASET. It needs no connection",
+    )
     path: str | None = Field(default=None, description="A file, or to read a pattern such as events/*.parquet")
     table: str | None = Field(default=None, description="A table of a database, or of an Iceberg catalog")
     query: str | None = Field(default=None, description="To read: a query that runs in the database")

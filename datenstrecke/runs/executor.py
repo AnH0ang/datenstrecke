@@ -43,7 +43,7 @@ def step_compute(workspace: Workspace, step: Step, commit: str) -> dict[str, Out
     """What a step leaves in each of its datasets."""
     project, transform = workspace.project, workspace.project.transforms.get(step.node)
     if transform is None:
-        return {step.node: Outcome(project.datasets[step.node].scan(workspace.context))}
+        return {step.node: Outcome(workspace.read(step.node))}
     learned = project.learned(step.node)
     tags = {
         "datenstrecke.input": f"{learned}@{workspace.planned.get(learned, '')}" if learned else "",
@@ -156,6 +156,8 @@ def step_run(
         first = str(error).split("\n")[0]
         result.error = f"{type(error).__name__}: {first}".strip(": ")
         result.retryable = isinstance(error, OSError)
+    finally:
+        workspace.connections_close()
     result.duration = time.monotonic() - started
     return result
 

@@ -12,6 +12,7 @@ class Gcs(BaseFileConnection):
     """Google Cloud Storage."""
 
     secrets: ClassVar[tuple[str, ...]] = ("service_account_key",)
+    tuning: ClassVar[tuple[str, ...]] = ("bucket",)
     type: Literal["gcs"] = "gcs"
     bucket: str = Field(description="Bucket, with an optional prefix")
     service_account_key: Multiline = Field(default="", description="The JSON key. Empty uses the machine's credentials")

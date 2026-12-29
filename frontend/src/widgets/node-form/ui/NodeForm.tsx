@@ -51,6 +51,7 @@ import { UNSET, VALUES } from "../model/words";
 import { FairnessField } from "./FairnessField";
 import { FieldRow } from "./FieldRow";
 import { LabelFields } from "./LabelFields";
+import { ForeignField, SharedField } from "./SharingFields";
 import { SingleForm } from "./SingleForm";
 import { TableEditor } from "./TableEditor";
 import {
@@ -896,6 +897,7 @@ function TransformForm({ node, errors, disabled, children }: Props) {
 /** The fields that say where an external dataset lives. Removing the connection removes them all. */
 const PLACE = [
   "connection",
+  "dataset",
   "path",
   "table",
   "query",
@@ -971,16 +973,21 @@ function DatasetForm({ node, errors, disabled }: Props) {
         hint={
           written
             ? `${node.writer?.name} writes it. In a connection it is written there once its checks have passed`
-            : "No transform writes it, so it is read from a connection, or its rows stand in the flow"
+            : "No transform writes it, so it is read from somewhere, or its rows stand in the flow"
         }
         errors={own("")}
       >
         <Choice
-          value={node.typed ? "flow" : node.external ? "connection" : "store"}
+          value={node.typed ? "flow" : node.foreign ? "project" : node.external ? "connection" : "store"}
           options={[
             ...(written ? [{ value: "store", label: "In the store, as a snapshot" }] : []),
             { value: "connection", label: "In a connection" },
-            ...(written ? [] : [{ value: "flow", label: "In the flow, typed in" }]),
+            ...(written
+              ? []
+              : [
+                  { value: "project", label: "In another project" },
+                  { value: "flow", label: "In the flow, typed in" },
+                ]),
           ]}
           onChange={(next) =>
             edit((files) => {
@@ -989,6 +996,7 @@ function DatasetForm({ node, errors, disabled }: Props) {
                 files,
               );
               if (next === "store") return away;
+              if (next === "project") return nodeSet(away, node.name, ["dataset"], "");
               if (next === "flow")
                 return nodeSet(away, node.name, ["values"], { types: { column_1: "String" }, rows: [] });
               return nodeSet(nodeSet(away, node.name, ["connection"], "project"), node.name, ["path"], "");
@@ -1007,7 +1015,8 @@ function DatasetForm({ node, errors, disabled }: Props) {
           />
         </FieldRow>
       )}
-      {node.external && (
+      {node.foreign && <ForeignField node={node} set={set} own={own} disabled={disabled} />}
+      {node.external && !node.foreign && (
         <>
           {control("connection", "Connection", true)}
           {kind === "table" && control("table", "Table", !node.value.query)}
@@ -1094,6 +1103,9 @@ function DatasetForm({ node, errors, disabled }: Props) {
             disabled={disabled ?? false}
           />
         </FieldRow>
+      )}
+      {node.kind === "table" && (stored || Boolean(node.value.shared)) && (
+        <SharedField node={node} set={set} own={own} disabled={disabled} />
       )}
       <Group node={node} set={set("group")} errors={own("group")} disabled={disabled} />
     </FieldGroup>

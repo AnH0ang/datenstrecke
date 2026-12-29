@@ -314,6 +314,110 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaginatedInstanceAuditListOutputList'
           description: ''
+  /instance/connections:
+    get:
+      operationId: shared_connection_list
+      description: The connections that are kept for several projects, with who may
+        use them and who does.
+      tags:
+      - connections
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SharedConnectionListOutput'
+          description: ''
+  /instance/connections/{name}:
+    post:
+      operationId: shared_connection_set
+      description: |-
+        Create or change a connection for several projects. A secret that is left out keeps its value.
+
+        What it has for `prod` is only used in `prod`, and what it has for branches only there.
+      parameters:
+      - in: path
+        name: name
+        schema:
+          type: string
+        required: true
+      tags:
+      - connections
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SharedConnectionSetInputRequest'
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SharedConnectionSetOutput'
+          description: ''
+  /instance/connections/{name}/delete:
+    post:
+      operationId: shared_connection_delete
+      description: Delete a shared connection with its secrets. A project that uses
+        it has no binding afterwards.
+      parameters:
+      - in: path
+        name: name
+        schema:
+          type: string
+        required: true
+      tags:
+      - connections
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SharedConnectionDeleteInputRequest'
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SharedConnectionDeleteOutput'
+          description: ''
+  /instance/connections/{name}/test:
+    post:
+      operationId: shared_connection_test
+      description: List the root of a shared connection, from a worker, in the Python
+        environment of a project that may use it.
+      parameters:
+      - in: path
+        name: name
+        schema:
+          type: string
+        required: true
+      tags:
+      - connections
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SharedConnectionTestInputRequest'
+        required: true
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SharedConnectionTestOutput'
+          description: ''
   /instance/members:
     get:
       operationId: instance_member_list
@@ -937,7 +1041,8 @@ paths:
     get:
       operationId: contract_get
       description: |-
-        What a branch does to the datasets that are certified on `main`: columns that go away or get another type.
+        What a branch does to the datasets that are certified on `main` or shared with other projects there: columns that
+        go away or get another type, and projects that may no longer read them.
 
         If there is anything, somebody who has no commit on the branch has to approve it before it can be published. It
         takes the scope `dataset:read` in `prod`.
@@ -1334,8 +1439,10 @@ paths:
   /projects/{project}/connections/{name}:
     post:
       operationId: connection_set
-      description: Define a connection and its bindings. A secret that is left out
-        keeps its value.
+      description: |-
+        Define a connection and its bindings. A secret that is left out keeps its value.
+
+        `{"shared": NAME}` as a binding names a shared connection, in the place of settings and secrets of its own.
       parameters:
       - in: path
         name: name
@@ -1437,7 +1544,8 @@ paths:
       description: |-
         Send one request to a web service through its connection, and see the answer as it came.
 
-        It helps to find out where the rows are. A secret that the service repeats is blanked out.
+        It helps to find out where the rows are. A secret that the service repeats is blanked out. A POST can change
+        something in the service, so it takes the scopes of a build as well.
       parameters:
       - in: query
         name: env
@@ -4042,6 +4150,29 @@ paths:
                 type: string
                 format: binary
           description: ''
+  /projects/{project}/readers:
+    get:
+      operationId: reader_list
+      description: Which projects read the shared datasets of this one, on their `main`.
+        Their builds fail without them.
+      parameters:
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - catalog
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReaderListOutput'
+          description: ''
   /projects/{project}/reports:
     get:
       operationId: report_list
@@ -4476,6 +4607,55 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ServiceAccountCreateOutput'
+          description: ''
+  /projects/{project}/shared:
+    get:
+      operationId: shared_list
+      description: |-
+        The datasets that other projects share with this one, with what they hold in `prod`.
+
+        A dataset reads one with its field `dataset`. Which projects may do that stands on `main` of the project that owns
+        it.
+      parameters:
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - catalog
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SharedListOutput'
+          description: ''
+  /projects/{project}/shared-connections:
+    get:
+      operationId: lent_connection_list
+      description: The shared connections that a project may use, which an administrator
+        of the instance keeps.
+      parameters:
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - connections
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LentConnectionListOutput'
           description: ''
   /projects/{project}/steps:
     get:
@@ -5414,6 +5594,11 @@ components:
       - scope
       - target
       - token
+    BindingKind:
+      enum:
+      - prod
+      - dev
+      type: string
     BlankEnum:
       enum:
       - ''
@@ -5572,8 +5757,15 @@ components:
           type: string
           format: uuid
           nullable: true
+        missing:
+          type: array
+          items:
+            type: string
+          description: Projects that the files name in `shared` or in a dataset, and
+            that do not exist
       required:
       - commit
+      - missing
       - run
     BranchUpdateInputRequest:
       type: object
@@ -6872,6 +7064,12 @@ components:
           type: array
           items:
             type: string
+        shared:
+          type: string
+          description: The shared connection that stands in for own settings
+        refusal:
+          type: string
+          description: Why that one cannot be used any more
         tested_at:
           type: string
           format: date-time
@@ -6881,7 +7079,9 @@ components:
       required:
       - config
       - kind
+      - refusal
       - secrets
+      - shared
       - test_error
       - tested_at
       - type
@@ -6935,6 +7135,12 @@ components:
           type: array
           items:
             type: string
+        shared:
+          type: string
+          description: The shared connection that stands in for own settings
+        refusal:
+          type: string
+          description: Why that one cannot be used any more
         tested_at:
           type: string
           format: date-time
@@ -6944,7 +7150,9 @@ components:
       required:
       - config
       - kind
+      - refusal
       - secrets
+      - shared
       - test_error
       - tested_at
       - type
@@ -7003,11 +7211,24 @@ components:
         after:
           type: string
           description: Its new type. Empty if it goes away
+        certified:
+          type: boolean
+        readers:
+          type: array
+          items:
+            type: string
+          description: The projects that read it
+        unshared:
+          type: boolean
+          description: It stays, and these projects may no longer read it
       required:
       - after
       - before
+      - certified
       - column
       - dataset
+      - readers
+      - unshared
     ConversationDeleteOutput:
       type: object
       properties:
@@ -8215,6 +8436,44 @@ components:
       required:
       - error
       - ok
+    LentConnectionListOutput:
+      type: object
+      properties:
+        connections:
+          type: array
+          items:
+            $ref: '#/components/schemas/LentConnectionListOutputConnections'
+      required:
+      - connections
+    LentConnectionListOutputConnections:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        bindings:
+          type: array
+          items:
+            $ref: '#/components/schemas/LentConnectionListOutputConnectionsBindings'
+      required:
+      - bindings
+      - description
+      - name
+    LentConnectionListOutputConnectionsBindings:
+      type: object
+      properties:
+        kind:
+          type: string
+        type:
+          type: string
+        config:
+          type: object
+          additionalProperties: {}
+      required:
+      - config
+      - kind
+      - type
     LogListOutput:
       type: object
       properties:
@@ -10198,6 +10457,11 @@ components:
           - $ref: '#/components/schemas/NodeGetOutputPlace'
           nullable: true
           description: Where an external dataset lives
+        readers:
+          type: array
+          items:
+            $ref: '#/components/schemas/NodeGetOutputReaders'
+          description: Who reads it in other projects, on their `main`
         target:
           type: string
           description: The label column of a model that is trained on it, directly
@@ -10211,6 +10475,7 @@ components:
       - downstream
       - history
       - place
+      - readers
       - report
       - state
       - target
@@ -10410,9 +10675,10 @@ components:
       properties:
         connection:
           type: string
+          description: Empty for one of another project
         target:
           type: string
-          description: The path, the table or `query`
+          description: The path, the table, `query`, or a dataset of another project
         mode:
           type: string
           description: How a transform writes it
@@ -10424,6 +10690,17 @@ components:
       - mode
       - target
       - written
+    NodeGetOutputReaders:
+      type: object
+      properties:
+        project:
+          type: string
+        name:
+          type: string
+          description: What it is called there
+      required:
+      - name
+      - project
     NodeGetOutputState:
       type: object
       properties:
@@ -10473,6 +10750,19 @@ components:
         connection:
           type: string
           description: Of an external dataset
+        dataset:
+          type: string
+          description: The dataset of another project that it is, as `PROJECT/DATASET`
+        shared_with:
+          type: array
+          items:
+            type: string
+          description: The projects that may read it. `*` is every project
+        origin:
+          allOf:
+          - $ref: '#/components/schemas/NodeGetOutputStateOrigin'
+          nullable: true
+          description: The snapshot of the other project, if it is read in place
         snapshot:
           allOf:
           - $ref: '#/components/schemas/NodeGetOutputStateSnapshot'
@@ -10510,6 +10800,7 @@ components:
       - checks
       - columns
       - connection
+      - dataset
       - description
       - flow
       - instead
@@ -10521,10 +10812,12 @@ components:
       - max_age
       - metrics
       - node
+      - origin
       - outdated
       - outputs
       - owner
       - role
+      - shared_with
       - snapshot
       - tags
       - transform
@@ -10573,6 +10866,21 @@ components:
       - status
       - type
       - value
+    NodeGetOutputStateOrigin:
+      type: object
+      properties:
+        fingerprint:
+          type: string
+        rows:
+          type: integer
+          nullable: true
+        built_at:
+          type: string
+          format: date-time
+      required:
+      - built_at
+      - fingerprint
+      - rows
     NodeGetOutputStateSnapshot:
       type: object
       properties:
@@ -10667,6 +10975,19 @@ components:
         connection:
           type: string
           description: Of an external dataset
+        dataset:
+          type: string
+          description: The dataset of another project that it is, as `PROJECT/DATASET`
+        shared_with:
+          type: array
+          items:
+            type: string
+          description: The projects that may read it. `*` is every project
+        origin:
+          allOf:
+          - $ref: '#/components/schemas/NodeListOutputNodesOrigin'
+          nullable: true
+          description: The snapshot of the other project, if it is read in place
         snapshot:
           allOf:
           - $ref: '#/components/schemas/NodeListOutputNodesSnapshot'
@@ -10704,6 +11025,7 @@ components:
       - checks
       - columns
       - connection
+      - dataset
       - description
       - flow
       - instead
@@ -10715,10 +11037,12 @@ components:
       - max_age
       - metrics
       - node
+      - origin
       - outdated
       - outputs
       - owner
       - role
+      - shared_with
       - snapshot
       - tags
       - transform
@@ -10767,6 +11091,21 @@ components:
       - status
       - type
       - value
+    NodeListOutputNodesOrigin:
+      type: object
+      properties:
+        fingerprint:
+          type: string
+        rows:
+          type: integer
+          nullable: true
+        built_at:
+          type: string
+          format: date-time
+      required:
+      - built_at
+      - fingerprint
+      - rows
     NodeListOutputNodesSnapshot:
       type: object
       properties:
@@ -11031,6 +11370,9 @@ components:
       - path
       - status
       - url
+    NullEnum:
+      enum:
+      - null
     PackageAction:
       enum:
       - set
@@ -11883,10 +12225,24 @@ components:
           items:
             type: string
           description: Triggers that wait to be resumed
+        not_shared:
+          type: array
+          items:
+            type: string
+          description: Datasets of other projects, as `PROJECT/DATASET`, that are
+            shared with the original by its name
+        refused:
+          type: array
+          items:
+            type: string
+          description: Connections that lead to a shared one, which an administrator
+            has to let the copy use
       required:
       - description
       - id
+      - not_shared
       - paused
+      - refused
       - slug
       - without_secrets
     ProjectCreateInputRequest:
@@ -11958,6 +12314,11 @@ components:
           type: string
           minLength: 1
           description: The key of the project
+        despite_readers:
+          type: boolean
+          default: false
+          description: Also if other projects read its shared datasets. Their builds
+            fail afterwards
       required:
       - confirm
     ProjectDeleteOutput:
@@ -12204,6 +12565,31 @@ components:
           default: 1000
       required:
       - query
+    ReaderListOutput:
+      type: object
+      properties:
+        readers:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReaderListOutputReaders'
+      required:
+      - readers
+    ReaderListOutputReaders:
+      type: object
+      properties:
+        dataset:
+          type: string
+          description: Of this project
+        project:
+          type: string
+          description: The project that reads it
+        name:
+          type: string
+          description: What it is called there
+      required:
+      - dataset
+      - name
+      - project
     RelationListOutput:
       type: object
       properties:
@@ -12545,7 +12931,7 @@ components:
         request:
           type: object
           additionalProperties: {}
-          description: 'As in a dataset: path, params, rows and pages'
+          description: As in a dataset, such as path, params, body, rows and pages
         format:
           type: string
           nullable: true
@@ -13801,6 +14187,233 @@ components:
       - stopped
       - failed
       type: string
+    SharedConnectionDeleteInputRequest:
+      type: object
+      properties:
+        despite_projects:
+          type: boolean
+          default: false
+          description: Also if projects use it
+    SharedConnectionDeleteOutput:
+      type: object
+      properties:
+        deleted:
+          type: boolean
+      required:
+      - deleted
+    SharedConnectionListOutput:
+      type: object
+      properties:
+        connections:
+          type: array
+          items:
+            $ref: '#/components/schemas/SharedConnectionListOutputConnections'
+      required:
+      - connections
+    SharedConnectionListOutputConnections:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        everywhere:
+          type: boolean
+          description: Every project may use it
+        projects:
+          type: array
+          items:
+            type: string
+        bindings:
+          type: array
+          items:
+            $ref: '#/components/schemas/SharedConnectionListOutputConnectionsBindings'
+        users:
+          type: array
+          items:
+            $ref: '#/components/schemas/SharedConnectionListOutputConnectionsUsers'
+      required:
+      - bindings
+      - description
+      - everywhere
+      - name
+      - projects
+      - users
+    SharedConnectionListOutputConnectionsBindings:
+      type: object
+      properties:
+        kind:
+          type: string
+        type:
+          type: string
+        config:
+          type: object
+          additionalProperties: {}
+        secrets:
+          type: array
+          items:
+            type: string
+        tested_at:
+          type: string
+          format: date-time
+          nullable: true
+        test_error:
+          type: string
+      required:
+      - config
+      - kind
+      - secrets
+      - test_error
+      - tested_at
+      - type
+    SharedConnectionListOutputConnectionsUsers:
+      type: object
+      properties:
+        project:
+          type: string
+        connection:
+          type: string
+          description: Its name there
+        kind:
+          type: string
+        refusal:
+          type: string
+          description: Why it does not work there any more
+      required:
+      - connection
+      - kind
+      - project
+      - refusal
+    SharedConnectionSetInputRequest:
+      type: object
+      properties:
+        description:
+          type: string
+          default: ''
+          maxLength: 200
+        everywhere:
+          type: boolean
+          default: false
+          description: Let every project use it
+        projects:
+          type: array
+          items:
+            type: string
+            minLength: 1
+          description: The projects that may use it
+        prod:
+          type: object
+          additionalProperties: {}
+          nullable: true
+        dev:
+          type: object
+          additionalProperties: {}
+          nullable: true
+        despite_projects:
+          type: boolean
+          default: false
+          description: Also if a project that uses it loses it. Its builds fail afterwards
+    SharedConnectionSetOutput:
+      type: object
+      properties:
+        name:
+          type: string
+        bindings:
+          type: array
+          items:
+            $ref: '#/components/schemas/SharedConnectionSetOutputBindings'
+      required:
+      - bindings
+      - name
+    SharedConnectionSetOutputBindings:
+      type: object
+      properties:
+        kind:
+          type: string
+        type:
+          type: string
+      required:
+      - kind
+      - type
+    SharedConnectionTestInputRequest:
+      type: object
+      properties:
+        kind:
+          $ref: '#/components/schemas/BindingKind'
+      required:
+      - kind
+    SharedConnectionTestOutput:
+      type: object
+      properties:
+        ok:
+          type: boolean
+        error:
+          type: string
+        entries:
+          type: integer
+      required:
+      - entries
+      - error
+      - ok
+    SharedListOutput:
+      type: object
+      properties:
+        datasets:
+          type: array
+          items:
+            $ref: '#/components/schemas/SharedListOutputDatasets'
+      required:
+      - datasets
+    SharedListOutputDatasets:
+      type: object
+      properties:
+        project:
+          type: string
+        dataset:
+          type: string
+        description:
+          type: string
+        owner:
+          type: string
+        trust:
+          nullable: true
+          oneOf:
+          - $ref: '#/components/schemas/Trust'
+          - $ref: '#/components/schemas/NullEnum'
+        rows:
+          type: integer
+          nullable: true
+          description: null as long as nobody has built it
+        built_at:
+          type: string
+          format: date-time
+          nullable: true
+        columns:
+          type: array
+          items:
+            $ref: '#/components/schemas/SharedListOutputDatasetsColumns'
+      required:
+      - built_at
+      - columns
+      - dataset
+      - description
+      - owner
+      - project
+      - rows
+      - trust
+    SharedListOutputDatasetsColumns:
+      type: object
+      properties:
+        name:
+          type: string
+        type:
+          type: string
+        description:
+          type: string
+      required:
+      - description
+      - name
+      - type
     SnapshotGetOutput:
       type: object
       properties:

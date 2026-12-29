@@ -15,6 +15,7 @@ class BigQuery(BaseDriverConnection):
     """Google BigQuery."""
 
     secrets: ClassVar[tuple[str, ...]] = ("service_account_key",)
+    tuning: ClassVar[tuple[str, ...]] = ("project", "location")
     table_names: ClassVar[str] = r"([a-z][a-z0-9-]*\.)?\w+\.\w+"
     dialect: ClassVar[str] = "bigquery"
     module: ClassVar[str] = "google.cloud.bigquery.dbapi"

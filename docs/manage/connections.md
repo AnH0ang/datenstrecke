@@ -44,6 +44,7 @@ To check a binding later, click the **Actions** button of the connection, and th
 | **Amazon S3 or compatible** | `s3` | Files in a bucket of Amazon S3 or of a store that speaks its protocol. |
 | **Google Cloud Storage** | `gcs` | Files in a bucket. |
 | **Azure Blob Storage** | `azure` | Files in a container of Blob Storage or Data Lake Storage. |
+| **Nextcloud or WebDAV** | `webdav` | Files in Nextcloud, ownCloud, or on another server that speaks WebDAV. |
 | **SFTP server** | `sftp` | Files on a server that is reached over SSH. |
 | **REST API or files on the web** | `rest` | The answers of a web service in JSON or CSV, and files that have an address. It only reads. |
 | **MySQL or MariaDB** | `mysql` | Tables and queries. |
@@ -57,6 +58,8 @@ To check a binding later, click the **Actions** button of the connection, and th
 | **Folder on the server** | `local` | Files in the data folder of the project on the server. |
 
 For the fields of each type, see the [connection reference](../reference/connections.md).
+
+If a database is in a private network, enter an **SSH server** in its connection. The builds then reach it [through that server](../reference/connections.md#behind-an-ssh-server).
 
 ## Use a connection in a flow
 
@@ -92,6 +95,7 @@ A dataset of a `rest` connection says what to ask the service for. In the Studio
 
 1. On the canvas, add a dataset, and choose the connection. The form then asks for an address in the place of a file.
 1. Enter the **Address**, which is what comes after the address of the connection, and the **Parameters** that the service needs. Both can use `${params.NAME}` and `${run.date}`.
+1. If the service wants a body, as a search or GraphQL often does, set **Method** to **POST** and enter the **Body**. The connection has to [allow that](../reference/datasets.md#requests-with-a-body), and only a build sends it. If the request changes nothing in the service, turn on **It only reads**. Then a build tries again after an error.
 1. Click **Try it**. The Studio sends one request and shows the answer, with its status and how long it took. Nothing is stored.
 1. If the rows aren't the whole answer, click the list that holds them under **Lists in the answer**.
 1. If the service hands out its rows in parts, choose under **Next page** how to go on, and click **Try it** again. It says how the next page would be asked for.
@@ -115,15 +119,25 @@ A service often counts or limits how much you ask, so datenstrecke asks as littl
 - A build asks for all pages once and keeps them as a snapshot. With `refresh: 1h`, builds within an hour of each other share it.
 - Until there is a snapshot, a check asks for the first page, and a preview for up to 10. After that, both use the snapshot, as long as the request stays the same.
 
+On a day without rows, the dataset is an empty table with the columns of its last snapshot. For the first build, pin the columns with a [`schema` check](../reference/checks.md#schema).
+
 See [Web services](../reference/datasets.md#web-services) for the fields.
 
 ## Secrets
 
 A secret field, such as a secret access key or a password, is written once and never shown again.
 The server stores it encrypted. It appears in no file, no log, and no fingerprint.
-To change a secret, edit the connection and enter a new value. A secret field that you leave empty keeps its value.
+To change a secret, edit the connection and enter a new value. A secret field that you leave empty keeps its value, as long as the connection leads to the same place. After a change of the address, you have to [enter its secrets again](../reference/connections.md). Otherwise, whoever may change a connection could have a password sent to a server of their own.
 
 If you leave the credentials of a bucket empty, the workers use the credentials of the machine that they run on, such as an instance role.
+
+## Shared connections
+
+An administrator of the instance can keep a connection for several projects, with its secrets in one place. To use one, open **Type** on the **prod** or the **Branches** tab, and choose it under **Kept by an administrator**. The list has only the ones that your project may use.
+
+Your project keeps its own name for the connection, so flow files don't change. You see where it leads, but not its secrets. In `prod`, it uses what the shared connection has for `prod`, and on branches what it has for branches.
+
+See [Shared connections](../self-hosting/shared-connections.md) for how to add one.
 
 ## Uploaded files
 

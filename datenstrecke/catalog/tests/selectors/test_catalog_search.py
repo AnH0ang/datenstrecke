@@ -1,7 +1,7 @@
 import pytest
 
 from datenstrecke.access.tests.factories import BindingFactory
-from datenstrecke.catalog.selectors import catalog_search
+from datenstrecke.catalog.selectors.search import catalog_search
 from datenstrecke.projects import repositories
 from datenstrecke.projects.services.projects import project_create
 from datenstrecke.runs.tests.utils import build

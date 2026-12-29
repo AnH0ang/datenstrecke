@@ -41,6 +41,8 @@ Scope names are stable: new ones are added, and none is renamed.
 
 `code:write` is separate from `flow:write` on purpose. Without code, a flow can only do what the transform types allow. Python code runs on a worker with the access of that worker.
 
+Checking, previewing, or profiling a flow that isn't saved yet takes `flow:write`, as saving it does, because the flow decides what the connections of the project are asked for. Without that scope, you can check and preview what is on a branch.
+
 A flow can hold code in the field `code` of a `python` transform. Changing that code takes `code:write`, and so does checking or previewing code that isn't saved yet. With `flow:write` alone, you can change everything around the code, connect the transform to other datasets, and delete it.
 
 ## Instance scopes

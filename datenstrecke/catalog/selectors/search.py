@@ -9,6 +9,8 @@ from django.db.models import Func, JSONField
 from datenstrecke.access.scopes import Scope
 from datenstrecke.access.selectors import project_list_granted
 from datenstrecke.authentication.models import Token
+from datenstrecke.catalog.selectors.offers import sharing_get
+from datenstrecke.catalog.selectors.sharing import shared_snapshots
 from datenstrecke.flows.loading import project_load
 from datenstrecke.projects import repositories
 from datenstrecke.projects.models import MAIN, PROD, Project
@@ -36,6 +38,8 @@ class Entry:
     owner: str = ""
     tags: tuple[str, ...] = ()
     trust: str = ""
+    source: str = ""
+    """Of a dataset that another project shares: that one, as `PROJECT/DATASET`."""
 
     def rank(self, words: list[str]) -> int | None:
         """How well it fits, from 0 on. None when it does not have every word.
@@ -43,7 +47,8 @@ class Entry:
         `tag:money` looks only at the tags, and `owner:` and `trust:` work the same way.
         """
         fields = {"tag": " ".join(self.tags), "owner": self.owner, "trust": self.trust}
-        name, own = self.name.lower(), " ".join([self.name, self.description, *fields.values()]).lower()
+        own = " ".join([self.name, self.description, self.source, *fields.values()]).lower()
+        name = self.name.lower()
         found = 0
         for word in words:
             field, _, value = word.partition(":")
@@ -77,7 +82,8 @@ def catalog_get(slug: str, commit: str) -> tuple[Entry, ...]:
     for name, dataset in definition.datasets.items():
         labels = {"owner": dataset.owner, "tags": tuple(dataset.tags), "trust": dataset.trust or ""}
         flow = definition.file_of(name)
-        entries.append(Entry(definition.kinds[name], slug, name, flow, dataset.description, **labels))
+        source = dataset.dataset or ""
+        entries.append(Entry(definition.kinds[name], slug, name, flow, dataset.description, source=source, **labels))
         entries += [Entry("column", slug, column, flow, about, name) for column, about in dataset.columns.items()]
     return tuple(entries)
 
@@ -89,6 +95,11 @@ def columns_built(*, user: User, token: Token | None) -> Iterator[tuple[str, str
     names = Func("snapshot__manifest", template=path, output_field=JSONField())
     pointers = Pointer.objects.filter(project__in=projects, environment=PROD).annotate(names=names)
     yield from pointers.values_list("project__slug", "node", "names")
+    for project in projects:
+        if reads := sharing_get(project.slug).reads:
+            shared = shared_snapshots(project=project, paths=reads.values())
+            for name, path in reads.items():
+                yield project.slug, name, [column.name for column in shared[path].columns] if path in shared else []
 
 
 def catalog_list(*, user: User, token: Token | None = None) -> list[Entry]:

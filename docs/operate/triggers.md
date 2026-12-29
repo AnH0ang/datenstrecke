@@ -84,6 +84,7 @@ watch:
 | Files | The size, the modification time, or the ETag of a file is different, or a pattern such as `orders/*.parquet` matches other files. |
 | A Delta table | It has a new version. |
 | An Iceberg table | It has a new snapshot, or other columns. |
+| A [dataset of another project](share-data.md) | It has a new snapshot in `prod` of that project. |
 | A file with an address, from a `rest` connection | The server says so in the header `ETag` or `Last-Modified`. The dataset needs `refresh: always`, which is the default. |
 
 Other data of a web service can't be watched, because nobody knows whether it has changed without asking for all of it. Start such a trigger on a schedule.

@@ -52,6 +52,7 @@ import { type Asked, askedOf } from "../model/contract";
 import { useGraphs, useImpact } from "../model/graphs";
 import { planGroups } from "../model/plan";
 import { reportsSent, type Sent } from "../model/reports";
+import { newlyShared, type Shared } from "../model/sharing";
 import { DataChanges } from "./DataChanges";
 import { ImpactCard } from "./ImpactCard";
 import { ReviewCard } from "./ReviewCard";
@@ -136,8 +137,15 @@ function Changes({ change }: { change: ChangeGetOutput }) {
   });
   const publish = useMutation({
     ...branchPublishMutation(),
-    onSuccess: async ({ run }) => {
+    onSuccess: async ({ run, missing }) => {
       toast.success(`${branch} is published. prod follows the new main`);
+      if (missing.length) {
+        toast.warning(`There is no project ${missing.join(" and no project ")}`, {
+          description: "The files share a dataset with it, or read one from it. Correct the name, or take it out.",
+          duration: Number.POSITIVE_INFINITY,
+          closeButton: true,
+        });
+      }
       await client.invalidateQueries();
       if (run) void navigate({ to: "/projects/$project/runs/$run", params: { project, run }, search: { env: "prod" } });
     },
@@ -448,6 +456,7 @@ function Changes({ change }: { change: ChangeGetOutput }) {
               <ColumnsGate {...impact} />
               <ContractGate asked={asked} error={contract.error} />
               <SentGate sent={reportsSent(change.files)} />
+              <SharedGate shared={newlyShared(change.files)} />
               <Gate
                 state={change.behind ? "bad" : "good"}
                 title={change.behind ? "Behind main" : "Up to date with main"}
@@ -598,14 +607,14 @@ function ColumnsGate({ impact, reports, blocked, error }: ReturnType<typeof useI
 function ContractGate({ asked: { because, missing }, error }: { asked: Asked; error: unknown }) {
   if (error)
     return (
-      <Gate state="open" title="Certified datasets were not checked">
+      <Gate state="open" title="What others count on was not checked">
         {errorText(error)}
       </Gate>
     );
   if (!because.length) return null;
   return (
     <Gate state={missing ? "bad" : "good"} title={missing ? "Needs an approval" : "Approved by somebody else"}>
-      {`Certified datasets: ${because[0]}${because.length > 1 ? `, and ${because.length - 1} more` : ""}`}
+      {`Others count on it: ${because[0]}${because.length > 1 ? `, and ${because.length - 1} more` : ""}`}
     </Gate>
   );
 }
@@ -616,6 +625,16 @@ const SentGate = ({ sent }: { sent: Sent[] }) =>
     <Gate state="warn" title={`Sends ${sent.length === 1 ? "a report" : `${sent.length} reports`} by e-mail`}>
       {sent.map(({ title, to }) => `${title} goes to ${to.join(", ")}. `).join("")}
       Whoever gets it sees the numbers.
+    </Gate>
+  );
+
+/** Whether other projects get to read something new. Whoever publishes the branch decides that they may. */
+const SharedGate = ({ shared }: { shared: Shared[] }) =>
+  shared.length > 0 && (
+    <Gate state="warn" title={`Shares ${plural(shared.length, "dataset")} with other projects`}>
+      {shared.map(({ dataset, projects }) => `${dataset} with ${projects.join(", ")}. `).join("")}
+      Whoever can build there gets to see all of its rows, once prod is built as the files say now. Rows from before
+      stay here.
     </Gate>
   );
 

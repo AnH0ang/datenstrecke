@@ -38,7 +38,7 @@ export function DataSelect({
     .filter((node) => node.role === "dataset" && !except.includes(node.name) && (!kind || node.kind === kind))
     .map((node) => ({
       value: node.name,
-      hint: node.writer ? `from ${node.writer.name}` : textOf(node.value.connection, node.kind),
+      hint: node.writer ? `from ${node.writer.name}` : textOf(node.value.connection ?? node.value.dataset, node.kind),
       icon: <NodeIcon type={node.kind} className="size-3.5 opacity-60" />,
     }));
   return <Combobox value={value} onChange={onChange} options={options} placeholder={placeholder} {...common} />;

@@ -67,7 +67,7 @@ export function DatasetListPage() {
               ({ node, hits }) =>
                 !typed ||
                 hits.length > 0 ||
-                `${node.node} ${node.description} ${node.flow} ${node.transform} ${node.connection} ${node.owner} ${node.tags.join(" ")}`
+                `${node.node} ${node.description} ${node.flow} ${node.transform} ${node.connection} ${node.dataset} ${node.owner} ${node.tags.join(" ")}`
                   .toLowerCase()
                   .includes(typed),
             )
@@ -171,11 +171,12 @@ export function DatasetListPage() {
                                   <span className="truncate">{node.transform}</span>
                                 </Link>
                               </Hint>
-                            ) : node.connection ? (
+                            ) : node.connection || node.dataset ? (
                               <span className="flex items-center gap-1.5 text-muted-foreground">
                                 <PlugIcon className="size-3.5 shrink-0" aria-hidden />
                                 <span className="truncate">
-                                  read from <span className="font-mono text-[0.8125rem]">{node.connection}</span>
+                                  read from{" "}
+                                  <span className="font-mono text-[0.8125rem]">{node.connection || node.dataset}</span>
                                 </span>
                               </span>
                             ) : (
@@ -204,14 +205,18 @@ export function DatasetListPage() {
                                   text={
                                     node.transform
                                       ? "It keeps no snapshot. What reads it reads through it"
-                                      : node.connection
-                                        ? "It is read from its connection each time and keeps no snapshot"
+                                      : node.connection || node.dataset
+                                        ? `It is read from its ${node.dataset ? "project" : "connection"} each time and keeps no snapshot`
                                         : "Its rows stand in the flow, so there is nothing to build"
                                   }
                                 >
                                   <span className="relative">
                                     <StatusBadge tone="neutral">
-                                      {node.transform ? "Read through" : node.connection ? "Read in place" : "Typed in"}
+                                      {node.transform
+                                        ? "Read through"
+                                        : node.connection || node.dataset
+                                          ? "Read in place"
+                                          : "Typed in"}
                                     </StatusBadge>
                                   </span>
                                 </Hint>
@@ -237,15 +242,15 @@ export function DatasetListPage() {
                             )}
                           </TableCell>
                           <TableCell className="text-right tabular-nums">
-                            {node.snapshot?.rows !== undefined && node.snapshot?.rows !== null
-                              ? count(node.snapshot.rows)
+                            {typeof (node.snapshot ?? node.origin)?.rows === "number"
+                              ? count((node.snapshot ?? node.origin)?.rows ?? 0)
                               : "–"}
                           </TableCell>
                           <TableCell className="text-right tabular-nums">
                             {node.snapshot ? bytes(node.snapshot.size) : "–"}
                           </TableCell>
                           <TableCell className="text-muted-foreground">
-                            <Ago at={node.snapshot?.built_at} className="relative" />
+                            <Ago at={(node.snapshot ?? node.origin)?.built_at} className="relative" />
                             {node.max_age && <span className="block text-xs">at most {node.max_age} old</span>}
                           </TableCell>
                         </TableRow>

@@ -43,7 +43,7 @@ export async function changeFacts(
   given: {
     head: string;
     columns: Columns;
-    /** What the branch does to certified datasets, in words. */
+    /** What the branch does to datasets that others count on, in words. */
     because: string[];
     tried: Try | undefined;
   },

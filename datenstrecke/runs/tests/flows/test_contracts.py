@@ -48,7 +48,7 @@ def test_a_certified_dataset_loses_no_column_alone(certified, owner):
     assert repositories.commit_get("shop", "main") == before
     commit = repositories.commit_get("shop", "work").id
     branch_approve(project=certified, branch="work", commit=commit, comment="", actor=UserFactory())
-    assert publish(certified, owner)[0]
+    assert publish(certified, owner).commit
 
 
 def test_another_type_counts_and_a_new_column_does_not(certified, owner):
@@ -82,7 +82,7 @@ def test_a_branch_cannot_take_the_label_away_for_itself(certified, owner):
 def test_without_a_certified_dataset_nobody_is_asked(shop, owner, inline, monkeypatch):
     edit(shop, owner, AGG, "agg: {total: SUM(amount)}")
     monkeypatch.setattr(contracts, "task_run", lambda **_: pytest.fail("a worker was asked"))
-    assert publish(shop, owner)[0]
+    assert publish(shop, owner).commit
 
 
 def test_a_change_elsewhere_asks_no_worker(certified, owner, monkeypatch):
@@ -124,7 +124,10 @@ def test_the_contract_is_shown_before_publishing(certified, owner, client_of):
     client = client_of(owner)
     address = reverse("api:runs:contract-get", args=["shop"], query={"branch": "work"})
     found = client.get(address).json()
-    assert found["breaches"][0] == {"dataset": "totals", "column": "amount", "before": "Float64", "after": ""}
+    assert found["breaches"][0] == {
+        "dataset": "totals", "column": "amount", "before": "Float64", "after": "",
+        "certified": True, "readers": [], "unshared": False,
+    }  # fmt: skip
     assert found["unknown"] == []
     repositories.commit_write("shop", "main", {"README.md": "Orders\n"}, "Describe", "Olga", "")
     assert client.get(address).json()["errors"][0]["code"] == "behind_main"

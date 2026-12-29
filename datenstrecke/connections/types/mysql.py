@@ -1,15 +1,18 @@
+import socket
 import ssl
 from typing import Any, ClassVar, Literal
 
 from pydantic import Field
 
 from datenstrecke.connections.types.rows import BaseRowsConnection
+from datenstrecke.connections.types.tunneled import BaseTunneledConnection
 
 
 class MySql(BaseRowsConnection):
     """MySQL, MariaDB, or a service that speaks their protocol."""
 
-    secrets: ClassVar[tuple[str, ...]] = ("password",)
+    secrets: ClassVar[tuple[str, ...]] = ("password", *BaseTunneledConnection.ssh_secrets)
+    tuning: ClassVar[tuple[str, ...]] = ("ssh_user", "database", "user")
     dialect: ClassVar[str] = "mysql"
     module: ClassVar[str] = "pymysql"
     package: ClassVar[str] = "pymysql[rsa]"
@@ -25,17 +28,21 @@ class MySql(BaseRowsConnection):
     )
 
     def identity(self) -> str:
-        return f"mysql://{self.host}:{self.port}/{self.database}"
+        return self.behind(f"mysql://{self.host}:{self.port}/{self.database}")
 
     def connect(self) -> Any:
-        return self.driver().connect(
+        connection = self.driver().connect(
             host=self.host,
             port=self.port,
             database=self.database,
             user=self.user,
             password=self.password,
             ssl=self.encrypted(),
+            defer_connect=True,
         )
+        # The certificate has to belong to the database, also when the way there begins on this machine.
+        connection.connect(socket.create_connection(self.way(self.host, self.port), 10) if self.ssh_host else None)
+        return connection
 
     def encrypted(self) -> ssl.SSLContext | None:
         """With a context the driver insists on encryption. Without one it encrypts when the server can."""

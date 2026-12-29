@@ -49,6 +49,10 @@ def snapshots_collect(*, project: Project, now: datetime | None = None) -> int:
     # A model reads its training data again for drift checks.
     models = project.snapshots.filter(id__in=current, kind=Snapshot.Kind.MODEL)
     in_use |= {tuple(model.manifest["model"]["trained_on"].split("@")) for model in models}
+    # Another project reads the same snapshot from the first step of a run to the last one.
+    elsewhere = Run.objects.filter(status__in=Run.ACTIVE).exclude(project=project).values_list("plan", flat=True)
+    read = [item for plan in elsewhere if plan for item in plan.get("shared", {}).items()]
+    in_use |= {(path.split("/")[1], found) for path, found in read if path.split("/")[0] == project.slug}
     store, deleted = store_open(project.slug), 0
     for node, environment in project.snapshots.values_list("node", "environment").distinct():
         snapshots = project.snapshots.filter(node=node, environment=environment).order_by("-built_at")

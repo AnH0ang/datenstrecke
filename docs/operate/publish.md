@@ -51,7 +51,7 @@ The section also names the datasets that lose the column along with the first on
 For most datasets, this is a hint and doesn't stop you from publishing. Two cases do:
 
 - A report still names a column that is gone. That is an error of the check.
-- The dataset, or one that loses the column along with it, is [certified](#certified-datasets). The column then has the badge **Needs an approval**.
+- The dataset, or one that loses the column along with it, is [certified](#certified-datasets) or [shared with other projects](#shared-datasets). The column then has the badge **Needs an approval**.
 
 To compare the columns, you need `dataset:read` in `prod`.
 
@@ -72,7 +72,14 @@ The columns are compared with the connections and the parameters of `prod`. It d
 
 What Python code returns is known only after a build. If the branch changes such code above a certified dataset, build the branch before you publish it. Otherwise nobody can tell whether a column goes away, and the branch needs an approval as well.
 
-The section **Review** says what is taken away. A project without certified datasets sees nothing of this.
+The section **Review** says what is taken away. A project without certified and shared datasets sees nothing of this.
+
+### Shared datasets
+
+A dataset that is [shared with other projects](share-data.md) keeps its columns in the same way, whether it's certified or not. Whoever wants to change it sees which projects read it.
+A branch also needs an approval if a project that reads a dataset today could no longer do that.
+
+Sharing a dataset with another project needs no approval. The section **Before publishing** says so, because whoever can build in that project gets to see the rows.
 
 ## What must pass before publishing
 
@@ -82,7 +89,7 @@ The **Before publishing** section shows three conditions, and whether [columns g
 - **The flow tests pass.** They run with the parameters of the branch. A branch without tests passes. See [Test a flow](../build/flow-tests.md).
 - **The branch is up to date with `main`.** If `main` has newer commits, click **Update from main**. If both sides changed the same lines, the page shows the conflict. Keep what is right, remove the conflict markers, and click **Update with this**.
 
-If the project [asks for a second person](#ask-for-a-second-person), or if a [certified dataset](#certified-datasets) loses a column, an approval is needed as well.
+If the project [asks for a second person](#ask-for-a-second-person), or if a [certified](#certified-datasets) or [shared](#shared-datasets) dataset loses a column, an approval is needed as well.
 
 The section also names each [report that goes out by email](reports.md#send-a-report-by-email) to somebody who doesn't get it yet. That doesn't stop you, but whoever gets it sees its numbers.
 

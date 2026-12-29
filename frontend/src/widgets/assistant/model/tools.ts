@@ -10,7 +10,7 @@ import {
   nodesCopy,
   overridesOf,
 } from "@/entities/flow";
-import { connectionBrowse, connectionList, errorText, nodeGet, previewCreate } from "@/shared/api";
+import { connectionBrowse, connectionList, errorText, nodeGet, previewCreate, sharedList } from "@/shared/api";
 import { rowsRead } from "@/shared/lib/arrow";
 import { plural } from "@/shared/lib/format";
 import { textOf } from "@/shared/lib/text";
@@ -38,6 +38,11 @@ const tool = <Input>(definition: Tool<Input>) => definition as Tool<unknown>;
 const MOST = 20;
 /** Characters of YAML that go along with a list of what has no description. */
 const LONGEST = 20_000;
+/** Text that another project has written, on one line and cut, so that it can't pass for the rules of this one. */
+export const wordsOfOthers = (text: string) => {
+  const line = text.split(/\s+/).filter(Boolean).join(" ");
+  return line.length > 300 ? `${line.slice(0, 300)}…` : line;
+};
 const listed = (names: string[] | undefined) => (names?.length ? names.join(", ") : "nodes");
 
 /** The problems of the flow as it is now, and the columns of some datasets. */
@@ -248,13 +253,21 @@ export const TOOLS: Record<string, Tool<unknown>> = {
     input: z.object({}),
     title: () => "Looked at the connections",
     run: async (_, desk) => {
-      const { data } = await connectionList({ path: { project: desk.project }, throwOnError: true });
+      const path = { project: desk.project };
+      const [{ data }, others] = await Promise.all([
+        connectionList({ path, throwOnError: true }),
+        sharedList({ path, throwOnError: true }),
+      ]);
+      const shared = others.data.datasets.map(({ project, dataset, description }) => ({
+        dataset: `${project}/${dataset}`,
+        their_words: wordsOfOthers(description),
+      }));
       const named = data.connections.map(({ name, description, bindings }) => ({
         name,
         description,
         type: bindings[0]?.type ?? "",
       }));
-      return { connections: [{ name: "project", description: "Uploaded files", type: "local" }, ...named] };
+      return { connections: [{ name: "project", description: "Uploaded files", type: "local" }, ...named], shared };
     },
   }),
   connection_browse: tool({

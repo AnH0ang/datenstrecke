@@ -49,7 +49,7 @@ def test_a_plan_says_where_it_finds_a_snapshot(shop, owner, inline):
 def test_a_snapshot_that_waits_in_prod_is_not_taken_from_a_branch(shop, owner, inline):
     edit(shop, owner, "- unique: [kind]", "- approval: prod")
     build(shop, owner, inline)
-    _, run = branch_publish(project=shop, branch="work", build=True, actor=owner)
+    run = branch_publish(project=shop, branch="work", build=True, actor=owner).run
     assert inline(str(run.id)) == "waiting"
     plan = plan_create(project=shop, environment="prod", **VALUES)
     [step] = [step for step in plan["steps"] if step["node"] == "sum_up"]

@@ -4,6 +4,8 @@ from django.urls import reverse
 
 from datenstrecke.access.tests.factories import BindingFactory
 from datenstrecke.conftest import FLOW
+from datenstrecke.connections.services import connection_set
+from datenstrecke.connections.tests.types.web_service import serving
 from datenstrecke.projects import repositories
 from datenstrecke.projects.services.commits import FileWrite, commit_create
 from datenstrecke.projects.tests.utils import CODE, PATH, save
@@ -59,6 +61,54 @@ def test_unsaved_code_runs_only_for_who_may_write_code(shop, owner, inline, clie
     save(shop, owner, FLOW + CODE)
     body["overrides"][PATH] = (FLOW + CODE).replace("SUM(amount)", "MAX(amount)")
     assert client_of(analyst).post(preview, body, format="json").status_code == 200
+
+
+POST = """
+datasets:
+  x:
+    connection: api
+    request: {method: POST, path: customers/7/delete, read_only: true}
+transforms:
+  y:
+    type: query
+    inputs: {data: x}
+    ops: [{limit: 5}]
+    outputs: {data: z}
+"""
+
+
+@pytest.mark.parametrize("environment", ["prod", "work"])
+def test_nobody_changes_anything_in_a_service_with_a_flow_that_is_not_saved(shop, inline, client_of, environment):
+    editor, viewer = UserFactory(), UserFactory()
+    BindingFactory(user=editor, role_name="analyst", project=shop, environments="all")
+    BindingFactory(user=viewer, role_name="viewer", project=shop, environments="all")
+    query = {"env": environment}
+    addresses = [reverse(f"api:flows:{name}", args=["shop"], query=query) for name in ("check-run", "preview-create")]
+    with serving() as service:
+        service.answer = lambda path, params, headers: [{"done": 1}]
+        binding = {"type": "rest", "url": service.url, "allow_post": True}
+        connection_set(project=shop, name="api", description="", bindings={"prod": binding, "dev": binding})
+        checked = client_of(editor).post(addresses[0], {"overrides": {PATH: POST}}, format="json").json()
+        assert (checked["diagnostics"], checked["schemas"]) == ([], {})
+        for node in ("x", "y"):
+            shown = client_of(editor).post(addresses[1], {"node": node, "overrides": {PATH: POST}}, format="json")
+            assert (shown.status_code, "only a build" in shown.json()["errors"][0]["detail"]) == (400, True)
+        refused = client_of(viewer).post(addresses[0], {"overrides": {PATH: POST}}, format="json")
+        assert (refused.status_code, refused.json()["errors"][0]["detail"]) == (403, "Missing scope flow:write")
+        assert service.asked == []
+
+
+def test_text_that_is_not_saved_runs_only_for_who_may_save_it(shop, inline, client_of):
+    """It can ask the connections for anything, and an error repeats a piece of the answer."""
+    viewer, operator = UserFactory(), UserFactory()
+    BindingFactory(user=viewer, role_name="viewer", project=shop, environments="all")
+    BindingFactory(user=operator, role_name="operator", project=shop, environments="all")
+    body = {"node": "totals", "overrides": {PATH: FLOW.replace("SUM(amount)", "MAX(amount)")}}
+    for user, name in ((viewer, "check-run"), (operator, "preview-create"), (operator, "profile-run")):
+        address = reverse(f"api:flows:{name}", args=["shop"], query={"env": "work"})
+        refused = client_of(user).post(address, body, format="json")
+        assert (refused.status_code, refused.json()["errors"][0]["detail"]) == (403, "Missing scope flow:write")
+        assert client_of(user).post(address, {"node": "totals"}, format="json").status_code == 200
 
 
 def test_the_state_of_the_graph_has_reasons(shop, owner, inline, client_of):

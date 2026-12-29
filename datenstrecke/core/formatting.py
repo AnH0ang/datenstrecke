@@ -20,7 +20,8 @@ def document_format(text: str) -> str:
 
 def fields_order(node: CommentedMap) -> None:
     """Move the common fields to the top. Each one takes its comment along."""
-    common = ("type", "description", "owner", "tags", "trust", "instead", "max_age", "group", "inputs", "outputs")
+    common = ("type", "description", "owner", "tags", "trust", "instead", "shared", "max_age")
+    common += ("group", "inputs", "outputs")
     first = [key for key in common if key in node]
     for index, key in enumerate(first):
         if list(node)[index] == key:

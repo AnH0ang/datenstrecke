@@ -1,6 +1,6 @@
 ---
 title: "Connections"
-description: "The fields of every connection type: buckets, SFTP servers, web services, databases, warehouses, Iceberg catalogs, and folders."
+description: "The fields of every connection type: buckets, Nextcloud, SFTP servers, web services, databases, warehouses, Iceberg catalogs, and folders."
 ---
 
 A connection has a type and the fields of that type.
@@ -8,7 +8,9 @@ On the server, you enter the fields in the Studio under **Settings** > **Connect
 
 The fields marked as secret are stored encrypted on the server and are never shown again. In `connections.yaml`, write a secret as `env:NAME` to read it from the environment variable `NAME`.
 
-The `path` of a dataset is relative to the root of its connection and must stay inside it. A path that starts with `/` or contains `..` is an error.
+A secret belongs to the place that it was entered for. When you change where a connection leads, such as its address, a host, a port, a host key, or the address of an SSH server, you have to enter its secrets again. That is so also when the change makes the way there less safe, such as another `encryption`.
+
+The `path` of a dataset is relative to the root of its connection and must stay inside it. A path that starts with `/` or contains `..` is an error, also when the dots or the slash are written as `%2e` or `%2f`, or followed by a semicolon.
 
 ## s3
 
@@ -95,9 +97,38 @@ The host key proves that the server is the one that you mean. A server whose key
 
 Instead of the fingerprint, you can enter the key itself, or the lines that `ssh-keyscan sftp.example.com` prints.
 
+## webdav
+
+Files in Nextcloud, ownCloud, or on another server that speaks WebDAV.
+
+```yaml title="connections.yaml"
+cloud:
+  type: webdav
+  url: https://cloud.example.com/remote.php/dav/files/etl
+  root: Finance/Exports
+  user: etl
+  password: env:CLOUD_PASSWORD
+```
+
+| Field | Secret | Description |
+| --- | --- | --- |
+| `url` | No | Required. The WebDAV address. |
+| `root` | No | The folder, such as `Finance/Exports`. Empty is everything at the address. |
+| `user` | No | The user. |
+| `password` | Yes | The password of the user. In Nextcloud, an app password. |
+| `timeout` | No | How many seconds the server may take for the next piece of an answer. The default is `60`. |
+
+- **The address:** in Nextcloud, open **Files**, and then the settings at the bottom left. Under **WebDAV**, copy the address. It ends in the name of the user. On another server, ask its operator.
+- **The password:** in Nextcloud, go to **Settings** > **Security**, and create a password under **Devices & sessions**. An account with a second factor needs one, and you can take it back without changing the password of the account.
+- **Reading:** as with [`sftp`](#sftp), the files are copied to a temporary folder first, one after the other. A preview copies only as many as it needs. A file counts as changed when the server gives it another ETag, another time, or another size.
+- **Writing:** a file is uploaded under its own name, and missing folders are created. Nextcloud puts a file in its place when all of it has arrived. Because it stays the same file there, links that somebody has shared go on working, and its versions are kept.
+- **Formats:** every [file format](file-formats.md) that is a single file. Delta, Iceberg, and Lance are folders of files that change together, and don't work here.
+
+The connection doesn't follow a redirect to another address, so that nobody else gets the password. The error names the address to enter instead.
+
 ## rest
 
-A web service that answers with JSON or CSV, or files that have an address. It's read with GET requests, and can't be written to.
+A web service that answers with JSON or CSV, or files that have an address. It's read with GET or POST requests, and can't be written to.
 
 ```yaml title="connections.yaml"
 city:
@@ -111,20 +142,46 @@ city:
 | Field | Secret | Description |
 | --- | --- | --- |
 | `url` | No | Required. What every address starts with. It can also be the address of one file. |
-| `sign_in` | No | How the service knows you: `none`, `header`, `query`, `bearer`, or `basic`. The default is `none`. |
+| `sign_in` | No | How the service knows you: `none`, `header`, `query`, `bearer`, `basic`, or `oauth`. The default is `none`. |
 | `key_name` | No | For `header` and `query`: the header or the parameter that takes the key, such as `X-API-Key`. |
 | `key` | Yes | For `header` and `query`: the key. |
 | `token` | Yes | For `bearer`: the token. |
 | `user` | No | For `basic`: the user. |
 | `password` | Yes | For `basic`: the password. |
+| `token_url` | No | For `oauth`: the address that hands out tokens. See [Sign in with OAuth](#sign-in-with-oauth). |
+| `client_id` | No | For `oauth`: the ID that the service gave to this client. |
+| `client_secret` | Yes | For `oauth`: the secret that belongs to the ID. |
+| `scope` | No | For `oauth`: what the token is for. Several are parted by a space. |
 | `headers` | No | More headers for every request, such as `{Accept-Language: de}`. They aren't secret. |
+| `allow_post` | No | Whether builds may send a `POST` with this sign-in. It can change something in the service. The default is `false`. See [Requests with a body](datasets.md#requests-with-a-body). |
 | `timeout` | No | How many seconds one answer may take. The default is `60`. |
 
 A dataset says what to ask for in its field `request`. See [Web services](datasets.md#web-services).
 
 - **Secrets:** the sign-in is in no log, no error, and no address that is shown, also when the service repeats it in its answer. Another host that the service leads to doesn't get it.
-- **Patience:** when the service is busy (429, 500, 502, 503, or 504) or can't be reached, the engine asks up to 5 times. It waits as long as the header `Retry-After` says, but gives up at once if that is more than 2 minutes.
+- **Patience:** when the service is busy (429, 500, 502, 503, or 504) or can't be reached, the engine asks up to 5 times. It waits as long as the header `Retry-After` says, but gives up at once if that is more than 2 minutes. A POST is [sent only once](datasets.md#requests-with-a-body), unless the dataset says that it only reads.
 - **Testing:** a test asks for the `url` itself. It fails when nobody answers or the sign-in is refused. That there is nothing at this address is no error.
+
+### Sign in with OAuth
+
+With `sign_in: oauth`, the engine asks the service for a token and sends it with every request. It uses OAuth 2.0 with client credentials, the way for programs that work without a person.
+
+```yaml title="connections.yaml"
+billing:
+  type: rest
+  url: https://api.example.com/v2
+  sign_in: oauth
+  token_url: https://login.example.com/oauth/token
+  client_id: datenstrecke
+  client_secret: env:BILLING_SECRET
+  scope: invoices.read
+```
+
+- The ID and the secret go to the `token_url` in the header, and in the form if the service refuses that. A redirect isn't followed.
+- One token serves all requests of a step. A new one is asked for before it runs out, or when the service takes it back.
+- A token is only kept in memory. Like the secret, it's in no log and no error.
+
+A sign-in with a browser, where a person agrees, isn't possible.
 
 ## Databases
 
@@ -142,6 +199,38 @@ Each type below needs a driver. New projects have all of them. In an older proje
 | `bigquery` | `google-cloud-bigquery[bqstorage]` |
 | `databricks` | `databricks-sql-connector[pyarrow]` |
 | `database` | None for PostgreSQL and SQLite |
+
+### Behind an SSH server
+
+A database in a private network can often be reached only through an SSH server, also called a bastion or a jump host. The types `mysql`, `sqlserver`, `oracle`, and `database` have these fields for it, besides their own:
+
+```yaml title="connections.yaml"
+crm:
+  type: database
+  url: postgresql://reader@db.internal:5432/crm
+  password: env:CRM_PASSWORD
+  ssh_host: bastion.example.com
+  ssh_user: etl
+  ssh_host_key: SHA256:Zn0Qk3mPq8vVJw0qC2mX6bq9mQZf4y1hN7tKcR5sWuE
+  ssh_private_key: env:BASTION_KEY
+```
+
+| Field | Secret | Description |
+| --- | --- | --- |
+| `ssh_host` | No | The address of the SSH server. Without it, the database is reached directly. |
+| `ssh_port` | No | The port. The default is `22`. |
+| `ssh_user` | No | Required with an SSH server. The user there. |
+| `ssh_host_key` | No | The key of the SSH server. Without the right one, the server is refused before a password is sent. A test shows it. See [The host key](#the-host-key). |
+| `ssh_password` | Yes | The password of the user on the SSH server. |
+| `ssh_private_key` | Yes | In the place of a password: a private key in PEM format, of the kind Ed25519, ECDSA, or RSA. |
+| `ssh_private_key_passphrase` | Yes | Only for a private key that is encrypted. |
+
+- The host and the port of the database are the ones that the SSH server sees, such as `db.internal`, or `localhost` for a database on the SSH server itself.
+- The tunnel is opened when a step, a test, a check, or a preview needs the database, and it's closed when that is over, also after an error or a cancel. While it's open, programs on the same worker can reach the address of the database through it. They still need its password.
+- `encryption: verified` of `mysql` and `sslmode=verify-full` in the address of PostgreSQL still check the certificate of the database. The driver of `oracle` can't do that through a tunnel.
+- SQLite is a file, and a warehouse such as Snowflake has a public address, so they have no such fields.
+
+It needs the package `paramiko`, like [`sftp`](#sftp).
 
 ### mysql
 
@@ -263,7 +352,7 @@ crm:
 
 | Field | Secret | Description |
 | --- | --- | --- |
-| `url` | No | Required. The address of the database, such as `postgresql://user@host:5432/name`, without the password. |
+| `url` | No | Required. The address of the database, such as `postgresql://user@host:5432/name`. Everybody who sees the connection sees it, so the server refuses one with a password in it. |
 | `password` | Yes | The password of the user. |
 
 The address of a SQLite file is `sqlite:///` and its path. In `connections.yaml`, a relative path starts at the project folder.

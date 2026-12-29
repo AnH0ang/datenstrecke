@@ -205,6 +205,8 @@ Passes when the listed columns exist with the listed types. Columns that the con
 Write a type the way Polars prints it, such as `Int64`, `List(String)`, or `Datetime(time_unit='us', time_zone='UTC')`.
 In the Studio, **Pin the current schema** fills the contract from the columns that the dataset has now.
 
+On a dataset that is read from a [web service](datasets.md#web-services), the contract also names the columns of an answer without rows.
+
 ## metric
 
 Passes when a metric of a model meets a bound. It belongs to a model or to an evaluation.

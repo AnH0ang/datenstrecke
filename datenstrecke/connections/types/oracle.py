@@ -1,15 +1,17 @@
-from typing import Any, ClassVar, Literal
+from typing import Any, ClassVar, Literal, Self
 
-from pydantic import Field
+from pydantic import Field, model_validator
 
 from datenstrecke.connections.types.merging import merge_statement
 from datenstrecke.connections.types.rows import BaseRowsConnection
+from datenstrecke.connections.types.tunneled import BaseTunneledConnection
 
 
 class Oracle(BaseRowsConnection):
     """Oracle Database, without the client of Oracle."""
 
-    secrets: ClassVar[tuple[str, ...]] = ("password",)
+    secrets: ClassVar[tuple[str, ...]] = ("password", *BaseTunneledConnection.ssh_secrets)
+    tuning: ClassVar[tuple[str, ...]] = ("ssh_user", "service_name", "user")
     dialect: ClassVar[str] = "oracle"
     module: ClassVar[str] = "oracledb"
     package: ClassVar[str] = "oracledb"
@@ -28,13 +30,22 @@ class Oracle(BaseRowsConnection):
         default="none", description="verified uses TLS and checks the certificate of the server"
     )
 
+    @model_validator(mode="after")
+    def certificate_checkable(self) -> Self:
+        if self.ssh_host and self.encryption == "verified":
+            raise ValueError(
+                "The driver cannot check a certificate through an SSH server, which encrypts the way to it"
+            )
+        return self
+
     def identity(self) -> str:
-        return f"oracle://{self.host}:{self.port}/{self.service_name}"
+        return self.behind(f"oracle://{self.host}:{self.port}/{self.service_name}")
 
     def connect(self) -> Any:
+        host, port = self.way(self.host, self.port)
         connection = self.driver().connect(
-            host=self.host,
-            port=self.port,
+            host=host,
+            port=port,
             service_name=self.service_name,
             user=self.user,
             password=self.password,
