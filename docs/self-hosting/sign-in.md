@@ -15,12 +15,14 @@ datenstrecke has three ways to sign in, and you can combine them:
 1. Set its redirect URI to the following address:
 
     ```text
-    https://DATENSTRECKE_HOST/accounts/oidc/oidc/login/callback/
+    https://DATENSTRECKE_HOST/auth/oidc/callback
     ```
 
     Replace `DATENSTRECKE_HOST` with the hostname of your installation.
 
-1. Make sure that the application releases the `email` claim and, if you want to use groups, the `groups` claim.
+1. Make sure that the provider sends the `email` claim and, if you want to use groups, the `groups` claim. datenstrecke asks for the scopes `openid`, `profile`, and `email`, and reads the claims from the user info endpoint of the provider.
+
+    If the groups are in another claim, name it in [`OIDC_GROUP_CLAIM`](configuration.md#limits).
 1. In the `.env` file of the installation, set the address of the provider, the client ID, and the client secret:
 
     ```bash title=".env"
@@ -60,9 +62,9 @@ Each of these providers is off until you set its client ID. You can turn on as m
 
     | Provider | Where to register | Redirect URI |
     | --- | --- | --- |
-    | Google | [Google Cloud console](https://console.cloud.google.com/auth/clients), as a client of the type **Web application** | `https://DATENSTRECKE_HOST/accounts/oidc/google/login/callback/` |
-    | GitHub | [Developer settings](https://github.com/settings/developers), as an OAuth app | `https://DATENSTRECKE_HOST/accounts/github/login/callback/` |
-    | GitLab | [Applications](https://gitlab.com/-/user_settings/applications), with the scopes `openid`, `profile`, and `email` | `https://DATENSTRECKE_HOST/accounts/oidc/gitlab/login/callback/` |
+    | Google | [Google Cloud console](https://console.cloud.google.com/auth/clients), as a client of the type **Web application** | `https://DATENSTRECKE_HOST/auth/google/callback` |
+    | GitHub | [Developer settings](https://github.com/settings/developers), as an OAuth app | `https://DATENSTRECKE_HOST/auth/github/callback` |
+    | GitLab | [Applications](https://gitlab.com/-/user_settings/applications), with the scopes `openid`, `profile`, and `email` | `https://DATENSTRECKE_HOST/auth/gitlab/callback` |
 
 1. In the `.env` file of the installation, set the client ID and the client secret of each provider that you want to use:
 
@@ -112,7 +114,9 @@ If a person had a password before, it stops working when they sign in through a 
 The person whose email address equals `DATENSTRECKE_ADMIN_EMAIL` gets the `instance-admin` role when they sign in.
 This person can then give access to everybody else on the **Access** page. See [Instance access](access.md).
 
-With a provider, only the address is needed, and the provider must have verified it. With password sign-in, the first start also creates the account with the password from `DATENSTRECKE_ADMIN_PASSWORD`.
+With a provider, only the address is needed, and the provider must have verified it. With password sign-in, the first start also creates the account with the password from `DATENSTRECKE_ADMIN_PASSWORD`. Each start sets this password again.
+
+You can also give the role to an account on the command line. See [Manage accounts on the command line](access.md#manage-accounts-on-the-command-line).
 
 ## Use password sign-in
 
@@ -129,15 +133,23 @@ A new account sees no project until somebody gives it a role. To add a person as
 
     Password sign-in has no second factor and no password reset by email, and nobody checks the address that a person signs up with. Before you give a role to an account, ask the person whether it's theirs. Use a provider for an installation that other people can reach.
 
+If somebody forgets their password, set a new one with the command [`user:password`](access.md#accounts).
+
 If no way is configured, the sign-in page says so and nobody can sign in.
 
 ## Find out why a sign-in failed
 
-If a provider answers with an error, such as for a wrong client secret, the person is back on the sign-in page. The reason is in the log of the API, in the lines that say `sign-in failed`:
+If a sign-in through a provider fails, the person is back on the sign-in page. The reason is in the log of the server:
 
 ```bash
-docker compose logs api
+docker compose logs web
 ```
+
+| Line in the log | Cause |
+| --- | --- |
+| `sign-in failed` | The provider answered with an error, such as for a wrong client secret. The rest of the line has the error. |
+| `sign-in refused` | The provider didn't verify the email address of the person, or the account is switched off. |
+| `the identity provider does not say where its pages are` | The server can't read the discovery document of the provider. Check `OIDC_SERVER_URL`. |
 
 ## Related pages
 

@@ -1,0 +1,55 @@
+{{- $name := include "datenstrecke.fullname" . -}}
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ $name }}-runtime
+  labels:
+    {{- include "datenstrecke.labels" . | nindent 4 }}
+    app.kubernetes.io/component: runtime
+spec:
+  # Never more, because a notebook session lives in one pod, and the name of the service would lead to any of them.
+  replicas: 1
+  serviceName: {{ $name }}-runtime
+  selector:
+    matchLabels:
+      {{- include "datenstrecke.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: runtime
+  template:
+    metadata:
+      labels:
+        {{- include "datenstrecke.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: runtime
+    spec:
+      {{- include "datenstrecke.pod" (dict "root" . "user" 1000 "scheduling" .Values.runtime) | nindent 6 }}
+      {{- include "datenstrecke.affinity" . | nindent 6 }}
+      serviceAccountName: {{ include "datenstrecke.serviceAccountName" . }}
+      # The time to end what it is doing.
+      terminationGracePeriodSeconds: 40
+      initContainers:
+        {{- include "datenstrecke.migrated" . | nindent 8 }}
+      containers:
+        - name: runtime
+          {{- include "datenstrecke.server" . | nindent 10 }}
+          args: [serve]
+          {{- include "datenstrecke.serve" . | nindent 10 }}
+          {{- with .Values.runtime.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          volumeMounts:
+            - name: storage
+              mountPath: /var/lib/datenstrecke
+            - name: cache
+              mountPath: /var/cache/uv
+      volumes:
+        - name: storage
+          persistentVolumeClaim:
+            claimName: {{ $name }}
+  persistentVolumeClaimRetentionPolicy:
+    whenDeleted: Delete
+    whenScaled: Delete
+  volumeClaimTemplates:
+    - metadata:
+        name: cache
+      spec:
+        {{- include "datenstrecke.claim" .Values.cache | nindent 8 }}

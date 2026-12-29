@@ -65,11 +65,13 @@ The signature follows these rules:
 
 | Type hint | As an input | As a return type |
 | --- | --- | --- |
-| `pl.LazyFrame` | A lazy plan of the table. Nothing is read until your code collects it. | A table |
+| `pl.LazyFrame` | A lazy scan of the table. Your code reads only the rows and columns that it uses. | A table |
 | `pl.DataFrame` | The table, collected into memory. | A table |
 | `datenstrecke.Model` | The current version of a model. | A model |
 
-Prefer `pl.LazyFrame` for both. A function that only transforms a lazy plan stays part of the plan of the transforms that read its result, and the check can derive the schema without reading data.
+Prefer `pl.LazyFrame` for both. The rows of a function that only transforms a lazy frame never have to fit into memory as a whole, and the check can derive the schema of the result without reading data.
+
+The function runs in a Python process with the [Python environment](../concepts/projects.md#the-python-environment) of the project. The process may have run other steps before, but your modules are imported again for each one, so don't keep anything in a global variable for the next step. The engine hands the rows over as files, so a function doesn't read from the store or from a connection itself.
 
 ## Run a function of the project
 

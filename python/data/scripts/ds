@@ -1,0 +1,4 @@
+#!python
+from datenstrecke.__main__ import main
+
+main()

@@ -33,7 +33,7 @@ The **What if** tab asks a version about a row that you type:
 
 ![The What if tab with the values of a row on the left, and the prediction and what moved it on the right](../images/model-what-if.png)
 
-The answer has the prediction, the probabilities, and the features that moved the prediction away from the average. The first question takes a few seconds, because the model is loaded on a worker.
+The answer has the prediction, the probabilities, and the features that moved the prediction away from the average. The first question takes a few seconds, because the model is loaded first.
 
 When the newest evaluation of the version has a [threshold](evaluate-and-score.md#choose-a-threshold), the form uses it.
 

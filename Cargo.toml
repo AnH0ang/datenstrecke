@@ -1,0 +1,96 @@
+[workspace]
+# With all of them, every command of Cargo builds Polars with the same features, and so only once.
+default-members = [".", "crates/*"]
+members = ["crates/*"]
+
+[package]
+name = "datenstrecke"
+default-run = "datenstrecke-server"
+version = "0.3.0"
+edition = "2024"
+rust-version = "1.99"
+license = "Apache-2.0"
+publish = false
+
+# Laravel and the tests import the application under this name.
+[lib]
+name = "app"
+
+[[bin]]
+name = "datenstrecke-server"
+path = "src/main.rs"
+
+[dependencies]
+axum = "0.8"
+bytes = "1"
+cronexpr = "2"
+datenstrecke-bridge = { path = "crates/bridge" }
+datenstrecke-engine = { path = "crates/engine" }
+git2 = { version = "0.22", default-features = false, features = ["https", "vendored-libgit2", "vendored-openssl"] }
+http = "1"
+indexmap = { version = "2", features = ["serde"] }
+laravel-rust = { version = "0.7", features = ["ai", "database-postgres", "redis"] }
+lettre = { version = "0.11", default-features = false, features = [
+    "aws-lc-rs",
+    "builder",
+    "hostname",
+    "pool",
+    "rustls-platform-verifier",
+    "smtp-transport",
+    "tokio1-rustls",
+] }
+mimalloc = "0.1"
+moka = { version = "0.12", features = ["sync"] }
+polars = { git = "https://github.com/pola-rs/polars", tag = "py-2.2.0", default-features = false, features = [
+    "ipc_streaming",
+] }
+regex = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+sha2 = "0.10"
+tempfile = "3"
+thiserror = "2"
+tokio = { version = "1", features = ["fs", "io-util", "macros", "net", "process", "signal", "sync"] }
+toml_edit = { version = "0.25", default-features = false, features = ["parse"] }
+tracing = "0.1"
+whoami = "2"
+
+[dev-dependencies]
+jsonschema = { version = "0.68", default-features = false }
+
+[lints]
+workspace = true
+
+[workspace.lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+# Compares what somebody has typed with 0 or 1, and never what was computed.
+float_cmp = "allow"
+format_push_string = "allow"
+# The futures of the framework are large by themselves.
+large_futures = "allow"
+map_unwrap_or = "allow"
+missing_errors_doc = "allow"
+missing_panics_doc = "allow"
+module_name_repetitions = "allow"
+must_use_candidate = "allow"
+needless_pass_by_value = "allow"
+similar_names = "allow"
+struct_excessive_bools = "allow"
+struct_field_names = "allow"
+unused_async_trait_impl = "allow"
+
+# Line tables keep panic and backtrace locations while making builds faster and binaries smaller.
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
+
+[profile.release]
+codegen-units = 1
+debug = "line-tables-only"
+lto = "thin"
+
+# Polars comes from the source of Polars 2.2 for Python, as `crates/engine/Cargo.toml` explains, and that needs this.
+[patch.crates-io]
+hashbrown = { git = "https://github.com/pola-rs/hashbrown", rev = "d76a6f81abd8f388676aff15068236a8d21c7e1a" }

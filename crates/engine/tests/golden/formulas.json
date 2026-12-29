@@ -1,0 +1,2532 @@
+[
+ {
+  "formula": "LOWER('Basic')",
+  "expression": {
+   "type": "String",
+   "values": [
+    "basic"
+   ]
+  },
+  "query": {
+   "type": "String",
+   "values": [
+    "basic",
+    "basic",
+    "basic"
+   ]
+  }
+ },
+ {
+  "formula": "UPPER('de')",
+  "expression": {
+   "type": "String",
+   "values": [
+    "DE"
+   ]
+  },
+  "query": {
+   "type": "String",
+   "values": [
+    "DE",
+    "DE",
+    "DE"
+   ]
+  }
+ },
+ {
+  "formula": "INITCAP('new york')",
+  "expression": {
+   "type": "String",
+   "values": [
+    "New York"
+   ]
+  },
+  "query": {
+   "type": "String",
+   "values": [
+    "New York",
+    "New York",
+    "New York"
+   ]
+  }
+ },
+ {
+  "formula": "TRIM('  pro ')",
+  "expression": {
+   "type": "String",
+   "values": [
+    "pro"
+   ]
+  },
+  "query": {
+   "type": "String",
+   "values": [
+    "pro",
+    "pro",
+    "pro"
+   ]
+  }
+ },
+ {
+  "formula": "LENGTH('basic')",
+  "expression": {
+   "type": "Int64",
+   "values": [
+    "5"
+   ]
+  },
+  "query": {
+   "type": "Int64",
+   "values": [
+    "5",
+    "5",
+    "5"
+   ]
+  }
+ },
+ {
+  "formula": "LEFT('DE-1042', 2)",
+  "expression": {
+   "type": "String",
+   "values": [
+    "DE"
+   ]
+  },
+  "query": {
+   "type": "String",
+   "values": [
+    "DE",
+    "DE",
+    "DE"
+   ]
+  }
+ },
+ {
+  "formula": "RIGHT('DE-1042', 4)",
+  "expression": {
+   "type": "String",
+   "values": [
+    "1042"
+   ]
+  },
+  "query": {
+   "type": "String",
+   "values": [
+    "1042",
+    "1042",
+    "1042"
+   ]
+  }
+ },
+ {
+  "formula": "SUBSTR('DE-1042', 4, 2)",
+  "expression": {
+   "type": "String",
+   "values": [
+    "10"
+   ]
+  },
+  "query": {
+   "type": "String",
+   "values": [
+    "10",
+    "10",
+    "10"
+   ]
+  }
+ },
+ {
+  "formula": "REPLACE('1,234,567', ',', '')",
+  "expression": {
+   "type": "String",
+   "values": [
+    "1234567"
+   ]
+  },
+  "query": {
+   "type": "String",
+   "values": [
+    "1234567",
+    "1234567",
+    "1234567"
+   ]
+  }
+ },
+ {
+  "formula": "CONCAT('Ada', ' ', 'Lovelace')",
+  "expression": {
+   "type": "String",
+   "values": [
+    "Ada Lovelace"
+   ]
+  },
+  "query": {
+   "type": "String",
+   "values": [
+    "Ada Lovelace",
+    "Ada Lovelace",
+    "Ada Lovelace"
+   ]
+  }
+ },
+ {
+  "formula": "CONCAT_WS('-', 'DE', 10, 'a')",
+  "expression": {
+   "type": "String",
+   "values": [
+    "DE-10-a"
+   ]
+  },
+  "query": {
+   "type": "String",
+   "values": [
+    "DE-10-a",
+    "DE-10-a",
+    "DE-10-a"
+   ]
+  }
+ },
+ {
+  "formula": "SPLIT_PART('ada@example.com', '@', 2)",
+  "expression": {
+   "type": "String",
+   "values": [
+    "example.com"
+   ]
+  },
+  "query": {
+   "type": "String",
+   "values": [
+    "example.com",
+    "example.com",
+    "example.com"
+   ]
+  }
+ },
+ {
+  "formula": "STARTS_WITH('DE-1042', 'DE')",
+  "expression": {
+   "type": "Boolean",
+   "values": [
+    "True"
+   ]
+  },
+  "query": {
+   "type": "Boolean",
+   "values": [
+    "True",
+    "True",
+    "True"
+   ]
+  }
+ },
+ {
+  "formula": "ENDS_WITH('report.csv', '.csv')",
+  "expression": {
+   "type": "Boolean",
+   "values": [
+    "True"
+   ]
+  },
+  "query": {
+   "type": "Boolean",
+   "values": [
+    "True",
+    "True",
+    "True"
+   ]
+  }
+ },
+ {
+  "formula": "'report.csv' LIKE '%port%'",
+  "expression": {
+   "type": "Boolean",
+   "values": [
+    "True"
+   ]
+  },
+  "query": {
+   "type": "Boolean",
+   "values": [
+    "True",
+    "True",
+    "True"
+   ]
+  }
+ },
+ {
+  "formula": "REGEXP_LIKE('DE-1042', '^[A-Z]{2}-\\d+$')",
+  "expression": {
+   "type": "Boolean",
+   "values": [
+    "True"
+   ]
+  },
+  "query": {
+   "type": "Boolean",
+   "values": [
+    "True",
+    "True",
+    "True"
+   ]
+  }
+ },
+ {
+  "formula": "ROUND(12.345, 1)",
+  "expression": {
+   "type": "Decimal(precision=6, scale=3)",
+   "values": [
+    "12.300"
+   ]
+  },
+  "query": {
+   "type": "Decimal(precision=6, scale=3)",
+   "values": [
+    "12.300",
+    "12.300",
+    "12.300"
+   ]
+  }
+ },
+ {
+  "formula": "FLOOR(12.9)",
+  "expression": {
+   "type": "Decimal(precision=4, scale=1)",
+   "values": [
+    "12.0"
+   ]
+  },
+  "query": {
+   "type": "Decimal(precision=4, scale=1)",
+   "values": [
+    "12.0",
+    "12.0",
+    "12.0"
+   ]
+  }
+ },
+ {
+  "formula": "CEIL(12.1)",
+  "expression": {
+   "type": "Decimal(precision=4, scale=1)",
+   "values": [
+    "13.0"
+   ]
+  },
+  "query": {
+   "type": "Decimal(precision=4, scale=1)",
+   "values": [
+    "13.0",
+    "13.0",
+    "13.0"
+   ]
+  }
+ },
+ {
+  "formula": "ABS(-5)",
+  "expression": {
+   "type": "Int32",
+   "values": [
+    "5"
+   ]
+  },
+  "query": {
+   "type": "Int32",
+   "values": [
+    "5",
+    "5",
+    "5"
+   ]
+  }
+ },
+ {
+  "formula": "MOD(7, 3)",
+  "expression": {
+   "type": "Int32",
+   "values": [
+    "1"
+   ]
+  },
+  "query": {
+   "type": "Int32",
+   "values": [
+    "1",
+    "1",
+    "1"
+   ]
+  }
+ },
+ {
+  "formula": "GREATEST(-5, 0)",
+  "expression": {
+   "type": "Int32",
+   "values": [
+    "0"
+   ]
+  },
+  "query": {
+   "type": "Int32",
+   "values": [
+    "0",
+    "0",
+    "0"
+   ]
+  }
+ },
+ {
+  "formula": "LEAST(120, 100)",
+  "expression": {
+   "type": "Int32",
+   "values": [
+    "100"
+   ]
+  },
+  "query": {
+   "type": "Int32",
+   "values": [
+    "100",
+    "100",
+    "100"
+   ]
+  }
+ },
+ {
+  "formula": "POWER(3, 2)",
+  "expression": {
+   "type": "Int32",
+   "values": [
+    "9"
+   ]
+  },
+  "query": {
+   "type": "Int32",
+   "values": [
+    "9",
+    "9",
+    "9"
+   ]
+  }
+ },
+ {
+  "formula": "SQRT(16)",
+  "expression": {
+   "type": "Float64",
+   "values": [
+    "4.0"
+   ]
+  },
+  "query": {
+   "type": "Float64",
+   "values": [
+    "4.0",
+    "4.0",
+    "4.0"
+   ]
+  }
+ },
+ {
+  "formula": "ROUND(LN(10), 3)",
+  "expression": {
+   "type": "Float64",
+   "values": [
+    "2.303"
+   ]
+  },
+  "query": {
+   "type": "Float64",
+   "values": [
+    "2.303",
+    "2.303",
+    "2.303"
+   ]
+  }
+ },
+ {
+  "formula": "EXP(0)",
+  "expression": {
+   "type": "Float64",
+   "values": [
+    "1.0"
+   ]
+  },
+  "query": {
+   "type": "Float64",
+   "values": [
+    "1.0",
+    "1.0",
+    "1.0"
+   ]
+  }
+ },
+ {
+  "formula": "DATEDIFF('day', DATE '2026-01-01', DATE '2026-01-31')",
+  "expression": {
+   "type": "Int64",
+   "values": [
+    "30"
+   ]
+  },
+  "query": {
+   "type": "Int64",
+   "values": [
+    "30",
+    "30",
+    "30"
+   ]
+  }
+ },
+ {
+  "formula": "DATE_TRUNC('month', DATE '2026-03-17')",
+  "expression": {
+   "type": "Datetime(time_unit='us', time_zone=None)",
+   "values": [
+    "2026-03-01 00:00:00"
+   ]
+  },
+  "query": {
+   "type": "Datetime(time_unit='us', time_zone=None)",
+   "values": [
+    "2026-03-01 00:00:00",
+    "2026-03-01 00:00:00",
+    "2026-03-01 00:00:00"
+   ]
+  }
+ },
+ {
+  "formula": "EXTRACT(YEAR FROM DATE '2026-03-17')",
+  "expression": {
+   "type": "Int64",
+   "values": [
+    "2026"
+   ]
+  },
+  "query": {
+   "type": "Int64",
+   "values": [
+    "2026",
+    "2026",
+    "2026"
+   ]
+  }
+ },
+ {
+  "formula": "DATE_PART('isodow', DATE '2026-03-17')",
+  "expression": {
+   "type": "Int64",
+   "values": [
+    "2"
+   ]
+  },
+  "query": {
+   "type": "Int64",
+   "values": [
+    "2",
+    "2",
+    "2"
+   ]
+  }
+ },
+ {
+  "formula": "STRFTIME(DATE '2026-03-17', '%d.%m.%Y')",
+  "expression": {
+   "type": "String",
+   "values": [
+    "17.03.2026"
+   ]
+  },
+  "query": {
+   "type": "String",
+   "values": [
+    "17.03.2026",
+    "17.03.2026",
+    "17.03.2026"
+   ]
+  }
+ },
+ {
+  "formula": "TO_DATE('17.03.2026', '%d.%m.%Y')",
+  "expression": {
+   "type": "Date",
+   "values": [
+    "2026-03-17"
+   ]
+  },
+  "query": {
+   "type": "Date",
+   "values": [
+    "2026-03-17",
+    "2026-03-17",
+    "2026-03-17"
+   ]
+  }
+ },
+ {
+  "formula": "DATE '2026-03-17' + INTERVAL '7 days'",
+  "expression": {
+   "type": "Date",
+   "values": [
+    "2026-03-24"
+   ]
+  },
+  "query": {
+   "type": "Date",
+   "values": [
+    "2026-03-24",
+    "2026-03-24",
+    "2026-03-24"
+   ]
+  }
+ },
+ {
+  "formula": "CASE WHEN 120 > 100 THEN 'high' ELSE 'low' END",
+  "expression": {
+   "type": "String",
+   "values": [
+    "high"
+   ]
+  },
+  "query": {
+   "type": "String",
+   "values": [
+    "high",
+    "high",
+    "high"
+   ]
+  }
+ },
+ {
+  "formula": "COALESCE(NULL, 0)",
+  "expression": {
+   "type": "Int32",
+   "values": [
+    "0"
+   ]
+  },
+  "query": {
+   "type": "Int32",
+   "values": [
+    "0",
+    "0",
+    "0"
+   ]
+  }
+ },
+ {
+  "formula": "NULLIF('n/a', 'n/a')",
+  "expression": {
+   "type": "String",
+   "values": [
+    null
+   ]
+  },
+  "query": {
+   "type": "String",
+   "values": [
+    null,
+    null,
+    null
+   ]
+  }
+ },
+ {
+  "formula": "15 BETWEEN 10 AND 20",
+  "expression": {
+   "type": "Boolean",
+   "values": [
+    "True"
+   ]
+  },
+  "query": {
+   "type": "Boolean",
+   "values": [
+    "True",
+    "True",
+    "True"
+   ]
+  }
+ },
+ {
+  "formula": "'pro' IN ('basic', 'pro')",
+  "expression": {
+   "type": "Boolean",
+   "values": [
+    "True"
+   ]
+  },
+  "query": {
+   "type": "Boolean",
+   "values": [
+    "True",
+    "True",
+    "True"
+   ]
+  }
+ },
+ {
+  "formula": "'pro' IS NULL",
+  "expression": {
+   "type": "Boolean",
+   "values": [
+    "False"
+   ]
+  },
+  "query": {
+   "type": "Boolean",
+   "values": [
+    "False",
+    "False",
+    "False"
+   ]
+  }
+ },
+ {
+  "formula": "CAST('42' AS BIGINT)",
+  "expression": {
+   "type": "Int64",
+   "values": [
+    "42"
+   ]
+  },
+  "query": {
+   "type": "Int64",
+   "values": [
+    "42",
+    "42",
+    "42"
+   ]
+  }
+ },
+ {
+  "formula": "TRY_CAST('n/a' AS DOUBLE)",
+  "expression": {
+   "type": "Float64",
+   "values": [
+    null
+   ]
+  },
+  "query": {
+   "type": "Float64",
+   "values": [
+    null,
+    null,
+    null
+   ]
+  }
+ },
+ {
+  "formula": "COUNT(*)",
+  "expression": {
+   "type": "Int64",
+   "values": [
+    "3"
+   ]
+  },
+  "query": {
+   "type": "Int64",
+   "values": [
+    "3"
+   ]
+  }
+ },
+ {
+  "formula": "COUNT(DISTINCT plan)",
+  "expression": {
+   "type": "Int64",
+   "values": [
+    "2"
+   ]
+  },
+  "query": {
+   "type": "Int64",
+   "values": [
+    "2"
+   ]
+  }
+ },
+ {
+  "formula": "COUNT(*) FILTER (WHERE plan = 'pro')",
+  "expression": {
+   "type": "Int64",
+   "values": [
+    "2"
+   ]
+  },
+  "query": {
+   "type": "Int64",
+   "values": [
+    "2"
+   ]
+  }
+ },
+ {
+  "formula": "SUM(amount)",
+  "expression": {
+   "type": "Int64",
+   "values": [
+    "90"
+   ]
+  },
+  "query": {
+   "type": "Int64",
+   "values": [
+    "90"
+   ]
+  }
+ },
+ {
+  "formula": "AVG(amount)",
+  "expression": {
+   "type": "Float64",
+   "values": [
+    "30.0"
+   ]
+  },
+  "query": {
+   "type": "Float64",
+   "values": [
+    "30.0"
+   ]
+  }
+ },
+ {
+  "formula": "MEDIAN(amount)",
+  "expression": {
+   "type": "Float64",
+   "values": [
+    "20.0"
+   ]
+  },
+  "query": {
+   "type": "Float64",
+   "values": [
+    "20.0"
+   ]
+  }
+ },
+ {
+  "formula": "QUANTILE_CONT(amount, 0.75)",
+  "expression": {
+   "type": "Float64",
+   "values": [
+    "40.0"
+   ]
+  },
+  "query": {
+   "type": "Float64",
+   "values": [
+    "40.0"
+   ]
+  }
+ },
+ {
+  "formula": "MIN(amount)",
+  "expression": {
+   "type": "Int64",
+   "values": [
+    "10"
+   ]
+  },
+  "query": {
+   "type": "Int64",
+   "values": [
+    "10"
+   ]
+  }
+ },
+ {
+  "formula": "MAX(amount)",
+  "expression": {
+   "type": "Int64",
+   "values": [
+    "60"
+   ]
+  },
+  "query": {
+   "type": "Int64",
+   "values": [
+    "60"
+   ]
+  }
+ },
+ {
+  "formula": "FIRST(plan)",
+  "expression": {
+   "type": "String",
+   "values": [
+    "basic"
+   ]
+  },
+  "query": {
+   "type": "String",
+   "values": [
+    "basic"
+   ]
+  }
+ },
+ {
+  "formula": "LAST(plan)",
+  "expression": {
+   "type": "String",
+   "values": [
+    "pro"
+   ]
+  },
+  "query": {
+   "type": "String",
+   "values": [
+    "pro"
+   ]
+  }
+ },
+ {
+  "formula": "ROUND(STDDEV(amount), 1)",
+  "expression": {
+   "type": "Float64",
+   "values": [
+    "26.5"
+   ]
+  },
+  "query": {
+   "type": "Float64",
+   "values": [
+    "26.5"
+   ]
+  }
+ },
+ {
+  "formula": "VARIANCE(amount)",
+  "expression": {
+   "type": "Float64",
+   "values": [
+    "700.0"
+   ]
+  },
+  "query": {
+   "type": "Float64",
+   "values": [
+    "700.0"
+   ]
+  }
+ },
+ {
+  "formula": "ROW_NUMBER() OVER (ORDER BY amount DESC)",
+  "expression": {
+   "type": "Int64",
+   "values": [
+    "3",
+    "2",
+    "1"
+   ]
+  },
+  "query": {
+   "type": "Int64",
+   "values": [
+    "3",
+    "2",
+    "1"
+   ]
+  }
+ },
+ {
+  "formula": "RANK() OVER (ORDER BY plan)",
+  "expression": {
+   "type": "Int64",
+   "values": [
+    "1",
+    "2",
+    "2"
+   ]
+  },
+  "query": {
+   "type": "Int64",
+   "values": [
+    "1",
+    "2",
+    "2"
+   ]
+  }
+ },
+ {
+  "formula": "LAG(amount) OVER (ORDER BY amount)",
+  "expression": {
+   "type": "Int64",
+   "values": [
+    null,
+    "10",
+    "20"
+   ]
+  },
+  "query": {
+   "type": "Int64",
+   "values": [
+    null,
+    "10",
+    "20"
+   ]
+  }
+ },
+ {
+  "formula": "LEAD(amount) OVER (ORDER BY amount)",
+  "expression": {
+   "type": "Int64",
+   "values": [
+    "20",
+    "60",
+    null
+   ]
+  },
+  "query": {
+   "type": "Int64",
+   "values": [
+    "20",
+    "60",
+    null
+   ]
+  }
+ },
+ {
+  "formula": "SUM(amount) OVER (PARTITION BY plan)",
+  "expression": {
+   "type": "Int64",
+   "values": [
+    "10",
+    "80",
+    "80"
+   ]
+  },
+  "query": {
+   "type": "Int64",
+   "values": [
+    "10",
+    "80",
+    "80"
+   ]
+  }
+ },
+ {
+  "formula": "COUNT(amount)",
+  "expression": {
+   "type": "Int64",
+   "values": [
+    "3"
+   ]
+  },
+  "query": {
+   "type": "Int64",
+   "values": [
+    "3"
+   ]
+  }
+ },
+ {
+  "formula": "COUNT(*) OVER (PARTITION BY plan)",
+  "expression": {
+   "type": "Int64",
+   "values": [
+    "1",
+    "2",
+    "2"
+   ]
+  },
+  "query": {
+   "type": "Int64",
+   "values": [
+    "1",
+    "2",
+    "2"
+   ]
+  }
+ },
+ {
+  "formula": "ROW_NUMBER() OVER (ORDER BY amount)",
+  "expression": {
+   "type": "Int64",
+   "values": [
+    "1",
+    "2",
+    "3"
+   ]
+  },
+  "query": {
+   "type": "Int64",
+   "values": [
+    "1",
+    "2",
+    "3"
+   ]
+  }
+ },
+ {
+  "formula": "RANK() OVER (ORDER BY amount)",
+  "expression": {
+   "type": "Int64",
+   "values": [
+    "1",
+    "2",
+    "3"
+   ]
+  },
+  "query": {
+   "type": "Int64",
+   "values": [
+    "1",
+    "2",
+    "3"
+   ]
+  }
+ },
+ {
+  "formula": "DENSE_RANK() OVER (ORDER BY amount)",
+  "expression": {
+   "type": "Int64",
+   "values": [
+    "1",
+    "2",
+    "3"
+   ]
+  },
+  "query": {
+   "type": "Int64",
+   "values": [
+    "1",
+    "2",
+    "3"
+   ]
+  }
+ },
+ {
+  "formula": "LENGTH(plan)",
+  "expression": {
+   "type": "Int64",
+   "values": [
+    "5",
+    "3",
+    "3"
+   ]
+  },
+  "query": {
+   "type": "Int64",
+   "values": [
+    "5",
+    "3",
+    "3"
+   ]
+  }
+ },
+ {
+  "formula": "CHAR_LENGTH(plan)",
+  "expression": {
+   "type": "Int64",
+   "values": [
+    "5",
+    "3",
+    "3"
+   ]
+  },
+  "query": {
+   "type": "Int64",
+   "values": [
+    "5",
+    "3",
+    "3"
+   ]
+  }
+ },
+ {
+  "formula": "OCTET_LENGTH(plan)",
+  "expression": {
+   "type": "Int64",
+   "values": [
+    "5",
+    "3",
+    "3"
+   ]
+  },
+  "query": {
+   "type": "Int64",
+   "values": [
+    "5",
+    "3",
+    "3"
+   ]
+  }
+ },
+ {
+  "formula": "BIT_LENGTH(plan)",
+  "expression": {
+   "type": "Int64",
+   "values": [
+    "40",
+    "24",
+    "24"
+   ]
+  },
+  "query": {
+   "type": "Int64",
+   "values": [
+    "40",
+    "24",
+    "24"
+   ]
+  }
+ },
+ {
+  "formula": "STRPOS(plan,'a')",
+  "expression": {
+   "type": "Int64",
+   "values": [
+    "2",
+    "0",
+    "0"
+   ]
+  },
+  "query": {
+   "type": "Int64",
+   "values": [
+    "2",
+    "0",
+    "0"
+   ]
+  }
+ },
+ {
+  "formula": "POSITION('a' IN plan)",
+  "expression": {
+   "type": "Int64",
+   "values": [
+    "2",
+    "0",
+    "0"
+   ]
+  },
+  "query": {
+   "type": "Int64",
+   "values": [
+    "2",
+    "0",
+    "0"
+   ]
+  }
+ },
+ {
+  "formula": "ARRAY_LENGTH(tags)",
+  "expression": {
+   "type": "Int64",
+   "values": [
+    "2",
+    "1",
+    null
+   ]
+  },
+  "query": {
+   "type": "Int64",
+   "values": [
+    "2",
+    "1",
+    null
+   ]
+  }
+ },
+ {
+  "formula": "ARRAY_UNIQUE(tags)",
+  "expression": {
+   "type": "List(String)",
+   "values": [
+    "['a', 'b']",
+    "['c']",
+    null
+   ]
+  },
+  "query": {
+   "type": "List(String)",
+   "values": [
+    "['a', 'b']",
+    "['c']",
+    null
+   ]
+  }
+ },
+ {
+  "formula": "EXTRACT(YEAR FROM day)",
+  "expression": {
+   "type": "Int64",
+   "values": [
+    "2026",
+    "2026",
+    "2026"
+   ]
+  },
+  "query": {
+   "type": "Int64",
+   "values": [
+    "2026",
+    "2026",
+    "2026"
+   ]
+  }
+ },
+ {
+  "formula": "EXTRACT(DAY FROM day)",
+  "expression": {
+   "type": "Int64",
+   "values": [
+    "31",
+    "31",
+    "31"
+   ]
+  },
+  "query": {
+   "type": "Int64",
+   "values": [
+    "31",
+    "31",
+    "31"
+   ]
+  }
+ },
+ {
+  "formula": "EXTRACT(EPOCH FROM at)",
+  "expression": {
+   "type": "Float64",
+   "values": [
+    "1769846709.0",
+    "1769846709.0",
+    "1769846709.0"
+   ]
+  },
+  "query": {
+   "type": "Float64",
+   "values": [
+    "1769846709.0",
+    "1769846709.0",
+    "1769846709.0"
+   ]
+  }
+ },
+ {
+  "formula": "DATE_PART('month', day)",
+  "expression": {
+   "type": "Int64",
+   "values": [
+    "1",
+    "1",
+    "1"
+   ]
+  },
+  "query": {
+   "type": "Int64",
+   "values": [
+    "1",
+    "1",
+    "1"
+   ]
+  }
+ },
+ {
+  "formula": "DATE_PART('week', day)",
+  "expression": {
+   "type": "Int64",
+   "values": [
+    "5",
+    "5",
+    "5"
+   ]
+  },
+  "query": {
+   "type": "Int64",
+   "values": [
+    "5",
+    "5",
+    "5"
+   ]
+  }
+ },
+ {
+  "formula": "DATE_PART('dow', day)",
+  "expression": {
+   "type": "Int64",
+   "values": [
+    "6",
+    "6",
+    "6"
+   ]
+  },
+  "query": {
+   "type": "Int64",
+   "values": [
+    "6",
+    "6",
+    "6"
+   ]
+  }
+ },
+ {
+  "formula": "MIN(day)",
+  "expression": {
+   "type": "Date",
+   "values": [
+    "2026-01-31"
+   ]
+  },
+  "query": {
+   "type": "Date",
+   "values": [
+    "2026-01-31"
+   ]
+  }
+ },
+ {
+  "formula": "MAX(at)",
+  "expression": {
+   "type": "Datetime(time_unit='us', time_zone=None)",
+   "values": [
+    "2026-01-31 08:05:09"
+   ]
+  },
+  "query": {
+   "type": "Datetime(time_unit='us', time_zone=None)",
+   "values": [
+    "2026-01-31 08:05:09"
+   ]
+  }
+ },
+ {
+  "formula": "SUM(CASE WHEN plan='pro' THEN 1 ELSE 0 END)",
+  "expression": {
+   "type": "Int32",
+   "values": [
+    "2"
+   ]
+  },
+  "query": {
+   "type": "Int32",
+   "values": [
+    "2"
+   ]
+  }
+ },
+ {
+  "formula": "COUNT(*) - 5",
+  "expression": {
+   "type": "Int64",
+   "values": [
+    "-2"
+   ]
+  },
+  "query": {
+   "type": "Int64",
+   "values": [
+    "-2"
+   ]
+  }
+ },
+ {
+  "formula": "amount / 4",
+  "expression": {
+   "type": "Float64",
+   "values": [
+    "2.5",
+    "5.0",
+    "15.0"
+   ]
+  },
+  "query": {
+   "type": "Float64",
+   "values": [
+    "2.5",
+    "5.0",
+    "15.0"
+   ]
+  }
+ },
+ {
+  "formula": "amount / 4.0",
+  "expression": {
+   "type": "Decimal(precision=38, scale=6)",
+   "values": [
+    "2.500000",
+    "5.000000",
+    "15.000000"
+   ]
+  },
+  "query": {
+   "type": "Decimal(precision=38, scale=6)",
+   "values": [
+    "2.500000",
+    "5.000000",
+    "15.000000"
+   ]
+  }
+ },
+ {
+  "formula": "amount // 7",
+  "expression": {
+   "type": "Int64",
+   "values": [
+    "1",
+    "2",
+    "8"
+   ]
+  },
+  "query": {
+   "type": "Int64",
+   "values": [
+    "1",
+    "2",
+    "8"
+   ]
+  }
+ },
+ {
+  "formula": "amount % 7",
+  "expression": {
+   "type": "Int64",
+   "values": [
+    "3",
+    "6",
+    "4"
+   ]
+  },
+  "query": {
+   "type": "Int64",
+   "values": [
+    "3",
+    "6",
+    "4"
+   ]
+  }
+ },
+ {
+  "formula": "ROUND(amount / 7.0, 2)",
+  "expression": {
+   "type": "Decimal(precision=38, scale=6)",
+   "values": [
+    "1.430000",
+    "2.860000",
+    "8.570000"
+   ]
+  },
+  "query": {
+   "type": "Decimal(precision=38, scale=6)",
+   "values": [
+    "1.430000",
+    "2.860000",
+    "8.570000"
+   ]
+  }
+ },
+ {
+  "formula": "ABS(amount)",
+  "expression": {
+   "type": "Int64",
+   "values": [
+    "10",
+    "20",
+    "60"
+   ]
+  },
+  "query": {
+   "type": "Int64",
+   "values": [
+    "10",
+    "20",
+    "60"
+   ]
+  }
+ },
+ {
+  "formula": "MOD(amount, 7)",
+  "expression": {
+   "type": "Int64",
+   "values": [
+    "3",
+    "6",
+    "4"
+   ]
+  },
+  "query": {
+   "type": "Int64",
+   "values": [
+    "3",
+    "6",
+    "4"
+   ]
+  }
+ },
+ {
+  "formula": "POW(amount, 2)",
+  "expression": {
+   "type": "Int64",
+   "values": [
+    "100",
+    "400",
+    "3600"
+   ]
+  },
+  "query": {
+   "type": "Int64",
+   "values": [
+    "100",
+    "400",
+    "3600"
+   ]
+  }
+ },
+ {
+  "formula": "SQRT(amount)",
+  "expression": {
+   "type": "Float64",
+   "values": [
+    "3.1622776601683795",
+    "4.47213595499958",
+    "7.745966692414834"
+   ]
+  },
+  "query": {
+   "type": "Float64",
+   "values": [
+    "3.1622776601683795",
+    "4.47213595499958",
+    "7.745966692414834"
+   ]
+  }
+ },
+ {
+  "formula": "SIGN(amount)",
+  "expression": {
+   "type": "Int64",
+   "values": [
+    "1",
+    "1",
+    "1"
+   ]
+  },
+  "query": {
+   "type": "Int64",
+   "values": [
+    "1",
+    "1",
+    "1"
+   ]
+  }
+ },
+ {
+  "formula": "CEIL(amount / 7.0)",
+  "expression": {
+   "type": "Decimal(precision=38, scale=6)",
+   "values": [
+    "2.000000",
+    "3.000000",
+    "9.000000"
+   ]
+  },
+  "query": {
+   "type": "Decimal(precision=38, scale=6)",
+   "values": [
+    "2.000000",
+    "3.000000",
+    "9.000000"
+   ]
+  }
+ },
+ {
+  "formula": "FLOOR(amount / 7.0)",
+  "expression": {
+   "type": "Decimal(precision=38, scale=6)",
+   "values": [
+    "1.000000",
+    "2.000000",
+    "8.000000"
+   ]
+  },
+  "query": {
+   "type": "Decimal(precision=38, scale=6)",
+   "values": [
+    "1.000000",
+    "2.000000",
+    "8.000000"
+   ]
+  }
+ },
+ {
+  "formula": "amount > 10 AND flag",
+  "expression": {
+   "type": "Boolean",
+   "values": [
+    "False",
+    "False",
+    null
+   ]
+  },
+  "query": {
+   "type": "Boolean",
+   "values": [
+    "False",
+    "False",
+    null
+   ]
+  }
+ },
+ {
+  "formula": "flag",
+  "expression": {
+   "type": "Boolean",
+   "values": [
+    "True",
+    "False",
+    null
+   ]
+  },
+  "query": {
+   "type": "Boolean",
+   "values": [
+    "True",
+    "False",
+    null
+   ]
+  }
+ },
+ {
+  "formula": "SUM(CAST(flag AS INT))",
+  "expression": {
+   "type": "Int32",
+   "values": [
+    "1"
+   ]
+  },
+  "query": {
+   "type": "Int32",
+   "values": [
+    "1"
+   ]
+  }
+ },
+ {
+  "formula": "SUM(flag::int)",
+  "expression": {
+   "type": "Int32",
+   "values": [
+    "1"
+   ]
+  },
+  "query": {
+   "type": "Int32",
+   "values": [
+    "1"
+   ]
+  }
+ },
+ {
+  "formula": "CAST(plan AS VARCHAR)",
+  "expression": {
+   "type": "String",
+   "values": [
+    "basic",
+    "pro",
+    "pro"
+   ]
+  },
+  "query": {
+   "type": "String",
+   "values": [
+    "basic",
+    "pro",
+    "pro"
+   ]
+  }
+ },
+ {
+  "formula": "CAST(amount AS DOUBLE)",
+  "expression": {
+   "type": "Float64",
+   "values": [
+    "10.0",
+    "20.0",
+    "60.0"
+   ]
+  },
+  "query": {
+   "type": "Float64",
+   "values": [
+    "10.0",
+    "20.0",
+    "60.0"
+   ]
+  }
+ },
+ {
+  "formula": "CAST(amount AS INTEGER)",
+  "expression": {
+   "type": "Int32",
+   "values": [
+    "10",
+    "20",
+    "60"
+   ]
+  },
+  "query": {
+   "type": "Int32",
+   "values": [
+    "10",
+    "20",
+    "60"
+   ]
+  }
+ },
+ {
+  "formula": "CAST(amount AS BIGINT)",
+  "expression": {
+   "type": "Int64",
+   "values": [
+    "10",
+    "20",
+    "60"
+   ]
+  },
+  "query": {
+   "type": "Int64",
+   "values": [
+    "10",
+    "20",
+    "60"
+   ]
+  }
+ },
+ {
+  "formula": "amount::real",
+  "expression": {
+   "type": "Float32",
+   "values": [
+    "10.0",
+    "20.0",
+    "60.0"
+   ]
+  },
+  "query": {
+   "type": "Float32",
+   "values": [
+    "10.0",
+    "20.0",
+    "60.0"
+   ]
+  }
+ },
+ {
+  "formula": "CAST(amount AS DECIMAL(10,2))",
+  "expression": {
+   "type": "Decimal(precision=10, scale=2)",
+   "values": [
+    "10.00",
+    "20.00",
+    "60.00"
+   ]
+  },
+  "query": {
+   "type": "Decimal(precision=10, scale=2)",
+   "values": [
+    "10.00",
+    "20.00",
+    "60.00"
+   ]
+  }
+ },
+ {
+  "formula": "COALESCE(NULL, amount)",
+  "expression": {
+   "type": "Int64",
+   "values": [
+    "10",
+    "20",
+    "60"
+   ]
+  },
+  "query": {
+   "type": "Int64",
+   "values": [
+    "10",
+    "20",
+    "60"
+   ]
+  }
+ },
+ {
+  "formula": "NULLIF(amount, 10)",
+  "expression": {
+   "type": "Int64",
+   "values": [
+    null,
+    "20",
+    "60"
+   ]
+  },
+  "query": {
+   "type": "Int64",
+   "values": [
+    null,
+    "20",
+    "60"
+   ]
+  }
+ },
+ {
+  "formula": "GREATEST(amount, 5)",
+  "expression": {
+   "type": "Int64",
+   "values": [
+    "10",
+    "20",
+    "60"
+   ]
+  },
+  "query": {
+   "type": "Int64",
+   "values": [
+    "10",
+    "20",
+    "60"
+   ]
+  }
+ },
+ {
+  "formula": "LEAST(amount, 50)",
+  "expression": {
+   "type": "Int64",
+   "values": [
+    "10",
+    "20",
+    "50"
+   ]
+  },
+  "query": {
+   "type": "Int64",
+   "values": [
+    "10",
+    "20",
+    "50"
+   ]
+  }
+ },
+ {
+  "formula": "IF(flag, 1, 2)",
+  "expression": {
+   "type": "Int32",
+   "values": [
+    "1",
+    "2",
+    "2"
+   ]
+  },
+  "query": {
+   "type": "Int32",
+   "values": [
+    "1",
+    "2",
+    "2"
+   ]
+  }
+ },
+ {
+  "formula": "STDDEV(amount)",
+  "expression": {
+   "type": "Float64",
+   "values": [
+    "26.457513110645905"
+   ]
+  },
+  "query": {
+   "type": "Float64",
+   "values": [
+    "26.457513110645905"
+   ]
+  }
+ },
+ {
+  "formula": "QUANTILE_CONT(amount, 0.5)",
+  "expression": {
+   "type": "Float64",
+   "values": [
+    "20.0"
+   ]
+  },
+  "query": {
+   "type": "Float64",
+   "values": [
+    "20.0"
+   ]
+  }
+ },
+ {
+  "formula": "ARRAY_AGG(plan)",
+  "expression": {
+   "type": "List(String)",
+   "values": [
+    "['basic', 'pro', 'pro']"
+   ]
+  },
+  "query": {
+   "type": "List(String)",
+   "values": [
+    "['basic', 'pro', 'pro']"
+   ]
+  }
+ },
+ {
+  "formula": "CONCAT(plan, amount)",
+  "expression": {
+   "type": "String",
+   "values": [
+    "basic10",
+    "pro20",
+    "pro60"
+   ]
+  },
+  "query": {
+   "type": "String",
+   "values": [
+    "basic10",
+    "pro20",
+    "pro60"
+   ]
+  }
+ },
+ {
+  "formula": "plan || '-' || 'x'",
+  "expression": {
+   "type": "String",
+   "values": [
+    "basic-x",
+    "pro-x",
+    "pro-x"
+   ]
+  },
+  "query": {
+   "type": "String",
+   "values": [
+    "basic-x",
+    "pro-x",
+    "pro-x"
+   ]
+  }
+ },
+ {
+  "formula": "at - at",
+  "expression": {
+   "type": "Duration(time_unit='us')",
+   "values": [
+    "0:00:00",
+    "0:00:00",
+    "0:00:00"
+   ]
+  },
+  "query": {
+   "type": "Duration(time_unit='us')",
+   "values": [
+    "0:00:00",
+    "0:00:00",
+    "0:00:00"
+   ]
+  }
+ },
+ {
+  "formula": "at + INTERVAL '1 day'",
+  "expression": {
+   "type": "Datetime(time_unit='us', time_zone=None)",
+   "values": [
+    "2026-02-01 08:05:09",
+    "2026-02-01 08:05:09",
+    "2026-02-01 08:05:09"
+   ]
+  },
+  "query": {
+   "type": "Datetime(time_unit='us', time_zone=None)",
+   "values": [
+    "2026-02-01 08:05:09",
+    "2026-02-01 08:05:09",
+    "2026-02-01 08:05:09"
+   ]
+  }
+ },
+ {
+  "formula": "day + INTERVAL '1 month'",
+  "expression": {
+   "type": "Date",
+   "values": [
+    "2026-02-28",
+    "2026-02-28",
+    "2026-02-28"
+   ]
+  },
+  "query": {
+   "type": "Date",
+   "values": [
+    "2026-02-28",
+    "2026-02-28",
+    "2026-02-28"
+   ]
+  }
+ },
+ {
+  "formula": "CAST('2026-01-31' AS DATE)",
+  "expression": {
+   "type": "Date",
+   "values": [
+    "2026-01-31"
+   ]
+  },
+  "query": {
+   "type": "Date",
+   "values": [
+    "2026-01-31",
+    "2026-01-31",
+    "2026-01-31"
+   ]
+  }
+ },
+ {
+  "formula": "CAST('2026-01-31 08:00:00' AS TIMESTAMP)",
+  "expression": {
+   "type": "Datetime(time_unit='us', time_zone=None)",
+   "values": [
+    "2026-01-31 08:00:00"
+   ]
+  },
+  "query": {
+   "type": "Datetime(time_unit='us', time_zone=None)",
+   "values": [
+    "2026-01-31 08:00:00",
+    "2026-01-31 08:00:00",
+    "2026-01-31 08:00:00"
+   ]
+  }
+ },
+ {
+  "formula": "CAST(written AS TIMESTAMP)",
+  "expression": {
+   "error": "InvalidOperationError"
+  },
+  "query": {
+   "type": "Datetime(time_unit='us', time_zone=None)",
+   "values": [
+    "2026-01-31 08:05:09",
+    "2026-01-31 08:05:09",
+    "2026-01-31 08:05:09"
+   ]
+  }
+ },
+ {
+  "formula": "CAST(wday AS DATE)",
+  "expression": {
+   "error": "InvalidOperationError"
+  },
+  "query": {
+   "type": "Date",
+   "values": [
+    "2026-01-31",
+    "2026-01-31",
+    "2026-01-31"
+   ]
+  }
+ },
+ {
+  "formula": "TIMESTAMP '2026-01-31 08:00:00'",
+  "expression": {
+   "type": "Datetime(time_unit='us', time_zone=None)",
+   "values": [
+    "2026-01-31 08:00:00"
+   ]
+  },
+  "query": {
+   "type": "Datetime(time_unit='us', time_zone=None)",
+   "values": [
+    "2026-01-31 08:00:00",
+    "2026-01-31 08:00:00",
+    "2026-01-31 08:00:00"
+   ]
+  }
+ },
+ {
+  "formula": "DATE '2026-01-31'",
+  "expression": {
+   "type": "Date",
+   "values": [
+    "2026-01-31"
+   ]
+  },
+  "query": {
+   "type": "Date",
+   "values": [
+    "2026-01-31",
+    "2026-01-31",
+    "2026-01-31"
+   ]
+  }
+ },
+ {
+  "formula": "STRFTIME(day, '%Y')",
+  "expression": {
+   "type": "String",
+   "values": [
+    "2026",
+    "2026",
+    "2026"
+   ]
+  },
+  "query": {
+   "type": "String",
+   "values": [
+    "2026",
+    "2026",
+    "2026"
+   ]
+  }
+ },
+ {
+  "formula": "SUBSTR(plan, 1, 2)",
+  "expression": {
+   "type": "String",
+   "values": [
+    "ba",
+    "pr",
+    "pr"
+   ]
+  },
+  "query": {
+   "type": "String",
+   "values": [
+    "ba",
+    "pr",
+    "pr"
+   ]
+  }
+ },
+ {
+  "formula": "REPLACE(plan, 'a', 'b')",
+  "expression": {
+   "type": "String",
+   "values": [
+    "bbsic",
+    "pro",
+    "pro"
+   ]
+  },
+  "query": {
+   "type": "String",
+   "values": [
+    "bbsic",
+    "pro",
+    "pro"
+   ]
+  }
+ },
+ {
+  "formula": "SPLIT_PART('a-b','-',1)",
+  "expression": {
+   "type": "String",
+   "values": [
+    "a"
+   ]
+  },
+  "query": {
+   "type": "String",
+   "values": [
+    "a",
+    "a",
+    "a"
+   ]
+  }
+ },
+ {
+  "formula": "REGEXP_LIKE(plan, '^b')",
+  "expression": {
+   "type": "Boolean",
+   "values": [
+    "True",
+    "False",
+    "False"
+   ]
+  },
+  "query": {
+   "type": "Boolean",
+   "values": [
+    "True",
+    "False",
+    "False"
+   ]
+  }
+ },
+ {
+  "formula": "plan ~ '^b'",
+  "expression": {
+   "type": "Boolean",
+   "values": [
+    "True",
+    "False",
+    "False"
+   ]
+  },
+  "query": {
+   "type": "Boolean",
+   "values": [
+    "True",
+    "False",
+    "False"
+   ]
+  }
+ },
+ {
+  "formula": "plan LIKE 'b%'",
+  "expression": {
+   "type": "Boolean",
+   "values": [
+    "True",
+    "False",
+    "False"
+   ]
+  },
+  "query": {
+   "type": "Boolean",
+   "values": [
+    "True",
+    "False",
+    "False"
+   ]
+  }
+ },
+ {
+  "formula": "plan IN ('pro')",
+  "expression": {
+   "type": "Boolean",
+   "values": [
+    "False",
+    "True",
+    "True"
+   ]
+  },
+  "query": {
+   "type": "Boolean",
+   "values": [
+    "False",
+    "True",
+    "True"
+   ]
+  }
+ },
+ {
+  "formula": "amount BETWEEN 5 AND 15",
+  "expression": {
+   "type": "Boolean",
+   "values": [
+    "True",
+    "False",
+    "False"
+   ]
+  },
+  "query": {
+   "type": "Boolean",
+   "values": [
+    "True",
+    "False",
+    "False"
+   ]
+  }
+ },
+ {
+  "formula": "SUM(amount) OVER (PARTITION BY plan ORDER BY amount)",
+  "expression": {
+   "type": "Int64",
+   "values": [
+    "10",
+    "20",
+    "80"
+   ]
+  },
+  "query": {
+   "type": "Int64",
+   "values": [
+    "10",
+    "20",
+    "80"
+   ]
+  }
+ },
+ {
+  "formula": "UNNEST(tags)",
+  "expression": {
+   "type": "String",
+   "values": [
+    "a",
+    "b",
+    "c"
+   ]
+  },
+  "query": {
+   "type": "String",
+   "values": [
+    "a",
+    "b",
+    "c"
+   ]
+  }
+ },
+ {
+  "formula": "ARRAY_CONTAINS(tags, 'a')",
+  "expression": {
+   "type": "Boolean",
+   "values": [
+    "True",
+    "False",
+    null
+   ]
+  },
+  "query": {
+   "type": "Boolean",
+   "values": [
+    "True",
+    "False",
+    null
+   ]
+  }
+ },
+ {
+  "formula": "ARRAY_TO_STRING(tags, ',')",
+  "expression": {
+   "type": "String",
+   "values": [
+    "a,b",
+    "c",
+    null
+   ]
+  },
+  "query": {
+   "type": "String",
+   "values": [
+    "a,b",
+    "c",
+    null
+   ]
+  }
+ },
+ {
+  "formula": "ARRAY_GET(tags, 1)",
+  "expression": {
+   "type": "String",
+   "values": [
+    "a",
+    "c",
+    null
+   ]
+  },
+  "query": {
+   "type": "String",
+   "values": [
+    "a",
+    "c",
+    null
+   ]
+  }
+ },
+ {
+  "formula": "-amount",
+  "expression": {
+   "type": "Int64",
+   "values": [
+    "-10",
+    "-20",
+    "-60"
+   ]
+  },
+  "query": {
+   "type": "Int64",
+   "values": [
+    "-10",
+    "-20",
+    "-60"
+   ]
+  }
+ },
+ {
+  "formula": "1",
+  "expression": {
+   "type": "Int32",
+   "values": [
+    "1"
+   ]
+  },
+  "query": {
+   "type": "Int32",
+   "values": [
+    "1",
+    "1",
+    "1"
+   ]
+  }
+ },
+ {
+  "formula": "1.5",
+  "expression": {
+   "type": "Decimal(precision=2, scale=1)",
+   "values": [
+    "1.5"
+   ]
+  },
+  "query": {
+   "type": "Decimal(precision=2, scale=1)",
+   "values": [
+    "1.5",
+    "1.5",
+    "1.5"
+   ]
+  }
+ },
+ {
+  "formula": "'x'",
+  "expression": {
+   "type": "String",
+   "values": [
+    "x"
+   ]
+  },
+  "query": {
+   "type": "String",
+   "values": [
+    "x",
+    "x",
+    "x"
+   ]
+  }
+ },
+ {
+  "formula": "TRUE",
+  "expression": {
+   "type": "Boolean",
+   "values": [
+    "True"
+   ]
+  },
+  "query": {
+   "type": "Boolean",
+   "values": [
+    "True",
+    "True",
+    "True"
+   ]
+  }
+ },
+ {
+  "formula": "NULL",
+  "expression": {
+   "type": "Null",
+   "values": [
+    null
+   ]
+  },
+  "query": {
+   "type": "Null",
+   "values": [
+    null,
+    null,
+    null
+   ]
+  }
+ }
+]

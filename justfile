@@ -25,115 +25,99 @@ install: && sync
 # Install dependencies from the lockfiles and generate the typed client
 [group('deps')]
 sync:
-    uv sync --extra ml --extra xgboost --extra catboost --extra notebooks --extra server --extra lakes --extra databases --extra mcp --locked
-    pnpm --dir frontend install --frozen-lockfile
-    pnpm --dir frontend api
+    cargo fetch --locked
+    uv sync --project python --all-extras --no-install-project --locked
+    pnpm install --frozen-lockfile
+    pnpm api
 
 # Upgrade all dependencies
 [group('deps')]
 upgrade: && sync
-    uv lock --upgrade
-    pnpm --dir frontend update
+    cargo update
+    uv lock --project python --upgrade
+    pnpm update
 
 # --- dev ----------------------------------------------------------------
 
-# Run the app with hot reload
+# Run the app with hot reload. Postgres, Redis, MLflow and the proxy run in Docker, and everything else on this machine
 [group('dev')]
-dev *args: welcome
-    {{ compose }} up --build --watch --remove-orphans "$@"
-
-[private]
-welcome:
+dev:
     #!/usr/bin/env bash
     set -euo pipefail
+    free() { python3 -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])'; }
+    export SERVER_PORT="${SERVER_PORT:-$(free)}" VITE_PORT="${VITE_PORT:-$(free)}"
+    {{ compose }} up --detach --wait --remove-orphans
+    at() { {{ compose }} port "$1" "$2"; }
     if [ "${PORTLESS:-1}" = 0 ]; then
-        url="http://localhost:${DATENSTRECKE_PORT:-8080}"
+        export APP_URL="http://localhost:${DATENSTRECKE_PORT:-8080}"
     else
-        url=$(portless get --no-worktree studio.{{ project }})
+        APP_URL="$(portless get --no-worktree studio.{{ project }})"; export APP_URL
     fi
+    export DATABASE_URL="postgres://postgres:$POSTGRES_PASSWORD@$(at postgres 5432)/datenstrecke"
+    export REDIS_URL="redis://$(at redis 6379)" MLFLOW_TRACKING_URI="http://$(at mlflow 5000)/mlflow"
+    # The proxy is in a container, and reaches this machine under this name.
+    export DATENSTRECKE_RUNTIME_HOST=host.docker.internal
     echo
-    echo "════════════════════════════════════════════════════════════════════════"
-    echo
-    echo "  🚀 Welcome to datenstrecke!"
-    echo
-    echo "  Studio     $url"
-    echo "  API        $url/api/v1/schema/openapi.yaml"
-    echo "  MLflow     $url/mlflow/"
-    echo "  Temporal   $url/temporal/"
-    echo "  Admin      $url/admin/ (for an account of just manage createsuperuser)"
+    echo "  Studio  $APP_URL"
+    echo "  MLflow  $APP_URL/mlflow/"
     echo
     echo "  Sign in with DATENSTRECKE_ADMIN_EMAIL and DATENSTRECKE_ADMIN_PASSWORD from .env"
     echo
-    echo "════════════════════════════════════════════════════════════════════════"
-    echo
+    exec pnpm dev
 
-# Stop the app
+# Stop the containers of the app
 [group('dev')]
 down *args:
     {{ compose }} down --remove-orphans "$@"
 
-# Stop the app and delete its volumes
+# Stop the containers and delete their volumes. The files of projects are in storage/app
 [group('dev')]
 [confirm("Delete the volumes of " + project + " with every project in them? [y/N]")]
 reset: (down "--volumes")
 
-# Run a Django management command in the running api container
-[group('dev')]
-manage *args:
-    {{ compose }} exec api python manage.py "$@"
-
-# --- db -----------------------------------------------------------------
-
-# Create Django migrations, without a database
-[group('db')]
-db-makemigrations *args:
-    DATABASE_URL= DJANGO_DEBUG=on uv run --no-sync python manage.py makemigrations "$@"
-
-# Apply Django migrations
-[group('db')]
-db-migrate *args:
-    {{ compose }} exec api python manage.py migrate "$@"
-
 # --- gen ----------------------------------------------------------------
 
-# Generate the OpenAPI schema
+# Generate the typed client of the Studio from resources/openapi.yaml
 [group('gen')]
-gen-api-schema:
-    DJANGO_DEBUG=on uv run --no-sync python manage.py spectacular --file frontend/openapi.yaml --validate --fail-on-warn
-
-# Generate the OpenAPI schema and the typed client
-[group('gen')]
-gen-api-client: gen-api-schema
-    pnpm --dir frontend api
+gen-api-client:
+    pnpm api
 
 # --- lint ---------------------------------------------------------------
 
 alias fmt := format
 alias check := lint
 
-# Format Python and sort imports, plus the Studio for the full project
+# Format Rust, Python and the Studio
 [group('lint')]
-format *path=".":
-    uv run --no-sync ruff format "$@"
-    uv run --no-sync ruff check --fix --unsafe-fixes --select I "$@"
-    if [ "$1" = . ]; then pnpm --dir frontend format; fi
+format:
+    cargo fmt --all
+    uv run --project python --no-sync ruff format python
+    uv run --project python --no-sync ruff check --fix --select I python
+    pnpm format
 
-# Lint Python without autofix, plus the Studio for the full project
+# Lint everything without a change
 [group('lint')]
-lint *args=".":
-    uv run --no-sync ruff check "$@"
-    if [ "$1" = . ]; then pnpm --dir frontend lint; fi
+lint: lint-rust lint-python lint-studio
 
-# Type-check Python with Pyrefly
 [group('lint')]
-typecheck *args:
-    uv run --no-sync pyrefly check "$@"
+lint-rust:
+    cargo fmt --all --check
+    cargo clippy --workspace --all-targets --locked -- -D warnings
 
-# Check lint, types and formatting, and that no function or class is private, as CI does
 [group('lint')]
-verify: lint typecheck verify-chart
+[working-directory: 'python']
+lint-python:
+    uv run --no-sync ruff check
     uv run --no-sync ruff format --check
-    ! grep -rnE '^\s*(def|class) _[a-z]' datenstrecke --include='*.py'
+    uv run --no-sync pyrefly check
+
+[group('lint')]
+lint-studio:
+    pnpm lint
+
+# Check lint, types, formatting and the Helm chart, as CI does
+[group('lint')]
+verify: lint verify-chart
 
 # Check the Helm chart against the schemas of Kubernetes, with the default values and with every option
 [group('lint')]
@@ -144,30 +128,37 @@ verify-chart:
 
 # --- test ---------------------------------------------------------------
 
-# Run backend and frontend tests, and fail if the backend tests cover too little, as CI does
+# Run all tests but the ones in a browser, as CI does
 [group('test')]
-test: (test-backend "--cov-report=term" "--cov-fail-under=90") test-frontend
+test: test-rust test-python test-studio
 
-# Run backend tests, which start a throwaway Postgres in Docker
+# Run the tests of the engine and of the server, which needs a Postgres. .env.testing says where it is
 [group('test')]
-test-backend *args:
-    uv run --no-sync pytest "$@"
+test-rust *args:
+    test -f .env.testing || cp .env.testing.example .env.testing
+    cargo test --workspace --locked "$@"
 
-# Run frontend tests
+# Run the tests of the Python package, with the command line that Cargo builds
 [group('test')]
-test-frontend *args:
-    pnpm --dir frontend test "$@"
+test-python *args:
+    cargo build --workspace --bin datenstrecke --locked
+    cd python && PYTHONPATH=. uv run --no-sync pytest "$@"
+
+# Run the tests of the Studio
+[group('test')]
+test-studio *args:
+    pnpm test "$@"
 
 # --- e2e ----------------------------------------------------------------
 
 # Run e2e tests against the running app
 [group('e2e')]
 e2e *args:
-    pnpm --dir frontend e2e "$@"
+    pnpm e2e "$@"
 
 # --- docs ---------------------------------------------------------------
 
-zensical := "uv run --locked --only-group docs zensical"
+zensical := "uv run --project python --locked --only-group docs zensical"
 
 # Preview the documentation with live reload
 [group('docs')]
@@ -182,4 +173,4 @@ docs-build:
 # Take the screenshots of the documentation again, from the running app
 [group('docs')]
 screenshots *args:
-    pnpm --dir frontend screenshots "$@"
+    pnpm screenshots "$@"

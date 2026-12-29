@@ -6,23 +6,34 @@ on:
 permissions: {}
 
 jobs:
+  # The wheel holds the engine as a program, so each platform has its own.
   build:
     if: github.ref_type == 'tag'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
     permissions:
       contents: read
+    strategy:
+      matrix:
+        include:
+          - { name: linux-x64, runner: ubuntu-latest, manylinux: "2_28" }
+          - { name: linux-arm64, runner: ubuntu-24.04-arm, manylinux: "2_28" }
+          - { name: macos-arm64, runner: macos-latest }
+          - { name: windows-x64, runner: windows-latest }
     steps:
       - uses: actions/checkout@v7
-      - uses: jdx/mise-action@v5
+      - uses: PyO3/maturin-action@v1
         with:
-          install_args: python uv
-      - run: uv build
+          working-directory: python
+          args: --release --locked --out ../dist
+          manylinux: ${{ matrix.manylinux }}
+      - uses: astral-sh/setup-uv@v8
       # PyPI never takes the same version twice, so a package that doesn't start must not get there.
       - run: uv run --isolated --no-project --with dist/*.whl datenstrecke --help
+        shell: bash
       - uses: actions/upload-artifact@v7
         with:
-          name: dist
+          name: dist-${{ matrix.name }}
           path: dist/
           if-no-files-found: error
 
@@ -39,6 +50,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v8
         with:
-          name: dist
+          pattern: dist-*
+          merge-multiple: true
           path: dist/
       - uses: pypa/gh-action-pypi-publish@release/v1

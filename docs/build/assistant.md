@@ -24,7 +24,7 @@ It uses a language model that you connect yourself, from a provider or on a serv
     | **OpenAI-compatible** | OpenAI, and every server with the Chat Completions API of OpenAI, such as Azure, OpenRouter, Ollama, or vLLM. |
     | **Anthropic** | Claude, at the API of Anthropic. |
 
-1. Enter a name, the address, the model, and the API key. The API server of datenstrecke has to reach the address. It runs in a container, so `localhost` is not your machine. With Docker Desktop, a model that runs beside the installation is at `http://host.docker.internal`, such as `http://host.docker.internal:11434/v1` for Ollama.
+1. Enter a name, the address, the model, and the API key. The server of datenstrecke has to reach the address. It runs in a container, so `localhost` is not your machine. With Docker Desktop, a model that runs beside the installation is at `http://host.docker.internal`, such as `http://host.docker.internal:11434/v1` for Ollama.
 1. Decide whether the model [may see rows](#what-the-model-sees).
 1. Click **Save and test**.
 
@@ -42,7 +42,7 @@ A project can have several models. You choose one below the message field.
 The assistant looks at the flow and at the columns, edits, and checks the result. If the check finds a problem, it tries to repair it.
 The list of changes at the end shows what is different. The same nodes are marked on the canvas until your next message.
 
-Before Python code of the model gets into a flow, the assistant shows it and asks you, because every check runs the code of a flow on a worker. You need `code:write` for it, as you do for code of your own.
+Before Python code of the model gets into a flow, the assistant shows it and asks you, because every check runs the code of a flow on the server. You need `code:write` for it, as you do for code of your own.
 
 Nothing is saved. The edits are in your browser, like your own:
 

@@ -10,7 +10,5 @@ metadata:
 data:
   databases.sql: |
     CREATE DATABASE datenstrecke;
-    CREATE DATABASE temporal;
-    CREATE DATABASE temporal_visibility;
     CREATE DATABASE mlflow;
 {{- end }}

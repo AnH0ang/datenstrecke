@@ -10,6 +10,32 @@ The fields marked as secret are stored encrypted on the server and are never sho
 
 The `path` of a dataset is relative to the root of its connection and must stay inside it. A path that starts with `/` or contains `..` is an error.
 
+## Types that need Python
+
+The engine speaks to buckets, folders, MySQL, PostgreSQL, and SQLite itself. For the following, it starts a Python process with a driver from the [Python environment](../concepts/projects.md#the-python-environment) of the project:
+
+| Type | Extra of `datenstrecke` | Driver |
+| --- | --- | --- |
+| [`sqlserver`](#sqlserver) | `sqlserver` | `pymssql` |
+| [`oracle`](#oracle) | `oracle` | `oracledb` |
+| [`snowflake`](#snowflake) | `snowflake` | `adbc-driver-snowflake` |
+| [`bigquery`](#bigquery) | `bigquery` | `google-cloud-bigquery[bqstorage]` |
+| [`databricks`](#databricks) | `databricks` | `databricks-sql-connector[pyarrow]` |
+| [`iceberg`](#iceberg) | `lakes` | `polars[iceberg]` |
+| A bucket or a folder, for files in the [format](file-formats.md) `delta`, `iceberg`, or `lance` | `lakes` | `deltalake`, `polars[iceberg]` |
+
+The extra `databases` stands for the first five. New projects have the extras `databases` and `lakes`.
+To add one to a project, run a command such as `uv add "datenstrecke[snowflake]"`. If a driver is missing, the error names the package.
+
+## Credentials of the machine
+
+If you leave out the credentials of a bucket, the engine looks for them on the machine that it runs on:
+
+- In environment variables, such as `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, and `AWS_REGION`
+- In the metadata service of the cloud, such as the role of the machine
+
+On the server, the types that need Python see only the metadata service, because the Python processes of projects don't get the environment variables of the server.
+
 ## s3
 
 Amazon S3, or any store that speaks its protocol.
@@ -26,9 +52,9 @@ lake:
 | Field | Secret | Description |
 | --- | --- | --- |
 | `bucket` | No | Required. The bucket, with an optional prefix such as `lake/raw`. |
-| `region` | No | The region of the bucket. |
+| `region` | No | The region of the bucket. Required if it isn't `us-east-1`, unless the machine has it in `AWS_REGION`. |
 | `endpoint_url` | No | The address of the store. Only for stores other than AWS. |
-| `access_key_id` | No | The access key. Empty uses the credentials of the machine. |
+| `access_key_id` | No | The access key. Empty uses the [credentials of the machine](#credentials-of-the-machine). |
 | `secret_access_key` | Yes | The secret key that belongs to the access key. |
 
 ## gcs
@@ -53,19 +79,15 @@ Azure Blob Storage and Azure Data Lake Storage.
 ## Databases
 
 A dataset is read from a database with `table` or `query`, and a transform writes one with `table`. A table name has up to three parts, such as `schema.table`.
-Filters and the choice of columns run in the database, so a build reads only what it needs.
 
-Each type below needs a driver. New projects have all of them. In an older project, an error names the package that is missing: add it to the [Python environment](../concepts/projects.md#the-python-environment) of the project.
+A build reads all rows and columns of the table or the query into memory. To read less, use a `query` with a filter and the columns that you need. It runs in the database:
 
-| Type | Package |
-| --- | --- |
-| `mysql` | `pymysql[rsa]` |
-| `sqlserver` | `pymssql` |
-| `oracle` | `oracledb` |
-| `snowflake` | `adbc-driver-snowflake` |
-| `bigquery` | `google-cloud-bigquery[bqstorage]` |
-| `databricks` | `databricks-sql-connector[pyarrow]` |
-| `database` | None for PostgreSQL and SQLite |
+```yaml
+datasets:
+  orders:
+    connection: shop
+    query: SELECT id, customer_id, amount FROM orders WHERE created_at >= ${params.train_start}
+```
 
 ### mysql
 
@@ -176,7 +198,7 @@ To write a table, the rows are uploaded to the volume as a file, copied into the
 
 ### database
 
-PostgreSQL, SQLite, or another database that Polars has a driver for.
+PostgreSQL or SQLite. Every other database has a type of its own.
 
 ```yaml title="connections.yaml"
 crm:
@@ -187,19 +209,18 @@ crm:
 
 | Field | Secret | Description |
 | --- | --- | --- |
-| `url` | No | Required. The address of the database, such as `postgresql://user@host:5432/name`, without the password. |
+| `url` | No | Required. The address of the database, such as `postgresql://user@host:5432/name`, without the password. It starts with `postgresql:` or `sqlite:`. |
 | `password` | Yes | The password of the user. |
 
 The address of a SQLite file is `sqlite:///` and its path. In `connections.yaml`, a relative path starts at the project folder.
-
-The drivers for PostgreSQL and SQLite come with datenstrecke. For another database, add its driver to the [Python environment](../concepts/projects.md#the-python-environment) of the project. If a driver is missing, the error names the package.
 
 ### What a database can't hold
 
 | Database | What changes |
 | --- | --- |
-| MySQL, SQL Server, Oracle | `NaN` becomes an empty value. A column with lists or structs is an error. |
-| MySQL | `true` and `false` are read back as `1` and `0`. A point in time loses its time zone and is written in UTC. |
+| PostgreSQL, SQLite, MySQL, SQL Server, Oracle | `NaN` becomes an empty value. A column with lists or structs is an error. |
+| SQLite | `true` and `false` are read back as `1` and `0`. Dates and points in time are stored as text. |
+| MySQL | A point in time loses its time zone and is written in UTC. |
 | Oracle | A date is read back as midnight of its day. An empty text and empty bytes become empty values. |
 | Oracle, Snowflake | A name in lower case is written in upper case, so that it needs no quotes in SQL. It's read back in upper case. |
 
@@ -250,7 +271,7 @@ datasets:
 
 ## local
 
-A folder that the workers can see.
+A folder that the server or your machine can see.
 
 | Field | Secret | Description |
 | --- | --- | --- |

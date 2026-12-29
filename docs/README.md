@@ -62,9 +62,9 @@ To take the pictures of one page only, name its file:
 just screenshots datasets
 ```
 
-The code is in `frontend/screenshots/`:
+The code is in `tests/screenshots/`:
 
-- `<page>.shot.ts` takes the pictures of one page of the Studio. `shot("name", ready)` waits until `ready` shows and writes `images/name.png`.
+- `<page>.shot.ts` takes the pictures of one page of the Studio. `shot("name", ready)` waits until `ready` shows and writes `docs/images/name.png`.
 - `setup.ts` signs in and prepares the projects. A picture that needs other data gets it here, because the pages run side by side and change nothing.
 
 ## Style

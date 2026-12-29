@@ -18,23 +18,21 @@ data:
     :8080 {
       encode zstd gzip
 
+      # Other processes of the server answer here, and nobody outside asks them.
+      handle /runtime/* {
+        respond 404
+      }
+
       handle /mlflow/* {
-        forward_auth {{ $name }}-api:8000 {
+        forward_auth {{ $name }}-web:8000 {
           uri /api/v1/gates/mlflow
         }
         reverse_proxy {{ $name }}-mlflow:5000
       }
 
-      handle /temporal/* {
-        forward_auth {{ $name }}-api:8000 {
-          uri /api/v1/gates/temporal
-        }
-        reverse_proxy {{ $name }}-temporal-ui:8080
-      }
-
       # Notebooks run on the Studio's origin, and only the Studio may show them in a frame.
       handle /notebooks/* {
-        forward_auth {{ $name }}-api:8000 {
+        forward_auth {{ $name }}-web:8000 {
           uri /api/v1/gates/notebook
           copy_headers X-Upstream
         }
@@ -46,6 +44,6 @@ data:
       }
 
       handle {
-        reverse_proxy {{ $name }}-api:8000
+        reverse_proxy {{ $name }}-web:8000
       }
     }

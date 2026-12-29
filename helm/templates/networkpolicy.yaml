@@ -6,7 +6,7 @@ metadata:
   labels:
     {{- include "datenstrecke.labels" . | nindent 4 }}
 spec:
-  # Everything but the proxy, which asks the API before it lets a request through.
+  # Everything but the proxy, which asks the web server before it lets a request through.
   podSelector:
     matchLabels:
       {{- include "datenstrecke.selectorLabels" . | nindent 6 }}

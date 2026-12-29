@@ -355,7 +355,7 @@ Each entry of `overrides` takes the following fields. The first rule that is tru
 | Field | Type | Description |
 | --- | --- | --- |
 | `when` | expression | Required. The rows that the rule is for. It can use the columns of the input, `prediction`, and `probability`. |
-| `prediction` | value | Required. What is predicted instead. For a classifier, one of its classes. |
+| `prediction` | value | Required. What is predicted instead. For a classifier, one of its classes. Any other value is an error. |
 | `name` | string | What the column `override` says. Without it, the column holds the expression. |
 
 ## evaluate

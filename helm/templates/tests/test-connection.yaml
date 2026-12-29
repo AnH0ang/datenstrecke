@@ -1,4 +1,4 @@
-# `helm test` asks for the sign-in state through the proxy, which needs the proxy, the API and the database.
+# `helm test` asks for the sign-in state through the proxy, which needs the proxy, the web server and the database.
 apiVersion: v1
 kind: Pod
 metadata:

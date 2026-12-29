@@ -1,0 +1,49 @@
+{{- if .Values.redis.enabled -}}
+{{- $name := printf "%s-redis" (include "datenstrecke.fullname" .) -}}
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "datenstrecke.labels" . | nindent 4 }}
+    app.kubernetes.io/component: redis
+spec:
+  serviceName: {{ $name }}
+  selector:
+    matchLabels:
+      {{- include "datenstrecke.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: redis
+  template:
+    metadata:
+      labels:
+        {{- include "datenstrecke.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: redis
+    spec:
+      {{- include "datenstrecke.pod" (dict "root" . "user" 999) | nindent 6 }}
+      containers:
+        - name: redis
+          image: "{{ .Values.redis.image.repository }}:{{ .Values.redis.image.tag }}"
+          {{- include "datenstrecke.container" . | nindent 10 }}
+          # Which steps wait for a worker is written down here, so it is kept over a restart and never thrown away.
+          args: [redis-server, --appendonly, "yes", --maxmemory-policy, noeviction]
+          ports:
+            - name: redis
+              containerPort: 6379
+          # With -e, an error is a failure, such as the one while Redis still reads its data.
+          readinessProbe:
+            exec:
+              command: [redis-cli, -e, ping]
+            timeoutSeconds: 3
+          {{- with .Values.redis.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          volumeMounts:
+            - name: data
+              mountPath: /data
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        {{- include "datenstrecke.claim" (pick .Values.redis "size" "storageClass") | nindent 8 }}
+{{- end }}

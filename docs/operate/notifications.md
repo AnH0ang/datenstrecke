@@ -29,7 +29,7 @@ Whoever has the address of a webhook can post to it. The Studio stores the addre
 
 !!! note
 
-    Email channels use the mail settings of the server. The Docker Compose deployment doesn't configure a mail server, so use Slack or a webhook unless your administrator has set one up.
+    Email channels need a mail server, which an administrator [configures for the installation](../self-hosting/configuration.md#email). Without one, a message is only written to the log of the server, and **Test** reports no error.
 
 ## Choose when to send
 

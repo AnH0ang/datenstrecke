@@ -1,0 +1,49 @@
+"""Why a row got its prediction, as a column beside it."""
+
+from typing import Any
+
+import polars as pl
+
+from datenstrecke.errors import StepError
+from datenstrecke.learning.features import matrix
+from datenstrecke.learning.model import Model
+from datenstrecke.learning.numbers import rounded
+from datenstrecke.learning.shapley import ORDERS, contributions
+
+REASONS = pl.List(pl.Struct({"feature": pl.String, "value": pl.String, "effect": pl.Float64}))
+"""The strongest reason first. The effect is what the feature adds to the probability or to the predicted value."""
+
+BATCH = 5_000
+
+
+def reasons_give(model: Model, frame: pl.DataFrame, count: int, orders: int = ORDERS) -> pl.Series:
+    """The features that moved the prediction of each row the most."""
+    if model.sample is None:
+        raise StepError("This version was trained before reasons could be given. Train the model again")
+    if frame.is_empty():
+        return pl.Series("reasons", [], dtype=REASONS)
+    found: list[list[dict[str, Any]]] = []
+    for part in frame.iter_slices(BATCH):
+        found += reasons_batch(model, part, model.sample, count, orders)
+    return pl.Series("reasons", found, dtype=REASONS)
+
+
+def reasons_batch(
+    model: Model, frame: pl.DataFrame, sample: pl.DataFrame, count: int, orders: int
+) -> list[list[dict[str, Any]]]:
+    import numpy
+
+    names, rows = model.features, matrix(frame, model.features)
+    _, shares = contributions(model.outputs, rows, matrix(sample, names), orders)
+    # With several classes, the reasons are those for the class that is predicted.
+    chosen = numpy.argmax(model.outputs(rows), axis=1)
+    effects = shares[numpy.arange(rows.height), :, chosen]
+    ranked = numpy.argsort(-abs(effects), axis=1, kind="stable")[:, :count]
+    shown = frame.select(pl.col(names).cast(pl.String))
+    return [
+        [
+            {"feature": names[place], "value": shown.item(row, int(place)), "effect": rounded(effects[row, place])}
+            for place in places
+        ]
+        for row, places in enumerate(ranked)
+    ]

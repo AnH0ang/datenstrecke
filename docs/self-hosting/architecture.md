@@ -11,27 +11,32 @@ This page describes them, so that you know what to watch, what to back up, and w
 ```mermaid
 flowchart LR
   browser[Browser and CLI] --> proxy[Proxy]
-  proxy --> api[API and Studio]
+  proxy --> web[Web server]
   proxy --> mlflow[MLflow]
-  api --> postgres[(PostgreSQL)]
-  api --> temporal[Temporal]
-  api --> repos[(Git repositories)]
-  temporal --> workers[Workers]
+  web --> runtime[Runtime]
+  web --> redis[(Redis)]
+  web --> postgres[(PostgreSQL)]
+  web --> repos[(Git repositories)]
+  scheduler[Scheduler] --> redis
+  redis --> workers[Workers]
   workers --> store[(Snapshot store)]
   workers --> mlflow
   workers --> sources[(Buckets and databases)]
   mlflow --> postgres
-  temporal --> postgres
 ```
 
 | Service | Role | Keeps |
 | --- | --- | --- |
-| Proxy | Ends TLS and routes requests to the API, MLflow, Temporal, and notebook sessions. Asks the API whether a request to an embedded service is allowed. | TLS certificates |
-| API | Serves the Studio, which is the web app, and answers it and the command line. Reads and writes projects, starts runs, and enforces access. | Nothing itself |
-| Workers | Run the steps of builds, previews, checks, and notebook sessions in the Python environment of each project. | A cache of Python environments |
-| Temporal | Orchestrates runs, retries, approvals, and schedules. | Its state, in PostgreSQL |
+| Proxy | Ends TLS and routes requests to the web server, MLflow, and notebook sessions. Asks the web server whether a request to MLflow or to a notebook is allowed. | TLS certificates |
+| Web server | Serves the Studio, which is the web app, and the API for it and for the command line. Reads and writes projects, starts runs, and enforces access. | Nothing itself |
+| Runtime | Answers what somebody waits for: previews, checks, plans, queries, flow tests, and questions about a model. Runs the notebook sessions. | A cache of Python environments, and the files of open notebook sessions |
+| Workers | Plan builds and run their steps. Also send notifications, push to git hosts, and delete old snapshots. | A cache of Python environments |
+| Scheduler | Starts the builds of triggers each minute, and the deletion of old snapshots every night. | Nothing |
+| PostgreSQL | The database of the server and of MLflow. | Projects, runs, pointers, access, sessions, and the audit log |
+| Redis | The queue between the web server and the workers. Also a cache, and the locks that keep two builds from doing the same work. | The steps that wait for a worker |
 | MLflow | Tracks models, their versions, and their metrics. | Its registry in PostgreSQL, and the stored models |
-| PostgreSQL | The database of all services. | Projects, runs, pointers, access, and the audit log |
+
+The web server, the runtime, the workers, and the scheduler are one program, `datenstrecke-server`. It's written in Rust and holds the engine and the Studio. Each service starts it with another command.
 
 Three places hold the data of projects:
 
@@ -41,34 +46,53 @@ Three places hold the data of projects:
 
 ## The engine and the server
 
-The engine is the part that compiles flows, plans builds, and writes snapshots. It's a Python library with a command line and has no knowledge of the server.
+The engine is the part that compiles flows, plans builds, and writes snapshots. It's a library in Rust, built on [Polars](https://pola.rs), and has no knowledge of the server.
 The server adds what a team needs around it: projects with branches, access, runs that survive restarts, schedules, and the Studio.
 
-Because both use the same engine, a build on a laptop and a build on the server give snapshots with the same fingerprints.
+The command line contains the same engine, so a flow gives the same rows on a laptop and on the server.
 
 ## How a build runs
 
-1. A person, a trigger, or the command line asks the API for a build.
-1. The API records a run and starts a workflow in Temporal.
-1. A worker plans the run: it loads the project at the commit of the run, computes the fingerprint of each step, and compares it with the snapshots that exist. A step is a transform with the datasets that it writes, or the read of a dataset from its connection.
-1. For each step that must run, Temporal gives a task to a worker of the pool that the transform names. Steps that don't depend on each other run at the same time.
-1. The worker runs the step in a subprocess, in the Python environment that the lockfile of the project describes. It writes the snapshots to the store and runs the checks of the datasets.
-1. If the checks pass, the worker writes the datasets that live in a connection there, and the pointers of the environment move to the new snapshots.
-1. If a dataset waits for an approval, the workflow waits with it, for as long as it takes.
+1. A person, a trigger, or the command line asks for a build.
+1. The server checks that the project has no errors, records a run in PostgreSQL, and puts a job into the queue.
+1. A worker of the `default` pool plans the run: it loads the project at the commit of the run, computes the fingerprint of each step, and compares it with the snapshots that exist. A step is a transform with the datasets that it writes, or the read of a dataset from its connection.
+1. Each step whose inputs are ready becomes a job in the queue of the pool that its transform names. Steps that don't depend on each other run at the same time.
+1. A worker of the pool takes the job and runs the step. It writes the snapshots to the store and runs the checks of the datasets.
+1. If the checks pass, the worker writes the datasets that live in a connection there, and the pointers of the environment move to the new snapshots. Then the steps that waited for them go into the queue.
+1. If a dataset waits for an approval, the run waits with it, for as long as it takes. Meanwhile, it occupies no worker.
 
-If a worker stops in the middle of a step, Temporal gives the task to another worker. If two runs need the same snapshot, the second one waits for the first and reuses its result.
+If a worker stops in the middle of a step, another worker starts the step again after about a minute. If two runs need the same snapshot, the second one waits for the first and reuses its result.
+
+## Where Python runs
+
+The engine computes ops, SQL, checks, and statistics itself. It starts a Python process for the following:
+
+- The code of `python` transforms
+- Training, scoring, and measuring a model, and questions about one
+- Notebooks
+- The [connections whose driver is written in Python](../reference/connections.md#types-that-need-python), such as Snowflake
+
+A Python process gets its rows from the engine over HTTP, on the same machine, and sends its results back the same way. It doesn't open the store.
+The engine keeps up to two processes per project, so that scikit-learn, LightGBM, and MLflow are imported only once. A process ends when it has used more than 1.5 GB of memory, when a step has left something behind in it, or when nobody has used the project for 10 minutes.
+It also doesn't see the environment variables of the server, which hold secrets such as `APP_KEY`.
 
 ## Python environments
 
-A worker installs the environment of a project from its `uv.lock` the first time that it needs it, and keeps it in a cache.
-The first task of a project after a change to the lockfile therefore takes longer.
-A worker never resolves versions, so every worker and every laptop runs a transform with the same packages.
+The runtime and each worker install the environment of a project from its `uv.lock` the first time that they need it, and keep it in a cache.
+The first task of a project after a change to the lockfile therefore takes longer. Projects with the same lockfile share one environment.
+
+The server never resolves versions, so every worker and every laptop runs a transform with the same packages. Two things come from the server and not from the lockfile:
+
+- **The `datenstrecke` package.** It always has the version of the server.
+- **Python itself.** The image has Python 3.14, and doesn't download another version. A project whose `requires-python` excludes it can't be built.
 
 ## Pools
 
 A pool is a named group of workers.
-Every installation has two: `default` for the steps of builds, and `interactive` for previews, checks, questions about a model, and notebook sessions, so that a long build doesn't block the Studio.
-To add capacity or to isolate projects, add workers or pools. See [Pools](pools.md).
+Every installation has the pool `default`. To add capacity or to run some transforms on bigger machines, add workers or pools. See [Pools](pools.md).
+
+Previews, checks, and notebooks don't run in a pool but in the runtime, so a long build doesn't block the Studio.
+The runtime answers up to eight questions at the same time and lets others wait. A question that takes longer than two minutes is stopped. To change these numbers, see [Configuration](configuration.md#limits).
 
 ## Related pages
 

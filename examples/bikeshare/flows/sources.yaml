@@ -119,8 +119,7 @@ transforms:
           Minutes: minutes
           Tariff: rider
         group: like the app
-      - cast: {trip_id: Int64, bike_id: Int64, from_station: Int64, to_station: Int64, minutes:
-            Int64}
+      - cast: {trip_id: Int64, bike_id: Int64, from_station: Int64, to_station: Int64, minutes: Int64}
         group: like the app
       - with_columns:
           started_at: CAST(started_at AS TIMESTAMP)

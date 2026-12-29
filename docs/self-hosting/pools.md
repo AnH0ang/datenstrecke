@@ -1,23 +1,20 @@
 ---
 title: "Pools"
-description: "Route transforms to named groups of workers, for more memory or to keep projects apart."
+description: "Route transforms to named groups of workers, for example to machines with more memory."
 ---
 
 A pool is a named group of workers.
-A transform chooses the pool that runs it with its `pool` field. Use pools to give some transforms bigger machines, and to keep projects that must not trust each other on separate machines.
+A transform chooses the pool that runs it with its `pool` field. Use pools to give some transforms bigger machines, or to keep long builds of one project from holding up the others.
 
-![The Pools page with the pools default and interactive, each online with one worker](../images/pools.png)
+![The Pools page with one card for each pool: its name, whether it's online, and its workers](../images/pools.png)
 
-## Built-in pools
+## The default pool
 
-Every installation needs two pools:
+Every installation has the pool `default`. Its workers plan all builds, and run the steps of builds unless a transform names another pool. They also send notifications and delete old snapshots, so every installation needs at least one of them.
 
-| Pool | Runs |
-| --- | --- |
-| `default` | The steps of builds, unless a transform names another pool. |
-| `interactive` | Previews, checks, and notebook sessions. |
+Previews, checks, and notebook sessions don't run in a pool. They have a service of their own, the [runtime](architecture.md#services).
 
-The **Pools** page shows each pool with its workers, when each worker was last seen, and how many steps are running.
+The **Pools** page shows each pool with the workers that were seen in the last minute, and how many steps are running.
 
 ## Add a pool
 
@@ -35,7 +32,7 @@ A pool has two parts: a name on the instance, and at least one worker that serve
         extends:
           file: docker-compose.yml
           service: worker
-        command: ["python", "manage.py", "worker", "--pool", "highmem"]
+        command: ["queue:work", "--queue=highmem", "--concurrency=1"]
     ```
 
 1. Apply the change:
@@ -48,7 +45,14 @@ On Kubernetes, add the pool to `workers` in the values of the Helm chart instead
 
 The pool works as soon as a worker with its name is running. The page shows it as online.
 
-A worker on another machine needs the same image and configuration, and must reach PostgreSQL, Temporal, MLflow, the snapshot store, and the git repositories.
+The command of a worker takes two options:
+
+| Option | Default | Description |
+| --- | --- | --- |
+| `--queue POOLS` | `default` | The pools that the worker serves, separated by commas. It takes the steps of the first one first. |
+| `--concurrency COUNT` | `1` | How many steps the worker runs at the same time. The `worker` service of `docker-compose.yml` runs 4. |
+
+A worker on another machine needs the same image and configuration. It must reach PostgreSQL, Redis, and MLflow, and it needs the same volumes or shared folders with the git repositories, the data folder, and the snapshots.
 
 ## Route a transform to a pool
 
@@ -77,10 +81,12 @@ To run more steps at the same time, start more workers for a pool. In a Compose 
 docker compose up -d --scale worker=3
 ```
 
+You can also raise `--concurrency`. The steps of a worker share its memory, so give it enough for the biggest ones together.
+
 ## Delete a pool
 
-To delete a pool, click **Delete** on its card. The two built-in pools can't be deleted.
-Transforms that name a deleted pool wait until a pool with this name is back.
+To delete a pool, click **Delete** on its card, and stop its workers. The `default` pool can't be deleted.
+Transforms that name a pool without a worker wait until one is running.
 
 You need the `pool:write` scope to name and describe pools. The `instance-admin` role has it.
 

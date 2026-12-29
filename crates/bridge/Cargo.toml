@@ -1,0 +1,27 @@
+[package]
+name = "datenstrecke-bridge"
+version = "0.3.0"
+edition = "2024"
+rust-version = "1.99"
+license = "Apache-2.0"
+publish = false
+description = "How the Python of a project works for the engine: over a REST API on the local address."
+
+[dependencies]
+axum = { version = "0.8", default-features = false, features = ["http1", "json", "query", "tokio"] }
+datenstrecke-engine = { path = "../engine" }
+futures-util = "0.3"
+polars = { git = "https://github.com/pola-rs/polars", tag = "py-2.2.0", default-features = false }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tempfile = "3"
+tokio = { version = "1", features = ["fs", "io-util", "macros", "net", "process", "rt-multi-thread", "sync", "time"] }
+tokio-util = { version = "0.7", features = ["io"] }
+tracing = "0.1"
+uuid = { version = "1", features = ["v4"] }
+
+[dev-dependencies]
+indexmap = "2"
+
+[lints]
+workspace = true

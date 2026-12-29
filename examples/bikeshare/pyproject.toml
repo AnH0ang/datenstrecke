@@ -8,4 +8,4 @@ dependencies = ["datenstrecke[databases,lakes,ml,notebooks]"]
 package = false
 
 [tool.uv.sources]
-datenstrecke = { path = "../..", editable = true }
+datenstrecke = { path = "../../python", editable = true }

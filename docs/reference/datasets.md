@@ -38,7 +38,7 @@ A dataset and a transform can't have the same name, and a name is used only once
 | `table` | string | | A table of a database, or of an Iceberg catalog as `namespace.name`. |
 | `query` | string | | To read: a query that runs in the database. |
 | `format` | string | | The [file format](file-formats.md). Inferred from the file extension if you leave it out. |
-| `options` | mapping | | Arguments for the Polars reader or writer, such as `separator` for CSV. |
+| `options` | mapping | | [Settings of the format](file-formats.md#pass-options-to-the-reader-or-writer), such as `separator` for CSV. |
 | `refresh` | `always`, `never`, or a duration | `always` | To read from a database: how often the data counts as changed. |
 | `mode` | `replace`, `append`, or `merge` | `replace` | How a transform writes the dataset to its connection. |
 | `keys` | list | | The key columns for `merge`. |

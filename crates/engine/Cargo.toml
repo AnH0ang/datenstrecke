@@ -1,0 +1,70 @@
+[package]
+name = "datenstrecke-engine"
+version = "0.3.0"
+edition = "2024"
+rust-version = "1.99"
+license = "Apache-2.0"
+publish = false
+description = "Builds Polars pipelines from files: the flow format, plans, transforms, checks and snapshots."
+
+[dependencies]
+# Polars is the source of Polars 2.2 for Python. The last release on crates.io is older, and its SQL has other types:
+# `COUNT(*) - 5` would be 4294967294. Steps in Python get rows from here, so both sides have to agree.
+blake2 = "0.10"
+bytes = "1"
+calamine = "0.41"
+futures-util = "0.3"
+globset = "0.4"
+jiff = { version = "1", features = ["serde"] }
+jsonschema = { version = "0.68", default-features = false }
+indexmap = { version = "2", features = ["serde"] }
+moka = { version = "0.12", features = ["sync"] }
+mysql_async = { version = "0.37", default-features = false, features = ["minimal-rust", "default-rustls"] }
+num-traits = "0.2"
+object_store = { version = "0.14", features = ["aws", "azure", "gcp"] }
+polars = { git = "https://github.com/pola-rs/polars", tag = "py-2.2.0", default-features = false, features = [
+  "abs", "approx_unique", "arg_where", "array_to_struct", "asof_join", "avro", "aws", "azure", "binary_encoding", "bitwise",
+  "chunked_ids", "coalesce", "concat_str", "cov", "cross_join", "cse", "csv", "cum_agg", "cutqcut", "decompress",
+  "diagonal_concat", "diff", "dtype-full", "dynamic_group_by", "ewma", "extract_groups", "extract_jsonpath",
+  "find_many", "fmt", "gcp", "hist", "iejoin", "interpolate", "ipc", "ipc_streaming", "is_between",
+  "is_first_distinct", "is_in", "is_last_distinct", "is_unique", "json", "lazy", "list_eval", "list_gather",
+  "list_sets", "list_to_struct", "log", "merge_sorted", "mode", "moment", "month_end", "month_start", "offset_by",
+  "parquet", "partition_by", "peaks", "pivot", "product", "propagate_nans", "random", "range", "rank", "regex",
+  "reinterpret", "repeat_by", "replace", "rle", "rolling_window", "round_series", "scan_lines", "row_hash", "search_sorted",
+  "semi_anti_join", "sign", "sql", "streaming", "string_encoding", "string_normalize", "string_pad", "strings",
+  "temporal", "timezones", "to_dummies", "top_k", "trigonometry", "true_div", "unique_counts", "zip_with",
+] }
+polars-plan = { git = "https://github.com/pola-rs/polars", tag = "py-2.2.0" }
+pretty_yaml = "0.6"
+rayon = "1"
+regex = "1"
+rusqlite = { version = "0.44", features = ["bundled", "column_decltype"] }
+rust_xlsxwriter = { version = "0.107", features = ["constant_memory"] }
+ruff_python_ast = "0.0.25"
+ruff_python_parser = "0.0.25"
+ruff_text_size = "0.0.25"
+rand = { version = "0.10", default-features = false, features = ["std_rng"] }
+rand_distr = { version = "0.6", default-features = false, features = ["std"] }
+rand_mt = "6"
+# Polars grows its stack with it, and a build without optimizations needs it to do so earlier.
+recursive = "0.1"
+saphyr-parser = "0.5"
+schemars = { version = "1", features = ["indexmap2"] }
+serde = { version = "1", features = ["derive"] }
+serde_path_to_error = "0.1"
+serde_json = { version = "1", features = ["preserve_order"] }
+sha2 = "0.10"
+sqlparser = "0.63"
+strsim = "0.11"
+tempfile = "3"
+thiserror = "2"
+tracing = "0.1"
+tokio = { version = "1", features = ["fs", "io-util", "rt-multi-thread"] }
+tokio-postgres = "0.7"
+tokio-util = { version = "0.7", features = ["io"] }
+tokio-postgres-rustls = { version = "0.14", default-features = false, features = ["aws-lc-rs", "native-certs"] }
+url = "2"
+uuid = { version = "1", features = ["v4"] }
+
+[lints]
+workspace = true

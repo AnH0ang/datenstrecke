@@ -1,4 +1,4 @@
-# Helm keeps the claims with data in them when it uninstalls the release, as Kubernetes does with the one of PostgreSQL.
+# Helm keeps the claims with data in them when it uninstalls the release, as Kubernetes does with the ones of PostgreSQL and Redis.
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:

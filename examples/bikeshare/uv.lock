@@ -79,23 +79,6 @@ dbapi = [
 ]
 
 [[package]]
-name = "adbc-driver-postgresql"
-version = "1.13.0"
-source = { registry = "https://pypi.org/simple" }
-dependencies = [
-    { name = "adbc-driver-manager" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/e3/8c/34d8bb83444f7ee193ed8d90a59f263ffa1dffa65e4b49c64ebc556b0455/adbc_driver_postgresql-1.13.0.tar.gz", hash = "sha256:ecebbf32e4841d4874229614c98f7dcf60ec657882641d6cb20cd54b2a7423bf", size = 18532, upload-time = "2026-10-26T06:33:37.032Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/25/3c/9f62b28e0a61e0af885e5e7271a78fc899dac3e9641c42aab01f7fe716bb/adbc_driver_postgresql-1.13.0-py3-none-macosx_10_15_x86_64.whl", hash = "sha256:12fd64bf6ec16705d30d26c38ac2cc47fe8c7006ac2902c43234d61cb6ae8a43", size = 3076900, upload-time = "2026-10-26T06:33:10.567Z" },
-    { url = "https://files.pythonhosted.org/packages/04/2f/79e0e9b471293320a79805a6dd77199ceaf8d73789dce35af5959b2db778/adbc_driver_postgresql-1.13.0-py3-none-macosx_11_0_arm64.whl", hash = "sha256:7981ae7c5ecd7ba4c649cd00a96e81cf0e39475d3fa472901c5fd19b4e9de4a8", size = 3348673, upload-time = "2026-10-26T06:33:12.998Z" },
-    { url = "https://files.pythonhosted.org/packages/a8/07/3c6c59a60fb423df8e5912f6442c1c2a0a966d5a0b8dc82de0807b8256d2/adbc_driver_postgresql-1.13.0-py3-none-manylinux_2_26_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:f2f3c51076fc27ba768bad2dc4cc3888655ac719473aa7d933b2813860491014", size = 3871372, upload-time = "2026-10-26T06:33:16.163Z" },
-    { url = "https://files.pythonhosted.org/packages/37/6b/dd22c016305e84b8b9959784e77bbd20c454bd82463dc8de5a839abde206/adbc_driver_postgresql-1.13.0-py3-none-manylinux_2_26_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:a86819ba7c79b1d067c4a5344358b4d346bab58e888d7879ed2b25d97cc59ba1", size = 3560463, upload-time = "2026-10-26T06:33:18.309Z" },
-    { url = "https://files.pythonhosted.org/packages/82/8f/519def2e78e435139de9de645933cfcfe38ca997193d5d23365406d228b8/adbc_driver_postgresql-1.13.0-py3-none-win_amd64.whl", hash = "sha256:c97a0b71e7205b7aac7f8bcd85a41280ef56e2d788110d2572c52ac3d447e25d", size = 3111598, upload-time = "2026-10-26T06:33:20.149Z" },
-    { url = "https://files.pythonhosted.org/packages/21/d6/7e0176a984252e22f1428b8e9d5cce9b201ad521f424be40f2ac048fb37c/adbc_driver_postgresql-1.13.0-py3-none-win_arm64.whl", hash = "sha256:ed770fddf8b5fedf98e36b728224f1a5df3c0e1daaea1abc6feb41a765c7aa79", size = 3414650, upload-time = "2026-10-26T06:33:22.199Z" },
-]
-
-[[package]]
 name = "adbc-driver-snowflake"
 version = "1.11.0"
 source = { registry = "https://pypi.org/simple" }
@@ -414,7 +397,7 @@ dependencies = [
 ]
 
 [package.metadata]
-requires-dist = [{ name = "datenstrecke", extras = ["databases", "lakes", "ml", "notebooks"], editable = "../../" }]
+requires-dist = [{ name = "datenstrecke", extras = ["databases", "lakes", "ml", "notebooks"], editable = "../../python" }]
 
 [[package]]
 name = "blinker"
@@ -930,16 +913,12 @@ pyarrow = [
 
 [[package]]
 name = "datenstrecke"
-version = "0.2.0"
-source = { editable = "../../" }
+version = "0.3.0"
+source = { editable = "../../python" }
 dependencies = [
-    { name = "adbc-driver-postgresql" },
-    { name = "fsspec" },
     { name = "httpx" },
-    { name = "polars", extra = ["database"] },
+    { name = "polars" },
     { name = "pydantic" },
-    { name = "ruamel-yaml" },
-    { name = "typer" },
 ]
 
 [package.optional-dependencies]
@@ -948,9 +927,9 @@ databases = [
     { name = "databricks-sql-connector", extra = ["pyarrow"] },
     { name = "google-cloud-bigquery", extra = ["bqstorage"] },
     { name = "oracledb" },
+    { name = "polars", extra = ["database"] },
     { name = "pyarrow" },
     { name = "pymssql" },
-    { name = "pymysql", extra = ["rsa"] },
 ]
 lakes = [
     { name = "deltalake" },
@@ -968,68 +947,44 @@ notebooks = [
 
 [package.metadata]
 requires-dist = [
-    { name = "adbc-driver-postgresql", specifier = ">=1.13.0" },
     { name = "adbc-driver-snowflake", marker = "extra == 'snowflake'", specifier = ">=1.11" },
-    { name = "adlfs", marker = "extra == 'cloud'" },
     { name = "catboost", marker = "extra == 'catboost'", specifier = ">=1.2.10" },
     { name = "databricks-sql-connector", extras = ["pyarrow"], marker = "extra == 'databricks'", specifier = ">=4.11" },
-    { name = "datenstrecke", extras = ["bigquery", "databricks", "mysql", "oracle", "snowflake", "sqlserver"], marker = "extra == 'databases'" },
+    { name = "datenstrecke", extras = ["bigquery", "databricks", "oracle", "snowflake", "sqlserver"], marker = "extra == 'databases'" },
     { name = "deltalake", marker = "extra == 'lakes'", specifier = ">=1.7" },
-    { name = "django", marker = "extra == 'server'", specifier = ">=6.1,<6.2" },
-    { name = "django-allauth", extras = ["socialaccount"], marker = "extra == 'server'", specifier = ">=65.23" },
-    { name = "django-environ", marker = "extra == 'server'", specifier = ">=0.14" },
-    { name = "django-fernet-encrypted-fields", marker = "extra == 'server'", specifier = ">=0.4" },
-    { name = "django-filter", marker = "extra == 'server'", specifier = ">=26.2" },
-    { name = "djangorestframework", marker = "extra == 'server'", specifier = ">=3.18" },
-    { name = "drf-spectacular", marker = "extra == 'server'", specifier = ">=0.30" },
-    { name = "drf-standardized-errors", extras = ["openapi"], marker = "extra == 'server'", specifier = ">=0.16" },
-    { name = "fsspec", specifier = ">=2026.9" },
-    { name = "gcsfs", marker = "extra == 'cloud'" },
     { name = "google-cloud-bigquery", extras = ["bqstorage"], marker = "extra == 'bigquery'", specifier = ">=3.47" },
-    { name = "granian", marker = "extra == 'server'", specifier = ">=2.8" },
     { name = "httpx", specifier = ">=0.28" },
     { name = "lightgbm", marker = "extra == 'ml'", specifier = ">=4.7" },
     { name = "marimo", marker = "extra == 'notebooks'", specifier = ">=0.26" },
     { name = "mcp", marker = "extra == 'mcp'", specifier = ">=2.4" },
     { name = "mlflow", marker = "extra == 'ml'", specifier = ">=3.19" },
-    { name = "mlflow-skinny", marker = "extra == 'server'", specifier = ">=3.19" },
-    { name = "numpy", marker = "extra == 'server'", specifier = ">=2.3" },
     { name = "optuna", marker = "extra == 'ml'", specifier = ">=5.1" },
     { name = "oracledb", marker = "extra == 'oracle'", specifier = ">=26.2" },
-    { name = "polars", extras = ["database"], specifier = ">=2.2" },
+    { name = "polars", specifier = ">=2.2" },
+    { name = "polars", extras = ["database"], marker = "extra == 'bigquery'", specifier = ">=2.2" },
+    { name = "polars", extras = ["database"], marker = "extra == 'databricks'", specifier = ">=2.2" },
+    { name = "polars", extras = ["database"], marker = "extra == 'oracle'", specifier = ">=2.2" },
+    { name = "polars", extras = ["database"], marker = "extra == 'snowflake'", specifier = ">=2.2" },
+    { name = "polars", extras = ["database"], marker = "extra == 'sqlserver'", specifier = ">=2.2" },
     { name = "polars", extras = ["iceberg"], marker = "extra == 'lakes'", specifier = ">=2.2" },
-    { name = "psycopg", extras = ["binary", "pool"], marker = "extra == 'server'", specifier = ">=3.3" },
     { name = "pyarrow", marker = "extra == 'snowflake'", specifier = ">=22" },
     { name = "pydantic", specifier = ">=2.14" },
-    { name = "pydantic-ai-slim", extras = ["anthropic", "openai", "ui"], marker = "extra == 'server'", specifier = ">=2.84" },
-    { name = "pygit2", marker = "extra == 'server'", specifier = ">=1.21" },
     { name = "pymssql", marker = "extra == 'sqlserver'", specifier = ">=2.5" },
-    { name = "pymysql", extras = ["rsa"], marker = "extra == 'mysql'", specifier = ">=1.2" },
-    { name = "ruamel-yaml", specifier = ">=0.19" },
-    { name = "s3fs", marker = "extra == 'cloud'" },
     { name = "scikit-learn", marker = "extra == 'ml'", specifier = ">=1.10" },
-    { name = "structlog", marker = "extra == 'server'", specifier = ">=26.1" },
-    { name = "temporalio", marker = "extra == 'server'", specifier = ">=1.38" },
-    { name = "typer", specifier = ">=0.29" },
-    { name = "whitenoise", marker = "extra == 'server'", specifier = ">=6.11" },
     { name = "xgboost", marker = "extra == 'xgboost'", specifier = ">=3.5" },
-    { name = "xlsxwriter", marker = "extra == 'server'", specifier = ">=3.3" },
 ]
-provides-extras = ["ml", "notebooks", "xgboost", "catboost", "lakes", "bigquery", "databricks", "mysql", "oracle", "snowflake", "sqlserver", "databases", "cloud", "mcp", "server"]
+provides-extras = ["ml", "notebooks", "xgboost", "catboost", "lakes", "bigquery", "databricks", "oracle", "snowflake", "sqlserver", "databases", "mcp"]
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "django-stubs", specifier = ">=5.2" },
-    { name = "djangorestframework-stubs", specifier = ">=3.16" },
-    { name = "factory-boy", specifier = ">=3.3" },
+    { name = "jsonschema", specifier = ">=4.26" },
     { name = "pyrefly", specifier = ">=1.5" },
     { name = "pytest", specifier = ">=9.2" },
-    { name = "pytest-django", specifier = ">=4.14" },
-    { name = "pytest-sugar", specifier = ">=1.1" },
+    { name = "pytest-cov", specifier = ">=7" },
     { name = "pytest-xdist", specifier = ">=3.8" },
+    { name = "pyyaml", specifier = ">=6" },
     { name = "ruff", specifier = ">=0.17" },
-    { name = "testcontainers", specifier = ">=4.16" },
-    { name = "types-django-filter", specifier = ">=26.2" },
+    { name = "testcontainers", specifier = ">=4.13" },
 ]
 docs = [{ name = "zensical", specifier = ">=0.1.8" }]
 
@@ -3507,20 +3462,6 @@ wheels = [
 ]
 
 [[package]]
-name = "pymysql"
-version = "1.2.4"
-source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/c8/69/808dc3d9bcc7d2841cdc2909b978c64eb1c450b7cd7b42d5907f7de7567d/pymysql-1.2.4.tar.gz", hash = "sha256:491558165b8e11f3644c5f9cfb30cc9c9111ffd54e53d3aa91b9a0a20be2294f", size = 51598, upload-time = "2026-11-09T09:37:09.356Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/a3/60/acffa1e7261fdc68fadf6f196b66058e03dcb3df239f2c0acbfd11165845/pymysql-1.2.4-py3-none-any.whl", hash = "sha256:e169bed906168fffd0088925f45b3df024c2775c6fd128da0df773d47c458840", size = 46892, upload-time = "2026-11-09T09:37:07.987Z" },
-]
-
-[package.optional-dependencies]
-rsa = [
-    { name = "cryptography" },
-]
-
-[[package]]
 name = "pyparsing"
 version = "3.3.4"
 source = { registry = "https://pypi.org/simple" }
@@ -3805,15 +3746,6 @@ wheels = [
 ]
 
 [[package]]
-name = "ruamel-yaml"
-version = "0.19.1"
-source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/c7/3b/ebda527b56beb90cb7652cb1c7e4f91f48649fbcd8d2eb2fb6e77cd3329b/ruamel_yaml-0.19.1.tar.gz", hash = "sha256:53eb66cd27849eff968ebf8f0bf61f46cdac2da1d1f3576dd4ccee9b25c31993", size = 142709, upload-time = "2026-01-02T16:50:31.84Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/b8/0c/51f6841f1d84f404f92463fc2b1ba0da357ca1e3db6b7fbda26956c3b82a/ruamel_yaml-0.19.1-py3-none-any.whl", hash = "sha256:27592957fedf6e0b62f281e96effd28043345e0e66001f97683aa9a40c667c93", size = 118102, upload-time = "2026-01-02T16:50:29.201Z" },
-]
-
-[[package]]
 name = "scikit-learn"
 version = "1.10.0"
 source = { registry = "https://pypi.org/simple" }
@@ -3933,15 +3865,6 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/cf/d9/135be205d9de8783193aff9cc3bf483a03a38e4b29432c954e8cb66ac14e/scipy-1.18.1-cp315-cp315t-musllinux_1_2_x86_64.whl", hash = "sha256:179ce34a8d0fe273d8883ba59e17e052247d08973dfcb743ca52bb1cce2d60b0", size = 37521946, upload-time = "2026-08-21T23:28:35.245Z" },
     { url = "https://files.pythonhosted.org/packages/5c/a2/5b7d5270621ab7cfa3f7766067bf95dc360b5efb6394694e8143b4156e2b/scipy-1.18.1-cp315-cp315t-win_amd64.whl", hash = "sha256:5632e3ae3d09197c446310cd5187de63e28448ce22f0f67b2b93d97503c0c230", size = 37408295, upload-time = "2026-08-21T23:28:40.724Z" },
     { url = "https://files.pythonhosted.org/packages/63/ad/741c19fcb66755ff953daf9243af8480e4bf3d7fbe57583c178c7d2b6b51/scipy-1.18.1-cp315-cp315t-win_arm64.whl", hash = "sha256:eda632a7981f69730d6281f451db9c1c370993a2c0d7ddb43e2a809a2862b83a", size = 25319710, upload-time = "2026-08-21T23:28:45.713Z" },
-]
-
-[[package]]
-name = "shellingham"
-version = "1.5.4"
-source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/58/15/8b3609fd3830ef7b27b655beb4b4e9c62313a4e8da8c676e142cc210d58e/shellingham-1.5.4.tar.gz", hash = "sha256:8dbca0739d487e5bd35ab3ca4b36e11c4078f3a234bfce294b0a0291363404de", size = 10310, upload-time = "2023-10-24T04:13:40.426Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/e0/f9/0595336914c5619e5f28a1fb793285925a8cd4b432c9da0a987836c7f822/shellingham-1.5.4-py2.py3-none-any.whl", hash = "sha256:7ecfff8f2fd72616f7481040475a65b2bf8af90a56c89140852d1120324e8686", size = 9755, upload-time = "2023-10-24T04:13:38.866Z" },
 ]
 
 [[package]]
@@ -4162,22 +4085,6 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/68/5d/76f17d96e65e5f163a14e16be5e52e6b86aab549c9fd36a016e731256081/tqdm-4.70.2.tar.gz", hash = "sha256:ade66c02b42aad5b97ae4ac56d6a3811e1bba404be081ae325e95d510f39079c", size = 167685, upload-time = "2026-12-15T20:49:40.688Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/62/3b/1be88874b4a3ba59026e1eb28bf3a1e9b56641162e86cbfd38baeb3282d9/tqdm-4.70.2-py3-none-any.whl", hash = "sha256:5420da0446299e28e4ffacbf567e78f76c304202c830ce2d8333284137ec592e", size = 80326, upload-time = "2026-12-15T20:49:39.306Z" },
-]
-
-[[package]]
-name = "typer"
-version = "0.29.5"
-source = { registry = "https://pypi.org/simple" }
-dependencies = [
-    { name = "annotated-doc" },
-    { name = "colorama", marker = "sys_platform == 'win32'" },
-    { name = "pydantic" },
-    { name = "rich" },
-    { name = "shellingham" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/a8/84/3551659d0d3d54c329b8ac35754c17e4e1270f59910c2c1e5a13f7366d29/typer-0.29.5.tar.gz", hash = "sha256:10a9806f2b03a5579ab2ebce39c5daba9c268b61b1a3e485db040ea0e1342e68", size = 209246, upload-time = "2026-12-18T15:48:00.796Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/0b/83/931bcfca2b987c78713060d24dcd017f39584588d0a6e0caafff037a4089/typer-0.29.5-py3-none-any.whl", hash = "sha256:4faa8363dddaf3637e17aa3c172ae6d8e036da07cf8956d405e9acaff78d737b", size = 124255, upload-time = "2026-12-18T15:47:59.879Z" },
 ]
 
 [[package]]

@@ -1,0 +1,135 @@
+import logging
+import time
+from dataclasses import dataclass
+from importlib.util import find_spec
+from typing import Any, Literal
+
+import polars as pl
+
+from datenstrecke.context import Context
+from datenstrecke.errors import DefinitionError, StepError
+from datenstrecke.learning.algorithms import Algorithm, Name, Task, algorithms_for
+from datenstrecke.learning.contest import Contest
+from datenstrecke.learning.estimators import BOOSTERS, estimator_defaults, package_of, weights_taken
+from datenstrecke.learning.monotonic import monotonic_argument
+from datenstrecke.learning.recipe import Ensemble, Member, Recipe
+from datenstrecke.learning.tuning import space_parse
+from datenstrecke.training.base_train_estimator import BaseTrainEstimator
+
+SMALL = 10_000
+"""Up to this many rows, a preset also tries the algorithms that take long on many rows."""
+
+
+@dataclass(frozen=True)
+class Preset:
+    label: str
+    hint: str
+    algorithms: list[Name]
+    trials: int = 0
+    ensemble: Ensemble | None = None
+
+
+PRESETS = {
+    "quick": Preset(
+        "Quick", "Three algorithms as they are. A first answer in seconds", ["linear", "random_forest", "lightgbm"]
+    ),
+    "interpretable": Preset(
+        "Interpretable",
+        "Only models that people can read, with a search for good parameters",
+        ["linear", "lasso", "decision_tree"],
+        trials=20,
+    ),
+    "best": Preset(
+        "Best",
+        "Every algorithm with a search, and the best three together. This can take hours",
+        [
+            "lightgbm", "xgboost", "catboost", "random_forest", "extra_trees", "linear", "lasso", "neural_net", "svm",
+            "knn",
+        ],
+        trials=20,
+        ensemble="stack",
+    ),
+}  # fmt: skip
+
+
+class TrainAuto(BaseTrainEstimator):
+    """Compares several algorithms on the same rows, and fits the best one."""
+
+    type: Literal["train_auto"] = "train_auto"
+    task: Task = "classification"
+    preset: Literal["quick", "interpretable", "best"] = "quick"
+    algorithms: list[Name] = []
+    """Compared instead of the ones of the preset."""
+    ensemble: Literal["none", "blend", "stack"] | None = None
+    """Whether the best three also compete together. Empty follows the preset."""
+
+    def learns(self) -> Task:
+        return self.task
+
+    @property
+    def competitive(self) -> bool:
+        return True
+
+    @property
+    def together(self) -> Ensemble | None:
+        chosen = self.ensemble or PRESETS[self.preset].ensemble
+        return None if chosen == "none" else chosen
+
+    def fits(self, algorithm: Algorithm) -> bool:
+        """Whether a preset can use an algorithm in this project and with these settings."""
+        weighed = self.weight or self.balance == "weights"
+        return (
+            find_spec(package_of(algorithm.estimator)) is not None
+            and (not weighed or weights_taken(algorithm.estimator))
+            and (not self.monotonic or monotonic_argument(algorithm.estimator) is not None)
+        )
+
+    def chosen(self) -> list[Algorithm]:
+        known = algorithms_for(self.task)
+        if self.algorithms:
+            return [known[name] for name in self.algorithms]
+        return [known[name] for name in PRESETS[self.preset].algorithms if self.fits(known[name])]
+
+    def settings_check(self, context: Context) -> None:
+        super().settings_check(context)
+        if not self.chosen():
+            raise DefinitionError("No algorithm of the preset can do this. Name some in `algorithms`", field="preset")
+        try:
+            members = [self.member(algorithm) for algorithm in self.chosen()]
+        except DefinitionError as error:
+            raise DefinitionError(error.message, field="algorithms") from error
+        self.members_check(members)
+
+    def member(self, algorithm: Algorithm, rows: int = 0) -> Member:
+        # For each boosted tree, the cores wait for each other. With few rows that takes longer than the work itself.
+        alone = rows <= SMALL and package_of(algorithm.estimator) in BOOSTERS
+        cores = {algorithm.cores: 1 if alone else -1} if algorithm.cores else {}
+        fixed = {**estimator_defaults(algorithm.estimator, self.seed), **cores}
+        return Member(name=str(algorithm.name), estimator=algorithm.estimator, params=algorithm.params, fixed=fixed)
+
+    def recipe(self, features: list[str], context: Context) -> Recipe:
+        return self.recipe_of([self.member(self.chosen()[0])], features)
+
+    def compete(self, contest: Contest, recipe: Recipe, rows: pl.DataFrame) -> None:
+        found = [item for item in self.chosen() if self.algorithms or not item.small or rows.height <= SMALL]
+        trials = self.tune.trials if self.tune else PRESETS[self.preset].trials
+        ends = time.monotonic() + self.tune.seconds if self.tune and self.tune.seconds else None
+        for place, algorithm in enumerate(found):
+            # What one algorithm leaves of its time goes to the ones after it.
+            seconds = max(ends - time.monotonic(), 1) / (len(found) - place) if ends else None
+            candidate = recipe.model_copy(update={"members": [self.member(algorithm, rows.height)]})
+            self.enter(contest, candidate, space_parse(algorithm.space), trials, seconds)
+        if not contest.entries:
+            raise StepError("No algorithm could learn from these rows. The log says why")
+        best = [entry.members[0] for entry in contest.entries if entry.name != "baseline"][:3]
+        if self.together and len(best) > 1:
+            self.enter(contest, recipe.model_copy(update={"members": best, "ensemble": self.together}), {}, 0, None)
+
+    def enter(self, contest: Contest, recipe: Recipe, *search: Any) -> None:
+        """One algorithm that fails must not cost the work of the others."""
+        try:
+            contest.enter(recipe, *search, plain=True)
+        except DefinitionError:
+            raise
+        except Exception as error:
+            logging.getLogger("datenstrecke").warning("%s is left out: %s", recipe.name, error)

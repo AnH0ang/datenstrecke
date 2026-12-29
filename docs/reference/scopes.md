@@ -39,7 +39,7 @@ Scope names are stable: new ones are added, and none is renamed.
 | `token:write` | Create and revoke tokens and service accounts. |
 | `audit:read` | Read the audit log. |
 
-`code:write` is separate from `flow:write` on purpose. Without code, a flow can only do what the transform types allow. Python code runs on a worker with the access of that worker.
+`code:write` is separate from `flow:write` on purpose. Without code, a flow can only do what the transform types allow. Python code runs on the server and can do what the process that starts it can do.
 
 A flow can hold code in the field `code` of a `python` transform. Changing that code takes `code:write`, and so does checking or previewing code that isn't saved yet. With `flow:write` alone, you can change everything around the code, connect the transform to other datasets, and delete it.
 

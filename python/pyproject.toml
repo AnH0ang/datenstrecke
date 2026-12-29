@@ -1,0 +1,92 @@
+[project]
+name = "datenstrecke"
+version = "0.3.0"
+description = "A low-code ML pipeline studio built on Polars."
+readme = "README.md"
+license = "Apache-2.0"
+requires-python = ">=3.12"
+dependencies = [
+  "httpx>=0.28",
+  "polars>=2.2",
+  "pydantic>=2.14",
+]
+
+[project.optional-dependencies]
+# what a project environment needs to train, track and explore
+ml = [
+  "lightgbm>=4.7",
+  "mlflow>=3.19",
+  "optuna>=5.1",
+  "scikit-learn>=1.10",
+]
+notebooks = ["marimo>=0.26"]
+xgboost = ["xgboost>=3.5"]
+catboost = ["catboost>=1.2.10"]
+lakes = ["deltalake>=1.7", "polars[iceberg]>=2.2"]
+# the drivers of the connection types that need Python for it
+bigquery = ["google-cloud-bigquery[bqstorage]>=3.47", "polars[database]>=2.2"]
+databricks = ["databricks-sql-connector[pyarrow]>=4.11", "polars[database]>=2.2"]
+oracle = ["oracledb>=26.2", "polars[database]>=2.2"]
+snowflake = ["adbc-driver-snowflake>=1.11", "polars[database]>=2.2", "pyarrow>=22"]
+sqlserver = ["polars[database]>=2.2", "pymssql>=2.5"]
+databases = ["datenstrecke[bigquery,databricks,oracle,snowflake,sqlserver]"]
+# the MCP server, a client of the API of a server
+mcp = ["mcp>=2.4"]
+
+[dependency-groups]
+dev = [
+  "jsonschema>=4.26",
+  "pyrefly>=1.5",
+  "pytest>=9.2",
+  "pytest-cov>=7",
+  "pytest-xdist>=3.8",
+  "pyyaml>=6",
+  "ruff>=0.17",
+  "testcontainers>=4.13",
+]
+docs = ["zensical>=0.1.8"]
+
+[build-system]
+requires = ["maturin>=1.10,<2"]
+build-backend = "maturin"
+
+# The engine and the command line are one program in Rust. The wheel brings it along with the Python of this folder.
+[tool.maturin]
+bindings = "bin"
+manifest-path = "../crates/cli/Cargo.toml"
+python-source = "."
+module-name = "datenstrecke"
+# Holds the short name `ds`. A package with a program can have no entry points besides it.
+data = "data"
+strip = true
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF", "PT", "PIE", "C4", "RET"]
+ignore = ["RUF001", "RUF012"]
+
+[tool.ruff.lint.per-file-ignores]
+"datenstrecke/mcp/tools/*.py" = ["B006", "B008"]  # the default of an argument is a part of the tool's schema
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-n 4 --dist loadgroup -m 'not servers' --cov --cov-report=html"
+markers = ["servers: starts databases and an Iceberg catalog in Docker, from images of several GB"]
+filterwarnings = ["ignore::DeprecationWarning", "ignore::FutureWarning"]
+
+[tool.coverage.run]
+source = ["datenstrecke"]
+branch = true
+patch = ["subprocess"]  # what the engine starts counts, too
+
+[tool.coverage.report]
+fail_under = 90
+show_missing = true
+skip_covered = true
+
+[tool.pyrefly]
+project-includes = ["datenstrecke"]
+python-version = "3.14"

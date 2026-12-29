@@ -90,6 +90,8 @@ You need the `model:promote` scope in the environment. The preset `operator` rol
 datenstrecke registers each version in MLflow, which comes with every installation.
 To see the run, its parameters, the trials of a hyperparameter search, and the stored model, click **Open in MLflow** on the model page.
 
+MLflow shows the models of all projects. To open it, you therefore need the scope `model:read` on the instance, such as with the role `viewer` or `instance-admin` [there](../self-hosting/access.md#give-access-on-the-instance).
+
 ## Related pages
 
 - See [Train a model](train.md) for when a new version is trained.

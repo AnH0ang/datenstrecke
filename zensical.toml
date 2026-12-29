@@ -15,91 +15,74 @@ exclude_docs = "/README.md"
 
 # The order of the tabs, the sections and the pages. The title of a page is in the page.
 nav = [
-  { "Documentation" = [
-    { "Get started" = [
-      "index.md",
-      "quickstart.md",
-      "quickstart-cli.md",
-      "examples.md",
+    { "Documentation" = [
+        { "Get started" = ["index.md", "quickstart.md", "quickstart-cli.md", "examples.md"] },
+        { "Concepts" = [
+            "concepts/projects.md",
+            "concepts/flows-and-nodes.md",
+            "concepts/snapshots.md",
+            "concepts/environments.md",
+        ] },
+        { "Build flows" = [
+            "build/edit-flows.md",
+            "build/assistant.md",
+            "build/transform-data.md",
+            "build/python-steps.md",
+            "build/checks.md",
+            "build/parameters.md",
+            "build/flow-tests.md",
+            "build/notebooks.md",
+        ] },
+        { "Train models" = [
+            "models/train.md",
+            "models/train-auto.md",
+            "models/train-python.md",
+            "models/evaluate-and-score.md",
+            "models/explain.md",
+            "models/versions.md",
+        ] },
+        { "Run and publish" = [
+            "operate/builds.md",
+            "operate/datasets.md",
+            "operate/explore-data.md",
+            "operate/publish.md",
+            "operate/triggers.md",
+            "operate/approvals.md",
+            "operate/notifications.md",
+        ] },
+        { "Manage a project" = [
+            "manage/connections.md",
+            "manage/members.md",
+            "manage/tokens.md",
+            "manage/audit-log.md",
+            "manage/appearance.md",
+        ] },
     ] },
-    { "Concepts" = [
-      "concepts/projects.md",
-      "concepts/flows-and-nodes.md",
-      "concepts/snapshots.md",
-      "concepts/environments.md",
+    { "Self-hosting" = [
+        { "Deploy" = [
+            "self-hosting/docker-compose.md",
+            "self-hosting/kubernetes.md",
+            "self-hosting/configuration.md",
+            "self-hosting/sign-in.md",
+            "self-hosting/architecture.md",
+        ] },
+        { "Administer" = ["self-hosting/access.md", "self-hosting/pools.md"] },
     ] },
-    { "Build flows" = [
-      "build/edit-flows.md",
-      "build/assistant.md",
-      "build/transform-data.md",
-      "build/python-steps.md",
-      "build/checks.md",
-      "build/parameters.md",
-      "build/flow-tests.md",
-      "build/notebooks.md",
+    { "Reference" = [
+        { "Project files" = [
+            "reference/manifest.md",
+            "reference/datasets.md",
+            "reference/transforms.md",
+            "reference/ops.md",
+            "reference/checks.md",
+            "reference/expressions.md",
+            "reference/connections.md",
+            "reference/file-formats.md",
+        ] },
+        { "Tools" = ["reference/cli.md", "reference/python-api.md", "reference/http-api.md", "reference/mcp.md"] },
+        { "Access" = ["reference/scopes.md"] },
+        { "Releases" = ["reference/changelog.md"] },
     ] },
-    { "Train models" = [
-      "models/train.md",
-      "models/train-auto.md",
-      "models/train-python.md",
-      "models/evaluate-and-score.md",
-      "models/explain.md",
-      "models/versions.md",
-    ] },
-    { "Run and publish" = [
-      "operate/builds.md",
-      "operate/datasets.md",
-      "operate/explore-data.md",
-      "operate/publish.md",
-      "operate/triggers.md",
-      "operate/approvals.md",
-      "operate/notifications.md",
-    ] },
-    { "Manage a project" = [
-      "manage/connections.md",
-      "manage/members.md",
-      "manage/tokens.md",
-      "manage/audit-log.md",
-      "manage/appearance.md",
-    ] },
-  ] },
-  { "Self-hosting" = [
-    { "Deploy" = [
-      "self-hosting/docker-compose.md",
-      "self-hosting/kubernetes.md",
-      "self-hosting/configuration.md",
-      "self-hosting/sign-in.md",
-      "self-hosting/architecture.md",
-    ] },
-    { "Administer" = [
-      "self-hosting/access.md",
-      "self-hosting/pools.md",
-    ] },
-  ] },
-  { "Reference" = [
-    { "Project files" = [
-      "reference/manifest.md",
-      "reference/datasets.md",
-      "reference/transforms.md",
-      "reference/ops.md",
-      "reference/checks.md",
-      "reference/expressions.md",
-      "reference/connections.md",
-      "reference/file-formats.md",
-    ] },
-    { "Tools" = [
-      "reference/cli.md",
-      "reference/python-api.md",
-      "reference/http-api.md",
-      "reference/mcp.md",
-    ] },
-    { "Access" = [
-      "reference/scopes.md",
-    ] },
-    { "Releases" = [
-      "reference/changelog.md",
-    ] },
-  ] },
 ]
 
 [project.theme]
@@ -111,23 +94,23 @@ icon.repo = "fontawesome/brands/github"
 font.text = "DM Sans"
 font.code = "Geist Mono"
 features = [
-  "content.action.copy",
-  "content.action.edit",
-  "content.code.annotate",
-  "content.code.copy",
-  "navigation.footer",
-  "navigation.instant",
-  "navigation.instant.prefetch",
-  "navigation.instant.preview",
-  "navigation.instant.progress",
-  "navigation.path",
-  "navigation.sections",
-  "navigation.tabs",
-  "navigation.tabs.sticky",
-  "navigation.top",
-  "navigation.tracking",
-  "search.highlight",
-  "toc.follow",
+    "content.action.copy",
+    "content.action.edit",
+    "content.code.annotate",
+    "content.code.copy",
+    "navigation.footer",
+    "navigation.instant",
+    "navigation.instant.prefetch",
+    "navigation.instant.preview",
+    "navigation.instant.progress",
+    "navigation.path",
+    "navigation.sections",
+    "navigation.tabs",
+    "navigation.tabs.sticky",
+    "navigation.top",
+    "navigation.tracking",
+    "search.highlight",
+    "toc.follow",
 ]
 
 [[project.theme.palette]]
@@ -177,6 +160,14 @@ cards_layout_options.background_color = "#1668d6"
 full_output = "llms-full.txt"
 
 [project.plugins.llmstxt.sections]
-Documentation = ["index.md", "quickstart*.md", "concepts/*.md", "build/*.md", "models/*.md", "operate/*.md", "manage/*.md"]
+Documentation = [
+    "index.md",
+    "quickstart*.md",
+    "concepts/*.md",
+    "build/*.md",
+    "models/*.md",
+    "operate/*.md",
+    "manage/*.md",
+]
 Self-hosting = ["self-hosting/*.md"]
 Reference = ["reference/*.md"]

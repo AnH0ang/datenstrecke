@@ -62,7 +62,8 @@ A triggered build behaves like a build that a person starts, with the following 
 - **It skips what is current.** If nothing is stale, the trigger does nothing and records no run.
 - **It retrains a model only when the model is named.** The `weekly_scores` trigger in the example scores with the current model. The `monthly_retrain` trigger names `churn_model`, so it trains a new version.
 - **It runs as a service account.** The run belongs to the built-in `trigger` account of the project, not to the person who wrote the trigger.
-- **Its date is the scheduled date.** `${run.date}` is the day on which the trigger fired.
+- **It never runs twice at the same time.** If the last build of the trigger still runs at the next scheduled time, the trigger skips that time.
+- **Its date is the scheduled date.** `${run.date}` is the day on which the trigger fired, in UTC. A trigger at 00:30 in Berlin therefore has the date of the day before.
 
 On the **Runs** page, choose **Started by a trigger** to see these runs.
 

@@ -1,0 +1,19 @@
+{{- $name := include "datenstrecke.fullname" . -}}
+# It has no address of its own, so its name leads to the pod itself. Each notebook session listens on a port of its own
+# there, and a service with an address would pass on only the ports that it lists.
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}-runtime
+  labels:
+    {{- include "datenstrecke.labels" . | nindent 4 }}
+    app.kubernetes.io/component: runtime
+spec:
+  clusterIP: None
+  selector:
+    {{- include "datenstrecke.selectorLabels" . | nindent 4 }}
+    app.kubernetes.io/component: runtime
+  ports:
+    - name: http
+      port: 8000
+      targetPort: http

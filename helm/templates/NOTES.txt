@@ -1,7 +1,7 @@
 {{- $name := include "datenstrecke.fullname" . -}}
-The first start creates the databases and takes a few minutes. Wait until the API is ready:
+The first start creates the databases and takes a few minutes. Wait until the web server is ready:
 
-  kubectl --namespace {{ .Release.Namespace }} rollout status deployment/{{ $name }}-api --timeout=10m
+  kubectl --namespace {{ .Release.Namespace }} rollout status deployment/{{ $name }}-web --timeout=10m
 {{ if or .Values.ingress.enabled .Values.httpRoute.enabled }}
 Then open https://{{ .Values.host }}
 {{- else }}

@@ -19,7 +19,8 @@
 - **Builds only what changed**: each result is an immutable snapshot, found by a fingerprint of everything it was made from. Branches share the snapshots they did not touch.
 - **Models included**: let several algorithms compete or train any estimator with the scikit-learn interface, see what a model depends on and where it fails, compare its versions and promote one. [MLflow](https://mlflow.org) keeps track.
 - **Safe to publish**: checks stop bad data, approvals wait for a person, and a branch shows its diff and the plan for production before it is merged.
-- **Runs that last**: schedules, retries and runs that survive a restart, on [Temporal](https://temporal.io).
+- **Fast**: the engine is written in Rust. A check or a plan of a project takes a few hundredths of a second.
+- **Runs that last**: schedules, retries and runs that survive a restart.
 - **Made for teams**: roles per environment, service accounts and an audit log.
 - **An assistant with your own model**: describe a change, and it appears on the canvas, unsaved. Connect OpenAI, Anthropic, or a server of your own.
 - **Ready for AI agents**: an [MCP server](https://anh0ang.github.io/datenstrecke/reference/mcp/) lets an agent work on a branch, with only the scopes that you give it.
@@ -36,7 +37,7 @@ just install   # the dependencies, and .env with random secrets
 just dev       # the whole stack, with live reload
 ```
 
-`just dev` prints the address of the Studio. Sign in with `DATENSTRECKE_ADMIN_EMAIL` and `DATENSTRECKE_ADMIN_PASSWORD` from `.env`, create a project from the churn example, and click **Build**. The [quickstart](https://anh0ang.github.io/datenstrecke/quickstart/) goes on from there.
+The first start compiles the engine with [Polars](https://pola.rs), which takes some minutes. `just dev` prints the address of the Studio. Sign in with `DATENSTRECKE_ADMIN_EMAIL` and `DATENSTRECKE_ADMIN_PASSWORD` from `.env`, create a project from the churn example, and click **Build**. The [quickstart](https://anh0ang.github.io/datenstrecke/quickstart/) goes on from there.
 
 To try the engine without a server, you only need [uv](https://docs.astral.sh/uv/):
 
@@ -46,6 +47,10 @@ cd churn && uv run datenstrecke build
 ```
 
 To run datenstrecke on a server of your own, see [Deploy with Docker Compose](https://anh0ang.github.io/datenstrecke/self-hosting/docker-compose/).
+
+## How it is built
+
+The server is a [Laravel for Rust](https://github.com/laravel/rust) application, and the engine is a Rust library inside of it, on Polars. The Python code of a project, such as a step, a notebook or the training of a model, runs in processes of its own and talks to the engine over a REST API. The Studio is a React application.
 
 ## Contributing
 

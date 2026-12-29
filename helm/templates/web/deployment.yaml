@@ -1,0 +1,41 @@
+{{- $name := include "datenstrecke.fullname" . -}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}-web
+  labels:
+    {{- include "datenstrecke.labels" . | nindent 4 }}
+    app.kubernetes.io/component: web
+spec:
+  replicas: {{ .Values.web.replicas }}
+  selector:
+    matchLabels:
+      {{- include "datenstrecke.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: web
+  template:
+    metadata:
+      labels:
+        {{- include "datenstrecke.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: web
+    spec:
+      {{- include "datenstrecke.pod" (dict "root" . "user" 1000) | nindent 6 }}
+      {{- include "datenstrecke.affinity" . | nindent 6 }}
+      serviceAccountName: {{ include "datenstrecke.serviceAccountName" . }}
+      initContainers:
+        {{- include "datenstrecke.migrated" . | nindent 8 }}
+      containers:
+        - name: web
+          {{- include "datenstrecke.server" . | nindent 10 }}
+          args: [serve]
+          {{- include "datenstrecke.serve" . | nindent 10 }}
+          {{- with .Values.web.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          volumeMounts:
+            - name: storage
+              mountPath: /var/lib/datenstrecke
+      volumes:
+        - name: storage
+          persistentVolumeClaim:
+            claimName: {{ $name }}

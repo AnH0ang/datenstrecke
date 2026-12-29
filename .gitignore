@@ -11,17 +11,20 @@ catboost_info/
 .DS_Store
 node_modules/
 dist/
-/static/
-frontend/src/shared/api/generated/
-frontend/test-results/
-frontend/playwright-report/
+/public/build/
+/public/hot
+/resources/js/shared/api/generated/
+/test-results/
+/playwright-report/
 
 # Playwright
-frontend/e2e/.results/
-frontend/e2e/.state.json
-frontend/screenshots/.results/
-frontend/screenshots/.state.json
+/tests/e2e/.results/
+/tests/e2e/.state.json
+/tests/screenshots/.results/
+/tests/screenshots/.state.json
 
 # Documentation
 /site/
 /.cache/
+.env.testing
+/target

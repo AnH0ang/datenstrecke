@@ -47,7 +47,7 @@ To check a binding, click the **Actions** button of the connection, and then cli
 | **MySQL or MariaDB** | `mysql` | Tables and queries. |
 | **Microsoft SQL Server** | `sqlserver` | Tables and queries of SQL Server or Azure SQL. |
 | **Oracle Database** | `oracle` | Tables and queries. |
-| **PostgreSQL, SQLite or another** | `database` | Tables and queries of a database that Polars has a driver for. |
+| **PostgreSQL, SQLite or another** | `database` | Tables and queries of PostgreSQL or SQLite. Other databases have a type of their own. |
 | **Snowflake** | `snowflake` | Tables and queries. |
 | **Google BigQuery** | `bigquery` | Tables and queries. |
 | **Databricks** | `databricks` | Tables and queries of a SQL warehouse. |
@@ -90,7 +90,7 @@ A secret field, such as a secret access key or a password, is written once and n
 The server stores it encrypted. It appears in no file, no log, and no fingerprint.
 To change a secret, edit the connection and enter a new value. A secret field that you leave empty keeps its value.
 
-If you leave the credentials of a bucket empty, the workers use the credentials of the machine that they run on, such as an instance role.
+If you leave the credentials of a bucket empty, the server uses the [credentials of its machine](../reference/connections.md#credentials-of-the-machine), such as an instance role.
 
 ## Uploaded files
 

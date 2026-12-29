@@ -1,13 +1,19 @@
 # Turns every option on, for `just verify-chart`. It is no example to start from.
 host: datenstrecke.example.com
+existingSecret: secrets
 config:
   DATENSTRECKE_ADMIN_EMAIL: you@example.com
   DATENSTRECKE_PASSWORD_SIGN_IN: false
   DATENSTRECKE_STORE: gs://acme-datenstrecke/store
+  LOG_LEVEL: warn
+  OIDC_SERVER_URL: https://login.example.com
 image:
+  repository: registry.example.com/datenstrecke
   tag: v0.0.0
+  pullPolicy: Always
 imagePullSecrets:
   - name: ghcr
+fullnameOverride: studio
 ingress:
   enabled: true
   className: traefik
@@ -24,16 +30,40 @@ nodeSelector:
 tolerations:
   - key: data
     operator: Exists
+networkPolicy:
+  enabled: true
 serviceAccount:
+  name: datenstrecke-storage
   annotations:
     iam.gke.io/gcp-service-account: datenstrecke@acme.iam.gserviceaccount.com
 storage:
   size: 1Ti
   storageClass: nfs
   accessMode: ReadWriteMany
+proxy:
+  trustedProxies: private_ranges 100.64.0.0/10
+  resources:
+    requests:
+      memory: 64Mi
+web:
+  replicas: 2
+  resources:
+    requests:
+      cpu: 500m
+      memory: 512Mi
+runtime:
+  nodeSelector:
+    pool: runtime
+  tolerations:
+    - key: runtime
+      operator: Exists
+  resources:
+    limits:
+      memory: 16Gi
 workers:
   default:
     replicas: 3
+    concurrency: 8
     resources:
       requests:
         cpu: "2"
@@ -48,8 +78,24 @@ workers:
     resources:
       limits:
         memory: 64Gi
+scheduler:
+  resources:
+    requests:
+      memory: 128Mi
+cache:
+  size: 100Gi
+  storageClass: fast
 database:
   host: db.example.com
   port: 6432
   user: admin
   tls: true
+# With servers of your own, the chart runs neither of the two.
+redis:
+  enabled: false
+mlflow:
+  size: 100Gi
+  storageClass: fast
+  resources:
+    requests:
+      memory: 1Gi

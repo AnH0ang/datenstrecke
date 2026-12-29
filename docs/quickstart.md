@@ -11,7 +11,8 @@ It uses the churn example, which comes with demo data.
 Install the following tools:
 
 - [Docker](https://docs.docker.com/get-docker/), with Docker Compose 5.3 or newer
-- [mise](https://mise.jdx.dev), which installs the remaining tools at the pinned versions
+- [mise](https://mise.jdx.dev), which installs the remaining tools at the pinned versions, such as Rust, Node.js, and uv
+- A C compiler, such as the one of the Xcode command line tools on macOS or the packages `build-essential`, `cmake`, and `perl` on Debian and Ubuntu
 - [git](https://git-scm.com), to clone the repository
 
 ## Start the stack
@@ -30,11 +31,13 @@ Install the following tools:
 
     The second command also writes a `.env` file with random secrets and the account of the first administrator.
 
-1. Start every service with live reload:
+1. Start the stack with live reload:
 
     ```bash
     PORTLESS=0 just dev
     ```
+
+    PostgreSQL, Redis, MLflow, and the proxy run in Docker, and the server runs on your machine. The first start compiles the server, which takes some minutes.
 
     The Studio answers at `http://localhost:8080`. To use another port, set `DATENSTRECKE_PORT` in `.env`.
 

@@ -58,6 +58,8 @@ A project can push its branches to a repository on a git host, such as GitHub.
 1. Under **Git remote**, enter the address of the repository and, for a private repository, an access token.
 1. Click **Save**.
 
+The token stays with its host. If you enter the address of another host later, enter a token for that one too.
+
 Every publish then pushes the branches. To push at once, click **Push now**. A push that fails is shown on this page and doesn't stop a publish.
 
 ## Delete a branch after publishing

@@ -72,7 +72,7 @@ To stop a run, click **Cancel run**. Snapshots that are already written stay, so
 
 Steps that finished are reused, so the new run goes on where the failed one stopped.
 
-A failure of the infrastructure, such as a worker that stops, isn't a failure of the step. The step is tried again, up to the `retries` of its transform, and a run survives a restart of the workers.
+A failure of the infrastructure, such as a database that doesn't answer, isn't a failure of the step. The step is tried again, up to the `retries` of its transform. If a worker stops in the middle of a step, another one starts the step again, so a run survives a restart of the workers.
 
 ## See all runs
 

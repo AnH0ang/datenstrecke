@@ -14,17 +14,22 @@ For a chart, a filter, or an SQL query, you don't need a notebook. See [Explore 
 1. Click **Notebooks** in the sidebar.
 1. Click **Open** next to a notebook.
 
-The Studio starts a session on a worker of the `interactive` pool, with the Python environment of the project, and shows the notebook inside the page.
+The Studio starts a session with the Python environment of the project, and shows the notebook inside the page. The first session of a project can take some minutes, because the environment is installed first.
 
 ![A marimo notebook that runs inside the Studio, with cells that import datenstrecke and read the features dataset](../images/notebook.png)
 
 To end the session, click **Stop session**. When a session stops, the Studio commits the notebooks that you changed to your branch.
+A session also stops when nobody has had the notebook open for 30 minutes, and after 12 hours at the latest.
+
+If somebody else changed the same notebook on the branch, the Studio merges both changes. If they don't fit together, your version is saved as a second notebook beside the other one.
 
 !!! note
 
-    Changes that you make in a session on the `main` branch aren't kept. Switch to a branch before you edit a notebook.
+    Changes that you make in a session on the `main` branch aren't kept. Switch to a branch before you edit a notebook. To save changes, you also need the scope `code:write`.
 
 Only the person who started a session can reach it.
+
+To open a session, you need the scope `notebook:run`. The preset `developer` and `admin` roles have it.
 
 ## Create a notebook
 
@@ -57,6 +62,18 @@ scored = model.predict(features)
 Both functions take the name of a dataset and read the environment of the session. A notebook that you open on the `first-steps` branch reads the snapshots of `first-steps`.
 If a dataset has no snapshot in the environment yet, build it first. A dataset that is read from files keeps no snapshot unless you set `stored: true` on it, so `ds.dataset` can't return it.
 
+### What a notebook can read
+
+A session gets a token of its own, which ends with the session. The token can only read, and only what you can read yourself:
+
+| To | You need |
+| --- | --- |
+| Read a dataset with `ds.dataset`, which returns all of its rows | `dataset:export` |
+| Load a model with `ds.model`, which brings some rows of its training data | `model:read` and `dataset:export` |
+
+`dataset:preview` isn't enough for either. The preset `developer` and `admin` roles have all three scopes. If a scope is missing, the function fails with a message such as `Missing scope dataset:export`.
+Each dataset that a notebook reads is recorded in the [audit log](../manage/audit-log.md) under your name.
+
 ## Work on a laptop
 
 In a project folder, the same notebook reads the snapshots of your local builds:
@@ -66,6 +83,8 @@ uv run marimo edit notebooks/explore_features.py
 ```
 
 The notebook reads the local `dev` environment. To read another one, set `DATENSTRECKE_ENV` before you start marimo.
+
+If `DATENSTRECKE_URL` is set, for example because you [push from the same terminal](../quickstart-cli.md#send-the-project-to-a-server), the notebook reads from that server instead. See [Which environment is read](../reference/python-api.md#which-environment-is-read).
 
 ## Related pages
 

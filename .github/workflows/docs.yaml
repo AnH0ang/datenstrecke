@@ -2,9 +2,27 @@ name: Docs
 on:
   push:
     branches: [main]
-    paths: [docs/**, CHANGELOG.md, zensical.toml, pyproject.toml, uv.lock, justfile, .github/workflows/docs.yaml]
+    paths:
+      [
+        docs/**,
+        CHANGELOG.md,
+        zensical.toml,
+        python/pyproject.toml,
+        python/uv.lock,
+        justfile,
+        .github/workflows/docs.yaml,
+      ]
   pull_request:
-    paths: [docs/**, CHANGELOG.md, zensical.toml, pyproject.toml, uv.lock, justfile, .github/workflows/docs.yaml]
+    paths:
+      [
+        docs/**,
+        CHANGELOG.md,
+        zensical.toml,
+        python/pyproject.toml,
+        python/uv.lock,
+        justfile,
+        .github/workflows/docs.yaml,
+      ]
   workflow_dispatch:
 
 permissions:

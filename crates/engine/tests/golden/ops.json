@@ -1,0 +1,8597 @@
+[
+ {
+  "op": {
+   "filter": "amount > ${params.least}"
+  },
+  "on": "data",
+  "result": {
+   "schema": {
+    "id": "Int64",
+    "city": "String",
+    "amount": "Float64",
+    "count": "Int64",
+    "day": "Date",
+    "at": "Datetime(time_unit='us', time_zone=None)",
+    "note": "String",
+    "flag": "Boolean",
+    "written": "String"
+   },
+   "rows": [
+    {
+     "id": 1,
+     "city": "Berlin",
+     "amount": 10.0,
+     "count": 3,
+     "day": "2026-01-31",
+     "at": "2026-01-31 08:05:09",
+     "note": "a,b,c",
+     "flag": true,
+     "written": "31.01.2026"
+    },
+    {
+     "id": 2,
+     "city": "berlin ",
+     "amount": 20.5,
+     "count": 1,
+     "day": "2026-02-01",
+     "at": "2026-02-01 00:00:00",
+     "note": "x",
+     "flag": false,
+     "written": "2026-02-01"
+    },
+    {
+     "id": 5,
+     "city": "Bonn",
+     "amount": 100.0,
+     "count": 5,
+     "day": "2026-07-04",
+     "at": null,
+     "note": null,
+     "flag": false,
+     "written": "04.07.2026"
+    }
+   ]
+  },
+  "code": "filter(pl.sql_expr('amount > 8'))"
+ },
+ {
+  "op": {
+   "filter": {
+    "where": "city = 'Köln'",
+    "rest": "others"
+   }
+  },
+  "on": "data",
+  "result": {
+   "schema": {
+    "id": "Int64",
+    "city": "String",
+    "amount": "Float64",
+    "count": "Int64",
+    "day": "Date",
+    "at": "Datetime(time_unit='us', time_zone=None)",
+    "note": "String",
+    "flag": "Boolean",
+    "written": "String"
+   },
+   "rows": [
+    {
+     "id": 3,
+     "city": "Köln",
+     "amount": null,
+     "count": 4,
+     "day": "2026-02-28",
+     "at": "2026-02-28 23:59:59",
+     "note": "",
+     "flag": null,
+     "written": "nothing"
+    },
+    {
+     "id": 6,
+     "city": "Köln",
+     "amount": 7.25,
+     "count": 9,
+     "day": "2026-12-28",
+     "at": "2026-12-28 12:30:00",
+     "note": "a,b",
+     "flag": true,
+     "written": "28.12.2026"
+    }
+   ]
+  },
+  "code": "filter(pl.sql_expr(\"city = 'Köln'\"))",
+  "aside": {
+   "others": {
+    "schema": {
+     "id": "Int64",
+     "city": "String",
+     "amount": "Float64",
+     "count": "Int64",
+     "day": "Date",
+     "at": "Datetime(time_unit='us', time_zone=None)",
+     "note": "String",
+     "flag": "Boolean",
+     "written": "String"
+    },
+    "rows": [
+     {
+      "id": 1,
+      "city": "Berlin",
+      "amount": 10.0,
+      "count": 3,
+      "day": "2026-01-31",
+      "at": "2026-01-31 08:05:09",
+      "note": "a,b,c",
+      "flag": true,
+      "written": "31.01.2026"
+     },
+     {
+      "id": 2,
+      "city": "berlin ",
+      "amount": 20.5,
+      "count": 1,
+      "day": "2026-02-01",
+      "at": "2026-02-01 00:00:00",
+      "note": "x",
+      "flag": false,
+      "written": "2026-02-01"
+     },
+     {
+      "id": 4,
+      "city": null,
+      "amount": 7.25,
+      "count": 1,
+      "day": null,
+      "at": "2026-03-01 00:00:00",
+      "note": " two  words ",
+      "flag": true,
+      "written": null
+     },
+     {
+      "id": 5,
+      "city": "Bonn",
+      "amount": 100.0,
+      "count": 5,
+      "day": "2026-07-04",
+      "at": null,
+      "note": null,
+      "flag": false,
+      "written": "04.07.2026"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "op": {
+   "with_columns": {
+    "double": "amount * 2",
+    "amount": "amount + 1"
+   }
+  },
+  "on": "data",
+  "result": {
+   "schema": {
+    "id": "Int64",
+    "city": "String",
+    "amount": "Float64",
+    "count": "Int64",
+    "day": "Date",
+    "at": "Datetime(time_unit='us', time_zone=None)",
+    "note": "String",
+    "flag": "Boolean",
+    "written": "String",
+    "double": "Float64"
+   },
+   "rows": [
+    {
+     "id": 1,
+     "city": "Berlin",
+     "amount": 11.0,
+     "count": 3,
+     "day": "2026-01-31",
+     "at": "2026-01-31 08:05:09",
+     "note": "a,b,c",
+     "flag": true,
+     "written": "31.01.2026",
+     "double": 20.0
+    },
+    {
+     "id": 2,
+     "city": "berlin ",
+     "amount": 21.5,
+     "count": 1,
+     "day": "2026-02-01",
+     "at": "2026-02-01 00:00:00",
+     "note": "x",
+     "flag": false,
+     "written": "2026-02-01",
+     "double": 41.0
+    },
+    {
+     "id": 3,
+     "city": "Köln",
+     "amount": null,
+     "count": 4,
+     "day": "2026-02-28",
+     "at": "2026-02-28 23:59:59",
+     "note": "",
+     "flag": null,
+     "written": "nothing",
+     "double": null
+    },
+    {
+     "id": 4,
+     "city": null,
+     "amount": 8.25,
+     "count": 1,
+     "day": null,
+     "at": "2026-03-01 00:00:00",
+     "note": " two  words ",
+     "flag": true,
+     "written": null,
+     "double": 14.5
+    },
+    {
+     "id": 5,
+     "city": "Bonn",
+     "amount": 101.0,
+     "count": 5,
+     "day": "2026-07-04",
+     "at": null,
+     "note": null,
+     "flag": false,
+     "written": "04.07.2026",
+     "double": 200.0
+    },
+    {
+     "id": 6,
+     "city": "Köln",
+     "amount": 8.25,
+     "count": 9,
+     "day": "2026-12-28",
+     "at": "2026-12-28 12:30:00",
+     "note": "a,b",
+     "flag": true,
+     "written": "28.12.2026",
+     "double": 14.5
+    }
+   ]
+  },
+  "code": "with_columns(\n        pl.sql_expr('amount * 2').alias('double'),\n        pl.sql_expr('amount + 1').alias('amount'),\n    )"
+ },
+ {
+  "op": {
+   "with_columns": {
+    "who": "${params.who}",
+    "late": "day > DATE '2026-02-01'"
+   }
+  },
+  "on": "data",
+  "result": {
+   "schema": {
+    "id": "Int64",
+    "city": "String",
+    "amount": "Float64",
+    "count": "Int64",
+    "day": "Date",
+    "at": "Datetime(time_unit='us', time_zone=None)",
+    "note": "String",
+    "flag": "Boolean",
+    "written": "String",
+    "who": "String",
+    "late": "Boolean"
+   },
+   "rows": [
+    {
+     "id": 1,
+     "city": "Berlin",
+     "amount": 10.0,
+     "count": 3,
+     "day": "2026-01-31",
+     "at": "2026-01-31 08:05:09",
+     "note": "a,b,c",
+     "flag": true,
+     "written": "31.01.2026",
+     "who": "O'Hara",
+     "late": false
+    },
+    {
+     "id": 2,
+     "city": "berlin ",
+     "amount": 20.5,
+     "count": 1,
+     "day": "2026-02-01",
+     "at": "2026-02-01 00:00:00",
+     "note": "x",
+     "flag": false,
+     "written": "2026-02-01",
+     "who": "O'Hara",
+     "late": false
+    },
+    {
+     "id": 3,
+     "city": "Köln",
+     "amount": null,
+     "count": 4,
+     "day": "2026-02-28",
+     "at": "2026-02-28 23:59:59",
+     "note": "",
+     "flag": null,
+     "written": "nothing",
+     "who": "O'Hara",
+     "late": true
+    },
+    {
+     "id": 4,
+     "city": null,
+     "amount": 7.25,
+     "count": 1,
+     "day": null,
+     "at": "2026-03-01 00:00:00",
+     "note": " two  words ",
+     "flag": true,
+     "written": null,
+     "who": "O'Hara",
+     "late": null
+    },
+    {
+     "id": 5,
+     "city": "Bonn",
+     "amount": 100.0,
+     "count": 5,
+     "day": "2026-07-04",
+     "at": null,
+     "note": null,
+     "flag": false,
+     "written": "04.07.2026",
+     "who": "O'Hara",
+     "late": true
+    },
+    {
+     "id": 6,
+     "city": "Köln",
+     "amount": 7.25,
+     "count": 9,
+     "day": "2026-12-28",
+     "at": "2026-12-28 12:30:00",
+     "note": "a,b",
+     "flag": true,
+     "written": "28.12.2026",
+     "who": "O'Hara",
+     "late": true
+    }
+   ]
+  },
+  "code": "with_columns(\n        pl.sql_expr(\"'O''Hara'\").alias('who'),\n        pl.sql_expr(\"day > DATE '2026-02-01'\").alias('late'),\n    )"
+ },
+ {
+  "op": {
+   "select": [
+    "city",
+    "id"
+   ]
+  },
+  "on": "data",
+  "result": {
+   "schema": {
+    "city": "String",
+    "id": "Int64"
+   },
+   "rows": [
+    {
+     "city": "Berlin",
+     "id": 1
+    },
+    {
+     "city": "berlin ",
+     "id": 2
+    },
+    {
+     "city": "Köln",
+     "id": 3
+    },
+    {
+     "city": null,
+     "id": 4
+    },
+    {
+     "city": "Bonn",
+     "id": 5
+    },
+    {
+     "city": "Köln",
+     "id": 6
+    }
+   ]
+  },
+  "code": "select(['city', 'id'])"
+ },
+ {
+  "op": {
+   "select": {
+    "type": "number"
+   }
+  },
+  "on": "data",
+  "result": {
+   "schema": {
+    "id": "Int64",
+    "amount": "Float64",
+    "count": "Int64"
+   },
+   "rows": [
+    {
+     "id": 1,
+     "amount": 10.0,
+     "count": 3
+    },
+    {
+     "id": 2,
+     "amount": 20.5,
+     "count": 1
+    },
+    {
+     "id": 3,
+     "amount": null,
+     "count": 4
+    },
+    {
+     "id": 4,
+     "amount": 7.25,
+     "count": 1
+    },
+    {
+     "id": 5,
+     "amount": 100.0,
+     "count": 5
+    },
+    {
+     "id": 6,
+     "amount": 7.25,
+     "count": 9
+    }
+   ]
+  },
+  "code": "select(pl.selectors.numeric())"
+ },
+ {
+  "op": {
+   "select": {
+    "type": "text",
+    "except": [
+     "note"
+    ]
+   }
+  },
+  "on": "data",
+  "result": {
+   "schema": {
+    "city": "String",
+    "written": "String"
+   },
+   "rows": [
+    {
+     "city": "Berlin",
+     "written": "31.01.2026"
+    },
+    {
+     "city": "berlin ",
+     "written": "2026-02-01"
+    },
+    {
+     "city": "Köln",
+     "written": "nothing"
+    },
+    {
+     "city": null,
+     "written": null
+    },
+    {
+     "city": "Bonn",
+     "written": "04.07.2026"
+    },
+    {
+     "city": "Köln",
+     "written": "28.12.2026"
+    }
+   ]
+  },
+  "code": "select((pl.selectors.string() - pl.selectors.by_name(['note'], require_all=False)))"
+ },
+ {
+  "op": {
+   "select": {
+    "name": "^a"
+   }
+  },
+  "on": "data",
+  "result": {
+   "schema": {
+    "amount": "Float64",
+    "at": "Datetime(time_unit='us', time_zone=None)"
+   },
+   "rows": [
+    {
+     "amount": 10.0,
+     "at": "2026-01-31 08:05:09"
+    },
+    {
+     "amount": 20.5,
+     "at": "2026-02-01 00:00:00"
+    },
+    {
+     "amount": null,
+     "at": "2026-02-28 23:59:59"
+    },
+    {
+     "amount": 7.25,
+     "at": "2026-03-01 00:00:00"
+    },
+    {
+     "amount": 100.0,
+     "at": null
+    },
+    {
+     "amount": 7.25,
+     "at": "2026-12-28 12:30:00"
+    }
+   ]
+  },
+  "code": "select((pl.selectors.all() & pl.selectors.matches('^a')))"
+ },
+ {
+  "op": {
+   "drop": [
+    "note",
+    "at"
+   ]
+  },
+  "on": "data",
+  "result": {
+   "schema": {
+    "id": "Int64",
+    "city": "String",
+    "amount": "Float64",
+    "count": "Int64",
+    "day": "Date",
+    "flag": "Boolean",
+    "written": "String"
+   },
+   "rows": [
+    {
+     "id": 1,
+     "city": "Berlin",
+     "amount": 10.0,
+     "count": 3,
+     "day": "2026-01-31",
+     "flag": true,
+     "written": "31.01.2026"
+    },
+    {
+     "id": 2,
+     "city": "berlin ",
+     "amount": 20.5,
+     "count": 1,
+     "day": "2026-02-01",
+     "flag": false,
+     "written": "2026-02-01"
+    },
+    {
+     "id": 3,
+     "city": "Köln",
+     "amount": null,
+     "count": 4,
+     "day": "2026-02-28",
+     "flag": null,
+     "written": "nothing"
+    },
+    {
+     "id": 4,
+     "city": null,
+     "amount": 7.25,
+     "count": 1,
+     "day": null,
+     "flag": true,
+     "written": null
+    },
+    {
+     "id": 5,
+     "city": "Bonn",
+     "amount": 100.0,
+     "count": 5,
+     "day": "2026-07-04",
+     "flag": false,
+     "written": "04.07.2026"
+    },
+    {
+     "id": 6,
+     "city": "Köln",
+     "amount": 7.25,
+     "count": 9,
+     "day": "2026-12-28",
+     "flag": true,
+     "written": "28.12.2026"
+    }
+   ]
+  },
+  "code": "drop(['note', 'at'])"
+ },
+ {
+  "op": {
+   "drop": {
+    "type": "time"
+   }
+  },
+  "on": "data",
+  "result": {
+   "schema": {
+    "id": "Int64",
+    "city": "String",
+    "amount": "Float64",
+    "count": "Int64",
+    "note": "String",
+    "flag": "Boolean",
+    "written": "String"
+   },
+   "rows": [
+    {
+     "id": 1,
+     "city": "Berlin",
+     "amount": 10.0,
+     "count": 3,
+     "note": "a,b,c",
+     "flag": true,
+     "written": "31.01.2026"
+    },
+    {
+     "id": 2,
+     "city": "berlin ",
+     "amount": 20.5,
+     "count": 1,
+     "note": "x",
+     "flag": false,
+     "written": "2026-02-01"
+    },
+    {
+     "id": 3,
+     "city": "Köln",
+     "amount": null,
+     "count": 4,
+     "note": "",
+     "flag": null,
+     "written": "nothing"
+    },
+    {
+     "id": 4,
+     "city": null,
+     "amount": 7.25,
+     "count": 1,
+     "note": " two  words ",
+     "flag": true,
+     "written": null
+    },
+    {
+     "id": 5,
+     "city": "Bonn",
+     "amount": 100.0,
+     "count": 5,
+     "note": null,
+     "flag": false,
+     "written": "04.07.2026"
+    },
+    {
+     "id": 6,
+     "city": "Köln",
+     "amount": 7.25,
+     "count": 9,
+     "note": "a,b",
+     "flag": true,
+     "written": "28.12.2026"
+    }
+   ]
+  },
+  "code": "drop(pl.selectors.temporal())"
+ },
+ {
+  "op": {
+   "drop_nulls": [
+    "amount"
+   ]
+  },
+  "on": "data",
+  "result": {
+   "schema": {
+    "id": "Int64",
+    "city": "String",
+    "amount": "Float64",
+    "count": "Int64",
+    "day": "Date",
+    "at": "Datetime(time_unit='us', time_zone=None)",
+    "note": "String",
+    "flag": "Boolean",
+    "written": "String"
+   },
+   "rows": [
+    {
+     "id": 1,
+     "city": "Berlin",
+     "amount": 10.0,
+     "count": 3,
+     "day": "2026-01-31",
+     "at": "2026-01-31 08:05:09",
+     "note": "a,b,c",
+     "flag": true,
+     "written": "31.01.2026"
+    },
+    {
+     "id": 2,
+     "city": "berlin ",
+     "amount": 20.5,
+     "count": 1,
+     "day": "2026-02-01",
+     "at": "2026-02-01 00:00:00",
+     "note": "x",
+     "flag": false,
+     "written": "2026-02-01"
+    },
+    {
+     "id": 4,
+     "city": null,
+     "amount": 7.25,
+     "count": 1,
+     "day": null,
+     "at": "2026-03-01 00:00:00",
+     "note": " two  words ",
+     "flag": true,
+     "written": null
+    },
+    {
+     "id": 5,
+     "city": "Bonn",
+     "amount": 100.0,
+     "count": 5,
+     "day": "2026-07-04",
+     "at": null,
+     "note": null,
+     "flag": false,
+     "written": "04.07.2026"
+    },
+    {
+     "id": 6,
+     "city": "Köln",
+     "amount": 7.25,
+     "count": 9,
+     "day": "2026-12-28",
+     "at": "2026-12-28 12:30:00",
+     "note": "a,b",
+     "flag": true,
+     "written": "28.12.2026"
+    }
+   ]
+  },
+  "code": "drop_nulls(['amount'])"
+ },
+ {
+  "op": {
+   "drop_nulls": []
+  },
+  "on": "data",
+  "result": {
+   "schema": {
+    "id": "Int64",
+    "city": "String",
+    "amount": "Float64",
+    "count": "Int64",
+    "day": "Date",
+    "at": "Datetime(time_unit='us', time_zone=None)",
+    "note": "String",
+    "flag": "Boolean",
+    "written": "String"
+   },
+   "rows": [
+    {
+     "id": 1,
+     "city": "Berlin",
+     "amount": 10.0,
+     "count": 3,
+     "day": "2026-01-31",
+     "at": "2026-01-31 08:05:09",
+     "note": "a,b,c",
+     "flag": true,
+     "written": "31.01.2026"
+    },
+    {
+     "id": 2,
+     "city": "berlin ",
+     "amount": 20.5,
+     "count": 1,
+     "day": "2026-02-01",
+     "at": "2026-02-01 00:00:00",
+     "note": "x",
+     "flag": false,
+     "written": "2026-02-01"
+    },
+    {
+     "id": 6,
+     "city": "Köln",
+     "amount": 7.25,
+     "count": 9,
+     "day": "2026-12-28",
+     "at": "2026-12-28 12:30:00",
+     "note": "a,b",
+     "flag": true,
+     "written": "28.12.2026"
+    }
+   ]
+  },
+  "code": "drop_nulls(None)"
+ },
+ {
+  "op": {
+   "rename": {
+    "id": "key",
+    "city": "town"
+   }
+  },
+  "on": "data",
+  "result": {
+   "schema": {
+    "key": "Int64",
+    "town": "String",
+    "amount": "Float64",
+    "count": "Int64",
+    "day": "Date",
+    "at": "Datetime(time_unit='us', time_zone=None)",
+    "note": "String",
+    "flag": "Boolean",
+    "written": "String"
+   },
+   "rows": [
+    {
+     "key": 1,
+     "town": "Berlin",
+     "amount": 10.0,
+     "count": 3,
+     "day": "2026-01-31",
+     "at": "2026-01-31 08:05:09",
+     "note": "a,b,c",
+     "flag": true,
+     "written": "31.01.2026"
+    },
+    {
+     "key": 2,
+     "town": "berlin ",
+     "amount": 20.5,
+     "count": 1,
+     "day": "2026-02-01",
+     "at": "2026-02-01 00:00:00",
+     "note": "x",
+     "flag": false,
+     "written": "2026-02-01"
+    },
+    {
+     "key": 3,
+     "town": "Köln",
+     "amount": null,
+     "count": 4,
+     "day": "2026-02-28",
+     "at": "2026-02-28 23:59:59",
+     "note": "",
+     "flag": null,
+     "written": "nothing"
+    },
+    {
+     "key": 4,
+     "town": null,
+     "amount": 7.25,
+     "count": 1,
+     "day": null,
+     "at": "2026-03-01 00:00:00",
+     "note": " two  words ",
+     "flag": true,
+     "written": null
+    },
+    {
+     "key": 5,
+     "town": "Bonn",
+     "amount": 100.0,
+     "count": 5,
+     "day": "2026-07-04",
+     "at": null,
+     "note": null,
+     "flag": false,
+     "written": "04.07.2026"
+    },
+    {
+     "key": 6,
+     "town": "Köln",
+     "amount": 7.25,
+     "count": 9,
+     "day": "2026-12-28",
+     "at": "2026-12-28 12:30:00",
+     "note": "a,b",
+     "flag": true,
+     "written": "28.12.2026"
+    }
+   ]
+  },
+  "code": "rename({'id': 'key', 'city': 'town'})"
+ },
+ {
+  "op": {
+   "limit": 2
+  },
+  "on": "data",
+  "result": {
+   "schema": {
+    "id": "Int64",
+    "city": "String",
+    "amount": "Float64",
+    "count": "Int64",
+    "day": "Date",
+    "at": "Datetime(time_unit='us', time_zone=None)",
+    "note": "String",
+    "flag": "Boolean",
+    "written": "String"
+   },
+   "rows": [
+    {
+     "id": 1,
+     "city": "Berlin",
+     "amount": 10.0,
+     "count": 3,
+     "day": "2026-01-31",
+     "at": "2026-01-31 08:05:09",
+     "note": "a,b,c",
+     "flag": true,
+     "written": "31.01.2026"
+    },
+    {
+     "id": 2,
+     "city": "berlin ",
+     "amount": 20.5,
+     "count": 1,
+     "day": "2026-02-01",
+     "at": "2026-02-01 00:00:00",
+     "note": "x",
+     "flag": false,
+     "written": "2026-02-01"
+    }
+   ]
+  },
+  "code": "limit(2)"
+ },
+ {
+  "op": {
+   "sort": "amount DESC NULLS LAST"
+  },
+  "on": "data",
+  "result": {
+   "schema": {
+    "id": "Int64",
+    "city": "String",
+    "amount": "Float64",
+    "count": "Int64",
+    "day": "Date",
+    "at": "Datetime(time_unit='us', time_zone=None)",
+    "note": "String",
+    "flag": "Boolean",
+    "written": "String"
+   },
+   "rows": [
+    {
+     "id": 5,
+     "city": "Bonn",
+     "amount": 100.0,
+     "count": 5,
+     "day": "2026-07-04",
+     "at": null,
+     "note": null,
+     "flag": false,
+     "written": "04.07.2026"
+    },
+    {
+     "id": 2,
+     "city": "berlin ",
+     "amount": 20.5,
+     "count": 1,
+     "day": "2026-02-01",
+     "at": "2026-02-01 00:00:00",
+     "note": "x",
+     "flag": false,
+     "written": "2026-02-01"
+    },
+    {
+     "id": 1,
+     "city": "Berlin",
+     "amount": 10.0,
+     "count": 3,
+     "day": "2026-01-31",
+     "at": "2026-01-31 08:05:09",
+     "note": "a,b,c",
+     "flag": true,
+     "written": "31.01.2026"
+    },
+    {
+     "id": 4,
+     "city": null,
+     "amount": 7.25,
+     "count": 1,
+     "day": null,
+     "at": "2026-03-01 00:00:00",
+     "note": " two  words ",
+     "flag": true,
+     "written": null
+    },
+    {
+     "id": 6,
+     "city": "Köln",
+     "amount": 7.25,
+     "count": 9,
+     "day": "2026-12-28",
+     "at": "2026-12-28 12:30:00",
+     "note": "a,b",
+     "flag": true,
+     "written": "28.12.2026"
+    },
+    {
+     "id": 3,
+     "city": "Köln",
+     "amount": null,
+     "count": 4,
+     "day": "2026-02-28",
+     "at": "2026-02-28 23:59:59",
+     "note": "",
+     "flag": null,
+     "written": "nothing"
+    }
+   ]
+  },
+  "code": "sort(['amount'], descending=[True], nulls_last=[True], maintain_order=True)"
+ },
+ {
+  "op": {
+   "sort": [
+    "city",
+    "count DESC"
+   ]
+  },
+  "on": "data",
+  "result": {
+   "schema": {
+    "id": "Int64",
+    "city": "String",
+    "amount": "Float64",
+    "count": "Int64",
+    "day": "Date",
+    "at": "Datetime(time_unit='us', time_zone=None)",
+    "note": "String",
+    "flag": "Boolean",
+    "written": "String"
+   },
+   "rows": [
+    {
+     "id": 4,
+     "city": null,
+     "amount": 7.25,
+     "count": 1,
+     "day": null,
+     "at": "2026-03-01 00:00:00",
+     "note": " two  words ",
+     "flag": true,
+     "written": null
+    },
+    {
+     "id": 1,
+     "city": "Berlin",
+     "amount": 10.0,
+     "count": 3,
+     "day": "2026-01-31",
+     "at": "2026-01-31 08:05:09",
+     "note": "a,b,c",
+     "flag": true,
+     "written": "31.01.2026"
+    },
+    {
+     "id": 5,
+     "city": "Bonn",
+     "amount": 100.0,
+     "count": 5,
+     "day": "2026-07-04",
+     "at": null,
+     "note": null,
+     "flag": false,
+     "written": "04.07.2026"
+    },
+    {
+     "id": 6,
+     "city": "Köln",
+     "amount": 7.25,
+     "count": 9,
+     "day": "2026-12-28",
+     "at": "2026-12-28 12:30:00",
+     "note": "a,b",
+     "flag": true,
+     "written": "28.12.2026"
+    },
+    {
+     "id": 3,
+     "city": "Köln",
+     "amount": null,
+     "count": 4,
+     "day": "2026-02-28",
+     "at": "2026-02-28 23:59:59",
+     "note": "",
+     "flag": null,
+     "written": "nothing"
+    },
+    {
+     "id": 2,
+     "city": "berlin ",
+     "amount": 20.5,
+     "count": 1,
+     "day": "2026-02-01",
+     "at": "2026-02-01 00:00:00",
+     "note": "x",
+     "flag": false,
+     "written": "2026-02-01"
+    }
+   ]
+  },
+  "code": "sort(['city', 'count'], descending=[False, True], nulls_last=[False, False], maintain_order=True)"
+ },
+ {
+  "op": {
+   "cast": {
+    "id": "String",
+    "count": "Float64"
+   }
+  },
+  "on": "data",
+  "result": {
+   "schema": {
+    "id": "String",
+    "city": "String",
+    "amount": "Float64",
+    "count": "Float64",
+    "day": "Date",
+    "at": "Datetime(time_unit='us', time_zone=None)",
+    "note": "String",
+    "flag": "Boolean",
+    "written": "String"
+   },
+   "rows": [
+    {
+     "id": "1",
+     "city": "Berlin",
+     "amount": 10.0,
+     "count": 3.0,
+     "day": "2026-01-31",
+     "at": "2026-01-31 08:05:09",
+     "note": "a,b,c",
+     "flag": true,
+     "written": "31.01.2026"
+    },
+    {
+     "id": "2",
+     "city": "berlin ",
+     "amount": 20.5,
+     "count": 1.0,
+     "day": "2026-02-01",
+     "at": "2026-02-01 00:00:00",
+     "note": "x",
+     "flag": false,
+     "written": "2026-02-01"
+    },
+    {
+     "id": "3",
+     "city": "Köln",
+     "amount": null,
+     "count": 4.0,
+     "day": "2026-02-28",
+     "at": "2026-02-28 23:59:59",
+     "note": "",
+     "flag": null,
+     "written": "nothing"
+    },
+    {
+     "id": "4",
+     "city": null,
+     "amount": 7.25,
+     "count": 1.0,
+     "day": null,
+     "at": "2026-03-01 00:00:00",
+     "note": " two  words ",
+     "flag": true,
+     "written": null
+    },
+    {
+     "id": "5",
+     "city": "Bonn",
+     "amount": 100.0,
+     "count": 5.0,
+     "day": "2026-07-04",
+     "at": null,
+     "note": null,
+     "flag": false,
+     "written": "04.07.2026"
+    },
+    {
+     "id": "6",
+     "city": "Köln",
+     "amount": 7.25,
+     "count": 9.0,
+     "day": "2026-12-28",
+     "at": "2026-12-28 12:30:00",
+     "note": "a,b",
+     "flag": true,
+     "written": "28.12.2026"
+    }
+   ]
+  },
+  "code": "cast({'id': pl.String, 'count': pl.Float64})"
+ },
+ {
+  "op": {
+   "group_by": {
+    "by": [
+     "city"
+    ],
+    "agg": {
+     "n": "COUNT(*)",
+     "total": "SUM(amount)"
+    }
+   }
+  },
+  "on": "data",
+  "result": {
+   "schema": {
+    "city": "String",
+    "n": "Int64",
+    "total": "Float64"
+   },
+   "rows": [
+    {
+     "city": "Berlin",
+     "n": 1,
+     "total": 10.0
+    },
+    {
+     "city": "berlin ",
+     "n": 1,
+     "total": 20.5
+    },
+    {
+     "city": "Köln",
+     "n": 2,
+     "total": 7.25
+    },
+    {
+     "city": null,
+     "n": 1,
+     "total": 7.25
+    },
+    {
+     "city": "Bonn",
+     "n": 1,
+     "total": 100.0
+    }
+   ]
+  },
+  "code": "group_by(['city']).agg(\n        pl.sql_expr('COUNT(*)').alias('n'),\n        pl.sql_expr('SUM(amount)').alias('total'),\n    )"
+ },
+ {
+  "op": {
+   "group_by": {
+    "by": [],
+    "agg": {
+     "most": "MAX(count)"
+    }
+   }
+  },
+  "on": "data",
+  "result": {
+   "schema": {
+    "most": "Int64"
+   },
+   "rows": [
+    {
+     "most": 9
+    }
+   ]
+  },
+  "code": "group_by([]).agg(\n        pl.sql_expr('MAX(count)').alias('most'),\n    )"
+ },
+ {
+  "op": {
+   "join": {
+    "with": "other",
+    "on": [
+     "id"
+    ]
+   }
+  },
+  "on": "data",
+  "result": {
+   "schema": {
+    "id": "Int64",
+    "city": "String",
+    "amount": "Float64",
+    "count": "Int64",
+    "day": "Date",
+    "at": "Datetime(time_unit='us', time_zone=None)",
+    "note": "String",
+    "flag": "Boolean",
+    "written": "String",
+    "city_right": "String",
+    "rate": "Float64"
+   },
+   "rows": [
+    {
+     "id": 1,
+     "city": "Berlin",
+     "amount": 10.0,
+     "count": 3,
+     "day": "2026-01-31",
+     "at": "2026-01-31 08:05:09",
+     "note": "a,b,c",
+     "flag": true,
+     "written": "31.01.2026",
+     "city_right": "B",
+     "rate": 0.5
+    },
+    {
+     "id": 1,
+     "city": "Berlin",
+     "amount": 10.0,
+     "count": 3,
+     "day": "2026-01-31",
+     "at": "2026-01-31 08:05:09",
+     "note": "a,b,c",
+     "flag": true,
+     "written": "31.01.2026",
+     "city_right": "B2",
+     "rate": 0.6
+    },
+    {
+     "id": 3,
+     "city": "Köln",
+     "amount": null,
+     "count": 4,
+     "day": "2026-02-28",
+     "at": "2026-02-28 23:59:59",
+     "note": "",
+     "flag": null,
+     "written": "nothing",
+     "city_right": "K",
+     "rate": 0.7
+    }
+   ]
+  },
+  "code": "join(other, on=['id'], how='inner', suffix='_right', maintain_order='left')"
+ },
+ {
+  "op": {
+   "join": {
+    "with": "other",
+    "on": [
+     "id"
+    ],
+    "how": "left",
+    "suffix": "_o"
+   }
+  },
+  "on": "data",
+  "result": {
+   "schema": {
+    "id": "Int64",
+    "city": "String",
+    "amount": "Float64",
+    "count": "Int64",
+    "day": "Date",
+    "at": "Datetime(time_unit='us', time_zone=None)",
+    "note": "String",
+    "flag": "Boolean",
+    "written": "String",
+    "city_o": "String",
+    "rate": "Float64"
+   },
+   "rows": [
+    {
+     "id": 1,
+     "city": "Berlin",
+     "amount": 10.0,
+     "count": 3,
+     "day": "2026-01-31",
+     "at": "2026-01-31 08:05:09",
+     "note": "a,b,c",
+     "flag": true,
+     "written": "31.01.2026",
+     "city_o": "B",
+     "rate": 0.5
+    },
+    {
+     "id": 1,
+     "city": "Berlin",
+     "amount": 10.0,
+     "count": 3,
+     "day": "2026-01-31",
+     "at": "2026-01-31 08:05:09",
+     "note": "a,b,c",
+     "flag": true,
+     "written": "31.01.2026",
+     "city_o": "B2",
+     "rate": 0.6
+    },
+    {
+     "id": 2,
+     "city": "berlin ",
+     "amount": 20.5,
+     "count": 1,
+     "day": "2026-02-01",
+     "at": "2026-02-01 00:00:00",
+     "note": "x",
+     "flag": false,
+     "written": "2026-02-01",
+     "city_o": null,
+     "rate": null
+    },
+    {
+     "id": 3,
+     "city": "Köln",
+     "amount": null,
+     "count": 4,
+     "day": "2026-02-28",
+     "at": "2026-02-28 23:59:59",
+     "note": "",
+     "flag": null,
+     "written": "nothing",
+     "city_o": "K",
+     "rate": 0.7
+    },
+    {
+     "id": 4,
+     "city": null,
+     "amount": 7.25,
+     "count": 1,
+     "day": null,
+     "at": "2026-03-01 00:00:00",
+     "note": " two  words ",
+     "flag": true,
+     "written": null,
+     "city_o": null,
+     "rate": null
+    },
+    {
+     "id": 5,
+     "city": "Bonn",
+     "amount": 100.0,
+     "count": 5,
+     "day": "2026-07-04",
+     "at": null,
+     "note": null,
+     "flag": false,
+     "written": "04.07.2026",
+     "city_o": null,
+     "rate": null
+    },
+    {
+     "id": 6,
+     "city": "Köln",
+     "amount": 7.25,
+     "count": 9,
+     "day": "2026-12-28",
+     "at": "2026-12-28 12:30:00",
+     "note": "a,b",
+     "flag": true,
+     "written": "28.12.2026",
+     "city_o": null,
+     "rate": null
+    }
+   ]
+  },
+  "code": "join(other, on=['id'], how='left', suffix='_o', maintain_order='left')"
+ },
+ {
+  "op": {
+   "join": {
+    "with": "other",
+    "on": [
+     "id"
+    ],
+    "how": "full"
+   }
+  },
+  "on": "data",
+  "result": {
+   "schema": {
+    "id": "Int64",
+    "city": "String",
+    "amount": "Float64",
+    "count": "Int64",
+    "day": "Date",
+    "at": "Datetime(time_unit='us', time_zone=None)",
+    "note": "String",
+    "flag": "Boolean",
+    "written": "String",
+    "city_right": "String",
+    "rate": "Float64"
+   },
+   "rows": [
+    {
+     "id": 1,
+     "city": "Berlin",
+     "amount": 10.0,
+     "count": 3,
+     "day": "2026-01-31",
+     "at": "2026-01-31 08:05:09",
+     "note": "a,b,c",
+     "flag": true,
+     "written": "31.01.2026",
+     "city_right": "B",
+     "rate": 0.5
+    },
+    {
+     "id": 1,
+     "city": "Berlin",
+     "amount": 10.0,
+     "count": 3,
+     "day": "2026-01-31",
+     "at": "2026-01-31 08:05:09",
+     "note": "a,b,c",
+     "flag": true,
+     "written": "31.01.2026",
+     "city_right": "B2",
+     "rate": 0.6
+    },
+    {
+     "id": 2,
+     "city": "berlin ",
+     "amount": 20.5,
+     "count": 1,
+     "day": "2026-02-01",
+     "at": "2026-02-01 00:00:00",
+     "note": "x",
+     "flag": false,
+     "written": "2026-02-01",
+     "city_right": null,
+     "rate": null
+    },
+    {
+     "id": 3,
+     "city": "Köln",
+     "amount": null,
+     "count": 4,
+     "day": "2026-02-28",
+     "at": "2026-02-28 23:59:59",
+     "note": "",
+     "flag": null,
+     "written": "nothing",
+     "city_right": "K",
+     "rate": 0.7
+    },
+    {
+     "id": 4,
+     "city": null,
+     "amount": 7.25,
+     "count": 1,
+     "day": null,
+     "at": "2026-03-01 00:00:00",
+     "note": " two  words ",
+     "flag": true,
+     "written": null,
+     "city_right": null,
+     "rate": null
+    },
+    {
+     "id": 5,
+     "city": "Bonn",
+     "amount": 100.0,
+     "count": 5,
+     "day": "2026-07-04",
+     "at": null,
+     "note": null,
+     "flag": false,
+     "written": "04.07.2026",
+     "city_right": null,
+     "rate": null
+    },
+    {
+     "id": 6,
+     "city": "Köln",
+     "amount": 7.25,
+     "count": 9,
+     "day": "2026-12-28",
+     "at": "2026-12-28 12:30:00",
+     "note": "a,b",
+     "flag": true,
+     "written": "28.12.2026",
+     "city_right": null,
+     "rate": null
+    },
+    {
+     "id": 7,
+     "city": null,
+     "amount": null,
+     "count": null,
+     "day": null,
+     "at": null,
+     "note": null,
+     "flag": null,
+     "written": null,
+     "city_right": "Z",
+     "rate": 0.8
+    }
+   ]
+  },
+  "code": "join(other, on=['id'], how='full', suffix='_right', maintain_order='left', coalesce=True)"
+ },
+ {
+  "op": {
+   "join": {
+    "with": "other",
+    "left_on": [
+     "count"
+    ],
+    "right_on": [
+     "id"
+    ],
+    "how": "semi"
+   }
+  },
+  "on": "data",
+  "result": {
+   "schema": {
+    "id": "Int64",
+    "city": "String",
+    "amount": "Float64",
+    "count": "Int64",
+    "day": "Date",
+    "at": "Datetime(time_unit='us', time_zone=None)",
+    "note": "String",
+    "flag": "Boolean",
+    "written": "String"
+   },
+   "rows": [
+    {
+     "id": 1,
+     "city": "Berlin",
+     "amount": 10.0,
+     "count": 3,
+     "day": "2026-01-31",
+     "at": "2026-01-31 08:05:09",
+     "note": "a,b,c",
+     "flag": true,
+     "written": "31.01.2026"
+    },
+    {
+     "id": 2,
+     "city": "berlin ",
+     "amount": 20.5,
+     "count": 1,
+     "day": "2026-02-01",
+     "at": "2026-02-01 00:00:00",
+     "note": "x",
+     "flag": false,
+     "written": "2026-02-01"
+    },
+    {
+     "id": 4,
+     "city": null,
+     "amount": 7.25,
+     "count": 1,
+     "day": null,
+     "at": "2026-03-01 00:00:00",
+     "note": " two  words ",
+     "flag": true,
+     "written": null
+    }
+   ]
+  },
+  "code": "join(other, left_on=['count'], right_on=['id'], how='semi', suffix='_right', maintain_order='left')"
+ },
+ {
+  "op": {
+   "join": {
+    "with": "other",
+    "on": [
+     "id"
+    ],
+    "how": "anti"
+   }
+  },
+  "on": "data",
+  "result": {
+   "schema": {
+    "id": "Int64",
+    "city": "String",
+    "amount": "Float64",
+    "count": "Int64",
+    "day": "Date",
+    "at": "Datetime(time_unit='us', time_zone=None)",
+    "note": "String",
+    "flag": "Boolean",
+    "written": "String"
+   },
+   "rows": [
+    {
+     "id": 2,
+     "city": "berlin ",
+     "amount": 20.5,
+     "count": 1,
+     "day": "2026-02-01",
+     "at": "2026-02-01 00:00:00",
+     "note": "x",
+     "flag": false,
+     "written": "2026-02-01"
+    },
+    {
+     "id": 4,
+     "city": null,
+     "amount": 7.25,
+     "count": 1,
+     "day": null,
+     "at": "2026-03-01 00:00:00",
+     "note": " two  words ",
+     "flag": true,
+     "written": null
+    },
+    {
+     "id": 5,
+     "city": "Bonn",
+     "amount": 100.0,
+     "count": 5,
+     "day": "2026-07-04",
+     "at": null,
+     "note": null,
+     "flag": false,
+     "written": "04.07.2026"
+    },
+    {
+     "id": 6,
+     "city": "Köln",
+     "amount": 7.25,
+     "count": 9,
+     "day": "2026-12-28",
+     "at": "2026-12-28 12:30:00",
+     "note": "a,b",
+     "flag": true,
+     "written": "28.12.2026"
+    }
+   ]
+  },
+  "code": "join(other, on=['id'], how='anti', suffix='_right', maintain_order='left')"
+ },
+ {
+  "op": {
+   "join": {
+    "with": "other",
+    "how": "cross"
+   }
+  },
+  "on": "data",
+  "result": {
+   "schema": {
+    "id": "Int64",
+    "city": "String",
+    "amount": "Float64",
+    "count": "Int64",
+    "day": "Date",
+    "at": "Datetime(time_unit='us', time_zone=None)",
+    "note": "String",
+    "flag": "Boolean",
+    "written": "String",
+    "id_right": "Int64",
+    "city_right": "String",
+    "rate": "Float64"
+   },
+   "rows": [
+    {
+     "id": 1,
+     "city": "Berlin",
+     "amount": 10.0,
+     "count": 3,
+     "day": "2026-01-31",
+     "at": "2026-01-31 08:05:09",
+     "note": "a,b,c",
+     "flag": true,
+     "written": "31.01.2026",
+     "id_right": 1,
+     "city_right": "B",
+     "rate": 0.5
+    },
+    {
+     "id": 1,
+     "city": "Berlin",
+     "amount": 10.0,
+     "count": 3,
+     "day": "2026-01-31",
+     "at": "2026-01-31 08:05:09",
+     "note": "a,b,c",
+     "flag": true,
+     "written": "31.01.2026",
+     "id_right": 1,
+     "city_right": "B2",
+     "rate": 0.6
+    },
+    {
+     "id": 1,
+     "city": "Berlin",
+     "amount": 10.0,
+     "count": 3,
+     "day": "2026-01-31",
+     "at": "2026-01-31 08:05:09",
+     "note": "a,b,c",
+     "flag": true,
+     "written": "31.01.2026",
+     "id_right": 3,
+     "city_right": "K",
+     "rate": 0.7
+    },
+    {
+     "id": 1,
+     "city": "Berlin",
+     "amount": 10.0,
+     "count": 3,
+     "day": "2026-01-31",
+     "at": "2026-01-31 08:05:09",
+     "note": "a,b,c",
+     "flag": true,
+     "written": "31.01.2026",
+     "id_right": 7,
+     "city_right": "Z",
+     "rate": 0.8
+    },
+    {
+     "id": 2,
+     "city": "berlin ",
+     "amount": 20.5,
+     "count": 1,
+     "day": "2026-02-01",
+     "at": "2026-02-01 00:00:00",
+     "note": "x",
+     "flag": false,
+     "written": "2026-02-01",
+     "id_right": 1,
+     "city_right": "B",
+     "rate": 0.5
+    },
+    {
+     "id": 2,
+     "city": "berlin ",
+     "amount": 20.5,
+     "count": 1,
+     "day": "2026-02-01",
+     "at": "2026-02-01 00:00:00",
+     "note": "x",
+     "flag": false,
+     "written": "2026-02-01",
+     "id_right": 1,
+     "city_right": "B2",
+     "rate": 0.6
+    },
+    {
+     "id": 2,
+     "city": "berlin ",
+     "amount": 20.5,
+     "count": 1,
+     "day": "2026-02-01",
+     "at": "2026-02-01 00:00:00",
+     "note": "x",
+     "flag": false,
+     "written": "2026-02-01",
+     "id_right": 3,
+     "city_right": "K",
+     "rate": 0.7
+    },
+    {
+     "id": 2,
+     "city": "berlin ",
+     "amount": 20.5,
+     "count": 1,
+     "day": "2026-02-01",
+     "at": "2026-02-01 00:00:00",
+     "note": "x",
+     "flag": false,
+     "written": "2026-02-01",
+     "id_right": 7,
+     "city_right": "Z",
+     "rate": 0.8
+    },
+    {
+     "id": 3,
+     "city": "Köln",
+     "amount": null,
+     "count": 4,
+     "day": "2026-02-28",
+     "at": "2026-02-28 23:59:59",
+     "note": "",
+     "flag": null,
+     "written": "nothing",
+     "id_right": 1,
+     "city_right": "B",
+     "rate": 0.5
+    },
+    {
+     "id": 3,
+     "city": "Köln",
+     "amount": null,
+     "count": 4,
+     "day": "2026-02-28",
+     "at": "2026-02-28 23:59:59",
+     "note": "",
+     "flag": null,
+     "written": "nothing",
+     "id_right": 1,
+     "city_right": "B2",
+     "rate": 0.6
+    },
+    {
+     "id": 3,
+     "city": "Köln",
+     "amount": null,
+     "count": 4,
+     "day": "2026-02-28",
+     "at": "2026-02-28 23:59:59",
+     "note": "",
+     "flag": null,
+     "written": "nothing",
+     "id_right": 3,
+     "city_right": "K",
+     "rate": 0.7
+    },
+    {
+     "id": 3,
+     "city": "Köln",
+     "amount": null,
+     "count": 4,
+     "day": "2026-02-28",
+     "at": "2026-02-28 23:59:59",
+     "note": "",
+     "flag": null,
+     "written": "nothing",
+     "id_right": 7,
+     "city_right": "Z",
+     "rate": 0.8
+    },
+    {
+     "id": 4,
+     "city": null,
+     "amount": 7.25,
+     "count": 1,
+     "day": null,
+     "at": "2026-03-01 00:00:00",
+     "note": " two  words ",
+     "flag": true,
+     "written": null,
+     "id_right": 1,
+     "city_right": "B",
+     "rate": 0.5
+    },
+    {
+     "id": 4,
+     "city": null,
+     "amount": 7.25,
+     "count": 1,
+     "day": null,
+     "at": "2026-03-01 00:00:00",
+     "note": " two  words ",
+     "flag": true,
+     "written": null,
+     "id_right": 1,
+     "city_right": "B2",
+     "rate": 0.6
+    },
+    {
+     "id": 4,
+     "city": null,
+     "amount": 7.25,
+     "count": 1,
+     "day": null,
+     "at": "2026-03-01 00:00:00",
+     "note": " two  words ",
+     "flag": true,
+     "written": null,
+     "id_right": 3,
+     "city_right": "K",
+     "rate": 0.7
+    },
+    {
+     "id": 4,
+     "city": null,
+     "amount": 7.25,
+     "count": 1,
+     "day": null,
+     "at": "2026-03-01 00:00:00",
+     "note": " two  words ",
+     "flag": true,
+     "written": null,
+     "id_right": 7,
+     "city_right": "Z",
+     "rate": 0.8
+    },
+    {
+     "id": 5,
+     "city": "Bonn",
+     "amount": 100.0,
+     "count": 5,
+     "day": "2026-07-04",
+     "at": null,
+     "note": null,
+     "flag": false,
+     "written": "04.07.2026",
+     "id_right": 1,
+     "city_right": "B",
+     "rate": 0.5
+    },
+    {
+     "id": 5,
+     "city": "Bonn",
+     "amount": 100.0,
+     "count": 5,
+     "day": "2026-07-04",
+     "at": null,
+     "note": null,
+     "flag": false,
+     "written": "04.07.2026",
+     "id_right": 1,
+     "city_right": "B2",
+     "rate": 0.6
+    },
+    {
+     "id": 5,
+     "city": "Bonn",
+     "amount": 100.0,
+     "count": 5,
+     "day": "2026-07-04",
+     "at": null,
+     "note": null,
+     "flag": false,
+     "written": "04.07.2026",
+     "id_right": 3,
+     "city_right": "K",
+     "rate": 0.7
+    },
+    {
+     "id": 5,
+     "city": "Bonn",
+     "amount": 100.0,
+     "count": 5,
+     "day": "2026-07-04",
+     "at": null,
+     "note": null,
+     "flag": false,
+     "written": "04.07.2026",
+     "id_right": 7,
+     "city_right": "Z",
+     "rate": 0.8
+    },
+    {
+     "id": 6,
+     "city": "Köln",
+     "amount": 7.25,
+     "count": 9,
+     "day": "2026-12-28",
+     "at": "2026-12-28 12:30:00",
+     "note": "a,b",
+     "flag": true,
+     "written": "28.12.2026",
+     "id_right": 1,
+     "city_right": "B",
+     "rate": 0.5
+    },
+    {
+     "id": 6,
+     "city": "Köln",
+     "amount": 7.25,
+     "count": 9,
+     "day": "2026-12-28",
+     "at": "2026-12-28 12:30:00",
+     "note": "a,b",
+     "flag": true,
+     "written": "28.12.2026",
+     "id_right": 1,
+     "city_right": "B2",
+     "rate": 0.6
+    },
+    {
+     "id": 6,
+     "city": "Köln",
+     "amount": 7.25,
+     "count": 9,
+     "day": "2026-12-28",
+     "at": "2026-12-28 12:30:00",
+     "note": "a,b",
+     "flag": true,
+     "written": "28.12.2026",
+     "id_right": 3,
+     "city_right": "K",
+     "rate": 0.7
+    },
+    {
+     "id": 6,
+     "city": "Köln",
+     "amount": 7.25,
+     "count": 9,
+     "day": "2026-12-28",
+     "at": "2026-12-28 12:30:00",
+     "note": "a,b",
+     "flag": true,
+     "written": "28.12.2026",
+     "id_right": 7,
+     "city_right": "Z",
+     "rate": 0.8
+    }
+   ]
+  },
+  "code": "join(other, how='cross', suffix='_right', maintain_order='left')"
+ },
+ {
+  "op": {
+   "unique": {
+    "by": [
+     "city"
+    ]
+   }
+  },
+  "on": "data",
+  "result": {
+   "schema": {
+    "id": "Int64",
+    "city": "String",
+    "amount": "Float64",
+    "count": "Int64",
+    "day": "Date",
+    "at": "Datetime(time_unit='us', time_zone=None)",
+    "note": "String",
+    "flag": "Boolean",
+    "written": "String"
+   },
+   "rows": [
+    {
+     "id": 1,
+     "city": "Berlin",
+     "amount": 10.0,
+     "count": 3,
+     "day": "2026-01-31",
+     "at": "2026-01-31 08:05:09",
+     "note": "a,b,c",
+     "flag": true,
+     "written": "31.01.2026"
+    },
+    {
+     "id": 2,
+     "city": "berlin ",
+     "amount": 20.5,
+     "count": 1,
+     "day": "2026-02-01",
+     "at": "2026-02-01 00:00:00",
+     "note": "x",
+     "flag": false,
+     "written": "2026-02-01"
+    },
+    {
+     "id": 3,
+     "city": "Köln",
+     "amount": null,
+     "count": 4,
+     "day": "2026-02-28",
+     "at": "2026-02-28 23:59:59",
+     "note": "",
+     "flag": null,
+     "written": "nothing"
+    },
+    {
+     "id": 4,
+     "city": null,
+     "amount": 7.25,
+     "count": 1,
+     "day": null,
+     "at": "2026-03-01 00:00:00",
+     "note": " two  words ",
+     "flag": true,
+     "written": null
+    },
+    {
+     "id": 5,
+     "city": "Bonn",
+     "amount": 100.0,
+     "count": 5,
+     "day": "2026-07-04",
+     "at": null,
+     "note": null,
+     "flag": false,
+     "written": "04.07.2026"
+    }
+   ]
+  },
+  "code": "unique(['city'], keep='first', maintain_order=True)"
+ },
+ {
+  "op": {
+   "unique": {
+    "by": [
+     "count"
+    ],
+    "keep": "last",
+    "count": "times"
+   }
+  },
+  "on": "data",
+  "result": {
+   "schema": {
+    "id": "Int64",
+    "city": "String",
+    "amount": "Float64",
+    "count": "Int64",
+    "day": "Date",
+    "at": "Datetime(time_unit='us', time_zone=None)",
+    "note": "String",
+    "flag": "Boolean",
+    "written": "String",
+    "times": "UInt32"
+   },
+   "rows": [
+    {
+     "id": 1,
+     "city": "Berlin",
+     "amount": 10.0,
+     "count": 3,
+     "day": "2026-01-31",
+     "at": "2026-01-31 08:05:09",
+     "note": "a,b,c",
+     "flag": true,
+     "written": "31.01.2026",
+     "times": 1
+    },
+    {
+     "id": 3,
+     "city": "Köln",
+     "amount": null,
+     "count": 4,
+     "day": "2026-02-28",
+     "at": "2026-02-28 23:59:59",
+     "note": "",
+     "flag": null,
+     "written": "nothing",
+     "times": 1
+    },
+    {
+     "id": 4,
+     "city": null,
+     "amount": 7.25,
+     "count": 1,
+     "day": null,
+     "at": "2026-03-01 00:00:00",
+     "note": " two  words ",
+     "flag": true,
+     "written": null,
+     "times": 2
+    },
+    {
+     "id": 5,
+     "city": "Bonn",
+     "amount": 100.0,
+     "count": 5,
+     "day": "2026-07-04",
+     "at": null,
+     "note": null,
+     "flag": false,
+     "written": "04.07.2026",
+     "times": 1
+    },
+    {
+     "id": 6,
+     "city": "Köln",
+     "amount": 7.25,
+     "count": 9,
+     "day": "2026-12-28",
+     "at": "2026-12-28 12:30:00",
+     "note": "a,b",
+     "flag": true,
+     "written": "28.12.2026",
+     "times": 1
+    }
+   ]
+  },
+  "code": "with_columns(pl.len().over(['count']).alias('times')).unique(['count'], keep='last', maintain_order=True)"
+ },
+ {
+  "op": {
+   "unique": {
+    "by": [
+     "count"
+    ],
+    "keep": "none"
+   }
+  },
+  "on": "data",
+  "result": {
+   "schema": {
+    "id": "Int64",
+    "city": "String",
+    "amount": "Float64",
+    "count": "Int64",
+    "day": "Date",
+    "at": "Datetime(time_unit='us', time_zone=None)",
+    "note": "String",
+    "flag": "Boolean",
+    "written": "String"
+   },
+   "rows": [
+    {
+     "id": 1,
+     "city": "Berlin",
+     "amount": 10.0,
+     "count": 3,
+     "day": "2026-01-31",
+     "at": "2026-01-31 08:05:09",
+     "note": "a,b,c",
+     "flag": true,
+     "written": "31.01.2026"
+    },
+    {
+     "id": 3,
+     "city": "Köln",
+     "amount": null,
+     "count": 4,
+     "day": "2026-02-28",
+     "at": "2026-02-28 23:59:59",
+     "note": "",
+     "flag": null,
+     "written": "nothing"
+    },
+    {
+     "id": 5,
+     "city": "Bonn",
+     "amount": 100.0,
+     "count": 5,
+     "day": "2026-07-04",
+     "at": null,
+     "note": null,
+     "flag": false,
+     "written": "04.07.2026"
+    },
+    {
+     "id": 6,
+     "city": "Köln",
+     "amount": 7.25,
+     "count": 9,
+     "day": "2026-12-28",
+     "at": "2026-12-28 12:30:00",
+     "note": "a,b",
+     "flag": true,
+     "written": "28.12.2026"
+    }
+   ]
+  },
+  "code": "unique(['count'], keep='none', maintain_order=True)"
+ },
+ {
+  "op": {
+   "fill_null": {
+    "columns": [
+     "amount"
+    ],
+    "value": 0
+   }
+  },
+  "on": "data",
+  "result": {
+   "schema": {
+    "id": "Int64",
+    "city": "String",
+    "amount": "Float64",
+    "count": "Int64",
+    "day": "Date",
+    "at": "Datetime(time_unit='us', time_zone=None)",
+    "note": "String",
+    "flag": "Boolean",
+    "written": "String"
+   },
+   "rows": [
+    {
+     "id": 1,
+     "city": "Berlin",
+     "amount": 10.0,
+     "count": 3,
+     "day": "2026-01-31",
+     "at": "2026-01-31 08:05:09",
+     "note": "a,b,c",
+     "flag": true,
+     "written": "31.01.2026"
+    },
+    {
+     "id": 2,
+     "city": "berlin ",
+     "amount": 20.5,
+     "count": 1,
+     "day": "2026-02-01",
+     "at": "2026-02-01 00:00:00",
+     "note": "x",
+     "flag": false,
+     "written": "2026-02-01"
+    },
+    {
+     "id": 3,
+     "city": "Köln",
+     "amount": 0.0,
+     "count": 4,
+     "day": "2026-02-28",
+     "at": "2026-02-28 23:59:59",
+     "note": "",
+     "flag": null,
+     "written": "nothing"
+    },
+    {
+     "id": 4,
+     "city": null,
+     "amount": 7.25,
+     "count": 1,
+     "day": null,
+     "at": "2026-03-01 00:00:00",
+     "note": " two  words ",
+     "flag": true,
+     "written": null
+    },
+    {
+     "id": 5,
+     "city": "Bonn",
+     "amount": 100.0,
+     "count": 5,
+     "day": "2026-07-04",
+     "at": null,
+     "note": null,
+     "flag": false,
+     "written": "04.07.2026"
+    },
+    {
+     "id": 6,
+     "city": "Köln",
+     "amount": 7.25,
+     "count": 9,
+     "day": "2026-12-28",
+     "at": "2026-12-28 12:30:00",
+     "note": "a,b",
+     "flag": true,
+     "written": "28.12.2026"
+    }
+   ]
+  },
+  "code": "with_columns(pl.col(['amount']).fill_null(0))"
+ },
+ {
+  "op": {
+   "fill_null": {
+    "columns": [
+     "amount"
+    ],
+    "strategy": "forward"
+   }
+  },
+  "on": "data",
+  "result": {
+   "schema": {
+    "id": "Int64",
+    "city": "String",
+    "amount": "Float64",
+    "count": "Int64",
+    "day": "Date",
+    "at": "Datetime(time_unit='us', time_zone=None)",
+    "note": "String",
+    "flag": "Boolean",
+    "written": "String"
+   },
+   "rows": [
+    {
+     "id": 1,
+     "city": "Berlin",
+     "amount": 10.0,
+     "count": 3,
+     "day": "2026-01-31",
+     "at": "2026-01-31 08:05:09",
+     "note": "a,b,c",
+     "flag": true,
+     "written": "31.01.2026"
+    },
+    {
+     "id": 2,
+     "city": "berlin ",
+     "amount": 20.5,
+     "count": 1,
+     "day": "2026-02-01",
+     "at": "2026-02-01 00:00:00",
+     "note": "x",
+     "flag": false,
+     "written": "2026-02-01"
+    },
+    {
+     "id": 3,
+     "city": "Köln",
+     "amount": 20.5,
+     "count": 4,
+     "day": "2026-02-28",
+     "at": "2026-02-28 23:59:59",
+     "note": "",
+     "flag": null,
+     "written": "nothing"
+    },
+    {
+     "id": 4,
+     "city": null,
+     "amount": 7.25,
+     "count": 1,
+     "day": null,
+     "at": "2026-03-01 00:00:00",
+     "note": " two  words ",
+     "flag": true,
+     "written": null
+    },
+    {
+     "id": 5,
+     "city": "Bonn",
+     "amount": 100.0,
+     "count": 5,
+     "day": "2026-07-04",
+     "at": null,
+     "note": null,
+     "flag": false,
+     "written": "04.07.2026"
+    },
+    {
+     "id": 6,
+     "city": "Köln",
+     "amount": 7.25,
+     "count": 9,
+     "day": "2026-12-28",
+     "at": "2026-12-28 12:30:00",
+     "note": "a,b",
+     "flag": true,
+     "written": "28.12.2026"
+    }
+   ]
+  },
+  "code": "with_columns(pl.col(['amount']).fill_null(strategy='forward'))"
+ },
+ {
+  "op": {
+   "fill_null": {
+    "columns": {
+     "type": "text"
+    },
+    "value": "?",
+    "suffix": "_full"
+   }
+  },
+  "on": "data",
+  "result": {
+   "schema": {
+    "id": "Int64",
+    "city": "String",
+    "amount": "Float64",
+    "count": "Int64",
+    "day": "Date",
+    "at": "Datetime(time_unit='us', time_zone=None)",
+    "note": "String",
+    "flag": "Boolean",
+    "written": "String",
+    "city_full": "String",
+    "note_full": "String",
+    "written_full": "String"
+   },
+   "rows": [
+    {
+     "id": 1,
+     "city": "Berlin",
+     "amount": 10.0,
+     "count": 3,
+     "day": "2026-01-31",
+     "at": "2026-01-31 08:05:09",
+     "note": "a,b,c",
+     "flag": true,
+     "written": "31.01.2026",
+     "city_full": "Berlin",
+     "note_full": "a,b,c",
+     "written_full": "31.01.2026"
+    },
+    {
+     "id": 2,
+     "city": "berlin ",
+     "amount": 20.5,
+     "count": 1,
+     "day": "2026-02-01",
+     "at": "2026-02-01 00:00:00",
+     "note": "x",
+     "flag": false,
+     "written": "2026-02-01",
+     "city_full": "berlin ",
+     "note_full": "x",
+     "written_full": "2026-02-01"
+    },
+    {
+     "id": 3,
+     "city": "Köln",
+     "amount": null,
+     "count": 4,
+     "day": "2026-02-28",
+     "at": "2026-02-28 23:59:59",
+     "note": "",
+     "flag": null,
+     "written": "nothing",
+     "city_full": "Köln",
+     "note_full": "",
+     "written_full": "nothing"
+    },
+    {
+     "id": 4,
+     "city": null,
+     "amount": 7.25,
+     "count": 1,
+     "day": null,
+     "at": "2026-03-01 00:00:00",
+     "note": " two  words ",
+     "flag": true,
+     "written": null,
+     "city_full": "?",
+     "note_full": " two  words ",
+     "written_full": "?"
+    },
+    {
+     "id": 5,
+     "city": "Bonn",
+     "amount": 100.0,
+     "count": 5,
+     "day": "2026-07-04",
+     "at": null,
+     "note": null,
+     "flag": false,
+     "written": "04.07.2026",
+     "city_full": "Bonn",
+     "note_full": "?",
+     "written_full": "04.07.2026"
+    },
+    {
+     "id": 6,
+     "city": "Köln",
+     "amount": 7.25,
+     "count": 9,
+     "day": "2026-12-28",
+     "at": "2026-12-28 12:30:00",
+     "note": "a,b",
+     "flag": true,
+     "written": "28.12.2026",
+     "city_full": "Köln",
+     "note_full": "a,b",
+     "written_full": "28.12.2026"
+    }
+   ]
+  },
+  "code": "with_columns(pl.selectors.string().fill_null('?').name.suffix('_full'))"
+ },
+ {
+  "op": {
+   "fill_null": {
+    "columns": [
+     "amount"
+    ],
+    "strategy": "mean"
+   }
+  },
+  "on": "data",
+  "result": {
+   "schema": {
+    "id": "Int64",
+    "city": "String",
+    "amount": "Float64",
+    "count": "Int64",
+    "day": "Date",
+    "at": "Datetime(time_unit='us', time_zone=None)",
+    "note": "String",
+    "flag": "Boolean",
+    "written": "String"
+   },
+   "rows": [
+    {
+     "id": 1,
+     "city": "Berlin",
+     "amount": 10.0,
+     "count": 3,
+     "day": "2026-01-31",
+     "at": "2026-01-31 08:05:09",
+     "note": "a,b,c",
+     "flag": true,
+     "written": "31.01.2026"
+    },
+    {
+     "id": 2,
+     "city": "berlin ",
+     "amount": 20.5,
+     "count": 1,
+     "day": "2026-02-01",
+     "at": "2026-02-01 00:00:00",
+     "note": "x",
+     "flag": false,
+     "written": "2026-02-01"
+    },
+    {
+     "id": 3,
+     "city": "Köln",
+     "amount": 29.0,
+     "count": 4,
+     "day": "2026-02-28",
+     "at": "2026-02-28 23:59:59",
+     "note": "",
+     "flag": null,
+     "written": "nothing"
+    },
+    {
+     "id": 4,
+     "city": null,
+     "amount": 7.25,
+     "count": 1,
+     "day": null,
+     "at": "2026-03-01 00:00:00",
+     "note": " two  words ",
+     "flag": true,
+     "written": null
+    },
+    {
+     "id": 5,
+     "city": "Bonn",
+     "amount": 100.0,
+     "count": 5,
+     "day": "2026-07-04",
+     "at": null,
+     "note": null,
+     "flag": false,
+     "written": "04.07.2026"
+    },
+    {
+     "id": 6,
+     "city": "Köln",
+     "amount": 7.25,
+     "count": 9,
+     "day": "2026-12-28",
+     "at": "2026-12-28 12:30:00",
+     "note": "a,b",
+     "flag": true,
+     "written": "28.12.2026"
+    }
+   ]
+  },
+  "code": "with_columns(pl.col(['amount']).fill_null(strategy='mean'))"
+ },
+ {
+  "op": {
+   "round": {
+    "columns": [
+     "amount"
+    ],
+    "decimals": 1
+   }
+  },
+  "on": "data",
+  "result": {
+   "schema": {
+    "id": "Int64",
+    "city": "String",
+    "amount": "Float64",
+    "count": "Int64",
+    "day": "Date",
+    "at": "Datetime(time_unit='us', time_zone=None)",
+    "note": "String",
+    "flag": "Boolean",
+    "written": "String"
+   },
+   "rows": [
+    {
+     "id": 1,
+     "city": "Berlin",
+     "amount": 10.0,
+     "count": 3,
+     "day": "2026-01-31",
+     "at": "2026-01-31 08:05:09",
+     "note": "a,b,c",
+     "flag": true,
+     "written": "31.01.2026"
+    },
+    {
+     "id": 2,
+     "city": "berlin ",
+     "amount": 20.5,
+     "count": 1,
+     "day": "2026-02-01",
+     "at": "2026-02-01 00:00:00",
+     "note": "x",
+     "flag": false,
+     "written": "2026-02-01"
+    },
+    {
+     "id": 3,
+     "city": "Köln",
+     "amount": null,
+     "count": 4,
+     "day": "2026-02-28",
+     "at": "2026-02-28 23:59:59",
+     "note": "",
+     "flag": null,
+     "written": "nothing"
+    },
+    {
+     "id": 4,
+     "city": null,
+     "amount": 7.3,
+     "count": 1,
+     "day": null,
+     "at": "2026-03-01 00:00:00",
+     "note": " two  words ",
+     "flag": true,
+     "written": null
+    },
+    {
+     "id": 5,
+     "city": "Bonn",
+     "amount": 100.0,
+     "count": 5,
+     "day": "2026-07-04",
+     "at": null,
+     "note": null,
+     "flag": false,
+     "written": "04.07.2026"
+    },
+    {
+     "id": 6,
+     "city": "Köln",
+     "amount": 7.3,
+     "count": 9,
+     "day": "2026-12-28",
+     "at": "2026-12-28 12:30:00",
+     "note": "a,b",
+     "flag": true,
+     "written": "28.12.2026"
+    }
+   ]
+  },
+  "code": "with_columns(pl.col(['amount']).round(1, mode='half_away_from_zero'))"
+ },
+ {
+  "op": {
+   "clip": {
+    "columns": [
+     "amount"
+    ],
+    "min": 8,
+    "max": 50
+   }
+  },
+  "on": "data",
+  "result": {
+   "schema": {
+    "id": "Int64",
+    "city": "String",
+    "amount": "Float64",
+    "count": "Int64",
+    "day": "Date",
+    "at": "Datetime(time_unit='us', time_zone=None)",
+    "note": "String",
+    "flag": "Boolean",
+    "written": "String"
+   },
+   "rows": [
+    {
+     "id": 1,
+     "city": "Berlin",
+     "amount": 10.0,
+     "count": 3,
+     "day": "2026-01-31",
+     "at": "2026-01-31 08:05:09",
+     "note": "a,b,c",
+     "flag": true,
+     "written": "31.01.2026"
+    },
+    {
+     "id": 2,
+     "city": "berlin ",
+     "amount": 20.5,
+     "count": 1,
+     "day": "2026-02-01",
+     "at": "2026-02-01 00:00:00",
+     "note": "x",
+     "flag": false,
+     "written": "2026-02-01"
+    },
+    {
+     "id": 3,
+     "city": "Köln",
+     "amount": null,
+     "count": 4,
+     "day": "2026-02-28",
+     "at": "2026-02-28 23:59:59",
+     "note": "",
+     "flag": null,
+     "written": "nothing"
+    },
+    {
+     "id": 4,
+     "city": null,
+     "amount": 8.0,
+     "count": 1,
+     "day": null,
+     "at": "2026-03-01 00:00:00",
+     "note": " two  words ",
+     "flag": true,
+     "written": null
+    },
+    {
+     "id": 5,
+     "city": "Bonn",
+     "amount": 50.0,
+     "count": 5,
+     "day": "2026-07-04",
+     "at": null,
+     "note": null,
+     "flag": false,
+     "written": "04.07.2026"
+    },
+    {
+     "id": 6,
+     "city": "Köln",
+     "amount": 8.0,
+     "count": 9,
+     "day": "2026-12-28",
+     "at": "2026-12-28 12:30:00",
+     "note": "a,b",
+     "flag": true,
+     "written": "28.12.2026"
+    }
+   ]
+  },
+  "code": "with_columns(pl.col(['amount']).clip(8.0, 50.0))"
+ },
+ {
+  "op": {
+   "clip": {
+    "columns": [
+     "count"
+    ],
+    "max": 4,
+    "suffix": "_cut"
+   }
+  },
+  "on": "data",
+  "result": {
+   "schema": {
+    "id": "Int64",
+    "city": "String",
+    "amount": "Float64",
+    "count": "Int64",
+    "day": "Date",
+    "at": "Datetime(time_unit='us', time_zone=None)",
+    "note": "String",
+    "flag": "Boolean",
+    "written": "String",
+    "count_cut": "Int64"
+   },
+   "rows": [
+    {
+     "id": 1,
+     "city": "Berlin",
+     "amount": 10.0,
+     "count": 3,
+     "day": "2026-01-31",
+     "at": "2026-01-31 08:05:09",
+     "note": "a,b,c",
+     "flag": true,
+     "written": "31.01.2026",
+     "count_cut": 3
+    },
+    {
+     "id": 2,
+     "city": "berlin ",
+     "amount": 20.5,
+     "count": 1,
+     "day": "2026-02-01",
+     "at": "2026-02-01 00:00:00",
+     "note": "x",
+     "flag": false,
+     "written": "2026-02-01",
+     "count_cut": 1
+    },
+    {
+     "id": 3,
+     "city": "Köln",
+     "amount": null,
+     "count": 4,
+     "day": "2026-02-28",
+     "at": "2026-02-28 23:59:59",
+     "note": "",
+     "flag": null,
+     "written": "nothing",
+     "count_cut": 4
+    },
+    {
+     "id": 4,
+     "city": null,
+     "amount": 7.25,
+     "count": 1,
+     "day": null,
+     "at": "2026-03-01 00:00:00",
+     "note": " two  words ",
+     "flag": true,
+     "written": null,
+     "count_cut": 1
+    },
+    {
+     "id": 5,
+     "city": "Bonn",
+     "amount": 100.0,
+     "count": 5,
+     "day": "2026-07-04",
+     "at": null,
+     "note": null,
+     "flag": false,
+     "written": "04.07.2026",
+     "count_cut": 4
+    },
+    {
+     "id": 6,
+     "city": "Köln",
+     "amount": 7.25,
+     "count": 9,
+     "day": "2026-12-28",
+     "at": "2026-12-28 12:30:00",
+     "note": "a,b",
+     "flag": true,
+     "written": "28.12.2026",
+     "count_cut": 4
+    }
+   ]
+  },
+  "code": "with_columns(pl.col(['count']).clip(None, 4.0).name.suffix('_cut'))"
+ },
+ {
+  "op": {
+   "clean_text": {
+    "columns": [
+     "city"
+    ],
+    "case": "lower"
+   }
+  },
+  "on": "data",
+  "result": {
+   "schema": {
+    "id": "Int64",
+    "city": "String",
+    "amount": "Float64",
+    "count": "Int64",
+    "day": "Date",
+    "at": "Datetime(time_unit='us', time_zone=None)",
+    "note": "String",
+    "flag": "Boolean",
+    "written": "String"
+   },
+   "rows": [
+    {
+     "id": 1,
+     "city": "berlin",
+     "amount": 10.0,
+     "count": 3,
+     "day": "2026-01-31",
+     "at": "2026-01-31 08:05:09",
+     "note": "a,b,c",
+     "flag": true,
+     "written": "31.01.2026"
+    },
+    {
+     "id": 2,
+     "city": "berlin",
+     "amount": 20.5,
+     "count": 1,
+     "day": "2026-02-01",
+     "at": "2026-02-01 00:00:00",
+     "note": "x",
+     "flag": false,
+     "written": "2026-02-01"
+    },
+    {
+     "id": 3,
+     "city": "köln",
+     "amount": null,
+     "count": 4,
+     "day": "2026-02-28",
+     "at": "2026-02-28 23:59:59",
+     "note": "",
+     "flag": null,
+     "written": "nothing"
+    },
+    {
+     "id": 4,
+     "city": null,
+     "amount": 7.25,
+     "count": 1,
+     "day": null,
+     "at": "2026-03-01 00:00:00",
+     "note": " two  words ",
+     "flag": true,
+     "written": null
+    },
+    {
+     "id": 5,
+     "city": "bonn",
+     "amount": 100.0,
+     "count": 5,
+     "day": "2026-07-04",
+     "at": null,
+     "note": null,
+     "flag": false,
+     "written": "04.07.2026"
+    },
+    {
+     "id": 6,
+     "city": "köln",
+     "amount": 7.25,
+     "count": 9,
+     "day": "2026-12-28",
+     "at": "2026-12-28 12:30:00",
+     "note": "a,b",
+     "flag": true,
+     "written": "28.12.2026"
+    }
+   ]
+  },
+  "code": "with_columns(pl.col(['city']).str.strip_chars().str.to_lowercase())"
+ },
+ {
+  "op": {
+   "clean_text": {
+    "columns": {
+     "type": "text"
+    },
+    "single_spaces": true,
+    "accents": "remove",
+    "empty": "null"
+   }
+  },
+  "on": "data",
+  "result": {
+   "schema": {
+    "id": "Int64",
+    "city": "String",
+    "amount": "Float64",
+    "count": "Int64",
+    "day": "Date",
+    "at": "Datetime(time_unit='us', time_zone=None)",
+    "note": "String",
+    "flag": "Boolean",
+    "written": "String"
+   },
+   "rows": [
+    {
+     "id": 1,
+     "city": "Berlin",
+     "amount": 10.0,
+     "count": 3,
+     "day": "2026-01-31",
+     "at": "2026-01-31 08:05:09",
+     "note": "a,b,c",
+     "flag": true,
+     "written": "31.01.2026"
+    },
+    {
+     "id": 2,
+     "city": "berlin",
+     "amount": 20.5,
+     "count": 1,
+     "day": "2026-02-01",
+     "at": "2026-02-01 00:00:00",
+     "note": "x",
+     "flag": false,
+     "written": "2026-02-01"
+    },
+    {
+     "id": 3,
+     "city": "Koln",
+     "amount": null,
+     "count": 4,
+     "day": "2026-02-28",
+     "at": "2026-02-28 23:59:59",
+     "note": null,
+     "flag": null,
+     "written": "nothing"
+    },
+    {
+     "id": 4,
+     "city": null,
+     "amount": 7.25,
+     "count": 1,
+     "day": null,
+     "at": "2026-03-01 00:00:00",
+     "note": "two words",
+     "flag": true,
+     "written": null
+    },
+    {
+     "id": 5,
+     "city": "Bonn",
+     "amount": 100.0,
+     "count": 5,
+     "day": "2026-07-04",
+     "at": null,
+     "note": null,
+     "flag": false,
+     "written": "04.07.2026"
+    },
+    {
+     "id": 6,
+     "city": "Koln",
+     "amount": 7.25,
+     "count": 9,
+     "day": "2026-12-28",
+     "at": "2026-12-28 12:30:00",
+     "note": "a,b",
+     "flag": true,
+     "written": "28.12.2026"
+    }
+   ]
+  },
+  "code": "with_columns(pl.selectors.string().str.strip_chars().str.replace_all('\\\\s+', ' ').str.normalize('NFKD').str.replace_all('\\\\p{M}', '').replace('', None))"
+ },
+ {
+  "op": {
+   "clean_text": {
+    "columns": [
+     "city"
+    ],
+    "case": "title",
+    "trim": false
+   }
+  },
+  "on": "data",
+  "result": {
+   "schema": {
+    "id": "Int64",
+    "city": "String",
+    "amount": "Float64",
+    "count": "Int64",
+    "day": "Date",
+    "at": "Datetime(time_unit='us', time_zone=None)",
+    "note": "String",
+    "flag": "Boolean",
+    "written": "String"
+   },
+   "rows": [
+    {
+     "id": 1,
+     "city": "Berlin",
+     "amount": 10.0,
+     "count": 3,
+     "day": "2026-01-31",
+     "at": "2026-01-31 08:05:09",
+     "note": "a,b,c",
+     "flag": true,
+     "written": "31.01.2026"
+    },
+    {
+     "id": 2,
+     "city": "Berlin ",
+     "amount": 20.5,
+     "count": 1,
+     "day": "2026-02-01",
+     "at": "2026-02-01 00:00:00",
+     "note": "x",
+     "flag": false,
+     "written": "2026-02-01"
+    },
+    {
+     "id": 3,
+     "city": "Köln",
+     "amount": null,
+     "count": 4,
+     "day": "2026-02-28",
+     "at": "2026-02-28 23:59:59",
+     "note": "",
+     "flag": null,
+     "written": "nothing"
+    },
+    {
+     "id": 4,
+     "city": null,
+     "amount": 7.25,
+     "count": 1,
+     "day": null,
+     "at": "2026-03-01 00:00:00",
+     "note": " two  words ",
+     "flag": true,
+     "written": null
+    },
+    {
+     "id": 5,
+     "city": "Bonn",
+     "amount": 100.0,
+     "count": 5,
+     "day": "2026-07-04",
+     "at": null,
+     "note": null,
+     "flag": false,
+     "written": "04.07.2026"
+    },
+    {
+     "id": 6,
+     "city": "Köln",
+     "amount": 7.25,
+     "count": 9,
+     "day": "2026-12-28",
+     "at": "2026-12-28 12:30:00",
+     "note": "a,b",
+     "flag": true,
+     "written": "28.12.2026"
+    }
+   ]
+  },
+  "code": "with_columns(pl.col(['city']).str.to_titlecase())"
+ },
+ {
+  "op": {
+   "replace": {
+    "columns": [
+     "note"
+    ],
+    "find": ",",
+    "to": ";"
+   }
+  },
+  "on": "data",
+  "result": {
+   "schema": {
+    "id": "Int64",
+    "city": "String",
+    "amount": "Float64",
+    "count": "Int64",
+    "day": "Date",
+    "at": "Datetime(time_unit='us', time_zone=None)",
+    "note": "String",
+    "flag": "Boolean",
+    "written": "String"
+   },
+   "rows": [
+    {
+     "id": 1,
+     "city": "Berlin",
+     "amount": 10.0,
+     "count": 3,
+     "day": "2026-01-31",
+     "at": "2026-01-31 08:05:09",
+     "note": "a;b;c",
+     "flag": true,
+     "written": "31.01.2026"
+    },
+    {
+     "id": 2,
+     "city": "berlin ",
+     "amount": 20.5,
+     "count": 1,
+     "day": "2026-02-01",
+     "at": "2026-02-01 00:00:00",
+     "note": "x",
+     "flag": false,
+     "written": "2026-02-01"
+    },
+    {
+     "id": 3,
+     "city": "Köln",
+     "amount": null,
+     "count": 4,
+     "day": "2026-02-28",
+     "at": "2026-02-28 23:59:59",
+     "note": "",
+     "flag": null,
+     "written": "nothing"
+    },
+    {
+     "id": 4,
+     "city": null,
+     "amount": 7.25,
+     "count": 1,
+     "day": null,
+     "at": "2026-03-01 00:00:00",
+     "note": " two  words ",
+     "flag": true,
+     "written": null
+    },
+    {
+     "id": 5,
+     "city": "Bonn",
+     "amount": 100.0,
+     "count": 5,
+     "day": "2026-07-04",
+     "at": null,
+     "note": null,
+     "flag": false,
+     "written": "04.07.2026"
+    },
+    {
+     "id": 6,
+     "city": "Köln",
+     "amount": 7.25,
+     "count": 9,
+     "day": "2026-12-28",
+     "at": "2026-12-28 12:30:00",
+     "note": "a;b",
+     "flag": true,
+     "written": "28.12.2026"
+    }
+   ]
+  },
+  "code": "with_columns(pl.col(['note']).str.replace_all(',', ';', literal=True))"
+ },
+ {
+  "op": {
+   "replace": {
+    "columns": [
+     "city"
+    ],
+    "find": "BERLIN",
+    "to": "$1",
+    "ignore_case": true
+   }
+  },
+  "on": "data",
+  "result": {
+   "schema": {
+    "id": "Int64",
+    "city": "String",
+    "amount": "Float64",
+    "count": "Int64",
+    "day": "Date",
+    "at": "Datetime(time_unit='us', time_zone=None)",
+    "note": "String",
+    "flag": "Boolean",
+    "written": "String"
+   },
+   "rows": [
+    {
+     "id": 1,
+     "city": "$1",
+     "amount": 10.0,
+     "count": 3,
+     "day": "2026-01-31",
+     "at": "2026-01-31 08:05:09",
+     "note": "a,b,c",
+     "flag": true,
+     "written": "31.01.2026"
+    },
+    {
+     "id": 2,
+     "city": "$1 ",
+     "amount": 20.5,
+     "count": 1,
+     "day": "2026-02-01",
+     "at": "2026-02-01 00:00:00",
+     "note": "x",
+     "flag": false,
+     "written": "2026-02-01"
+    },
+    {
+     "id": 3,
+     "city": "Köln",
+     "amount": null,
+     "count": 4,
+     "day": "2026-02-28",
+     "at": "2026-02-28 23:59:59",
+     "note": "",
+     "flag": null,
+     "written": "nothing"
+    },
+    {
+     "id": 4,
+     "city": null,
+     "amount": 7.25,
+     "count": 1,
+     "day": null,
+     "at": "2026-03-01 00:00:00",
+     "note": " two  words ",
+     "flag": true,
+     "written": null
+    },
+    {
+     "id": 5,
+     "city": "Bonn",
+     "amount": 100.0,
+     "count": 5,
+     "day": "2026-07-04",
+     "at": null,
+     "note": null,
+     "flag": false,
+     "written": "04.07.2026"
+    },
+    {
+     "id": 6,
+     "city": "Köln",
+     "amount": 7.25,
+     "count": 9,
+     "day": "2026-12-28",
+     "at": "2026-12-28 12:30:00",
+     "note": "a,b",
+     "flag": true,
+     "written": "28.12.2026"
+    }
+   ]
+  },
+  "code": "with_columns(pl.col(['city']).str.replace_all('(?i)BERLIN', '$$1'))"
+ },
+ {
+  "op": {
+   "replace": {
+    "columns": [
+     "note"
+    ],
+    "find": "(\\w),(\\w)",
+    "to": "$2-$1",
+    "match": "pattern"
+   }
+  },
+  "on": "data",
+  "result": {
+   "schema": {
+    "id": "Int64",
+    "city": "String",
+    "amount": "Float64",
+    "count": "Int64",
+    "day": "Date",
+    "at": "Datetime(time_unit='us', time_zone=None)",
+    "note": "String",
+    "flag": "Boolean",
+    "written": "String"
+   },
+   "rows": [
+    {
+     "id": 1,
+     "city": "Berlin",
+     "amount": 10.0,
+     "count": 3,
+     "day": "2026-01-31",
+     "at": "2026-01-31 08:05:09",
+     "note": "b-a,c",
+     "flag": true,
+     "written": "31.01.2026"
+    },
+    {
+     "id": 2,
+     "city": "berlin ",
+     "amount": 20.5,
+     "count": 1,
+     "day": "2026-02-01",
+     "at": "2026-02-01 00:00:00",
+     "note": "x",
+     "flag": false,
+     "written": "2026-02-01"
+    },
+    {
+     "id": 3,
+     "city": "Köln",
+     "amount": null,
+     "count": 4,
+     "day": "2026-02-28",
+     "at": "2026-02-28 23:59:59",
+     "note": "",
+     "flag": null,
+     "written": "nothing"
+    },
+    {
+     "id": 4,
+     "city": null,
+     "amount": 7.25,
+     "count": 1,
+     "day": null,
+     "at": "2026-03-01 00:00:00",
+     "note": " two  words ",
+     "flag": true,
+     "written": null
+    },
+    {
+     "id": 5,
+     "city": "Bonn",
+     "amount": 100.0,
+     "count": 5,
+     "day": "2026-07-04",
+     "at": null,
+     "note": null,
+     "flag": false,
+     "written": "04.07.2026"
+    },
+    {
+     "id": 6,
+     "city": "Köln",
+     "amount": 7.25,
+     "count": 9,
+     "day": "2026-12-28",
+     "at": "2026-12-28 12:30:00",
+     "note": "b-a",
+     "flag": true,
+     "written": "28.12.2026"
+    }
+   ]
+  },
+  "code": "with_columns(pl.col(['note']).str.replace_all('(\\\\w),(\\\\w)', '$2-$1'))"
+ },
+ {
+  "op": {
+   "replace": {
+    "columns": [
+     "note"
+    ],
+    "find": "x",
+    "to": "y",
+    "match": "whole"
+   }
+  },
+  "on": "data",
+  "result": {
+   "schema": {
+    "id": "Int64",
+    "city": "String",
+    "amount": "Float64",
+    "count": "Int64",
+    "day": "Date",
+    "at": "Datetime(time_unit='us', time_zone=None)",
+    "note": "String",
+    "flag": "Boolean",
+    "written": "String"
+   },
+   "rows": [
+    {
+     "id": 1,
+     "city": "Berlin",
+     "amount": 10.0,
+     "count": 3,
+     "day": "2026-01-31",
+     "at": "2026-01-31 08:05:09",
+     "note": "a,b,c",
+     "flag": true,
+     "written": "31.01.2026"
+    },
+    {
+     "id": 2,
+     "city": "berlin ",
+     "amount": 20.5,
+     "count": 1,
+     "day": "2026-02-01",
+     "at": "2026-02-01 00:00:00",
+     "note": "y",
+     "flag": false,
+     "written": "2026-02-01"
+    },
+    {
+     "id": 3,
+     "city": "Köln",
+     "amount": null,
+     "count": 4,
+     "day": "2026-02-28",
+     "at": "2026-02-28 23:59:59",
+     "note": "",
+     "flag": null,
+     "written": "nothing"
+    },
+    {
+     "id": 4,
+     "city": null,
+     "amount": 7.25,
+     "count": 1,
+     "day": null,
+     "at": "2026-03-01 00:00:00",
+     "note": " two  words ",
+     "flag": true,
+     "written": null
+    },
+    {
+     "id": 5,
+     "city": "Bonn",
+     "amount": 100.0,
+     "count": 5,
+     "day": "2026-07-04",
+     "at": null,
+     "note": null,
+     "flag": false,
+     "written": "04.07.2026"
+    },
+    {
+     "id": 6,
+     "city": "Köln",
+     "amount": 7.25,
+     "count": 9,
+     "day": "2026-12-28",
+     "at": "2026-12-28 12:30:00",
+     "note": "a,b",
+     "flag": true,
+     "written": "28.12.2026"
+    }
+   ]
+  },
+  "code": "with_columns(pl.col(['note']).str.replace_all('^x$', 'y'))"
+ },
+ {
+  "op": {
+   "parse_dates": {
+    "columns": [
+     "written"
+    ],
+    "formats": [
+     "%d.%m.%Y",
+     "%Y-%m-%d"
+    ]
+   }
+  },
+  "on": "data",
+  "result": {
+   "schema": {
+    "id": "Int64",
+    "city": "String",
+    "amount": "Float64",
+    "count": "Int64",
+    "day": "Date",
+    "at": "Datetime(time_unit='us', time_zone=None)",
+    "note": "String",
+    "flag": "Boolean",
+    "written": "Date"
+   },
+   "rows": [
+    {
+     "id": 1,
+     "city": "Berlin",
+     "amount": 10.0,
+     "count": 3,
+     "day": "2026-01-31",
+     "at": "2026-01-31 08:05:09",
+     "note": "a,b,c",
+     "flag": true,
+     "written": "2026-01-31"
+    },
+    {
+     "id": 2,
+     "city": "berlin ",
+     "amount": 20.5,
+     "count": 1,
+     "day": "2026-02-01",
+     "at": "2026-02-01 00:00:00",
+     "note": "x",
+     "flag": false,
+     "written": "2026-02-01"
+    },
+    {
+     "id": 3,
+     "city": "Köln",
+     "amount": null,
+     "count": 4,
+     "day": "2026-02-28",
+     "at": "2026-02-28 23:59:59",
+     "note": "",
+     "flag": null,
+     "written": null
+    },
+    {
+     "id": 4,
+     "city": null,
+     "amount": 7.25,
+     "count": 1,
+     "day": null,
+     "at": "2026-03-01 00:00:00",
+     "note": " two  words ",
+     "flag": true,
+     "written": null
+    },
+    {
+     "id": 5,
+     "city": "Bonn",
+     "amount": 100.0,
+     "count": 5,
+     "day": "2026-07-04",
+     "at": null,
+     "note": null,
+     "flag": false,
+     "written": "2026-07-04"
+    },
+    {
+     "id": 6,
+     "city": "Köln",
+     "amount": 7.25,
+     "count": 9,
+     "day": "2026-12-28",
+     "at": "2026-12-28 12:30:00",
+     "note": "a,b",
+     "flag": true,
+     "written": "2026-12-28"
+    }
+   ]
+  },
+  "code": "with_columns(pl.col(['written']).str.strptime(pl.Date, '%d.%m.%Y', strict=False).fill_null(pl.col(['written']).str.strptime(pl.Date, '%Y-%m-%d', strict=False)))"
+ },
+ {
+  "op": {
+   "split_column": {
+    "column": "note",
+    "by": ",",
+    "into": [
+     "one",
+     "two"
+    ]
+   }
+  },
+  "on": "data",
+  "result": {
+   "schema": {
+    "id": "Int64",
+    "city": "String",
+    "amount": "Float64",
+    "count": "Int64",
+    "day": "Date",
+    "at": "Datetime(time_unit='us', time_zone=None)",
+    "note": "String",
+    "flag": "Boolean",
+    "written": "String",
+    "one": "String",
+    "two": "String"
+   },
+   "rows": [
+    {
+     "id": 1,
+     "city": "Berlin",
+     "amount": 10.0,
+     "count": 3,
+     "day": "2026-01-31",
+     "at": "2026-01-31 08:05:09",
+     "note": "a,b,c",
+     "flag": true,
+     "written": "31.01.2026",
+     "one": "a",
+     "two": "b,c"
+    },
+    {
+     "id": 2,
+     "city": "berlin ",
+     "amount": 20.5,
+     "count": 1,
+     "day": "2026-02-01",
+     "at": "2026-02-01 00:00:00",
+     "note": "x",
+     "flag": false,
+     "written": "2026-02-01",
+     "one": "x",
+     "two": null
+    },
+    {
+     "id": 3,
+     "city": "Köln",
+     "amount": null,
+     "count": 4,
+     "day": "2026-02-28",
+     "at": "2026-02-28 23:59:59",
+     "note": "",
+     "flag": null,
+     "written": "nothing",
+     "one": "",
+     "two": null
+    },
+    {
+     "id": 4,
+     "city": null,
+     "amount": 7.25,
+     "count": 1,
+     "day": null,
+     "at": "2026-03-01 00:00:00",
+     "note": " two  words ",
+     "flag": true,
+     "written": null,
+     "one": " two  words ",
+     "two": null
+    },
+    {
+     "id": 5,
+     "city": "Bonn",
+     "amount": 100.0,
+     "count": 5,
+     "day": "2026-07-04",
+     "at": null,
+     "note": null,
+     "flag": false,
+     "written": "04.07.2026",
+     "one": null,
+     "two": null
+    },
+    {
+     "id": 6,
+     "city": "Köln",
+     "amount": 7.25,
+     "count": 9,
+     "day": "2026-12-28",
+     "at": "2026-12-28 12:30:00",
+     "note": "a,b",
+     "flag": true,
+     "written": "28.12.2026",
+     "one": "a",
+     "two": "b"
+    }
+   ]
+  },
+  "code": "with_columns([pl.col('note').str.splitn(',', 2).struct.field('field_0').alias('one'), pl.col('note').str.splitn(',', 2).struct.field('field_1').alias('two')])"
+ },
+ {
+  "op": {
+   "extract": {
+    "column": "written",
+    "pattern": "(\\d+)\\.(\\d+)",
+    "into": [
+     "d",
+     "m"
+    ]
+   }
+  },
+  "on": "data",
+  "result": {
+   "schema": {
+    "id": "Int64",
+    "city": "String",
+    "amount": "Float64",
+    "count": "Int64",
+    "day": "Date",
+    "at": "Datetime(time_unit='us', time_zone=None)",
+    "note": "String",
+    "flag": "Boolean",
+    "written": "String",
+    "d": "String",
+    "m": "String"
+   },
+   "rows": [
+    {
+     "id": 1,
+     "city": "Berlin",
+     "amount": 10.0,
+     "count": 3,
+     "day": "2026-01-31",
+     "at": "2026-01-31 08:05:09",
+     "note": "a,b,c",
+     "flag": true,
+     "written": "31.01.2026",
+     "d": "31",
+     "m": "01"
+    },
+    {
+     "id": 2,
+     "city": "berlin ",
+     "amount": 20.5,
+     "count": 1,
+     "day": "2026-02-01",
+     "at": "2026-02-01 00:00:00",
+     "note": "x",
+     "flag": false,
+     "written": "2026-02-01",
+     "d": null,
+     "m": null
+    },
+    {
+     "id": 3,
+     "city": "Köln",
+     "amount": null,
+     "count": 4,
+     "day": "2026-02-28",
+     "at": "2026-02-28 23:59:59",
+     "note": "",
+     "flag": null,
+     "written": "nothing",
+     "d": null,
+     "m": null
+    },
+    {
+     "id": 4,
+     "city": null,
+     "amount": 7.25,
+     "count": 1,
+     "day": null,
+     "at": "2026-03-01 00:00:00",
+     "note": " two  words ",
+     "flag": true,
+     "written": null,
+     "d": null,
+     "m": null
+    },
+    {
+     "id": 5,
+     "city": "Bonn",
+     "amount": 100.0,
+     "count": 5,
+     "day": "2026-07-04",
+     "at": null,
+     "note": null,
+     "flag": false,
+     "written": "04.07.2026",
+     "d": "04",
+     "m": "07"
+    },
+    {
+     "id": 6,
+     "city": "Köln",
+     "amount": 7.25,
+     "count": 9,
+     "day": "2026-12-28",
+     "at": "2026-12-28 12:30:00",
+     "note": "a,b",
+     "flag": true,
+     "written": "28.12.2026",
+     "d": "28",
+     "m": "12"
+    }
+   ]
+  },
+  "code": "with_columns([pl.col('written').str.extract('(\\\\d+)\\\\.(\\\\d+)', 1).alias('d'), pl.col('written').str.extract('(\\\\d+)\\\\.(\\\\d+)', 2).alias('m')])"
+ },
+ {
+  "op": {
+   "date_parts": {
+    "column": "day",
+    "parts": [
+     "year",
+     "quarter",
+     "month",
+     "week",
+     "day",
+     "weekday",
+     "weekend",
+     "day_of_year"
+    ]
+   }
+  },
+  "on": "data",
+  "result": {
+   "schema": {
+    "id": "Int64",
+    "city": "String",
+    "amount": "Float64",
+    "count": "Int64",
+    "day": "Date",
+    "at": "Datetime(time_unit='us', time_zone=None)",
+    "note": "String",
+    "flag": "Boolean",
+    "written": "String",
+    "day_year": "Int32",
+    "day_quarter": "Int8",
+    "day_month": "Int8",
+    "day_week": "Int8",
+    "day_day": "Int8",
+    "day_weekday": "Int8",
+    "day_weekend": "Boolean",
+    "day_day_of_year": "Int16"
+   },
+   "rows": [
+    {
+     "id": 1,
+     "city": "Berlin",
+     "amount": 10.0,
+     "count": 3,
+     "day": "2026-01-31",
+     "at": "2026-01-31 08:05:09",
+     "note": "a,b,c",
+     "flag": true,
+     "written": "31.01.2026",
+     "day_year": 2026,
+     "day_quarter": 1,
+     "day_month": 1,
+     "day_week": 5,
+     "day_day": 31,
+     "day_weekday": 6,
+     "day_weekend": true,
+     "day_day_of_year": 31
+    },
+    {
+     "id": 2,
+     "city": "berlin ",
+     "amount": 20.5,
+     "count": 1,
+     "day": "2026-02-01",
+     "at": "2026-02-01 00:00:00",
+     "note": "x",
+     "flag": false,
+     "written": "2026-02-01",
+     "day_year": 2026,
+     "day_quarter": 1,
+     "day_month": 2,
+     "day_week": 5,
+     "day_day": 1,
+     "day_weekday": 7,
+     "day_weekend": true,
+     "day_day_of_year": 32
+    },
+    {
+     "id": 3,
+     "city": "Köln",
+     "amount": null,
+     "count": 4,
+     "day": "2026-02-28",
+     "at": "2026-02-28 23:59:59",
+     "note": "",
+     "flag": null,
+     "written": "nothing",
+     "day_year": 2026,
+     "day_quarter": 1,
+     "day_month": 2,
+     "day_week": 9,
+     "day_day": 28,
+     "day_weekday": 6,
+     "day_weekend": true,
+     "day_day_of_year": 59
+    },
+    {
+     "id": 4,
+     "city": null,
+     "amount": 7.25,
+     "count": 1,
+     "day": null,
+     "at": "2026-03-01 00:00:00",
+     "note": " two  words ",
+     "flag": true,
+     "written": null,
+     "day_year": null,
+     "day_quarter": null,
+     "day_month": null,
+     "day_week": null,
+     "day_day": null,
+     "day_weekday": null,
+     "day_weekend": null,
+     "day_day_of_year": null
+    },
+    {
+     "id": 5,
+     "city": "Bonn",
+     "amount": 100.0,
+     "count": 5,
+     "day": "2026-07-04",
+     "at": null,
+     "note": null,
+     "flag": false,
+     "written": "04.07.2026",
+     "day_year": 2026,
+     "day_quarter": 3,
+     "day_month": 7,
+     "day_week": 27,
+     "day_day": 4,
+     "day_weekday": 6,
+     "day_weekend": true,
+     "day_day_of_year": 185
+    },
+    {
+     "id": 6,
+     "city": "Köln",
+     "amount": 7.25,
+     "count": 9,
+     "day": "2026-12-28",
+     "at": "2026-12-28 12:30:00",
+     "note": "a,b",
+     "flag": true,
+     "written": "28.12.2026",
+     "day_year": 2026,
+     "day_quarter": 4,
+     "day_month": 12,
+     "day_week": 53,
+     "day_day": 28,
+     "day_weekday": 1,
+     "day_weekend": false,
+     "day_day_of_year": 362
+    }
+   ]
+  },
+  "code": "with_columns([pl.col('day').dt.year().alias('day_year'), pl.col('day').dt.quarter().alias('day_quarter'), pl.col('day').dt.month().alias('day_month'), pl.col('day').dt.week().alias('day_week'), pl.col('day').dt.day().alias('day_day'), pl.col('day').dt.weekday().alias('day_weekday'), (pl.col('day').dt.weekday() >= 6).alias('day_weekend'), pl.col('day').dt.ordinal_day().alias('day_day_of_year')])"
+ },
+ {
+  "op": {
+   "date_parts": {
+    "column": "at",
+    "parts": [
+     "date",
+     "hour",
+     "minute",
+     "second"
+    ],
+    "prefix": "t_"
+   }
+  },
+  "on": "data",
+  "result": {
+   "schema": {
+    "id": "Int64",
+    "city": "String",
+    "amount": "Float64",
+    "count": "Int64",
+    "day": "Date",
+    "at": "Datetime(time_unit='us', time_zone=None)",
+    "note": "String",
+    "flag": "Boolean",
+    "written": "String",
+    "t_date": "Date",
+    "t_hour": "Int8",
+    "t_minute": "Int8",
+    "t_second": "Int8"
+   },
+   "rows": [
+    {
+     "id": 1,
+     "city": "Berlin",
+     "amount": 10.0,
+     "count": 3,
+     "day": "2026-01-31",
+     "at": "2026-01-31 08:05:09",
+     "note": "a,b,c",
+     "flag": true,
+     "written": "31.01.2026",
+     "t_date": "2026-01-31",
+     "t_hour": 8,
+     "t_minute": 5,
+     "t_second": 9
+    },
+    {
+     "id": 2,
+     "city": "berlin ",
+     "amount": 20.5,
+     "count": 1,
+     "day": "2026-02-01",
+     "at": "2026-02-01 00:00:00",
+     "note": "x",
+     "flag": false,
+     "written": "2026-02-01",
+     "t_date": "2026-02-01",
+     "t_hour": 0,
+     "t_minute": 0,
+     "t_second": 0
+    },
+    {
+     "id": 3,
+     "city": "Köln",
+     "amount": null,
+     "count": 4,
+     "day": "2026-02-28",
+     "at": "2026-02-28 23:59:59",
+     "note": "",
+     "flag": null,
+     "written": "nothing",
+     "t_date": "2026-02-28",
+     "t_hour": 23,
+     "t_minute": 59,
+     "t_second": 59
+    },
+    {
+     "id": 4,
+     "city": null,
+     "amount": 7.25,
+     "count": 1,
+     "day": null,
+     "at": "2026-03-01 00:00:00",
+     "note": " two  words ",
+     "flag": true,
+     "written": null,
+     "t_date": "2026-03-01",
+     "t_hour": 0,
+     "t_minute": 0,
+     "t_second": 0
+    },
+    {
+     "id": 5,
+     "city": "Bonn",
+     "amount": 100.0,
+     "count": 5,
+     "day": "2026-07-04",
+     "at": null,
+     "note": null,
+     "flag": false,
+     "written": "04.07.2026",
+     "t_date": null,
+     "t_hour": null,
+     "t_minute": null,
+     "t_second": null
+    },
+    {
+     "id": 6,
+     "city": "Köln",
+     "amount": 7.25,
+     "count": 9,
+     "day": "2026-12-28",
+     "at": "2026-12-28 12:30:00",
+     "note": "a,b",
+     "flag": true,
+     "written": "28.12.2026",
+     "t_date": "2026-12-28",
+     "t_hour": 12,
+     "t_minute": 30,
+     "t_second": 0
+    }
+   ]
+  },
+  "code": "with_columns([pl.col('at').dt.date().alias('t_date'), pl.col('at').dt.hour().alias('t_hour'), pl.col('at').dt.minute().alias('t_minute'), pl.col('at').dt.second().alias('t_second')])"
+ },
+ {
+  "op": {
+   "date_diff": {
+    "from": "day",
+    "to": "${run.date}",
+    "into": "days"
+   }
+  },
+  "on": "data",
+  "result": {
+   "schema": {
+    "id": "Int64",
+    "city": "String",
+    "amount": "Float64",
+    "count": "Int64",
+    "day": "Date",
+    "at": "Datetime(time_unit='us', time_zone=None)",
+    "note": "String",
+    "flag": "Boolean",
+    "written": "String",
+    "days": "Int64"
+   },
+   "rows": [
+    {
+     "id": 1,
+     "city": "Berlin",
+     "amount": 10.0,
+     "count": 3,
+     "day": "2026-01-31",
+     "at": "2026-01-31 08:05:09",
+     "note": "a,b,c",
+     "flag": true,
+     "written": "31.01.2026",
+     "days": 331
+    },
+    {
+     "id": 2,
+     "city": "berlin ",
+     "amount": 20.5,
+     "count": 1,
+     "day": "2026-02-01",
+     "at": "2026-02-01 00:00:00",
+     "note": "x",
+     "flag": false,
+     "written": "2026-02-01",
+     "days": 330
+    },
+    {
+     "id": 3,
+     "city": "Köln",
+     "amount": null,
+     "count": 4,
+     "day": "2026-02-28",
+     "at": "2026-02-28 23:59:59",
+     "note": "",
+     "flag": null,
+     "written": "nothing",
+     "days": 303
+    },
+    {
+     "id": 4,
+     "city": null,
+     "amount": 7.25,
+     "count": 1,
+     "day": null,
+     "at": "2026-03-01 00:00:00",
+     "note": " two  words ",
+     "flag": true,
+     "written": null,
+     "days": null
+    },
+    {
+     "id": 5,
+     "city": "Bonn",
+     "amount": 100.0,
+     "count": 5,
+     "day": "2026-07-04",
+     "at": null,
+     "note": null,
+     "flag": false,
+     "written": "04.07.2026",
+     "days": 177
+    },
+    {
+     "id": 6,
+     "city": "Köln",
+     "amount": 7.25,
+     "count": 9,
+     "day": "2026-12-28",
+     "at": "2026-12-28 12:30:00",
+     "note": "a,b",
+     "flag": true,
+     "written": "28.12.2026",
+     "days": 0
+    }
+   ]
+  },
+  "code": "with_columns(\n        pl.sql_expr(\"DATEDIFF('day', day, DATE '2026-12-28')\").alias('days'),\n    )"
+ },
+ {
+  "op": {
+   "date_diff": {
+    "from": "at",
+    "to": "day",
+    "unit": "hour",
+    "into": "hours"
+   }
+  },
+  "on": "data",
+  "result": {
+   "schema": {
+    "id": "Int64",
+    "city": "String",
+    "amount": "Float64",
+    "count": "Int64",
+    "day": "Date",
+    "at": "Datetime(time_unit='us', time_zone=None)",
+    "note": "String",
+    "flag": "Boolean",
+    "written": "String",
+    "hours": "Int64"
+   },
+   "rows": [
+    {
+     "id": 1,
+     "city": "Berlin",
+     "amount": 10.0,
+     "count": 3,
+     "day": "2026-01-31",
+     "at": "2026-01-31 08:05:09",
+     "note": "a,b,c",
+     "flag": true,
+     "written": "31.01.2026",
+     "hours": -8
+    },
+    {
+     "id": 2,
+     "city": "berlin ",
+     "amount": 20.5,
+     "count": 1,
+     "day": "2026-02-01",
+     "at": "2026-02-01 00:00:00",
+     "note": "x",
+     "flag": false,
+     "written": "2026-02-01",
+     "hours": 0
+    },
+    {
+     "id": 3,
+     "city": "Köln",
+     "amount": null,
+     "count": 4,
+     "day": "2026-02-28",
+     "at": "2026-02-28 23:59:59",
+     "note": "",
+     "flag": null,
+     "written": "nothing",
+     "hours": -23
+    },
+    {
+     "id": 4,
+     "city": null,
+     "amount": 7.25,
+     "count": 1,
+     "day": null,
+     "at": "2026-03-01 00:00:00",
+     "note": " two  words ",
+     "flag": true,
+     "written": null,
+     "hours": null
+    },
+    {
+     "id": 5,
+     "city": "Bonn",
+     "amount": 100.0,
+     "count": 5,
+     "day": "2026-07-04",
+     "at": null,
+     "note": null,
+     "flag": false,
+     "written": "04.07.2026",
+     "hours": null
+    },
+    {
+     "id": 6,
+     "city": "Köln",
+     "amount": 7.25,
+     "count": 9,
+     "day": "2026-12-28",
+     "at": "2026-12-28 12:30:00",
+     "note": "a,b",
+     "flag": true,
+     "written": "28.12.2026",
+     "hours": -12
+    }
+   ]
+  },
+  "code": "with_columns(\n        pl.sql_expr(\"DATEDIFF('hour', at, day)\").alias('hours'),\n    )"
+ },
+ {
+  "op": {
+   "case": {
+    "into": "size",
+    "when": [
+     {
+      "if": "amount > 50",
+      "then": "big"
+     },
+     {
+      "if": "amount > 9",
+      "then": "mid"
+     }
+    ],
+    "otherwise": "small"
+   }
+  },
+  "on": "data",
+  "result": {
+   "schema": {
+    "id": "Int64",
+    "city": "String",
+    "amount": "Float64",
+    "count": "Int64",
+    "day": "Date",
+    "at": "Datetime(time_unit='us', time_zone=None)",
+    "note": "String",
+    "flag": "Boolean",
+    "written": "String",
+    "size": "String"
+   },
+   "rows": [
+    {
+     "id": 1,
+     "city": "Berlin",
+     "amount": 10.0,
+     "count": 3,
+     "day": "2026-01-31",
+     "at": "2026-01-31 08:05:09",
+     "note": "a,b,c",
+     "flag": true,
+     "written": "31.01.2026",
+     "size": "mid"
+    },
+    {
+     "id": 2,
+     "city": "berlin ",
+     "amount": 20.5,
+     "count": 1,
+     "day": "2026-02-01",
+     "at": "2026-02-01 00:00:00",
+     "note": "x",
+     "flag": false,
+     "written": "2026-02-01",
+     "size": "mid"
+    },
+    {
+     "id": 3,
+     "city": "Köln",
+     "amount": null,
+     "count": 4,
+     "day": "2026-02-28",
+     "at": "2026-02-28 23:59:59",
+     "note": "",
+     "flag": null,
+     "written": "nothing",
+     "size": "small"
+    },
+    {
+     "id": 4,
+     "city": null,
+     "amount": 7.25,
+     "count": 1,
+     "day": null,
+     "at": "2026-03-01 00:00:00",
+     "note": " two  words ",
+     "flag": true,
+     "written": null,
+     "size": "small"
+    },
+    {
+     "id": 5,
+     "city": "Bonn",
+     "amount": 100.0,
+     "count": 5,
+     "day": "2026-07-04",
+     "at": null,
+     "note": null,
+     "flag": false,
+     "written": "04.07.2026",
+     "size": "big"
+    },
+    {
+     "id": 6,
+     "city": "Köln",
+     "amount": 7.25,
+     "count": 9,
+     "day": "2026-12-28",
+     "at": "2026-12-28 12:30:00",
+     "note": "a,b",
+     "flag": true,
+     "written": "28.12.2026",
+     "size": "small"
+    }
+   ]
+  },
+  "code": "with_columns(\n        pl.sql_expr(\"CASE WHEN amount > 50 THEN 'big' WHEN amount > 9 THEN 'mid' ELSE 'small' END\").alias('size'),\n    )"
+ },
+ {
+  "op": {
+   "case": {
+    "into": "x",
+    "when": [
+     {
+      "if": "flag",
+      "then": {
+       "expr": "amount * 10"
+      }
+     }
+    ]
+   }
+  },
+  "on": "data",
+  "result": {
+   "schema": {
+    "id": "Int64",
+    "city": "String",
+    "amount": "Float64",
+    "count": "Int64",
+    "day": "Date",
+    "at": "Datetime(time_unit='us', time_zone=None)",
+    "note": "String",
+    "flag": "Boolean",
+    "written": "String",
+    "x": "Float64"
+   },
+   "rows": [
+    {
+     "id": 1,
+     "city": "Berlin",
+     "amount": 10.0,
+     "count": 3,
+     "day": "2026-01-31",
+     "at": "2026-01-31 08:05:09",
+     "note": "a,b,c",
+     "flag": true,
+     "written": "31.01.2026",
+     "x": 100.0
+    },
+    {
+     "id": 2,
+     "city": "berlin ",
+     "amount": 20.5,
+     "count": 1,
+     "day": "2026-02-01",
+     "at": "2026-02-01 00:00:00",
+     "note": "x",
+     "flag": false,
+     "written": "2026-02-01",
+     "x": null
+    },
+    {
+     "id": 3,
+     "city": "Köln",
+     "amount": null,
+     "count": 4,
+     "day": "2026-02-28",
+     "at": "2026-02-28 23:59:59",
+     "note": "",
+     "flag": null,
+     "written": "nothing",
+     "x": null
+    },
+    {
+     "id": 4,
+     "city": null,
+     "amount": 7.25,
+     "count": 1,
+     "day": null,
+     "at": "2026-03-01 00:00:00",
+     "note": " two  words ",
+     "flag": true,
+     "written": null,
+     "x": 72.5
+    },
+    {
+     "id": 5,
+     "city": "Bonn",
+     "amount": 100.0,
+     "count": 5,
+     "day": "2026-07-04",
+     "at": null,
+     "note": null,
+     "flag": false,
+     "written": "04.07.2026",
+     "x": null
+    },
+    {
+     "id": 6,
+     "city": "Köln",
+     "amount": 7.25,
+     "count": 9,
+     "day": "2026-12-28",
+     "at": "2026-12-28 12:30:00",
+     "note": "a,b",
+     "flag": true,
+     "written": "28.12.2026",
+     "x": 72.5
+    }
+   ]
+  },
+  "code": "with_columns(\n        pl.sql_expr('CASE WHEN flag THEN amount * 10 ELSE NULL END').alias('x'),\n    )"
+ },
+ {
+  "op": {
+   "map_values": {
+    "column": "city",
+    "to": {
+     "Köln": "Cologne",
+     "Bonn": null
+    }
+   }
+  },
+  "on": "data",
+  "result": {
+   "schema": {
+    "id": "Int64",
+    "city": "String",
+    "amount": "Float64",
+    "count": "Int64",
+    "day": "Date",
+    "at": "Datetime(time_unit='us', time_zone=None)",
+    "note": "String",
+    "flag": "Boolean",
+    "written": "String"
+   },
+   "rows": [
+    {
+     "id": 1,
+     "city": "Berlin",
+     "amount": 10.0,
+     "count": 3,
+     "day": "2026-01-31",
+     "at": "2026-01-31 08:05:09",
+     "note": "a,b,c",
+     "flag": true,
+     "written": "31.01.2026"
+    },
+    {
+     "id": 2,
+     "city": "berlin ",
+     "amount": 20.5,
+     "count": 1,
+     "day": "2026-02-01",
+     "at": "2026-02-01 00:00:00",
+     "note": "x",
+     "flag": false,
+     "written": "2026-02-01"
+    },
+    {
+     "id": 3,
+     "city": "Cologne",
+     "amount": null,
+     "count": 4,
+     "day": "2026-02-28",
+     "at": "2026-02-28 23:59:59",
+     "note": "",
+     "flag": null,
+     "written": "nothing"
+    },
+    {
+     "id": 4,
+     "city": null,
+     "amount": 7.25,
+     "count": 1,
+     "day": null,
+     "at": "2026-03-01 00:00:00",
+     "note": " two  words ",
+     "flag": true,
+     "written": null
+    },
+    {
+     "id": 5,
+     "city": null,
+     "amount": 100.0,
+     "count": 5,
+     "day": "2026-07-04",
+     "at": null,
+     "note": null,
+     "flag": false,
+     "written": "04.07.2026"
+    },
+    {
+     "id": 6,
+     "city": "Cologne",
+     "amount": 7.25,
+     "count": 9,
+     "day": "2026-12-28",
+     "at": "2026-12-28 12:30:00",
+     "note": "a,b",
+     "flag": true,
+     "written": "28.12.2026"
+    }
+   ]
+  },
+  "code": "with_columns(pl.col('city').cast(pl.String).replace_strict(['Köln', 'Bonn'], ['Cologne', None], default=pl.col('city')).alias('city'))"
+ },
+ {
+  "op": {
+   "map_values": {
+    "column": "count",
+    "to": {
+     "1": "one"
+    },
+    "otherwise": "many",
+    "into": "word"
+   }
+  },
+  "on": "data",
+  "result": {
+   "schema": {
+    "id": "Int64",
+    "city": "String",
+    "amount": "Float64",
+    "count": "Int64",
+    "day": "Date",
+    "at": "Datetime(time_unit='us', time_zone=None)",
+    "note": "String",
+    "flag": "Boolean",
+    "written": "String",
+    "word": "String"
+   },
+   "rows": [
+    {
+     "id": 1,
+     "city": "Berlin",
+     "amount": 10.0,
+     "count": 3,
+     "day": "2026-01-31",
+     "at": "2026-01-31 08:05:09",
+     "note": "a,b,c",
+     "flag": true,
+     "written": "31.01.2026",
+     "word": "many"
+    },
+    {
+     "id": 2,
+     "city": "berlin ",
+     "amount": 20.5,
+     "count": 1,
+     "day": "2026-02-01",
+     "at": "2026-02-01 00:00:00",
+     "note": "x",
+     "flag": false,
+     "written": "2026-02-01",
+     "word": "one"
+    },
+    {
+     "id": 3,
+     "city": "Köln",
+     "amount": null,
+     "count": 4,
+     "day": "2026-02-28",
+     "at": "2026-02-28 23:59:59",
+     "note": "",
+     "flag": null,
+     "written": "nothing",
+     "word": "many"
+    },
+    {
+     "id": 4,
+     "city": null,
+     "amount": 7.25,
+     "count": 1,
+     "day": null,
+     "at": "2026-03-01 00:00:00",
+     "note": " two  words ",
+     "flag": true,
+     "written": null,
+     "word": "one"
+    },
+    {
+     "id": 5,
+     "city": "Bonn",
+     "amount": 100.0,
+     "count": 5,
+     "day": "2026-07-04",
+     "at": null,
+     "note": null,
+     "flag": false,
+     "written": "04.07.2026",
+     "word": "many"
+    },
+    {
+     "id": 6,
+     "city": "Köln",
+     "amount": 7.25,
+     "count": 9,
+     "day": "2026-12-28",
+     "at": "2026-12-28 12:30:00",
+     "note": "a,b",
+     "flag": true,
+     "written": "28.12.2026",
+     "word": "many"
+    }
+   ]
+  },
+  "code": "with_columns(pl.col('count').cast(pl.String).replace_strict(['1'], ['one'], default=pl.sql_expr(\"'many'\")).alias('word'))"
+ },
+ {
+  "op": {
+   "bin": {
+    "column": "amount",
+    "edges": [
+     8,
+     50
+    ],
+    "into": "range"
+   }
+  },
+  "on": "data",
+  "result": {
+   "schema": {
+    "id": "Int64",
+    "city": "String",
+    "amount": "Float64",
+    "count": "Int64",
+    "day": "Date",
+    "at": "Datetime(time_unit='us', time_zone=None)",
+    "note": "String",
+    "flag": "Boolean",
+    "written": "String",
+    "range": "String"
+   },
+   "rows": [
+    {
+     "id": 1,
+     "city": "Berlin",
+     "amount": 10.0,
+     "count": 3,
+     "day": "2026-01-31",
+     "at": "2026-01-31 08:05:09",
+     "note": "a,b,c",
+     "flag": true,
+     "written": "31.01.2026",
+     "range": "8 to 50"
+    },
+    {
+     "id": 2,
+     "city": "berlin ",
+     "amount": 20.5,
+     "count": 1,
+     "day": "2026-02-01",
+     "at": "2026-02-01 00:00:00",
+     "note": "x",
+     "flag": false,
+     "written": "2026-02-01",
+     "range": "8 to 50"
+    },
+    {
+     "id": 3,
+     "city": "Köln",
+     "amount": null,
+     "count": 4,
+     "day": "2026-02-28",
+     "at": "2026-02-28 23:59:59",
+     "note": "",
+     "flag": null,
+     "written": "nothing",
+     "range": null
+    },
+    {
+     "id": 4,
+     "city": null,
+     "amount": 7.25,
+     "count": 1,
+     "day": null,
+     "at": "2026-03-01 00:00:00",
+     "note": " two  words ",
+     "flag": true,
+     "written": null,
+     "range": "under 8"
+    },
+    {
+     "id": 5,
+     "city": "Bonn",
+     "amount": 100.0,
+     "count": 5,
+     "day": "2026-07-04",
+     "at": null,
+     "note": null,
+     "flag": false,
+     "written": "04.07.2026",
+     "range": "50 and over"
+    },
+    {
+     "id": 6,
+     "city": "Köln",
+     "amount": 7.25,
+     "count": 9,
+     "day": "2026-12-28",
+     "at": "2026-12-28 12:30:00",
+     "note": "a,b",
+     "flag": true,
+     "written": "28.12.2026",
+     "range": "under 8"
+    }
+   ]
+  },
+  "code": "with_columns(pl.col('amount').bin_intervals([8.0, 50.0], labels=['under 8', '8 to 50', '50 and over']).cast(pl.String).alias('range'))"
+ },
+ {
+  "op": {
+   "bin": {
+    "column": "count",
+    "quantiles": 2,
+    "labels": [
+     "low",
+     "high"
+    ],
+    "into": "half"
+   }
+  },
+  "on": "data",
+  "result": {
+   "schema": {
+    "id": "Int64",
+    "city": "String",
+    "amount": "Float64",
+    "count": "Int64",
+    "day": "Date",
+    "at": "Datetime(time_unit='us', time_zone=None)",
+    "note": "String",
+    "flag": "Boolean",
+    "written": "String",
+    "half": "String"
+   },
+   "rows": [
+    {
+     "id": 1,
+     "city": "Berlin",
+     "amount": 10.0,
+     "count": 3,
+     "day": "2026-01-31",
+     "at": "2026-01-31 08:05:09",
+     "note": "a,b,c",
+     "flag": true,
+     "written": "31.01.2026",
+     "half": "high"
+    },
+    {
+     "id": 2,
+     "city": "berlin ",
+     "amount": 20.5,
+     "count": 1,
+     "day": "2026-02-01",
+     "at": "2026-02-01 00:00:00",
+     "note": "x",
+     "flag": false,
+     "written": "2026-02-01",
+     "half": "low"
+    },
+    {
+     "id": 3,
+     "city": "Köln",
+     "amount": null,
+     "count": 4,
+     "day": "2026-02-28",
+     "at": "2026-02-28 23:59:59",
+     "note": "",
+     "flag": null,
+     "written": "nothing",
+     "half": "high"
+    },
+    {
+     "id": 4,
+     "city": null,
+     "amount": 7.25,
+     "count": 1,
+     "day": null,
+     "at": "2026-03-01 00:00:00",
+     "note": " two  words ",
+     "flag": true,
+     "written": null,
+     "half": "low"
+    },
+    {
+     "id": 5,
+     "city": "Bonn",
+     "amount": 100.0,
+     "count": 5,
+     "day": "2026-07-04",
+     "at": null,
+     "note": null,
+     "flag": false,
+     "written": "04.07.2026",
+     "half": "high"
+    },
+    {
+     "id": 6,
+     "city": "Köln",
+     "amount": 7.25,
+     "count": 9,
+     "day": "2026-12-28",
+     "at": "2026-12-28 12:30:00",
+     "note": "a,b",
+     "flag": true,
+     "written": "28.12.2026",
+     "half": "high"
+    }
+   ]
+  },
+  "code": "with_columns(pl.col('count').bin_quantiles(2, labels=['low', 'high']).cast(pl.String).alias('half'))"
+ },
+ {
+  "op": {
+   "bin": {
+    "column": "count",
+    "equal": 3,
+    "into": "third"
+   }
+  },
+  "on": "data",
+  "result": {
+   "schema": {
+    "id": "Int64",
+    "city": "String",
+    "amount": "Float64",
+    "count": "Int64",
+    "day": "Date",
+    "at": "Datetime(time_unit='us', time_zone=None)",
+    "note": "String",
+    "flag": "Boolean",
+    "written": "String",
+    "third": "String"
+   },
+   "rows": [
+    {
+     "id": 1,
+     "city": "Berlin",
+     "amount": 10.0,
+     "count": 3,
+     "day": "2026-01-31",
+     "at": "2026-01-31 08:05:09",
+     "note": "a,b,c",
+     "flag": true,
+     "written": "31.01.2026",
+     "third": "1"
+    },
+    {
+     "id": 2,
+     "city": "berlin ",
+     "amount": 20.5,
+     "count": 1,
+     "day": "2026-02-01",
+     "at": "2026-02-01 00:00:00",
+     "note": "x",
+     "flag": false,
+     "written": "2026-02-01",
+     "third": "1"
+    },
+    {
+     "id": 3,
+     "city": "Köln",
+     "amount": null,
+     "count": 4,
+     "day": "2026-02-28",
+     "at": "2026-02-28 23:59:59",
+     "note": "",
+     "flag": null,
+     "written": "nothing",
+     "third": "2"
+    },
+    {
+     "id": 4,
+     "city": null,
+     "amount": 7.25,
+     "count": 1,
+     "day": null,
+     "at": "2026-03-01 00:00:00",
+     "note": " two  words ",
+     "flag": true,
+     "written": null,
+     "third": "1"
+    },
+    {
+     "id": 5,
+     "city": "Bonn",
+     "amount": 100.0,
+     "count": 5,
+     "day": "2026-07-04",
+     "at": null,
+     "note": null,
+     "flag": false,
+     "written": "04.07.2026",
+     "third": "2"
+    },
+    {
+     "id": 6,
+     "city": "Köln",
+     "amount": 7.25,
+     "count": 9,
+     "day": "2026-12-28",
+     "at": "2026-12-28 12:30:00",
+     "note": "a,b",
+     "flag": true,
+     "written": "28.12.2026",
+     "third": "3"
+    }
+   ]
+  },
+  "code": "with_columns(pl.col('count').bin_intervals(3, labels=['1', '2', '3']).cast(pl.String).alias('third'))"
+ },
+ {
+  "op": {
+   "scale": {
+    "columns": [
+     "count"
+    ]
+   }
+  },
+  "on": "data",
+  "result": {
+   "schema": {
+    "id": "Int64",
+    "city": "String",
+    "amount": "Float64",
+    "count": "Float64",
+    "day": "Date",
+    "at": "Datetime(time_unit='us', time_zone=None)",
+    "note": "String",
+    "flag": "Boolean",
+    "written": "String"
+   },
+   "rows": [
+    {
+     "id": 1,
+     "city": "Berlin",
+     "amount": 10.0,
+     "count": -0.2782936143925119,
+     "day": "2026-01-31",
+     "at": "2026-01-31 08:05:09",
+     "note": "a,b,c",
+     "flag": true,
+     "written": "31.01.2026"
+    },
+    {
+     "id": 2,
+     "city": "berlin ",
+     "amount": 20.5,
+     "count": -0.9461982889345403,
+     "day": "2026-02-01",
+     "at": "2026-02-01 00:00:00",
+     "note": "x",
+     "flag": false,
+     "written": "2026-02-01"
+    },
+    {
+     "id": 3,
+     "city": "Köln",
+     "amount": null,
+     "count": 0.05565872287850231,
+     "day": "2026-02-28",
+     "at": "2026-02-28 23:59:59",
+     "note": "",
+     "flag": null,
+     "written": "nothing"
+    },
+    {
+     "id": 4,
+     "city": null,
+     "amount": 7.25,
+     "count": -0.9461982889345403,
+     "day": null,
+     "at": "2026-03-01 00:00:00",
+     "note": " two  words ",
+     "flag": true,
+     "written": null
+    },
+    {
+     "id": 5,
+     "city": "Bonn",
+     "amount": 100.0,
+     "count": 0.3896110601495165,
+     "day": "2026-07-04",
+     "at": null,
+     "note": null,
+     "flag": false,
+     "written": "04.07.2026"
+    },
+    {
+     "id": 6,
+     "city": "Köln",
+     "amount": 7.25,
+     "count": 1.725420409233573,
+     "day": "2026-12-28",
+     "at": "2026-12-28 12:30:00",
+     "note": "a,b",
+     "flag": true,
+     "written": "28.12.2026"
+    }
+   ]
+  },
+  "code": "with_columns(((pl.col(['count']) - pl.col(['count']).mean()) / pl.col(['count']).std()))"
+ },
+ {
+  "op": {
+   "scale": {
+    "columns": [
+     "count"
+    ],
+    "method": "min_max"
+   }
+  },
+  "on": "data",
+  "result": {
+   "schema": {
+    "id": "Int64",
+    "city": "String",
+    "amount": "Float64",
+    "count": "Float64",
+    "day": "Date",
+    "at": "Datetime(time_unit='us', time_zone=None)",
+    "note": "String",
+    "flag": "Boolean",
+    "written": "String"
+   },
+   "rows": [
+    {
+     "id": 1,
+     "city": "Berlin",
+     "amount": 10.0,
+     "count": 0.25,
+     "day": "2026-01-31",
+     "at": "2026-01-31 08:05:09",
+     "note": "a,b,c",
+     "flag": true,
+     "written": "31.01.2026"
+    },
+    {
+     "id": 2,
+     "city": "berlin ",
+     "amount": 20.5,
+     "count": 0.0,
+     "day": "2026-02-01",
+     "at": "2026-02-01 00:00:00",
+     "note": "x",
+     "flag": false,
+     "written": "2026-02-01"
+    },
+    {
+     "id": 3,
+     "city": "Köln",
+     "amount": null,
+     "count": 0.375,
+     "day": "2026-02-28",
+     "at": "2026-02-28 23:59:59",
+     "note": "",
+     "flag": null,
+     "written": "nothing"
+    },
+    {
+     "id": 4,
+     "city": null,
+     "amount": 7.25,
+     "count": 0.0,
+     "day": null,
+     "at": "2026-03-01 00:00:00",
+     "note": " two  words ",
+     "flag": true,
+     "written": null
+    },
+    {
+     "id": 5,
+     "city": "Bonn",
+     "amount": 100.0,
+     "count": 0.5,
+     "day": "2026-07-04",
+     "at": null,
+     "note": null,
+     "flag": false,
+     "written": "04.07.2026"
+    },
+    {
+     "id": 6,
+     "city": "Köln",
+     "amount": 7.25,
+     "count": 1.0,
+     "day": "2026-12-28",
+     "at": "2026-12-28 12:30:00",
+     "note": "a,b",
+     "flag": true,
+     "written": "28.12.2026"
+    }
+   ]
+  },
+  "code": "with_columns(((pl.col(['count']) - pl.col(['count']).min()) / (pl.col(['count']).max() - pl.col(['count']).min())))"
+ },
+ {
+  "op": {
+   "scale": {
+    "columns": [
+     "amount"
+    ],
+    "method": "robust",
+    "suffix": "_r"
+   }
+  },
+  "on": "data",
+  "result": {
+   "schema": {
+    "id": "Int64",
+    "city": "String",
+    "amount": "Float64",
+    "count": "Int64",
+    "day": "Date",
+    "at": "Datetime(time_unit='us', time_zone=None)",
+    "note": "String",
+    "flag": "Boolean",
+    "written": "String",
+    "amount_r": "Float64"
+   },
+   "rows": [
+    {
+     "id": 1,
+     "city": "Berlin",
+     "amount": 10.0,
+     "count": 3,
+     "day": "2026-01-31",
+     "at": "2026-01-31 08:05:09",
+     "note": "a,b,c",
+     "flag": true,
+     "written": "31.01.2026",
+     "amount_r": 0.0
+    },
+    {
+     "id": 2,
+     "city": "berlin ",
+     "amount": 20.5,
+     "count": 1,
+     "day": "2026-02-01",
+     "at": "2026-02-01 00:00:00",
+     "note": "x",
+     "flag": false,
+     "written": "2026-02-01",
+     "amount_r": 0.7924528301886793
+    },
+    {
+     "id": 3,
+     "city": "Köln",
+     "amount": null,
+     "count": 4,
+     "day": "2026-02-28",
+     "at": "2026-02-28 23:59:59",
+     "note": "",
+     "flag": null,
+     "written": "nothing",
+     "amount_r": null
+    },
+    {
+     "id": 4,
+     "city": null,
+     "amount": 7.25,
+     "count": 1,
+     "day": null,
+     "at": "2026-03-01 00:00:00",
+     "note": " two  words ",
+     "flag": true,
+     "written": null,
+     "amount_r": -0.20754716981132076
+    },
+    {
+     "id": 5,
+     "city": "Bonn",
+     "amount": 100.0,
+     "count": 5,
+     "day": "2026-07-04",
+     "at": null,
+     "note": null,
+     "flag": false,
+     "written": "04.07.2026",
+     "amount_r": 6.7924528301886795
+    },
+    {
+     "id": 6,
+     "city": "Köln",
+     "amount": 7.25,
+     "count": 9,
+     "day": "2026-12-28",
+     "at": "2026-12-28 12:30:00",
+     "note": "a,b",
+     "flag": true,
+     "written": "28.12.2026",
+     "amount_r": -0.20754716981132076
+    }
+   ]
+  },
+  "code": "with_columns(((pl.col(['amount']) - pl.col(['amount']).median()) / (pl.col(['amount']).quantile(0.75, 'linear') - pl.col(['amount']).quantile(0.25, 'linear'))).name.suffix('_r'))"
+ },
+ {
+  "op": {
+   "outliers": {
+    "columns": [
+     "amount"
+    ]
+   }
+  },
+  "on": "data",
+  "result": {
+   "schema": {
+    "id": "Int64",
+    "city": "String",
+    "amount": "Float64",
+    "count": "Int64",
+    "day": "Date",
+    "at": "Datetime(time_unit='us', time_zone=None)",
+    "note": "String",
+    "flag": "Boolean",
+    "written": "String",
+    "amount_outlier": "Boolean"
+   },
+   "rows": [
+    {
+     "id": 1,
+     "city": "Berlin",
+     "amount": 10.0,
+     "count": 3,
+     "day": "2026-01-31",
+     "at": "2026-01-31 08:05:09",
+     "note": "a,b,c",
+     "flag": true,
+     "written": "31.01.2026",
+     "amount_outlier": false
+    },
+    {
+     "id": 2,
+     "city": "berlin ",
+     "amount": 20.5,
+     "count": 1,
+     "day": "2026-02-01",
+     "at": "2026-02-01 00:00:00",
+     "note": "x",
+     "flag": false,
+     "written": "2026-02-01",
+     "amount_outlier": false
+    },
+    {
+     "id": 3,
+     "city": "Köln",
+     "amount": null,
+     "count": 4,
+     "day": "2026-02-28",
+     "at": "2026-02-28 23:59:59",
+     "note": "",
+     "flag": null,
+     "written": "nothing",
+     "amount_outlier": null
+    },
+    {
+     "id": 4,
+     "city": null,
+     "amount": 7.25,
+     "count": 1,
+     "day": null,
+     "at": "2026-03-01 00:00:00",
+     "note": " two  words ",
+     "flag": true,
+     "written": null,
+     "amount_outlier": false
+    },
+    {
+     "id": 5,
+     "city": "Bonn",
+     "amount": 100.0,
+     "count": 5,
+     "day": "2026-07-04",
+     "at": null,
+     "note": null,
+     "flag": false,
+     "written": "04.07.2026",
+     "amount_outlier": true
+    },
+    {
+     "id": 6,
+     "city": "Köln",
+     "amount": 7.25,
+     "count": 9,
+     "day": "2026-12-28",
+     "at": "2026-12-28 12:30:00",
+     "note": "a,b",
+     "flag": true,
+     "written": "28.12.2026",
+     "amount_outlier": false
+    }
+   ]
+  },
+  "code": "with_columns(~pl.col(['amount']).is_between((pl.col(['amount']).quantile(0.25, 'linear') - ((pl.col(['amount']).quantile(0.75, 'linear') - pl.col(['amount']).quantile(0.25, 'linear')) * 1.5)), (pl.col(['amount']).quantile(0.75, 'linear') + ((pl.col(['amount']).quantile(0.75, 'linear') - pl.col(['amount']).quantile(0.25, 'linear')) * 1.5))).name.suffix('_outlier'))"
+ },
+ {
+  "op": {
+   "outliers": {
+    "columns": [
+     "amount"
+    ],
+    "action": "drop"
+   }
+  },
+  "on": "data",
+  "result": {
+   "schema": {
+    "id": "Int64",
+    "city": "String",
+    "amount": "Float64",
+    "count": "Int64",
+    "day": "Date",
+    "at": "Datetime(time_unit='us', time_zone=None)",
+    "note": "String",
+    "flag": "Boolean",
+    "written": "String"
+   },
+   "rows": [
+    {
+     "id": 1,
+     "city": "Berlin",
+     "amount": 10.0,
+     "count": 3,
+     "day": "2026-01-31",
+     "at": "2026-01-31 08:05:09",
+     "note": "a,b,c",
+     "flag": true,
+     "written": "31.01.2026"
+    },
+    {
+     "id": 2,
+     "city": "berlin ",
+     "amount": 20.5,
+     "count": 1,
+     "day": "2026-02-01",
+     "at": "2026-02-01 00:00:00",
+     "note": "x",
+     "flag": false,
+     "written": "2026-02-01"
+    },
+    {
+     "id": 3,
+     "city": "Köln",
+     "amount": null,
+     "count": 4,
+     "day": "2026-02-28",
+     "at": "2026-02-28 23:59:59",
+     "note": "",
+     "flag": null,
+     "written": "nothing"
+    },
+    {
+     "id": 4,
+     "city": null,
+     "amount": 7.25,
+     "count": 1,
+     "day": null,
+     "at": "2026-03-01 00:00:00",
+     "note": " two  words ",
+     "flag": true,
+     "written": null
+    },
+    {
+     "id": 6,
+     "city": "Köln",
+     "amount": 7.25,
+     "count": 9,
+     "day": "2026-12-28",
+     "at": "2026-12-28 12:30:00",
+     "note": "a,b",
+     "flag": true,
+     "written": "28.12.2026"
+    }
+   ]
+  },
+  "code": "filter(pl.all_horizontal(pl.col(['amount']).is_between((pl.col(['amount']).quantile(0.25, 'linear') - ((pl.col(['amount']).quantile(0.75, 'linear') - pl.col(['amount']).quantile(0.25, 'linear')) * 1.5)), (pl.col(['amount']).quantile(0.75, 'linear') + ((pl.col(['amount']).quantile(0.75, 'linear') - pl.col(['amount']).quantile(0.25, 'linear')) * 1.5))).fill_null(True)))"
+ },
+ {
+  "op": {
+   "outliers": {
+    "columns": [
+     "count"
+    ],
+    "method": "deviation",
+    "factor": 1,
+    "action": "clip"
+   }
+  },
+  "on": "data",
+  "result": {
+   "schema": {
+    "id": "Int64",
+    "city": "String",
+    "amount": "Float64",
+    "count": "Int64",
+    "day": "Date",
+    "at": "Datetime(time_unit='us', time_zone=None)",
+    "note": "String",
+    "flag": "Boolean",
+    "written": "String"
+   },
+   "rows": [
+    {
+     "id": 1,
+     "city": "Berlin",
+     "amount": 10.0,
+     "count": 3,
+     "day": "2026-01-31",
+     "at": "2026-01-31 08:05:09",
+     "note": "a,b,c",
+     "flag": true,
+     "written": "31.01.2026"
+    },
+    {
+     "id": 2,
+     "city": "berlin ",
+     "amount": 20.5,
+     "count": 1,
+     "day": "2026-02-01",
+     "at": "2026-02-01 00:00:00",
+     "note": "x",
+     "flag": false,
+     "written": "2026-02-01"
+    },
+    {
+     "id": 3,
+     "city": "Köln",
+     "amount": null,
+     "count": 4,
+     "day": "2026-02-28",
+     "at": "2026-02-28 23:59:59",
+     "note": "",
+     "flag": null,
+     "written": "nothing"
+    },
+    {
+     "id": 4,
+     "city": null,
+     "amount": 7.25,
+     "count": 1,
+     "day": null,
+     "at": "2026-03-01 00:00:00",
+     "note": " two  words ",
+     "flag": true,
+     "written": null
+    },
+    {
+     "id": 5,
+     "city": "Bonn",
+     "amount": 100.0,
+     "count": 5,
+     "day": "2026-07-04",
+     "at": null,
+     "note": null,
+     "flag": false,
+     "written": "04.07.2026"
+    },
+    {
+     "id": 6,
+     "city": "Köln",
+     "amount": 7.25,
+     "count": 6,
+     "day": "2026-12-28",
+     "at": "2026-12-28 12:30:00",
+     "note": "a,b",
+     "flag": true,
+     "written": "28.12.2026"
+    }
+   ]
+  },
+  "code": "with_columns(pl.col(['count']).clip((pl.col(['count']).mean() - (pl.col(['count']).std() * 1.0)), (pl.col(['count']).mean() + (pl.col(['count']).std() * 1.0))))"
+ },
+ {
+  "op": {
+   "outliers": {
+    "columns": [
+     "count"
+    ],
+    "factor": 0.1,
+    "action": "null"
+   }
+  },
+  "on": "data",
+  "result": {
+   "schema": {
+    "id": "Int64",
+    "city": "String",
+    "amount": "Float64",
+    "count": "Int64",
+    "day": "Date",
+    "at": "Datetime(time_unit='us', time_zone=None)",
+    "note": "String",
+    "flag": "Boolean",
+    "written": "String"
+   },
+   "rows": [
+    {
+     "id": 1,
+     "city": "Berlin",
+     "amount": 10.0,
+     "count": 3,
+     "day": "2026-01-31",
+     "at": "2026-01-31 08:05:09",
+     "note": "a,b,c",
+     "flag": true,
+     "written": "31.01.2026"
+    },
+    {
+     "id": 2,
+     "city": "berlin ",
+     "amount": 20.5,
+     "count": null,
+     "day": "2026-02-01",
+     "at": "2026-02-01 00:00:00",
+     "note": "x",
+     "flag": false,
+     "written": "2026-02-01"
+    },
+    {
+     "id": 3,
+     "city": "Köln",
+     "amount": null,
+     "count": 4,
+     "day": "2026-02-28",
+     "at": "2026-02-28 23:59:59",
+     "note": "",
+     "flag": null,
+     "written": "nothing"
+    },
+    {
+     "id": 4,
+     "city": null,
+     "amount": 7.25,
+     "count": null,
+     "day": null,
+     "at": "2026-03-01 00:00:00",
+     "note": " two  words ",
+     "flag": true,
+     "written": null
+    },
+    {
+     "id": 5,
+     "city": "Bonn",
+     "amount": 100.0,
+     "count": 5,
+     "day": "2026-07-04",
+     "at": null,
+     "note": null,
+     "flag": false,
+     "written": "04.07.2026"
+    },
+    {
+     "id": 6,
+     "city": "Köln",
+     "amount": 7.25,
+     "count": null,
+     "day": "2026-12-28",
+     "at": "2026-12-28 12:30:00",
+     "note": "a,b",
+     "flag": true,
+     "written": "28.12.2026"
+    }
+   ]
+  },
+  "code": "with_columns(pl.when(pl.col(['count']).is_between((pl.col(['count']).quantile(0.25, 'linear') - ((pl.col(['count']).quantile(0.75, 'linear') - pl.col(['count']).quantile(0.25, 'linear')) * 0.1)), (pl.col(['count']).quantile(0.75, 'linear') + ((pl.col(['count']).quantile(0.75, 'linear') - pl.col(['count']).quantile(0.25, 'linear')) * 0.1)))).then(pl.col(['count'])))"
+ },
+ {
+  "op": {
+   "window": {
+    "add": {
+     "n": {
+      "function": "row_number"
+     }
+    }
+   }
+  },
+  "on": "data",
+  "result": {
+   "schema": {
+    "id": "Int64",
+    "city": "String",
+    "amount": "Float64",
+    "count": "Int64",
+    "day": "Date",
+    "at": "Datetime(time_unit='us', time_zone=None)",
+    "note": "String",
+    "flag": "Boolean",
+    "written": "String",
+    "n": "Int64"
+   },
+   "rows": [
+    {
+     "id": 1,
+     "city": "Berlin",
+     "amount": 10.0,
+     "count": 3,
+     "day": "2026-01-31",
+     "at": "2026-01-31 08:05:09",
+     "note": "a,b,c",
+     "flag": true,
+     "written": "31.01.2026",
+     "n": 1
+    },
+    {
+     "id": 2,
+     "city": "berlin ",
+     "amount": 20.5,
+     "count": 1,
+     "day": "2026-02-01",
+     "at": "2026-02-01 00:00:00",
+     "note": "x",
+     "flag": false,
+     "written": "2026-02-01",
+     "n": 2
+    },
+    {
+     "id": 3,
+     "city": "Köln",
+     "amount": null,
+     "count": 4,
+     "day": "2026-02-28",
+     "at": "2026-02-28 23:59:59",
+     "note": "",
+     "flag": null,
+     "written": "nothing",
+     "n": 3
+    },
+    {
+     "id": 4,
+     "city": null,
+     "amount": 7.25,
+     "count": 1,
+     "day": null,
+     "at": "2026-03-01 00:00:00",
+     "note": " two  words ",
+     "flag": true,
+     "written": null,
+     "n": 4
+    },
+    {
+     "id": 5,
+     "city": "Bonn",
+     "amount": 100.0,
+     "count": 5,
+     "day": "2026-07-04",
+     "at": null,
+     "note": null,
+     "flag": false,
+     "written": "04.07.2026",
+     "n": 5
+    },
+    {
+     "id": 6,
+     "city": "Köln",
+     "amount": 7.25,
+     "count": 9,
+     "day": "2026-12-28",
+     "at": "2026-12-28 12:30:00",
+     "note": "a,b",
+     "flag": true,
+     "written": "28.12.2026",
+     "n": 6
+    }
+   ]
+  },
+  "code": "with_columns([(pl.int_range(pl.len()) + 1).alias('n')])"
+ },
+ {
+  "op": {
+   "window": {
+    "by": [
+     "city"
+    ],
+    "order": [
+     "id"
+    ],
+    "add": {
+     "before": {
+      "function": "lag",
+      "column": "count"
+     },
+     "sum": {
+      "function": "running_sum",
+      "column": "count"
+     }
+    }
+   }
+  },
+  "on": "data",
+  "result": {
+   "schema": {
+    "id": "Int64",
+    "city": "String",
+    "amount": "Float64",
+    "count": "Int64",
+    "day": "Date",
+    "at": "Datetime(time_unit='us', time_zone=None)",
+    "note": "String",
+    "flag": "Boolean",
+    "written": "String",
+    "before": "Int64",
+    "sum": "Int64"
+   },
+   "rows": [
+    {
+     "id": 1,
+     "city": "Berlin",
+     "amount": 10.0,
+     "count": 3,
+     "day": "2026-01-31",
+     "at": "2026-01-31 08:05:09",
+     "note": "a,b,c",
+     "flag": true,
+     "written": "31.01.2026",
+     "before": null,
+     "sum": 3
+    },
+    {
+     "id": 2,
+     "city": "berlin ",
+     "amount": 20.5,
+     "count": 1,
+     "day": "2026-02-01",
+     "at": "2026-02-01 00:00:00",
+     "note": "x",
+     "flag": false,
+     "written": "2026-02-01",
+     "before": null,
+     "sum": 1
+    },
+    {
+     "id": 3,
+     "city": "Köln",
+     "amount": null,
+     "count": 4,
+     "day": "2026-02-28",
+     "at": "2026-02-28 23:59:59",
+     "note": "",
+     "flag": null,
+     "written": "nothing",
+     "before": null,
+     "sum": 4
+    },
+    {
+     "id": 4,
+     "city": null,
+     "amount": 7.25,
+     "count": 1,
+     "day": null,
+     "at": "2026-03-01 00:00:00",
+     "note": " two  words ",
+     "flag": true,
+     "written": null,
+     "before": null,
+     "sum": 1
+    },
+    {
+     "id": 5,
+     "city": "Bonn",
+     "amount": 100.0,
+     "count": 5,
+     "day": "2026-07-04",
+     "at": null,
+     "note": null,
+     "flag": false,
+     "written": "04.07.2026",
+     "before": null,
+     "sum": 5
+    },
+    {
+     "id": 6,
+     "city": "Köln",
+     "amount": 7.25,
+     "count": 9,
+     "day": "2026-12-28",
+     "at": "2026-12-28 12:30:00",
+     "note": "a,b",
+     "flag": true,
+     "written": "28.12.2026",
+     "before": 4,
+     "sum": 13
+    }
+   ]
+  },
+  "code": "with_row_index('__row').sort(['id'], descending=[False], nulls_last=[False], maintain_order=True).with_columns([pl.col('count').shift(1).over(['city']).alias('before'), pl.col('count').cum_sum().forward_fill().over(['city']).alias('sum')]).sort('__row').drop('__row')"
+ },
+ {
+  "op": {
+   "window": {
+    "order": [
+     "count DESC"
+    ],
+    "add": {
+     "r": {
+      "function": "rank"
+     },
+     "d": {
+      "function": "dense_rank"
+     },
+     "m": {
+      "function": "moving_mean",
+      "column": "count",
+      "rows": 2
+     },
+     "share": {
+      "function": "share",
+      "column": "count"
+     }
+    }
+   }
+  },
+  "on": "data",
+  "result": {
+   "schema": {
+    "id": "Int64",
+    "city": "String",
+    "amount": "Float64",
+    "count": "Int64",
+    "day": "Date",
+    "at": "Datetime(time_unit='us', time_zone=None)",
+    "note": "String",
+    "flag": "Boolean",
+    "written": "String",
+    "r": "Int64",
+    "d": "UInt32",
+    "m": "Float64",
+    "share": "Float64"
+   },
+   "rows": [
+    {
+     "id": 1,
+     "city": "Berlin",
+     "amount": 10.0,
+     "count": 3,
+     "day": "2026-01-31",
+     "at": "2026-01-31 08:05:09",
+     "note": "a,b,c",
+     "flag": true,
+     "written": "31.01.2026",
+     "r": 4,
+     "d": 4,
+     "m": 3.5,
+     "share": 0.13043478260869565
+    },
+    {
+     "id": 2,
+     "city": "berlin ",
+     "amount": 20.5,
+     "count": 1,
+     "day": "2026-02-01",
+     "at": "2026-02-01 00:00:00",
+     "note": "x",
+     "flag": false,
+     "written": "2026-02-01",
+     "r": 5,
+     "d": 5,
+     "m": 2.0,
+     "share": 0.043478260869565216
+    },
+    {
+     "id": 3,
+     "city": "Köln",
+     "amount": null,
+     "count": 4,
+     "day": "2026-02-28",
+     "at": "2026-02-28 23:59:59",
+     "note": "",
+     "flag": null,
+     "written": "nothing",
+     "r": 3,
+     "d": 3,
+     "m": 4.5,
+     "share": 0.17391304347826086
+    },
+    {
+     "id": 4,
+     "city": null,
+     "amount": 7.25,
+     "count": 1,
+     "day": null,
+     "at": "2026-03-01 00:00:00",
+     "note": " two  words ",
+     "flag": true,
+     "written": null,
+     "r": 5,
+     "d": 5,
+     "m": 1.0,
+     "share": 0.043478260869565216
+    },
+    {
+     "id": 5,
+     "city": "Bonn",
+     "amount": 100.0,
+     "count": 5,
+     "day": "2026-07-04",
+     "at": null,
+     "note": null,
+     "flag": false,
+     "written": "04.07.2026",
+     "r": 2,
+     "d": 2,
+     "m": 7.0,
+     "share": 0.21739130434782608
+    },
+    {
+     "id": 6,
+     "city": "Köln",
+     "amount": 7.25,
+     "count": 9,
+     "day": "2026-12-28",
+     "at": "2026-12-28 12:30:00",
+     "note": "a,b",
+     "flag": true,
+     "written": "28.12.2026",
+     "r": 1,
+     "d": 1,
+     "m": 9.0,
+     "share": 0.391304347826087
+    }
+   ]
+  },
+  "code": "with_row_index('__row').sort(['count'], descending=[True], nulls_last=[False], maintain_order=True).with_columns([((pl.int_range(pl.len()) - pl.int_range(pl.len()).over(['count'])) + 1).alias('r'), (pl.struct(['count']).rle_id() + 1).alias('d'), pl.col('count').rolling_mean(window_size=2, min_samples=1).alias('m'), (pl.col('count') / pl.col('count').sum()).alias('share')]).sort('__row').drop('__row')"
+ },
+ {
+  "op": {
+   "top": {
+    "rows": 1,
+    "by": [
+     "city"
+    ],
+    "order": [
+     "count DESC"
+    ]
+   }
+  },
+  "on": "data",
+  "result": {
+   "schema": {
+    "id": "Int64",
+    "city": "String",
+    "amount": "Float64",
+    "count": "Int64",
+    "day": "Date",
+    "at": "Datetime(time_unit='us', time_zone=None)",
+    "note": "String",
+    "flag": "Boolean",
+    "written": "String"
+   },
+   "rows": [
+    {
+     "id": 4,
+     "city": null,
+     "amount": 7.25,
+     "count": 1,
+     "day": null,
+     "at": "2026-03-01 00:00:00",
+     "note": " two  words ",
+     "flag": true,
+     "written": null
+    },
+    {
+     "id": 1,
+     "city": "Berlin",
+     "amount": 10.0,
+     "count": 3,
+     "day": "2026-01-31",
+     "at": "2026-01-31 08:05:09",
+     "note": "a,b,c",
+     "flag": true,
+     "written": "31.01.2026"
+    },
+    {
+     "id": 5,
+     "city": "Bonn",
+     "amount": 100.0,
+     "count": 5,
+     "day": "2026-07-04",
+     "at": null,
+     "note": null,
+     "flag": false,
+     "written": "04.07.2026"
+    },
+    {
+     "id": 6,
+     "city": "Köln",
+     "amount": 7.25,
+     "count": 9,
+     "day": "2026-12-28",
+     "at": "2026-12-28 12:30:00",
+     "note": "a,b",
+     "flag": true,
+     "written": "28.12.2026"
+    },
+    {
+     "id": 2,
+     "city": "berlin ",
+     "amount": 20.5,
+     "count": 1,
+     "day": "2026-02-01",
+     "at": "2026-02-01 00:00:00",
+     "note": "x",
+     "flag": false,
+     "written": "2026-02-01"
+    }
+   ]
+  },
+  "code": "sort(['city', 'count'], descending=[False, True], nulls_last=[False, False], maintain_order=True).filter((pl.int_range(pl.len()).over(['city']) < 1))"
+ },
+ {
+  "op": {
+   "top": {
+    "rows": 2,
+    "order": [
+     "amount DESC NULLS LAST"
+    ]
+   }
+  },
+  "on": "data",
+  "result": {
+   "schema": {
+    "id": "Int64",
+    "city": "String",
+    "amount": "Float64",
+    "count": "Int64",
+    "day": "Date",
+    "at": "Datetime(time_unit='us', time_zone=None)",
+    "note": "String",
+    "flag": "Boolean",
+    "written": "String"
+   },
+   "rows": [
+    {
+     "id": 5,
+     "city": "Bonn",
+     "amount": 100.0,
+     "count": 5,
+     "day": "2026-07-04",
+     "at": null,
+     "note": null,
+     "flag": false,
+     "written": "04.07.2026"
+    },
+    {
+     "id": 2,
+     "city": "berlin ",
+     "amount": 20.5,
+     "count": 1,
+     "day": "2026-02-01",
+     "at": "2026-02-01 00:00:00",
+     "note": "x",
+     "flag": false,
+     "written": "2026-02-01"
+    }
+   ]
+  },
+  "code": "sort(['amount'], descending=[True], nulls_last=[True], maintain_order=True).head(2)"
+ },
+ {
+  "op": {
+   "pivot": {
+    "on": "flag",
+    "on_columns": [
+     true,
+     false
+    ],
+    "index": [
+     "city"
+    ],
+    "values": "count",
+    "aggregate": "sum"
+   }
+  },
+  "on": "data",
+  "result": {
+   "schema": {
+    "city": "String",
+    "true": "Int64",
+    "false": "Int64"
+   },
+   "rows": [
+    {
+     "city": "Berlin",
+     "true": 3,
+     "false": 0
+    },
+    {
+     "city": "berlin ",
+     "true": 0,
+     "false": 1
+    },
+    {
+     "city": "Köln",
+     "true": 9,
+     "false": 0
+    },
+    {
+     "city": null,
+     "true": 1,
+     "false": 0
+    },
+    {
+     "city": "Bonn",
+     "true": 0,
+     "false": 5
+    }
+   ]
+  },
+  "code": "pivot('flag', on_columns=[True, False], index=['city'], values='count', aggregate_function='sum', maintain_order=True)"
+ },
+ {
+  "op": {
+   "unpivot": {
+    "on": [
+     "amount",
+     "count"
+    ],
+    "index": [
+     "id"
+    ]
+   }
+  },
+  "on": "data",
+  "result": {
+   "schema": {
+    "id": "Int64",
+    "variable": "String",
+    "value": "Float64"
+   },
+   "rows": [
+    {
+     "id": 1,
+     "variable": "amount",
+     "value": 10.0
+    },
+    {
+     "id": 1,
+     "variable": "count",
+     "value": 3.0
+    },
+    {
+     "id": 2,
+     "variable": "amount",
+     "value": 20.5
+    },
+    {
+     "id": 2,
+     "variable": "count",
+     "value": 1.0
+    },
+    {
+     "id": 3,
+     "variable": "amount",
+     "value": null
+    },
+    {
+     "id": 3,
+     "variable": "count",
+     "value": 4.0
+    },
+    {
+     "id": 4,
+     "variable": "amount",
+     "value": 7.25
+    },
+    {
+     "id": 4,
+     "variable": "count",
+     "value": 1.0
+    },
+    {
+     "id": 5,
+     "variable": "amount",
+     "value": 100.0
+    },
+    {
+     "id": 5,
+     "variable": "count",
+     "value": 5.0
+    },
+    {
+     "id": 6,
+     "variable": "amount",
+     "value": 7.25
+    },
+    {
+     "id": 6,
+     "variable": "count",
+     "value": 9.0
+    }
+   ]
+  },
+  "code": "unpivot(on=['amount', 'count'], index=['id'], variable_name='variable', value_name='value')"
+ },
+ {
+  "op": {
+   "unpivot": {
+    "on": {
+     "type": "number"
+    },
+    "index": [
+     "city"
+    ],
+    "variable_name": "k",
+    "value_name": "v"
+   }
+  },
+  "on": "data",
+  "result": {
+   "schema": {
+    "city": "String",
+    "k": "String",
+    "v": "Float64"
+   },
+   "rows": [
+    {
+     "city": "Berlin",
+     "k": "id",
+     "v": 1.0
+    },
+    {
+     "city": "Berlin",
+     "k": "amount",
+     "v": 10.0
+    },
+    {
+     "city": "Berlin",
+     "k": "count",
+     "v": 3.0
+    },
+    {
+     "city": "berlin ",
+     "k": "id",
+     "v": 2.0
+    },
+    {
+     "city": "berlin ",
+     "k": "amount",
+     "v": 20.5
+    },
+    {
+     "city": "berlin ",
+     "k": "count",
+     "v": 1.0
+    },
+    {
+     "city": "Köln",
+     "k": "id",
+     "v": 3.0
+    },
+    {
+     "city": "Köln",
+     "k": "amount",
+     "v": null
+    },
+    {
+     "city": "Köln",
+     "k": "count",
+     "v": 4.0
+    },
+    {
+     "city": null,
+     "k": "id",
+     "v": 4.0
+    },
+    {
+     "city": null,
+     "k": "amount",
+     "v": 7.25
+    },
+    {
+     "city": null,
+     "k": "count",
+     "v": 1.0
+    },
+    {
+     "city": "Bonn",
+     "k": "id",
+     "v": 5.0
+    },
+    {
+     "city": "Bonn",
+     "k": "amount",
+     "v": 100.0
+    },
+    {
+     "city": "Bonn",
+     "k": "count",
+     "v": 5.0
+    },
+    {
+     "city": "Köln",
+     "k": "id",
+     "v": 6.0
+    },
+    {
+     "city": "Köln",
+     "k": "amount",
+     "v": 7.25
+    },
+    {
+     "city": "Köln",
+     "k": "count",
+     "v": 9.0
+    }
+   ]
+  },
+  "code": "unpivot(on=pl.selectors.numeric(), index=['city'], variable_name='k', value_name='v')"
+ },
+ {
+  "op": {
+   "across": {
+    "columns": [
+     "amount",
+     "count"
+    ],
+    "expression": "{column} * 2",
+    "name": "{column}_x2"
+   }
+  },
+  "on": "data",
+  "result": {
+   "schema": {
+    "id": "Int64",
+    "city": "String",
+    "amount": "Float64",
+    "count": "Int64",
+    "day": "Date",
+    "at": "Datetime(time_unit='us', time_zone=None)",
+    "note": "String",
+    "flag": "Boolean",
+    "written": "String",
+    "amount_x2": "Float64",
+    "count_x2": "Int64"
+   },
+   "rows": [
+    {
+     "id": 1,
+     "city": "Berlin",
+     "amount": 10.0,
+     "count": 3,
+     "day": "2026-01-31",
+     "at": "2026-01-31 08:05:09",
+     "note": "a,b,c",
+     "flag": true,
+     "written": "31.01.2026",
+     "amount_x2": 20.0,
+     "count_x2": 6
+    },
+    {
+     "id": 2,
+     "city": "berlin ",
+     "amount": 20.5,
+     "count": 1,
+     "day": "2026-02-01",
+     "at": "2026-02-01 00:00:00",
+     "note": "x",
+     "flag": false,
+     "written": "2026-02-01",
+     "amount_x2": 41.0,
+     "count_x2": 2
+    },
+    {
+     "id": 3,
+     "city": "Köln",
+     "amount": null,
+     "count": 4,
+     "day": "2026-02-28",
+     "at": "2026-02-28 23:59:59",
+     "note": "",
+     "flag": null,
+     "written": "nothing",
+     "amount_x2": null,
+     "count_x2": 8
+    },
+    {
+     "id": 4,
+     "city": null,
+     "amount": 7.25,
+     "count": 1,
+     "day": null,
+     "at": "2026-03-01 00:00:00",
+     "note": " two  words ",
+     "flag": true,
+     "written": null,
+     "amount_x2": 14.5,
+     "count_x2": 2
+    },
+    {
+     "id": 5,
+     "city": "Bonn",
+     "amount": 100.0,
+     "count": 5,
+     "day": "2026-07-04",
+     "at": null,
+     "note": null,
+     "flag": false,
+     "written": "04.07.2026",
+     "amount_x2": 200.0,
+     "count_x2": 10
+    },
+    {
+     "id": 6,
+     "city": "Köln",
+     "amount": 7.25,
+     "count": 9,
+     "day": "2026-12-28",
+     "at": "2026-12-28 12:30:00",
+     "note": "a,b",
+     "flag": true,
+     "written": "28.12.2026",
+     "amount_x2": 14.5,
+     "count_x2": 18
+    }
+   ]
+  },
+  "code": "pipe(ds.across, pl.col(['amount', 'count']), '{column} * 2', name='{column}_x2')"
+ },
+ {
+  "op": {
+   "concat": {
+    "with": [
+     "other"
+    ],
+    "how": "diagonal_relaxed"
+   }
+  },
+  "on": "data",
+  "result": {
+   "schema": {
+    "id": "Int64",
+    "city": "String",
+    "amount": "Float64",
+    "count": "Int64",
+    "day": "Date",
+    "at": "Datetime(time_unit='us', time_zone=None)",
+    "note": "String",
+    "flag": "Boolean",
+    "written": "String",
+    "rate": "Float64"
+   },
+   "rows": [
+    {
+     "id": 1,
+     "city": "Berlin",
+     "amount": 10.0,
+     "count": 3,
+     "day": "2026-01-31",
+     "at": "2026-01-31 08:05:09",
+     "note": "a,b,c",
+     "flag": true,
+     "written": "31.01.2026",
+     "rate": null
+    },
+    {
+     "id": 2,
+     "city": "berlin ",
+     "amount": 20.5,
+     "count": 1,
+     "day": "2026-02-01",
+     "at": "2026-02-01 00:00:00",
+     "note": "x",
+     "flag": false,
+     "written": "2026-02-01",
+     "rate": null
+    },
+    {
+     "id": 3,
+     "city": "Köln",
+     "amount": null,
+     "count": 4,
+     "day": "2026-02-28",
+     "at": "2026-02-28 23:59:59",
+     "note": "",
+     "flag": null,
+     "written": "nothing",
+     "rate": null
+    },
+    {
+     "id": 4,
+     "city": null,
+     "amount": 7.25,
+     "count": 1,
+     "day": null,
+     "at": "2026-03-01 00:00:00",
+     "note": " two  words ",
+     "flag": true,
+     "written": null,
+     "rate": null
+    },
+    {
+     "id": 5,
+     "city": "Bonn",
+     "amount": 100.0,
+     "count": 5,
+     "day": "2026-07-04",
+     "at": null,
+     "note": null,
+     "flag": false,
+     "written": "04.07.2026",
+     "rate": null
+    },
+    {
+     "id": 6,
+     "city": "Köln",
+     "amount": 7.25,
+     "count": 9,
+     "day": "2026-12-28",
+     "at": "2026-12-28 12:30:00",
+     "note": "a,b",
+     "flag": true,
+     "written": "28.12.2026",
+     "rate": null
+    },
+    {
+     "id": 1,
+     "city": "B",
+     "amount": null,
+     "count": null,
+     "day": null,
+     "at": null,
+     "note": null,
+     "flag": null,
+     "written": null,
+     "rate": 0.5
+    },
+    {
+     "id": 1,
+     "city": "B2",
+     "amount": null,
+     "count": null,
+     "day": null,
+     "at": null,
+     "note": null,
+     "flag": null,
+     "written": null,
+     "rate": 0.6
+    },
+    {
+     "id": 3,
+     "city": "K",
+     "amount": null,
+     "count": null,
+     "day": null,
+     "at": null,
+     "note": null,
+     "flag": null,
+     "written": null,
+     "rate": 0.7
+    },
+    {
+     "id": 7,
+     "city": "Z",
+     "amount": null,
+     "count": null,
+     "day": null,
+     "at": null,
+     "note": null,
+     "flag": null,
+     "written": null,
+     "rate": 0.8
+    }
+   ]
+  },
+  "code": "pipe(lambda lf: pl.concat([lf, other], how='diagonal_relaxed'))"
+ },
+ {
+  "op": {
+   "join_asof": {
+    "with": "other",
+    "on": "id",
+    "strategy": "backward"
+   }
+  },
+  "on": "data",
+  "result": {
+   "schema": {
+    "id": "Int64",
+    "city": "String",
+    "amount": "Float64",
+    "count": "Int64",
+    "day": "Date",
+    "at": "Datetime(time_unit='us', time_zone=None)",
+    "note": "String",
+    "flag": "Boolean",
+    "written": "String",
+    "city_right": "String",
+    "rate": "Float64"
+   },
+   "rows": [
+    {
+     "id": 1,
+     "city": "Berlin",
+     "amount": 10.0,
+     "count": 3,
+     "day": "2026-01-31",
+     "at": "2026-01-31 08:05:09",
+     "note": "a,b,c",
+     "flag": true,
+     "written": "31.01.2026",
+     "city_right": "B2",
+     "rate": 0.6
+    },
+    {
+     "id": 2,
+     "city": "berlin ",
+     "amount": 20.5,
+     "count": 1,
+     "day": "2026-02-01",
+     "at": "2026-02-01 00:00:00",
+     "note": "x",
+     "flag": false,
+     "written": "2026-02-01",
+     "city_right": "B2",
+     "rate": 0.6
+    },
+    {
+     "id": 3,
+     "city": "Köln",
+     "amount": null,
+     "count": 4,
+     "day": "2026-02-28",
+     "at": "2026-02-28 23:59:59",
+     "note": "",
+     "flag": null,
+     "written": "nothing",
+     "city_right": "K",
+     "rate": 0.7
+    },
+    {
+     "id": 4,
+     "city": null,
+     "amount": 7.25,
+     "count": 1,
+     "day": null,
+     "at": "2026-03-01 00:00:00",
+     "note": " two  words ",
+     "flag": true,
+     "written": null,
+     "city_right": "K",
+     "rate": 0.7
+    },
+    {
+     "id": 5,
+     "city": "Bonn",
+     "amount": 100.0,
+     "count": 5,
+     "day": "2026-07-04",
+     "at": null,
+     "note": null,
+     "flag": false,
+     "written": "04.07.2026",
+     "city_right": "K",
+     "rate": 0.7
+    },
+    {
+     "id": 6,
+     "city": "Köln",
+     "amount": 7.25,
+     "count": 9,
+     "day": "2026-12-28",
+     "at": "2026-12-28 12:30:00",
+     "note": "a,b",
+     "flag": true,
+     "written": "28.12.2026",
+     "city_right": "K",
+     "rate": 0.7
+    }
+   ]
+  },
+  "code": "sort('id').join_asof(other.sort('id'), on='id', by=None, strategy='backward', tolerance=None)"
+ },
+ {
+  "op": {
+   "hash": {
+    "columns": [
+     "city"
+    ],
+    "salt": "s"
+   }
+  },
+  "on": "data",
+  "result": {
+   "schema": {
+    "id": "Int64",
+    "city": "String",
+    "amount": "Float64",
+    "count": "Int64",
+    "day": "Date",
+    "at": "Datetime(time_unit='us', time_zone=None)",
+    "note": "String",
+    "flag": "Boolean",
+    "written": "String"
+   },
+   "rows": [
+    {
+     "id": 1,
+     "city": "7f143da592abbb6fc425bbbc23d63c5149993aef8a7d251923289194008c3318",
+     "amount": 10.0,
+     "count": 3,
+     "day": "2026-01-31",
+     "at": "2026-01-31 08:05:09",
+     "note": "a,b,c",
+     "flag": true,
+     "written": "31.01.2026"
+    },
+    {
+     "id": 2,
+     "city": "56e1c80421d1f0ff854da747e5fa516bf00a70f55ab529747ba8785591cfa7a4",
+     "amount": 20.5,
+     "count": 1,
+     "day": "2026-02-01",
+     "at": "2026-02-01 00:00:00",
+     "note": "x",
+     "flag": false,
+     "written": "2026-02-01"
+    },
+    {
+     "id": 3,
+     "city": "18898674a5e51b95651adbb4d88f3981770ab513ddacdacc0a7db959de5f251a",
+     "amount": null,
+     "count": 4,
+     "day": "2026-02-28",
+     "at": "2026-02-28 23:59:59",
+     "note": "",
+     "flag": null,
+     "written": "nothing"
+    },
+    {
+     "id": 4,
+     "city": null,
+     "amount": 7.25,
+     "count": 1,
+     "day": null,
+     "at": "2026-03-01 00:00:00",
+     "note": " two  words ",
+     "flag": true,
+     "written": null
+    },
+    {
+     "id": 5,
+     "city": "94a8f50cd2d7b29de6ab1c268f8cabd5358fab997d91a11c87d608c2e77587d1",
+     "amount": 100.0,
+     "count": 5,
+     "day": "2026-07-04",
+     "at": null,
+     "note": null,
+     "flag": false,
+     "written": "04.07.2026"
+    },
+    {
+     "id": 6,
+     "city": "18898674a5e51b95651adbb4d88f3981770ab513ddacdacc0a7db959de5f251a",
+     "amount": 7.25,
+     "count": 9,
+     "day": "2026-12-28",
+     "at": "2026-12-28 12:30:00",
+     "note": "a,b",
+     "flag": true,
+     "written": "28.12.2026"
+    }
+   ]
+  },
+  "code": "with_columns(ds.hash_text(pl.col(['city']), salt='s'))"
+ },
+ {
+  "op": {
+   "mask": {
+    "columns": [
+     "written"
+    ],
+    "last": 2
+   }
+  },
+  "on": "data",
+  "result": {
+   "schema": {
+    "id": "Int64",
+    "city": "String",
+    "amount": "Float64",
+    "count": "Int64",
+    "day": "Date",
+    "at": "Datetime(time_unit='us', time_zone=None)",
+    "note": "String",
+    "flag": "Boolean",
+    "written": "String"
+   },
+   "rows": [
+    {
+     "id": 1,
+     "city": "Berlin",
+     "amount": 10.0,
+     "count": 3,
+     "day": "2026-01-31",
+     "at": "2026-01-31 08:05:09",
+     "note": "a,b,c",
+     "flag": true,
+     "written": "********26"
+    },
+    {
+     "id": 2,
+     "city": "berlin ",
+     "amount": 20.5,
+     "count": 1,
+     "day": "2026-02-01",
+     "at": "2026-02-01 00:00:00",
+     "note": "x",
+     "flag": false,
+     "written": "********01"
+    },
+    {
+     "id": 3,
+     "city": "Köln",
+     "amount": null,
+     "count": 4,
+     "day": "2026-02-28",
+     "at": "2026-02-28 23:59:59",
+     "note": "",
+     "flag": null,
+     "written": "*****ng"
+    },
+    {
+     "id": 4,
+     "city": null,
+     "amount": 7.25,
+     "count": 1,
+     "day": null,
+     "at": "2026-03-01 00:00:00",
+     "note": " two  words ",
+     "flag": true,
+     "written": null
+    },
+    {
+     "id": 5,
+     "city": "Bonn",
+     "amount": 100.0,
+     "count": 5,
+     "day": "2026-07-04",
+     "at": null,
+     "note": null,
+     "flag": false,
+     "written": "********26"
+    },
+    {
+     "id": 6,
+     "city": "Köln",
+     "amount": 7.25,
+     "count": 9,
+     "day": "2026-12-28",
+     "at": "2026-12-28 12:30:00",
+     "note": "a,b",
+     "flag": true,
+     "written": "********26"
+    }
+   ]
+  },
+  "code": "with_columns(ds.mask_text(pl.col(['written']), first=0, last=2, character='*'))"
+ },
+ {
+  "op": {
+   "distance": {
+    "from": [
+     "amount",
+     "count"
+    ],
+    "to": [
+     52.5,
+     13.4
+    ],
+    "into": "km"
+   }
+  },
+  "on": "data",
+  "result": {
+   "schema": {
+    "id": "Int64",
+    "city": "String",
+    "amount": "Float64",
+    "count": "Int64",
+    "day": "Date",
+    "at": "Datetime(time_unit='us', time_zone=None)",
+    "note": "String",
+    "flag": "Boolean",
+    "written": "String",
+    "km": "Float64"
+   },
+   "rows": [
+    {
+     "id": 1,
+     "city": "Berlin",
+     "amount": 10.0,
+     "count": 3,
+     "day": "2026-01-31",
+     "at": "2026-01-31 08:05:09",
+     "note": "a,b,c",
+     "flag": true,
+     "written": "31.01.2026",
+     "km": 4817.94675023444
+    },
+    {
+     "id": 2,
+     "city": "berlin ",
+     "amount": 20.5,
+     "count": 1,
+     "day": "2026-02-01",
+     "at": "2026-02-01 00:00:00",
+     "note": "x",
+     "flag": false,
+     "written": "2026-02-01",
+     "km": 3715.089824062207
+    },
+    {
+     "id": 3,
+     "city": "Köln",
+     "amount": null,
+     "count": 4,
+     "day": "2026-02-28",
+     "at": "2026-02-28 23:59:59",
+     "note": "",
+     "flag": null,
+     "written": "nothing",
+     "km": null
+    },
+    {
+     "id": 4,
+     "city": null,
+     "amount": 7.25,
+     "count": 1,
+     "day": null,
+     "at": "2026-03-01 00:00:00",
+     "note": " two  words ",
+     "flag": true,
+     "written": null,
+     "km": 5156.744126476706
+    },
+    {
+     "id": 5,
+     "city": "Bonn",
+     "amount": 100.0,
+     "count": 5,
+     "day": "2026-07-04",
+     "at": null,
+     "note": null,
+     "flag": false,
+     "written": "04.07.2026",
+     "km": 5271.959980864519
+    },
+    {
+     "id": 6,
+     "city": "Köln",
+     "amount": 7.25,
+     "count": 9,
+     "day": "2026-12-28",
+     "at": "2026-12-28 12:30:00",
+     "note": "a,b",
+     "flag": true,
+     "written": "28.12.2026",
+     "km": 5047.524273435463
+    }
+   ]
+  },
+  "code": "with_columns(ds.distance(pl.col('amount'), pl.col('count'), 52.5, 13.4, unit='km').alias('km'))"
+ },
+ {
+  "op": {
+   "sample": {
+    "rows": 3,
+    "seed": 1
+   }
+  },
+  "on": "data",
+  "result": {
+   "schema": {
+    "id": "Int64",
+    "city": "String",
+    "amount": "Float64",
+    "count": "Int64",
+    "day": "Date",
+    "at": "Datetime(time_unit='us', time_zone=None)",
+    "note": "String",
+    "flag": "Boolean",
+    "written": "String"
+   },
+   "rows": [
+    {
+     "id": 1,
+     "city": "Berlin",
+     "amount": 10.0,
+     "count": 3,
+     "day": "2026-01-31",
+     "at": "2026-01-31 08:05:09",
+     "note": "a,b,c",
+     "flag": true,
+     "written": "31.01.2026"
+    },
+    {
+     "id": 4,
+     "city": null,
+     "amount": 7.25,
+     "count": 1,
+     "day": null,
+     "at": "2026-03-01 00:00:00",
+     "note": " two  words ",
+     "flag": true,
+     "written": null
+    },
+    {
+     "id": 6,
+     "city": "Köln",
+     "amount": 7.25,
+     "count": 9,
+     "day": "2026-12-28",
+     "at": "2026-12-28 12:30:00",
+     "note": "a,b",
+     "flag": true,
+     "written": "28.12.2026"
+    }
+   ]
+  },
+  "code": "pipe(ds.sample, rows=3, by=[], seed=1)"
+ },
+ {
+  "op": {
+   "sample": {
+    "fraction": 0.5,
+    "by": [
+     "flag"
+    ]
+   }
+  },
+  "on": "data",
+  "result": {
+   "schema": {
+    "id": "Int64",
+    "city": "String",
+    "amount": "Float64",
+    "count": "Int64",
+    "day": "Date",
+    "at": "Datetime(time_unit='us', time_zone=None)",
+    "note": "String",
+    "flag": "Boolean",
+    "written": "String"
+   },
+   "rows": [
+    {
+     "id": 4,
+     "city": null,
+     "amount": 7.25,
+     "count": 1,
+     "day": null,
+     "at": "2026-03-01 00:00:00",
+     "note": " two  words ",
+     "flag": true,
+     "written": null
+    },
+    {
+     "id": 5,
+     "city": "Bonn",
+     "amount": 100.0,
+     "count": 5,
+     "day": "2026-07-04",
+     "at": null,
+     "note": null,
+     "flag": false,
+     "written": "04.07.2026"
+    },
+    {
+     "id": 6,
+     "city": "Köln",
+     "amount": 7.25,
+     "count": 9,
+     "day": "2026-12-28",
+     "at": "2026-12-28 12:30:00",
+     "note": "a,b",
+     "flag": true,
+     "written": "28.12.2026"
+    }
+   ]
+  },
+  "code": "pipe(ds.sample, fraction=0.5, by=['flag'], seed=0)"
+ },
+ {
+  "op": {
+   "transpose": {
+    "names": "id",
+    "columns": [
+     "1",
+     "2"
+    ]
+   }
+  },
+  "on": "data",
+  "error": "ComputeError: cannot compare string with numeric type (i64)"
+ },
+ {
+  "op": {
+   "explode": [
+    "tags"
+   ]
+  },
+  "on": "places",
+  "result": {
+   "schema": {
+    "id": "Int64",
+    "lat": "Float64",
+    "lon": "Float64",
+    "name": "String",
+    "doc": "String",
+    "tags": "String",
+    "box": "Struct({'w': Int64, 'h': Float64})"
+   },
+   "rows": [
+    {
+     "id": 1,
+     "lat": 52.52,
+     "lon": 13.405,
+     "name": "Café Müller",
+     "doc": "{\"address\": {\"city\": \"Berlin\", \"no\": 5}, \"open\": true, \"since\": \"2020-01-31\", \"tags\": [\"a\", \"b\"]}",
+     "tags": "a",
+     "box": {
+      "w": 1,
+      "h": 2.5
+     }
+    },
+    {
+     "id": 1,
+     "lat": 52.52,
+     "lon": 13.405,
+     "name": "Café Müller",
+     "doc": "{\"address\": {\"city\": \"Berlin\", \"no\": 5}, \"open\": true, \"since\": \"2020-01-31\", \"tags\": [\"a\", \"b\"]}",
+     "tags": "b",
+     "box": {
+      "w": 1,
+      "h": 2.5
+     }
+    },
+    {
+     "id": 3,
+     "lat": 50.94,
+     "lon": 6.96,
+     "name": "Koelner Dom",
+     "doc": "{}",
+     "tags": null,
+     "box": null
+    },
+    {
+     "id": 4,
+     "lat": null,
+     "lon": 8.0,
+     "name": null,
+     "doc": null,
+     "tags": "c",
+     "box": {
+      "w": 4,
+      "h": 1.0
+     }
+    }
+   ]
+  },
+  "code": "explode(['tags'])"
+ },
+ {
+  "op": {
+   "unpack": {
+    "column": "box"
+   }
+  },
+  "on": "places",
+  "result": {
+   "schema": {
+    "id": "Int64",
+    "lat": "Float64",
+    "lon": "Float64",
+    "name": "String",
+    "doc": "String",
+    "tags": "List(String)",
+    "box": "Struct({'w': Int64, 'h': Float64})",
+    "w": "Int64",
+    "h": "Float64"
+   },
+   "rows": [
+    {
+     "id": 1,
+     "lat": 52.52,
+     "lon": 13.405,
+     "name": "Café Müller",
+     "doc": "{\"address\": {\"city\": \"Berlin\", \"no\": 5}, \"open\": true, \"since\": \"2020-01-31\", \"tags\": [\"a\", \"b\"]}",
+     "tags": [
+      "a",
+      "b"
+     ],
+     "box": {
+      "w": 1,
+      "h": 2.5
+     },
+     "w": 1,
+     "h": 2.5
+    },
+    {
+     "id": 2,
+     "lat": 48.14,
+     "lon": 11.58,
+     "name": "Muenchner Hof",
+     "doc": "{\"address\": {\"city\": \"München\"}, \"open\": false}",
+     "tags": [],
+     "box": {
+      "w": 3,
+      "h": null
+     },
+     "w": 3,
+     "h": null
+    },
+    {
+     "id": 3,
+     "lat": 50.94,
+     "lon": 6.96,
+     "name": "Koelner Dom",
+     "doc": "{}",
+     "tags": null,
+     "box": null,
+     "w": null,
+     "h": null
+    },
+    {
+     "id": 4,
+     "lat": null,
+     "lon": 8.0,
+     "name": null,
+     "doc": null,
+     "tags": [
+      "c"
+     ],
+     "box": {
+      "w": 4,
+      "h": 1.0
+     },
+     "w": 4,
+     "h": 1.0
+    }
+   ]
+  },
+  "code": "pipe(ds.unpack, 'box', {}, prefix='')"
+ },
+ {
+  "op": {
+   "unpack": {
+    "column": "box",
+    "fields": {
+     "w": "String"
+    },
+    "prefix": "box_"
+   }
+  },
+  "on": "places",
+  "result": {
+   "schema": {
+    "id": "Int64",
+    "lat": "Float64",
+    "lon": "Float64",
+    "name": "String",
+    "doc": "String",
+    "tags": "List(String)",
+    "box": "Struct({'w': Int64, 'h': Float64})",
+    "box_w": "String"
+   },
+   "rows": [
+    {
+     "id": 1,
+     "lat": 52.52,
+     "lon": 13.405,
+     "name": "Café Müller",
+     "doc": "{\"address\": {\"city\": \"Berlin\", \"no\": 5}, \"open\": true, \"since\": \"2020-01-31\", \"tags\": [\"a\", \"b\"]}",
+     "tags": [
+      "a",
+      "b"
+     ],
+     "box": {
+      "w": 1,
+      "h": 2.5
+     },
+     "box_w": "1"
+    },
+    {
+     "id": 2,
+     "lat": 48.14,
+     "lon": 11.58,
+     "name": "Muenchner Hof",
+     "doc": "{\"address\": {\"city\": \"München\"}, \"open\": false}",
+     "tags": [],
+     "box": {
+      "w": 3,
+      "h": null
+     },
+     "box_w": "3"
+    },
+    {
+     "id": 3,
+     "lat": 50.94,
+     "lon": 6.96,
+     "name": "Koelner Dom",
+     "doc": "{}",
+     "tags": null,
+     "box": null,
+     "box_w": null
+    },
+    {
+     "id": 4,
+     "lat": null,
+     "lon": 8.0,
+     "name": null,
+     "doc": null,
+     "tags": [
+      "c"
+     ],
+     "box": {
+      "w": 4,
+      "h": 1.0
+     },
+     "box_w": "4"
+    }
+   ]
+  },
+  "code": "pipe(ds.unpack, 'box', {'w': 'String'}, prefix='box_')"
+ },
+ {
+  "op": {
+   "unpack": {
+    "column": "doc",
+    "fields": {
+     "address.city": "String",
+     "address.no": "Int64",
+     "open": "Boolean",
+     "since": "Date",
+     "tags": "List(String)"
+    }
+   }
+  },
+  "on": "places",
+  "result": {
+   "schema": {
+    "id": "Int64",
+    "lat": "Float64",
+    "lon": "Float64",
+    "name": "String",
+    "doc": "String",
+    "tags": "List(String)",
+    "box": "Struct({'w': Int64, 'h': Float64})",
+    "address_city": "String",
+    "address_no": "Int64",
+    "open": "Boolean",
+    "since": "Date"
+   },
+   "rows": [
+    {
+     "id": 1,
+     "lat": 52.52,
+     "lon": 13.405,
+     "name": "Café Müller",
+     "doc": "{\"address\": {\"city\": \"Berlin\", \"no\": 5}, \"open\": true, \"since\": \"2020-01-31\", \"tags\": [\"a\", \"b\"]}",
+     "tags": [
+      "a",
+      "b"
+     ],
+     "box": {
+      "w": 1,
+      "h": 2.5
+     },
+     "address_city": "Berlin",
+     "address_no": 5,
+     "open": true,
+     "since": "2020-01-31"
+    },
+    {
+     "id": 2,
+     "lat": 48.14,
+     "lon": 11.58,
+     "name": "Muenchner Hof",
+     "doc": "{\"address\": {\"city\": \"München\"}, \"open\": false}",
+     "tags": null,
+     "box": {
+      "w": 3,
+      "h": null
+     },
+     "address_city": "München",
+     "address_no": null,
+     "open": false,
+     "since": null
+    },
+    {
+     "id": 3,
+     "lat": 50.94,
+     "lon": 6.96,
+     "name": "Koelner Dom",
+     "doc": "{}",
+     "tags": null,
+     "box": null,
+     "address_city": null,
+     "address_no": null,
+     "open": null,
+     "since": null
+    },
+    {
+     "id": 4,
+     "lat": null,
+     "lon": 8.0,
+     "name": null,
+     "doc": null,
+     "tags": null,
+     "box": {
+      "w": 4,
+      "h": 1.0
+     },
+     "address_city": null,
+     "address_no": null,
+     "open": null,
+     "since": null
+    }
+   ]
+  },
+  "code": "pipe(ds.unpack, 'doc', {'address.city': 'String', 'address.no': 'Int64', 'open': 'Boolean', 'since': 'Date', 'tags': 'List(String)'}, prefix='')"
+ },
+ {
+  "op": {
+   "join_near": {
+    "with": "areas",
+    "at": [
+     "lat",
+     "lon"
+    ],
+    "to": [
+     "y",
+     "x"
+    ],
+    "within": 50
+   }
+  },
+  "on": "places",
+  "result": {
+   "schema": {
+    "id": "Int64",
+    "lat": "Float64",
+    "lon": "Float64",
+    "name": "String",
+    "doc": "String",
+    "tags": "List(String)",
+    "box": "Struct({'w': Int64, 'h': Float64})",
+    "distance": "Float64",
+    "area": "String",
+    "y": "Float64",
+    "x": "Float64",
+    "label": "String",
+    "shape": "String"
+   },
+   "rows": [
+    {
+     "id": 1,
+     "lat": 52.52,
+     "lon": 13.405,
+     "name": "Café Müller",
+     "doc": "{\"address\": {\"city\": \"Berlin\", \"no\": 5}, \"open\": true, \"since\": \"2020-01-31\", \"tags\": [\"a\", \"b\"]}",
+     "tags": [
+      "a",
+      "b"
+     ],
+     "box": {
+      "w": 1,
+      "h": 2.5
+     },
+     "distance": 2.24949748881302,
+     "area": "east",
+     "y": 52.5,
+     "x": 13.4,
+     "label": "Cafe Mueller",
+     "shape": "{\"type\": \"Polygon\", \"coordinates\": [[[12.0, 51.0], [14.0, 51.0], [14.0, 53.0], [12.0, 53.0], [12.0, 51.0]]]}"
+    },
+    {
+     "id": 2,
+     "lat": 48.14,
+     "lon": 11.58,
+     "name": "Muenchner Hof",
+     "doc": "{\"address\": {\"city\": \"München\"}, \"open\": false}",
+     "tags": [],
+     "box": {
+      "w": 3,
+      "h": null
+     },
+     "distance": 7.419454034285258,
+     "area": "south",
+     "y": 48.1,
+     "x": 11.5,
+     "label": "Münchner Hof",
+     "shape": "POLYGON ((11 47, 12 47, 12 49, 11 49, 11 47))"
+    },
+    {
+     "id": 3,
+     "lat": 50.94,
+     "lon": 6.96,
+     "name": "Koelner Dom",
+     "doc": "{}",
+     "tags": null,
+     "box": null,
+     "distance": 5.257841863423059,
+     "area": "ring",
+     "y": 50.9,
+     "x": 7.0,
+     "label": "Kölner Dom!",
+     "shape": "{\"geometry\": {\"type\": \"MultiPolygon\", \"coordinates\": [[[[6.0, 50.0], [8.0, 50.0], [8.0, 52.0], [6.0, 52.0], [6.0, 50.0]], [[6.5, 50.5], [7.5, 50.5], [7.5, 51.5], [6.5, 51.5], [6.5, 50.5]]]]}}"
+    },
+    {
+     "id": 4,
+     "lat": null,
+     "lon": 8.0,
+     "name": null,
+     "doc": null,
+     "tags": [
+      "c"
+     ],
+     "box": {
+      "w": 4,
+      "h": 1.0
+     },
+     "distance": null,
+     "area": null,
+     "y": null,
+     "x": null,
+     "label": null,
+     "shape": null
+    }
+   ]
+  },
+  "code": "pipe(ds.join_near, areas, at=['lat', 'lon'], to=['y', 'x'], within=50.0, unit='km', keep='nearest', how='left', into='distance', suffix='_right')"
+ },
+ {
+  "op": {
+   "join_near": {
+    "with": "areas",
+    "at": [
+     "lat",
+     "lon"
+    ],
+    "to": [
+     "y",
+     "x"
+    ],
+    "how": "inner",
+    "unit": "mi"
+   }
+  },
+  "on": "places",
+  "result": {
+   "schema": {
+    "id": "Int64",
+    "lat": "Float64",
+    "lon": "Float64",
+    "name": "String",
+    "doc": "String",
+    "tags": "List(String)",
+    "box": "Struct({'w': Int64, 'h': Float64})",
+    "distance": "Float64",
+    "area": "String",
+    "y": "Float64",
+    "x": "Float64",
+    "label": "String",
+    "shape": "String"
+   },
+   "rows": [
+    {
+     "id": 1,
+     "lat": 52.52,
+     "lon": 13.405,
+     "name": "Café Müller",
+     "doc": "{\"address\": {\"city\": \"Berlin\", \"no\": 5}, \"open\": true, \"since\": \"2020-01-31\", \"tags\": [\"a\", \"b\"]}",
+     "tags": [
+      "a",
+      "b"
+     ],
+     "box": {
+      "w": 1,
+      "h": 2.5
+     },
+     "distance": 1.3977729246206925,
+     "area": "east",
+     "y": 52.5,
+     "x": 13.4,
+     "label": "Cafe Mueller",
+     "shape": "{\"type\": \"Polygon\", \"coordinates\": [[[12.0, 51.0], [14.0, 51.0], [14.0, 53.0], [12.0, 53.0], [12.0, 51.0]]]}"
+    },
+    {
+     "id": 2,
+     "lat": 48.14,
+     "lon": 11.58,
+     "name": "Muenchner Hof",
+     "doc": "{\"address\": {\"city\": \"München\"}, \"open\": false}",
+     "tags": [],
+     "box": {
+      "w": 3,
+      "h": null
+     },
+     "distance": 4.610234959659349,
+     "area": "south",
+     "y": 48.1,
+     "x": 11.5,
+     "label": "Münchner Hof",
+     "shape": "POLYGON ((11 47, 12 47, 12 49, 11 49, 11 47))"
+    },
+    {
+     "id": 3,
+     "lat": 50.94,
+     "lon": 6.96,
+     "name": "Koelner Dom",
+     "doc": "{}",
+     "tags": null,
+     "box": null,
+     "distance": 3.2670714393675135,
+     "area": "ring",
+     "y": 50.9,
+     "x": 7.0,
+     "label": "Kölner Dom!",
+     "shape": "{\"geometry\": {\"type\": \"MultiPolygon\", \"coordinates\": [[[[6.0, 50.0], [8.0, 50.0], [8.0, 52.0], [6.0, 52.0], [6.0, 50.0]], [[6.5, 50.5], [7.5, 50.5], [7.5, 51.5], [6.5, 51.5], [6.5, 50.5]]]]}}"
+    }
+   ]
+  },
+  "code": "pipe(ds.join_near, areas, at=['lat', 'lon'], to=['y', 'x'], unit='mi', keep='nearest', how='inner', into='distance', suffix='_right')"
+ },
+ {
+  "op": {
+   "join_near": {
+    "with": "areas",
+    "at": [
+     "lat",
+     "lon"
+    ],
+    "to": [
+     "y",
+     "x"
+    ],
+    "within": 600,
+    "keep": "all",
+    "into": "km",
+    "suffix": "_area"
+   }
+  },
+  "on": "places",
+  "result": {
+   "schema": {
+    "id": "Int64",
+    "lat": "Float64",
+    "lon": "Float64",
+    "name": "String",
+    "doc": "String",
+    "tags": "List(String)",
+    "box": "Struct({'w': Int64, 'h': Float64})",
+    "km": "Float64",
+    "area": "String",
+    "y": "Float64",
+    "x": "Float64",
+    "label": "String",
+    "shape": "String"
+   },
+   "rows": [
+    {
+     "id": 1,
+     "lat": 52.52,
+     "lon": 13.405,
+     "name": "Café Müller",
+     "doc": "{\"address\": {\"city\": \"Berlin\", \"no\": 5}, \"open\": true, \"since\": \"2020-01-31\", \"tags\": [\"a\", \"b\"]}",
+     "tags": [
+      "a",
+      "b"
+     ],
+     "box": {
+      "w": 1,
+      "h": 2.5
+     },
+     "km": 2.24949748881302,
+     "area": "east",
+     "y": 52.5,
+     "x": 13.4,
+     "label": "Cafe Mueller",
+     "shape": "{\"type\": \"Polygon\", \"coordinates\": [[[12.0, 51.0], [14.0, 51.0], [14.0, 53.0], [12.0, 53.0], [12.0, 51.0]]]}"
+    },
+    {
+     "id": 1,
+     "lat": 52.52,
+     "lon": 13.405,
+     "name": "Café Müller",
+     "doc": "{\"address\": {\"city\": \"Berlin\", \"no\": 5}, \"open\": true, \"since\": \"2020-01-31\", \"tags\": [\"a\", \"b\"]}",
+     "tags": [
+      "a",
+      "b"
+     ],
+     "box": {
+      "w": 1,
+      "h": 2.5
+     },
+     "km": 509.7114370682427,
+     "area": "south",
+     "y": 48.1,
+     "x": 11.5,
+     "label": "Münchner Hof",
+     "shape": "POLYGON ((11 47, 12 47, 12 49, 11 49, 11 47))"
+    },
+    {
+     "id": 1,
+     "lat": 52.52,
+     "lon": 13.405,
+     "name": "Café Müller",
+     "doc": "{\"address\": {\"city\": \"Berlin\", \"no\": 5}, \"open\": true, \"since\": \"2020-01-31\", \"tags\": [\"a\", \"b\"]}",
+     "tags": [
+      "a",
+      "b"
+     ],
+     "box": {
+      "w": 1,
+      "h": 2.5
+     },
+     "km": 476.450164954701,
+     "area": "ring",
+     "y": 50.9,
+     "x": 7.0,
+     "label": "Kölner Dom!",
+     "shape": "{\"geometry\": {\"type\": \"MultiPolygon\", \"coordinates\": [[[[6.0, 50.0], [8.0, 50.0], [8.0, 52.0], [6.0, 52.0], [6.0, 50.0]], [[6.5, 50.5], [7.5, 50.5], [7.5, 51.5], [6.5, 51.5], [6.5, 50.5]]]]}}"
+    },
+    {
+     "id": 2,
+     "lat": 48.14,
+     "lon": 11.58,
+     "name": "Muenchner Hof",
+     "doc": "{\"address\": {\"city\": \"München\"}, \"open\": false}",
+     "tags": [],
+     "box": {
+      "w": 3,
+      "h": null
+     },
+     "km": 501.69123861279786,
+     "area": "east",
+     "y": 52.5,
+     "x": 13.4,
+     "label": "Cafe Mueller",
+     "shape": "{\"type\": \"Polygon\", \"coordinates\": [[[12.0, 51.0], [14.0, 51.0], [14.0, 53.0], [12.0, 53.0], [12.0, 51.0]]]}"
+    },
+    {
+     "id": 2,
+     "lat": 48.14,
+     "lon": 11.58,
+     "name": "Muenchner Hof",
+     "doc": "{\"address\": {\"city\": \"München\"}, \"open\": false}",
+     "tags": [],
+     "box": {
+      "w": 3,
+      "h": null
+     },
+     "km": 7.419454034285258,
+     "area": "south",
+     "y": 48.1,
+     "x": 11.5,
+     "label": "Münchner Hof",
+     "shape": "POLYGON ((11 47, 12 47, 12 49, 11 49, 11 47))"
+    },
+    {
+     "id": 2,
+     "lat": 48.14,
+     "lon": 11.58,
+     "name": "Muenchner Hof",
+     "doc": "{\"address\": {\"city\": \"München\"}, \"open\": false}",
+     "tags": [],
+     "box": {
+      "w": 3,
+      "h": null
+     },
+     "km": 450.94202632948765,
+     "area": "ring",
+     "y": 50.9,
+     "x": 7.0,
+     "label": "Kölner Dom!",
+     "shape": "{\"geometry\": {\"type\": \"MultiPolygon\", \"coordinates\": [[[[6.0, 50.0], [8.0, 50.0], [8.0, 52.0], [6.0, 52.0], [6.0, 50.0]], [[6.5, 50.5], [7.5, 50.5], [7.5, 51.5], [6.5, 51.5], [6.5, 50.5]]]]}}"
+    },
+    {
+     "id": 3,
+     "lat": 50.94,
+     "lon": 6.96,
+     "name": "Koelner Dom",
+     "doc": "{}",
+     "tags": null,
+     "box": null,
+     "km": 476.1248379444222,
+     "area": "east",
+     "y": 52.5,
+     "x": 13.4,
+     "label": "Cafe Mueller",
+     "shape": "{\"type\": \"Polygon\", \"coordinates\": [[[12.0, 51.0], [14.0, 51.0], [14.0, 53.0], [12.0, 53.0], [12.0, 51.0]]]}"
+    },
+    {
+     "id": 3,
+     "lat": 50.94,
+     "lon": 6.96,
+     "name": "Koelner Dom",
+     "doc": "{}",
+     "tags": null,
+     "box": null,
+     "km": 454.95475118520216,
+     "area": "south",
+     "y": 48.1,
+     "x": 11.5,
+     "label": "Münchner Hof",
+     "shape": "POLYGON ((11 47, 12 47, 12 49, 11 49, 11 47))"
+    },
+    {
+     "id": 3,
+     "lat": 50.94,
+     "lon": 6.96,
+     "name": "Koelner Dom",
+     "doc": "{}",
+     "tags": null,
+     "box": null,
+     "km": 5.257841863423059,
+     "area": "ring",
+     "y": 50.9,
+     "x": 7.0,
+     "label": "Kölner Dom!",
+     "shape": "{\"geometry\": {\"type\": \"MultiPolygon\", \"coordinates\": [[[[6.0, 50.0], [8.0, 50.0], [8.0, 52.0], [6.0, 52.0], [6.0, 50.0]], [[6.5, 50.5], [7.5, 50.5], [7.5, 51.5], [6.5, 51.5], [6.5, 50.5]]]]}}"
+    },
+    {
+     "id": 4,
+     "lat": null,
+     "lon": 8.0,
+     "name": null,
+     "doc": null,
+     "tags": [
+      "c"
+     ],
+     "box": {
+      "w": 4,
+      "h": 1.0
+     },
+     "km": null,
+     "area": null,
+     "y": null,
+     "x": null,
+     "label": null,
+     "shape": null
+    }
+   ]
+  },
+  "code": "pipe(ds.join_near, areas, at=['lat', 'lon'], to=['y', 'x'], within=600.0, unit='km', keep='all', how='left', into='km', suffix='_area')"
+ },
+ {
+  "op": {
+   "join_area": {
+    "with": "areas",
+    "at": [
+     "lat",
+     "lon"
+    ],
+    "area": "shape"
+   }
+  },
+  "on": "places",
+  "result": {
+   "schema": {
+    "id": "Int64",
+    "lat": "Float64",
+    "lon": "Float64",
+    "name": "String",
+    "doc": "String",
+    "tags": "List(String)",
+    "box": "Struct({'w': Int64, 'h': Float64})",
+    "area": "String",
+    "y": "Float64",
+    "x": "Float64",
+    "label": "String",
+    "shape": "String"
+   },
+   "rows": [
+    {
+     "id": 1,
+     "lat": 52.52,
+     "lon": 13.405,
+     "name": "Café Müller",
+     "doc": "{\"address\": {\"city\": \"Berlin\", \"no\": 5}, \"open\": true, \"since\": \"2020-01-31\", \"tags\": [\"a\", \"b\"]}",
+     "tags": [
+      "a",
+      "b"
+     ],
+     "box": {
+      "w": 1,
+      "h": 2.5
+     },
+     "area": "east",
+     "y": 52.5,
+     "x": 13.4,
+     "label": "Cafe Mueller",
+     "shape": "{\"type\": \"Polygon\", \"coordinates\": [[[12.0, 51.0], [14.0, 51.0], [14.0, 53.0], [12.0, 53.0], [12.0, 51.0]]]}"
+    },
+    {
+     "id": 2,
+     "lat": 48.14,
+     "lon": 11.58,
+     "name": "Muenchner Hof",
+     "doc": "{\"address\": {\"city\": \"München\"}, \"open\": false}",
+     "tags": [],
+     "box": {
+      "w": 3,
+      "h": null
+     },
+     "area": "south",
+     "y": 48.1,
+     "x": 11.5,
+     "label": "Münchner Hof",
+     "shape": "POLYGON ((11 47, 12 47, 12 49, 11 49, 11 47))"
+    },
+    {
+     "id": 3,
+     "lat": 50.94,
+     "lon": 6.96,
+     "name": "Koelner Dom",
+     "doc": "{}",
+     "tags": null,
+     "box": null,
+     "area": null,
+     "y": null,
+     "x": null,
+     "label": null,
+     "shape": null
+    },
+    {
+     "id": 4,
+     "lat": null,
+     "lon": 8.0,
+     "name": null,
+     "doc": null,
+     "tags": [
+      "c"
+     ],
+     "box": {
+      "w": 4,
+      "h": 1.0
+     },
+     "area": null,
+     "y": null,
+     "x": null,
+     "label": null,
+     "shape": null
+    }
+   ]
+  },
+  "code": "pipe(ds.join_area, areas, at=['lat', 'lon'], area='shape', how='left', suffix='_right')"
+ },
+ {
+  "op": {
+   "join_area": {
+    "with": "areas",
+    "at": [
+     "lat",
+     "lon"
+    ],
+    "area": "shape",
+    "how": "inner"
+   }
+  },
+  "on": "places",
+  "result": {
+   "schema": {
+    "id": "Int64",
+    "lat": "Float64",
+    "lon": "Float64",
+    "name": "String",
+    "doc": "String",
+    "tags": "List(String)",
+    "box": "Struct({'w': Int64, 'h': Float64})",
+    "area": "String",
+    "y": "Float64",
+    "x": "Float64",
+    "label": "String",
+    "shape": "String"
+   },
+   "rows": [
+    {
+     "id": 1,
+     "lat": 52.52,
+     "lon": 13.405,
+     "name": "Café Müller",
+     "doc": "{\"address\": {\"city\": \"Berlin\", \"no\": 5}, \"open\": true, \"since\": \"2020-01-31\", \"tags\": [\"a\", \"b\"]}",
+     "tags": [
+      "a",
+      "b"
+     ],
+     "box": {
+      "w": 1,
+      "h": 2.5
+     },
+     "area": "east",
+     "y": 52.5,
+     "x": 13.4,
+     "label": "Cafe Mueller",
+     "shape": "{\"type\": \"Polygon\", \"coordinates\": [[[12.0, 51.0], [14.0, 51.0], [14.0, 53.0], [12.0, 53.0], [12.0, 51.0]]]}"
+    },
+    {
+     "id": 2,
+     "lat": 48.14,
+     "lon": 11.58,
+     "name": "Muenchner Hof",
+     "doc": "{\"address\": {\"city\": \"München\"}, \"open\": false}",
+     "tags": [],
+     "box": {
+      "w": 3,
+      "h": null
+     },
+     "area": "south",
+     "y": 48.1,
+     "x": 11.5,
+     "label": "Münchner Hof",
+     "shape": "POLYGON ((11 47, 12 47, 12 49, 11 49, 11 47))"
+    }
+   ]
+  },
+  "code": "pipe(ds.join_area, areas, at=['lat', 'lon'], area='shape', how='inner', suffix='_right')"
+ },
+ {
+  "op": {
+   "join_fuzzy": {
+    "with": "areas",
+    "on": "name",
+    "to": "label"
+   }
+  },
+  "on": "places",
+  "result": {
+   "schema": {
+    "id": "Int64",
+    "lat": "Float64",
+    "lon": "Float64",
+    "name": "String",
+    "doc": "String",
+    "tags": "List(String)",
+    "box": "Struct({'w': Int64, 'h': Float64})",
+    "similarity": "Float64",
+    "area": "String",
+    "y": "Float64",
+    "x": "Float64",
+    "label": "String",
+    "shape": "String"
+   },
+   "rows": [
+    {
+     "id": 1,
+     "lat": 52.52,
+     "lon": 13.405,
+     "name": "Café Müller",
+     "doc": "{\"address\": {\"city\": \"Berlin\", \"no\": 5}, \"open\": true, \"since\": \"2020-01-31\", \"tags\": [\"a\", \"b\"]}",
+     "tags": [
+      "a",
+      "b"
+     ],
+     "box": {
+      "w": 1,
+      "h": 2.5
+     },
+     "similarity": 1.0,
+     "area": "none",
+     "y": 0.0,
+     "x": 0.0,
+     "label": "Cafe Müller",
+     "shape": null
+    },
+    {
+     "id": 2,
+     "lat": 48.14,
+     "lon": 11.58,
+     "name": "Muenchner Hof",
+     "doc": "{\"address\": {\"city\": \"München\"}, \"open\": false}",
+     "tags": [],
+     "box": {
+      "w": 3,
+      "h": null
+     },
+     "similarity": 0.8148148148148148,
+     "area": "south",
+     "y": 48.1,
+     "x": 11.5,
+     "label": "Münchner Hof",
+     "shape": "POLYGON ((11 47, 12 47, 12 49, 11 49, 11 47))"
+    },
+    {
+     "id": 3,
+     "lat": 50.94,
+     "lon": 6.96,
+     "name": "Koelner Dom",
+     "doc": "{}",
+     "tags": null,
+     "box": null,
+     "similarity": 0.782608695652174,
+     "area": "ring",
+     "y": 50.9,
+     "x": 7.0,
+     "label": "Kölner Dom!",
+     "shape": "{\"geometry\": {\"type\": \"MultiPolygon\", \"coordinates\": [[[[6.0, 50.0], [8.0, 50.0], [8.0, 52.0], [6.0, 52.0], [6.0, 50.0]], [[6.5, 50.5], [7.5, 50.5], [7.5, 51.5], [6.5, 51.5], [6.5, 50.5]]]]}}"
+    },
+    {
+     "id": 4,
+     "lat": null,
+     "lon": 8.0,
+     "name": null,
+     "doc": null,
+     "tags": [
+      "c"
+     ],
+     "box": {
+      "w": 4,
+      "h": 1.0
+     },
+     "similarity": null,
+     "area": null,
+     "y": null,
+     "x": null,
+     "label": null,
+     "shape": null
+    }
+   ]
+  },
+  "code": "pipe(ds.join_fuzzy, areas, on='name', to='label', by=[], threshold=0.5, keep='best', how='left', into='similarity', suffix='_right')"
+ },
+ {
+  "op": {
+   "join_fuzzy": {
+    "with": "areas",
+    "on": "name",
+    "to": "label",
+    "threshold": 0.2,
+    "keep": "all",
+    "how": "inner"
+   }
+  },
+  "on": "places",
+  "result": {
+   "schema": {
+    "id": "Int64",
+    "lat": "Float64",
+    "lon": "Float64",
+    "name": "String",
+    "doc": "String",
+    "tags": "List(String)",
+    "box": "Struct({'w': Int64, 'h': Float64})",
+    "similarity": "Float64",
+    "area": "String",
+    "y": "Float64",
+    "x": "Float64",
+    "label": "String",
+    "shape": "String"
+   },
+   "rows": [
+    {
+     "id": 1,
+     "lat": 52.52,
+     "lon": 13.405,
+     "name": "Café Müller",
+     "doc": "{\"address\": {\"city\": \"Berlin\", \"no\": 5}, \"open\": true, \"since\": \"2020-01-31\", \"tags\": [\"a\", \"b\"]}",
+     "tags": [
+      "a",
+      "b"
+     ],
+     "box": {
+      "w": 1,
+      "h": 2.5
+     },
+     "similarity": 0.8,
+     "area": "east",
+     "y": 52.5,
+     "x": 13.4,
+     "label": "Cafe Mueller",
+     "shape": "{\"type\": \"Polygon\", \"coordinates\": [[[12.0, 51.0], [14.0, 51.0], [14.0, 53.0], [12.0, 53.0], [12.0, 51.0]]]}"
+    },
+    {
+     "id": 1,
+     "lat": 52.52,
+     "lon": 13.405,
+     "name": "Café Müller",
+     "doc": "{\"address\": {\"city\": \"Berlin\", \"no\": 5}, \"open\": true, \"since\": \"2020-01-31\", \"tags\": [\"a\", \"b\"]}",
+     "tags": [
+      "a",
+      "b"
+     ],
+     "box": {
+      "w": 1,
+      "h": 2.5
+     },
+     "similarity": 0.24,
+     "area": "south",
+     "y": 48.1,
+     "x": 11.5,
+     "label": "Münchner Hof",
+     "shape": "POLYGON ((11 47, 12 47, 12 49, 11 49, 11 47))"
+    },
+    {
+     "id": 1,
+     "lat": 52.52,
+     "lon": 13.405,
+     "name": "Café Müller",
+     "doc": "{\"address\": {\"city\": \"Berlin\", \"no\": 5}, \"open\": true, \"since\": \"2020-01-31\", \"tags\": [\"a\", \"b\"]}",
+     "tags": [
+      "a",
+      "b"
+     ],
+     "box": {
+      "w": 1,
+      "h": 2.5
+     },
+     "similarity": 1.0,
+     "area": "none",
+     "y": 0.0,
+     "x": 0.0,
+     "label": "Cafe Müller",
+     "shape": null
+    },
+    {
+     "id": 2,
+     "lat": 48.14,
+     "lon": 11.58,
+     "name": "Muenchner Hof",
+     "doc": "{\"address\": {\"city\": \"München\"}, \"open\": false}",
+     "tags": [],
+     "box": {
+      "w": 3,
+      "h": null
+     },
+     "similarity": 0.2962962962962963,
+     "area": "east",
+     "y": 52.5,
+     "x": 13.4,
+     "label": "Cafe Mueller",
+     "shape": "{\"type\": \"Polygon\", \"coordinates\": [[[12.0, 51.0], [14.0, 51.0], [14.0, 53.0], [12.0, 53.0], [12.0, 51.0]]]}"
+    },
+    {
+     "id": 2,
+     "lat": 48.14,
+     "lon": 11.58,
+     "name": "Muenchner Hof",
+     "doc": "{\"address\": {\"city\": \"München\"}, \"open\": false}",
+     "tags": [],
+     "box": {
+      "w": 3,
+      "h": null
+     },
+     "similarity": 0.8148148148148148,
+     "area": "south",
+     "y": 48.1,
+     "x": 11.5,
+     "label": "Münchner Hof",
+     "shape": "POLYGON ((11 47, 12 47, 12 49, 11 49, 11 47))"
+    },
+    {
+     "id": 2,
+     "lat": 48.14,
+     "lon": 11.58,
+     "name": "Muenchner Hof",
+     "doc": "{\"address\": {\"city\": \"München\"}, \"open\": false}",
+     "tags": [],
+     "box": {
+      "w": 3,
+      "h": null
+     },
+     "similarity": 0.23076923076923078,
+     "area": "none",
+     "y": 0.0,
+     "x": 0.0,
+     "label": "Cafe Müller",
+     "shape": null
+    },
+    {
+     "id": 3,
+     "lat": 50.94,
+     "lon": 6.96,
+     "name": "Koelner Dom",
+     "doc": "{}",
+     "tags": null,
+     "box": null,
+     "similarity": 0.782608695652174,
+     "area": "ring",
+     "y": 50.9,
+     "x": 7.0,
+     "label": "Kölner Dom!",
+     "shape": "{\"geometry\": {\"type\": \"MultiPolygon\", \"coordinates\": [[[[6.0, 50.0], [8.0, 50.0], [8.0, 52.0], [6.0, 52.0], [6.0, 50.0]], [[6.5, 50.5], [7.5, 50.5], [7.5, 51.5], [6.5, 51.5], [6.5, 50.5]]]]}}"
+    }
+   ]
+  },
+  "code": "pipe(ds.join_fuzzy, areas, on='name', to='label', by=[], threshold=0.2, keep='all', how='inner', into='similarity', suffix='_right')"
+ }
+]

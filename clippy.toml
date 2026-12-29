@@ -1,0 +1,2 @@
+# Names that are no code, though they look like it.
+doc-valid-idents = ["MLflow", "OpenAPI", ".."]

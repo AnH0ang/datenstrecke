@@ -1,0 +1,31 @@
+[package]
+name = "datenstrecke-cli"
+version = "0.3.0"
+edition = "2024"
+rust-version = "1.99"
+license = "Apache-2.0"
+publish = false
+description = "The command line of datenstrecke: check, plan and build projects in a folder."
+
+[[bin]]
+name = "datenstrecke"
+path = "src/main.rs"
+
+[dependencies]
+axum = { version = "0.8", default-features = false, features = ["http1", "json", "query", "tokio"] }
+clap = { version = "4", features = ["derive", "env"] }
+datenstrecke-bridge = { path = "../bridge" }
+datenstrecke-engine = { path = "../engine" }
+indexmap = "2"
+jiff = { version = "1", features = ["serde"] }
+mimalloc = "0.1"
+polars = { git = "https://github.com/pola-rs/polars", tag = "py-2.2.0", default-features = false, features = ["fmt", "ipc_streaming"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["io-std", "io-util", "net", "rt-multi-thread"] }
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+ureq = { version = "3", features = ["json"] }
+uuid = { version = "1", features = ["v4"] }
+
+[lints]
+workspace = true

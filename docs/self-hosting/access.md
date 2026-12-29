@@ -1,6 +1,6 @@
 ---
 title: "Instance access"
-description: "Decide who can create projects and administer the instance, and define custom roles."
+description: "Decide who can create projects and administer the instance, define custom roles, and manage accounts on the command line."
 ---
 
 Most access is given per project. See [Members and roles](../manage/members.md).
@@ -49,25 +49,69 @@ For the meaning of each scope, see [Scopes](../reference/scopes.md).
 
 The **System** page shows the state of the installation: its version, the address of the snapshot store, the number of snapshots and runs, and the space that the snapshots use.
 
-It also links to the embedded services, which the proxy serves after it asked the API for your access:
-
-| Link | Opens |
-| --- | --- |
-| **MLflow** | The experiments and the registered models of all projects. |
-| **Temporal** | The workflows and schedules behind runs and triggers. Use it to look into a run that is stuck. |
-| **Django admin** | The back office for accounts and groups. It needs [an account of its own](#the-django-admin). |
+It also links to MLflow, which shows the experiments and the registered models of all projects. To open it, you need the `model:read` scope on the instance.
 
 On the same page, the **Audit log of the instance** section shows the entries of all projects and events that belong to no project, such as sign-ins.
 
-### The Django admin
+## Manage accounts on the command line
 
-No role opens the Django admin, not even `instance-admin`. It's for Django superusers, which you create on the server:
+Accounts and groups have no page in the Studio. Manage them with commands of the server:
 
 ```bash
-docker compose exec api python manage.py createsuperuser
+docker compose exec web datenstrecke-server user:list
 ```
 
-Use it to change or deactivate accounts. Roles, role bindings, and the audit log are read-only there. Change them in the Studio, which checks what you may grant and writes each change to the audit log.
+On Kubernetes, run the commands in the pod of the web server:
+
+```bash
+kubectl --namespace datenstrecke exec -it deployment/datenstrecke-web -- datenstrecke-server user:list
+```
+
+### Accounts
+
+| Command | What it does |
+| --- | --- |
+| `user:list` | Lists the accounts of people with their groups. |
+| `user:create ADDRESS [--name NAME]` | Creates an account for an email address. It asks for a password. Leave it empty for a person who signs in through a provider. |
+| `user:password ADDRESS` | Asks for a new password and sets it. The sessions of the person end. |
+| `user:deactivate ADDRESS` | Switches an account off. Its sessions and tokens end at once, and its roles stay. |
+| `user:activate ADDRESS` | Lets the person sign in again, with the roles from before. Tokens don't come back. |
+
+A password needs at least 8 characters, and can't be a common one or similar to the name or the address of the person.
+The password of the [first administrator](sign-in.md#the-first-administrator) is set again from `DATENSTRECKE_ADMIN_PASSWORD` at each start, so change it there.
+
+### Groups
+
+| Command | What it does |
+| --- | --- |
+| `group:list` | Lists the groups with their members. |
+| `group:create NAME` | Creates a group. |
+| `group:add GROUP ADDRESS` | Adds a person to a group. |
+| `group:remove GROUP ADDRESS` | Takes a person out of a group. |
+| `group:delete NAME` | Deletes a group with its roles. Its members keep their accounts. |
+
+Groups of an identity provider appear by themselves. When a person signs in through it, the provider decides about all groups of the person, so what you changed with these commands is replaced.
+
+### Roles
+
+`role:grant` gives a role, and `role:revoke` takes it away. Both take the name of the role, and the address of a person or the name of a group:
+
+```bash
+docker compose exec web datenstrecke-server role:grant instance-admin you@example.com
+docker compose exec web datenstrecke-server role:grant developer data-science --group --project churn --environments dev
+```
+
+| Option | Description |
+| --- | --- |
+| `--group` | The role is for a group. |
+| `--project PROJECT` | The role counts in this project only. Without this option, it counts on the instance and in every project. |
+| `--environments ENVIRONMENTS` | Where the role counts: `all`, `prod`, or `dev`, which stands for every branch. The default is `all`. |
+
+Use `role:grant` to get back in when nobody has the `instance-admin` role. The last administrator can't be removed: neither the Studio nor a command takes the role away.
+
+These commands write nothing to the audit log. Whoever can run them on the server can do everything.
+
+For all arguments of a command, run `datenstrecke-server help COMMAND`.
 
 ## Related pages
 

@@ -38,7 +38,7 @@ churn/
 | `notebooks/*.py` | marimo notebooks for exploring the data of the project. See [Explore data in a notebook](../build/notebooks.md). |
 | `tests/*.yaml` | Flow tests, which run one transform on a few rows of fixture data. See [Test a flow](../build/flow-tests.md). |
 | `connections.yaml` | The connections that the command line uses on your machine. The server has its own and doesn't read this file. See [Connections](../manage/connections.md). |
-| `pyproject.toml`, `uv.lock` | The Python environment of the project. Every transform runs in it, on every worker and on a laptop. |
+| `pyproject.toml`, `uv.lock` | The Python environment of the project. The Python code of transforms, the training of models, and notebooks run in it, on the server and on a laptop. |
 
 Names are unique across all flows of a project, so a transform in one flow can read a dataset of another flow by its name.
 
@@ -66,7 +66,19 @@ Every save is a commit on the branch that you work on. The `main` branch is read
 ## The Python environment
 
 A project declares its dependencies in `pyproject.toml` and locks them in `uv.lock`.
-Workers install the environment from the lockfile and never resolve versions themselves, so a transform runs with the same packages everywhere.
+The server installs the environment from the lockfile and never resolves versions itself, so a transform runs with the same packages everywhere.
+Two things are the ones of the server: the `datenstrecke` package, and Python itself. See [Python environments](../self-hosting/architecture.md#python-environments).
+
+A new project depends on `datenstrecke` with these extras:
+
+| Extra | Brings |
+| --- | --- |
+| `ml` | scikit-learn, LightGBM, Optuna, and MLflow, to train models |
+| `notebooks` | marimo |
+| `databases` | The drivers for SQL Server, Oracle, Snowflake, BigQuery, and Databricks |
+| `lakes` | Delta tables and Iceberg catalogs |
+
+An environment without the extras that a project doesn't need installs faster. Only the package itself is required.
 
 To change a dependency, edit it in a checkout of the project and push both files:
 

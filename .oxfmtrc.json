@@ -1,0 +1,23 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "printWidth": 120,
+  "ignorePatterns": [
+    "crates/**",
+    "docs/**",
+    "examples/**",
+    "helm/**",
+    "python/**",
+    "site/**",
+    "storage/**",
+    "target/**",
+    "*.md",
+    "*.yml",
+    "resources/js/shared/api/generated/**",
+    "resources/js/shared/ui/**",
+    "resources/js/app/routeTree.gen.ts",
+    "resources/openapi.yaml",
+    "pnpm-lock.yaml",
+    "pnpm-workspace.yaml",
+    "public/**"
+  ]
+}

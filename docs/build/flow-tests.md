@@ -38,7 +38,7 @@ split_keeps_every_customer:
   expect: {train: fixtures/train.csv, test: fixtures/test.csv}
 ```
 
-Fixture paths are relative to the `tests/` folder. A fixture can have any [file format](../reference/file-formats.md) that datenstrecke reads; CSV is the easiest to write by hand.
+Fixture paths are relative to the `tests/` folder. A fixture can have any [file format](../reference/file-formats.md) except `delta`, `iceberg`, and `lance`. CSV is the easiest to write by hand.
 
 The test passes when the result and the expected rows are equal. The order of the rows doesn't matter, and the expected columns are read with the types of the result.
 

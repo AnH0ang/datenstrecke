@@ -77,14 +77,15 @@ resources:
 {{ default (printf "%s-postgres" (include "datenstrecke.fullname" .)) .Values.database.host }}
 {{- end }}
 
-{{- define "datenstrecke.database.password" -}}
+{{/* The value of a variable from the Secret. Takes root and key. A pod does not start without the key. */}}
+{{- define "datenstrecke.secret" -}}
 valueFrom:
   secretKeyRef:
-    name: {{ .Values.existingSecret }}
-    key: POSTGRES_PASSWORD
+    name: {{ .root.Values.existingSecret }}
+    key: {{ .key }}
 {{- end }}
 
-{{/* Read by libpq, so that a password with special characters needs no escaping in an address. */}}
+{{/* Read by libpq, for MLflow and the tools of PostgreSQL. */}}
 {{- define "datenstrecke.database.env" -}}
 - name: PGHOST
   value: {{ include "datenstrecke.database.host" . }}
@@ -93,21 +94,43 @@ valueFrom:
 - name: PGUSER
   value: {{ .Values.database.user }}
 - name: PGPASSWORD
-  {{- include "datenstrecke.database.password" . | nindent 2 }}
+  {{- include "datenstrecke.secret" (dict "root" . "key" "POSTGRES_PASSWORD") | nindent 2 }}
 - name: PGSSLMODE
-  value: {{ ternary "require" "prefer" .Values.database.tls }}
+  value: {{ include "datenstrecke.database.sslmode" . }}
 {{- end }}
 
-{{/* A container of the API server's image: the API, the workers, and the job that migrates the database. */}}
+{{- define "datenstrecke.database.sslmode" -}}
+{{ ternary "require" "prefer" .Values.database.tls }}
+{{- end }}
+
+{{/*
+The address for the server, which does not read the variables of libpq. Kubernetes fills in the password from the
+variable POSTGRES_PASSWORD, if that one comes first in the list.
+*/}}
+{{- define "datenstrecke.database.url" -}}
+postgres://{{ .Values.database.user | urlquery }}:$(POSTGRES_PASSWORD)@{{ include "datenstrecke.database.host" . }}:{{ .Values.database.port }}/datenstrecke?sslmode={{ include "datenstrecke.database.sslmode" . }}
+{{- end }}
+
+{{/*
+A container of the server's image: the web server, the runtime, the workers, the scheduler, and the job that migrates
+the database. They are the same program with different arguments.
+TRUSTED_HOSTS has the names under which pods and probes ask, and the server adds the one in APP_URL.
+*/}}
 {{- define "datenstrecke.server" -}}
 {{- $name := include "datenstrecke.fullname" . -}}
 {{- $defaults := dict
-  "DATABASE_URL" "postgres:///datenstrecke"
-  "DATENSTRECKE_HOST" .Values.host
+  "APP_NAME" "datenstrecke"
+  "APP_URL" (printf "https://%s" .Values.host)
+  "CACHE_STORE" "redis"
+  "DATABASE_URL" (include "datenstrecke.database.url" .)
+  "DATENSTRECKE_RUNTIME_HOST" (printf "%s-runtime" $name)
+  "DATENSTRECKE_RUNTIME_URL" (printf "http://%s-runtime:8000" $name)
   "DATENSTRECKE_STORE" "/var/lib/datenstrecke/store"
-  "MLFLOW_DISABLE_AGENT_HINT" "1"
+  "LOG_CHANNEL" "stderr"
+  "MAIL_FROM_ADDRESS" (printf "datenstrecke@%s" .Values.host)
   "MLFLOW_TRACKING_URI" (printf "http://%s-mlflow:5000/mlflow" $name)
-  "TEMPORAL_ADDRESS" (printf "%s-temporal:7233" $name)
+  "QUEUE_CONNECTION" "redis"
+  "TRUSTED_HOSTS" (printf "%s-web,%s-runtime,localhost" $name $name)
 -}}
 image: {{ .Values.image.repository }}:{{ default (printf "v%s" .Chart.AppVersion) .Values.image.tag }}
 imagePullPolicy: {{ .Values.image.pullPolicy }}
@@ -116,26 +139,60 @@ envFrom:
   - secretRef:
       name: {{ .Values.existingSecret }}
 env:
-  {{- include "datenstrecke.database.env" . | nindent 2 }}
-  # Where the proxy finds the notebook sessions of a worker.
-  - name: DATENSTRECKE_WORKER_HOST
-    valueFrom:
-      fieldRef:
-        fieldPath: status.podIP
+  # The Secret has them already. Named here, a pod says so when one is missing.
+  - name: APP_KEY
+    {{- include "datenstrecke.secret" (dict "root" . "key" "APP_KEY") | nindent 4 }}
+  - name: POSTGRES_PASSWORD
+    {{- include "datenstrecke.secret" (dict "root" . "key" "POSTGRES_PASSWORD") | nindent 4 }}
+  - name: REDIS_URL
+  {{- if .Values.redis.enabled }}
+    value: redis://{{ $name }}-redis:6379
+  {{- else }}
+    {{- include "datenstrecke.secret" (dict "root" . "key" "REDIS_URL") | nindent 4 }}
+  {{- end }}
   {{- range $key, $value := merge (dict) .Values.config $defaults }}
   - name: {{ $key }}
     value: {{ $value | quote }}
   {{- end }}
 {{- end }}
 
-{{/* Holds the API and the workers back until the job has migrated the database. */}}
+{{/* The port and the probes of a container that answers requests: the web server and the runtime. */}}
+{{- define "datenstrecke.serve" -}}
+ports:
+  - name: http
+    containerPort: 8000
+startupProbe:
+  httpGet: &up
+    path: /up
+    port: http
+    httpHeaders:
+      - name: Host
+        value: localhost
+  periodSeconds: 2
+  timeoutSeconds: 3
+  failureThreshold: 60
+readinessProbe:
+  httpGet: *up
+  timeoutSeconds: 3
+# Only the process itself, because a restart helps against no failure of the database.
+livenessProbe:
+  tcpSocket:
+    port: http
+{{- end }}
+
+{{/* Holds everything of the server back until the job has migrated the database. */}}
 {{- define "datenstrecke.migrated" -}}
 - name: migrated
   {{- include "datenstrecke.server" . | nindent 2 }}
-  command: [sh, -c, "until python manage.py migrate --check; do sleep 2; done"]
+  command:
+    - sh
+    - -c
+    # The command succeeds with pending migrations as well, so its table has the answer.
+    - |
+      until status=$(datenstrecke-server migrate:status) && ! echo "$status" | grep -q " pending"; do sleep 2; done
 {{- end }}
 
-{{/* A volume that only one node can mount needs the API and all workers on that node. */}}
+{{/* A volume that only one node can mount needs everything that uses it on that node. */}}
 {{- define "datenstrecke.affinity" -}}
 {{- if ne .Values.storage.accessMode "ReadWriteMany" -}}
 affinity:
@@ -148,6 +205,6 @@ affinity:
           matchExpressions:
             - key: app.kubernetes.io/component
               operator: In
-              values: [api, worker]
+              values: [web, runtime, worker, scheduler]
 {{- end }}
 {{- end }}

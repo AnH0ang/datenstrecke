@@ -151,7 +151,7 @@
         }
       }
     },
-    "api": {
+    "web": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -164,14 +164,34 @@
         }
       }
     },
+    "runtime": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "resources": {
+          "type": "object"
+        },
+        "nodeSelector": {
+          "type": "object"
+        },
+        "tolerations": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        }
+      }
+    },
     "workers": {
       "type": "object",
       "required": [
-        "default",
-        "interactive"
+        "default"
       ],
       "propertyNames": {
-        "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$"
+        "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$",
+        "not": {
+          "const": "interactive"
+        }
       },
       "additionalProperties": {
         "type": "object",
@@ -180,6 +200,10 @@
           "replicas": {
             "type": "integer",
             "minimum": 0
+          },
+          "concurrency": {
+            "type": "integer",
+            "minimum": 1
           },
           "resources": {
             "type": "object"
@@ -197,6 +221,15 @@
         "required": [
           "replicas"
         ]
+      }
+    },
+    "scheduler": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "resources": {
+          "type": "object"
+        }
       }
     },
     "cache": {
@@ -248,27 +281,21 @@
         }
       }
     },
-    "temporal": {
+    "redis": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
         "image": {
           "$ref": "#/$defs/image"
         },
-        "toolsImage": {
-          "$ref": "#/$defs/image"
+        "size": {
+          "type": "string"
         },
-        "resources": {
-          "type": "object"
-        }
-      }
-    },
-    "temporalUi": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "image": {
-          "$ref": "#/$defs/image"
+        "storageClass": {
+          "type": "string"
         },
         "resources": {
           "type": "object"

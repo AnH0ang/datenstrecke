@@ -17,6 +17,7 @@ ds.dataset(name: str) -> polars.LazyFrame
 ```
 
 Returns the current snapshot of a dataset as a lazy frame.
+The rows are downloaded to a temporary folder as a Parquet file, once for each snapshot, and Polars scans the file.
 
 | Parameter | Description |
 | --- | --- |
@@ -46,8 +47,30 @@ Returns the current version of a model.
 
 `dataset` and `model` read one environment:
 
-- In a notebook session in the Studio, they read the environment of the branch that the session was started on.
-- Anywhere else, they look for a project folder around the current folder and read its local `dev` environment. To read another one, set the `DATENSTRECKE_ENV` environment variable.
+- **In a notebook session in the Studio**, they read the environment of the branch that the session was started on.
+- **On your machine**, they look for a project folder around the current folder and read its local `dev` environment. They start the engine for this with [`datenstrecke serve`](cli.md#serve), and it ends with your script.
+- **On your machine with the address of a server**, they read from that server.
+
+The following environment variables decide which one it is. A notebook session has them already:
+
+| Variable | Description |
+| --- | --- |
+| `DATENSTRECKE_ENV` | The environment, such as `prod` or the name of a branch. The default is `dev`. |
+| `DATENSTRECKE_URL` | The address of a server. Without it, the local project is read. |
+| `DATENSTRECKE_TOKEN` | A [token](../manage/tokens.md) for the project on the server. |
+| `DATENSTRECKE_PROJECT` | The key of the project. Without it, it's the project of the token. |
+
+```bash
+export DATENSTRECKE_URL=https://datenstrecke.example.com
+export DATENSTRECKE_TOKEN=dst_...
+export DATENSTRECKE_ENV=prod
+```
+
+To read a dataset from a server, the token needs the scopes `project:read` and `dataset:export`. For a model, it also needs `model:read`.
+
+!!! note
+
+    `ds.model` loads the model from the MLflow of the installation, at the address that the server itself uses. Outside of the installation, this address usually can't be reached, so use `ds.model` in a notebook session or with a local project.
 
 ## Model
 

@@ -24,7 +24,7 @@ Each entry has the following fields:
 | --- | --- |
 | **Time** | When it happened. |
 | **Who** | The person or the service account, and the token if one was used. |
-| **What** | The operation and the scope that it needed. |
+| **What** | The operation, such as `Runs.store` for a build that somebody started. |
 | **Environment** | The environment that it applied to. |
 | **Target** | What it was about, such as a dataset with its fingerprint. |
 | **Outcome** | Whether it was allowed. A denied attempt is recorded too. |

@@ -71,8 +71,7 @@ transforms:
           formats: ["%d.%m.%Y %H:%M", "%Y-%m-%dT%H:%M"]
           to: datetime
       - filter: {where: received IS NOT NULL, rest: unreadable}
-      - extract: {column: message, pattern: '(?i)^bike(?: no\.)? (\d+): (.*)$', into: [bike_id,
-                trouble]}
+      - extract: {column: message, pattern: '(?i)^bike(?: no\.)? (\d+): (.*)$', into: [bike_id, trouble]}
       - cast: {bike_id: Int64}
       - replace: {columns: [trouble], find: PLS, to: please, match: part, ignore_case: true}
       - unpack: {column: details, fields: {app.version: String, photos: Int64}, prefix: sent_}
@@ -133,8 +132,7 @@ transforms:
     type: join
     description: What has no match on either side goes to a dataset of its own.
     inputs: {data: reports_placed, other: bikes}
-    outputs: {data: reports_located, unmatched: reports_unknown_bikes, unmatched_other:
-        bikes_without_reports}
+    outputs: {data: reports_located, unmatched: reports_unknown_bikes, unmatched_other: bikes_without_reports}
     on: [bike_id]
     how: inner
 
@@ -144,9 +142,7 @@ transforms:
     outputs: {data: reports}
     ops:
       - distance: {from: [latitude, longitude], to: [50.05, 8.65], unit: km, into: centre_km}
-      - select: [report_id, received, sent_by, bike_id, model, in_service_since, trouble, station_id,
-          name, name_typed, name_similarity, district, zone, station_km, centre_km, waited_minutes,
-              rating_speed_known, sent_photos]
+      - select: [report_id, received, sent_by, bike_id, model, in_service_since, trouble, station_id, name, name_typed, name_similarity, district, zone, station_km, centre_km, waited_minutes, rating_speed_known, sent_photos]
       - parse_dates: {columns: [in_service_since], formats: ["%Y-%m-%d"], to: date}
       - date_diff: {from: in_service_since, to: received, unit: month, into: bike_months}
       - date_parts: {column: received, parts: [weekday, weekend, hour], prefix: received_}
@@ -173,8 +169,13 @@ transforms:
           when:
             - {if: trouble LIKE '%brake%' OR zone IS NOT NULL, then: high}
             - {if: trouble LIKE '%river%', then: normal}
-            - {if: report_number > 1, then: {expr: "CASE WHEN wait = 'long' THEN 'high' ELSE 'normal'
-                  END"}}
+            - {
+                if: report_number > 1,
+                then: {
+                  expr: "CASE WHEN wait = 'long' THEN 'high' ELSE 'normal'
+                    END",
+                },
+              }
           otherwise: low
 
   count_urgencies:

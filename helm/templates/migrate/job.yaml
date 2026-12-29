@@ -6,28 +6,32 @@ metadata:
 spec:
   {{- include "datenstrecke.pod" (dict "root" . "user" 1000) | nindent 2 }}
   restartPolicy: OnFailure
+  {{- if or (not .Values.database.host) .Values.redis.enabled }}
+  # On the first installation, the servers of the chart start at the same time as the job.
   initContainers:
-    # Creates the namespace of Temporal, which the workers need.
-    - name: namespace
-      image: "{{ .Values.temporal.toolsImage.repository }}:{{ .Values.temporal.toolsImage.tag }}"
+    {{- if not .Values.database.host }}
+    - name: postgres
+      image: "{{ .Values.postgres.image.repository }}:{{ .Values.postgres.image.tag }}"
       {{- include "datenstrecke.container" . | nindent 6 }}
       env:
-        - name: TEMPORAL_ADDRESS
-          value: {{ include "datenstrecke.fullname" . }}-temporal:7233
-      command:
-        - sh
-        - -c
-        - |
-          until temporal operator namespace describe -n default >/dev/null 2>&1 ||
-            temporal operator namespace create -n default --retention 168h; do sleep 2; done
+        {{- include "datenstrecke.database.env" . | nindent 8 }}
+      command: [sh, -c, "until pg_isready; do sleep 1; done"]
+    {{- end }}
+    {{- if .Values.redis.enabled }}
+    - name: redis
+      image: "{{ .Values.redis.image.repository }}:{{ .Values.redis.image.tag }}"
+      {{- include "datenstrecke.container" . | nindent 6 }}
+      command: [sh, -c, "until redis-cli -h {{ include "datenstrecke.fullname" . }}-redis -e ping; do sleep 1; done"]
+    {{- end }}
+  {{- end }}
   containers:
     - name: migrate
       {{- include "datenstrecke.server" . | nindent 6 }}
-      command: [sh, -c, "python manage.py migrate --noinput && python manage.py setup"]
+      command: [sh, -c, "datenstrecke-server migrate --force && datenstrecke-server setup"]
 {{- end -}}
 {{- $template := include "datenstrecke.migrate" . -}}
 # Kubernetes can't change a job, so each change gets a job with a name of its own. It is no hook of Helm, because
-# `helm install --wait` would run the hook only after the API is ready, and the API waits for the job.
+# `helm install --wait` would run the hook only after the web server is ready, and the web server waits for the job.
 apiVersion: batch/v1
 kind: Job
 metadata:

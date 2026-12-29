@@ -58,8 +58,10 @@ Replace `https://datenstrecke.example.com` with the address of your server, and 
     In any client, use this command instead of `uvx`, with the path of your clone of the repository:
 
     ```bash
-    uv run --project /path/to/datenstrecke --extra mcp datenstrecke mcp
+    uv run --project /path/to/datenstrecke/python --extra mcp datenstrecke mcp
     ```
+
+    The first start compiles the engine, which takes some minutes and needs [Rust](https://rustup.rs). Run the command once in a terminal before a client uses it.
 
 The first start takes longer, because uv installs the dependencies.
 
@@ -153,7 +155,8 @@ An agent can't decide [approvals](../operate/approvals.md), because they wait fo
 | `The token sees no project` | Create a token with the scope `project:read`. |
 | `The token is unknown, expired or revoked` | Create a new token, and change it in the configuration of the client. |
 | `Cannot reach ...` | Check `DATENSTRECKE_URL`, and whether the server runs. |
-| `The interactive pool is offline` | Start the worker of the `interactive` pool. See [Pools](../self-hosting/pools.md). |
+| `runtime_offline` | The service that runs previews, checks, and queries doesn't answer. Ask an administrator to look at the `runtime` container. See [Architecture](../self-hosting/architecture.md#services). |
+| `No module named 'mcp'` | `datenstrecke` is installed without its MCP server. Install it as `datenstrecke[mcp]`. |
 
 ## Related pages
 

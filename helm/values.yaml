@@ -1,12 +1,15 @@
-# The public hostname. The API refuses requests for any other name except localhost.
+# The public hostname. The server refuses requests for any other name except localhost.
 host: localhost
 
 # A Secret that you create before the installation, so that no key is lost with the release or ends up in a values file.
-# Every key becomes an environment variable of the API and the workers. DJANGO_SECRET_KEY and POSTGRES_PASSWORD are
-# required.
+# Every key becomes an environment variable of the server, in all of its pods. Two are required:
+#   APP_KEY encrypts sessions, tokens and the secrets of connections. It is "base64:" and 32 random bytes in Base64:
+#     echo "base64:$(openssl rand -base64 32)"
+#     To change it, put the old one into APP_PREVIOUS_KEYS.
+#   POSTGRES_PASSWORD has only letters and digits, because it becomes part of an address.
 existingSecret: datenstrecke
 
-# More environment variables of the API and the workers, without the secret ones. They win over what the chart sets.
+# More environment variables of the server, without the secret ones. They win over what the chart sets.
 # https://anh0ang.github.io/datenstrecke/self-hosting/configuration/
 config: {}
   # DATENSTRECKE_ADMIN_EMAIL: you@example.com
@@ -44,23 +47,23 @@ httpRoute:
 nodeSelector: {}
 tolerations: []
 
-# MLflow, Temporal and notebook sessions have no sign-in of their own, so only pods of the release may connect to them.
+# Redis, MLflow and notebook sessions have no sign-in of their own, so only pods of the release may connect to them.
 # It needs a network plugin that enforces policies.
 networkPolicy:
   enabled: true
 
-# For the access of the API and the workers to a bucket through the identity of the cloud.
+# For the access of the server to a bucket through the identity of the cloud.
 serviceAccount:
   create: true
   # The default is the name of the release.
   name: ""
   annotations: {}
 
-# The git repositories, the uploaded files and the snapshots, which the API and all workers share.
+# The git repositories, the uploaded files and the snapshots, which all pods of the server share.
 storage:
   size: 50Gi
   storageClass: ""
-  # With ReadWriteOnce, the chart keeps the API and all workers on one node.
+  # With ReadWriteOnce, the chart keeps the web server, the runtime, the scheduler and all workers on one node.
   # ReadWriteMany lets them spread over several nodes, and needs a storage class that supports it.
   accessMode: ReadWriteOnce
 
@@ -72,29 +75,41 @@ proxy:
   trustedProxies: private_ranges
   resources: {}
 
-api:
+# The API and the Studio.
+web:
   replicas: 1
   resources: {}
 
-# One group of workers for each pool. The first two are required, and a name of your own adds a pool.
+# Previews, checks and notebook sessions, so that the code of projects never runs next to the API.
+# It is always one pod. A notebook session lives in the pod that started it, and with a second pod, a request to stop or
+# to open the session could reach the wrong one. Give it more resources instead.
+runtime:
+  resources: {}
+  # nodeSelector: {}
+  # tolerations: []
+
+# One group of workers for each pool. The first one is required, and a name of your own adds a pool.
 workers:
   # The steps of builds.
   default:
     replicas: 1
+    # The steps that one worker does at the same time. The default is 4.
+    concurrency: 4
     resources: {}
     # nodeSelector: {}
     # tolerations: []
-  # Previews, checks and notebook sessions.
-  interactive:
-    replicas: 1
-    resources: {}
 
-# Each worker keeps the Python environments of projects on a volume of its own, which goes away with the worker.
+# Fires triggers and deletes old snapshots. It is always one pod.
+scheduler:
+  resources: {}
+
+# The runtime and each worker keep the Python environments of projects on a volume of their own, which goes away with
+# the pod.
 cache:
   size: 20Gi
   storageClass: ""
 
-# A PostgreSQL server of your own, with the databases datenstrecke, temporal, temporal_visibility and mlflow.
+# A PostgreSQL server of your own, with the databases datenstrecke and mlflow.
 # Without a host, the chart runs one.
 database:
   host: ""
@@ -112,20 +127,17 @@ postgres:
   storageClass: ""
   resources: {}
 
-temporal:
+# The queue of the workers and the cache.
+redis:
+  # Turn it off to use a Redis server of your own. The Secret then needs its address as REDIS_URL, such as
+  # rediss://user:password@redis.example.com:6379. The server has to keep its data over a restart, with the
+  # maxmemory-policy noeviction. The address can name a database, such as /2, if others use the server too.
+  enabled: true
   image:
-    repository: temporalio/server
-    tag: "1.32.4"
-  # Creates the tables and the namespace. It has the version of the server.
-  toolsImage:
-    repository: temporalio/admin-tools
-    tag: "1.32.4"
-  resources: {}
-
-temporalUi:
-  image:
-    repository: temporalio/ui
-    tag: "2.61.0"
+    repository: redis
+    tag: "8-alpine"
+  size: 5Gi
+  storageClass: ""
   resources: {}
 
 mlflow:

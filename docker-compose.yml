@@ -6,24 +6,41 @@ x-server: &server
   image: ghcr.io/anh0ang/datenstrecke:v0.3.0   # x-release-please-version
   restart: unless-stopped
   environment: &environment
-    DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?Set DJANGO_SECRET_KEY in .env}
-    DJANGO_DEBUG: ${DJANGO_DEBUG:-false}
+    APP_NAME: datenstrecke
+    APP_KEY: ${APP_KEY:?Set APP_KEY in .env}
+    APP_PREVIOUS_KEYS: ${APP_PREVIOUS_KEYS:-}
+    APP_URL: https://${DATENSTRECKE_HOST:-localhost}
+    TRUSTED_HOSTS: web,runtime,localhost
     DATABASE_URL: postgres://postgres:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/datenstrecke
-    DATENSTRECKE_HOST: ${DATENSTRECKE_HOST:-localhost}
+    REDIS_URL: redis://redis:6379
+    QUEUE_CONNECTION: redis
+    CACHE_STORE: redis
+    SESSION_LIFETIME: ${SESSION_LIFETIME:-20160}
+    LOG_CHANNEL: ${LOG_CHANNEL:-stderr}
+    LOG_LEVEL: ${LOG_LEVEL:-info}
+    LOG_FORMAT: ${LOG_FORMAT:-text}
     DATENSTRECKE_STORE: ${DATENSTRECKE_STORE:-/var/lib/datenstrecke/store}
-    DATENSTRECKE_ENCRYPTION_KEYS: ${DATENSTRECKE_ENCRYPTION_KEYS:-datenstrecke}
+    DATENSTRECKE_RUNTIME_URL: http://runtime:8000
+    DATENSTRECKE_RUNTIME_HOST: runtime
+    DATENSTRECKE_RUNTIME_TASKS: ${DATENSTRECKE_RUNTIME_TASKS:-8}
+    DATENSTRECKE_PATIENCE: ${DATENSTRECKE_PATIENCE:-120}
+    DATENSTRECKE_SPARE_INTERPRETERS: ${DATENSTRECKE_SPARE_INTERPRETERS:-1}
+    DATENSTRECKE_ASSISTANT_ANSWERS: ${DATENSTRECKE_ASSISTANT_ANSWERS:-32}
+    # Only there when .env has them. An empty key would hide the role of the machine.
+    AWS_ACCESS_KEY_ID:
+    AWS_SECRET_ACCESS_KEY:
+    AWS_REGION:
+    AWS_ENDPOINT_URL:
     DATENSTRECKE_PASSWORD_SIGN_IN: ${DATENSTRECKE_PASSWORD_SIGN_IN:-false}
     DATENSTRECKE_ADMIN_EMAIL: ${DATENSTRECKE_ADMIN_EMAIL:-}
     DATENSTRECKE_ADMIN_PASSWORD: ${DATENSTRECKE_ADMIN_PASSWORD:-}
     DATENSTRECKE_LANGUAGE_MODEL_HOSTS: ${DATENSTRECKE_LANGUAGE_MODEL_HOSTS:-}
-    DATENSTRECKE_ASSISTANT_ANSWERS: ${DATENSTRECKE_ASSISTANT_ANSWERS:-6}
-    TEMPORAL_ADDRESS: temporal:7233
     MLFLOW_TRACKING_URI: http://mlflow:5000/mlflow
-    MLFLOW_DISABLE_AGENT_HINT: "1"
     OIDC_SERVER_URL: ${OIDC_SERVER_URL:-}
     OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:-}
     OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:-}
     OIDC_NAME: ${OIDC_NAME:-Single sign-on}
+    OIDC_GROUP_CLAIM: ${OIDC_GROUP_CLAIM:-groups}
     OIDC_EMAIL_VERIFIED: ${OIDC_EMAIL_VERIFIED:-false}
     GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
     GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
@@ -31,6 +48,12 @@ x-server: &server
     GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-}
     GITLAB_CLIENT_ID: ${GITLAB_CLIENT_ID:-}
     GITLAB_CLIENT_SECRET: ${GITLAB_CLIENT_SECRET:-}
+    MAIL_MAILER: ${MAIL_MAILER:-log}
+    MAIL_HOST: ${MAIL_HOST:-}
+    MAIL_PORT: ${MAIL_PORT:-587}
+    MAIL_USERNAME: ${MAIL_USERNAME:-}
+    MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+    MAIL_FROM_ADDRESS: ${MAIL_FROM_ADDRESS:-datenstrecke@localhost}
   volumes:
     - repos:/var/lib/datenstrecke/repos
     - store:/var/lib/datenstrecke/store
@@ -40,6 +63,14 @@ x-server: &server
 x-after-migrate: &after-migrate
   migrate:
     condition: service_completed_successfully
+
+x-healthy: &healthy
+  test: ["CMD", "curl", "-fsS", "http://localhost:8000/up"]
+  interval: 5s
+  timeout: 3s
+  retries: 20
+  start_period: 60s
+  start_interval: 500ms
 
 services:
   proxy:
@@ -60,54 +91,63 @@ services:
     volumes:
       - caddy:/data
     depends_on:
-      api:
+      web:
         condition: service_healthy
 
-  api:
+  # The API and the Studio.
+  web:
     <<: *server
+    healthcheck: *healthy
     depends_on:
       <<: *after-migrate
-    healthcheck:
-      test: ["CMD", "curl", "-fsS", "-H", "Host: localhost", "http://127.0.0.1:8000/api/v1/session"]
-      interval: 5s
-      timeout: 3s
-      retries: 20
-      start_period: 60s
-      start_interval: 500ms
+      runtime:
+        condition: service_healthy
 
+  # Previews, checks and notebook sessions, so that the code of projects never runs next to the API.
+  runtime:
+    <<: *server
+    healthcheck: *healthy
+    depends_on: *after-migrate
+    stop_grace_period: 40s
+
+  # Builds. A pool of its own is one more service like this one, with the name of the pool as its queue.
   worker:
     <<: *server
-    command: ["python", "manage.py", "worker", "--pool", "default"]
+    command: ["queue:work", "--queue=default", "--concurrency=4"]
     depends_on: *after-migrate
     stop_grace_period: 40s
 
-  # Previews, checks and notebook sessions.
-  worker-interactive:
+  # Fires triggers and deletes old snapshots.
+  scheduler:
     <<: *server
-    command: ["python", "manage.py", "worker", "--pool", "interactive"]
+    command: ["schedule:work"]
     depends_on: *after-migrate
-    stop_grace_period: 40s
 
   migrate:
     <<: *server
     restart: "no"
-    command: ["sh", "-c", "python manage.py migrate --noinput && python manage.py setup"]
-    # Creates the namespace of Temporal, which the workers need.
-    pre_start:
-      - image: temporalio/admin-tools:1.32.4
-        environment:
-          TEMPORAL_ADDRESS: temporal:7233
-        command:
-          - sh
-          - -c
-          - |
-            temporal operator namespace describe -n default >/dev/null 2>&1 ||
-              temporal operator namespace create -n default --retention 168h
+    entrypoint: ["sh", "-c"]
+    command: ["datenstrecke-server migrate --force && datenstrecke-server setup"]
     depends_on:
       postgres:
         condition: service_healthy
-      temporal:
+      redis:
         condition: service_healthy
+
+  # Which steps wait for a worker is written down here, so it is kept over a restart.
+  redis:
+    image: redis:8-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
+    volumes:
+      - redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 40
+      start_period: 30s
+      start_interval: 500ms
 
   postgres:
     image: postgres:18
@@ -129,55 +169,6 @@ services:
       start_period: 60s
       start_interval: 500ms
 
-  temporal:
-    image: temporalio/server:1.32.4
-    restart: unless-stopped
-    environment:
-      DB: postgres12
-      POSTGRES_SEEDS: postgres
-      POSTGRES_USER: postgres
-      POSTGRES_PWD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
-      BIND_ON_IP: 0.0.0.0
-      NUM_HISTORY_SHARDS: "512"              # cannot change after the first start
-      DYNAMIC_CONFIG_FILE_PATH: /dev/null    # the server insists on a file, and the defaults are right
-    # Creates or updates the tables, each time that Compose creates the container, so also for a new version.
-    pre_start:
-      - image: temporalio/admin-tools:1.32.4   # the version of the server
-        environment:
-          SQL_PLUGIN: postgres12
-          SQL_HOST: postgres
-          SQL_PORT: "5432"
-          SQL_USER: postgres
-          SQL_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
-        command:
-          - sh
-          - -ec
-          - |
-            temporal-sql-tool --db temporal setup-schema -v 0.0
-            temporal-sql-tool --db temporal update-schema --schema-name postgresql/v12/temporal
-            temporal-sql-tool --db temporal_visibility setup-schema -v 0.0
-            temporal-sql-tool --db temporal_visibility update-schema --schema-name postgresql/v12/visibility
-    healthcheck:
-      test: ["CMD", "nc", "-z", "localhost", "7233"]
-      interval: 2s
-      timeout: 3s
-      retries: 60
-      start_period: 60s
-      start_interval: 500ms
-    depends_on:
-      postgres:
-        condition: service_healthy
-
-  temporal-ui:
-    image: temporalio/ui:2.61.0
-    restart: unless-stopped
-    environment:
-      TEMPORAL_ADDRESS: temporal:7233
-      TEMPORAL_UI_PUBLIC_PATH: /temporal
-    depends_on:
-      temporal:
-        condition: service_healthy
-
   mlflow:
     image: ghcr.io/mlflow/mlflow:v3.19.0-full   # full, because the plain image has no driver for PostgreSQL
     restart: unless-stopped
@@ -194,6 +185,7 @@ services:
       - --allowed-hosts=*
     environment:
       MLFLOW_DISABLE_AGENT_HINT: "1"
+      MLFLOW_DISABLE_TELEMETRY: "true"
       MLFLOW_SERVER_ENABLE_JOB_EXECUTION: "false"   # eight processes for scoring LLM traces, a gigabyte in all
     volumes:
       - mlartifacts:/mlartifacts
@@ -206,18 +198,16 @@ volumes:
   data:
   mlartifacts:
   pgdata:
+  redis:
   repos:
   store:
   uv-cache:
 
 configs:
-  # Runs once, on an empty volume. One Postgres instance holds all state, and Temporal keeps its search index in a
-  # database of its own.
+  # Runs once, on an empty volume. One Postgres holds all state.
   databases:
     content: |
       CREATE DATABASE datenstrecke;
-      CREATE DATABASE temporal;
-      CREATE DATABASE temporal_visibility;
       CREATE DATABASE mlflow;
 
   # Compose reads $$ as a plain $. A change needs a new container: `docker compose up -d --force-recreate proxy`.
@@ -232,23 +222,21 @@ configs:
       {$$DATENSTRECKE_HOST:localhost} {
         encode zstd gzip
 
+        # Other processes of the server answer here, and nobody outside asks them.
+        handle /runtime/* {
+          respond 404
+        }
+
         handle /mlflow/* {
-          forward_auth api:8000 {
+          forward_auth {$$DATENSTRECKE_WEB:web:8000} {
             uri /api/v1/gates/mlflow
           }
           reverse_proxy mlflow:5000
         }
 
-        handle /temporal/* {
-          forward_auth api:8000 {
-            uri /api/v1/gates/temporal
-          }
-          reverse_proxy temporal-ui:8080
-        }
-
         # Notebooks run on the Studio's origin, and only the Studio may show them in a frame.
         handle /notebooks/* {
-          forward_auth api:8000 {
+          forward_auth {$$DATENSTRECKE_WEB:web:8000} {
             uri /api/v1/gates/notebook
             copy_headers X-Upstream
           }
@@ -259,12 +247,13 @@ configs:
           }
         }
 
-        # The files of the Studio. Development gets them from Vite.
-        handle /static/studio/* {
-          reverse_proxy {$$DATENSTRECKE_STUDIO:api:8000}
+        # The sources of the Studio, which only development serves, from Vite.
+        @vite path /@* /resources/js/* /resources/css/* /node_modules/*
+        handle @vite {
+          reverse_proxy {$$DATENSTRECKE_STUDIO:web:8000}
         }
 
         handle {
-          reverse_proxy api:8000
+          reverse_proxy {$$DATENSTRECKE_WEB:web:8000}
         }
       }

@@ -11,29 +11,31 @@ On Kubernetes, the same variables go under `config` in the values of the Helm ch
 
 ## Required
 
-The stack doesn't start without these two values. Fill them with random ones, such as the output of `openssl rand -hex 24`.
+The stack doesn't start without these two values:
 
 | Variable | Description |
 | --- | --- |
-| `DJANGO_SECRET_KEY` | Signs sessions, and encrypts the secrets of connections, language models, channels, and git remotes. |
-| `POSTGRES_PASSWORD` | The password of the PostgreSQL superuser, which the services use. Use only letters and digits, because it becomes part of a URL. |
+| `APP_KEY` | Encrypts sessions, and the secrets of connections, language models, channels, and git remotes. It's `base64:` followed by 32 random bytes in Base64. To make one, run `echo "base64:$(openssl rand -base64 32)"`. |
+| `POSTGRES_PASSWORD` | The password of the PostgreSQL superuser, which the services use. Use only letters and digits, because it becomes part of a URL, such as the output of `openssl rand -hex 24`. |
 
 ## Encryption
 
 | Variable | Default | Description |
 | --- | --- | --- |
-| `DATENSTRECKE_ENCRYPTION_KEYS` | `datenstrecke` | Goes into the encryption of stored secrets, together with `DJANGO_SECRET_KEY`. A comma-separated list: the first key encrypts, and all keys decrypt. |
+| `APP_PREVIOUS_KEYS` | | Earlier values of `APP_KEY`, separated by commas. The server encrypts with `APP_KEY` and decrypts with all keys. |
 
-You can leave the default, because the strength of the encryption comes from `DJANGO_SECRET_KEY`.
-To rotate the encryption key, put a new key first and keep the old ones after it, including the default:
+To change the key, move the old one to `APP_PREVIOUS_KEYS`:
 
 ```bash title=".env"
-DATENSTRECKE_ENCRYPTION_KEYS=new-key,datenstrecke
+APP_KEY=base64:NEW_KEY
+APP_PREVIOUS_KEYS=base64:OLD_KEY
 ```
+
+A stored secret stays encrypted with the old key until somebody enters it again, so keep the old key in the list.
 
 !!! warning
 
-    Stored secrets can be read only with the same `DJANGO_SECRET_KEY` and a key from `DATENSTRECKE_ENCRYPTION_KEYS` that encrypted them. If you change `DJANGO_SECRET_KEY` or lose either value, enter the secrets of every connection, language model, channel, and git remote again.
+    Without the key that encrypted them, stored secrets can't be read. If you lose it, enter the secrets of every connection, language model, channel, and git remote again.
 
 ## Host
 
@@ -46,7 +48,7 @@ DATENSTRECKE_ENCRYPTION_KEYS=new-key,datenstrecke
 
 | Variable | Default | Description |
 | --- | --- | --- |
-| `DATENSTRECKE_STORE` | A Docker volume | Where snapshots are kept, as an fsspec URL such as `s3://bucket/prefix`. |
+| `DATENSTRECKE_STORE` | A Docker volume | Where snapshots are kept: a folder, or an address such as `s3://bucket/prefix`, `gs://bucket/prefix`, or `az://container/prefix`. See [Keep the snapshots in a bucket](docker-compose.md#keep-the-snapshots-in-a-bucket). |
 
 ## Sign-in
 
@@ -62,18 +64,49 @@ DATENSTRECKE_ENCRYPTION_KEYS=new-key,datenstrecke
 | `GITLAB_CLIENT_ID`, `GITLAB_CLIENT_SECRET` | | The same for gitlab.com. |
 | `DATENSTRECKE_PASSWORD_SIGN_IN` | `false` | Whether people can sign in with an email address and a password. Without any provider, anyone can then sign up. |
 | `DATENSTRECKE_ADMIN_EMAIL` | | The email address of the first administrator. The person with this address gets the `instance-admin` role. |
-| `DATENSTRECKE_ADMIN_PASSWORD` | | The password of the first administrator. It's used only with password sign-in. |
+| `DATENSTRECKE_ADMIN_PASSWORD` | | The password of the first administrator. It's used only with password sign-in. Each start sets it again. |
 
 See [Sign-in](sign-in.md) for how these values work together.
+
+## Email
+
+Projects can [send notifications](../operate/notifications.md) by email, through a mail server of yours.
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `MAIL_MAILER` | `log` | `smtp` sends messages through the mail server in `MAIL_HOST`. `log` sends nothing and writes each message to the log. |
+| `MAIL_HOST` | `localhost` | The address of the mail server. |
+| `MAIL_PORT` | `587` | Its port. On port 465, the connection is encrypted from its start. On other ports, it's encrypted with STARTTLS if the mail server offers that. With a user name, a connection without encryption is refused. |
+| `MAIL_USERNAME`, `MAIL_PASSWORD` | | The account at the mail server. Leave both empty for a server that needs none. |
+| `MAIL_FROM_ADDRESS` | `datenstrecke@localhost` | The sender of the messages. |
 
 ## Assistant
 
 | Variable | Default | Description |
 | --- | --- | --- |
-| `DATENSTRECKE_LANGUAGE_MODEL_HOSTS` | | The hosts that projects may connect a language model at, separated by commas, such as `api.openai.com,ollama`. An empty value allows every host that the API can reach, also in your network. |
-| `DATENSTRECKE_ASSISTANT_ANSWERS` | `6` | How many answers each of the two processes of the API writes at the same time. Each one holds 1 of 16 threads while the model writes. Whoever asks for one more is told to try again. |
+| `DATENSTRECKE_LANGUAGE_MODEL_HOSTS` | | The hosts that projects may connect a language model at, separated by commas, such as `api.openai.com,ollama`. An empty value allows every host that the server can reach, also in your network. Only the addresses where clouds hand out the credentials of a server are out of reach. |
 
 See [Build with the assistant](../build/assistant.md).
+
+## Logs
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `LOG_LEVEL` | `info` | The least important messages that are logged: `trace`, `debug`, `info`, `warn`, or `error`. |
+
+## Limits
+
+The defaults of the following variables suit most installations. To change one, put it into `.env`. On Kubernetes, they go under `config` like all others.
+
+| Variable | Service | Default | Description |
+| --- | --- | --- | --- |
+| `DATENSTRECKE_RUNTIME_TASKS` | `runtime` | `8` | How many previews, checks, and other questions the runtime answers at the same time. |
+| `DATENSTRECKE_PATIENCE` | `web` | `120` | After how many seconds a preview, a check, or another question is stopped. The API ends every request after 3 minutes. |
+| `DATENSTRECKE_SPARE_INTERPRETERS` | `runtime`, `worker` | `1` | How many Python processes wait for the next step of a project with their imports done. Each one needs memory. |
+| `DATENSTRECKE_ASSISTANT_ANSWERS` | `web` | `32` | How many answers of the assistant each web server writes at the same time. One person gets up to 3 of them. Whoever asks for one more is told to try again. |
+| `SESSION_LIFETIME` | `web` | `20160` | After how many minutes without a visit a session ends. The default is two weeks. |
+| `LOG_FORMAT` | All | `text` | `json` writes each message as a JSON object on a line of its own. |
+| `OIDC_GROUP_CLAIM` | `web` | `groups` | The claim of the identity provider that holds the groups of a person. |
 
 ## Development
 
@@ -82,8 +115,8 @@ These variables matter for the development stack that `just dev` starts:
 | Variable | Default | Description |
 | --- | --- | --- |
 | `DATENSTRECKE_PORT` | `8080` | The local port of the Studio when you start the stack with `PORTLESS=0`. |
-| `COMPOSE_PROJECT_NAME` | `datenstrecke` | The name of the Compose project. Set it to run two stacks side by side. |
-| `DJANGO_DEBUG` | `false` | Turns on the debug mode of the API. The development stack sets it. Never set it in production. |
+| `COMPOSE_PROJECT_NAME` | The name of the folder | The name of the Compose project. `just install` writes it to `.env`, so that several checkouts can run side by side. |
+| `APP_DEBUG` | `false` | Shows the cause of an error in the browser. The `.env` file for development turns it on. Never set it in production. |
 
 ## Related pages
 

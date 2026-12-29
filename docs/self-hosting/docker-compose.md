@@ -1,14 +1,14 @@
 ---
 title: "Deploy with Docker Compose"
-description: "Run datenstrecke on one server with Docker Compose: the Studio, the API, the workers, and the services that they need."
+description: "Run datenstrecke on one server with Docker Compose: the Studio, the API, a worker, and the services that they need."
 ---
 
 datenstrecke runs as a set of containers on one host.
-One Compose file starts the Studio, the API, two workers, PostgreSQL, Temporal, MLflow, and a proxy that gets a TLS certificate for your hostname.
+One Compose file starts the Studio, the API, a worker, PostgreSQL, Redis, MLflow, and a proxy that gets a TLS certificate for your hostname.
 
 !!! warning
 
-    A worker runs the Python code of projects. Whoever can write code in a project can do what its worker can do. Give projects that must not trust each other their own [pools](pools.md) on their own machines.
+    The containers `worker` and `runtime` run the Python code of projects. Whoever can write code in a project can do what these containers can do. All projects share the `runtime` container, so give projects that must not trust each other an installation of their own.
 
 ## Before you begin
 
@@ -45,7 +45,7 @@ You need two files: the Compose file of a release, and a `.env` file with your v
     DATENSTRECKE_ADMIN_EMAIL=you@example.com
     DATENSTRECKE_ADMIN_PASSWORD=$(openssl rand -hex 24)
     DATENSTRECKE_PASSWORD_SIGN_IN=true
-    DJANGO_SECRET_KEY=$(openssl rand -hex 24)
+    APP_KEY=base64:$(openssl rand -base64 32)
     POSTGRES_PASSWORD=$(openssl rand -hex 24)
     EOF
     chmod 600 .env
@@ -59,7 +59,7 @@ Keep your values in `.env` and out of `docker-compose.yml`, because an update re
 
 !!! warning
 
-    `DJANGO_SECRET_KEY` encrypts the secrets of connections and channels. Without it, the secrets can't be read. Back the `.env` file up apart from the database.
+    `APP_KEY` encrypts sessions, and the secrets of connections, language models, channels, and git remotes. Without it, the secrets can't be read. Back the `.env` file up apart from the database.
 
 ## Start the stack
 
@@ -69,7 +69,7 @@ Keep your values in `.env` and out of `docker-compose.yml`, because an update re
     docker compose up -d
     ```
 
-1. Wait until the API is healthy:
+1. Wait until the service `web` is healthy:
 
     ```bash
     docker compose ps
@@ -77,24 +77,31 @@ Keep your values in `.env` and out of `docker-compose.yml`, because an update re
 
 1. Open `https://datenstrecke.example.com` in a browser and sign in.
 
-The images are built for `linux/amd64` and `linux/arm64`. The Compose file names the images of its own release, so the installation stays on that release until you [update](#update) it.
+The image is built for `linux/amd64` and `linux/arm64`. The Compose file names the image of its own release, so the installation stays on that release until you [update](#update) it.
 
-The first start creates the databases, runs the migrations, writes the preset roles and pools, and gives the first administrator the `instance-admin` role.
+The first start creates the databases, runs the migrations, and writes the preset roles and the `default` pool. With password sign-in, it also creates the first administrator.
+
+The first check, preview, or build of a project installs the Python environment of the project, which can take some minutes. To install the one of new and example projects ahead of time, run the following command:
+
+```bash
+docker compose exec runtime datenstrecke-server environments:warm
+```
 
 ## What runs
 
 | Service | Role |
 | --- | --- |
 | `proxy` | Caddy. It ends TLS and routes requests. It's the only service that publishes ports. |
-| `api` | The server. It answers the API and serves the Studio. |
-| `worker` | A worker of the `default` pool. It runs the steps of builds. |
-| `worker-interactive` | A worker of the `interactive` pool. It runs previews, checks, and notebook sessions. |
-| `postgres` | PostgreSQL. It holds the state of datenstrecke, Temporal, and MLflow in separate databases. |
-| `temporal`, `temporal-ui` | Temporal, which orchestrates runs and schedules, and its web interface. |
+| `web` | The server. It answers the API and serves the Studio. |
+| `runtime` | Runs previews, checks, queries, flow tests, and notebook sessions, so that the code of projects never runs next to the API. |
+| `worker` | A worker of the `default` pool. It plans builds and runs their steps. It also sends notifications, pushes to git hosts, and deletes old snapshots. |
+| `scheduler` | Starts the builds of [triggers](../operate/triggers.md), and the deletion of old snapshots every night. |
+| `migrate` | A one-off job at each start. It applies the database migrations and writes the preset roles, the `default` pool, and the first administrator. |
+| `postgres` | PostgreSQL. It holds the state of datenstrecke and of MLflow in separate databases. |
+| `redis` | Redis. It holds the queue of the workers, a cache, and locks. |
 | `mlflow` | MLflow, which tracks models and their versions. |
-| `migrate` | A one-off job at each start. It creates the namespace of Temporal, applies the database migrations, and writes the preset roles and pools. |
 
-The API and the workers log one JSON object per line. To follow them, run `docker compose logs -f api worker worker-interactive`.
+`web`, `runtime`, `worker`, `scheduler`, and `migrate` are the same program, `datenstrecke-server`, with different commands. To follow their logs, run `docker compose logs -f web runtime worker scheduler`.
 
 For how the services work together, see [Architecture](architecture.md).
 
@@ -104,24 +111,35 @@ The proxy serves everything under one hostname:
 
 | Address | What it is | Who can open it |
 | --- | --- | --- |
-| `/` | The Studio | Everybody who can sign in |
-| `/api/v1/schema/openapi.yaml` | The schema of the API | Everybody who can sign in |
-| `/mlflow/` | MLflow | People who can read a project |
-| `/temporal/` | The Temporal web interface | Instance administrators |
-| `/admin/` | The Django admin | Django superusers. See [Instance access](access.md#the-django-admin) |
+| `/` | The Studio | Everybody. Without a session, it shows the sign-in page. |
+| `/api/v1/` | The [HTTP API](../reference/http-api.md) | People with a session, and programs with a token |
+| `/notebooks/` | The notebook sessions, which the Studio shows in its pages | The person who started the session |
+| `/mlflow/` | MLflow, with the models of all projects | People with the scope `model:read` on the instance, such as instance administrators |
+| `/up` | A health check. It answers with the status code 200 when the server runs. | Everybody |
 
-The proxy asks the API before each request to MLflow, Temporal, and notebook sessions, so these services aren't reachable without a session.
+The proxy asks the API before each request to MLflow and to a notebook session, so these services aren't reachable without a session.
 
 ## Keep the snapshots in a bucket
 
 By default, snapshots are files in a Docker volume.
-To keep them in object storage instead, set `DATENSTRECKE_STORE` to an fsspec URL before the first build:
+To keep them in object storage instead, set `DATENSTRECKE_STORE` to the address of a bucket before the first build:
 
 ```bash title=".env"
 DATENSTRECKE_STORE=s3://acme-datenstrecke/store
 ```
 
-The API and the workers read and write the store with the credentials that their containers find, such as the role of the machine that they run on.
+An address starts with `s3://` for Amazon S3, `gs://` for Google Cloud Storage, or `az://` for Azure Blob Storage.
+
+The server finds its credentials in the metadata service of the cloud, such as the role of the machine, or in the usual environment variables, such as `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`.
+Put the variables into `.env`. For Amazon S3, always set `AWS_REGION` if the bucket isn't in `us-east-1`:
+
+```bash title=".env"
+AWS_REGION=eu-central-1
+AWS_ACCESS_KEY_ID=...
+AWS_SECRET_ACCESS_KEY=...
+```
+
+For another store that speaks S3, also set `AWS_ENDPOINT_URL` to its address.
 
 ## Back up
 
@@ -129,7 +147,7 @@ Back up the following Docker volumes:
 
 | Volume | Holds |
 | --- | --- |
-| `pgdata` | The databases: projects, runs, access, the state of Temporal, and the registry of MLflow. |
+| `pgdata` | The databases: projects, runs, access, and the registry of MLflow. |
 | `repos` | The git repositories of the projects. |
 | `store` | The snapshots, unless `DATENSTRECKE_STORE` points to a bucket. |
 | `data` | Uploaded files and the folders of `local` connections. |
@@ -137,31 +155,57 @@ Back up the following Docker volumes:
 
 Also back up the `.env` file, in a different place than the volumes.
 
+The other volumes need no backup: `redis` holds the queue of steps that wait for a worker, `uv-cache` the Python environments, and `caddy` the TLS certificates.
+
 ## Update
 
-Update one release after another. Temporal supports an upgrade only from one minor version to the next, and a release can bring a new one.
-
-1. In the folder of the installation, download the Compose file of the next [release](https://github.com/AnH0ang/datenstrecke/releases). Replace `VERSION` with its tag, such as `v1.2.3`:
+1. In the folder of the installation, download the Compose file of the new [release](https://github.com/AnH0ang/datenstrecke/releases). Replace `VERSION` with its tag, such as `v1.2.3`:
 
     ```bash
     curl -fLO https://github.com/AnH0ang/datenstrecke/releases/download/VERSION/docker-compose.yml
     ```
 
-1. Pull the new images, restart the containers that changed, and remove those that the new Compose file no longer has:
+1. Pull the new images, restart the containers that changed, and remove those that the new Compose file doesn't have:
 
     ```bash
     docker compose up -d --remove-orphans
     ```
 
-Before a new version of Temporal starts, a step of the `temporal` service updates its tables. The `migrate` job applies database migrations before the API and the workers start. Workers get 40 seconds to hand over what they're doing before they stop, and a run goes on after its worker restarts.
+The `migrate` job applies all database migrations that are missing before the other containers start.
+A worker gets 40 seconds to finish the steps that it runs. A step that takes longer is stopped, and starts again on the new worker, so a run goes on after an update.
+Notebook sessions end, and their changes are saved to the branch as if somebody had stopped them.
 
-### Update an installation from a clone
+### Replace an installation of v0.3.0 or older
 
-Up to v0.3.0, an installation was a clone of the repository. Such an installation updates with the same two steps, in the folder of the clone. Its `.env` file and its volumes stay as they are, but `DATENSTRECKE_VERSION` no longer has an effect. Keep `DATENSTRECKE_ENCRYPTION_KEYS`, because the stored secrets can't be read without its value.
+The server can't read the database of v0.3.0 and older releases. After an update in place, the Studio shows no projects.
+
+If you create a project with the key of an old one on the old volumes, the repository and the files of the old one get another name. They end in the time at which that happened, such as `shop.1798490000.git`, and nothing is deleted.
+
+Set up a new installation beside the old one, and move the projects through git:
+
+1. In the old Studio, [connect each project to a repository on a git host](../operate/publish.md#mirror-the-project-to-a-git-host), and click **Push now**.
+1. In the folder of the old installation, stop the containers. The volumes stay:
+
+    ```bash
+    docker compose down
+    ```
+
+1. [Configure](#configure-the-installation) and [start](#start-the-stack) the new installation in another folder, so that it gets volumes of its own.
+1. Create each project from **Git repository**. Then set up its connections, members, tokens, and notification channels again, and copy uploaded files over.
 
 ## Change the services
 
 To change a service or to add one, write a `docker-compose.override.yml` file next to `docker-compose.yml`. Docker Compose reads both files, and an update leaves yours alone. For an example, see [Add a pool](pools.md#add-a-pool).
+
+## Run a command of the server
+
+`datenstrecke-server` also has commands for accounts, groups, and roles. Run them in the container of `web`:
+
+```bash
+docker compose exec web datenstrecke-server list
+```
+
+See [Manage accounts on the command line](access.md#manage-accounts-on-the-command-line).
 
 ## Related pages
 

@@ -11,22 +11,52 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+# The same recipes that a developer runs.
 jobs:
-  # The same recipes that a developer runs.
-  check:
+  lint:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        recipe: [lint-rust, lint-python, lint-studio, verify-chart]
     steps:
       - uses: actions/checkout@v7
       - uses: jdx/mise-action@v5
+      - uses: Swatinem/rust-cache@v2
+        if: matrix.recipe == 'lint-rust'
+        with:
+          shared-key: rust
+          cache-workspace-crates: false
       - run: just sync
-      - run: just verify
+        if: matrix.recipe != 'verify-chart'
+      - run: just ${{ matrix.recipe }}
 
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        recipe: [test-rust, test-python, test-studio]
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: datenstrecke_testing
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 2s --health-retries 30
     steps:
       - uses: actions/checkout@v7
       - uses: jdx/mise-action@v5
+      - uses: Swatinem/rust-cache@v2
+        if: matrix.recipe != 'test-studio'
+        with:
+          shared-key: rust
+          cache-workspace-crates: false
       - run: just sync
-      - run: just test
+      # The page of the server names the files of the Studio.
+      - run: pnpm build
+        if: matrix.recipe == 'test-rust'
+      - run: just ${{ matrix.recipe }}

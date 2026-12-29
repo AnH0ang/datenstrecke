@@ -7,7 +7,7 @@ The Studio answers questions about your data without a flow and without a notebo
 Everything on this page reads the datasets of the environment that the branch switcher names, and changes nothing.
 
 It reads the current snapshot with all of its rows. A dataset without a snapshot is read in place or computed, which can take longer.
-The work runs on the `interactive` pool. A question that takes longer than two minutes is stopped.
+The work runs beside the builds, so a long build doesn't hold it up. A question that takes longer than two minutes is stopped.
 
 ## Filter and sort the rows
 

@@ -1,5 +1,5 @@
 {{- $name := include "datenstrecke.fullname" . -}}
-# Only gives the workers their names. The proxy reaches a notebook session through the address of the pod.
+# Only gives the workers their names. Nobody connects to them.
 apiVersion: v1
 kind: Service
 metadata:

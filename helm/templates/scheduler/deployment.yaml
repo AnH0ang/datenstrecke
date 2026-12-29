@@ -1,0 +1,44 @@
+{{- $name := include "datenstrecke.fullname" . -}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}-scheduler
+  labels:
+    {{- include "datenstrecke.labels" . | nindent 4 }}
+    app.kubernetes.io/component: scheduler
+spec:
+  # Exactly one, also during an update.
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "datenstrecke.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: scheduler
+  template:
+    metadata:
+      labels:
+        {{- include "datenstrecke.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: scheduler
+    spec:
+      {{- include "datenstrecke.pod" (dict "root" . "user" 1000) | nindent 6 }}
+      {{- include "datenstrecke.affinity" . | nindent 6 }}
+      serviceAccountName: {{ include "datenstrecke.serviceAccountName" . }}
+      initContainers:
+        {{- include "datenstrecke.migrated" . | nindent 8 }}
+      containers:
+        - name: scheduler
+          {{- include "datenstrecke.server" . | nindent 10 }}
+          args: ["schedule:work"]
+          {{- with .Values.scheduler.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          # It reads the triggers of a project from its repository.
+          volumeMounts:
+            - name: storage
+              mountPath: /var/lib/datenstrecke
+      volumes:
+        - name: storage
+          persistentVolumeClaim:
+            claimName: {{ $name }}

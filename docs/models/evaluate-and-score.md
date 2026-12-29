@@ -258,6 +258,8 @@ score_customers:
 `when` is an [expression](../reference/expressions.md) that can use every column of the input, and `prediction` and `probability` as the model gave them. The first rule that is true for a row replaces its `prediction`. The probabilities stay as they are.
 The column `override` holds the name of the rule, or its expression when it has no name. It's null where the model decided.
 
+For a classifier, `prediction` must be one of its classes, written as in the training data. Once the model has a version, the check reports a rule with any other value and lists the classes.
+
 An `evaluate` transform measures the model without the rules.
 
 ## Expect something of a segment
