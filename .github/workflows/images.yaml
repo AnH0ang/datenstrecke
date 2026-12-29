@@ -28,7 +28,8 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-  # After the image, so that nobody downloads a file whose image doesn't exist yet.
+  # After the image, so that nobody downloads a file whose image doesn't exist yet. The file for a laptop is both files in
+  # one, with the passwords filled in, so that it starts without a .env file. Only its port stays a variable.
   compose:
     needs: build
     runs-on: ubuntu-latest
@@ -37,6 +38,14 @@ jobs:
       contents: write # adds the file to the release
     steps:
       - uses: actions/checkout@v7
-      - run: gh release upload "$GITHUB_REF_NAME" docker-compose.yml --clobber
+      - uses: docker/setup-compose-action@v2 # the runner's own Compose doesn't know pre_start
+      - run: |
+          docker compose -f docker-compose.yml -f docker-compose.local.yml config |
+            sed 's/published: "8080"/published: "${DATENSTRECKE_PORT:-8080}"/' > "$RUNNER_TEMP/docker-compose.local.yml"
+          grep -q 'DATENSTRECKE_PORT' "$RUNNER_TEMP/docker-compose.local.yml"
+        env:
+          DJANGO_SECRET_KEY: only-for-this-computer
+          POSTGRES_PASSWORD: datenstrecke
+      - run: gh release upload "$GITHUB_REF_NAME" docker-compose.yml "$RUNNER_TEMP/docker-compose.local.yml" --clobber
         env:
           GH_TOKEN: ${{ github.token }}

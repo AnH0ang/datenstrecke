@@ -106,31 +106,51 @@ And what a picture can't show:
 - **[Ready for AI agents](https://anh0ang.github.io/datenstrecke/reference/mcp/)**: an MCP server lets an agent work on a branch, with only the scopes that you give it.
 - **[No server needed](https://anh0ang.github.io/datenstrecke/quickstart-cli/)**: the engine builds the same project on a laptop, from the command line.
 
+## Is it for you?
+
+datenstrecke is for analysts, data scientists, and small data teams who build pipelines and models from tables, and who want to run them on their own machines.
+
+**It fits** when you:
+
+- like to work on a canvas, and still want to read in git what somebody changed
+- want to try a change on real data before it reaches production
+- have to explain why a model predicts what it does
+- need pipelines on a schedule without a paid plan
+
+**Something else fits better** when you:
+
+- need hundreds of ready connectors, loops, or components to share: [KNIME](https://www.knime.com) or [Dataiku](https://www.dataiku.com)
+- keep all data in a warehouse and write SQL only: [dbt](https://www.getdbt.com)
+- schedule jobs of any kind, not only pipelines of tables: [Dagster](https://dagster.io) or [Airflow](https://airflow.apache.org)
+- have to answer from a model within milliseconds: a scored row takes seconds here
+- need something that has proved itself for years: the first release is from December 2026, and the file formats can still change before 1.0
+
+If you know another tool, start with [Coming from KNIME](https://anh0ang.github.io/datenstrecke/guides/coming-from-knime/) or [Coming from Excel](https://anh0ang.github.io/datenstrecke/guides/coming-from-excel/).
+
 ## Getting started
 
-You need [Docker](https://docs.docker.com/get-docker/) and [mise](https://mise.jdx.dev), activated in your shell.
+**With the Studio**, you need [Docker](https://docs.docker.com/get-docker/) with Compose 5.3 or newer. One command starts everything:
 
 ```bash
-git clone https://github.com/AnH0ang/datenstrecke.git && cd datenstrecke
-mise install   # the tools, at the pinned versions
-just install   # the dependencies, and .env with random secrets
-just dev       # the whole stack, with live reload
+curl -fL https://github.com/AnH0ang/datenstrecke/releases/latest/download/docker-compose.local.yml | docker compose -f - up -d --wait
 ```
 
-`just dev` prints the address of the Studio. Sign in with `DATENSTRECKE_ADMIN_EMAIL` and `DATENSTRECKE_ADMIN_PASSWORD` from `.env`, create a project from the churn example, and click **Build**. The [quickstart](https://anh0ang.github.io/datenstrecke/quickstart/) goes on from there.
+Open <http://localhost:8080>, and sign in with `admin@example.com` and `datenstrecke`. Create a project from the churn example, and click **Build**. The [quickstart](https://anh0ang.github.io/datenstrecke/quickstart/) goes on from there.
 
-To try the engine without a server, you only need [uv](https://docs.astral.sh/uv/):
+The download has 1.3 GB, and the stack needs about 2.5 GB of memory and 8 GB of disk space. It answers only on your own computer.
+
+**Without a server**, the engine needs only [uv](https://docs.astral.sh/uv/):
 
 ```bash
 uvx datenstrecke init churn --template churn
 cd churn && uv run datenstrecke build
 ```
 
-To run datenstrecke on a server of your own, see [Deploy with Docker Compose](https://anh0ang.github.io/datenstrecke/self-hosting/docker-compose/).
+**On a server of your own**, see [Deploy with Docker Compose](https://anh0ang.github.io/datenstrecke/self-hosting/docker-compose/) or [on Kubernetes](https://anh0ang.github.io/datenstrecke/self-hosting/kubernetes/).
 
 ## Contributing
 
-[CONTRIBUTING.md](CONTRIBUTING.md) describes the repository, the recipes for development and what is not built yet.
+[CONTRIBUTING.md](CONTRIBUTING.md) says how to start the stack from the sources, and describes the repository, the recipes for development and what is not built yet.
 
 ## License
 
