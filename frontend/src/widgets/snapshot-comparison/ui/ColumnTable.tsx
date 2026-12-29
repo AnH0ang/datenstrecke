@@ -2,6 +2,7 @@ import { cn } from "cn";
 import { ArrowRightIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
 
+import { columnsRanked, isDifferent } from "@/entities/comparison";
 import { typeShort } from "@/entities/dataset";
 import type { ComparisonCreateOutput } from "@/shared/api";
 import { StatusBadge } from "@/shared/kit";
@@ -9,8 +10,6 @@ import { count, figure, share } from "@/shared/lib/format";
 import { Badge } from "@/shared/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
 import { ToggleGroup, ToggleGroupItem } from "@/shared/ui/toggle-group";
-
-import { columnsRanked, isDifferent } from "../model/comparison";
 
 type Column = ComparisonCreateOutput["columns"][number];
 type Stats = NonNullable<Column["after"]>;

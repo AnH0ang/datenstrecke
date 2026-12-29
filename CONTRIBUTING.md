@@ -58,6 +58,8 @@ A file format is an entry in the list of `connections/types/formats.py`. An algo
 
 A kind of language model for the assistant is a class in `datenstrecke/assistant/providers` that derives from `BaseProvider`. Name it in `TYPES` of `assistant/apis/language_models.py` and in the Studio's `LanguageModelForm.tsx`. A tool of the assistant is a class in `datenstrecke/assistant/tools`, which is what the model knows about it, and a function in `frontend/src/widgets/assistant/model/tools.ts`, which does it in the browser. A test compares the two. What can quote a value of a row, such as an error or a log, goes through `model/masking.ts` when the model may not see rows.
 
+The assistant saves and builds nothing. **Try it on this branch** does both for one click of a person, in `model/tries.ts`. Its card comes from `model/proof.ts`, which takes every number from the API. What nobody has checked is a gap there, and never left out.
+
 A kind of channel for notifications is a class in `datenstrecke/connections/channels` that derives from `BaseWebhookKind`, or from `BaseChannelKind` when it takes no JSON. Name it in `Channel.Kind`, in `config/settings/rest.py` and in the Studio's `channel-kinds.ts`. An event that a rule can name is in `runs/notify.py`, with its title in `runs/services/notifications.py` and in the Studio's `rules.ts`.
 
 A public provider for the sign-in, such as Google, is an app in `config/settings/oidc.py`, its keys in `docker-compose.yml` and its logo in the Studio's `ProviderIcon.tsx`. It must say whether an address is verified, because members are added by their address. To try one with `just dev`, start the stack with `PORTLESS=0`: Google takes `http://localhost:8080` for a redirect URI, but no name that ends in `.localhost`.

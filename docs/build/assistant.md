@@ -48,9 +48,42 @@ Before Python code of the model gets into a flow, the assistant shows it and ask
 Nothing is saved. The edits are in your browser, like your own:
 
 - To take back everything that an answer did, click **Undo** in its list of changes. If you edited or saved the flow after that, undo single steps on the canvas instead.
-- To keep the changes, click **Save**. The assistant can't save, build, or publish.
+- To see what they do to the data, click [**Try it on this branch**](#try-a-change-on-the-branch).
+- To keep the changes without building them, click **Save**.
+
+The assistant can't save, build, or publish. That always takes a click of yours.
 
 To let it only answer questions, switch from **Build** to **Ask**. On `main` it can only answer.
+
+## Try a change on the branch
+
+A flow without a problem can still give wrong numbers. **Try it on this branch**, below the list of changes, finds out more. One click does the following:
+
+1. Saves the change on the branch. Your own unsaved edits go along, and the button names them.
+1. Builds the datasets and transforms that changed, and everything that comes from them. A model that learns only on request isn't trained again, unless the change is in its own training.
+1. Runs the flow tests, and compares the new rows with the ones of `prod`.
+
+The result is a card in the chat:
+
+| Part | Shows |
+| --- | --- |
+| The first lines | The steps that were built, the checks, and the flow tests, each with what failed. |
+| **Against prod** | For each dataset that differs, how many rows were added, removed, and changed, and the columns that are new, gone, or of another type. Datasets that hold the same as in `prod` are listed below. |
+| **Not checked** | What nobody has looked at: a dataset without a check, a transform without a flow test, a dataset without a key to compare rows by, one that `prod` doesn't have yet, or one that waits for an approval. |
+
+**Nothing failed** means just that. Look at **Not checked** and at the rows that differ before you publish.
+
+Every number on the card comes from the build, the flow tests, and the comparison, and none from the model. The model gets the result with your next question, so you can ask it why a number changed. To see what it was told, click **What the model was told about the last try**.
+
+A click counts once. The next change needs another one, and there's no setting to skip it. The card stays until you close the browser tab. The run stays on the **Runs** page.
+
+If somebody else saved the same flow meanwhile, nothing is saved or built. Click **Merge it into my edit**, look at the result, and try again.
+
+You need the scopes `flow:write`, `flow:run`, `connection:use`, and `run:read` for it, and `dataset:read` on the branch and in `prod` for the comparison. The roles `analyst` and `developer` have them. Python code also needs `code:write`. Nothing can be tried on `main`.
+
+!!! note
+
+    A build on a branch reads and writes with the connections and parameters of the branch. If they aren't the ones of `prod`, the comparison shows that as well.
 
 ## Find out why a build failed
 
@@ -97,6 +130,7 @@ The assistant sends what a question needs to the address of the model:
 - Names, columns, types, descriptions, and the YAML of flows, with the values that you typed there.
 - The problems that the check finds, and counts such as the number of missing values.
 - The names of connections, and of the files and tables in them. Never their secrets.
+- Of a try: the steps, checks, and flow tests that failed, how many rows and which columns differ from `prod`, and what wasn't checked.
 - Of a build: its steps, errors, and plan, the results of checks, and the Python file of a step that failed. Never who started it.
 
 Rows, and values such as the smallest and the largest one, are sent only if **It may see rows** is on for the model, and if you have `dataset:preview` yourself.

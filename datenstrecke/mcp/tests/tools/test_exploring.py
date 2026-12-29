@@ -41,7 +41,7 @@ def test_statistics_need_no_scope_for_rows(api_with, inline):
 
 
 def test_datasets_are_found_by_their_labels(api, shop, owner):
-    labels = "  totals:\n    owner: Anna\n    tags: [money, daily]\n    trust: certified\n"
+    labels = "  totals:\n    owner: Anna\n    tags: [money, daily]\n    trust: certified\n    max_age: 26h\n"
     old = "  orders:\n    trust: deprecated\n    instead: totals\n"
     save(shop, owner, FLOW.replace("  totals:\n", labels).replace("  orders:\n", old))
 
@@ -53,5 +53,7 @@ def test_datasets_are_found_by_their_labels(api, shop, owner):
     assert names(tag="nope") == []
     found = dataset_get(api, "orders", "work")
     assert (found["trust"], found["instead"]) == ("deprecated", "totals")
+    assert dataset_get(api, "totals", "work")["max_age"] == "26h"
+    assert "outdated" not in dataset_get(api, "totals", "work")
     node = next(node for node in graph_get(api, "work")["nodes"] if node["node"] == "totals")
     assert (node["owner"], node["tags"], node["trust"]) == ("Anna", ["money", "daily"], "certified")

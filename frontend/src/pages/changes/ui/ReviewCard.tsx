@@ -9,8 +9,10 @@ import { ActionButton, Ago, StatusBadge } from "@/shared/kit";
 import { shortHash } from "@/shared/lib/format";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
 
-/** Whether somebody else has approved the branch, and the way to do it. It is there if the project asks for it. */
-export function ReviewCard({ change }: { change: ChangeGetOutput }) {
+import type { Asked } from "../model/contract";
+
+/** Whether somebody else has approved the branch, and the way to do it. It is there if somebody has to. */
+export function ReviewCard({ change, asked }: { change: ChangeGetOutput; asked: Asked }) {
   const { path, project, branch } = useEnvironment();
   const prod = useAllowed(project, "prod");
   const { data: session } = useSession();
@@ -27,7 +29,8 @@ export function ReviewCard({ change }: { change: ChangeGetOutput }) {
     defaultValues: { comment: "" },
     onSubmit: ({ value }) => approve.mutate({ path, body: { branch, commit: change.head, ...value } }),
   });
-  const { required, missing, authors, nameless, approvals } = change.review;
+  const { authors, nameless, approvals } = change.review;
+  const { required, missing, because } = asked;
   if (!required) return null;
   const own = authors.includes(session?.user?.email.toLowerCase() ?? "");
   return (
@@ -46,6 +49,16 @@ export function ReviewCard({ change }: { change: ChangeGetOutput }) {
         </CardAction>
       </CardHeader>
       <CardContent className="space-y-4 px-5 text-sm">
+        {because.length > 0 && (
+          <div>
+            <p>People count on certified datasets, and this branch takes something away from them:</p>
+            <ul className="mt-1 list-disc pl-4 wrap-break-word text-muted-foreground">
+              {because.map((reason) => (
+                <li key={reason}>{reason}</li>
+              ))}
+            </ul>
+          </div>
+        )}
         {approvals.length > 0 && (
           <ul className="space-y-3">
             {approvals.map((item) => (

@@ -39,7 +39,9 @@ To change something:
 3. check_run and preview_create with the new text in `files` try an edit out, and profile_run suggests how to clean
    columns up. commit_create saves the edit. Python files cannot be tried like that, so commit them first.
 4. run_create builds the branch, and run_get with `wait` follows it. log_get says why a step failed.
-5. merge_request_set describes the change. Leave branch_publish, and builds of `main`, to the user unless they ask.
+5. data_change_list names the tables that the build changed against `main`, and comparison_create counts the rows and
+   names the columns that differ. Tell the user these numbers, and what was not checked or compared.
+6. merge_request_set describes the change. Leave branch_publish, and builds of `main`, to the user unless they ask.
 
 To answer a question about the data, dataset_get has statistics of the columns, relation_list shows which columns go
 together, and query_run runs SQL over all datasets. Prefer datasets whose `trust` is certified, and build nothing new on

@@ -107,7 +107,7 @@ Read a project:
 | `model_training_get`, `model_code_get` | Show how a version was trained: the candidates, the best trials, the metrics, what it found without a target, and the code. |
 | `run_list`, `run_get`, `log_get` | Show runs, their steps, and their logs. |
 | `plan_create` | Shows what a build would do, and why. |
-| `change_get` | Shows the diff between a branch and `main`, and whether a person still has to approve it. |
+| `change_get` | Shows the diff between a branch and `main`, and whether the project still waits for a person to approve it. |
 | `test_run` | Runs the [flow tests](../build/flow-tests.md). |
 
 [Explore the data](../operate/explore-data.md):
@@ -120,6 +120,15 @@ Read a project:
 | `relation_list` | Shows how strongly the columns of a dataset go together. |
 
 There is no tool for charts, because `query_run` gives an agent the same numbers.
+
+[Compare a branch with `main`](../operate/compare-data.md#compare-a-branch-with-prod), once it's built:
+
+| Tool | What it does |
+| --- | --- |
+| `data_change_list` | Lists the tables that hold something else on the branch than in `prod`, with their rows and the columns that are new, gone, or of another type. |
+| `comparison_create` | Counts the rows of one table that were added, removed, and changed, and names the columns that differ, with the statistics that are not the same. |
+
+Both need `dataset:read` on the branch and in `prod`. They show no rows, and at most 50 columns.
 
 Work on a branch:
 
@@ -138,7 +147,7 @@ Change data or `prod`:
 | Tool | What it does |
 | --- | --- |
 | `run_create`, `run_cancel` | Start and stop a build. |
-| `branch_publish` | Merges a branch into `main`. |
+| `branch_publish` | Merges a branch into `main`. The server refuses it as it does in the Studio, for example if a [certified dataset](../operate/publish.md#certified-datasets) loses a column. |
 | `model_pointer_move` | Makes a version of a model the current one. |
 
 Each tool tells the client whether it only reads, and whether it can change something for good. Many clients use this to decide when they ask you first.

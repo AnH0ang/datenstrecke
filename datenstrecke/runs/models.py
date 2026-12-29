@@ -285,7 +285,7 @@ class Alert(BaseModel):
     project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="alerts")
     event = models.CharField(max_length=32)
     subject = models.CharField(max_length=300)
-    """What it is about: a build, a check, a run or a trigger, depending on the event."""
+    """What it is about: a build, a check, a run, a trigger or a dataset, depending on the event."""
     told = models.JSONField(default=list, blank=True)
     """The names of the channels that took the message."""
 

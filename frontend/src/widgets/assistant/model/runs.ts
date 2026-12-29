@@ -67,7 +67,7 @@ const factsOf = (run: RunListOutput | RunGetOutput, clean: (text: string) => str
     commit: run.commit.slice(0, 7),
   });
 
-const checkFacts = (check: CheckResult, clean: (text: string) => string) =>
+export const checkFacts = (check: CheckResult, clean: (text: string) => string) =>
   picked({
     dataset: check.node,
     check: check.label,
@@ -102,7 +102,7 @@ function cleaner(desk: Desk, texts: string[], columns: string[] = []): (text: st
   return (text) => masked(text, known);
 }
 
-const cleanerAt = async (desk: Desk, ref: string) =>
+export const cleanerAt = async (desk: Desk, ref: string) =>
   cleaner(desk, desk.seesRows ? [] : Object.values(await filesAt(desk, ref || desk.branch)));
 
 async function runFind(desk: Desk, id: string, branch: string): Promise<RunGetOutput> {

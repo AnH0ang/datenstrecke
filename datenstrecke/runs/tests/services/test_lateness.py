@@ -1,4 +1,4 @@
-"""Runs that take too long, and triggers that did not fire when they should have."""
+"""Runs that take too long, triggers that did not fire when they should have, and datasets that got too old."""
 
 from datetime import UTC, datetime, timedelta
 
@@ -8,11 +8,17 @@ from datenstrecke.connections.services import channel_set
 from datenstrecke.integrations import temporal
 from datenstrecke.projects import repositories
 from datenstrecke.projects.tests.factories import ProjectFactory
-from datenstrecke.runs.models import Alert, Approval, NodeExecution, Run, TriggerState
+from datenstrecke.runs.models import Alert, Approval, NodeExecution, Pointer, Run, TriggerState
 from datenstrecke.runs.services import notifications, runs
 from datenstrecke.runs.services.lateness import lateness_check
 from datenstrecke.runs.services.triggers import trigger_fired
-from datenstrecke.runs.tests.factories import ApprovalFactory, NodeExecutionFactory, RunFactory
+from datenstrecke.runs.tests.factories import (
+    ApprovalFactory,
+    NodeExecutionFactory,
+    PointerFactory,
+    RunFactory,
+    SnapshotFactory,
+)
 from datenstrecke.runs.tests.utils import manifest_add
 
 NOW = datetime(2026, 7, 1, 5, 0, tzinfo=UTC)
@@ -173,3 +179,103 @@ def test_nobody_is_asked_when_no_rule_wants_to_know(shop, monkeypatch):
     monkeypatch.setattr(temporal, "schedule_list", lambda prefix: pytest.fail("nobody asked"))
     lateness_check()
     assert not TriggerState.objects.exists()
+
+
+FRESHNESS = """\
+notify:
+  - when: [dataset_outdated]
+    to: [team]
+"""
+
+
+@pytest.fixture
+def watch(shop, monkeypatch):
+    """`totals` may get 26 hours old. Looks at a time, and gives the messages that this caused."""
+    flow = repositories.file_read("shop", "main", "flows/main.yaml")[0]
+    promised = flow.replace("  totals:\n", "  totals:\n    owner: Sales team\n    max_age: 26h\n")
+    repositories.commit_write("shop", "main", {"flows/main.yaml": promised}, "Promise", "Olga", "")
+    manifest_add(FRESHNESS)
+    channel_set(project=shop, name="team", kind="email", target="team@example.com", url="")
+    sent = []
+    monkeypatch.setattr(notifications, "channel_send", lambda **values: sent.append(values) or True)
+
+    def look(now):
+        sent.clear()
+        lateness_check(now=now)
+        return [(item["title"], item["text"].split("\n"), item["event"]["event"]) for item in sent]
+
+    return look
+
+
+def built(project, at, environment="prod"):
+    """The current snapshot of `totals`, built at a time."""
+    snapshot = SnapshotFactory(project=project, node="totals", built_at=at)
+    Pointer.objects.filter(project=project, environment=environment, node="totals").delete()
+    return PointerFactory(snapshot=snapshot, environment=environment)
+
+
+def test_a_dataset_that_gets_too_old_is_told_once_until_it_is_fresh_again(shop, watch):
+    day = timedelta(days=1)
+    built(shop, NOW)
+    assert watch(NOW + 26 * 60 * MINUTE) == []
+    assert watch(NOW + (26 * 60 + 5) * MINUTE) == [
+        (
+            "shop: totals is too old in prod",
+            [
+                "Its snapshot is from 2026-07-01 05:00 UTC, 26 h 5 min ago. It may get 26h old",
+                "Owner: Sales team",
+            ],
+            "dataset_outdated",
+        )
+    ]
+    assert watch(NOW + 3 * day) == []
+    built(shop, NOW + 3 * day)
+    assert watch(NOW + 3 * day + 2 * MINUTE) == [
+        (
+            "shop: totals is fresh again in prod",
+            ["Its snapshot is from 2026-07-04 05:00 UTC, 2 min ago. It may get 26h old", "Owner: Sales team"],
+            "dataset_fresh",
+        )
+    ]
+    assert watch(NOW + 3 * day + 7 * MINUTE) == []
+    assert len(watch(NOW + 5 * day)) == 1
+
+
+def test_the_age_of_a_branch_and_of_what_was_never_built_is_nobodys_business(shop, watch):
+    built(shop, NOW, environment="work")
+    assert watch(NOW + timedelta(days=9)) == []
+
+
+def test_a_promise_that_is_gone_ends_quietly(shop, watch):
+    built(shop, NOW)
+    assert len(watch(NOW + timedelta(days=9))) == 1
+    flow = repositories.file_read("shop", "main", "flows/main.yaml")[0]
+    without = {"flows/main.yaml": flow.replace("    max_age: 26h\n", "")}
+    repositories.commit_write("shop", "main", without, "Promise nothing", "Olga", "")
+    assert watch(NOW + timedelta(days=9)) == []
+    assert not Alert.objects.exists()
+
+
+@pytest.mark.parametrize(
+    ("status", "reason"),
+    [
+        (NodeExecution.Status.WAITING, "A newer snapshot waits for an approval"),
+        (NodeExecution.Status.FAILED, "Its last build failed: no column kind"),
+    ],
+)
+def test_the_message_says_why_nothing_newer_came(shop, watch, status, reason):
+    built(shop, NOW)
+    run = RunFactory(project=shop, environment="prod")
+    NodeExecutionFactory(run=run, node="sum_up", status=status, error="no column kind")
+    [(_, lines, _)] = watch(NOW + timedelta(days=9))
+    assert lines[0].endswith("9 d 0 h ago. It may get 26h old")
+    assert lines[1:] == [reason, "Owner: Sales team"]
+
+
+def test_a_rule_from_before_hears_nothing_about_ages(shop, check):
+    flow = repositories.file_read("shop", "main", "flows/main.yaml")[0]
+    promised = {"flows/main.yaml": flow.replace("  totals:\n", "  totals:\n    max_age: 1h\n")}
+    repositories.commit_write("shop", "main", promised, "Promise", "Olga", "")
+    built(shop, NOW)
+    assert check(NOW + 2 * 60 * MINUTE) == []
+    assert not Alert.objects.exists()

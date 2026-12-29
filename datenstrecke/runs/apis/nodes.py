@@ -38,6 +38,10 @@ class NodeListApi(BaseApi):
                 "tags": serializers.ListField(child=serializers.CharField()),
                 "trust": serializers.ChoiceField(choices=["certified", "deprecated"], allow_blank=True),
                 "instead": serializers.CharField(allow_blank=True, help_text="What to use for a deprecated dataset"),
+                "max_age": serializers.CharField(
+                    allow_blank=True, help_text="Of a dataset: how old its snapshot in `prod` may get, such as `26h`"
+                ),
+                "outdated": serializers.BooleanField(help_text="Its snapshot is older than that. Only in `prod`"),
                 "transform": serializers.CharField(
                     allow_blank=True, help_text="Of a dataset: the transform that writes it"
                 ),
@@ -113,6 +117,10 @@ class NodeGetApi(BaseApi):
                 "tags": serializers.ListField(child=serializers.CharField()),
                 "trust": serializers.ChoiceField(choices=["certified", "deprecated"], allow_blank=True),
                 "instead": serializers.CharField(allow_blank=True, help_text="What to use for a deprecated dataset"),
+                "max_age": serializers.CharField(
+                    allow_blank=True, help_text="Of a dataset: how old its snapshot in `prod` may get, such as `26h`"
+                ),
+                "outdated": serializers.BooleanField(help_text="Its snapshot is older than that. Only in `prod`"),
                 "transform": serializers.CharField(
                     allow_blank=True, help_text="Of a dataset: the transform that writes it"
                 ),

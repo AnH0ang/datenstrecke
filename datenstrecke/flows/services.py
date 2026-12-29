@@ -69,6 +69,12 @@ def check_run(*, project: Project, environment: str, overrides: dict[str, str]) 
     return task_run(project=project, environment=environment, task="inspect", overrides=overrides_check(overrides))
 
 
+def flow_tests_run(*, project: Project, environment: str, ref: str = "") -> dict[str, Any]:
+    """The flow tests of a branch, or of one of its commits, against their fixtures."""
+    commit = repositories.commit_get(project.slug, ref).id if ref else ""
+    return task_run(project=project, environment=environment, commit=commit, task="test")
+
+
 def plan_create(
     *,
     project: Project,

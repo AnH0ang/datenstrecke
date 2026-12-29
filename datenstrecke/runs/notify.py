@@ -15,6 +15,7 @@ type Event = Literal[
     "check_warned",
     "approval_waiting",
     "trigger_missed",
+    "dataset_outdated",
 ]
 
 

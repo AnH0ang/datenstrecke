@@ -48,7 +48,31 @@ If the branch removes a column, or gives it another type, the section **Columns 
 
 The section also names the datasets that lose the column along with the first one, and the ones that are written to a connection. Who reads those outside of datenstrecke isn't known.
 
-This is a hint and doesn't stop you from publishing. Only a report that still names a column that is gone does, because it is an error of the check. To compare the columns, you need `dataset:read` in `prod`.
+For most datasets, this is a hint and doesn't stop you from publishing. Two cases do:
+
+- A report still names a column that is gone. That is an error of the check.
+- The dataset, or one that loses the column along with it, is [certified](#certified-datasets). The column then has the badge **Needs an approval**.
+
+To compare the columns, you need `dataset:read` in `prod`.
+
+### Certified datasets
+
+A dataset with the label [**Certified**](datasets.md#say-who-answers-for-a-dataset) is a promise to the people who read it. A branch that breaks the promise needs the [approval](#approve-a-branch) of somebody who has no commit on it, also in a project that doesn't ask for a second person otherwise:
+
+| The branch | Needs an approval |
+| --- | --- |
+| Removes a column, or gives it another name | Yes. Whoever reads the old name finds nothing. |
+| Gives a column another type | Yes |
+| Removes the dataset, or gives it another name | Yes |
+| Adds a column | No |
+| Changes values, but no column | No. Look at [the rows that differ](compare-data.md#compare-a-branch-with-prod). |
+
+The label on `main` counts, so a branch can't take it away for itself first. To take it away, publish that alone. It needs no approval, and it shows up in the history of `main` for everybody.
+The columns are compared with the connections and the parameters of `prod`. It doesn't matter how the branch changes them: also a change to a transform or a source further up counts.
+
+What Python code returns is known only after a build. If the branch changes such code above a certified dataset, build the branch before you publish it. Otherwise nobody can tell whether a column goes away, and the branch needs an approval as well.
+
+The section **Review** says what is taken away. A project without certified datasets sees nothing of this.
 
 ## What must pass before publishing
 
@@ -58,11 +82,11 @@ The **Before publishing** section shows three conditions, and whether [columns g
 - **The flow tests pass.** They run with the parameters of the branch. A branch without tests passes. See [Test a flow](../build/flow-tests.md).
 - **The branch is up to date with `main`.** If `main` has newer commits, click **Update from main**. If both sides changed the same lines, the page shows the conflict. Keep what is right, remove the conflict markers, and click **Update with this**.
 
-If the project [asks for a second person](#ask-for-a-second-person), an approval is needed as well.
+If the project [asks for a second person](#ask-for-a-second-person), or if a [certified dataset](#certified-datasets) loses a column, an approval is needed as well.
 
 ## Ask for a second person
 
-A project can ask that nobody publishes alone. A branch then needs the approval of a person who has no commit on it.
+A project can ask that nobody publishes alone. Every branch then needs the approval of a person who has no commit on it, and not only one that takes something away from a [certified dataset](#certified-datasets).
 
 To turn this on:
 
@@ -97,7 +121,7 @@ At least two people have to hold the `flow:publish` scope. If the other one is a
 1. On the **Changes** page, select **Publish without a review**.
 1. Click **Publish to prod**.
 
-This takes the `instance:admin` scope. The administrator of a project can't do it. The [audit log](../manage/audit-log.md) records each approval, and each publish without one.
+This also works when a certified dataset loses a column. It takes the `instance:admin` scope. The administrator of a project can't do it. The [audit log](../manage/audit-log.md) records each approval, and each publish without one.
 
 ## Publish
 

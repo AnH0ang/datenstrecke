@@ -1,6 +1,6 @@
 ---
 title: "Send notifications"
-description: "Send a message to Slack, Microsoft Teams, Discord, a webhook, or by email when a run fails, recovers, or takes too long in prod."
+description: "Send a message to Slack, Microsoft Teams, Discord, a webhook, or by email when a run fails, recovers, or takes too long in prod, or when a dataset gets too old."
 ---
 
 A failed run should reach a person.
@@ -83,6 +83,7 @@ If two rules send the same event to the same channel, the channel receives one m
 | **A check warns** | `check_warned` | A check with `severity: warn` fails, or a bound `warn` is broken. The run goes on, so it can also send `run_succeeded`. |
 | **An approval waits** | `approval_waiting` | A snapshot waits for an approval. |
 | **A trigger is late** | `trigger_missed` | A trigger didn't run when it should have. |
+| **A dataset is too old** | `dataset_outdated` | The snapshot of a dataset is older than its [highest age](#when-a-dataset-is-too-old), and once more when it's fresh again. |
 
 Only events of `prod` are sent. A build on a branch never notifies anybody.
 
@@ -96,6 +97,7 @@ A problem that goes on sends one message, and not one for each run:
 - **A check that warns** sends `check_warned` once. It's quiet until the check has passed again.
 - **A slow run** sends `run_slow` once.
 - **A trigger that doesn't run** sends `trigger_missed` once. It's quiet until the trigger has run again.
+- **A dataset that is too old** sends one message, and a second one when it's fresh again. The same rule sends both.
 
 So a trigger that fails every ten minutes sends one message, and a second one when it works again. Add `run_recovered` wherever you use `run_failed`, or nobody hears that the problem is over.
 
@@ -116,7 +118,24 @@ A trigger with a schedule is late when it hasn't started ten minutes after its t
 
 A paused trigger is never late, and neither is one whose last run is still going. A trigger that comes after another one is late when it couldn't be started.
 
-The server looks for slow runs and late triggers every five minutes.
+The server looks for slow runs, late triggers, and old datasets every five minutes.
+
+## When a dataset is too old
+
+A dataset can say how old its snapshot in `prod` may get, with **Highest age** in the Studio or [`max_age`](../reference/datasets.md#highest-age) in the flow file:
+
+```yaml title="flows/sales.yaml"
+datasets:
+  daily_sales:
+    owner: Sales team
+    max_age: 26h
+```
+
+The server compares it with the clock, so you also hear about a build that never started: a trigger that somebody paused, or one that nobody ever wrote.
+The message names the dataset, its owner, the age of the snapshot, and the reason if the last build failed or waits for an approval. For a dataset that is built every night, `26h` leaves two hours for a late build.
+
+The age counts from when the snapshot was built. A build that finds nothing new keeps the snapshot, so you also hear about a source that no longer delivers.
+A dataset that `prod` has never built has no age, and sends nothing. The same goes for a dataset that is read in place, because it keeps no snapshot.
 
 ## What a message holds
 
@@ -141,7 +160,8 @@ A channel of the kind **Webhook** receives an HTTP POST request with a JSON body
 
 | Field | Holds |
 | --- | --- |
-| `node` | For `approval_waiting`, the dataset that waits. Otherwise empty. |
+| `event` | The value in `when`, as in the table above. When a dataset is fresh again, it's `dataset_fresh`. |
+| `node` | For `approval_waiting`, the dataset that waits. For `dataset_outdated` and `dataset_fresh`, the dataset. Otherwise empty. |
 | `trigger` | The trigger that started the run, or the one that is late. Empty for a run that a person started. |
 | `run` | Empty when there is no run, such as for `trigger_missed`. |
 

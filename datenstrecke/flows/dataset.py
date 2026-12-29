@@ -8,7 +8,7 @@ from pydantic import Field, StringConstraints, model_validator
 
 from datenstrecke.checks import BaseCheck
 from datenstrecke.connections.types import BaseConnection, Place
-from datenstrecke.core.durations import duration_parse
+from datenstrecke.core.durations import Duration, duration_parse
 from datenstrecke.core.exceptions import DefinitionError
 from datenstrecke.core.expressions import Context
 from datenstrecke.core.family import unset
@@ -35,6 +35,11 @@ class Dataset(Place):
     )
     instead: Name | None = Field(
         default=None, exclude_if=unset, description="The dataset to use in the place of this deprecated one"
+    )
+    max_age: Duration | None = Field(
+        default=None,
+        exclude_if=unset,
+        description="How old its snapshot in prod may get, such as 26h. The server tells when it is older",
     )
     group: str | None = Field(default=None, description="Draws a frame around the nodes that share it")
     checks: list[BaseCheck] = Field(default=[], description="Assertions on a new snapshot")

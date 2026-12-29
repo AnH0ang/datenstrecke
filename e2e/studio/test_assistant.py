@@ -2,6 +2,7 @@ import json
 import re
 from collections.abc import Iterator
 from datetime import UTC, datetime
+from typing import Any
 
 import pytest
 from playwright.sync_api import Page, Request, Route, expect
@@ -83,6 +84,71 @@ def test_connect_a_model_let_the_assistant_change_the_flow_and_undo_it(page: Pag
     page.goto(f"/projects/{PROJECT}?env=prod")
     expect(pane.get_by_role("radio", name="Build")).to_be_disabled()
     api.post(f"/projects/{PROJECT}/language-models/play/delete")
+
+
+@pytest.mark.usefixtures("model")
+def test_one_click_saves_builds_and_ends_in_a_proof(page: Page, api: Api, branch: str) -> None:
+    asked: list[str] = []
+
+    def listen(sent: Request) -> None:
+        if sent.url.endswith("/answers"):
+            asked.append(sent.post_data or "")
+
+    def runs() -> list[dict[str, Any]]:
+        return api.get(f"{api.project}/runs", env=branch)["results"]
+
+    # Runs outlast a branch, and an earlier run of this test had one with the same name.
+    before = len(runs())
+    page.on("request", listen)
+    play_answers(
+        page,
+        calls("nodes_set", {"yaml": SPEND, "flow": "flows/features.yaml"}),
+        says("`spend` has what each customer spent."),
+        says("Nothing failed, but no check looks at `spend`."),
+    )
+    page.goto(f"/projects/{PROJECT}?env={branch}&flow=flows/features.yaml")
+    page.get_by_role("button", name="Assistant", exact=True).click()
+    pane = page.get_by_role("region", name="Assistant")
+    field = pane.get_by_label("Message to the assistant")
+    field.fill("Sum up what each customer spent")
+    field.press("Enter")
+    expect(pane.get_by_text("On the canvas, not saved yet")).to_be_visible(timeout=60_000)
+    # Nothing was saved or built until here, and one click does both.
+    assert len(runs()) == before
+    pane.get_by_role("button", name="Try it on this branch").click()
+    result = pane.get_by_role("region", name=f"Tried on {branch}")
+    expect(result.get_by_text("Nothing failed")).to_be_visible(timeout=120_000)
+    # A second run of this test finds the snapshot of the first one.
+    expect(result.get_by_text(re.compile("^1 step (built|reused)"))).to_be_visible()
+    gaps = result.get_by_role("region", name="Not checked")
+    expect(gaps.get_by_text("No check looks at it: spend")).to_be_visible()
+    expect(gaps.get_by_text("nothing to compare with: spend")).to_be_visible()
+    assert len(runs()) == before + 1
+    assert "sum_spend+" in runs()[0]["targets"]
+
+    # The model reads the result with the next question, and the person can see what it was told.
+    assert "Tried on the branch" not in asked[-1]
+    field.fill("Is it right?")
+    field.press("Enter")
+    expect(pane.get_by_text("Nothing failed, but no check looks at")).to_be_visible()
+    assert "Tried on the branch" in asked[-1]
+    expect(pane.get_by_text("What the model was told about the last try")).to_be_visible()
+
+    # Somebody else saves the same flow. Then a click saves and builds nothing.
+    api.edit(branch, "flows/features.yaml", "spent: SUM(amount)", "spent: AVG(amount)")
+    play_answers(page, calls("node_rename", {"name": "spend", "to": "spend_total"}), says("Renamed."))
+    field.fill("Call it spend_total")
+    field.press("Enter")
+    expect(pane.get_by_text("On the canvas, not saved yet").last).to_be_visible()
+    pane.get_by_role("button", name="Try it on this branch").click()
+    expect(pane.get_by_text("Somebody saved a newer version")).to_be_visible()
+    assert len(runs()) == before + 1
+    pane.get_by_role("button", name="Merge it into my edit").click()
+    pane.get_by_role("button", name="Try it on this branch").click()
+    expect(pane.get_by_text("Nothing failed", exact=True)).to_have_count(2, timeout=120_000)
+    text = api.get(f"{api.project}/files/flows/features.yaml", ref=branch)["content"]
+    assert "spent: AVG(amount)" in text
+    assert "spend_total" in text
 
 
 @pytest.mark.usefixtures("model")

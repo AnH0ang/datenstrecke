@@ -8,12 +8,13 @@ import { Combobox } from "@/shared/kit";
 import { textOf } from "@/shared/lib/text";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/shared/ui/accordion";
 import { FieldGroup } from "@/shared/ui/field";
+import { Input } from "@/shared/ui/input";
 
 import { FieldRow } from "./FieldRow";
 import { Choice, ColumnsSelect, DataSelect } from "./inputs";
 import { SetCount } from "./TrainFields";
 
-const FIELDS = ["owner", "tags", "trust", "instead"];
+const FIELDS = ["owner", "tags", "trust", "instead", "max_age"];
 /** Stands in a list of values for a setting that is not there. */
 const NONE = "none";
 
@@ -24,7 +25,7 @@ type Props = {
   disabled: boolean | undefined;
 };
 
-/** Who answers for a dataset, how it is found, and whether others should build on it. None of it changes a build. */
+/** Who answers for a dataset, how it is found, and what others can count on. None of it changes a build. */
 export function LabelFields({ node, set, own, disabled }: Props) {
   const { path, query, allowed } = useEnvironment();
   const { data } = useQuery({ ...nodeListOptions({ path, query }), enabled: !allowed("dataset:read") });
@@ -38,7 +39,7 @@ export function LabelFields({ node, set, own, disabled }: Props) {
       <AccordionItem value="labels" className="border-b-0">
         <AccordionTrigger className="py-0 text-muted-foreground">
           <span>
-            Owner, tags and label
+            Owner, tags, label and age
             <SetCount count={count} />
           </span>
         </AccordionTrigger>
@@ -93,6 +94,20 @@ export function LabelFields({ node, set, own, disabled }: Props) {
                 />
               </FieldRow>
             )}
+            <FieldRow
+              id={id("max_age")}
+              label="Highest age"
+              hint="How old its snapshot in prod may get. A notification can tell when it is older"
+              errors={own("max_age")}
+            >
+              <Input
+                id={id("max_age")}
+                value={textOf(value.max_age)}
+                onChange={(event) => set("max_age")(event.target.value.trim() || undefined)}
+                placeholder="26h"
+                disabled={disabled}
+              />
+            </FieldRow>
           </FieldGroup>
         </AccordionContent>
       </AccordionItem>

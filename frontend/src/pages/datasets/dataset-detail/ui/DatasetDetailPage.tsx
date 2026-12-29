@@ -13,7 +13,7 @@ import {
 import { type ReactNode, useMemo, useState } from "react";
 import { toast } from "sonner";
 
-import { columnKind, type Filter, TrustBadge } from "@/entities/dataset";
+import { AgeBadge, columnKind, type Filter, TrustBadge } from "@/entities/dataset";
 import { useEnvironment } from "@/entities/environment";
 import { flowName, nodeColor, NodeIcon, ProjectMarkdown, useCheck } from "@/entities/flow";
 import { CheckBadge, CheckChart, CheckList, hasRows, valueText } from "@/entities/run";
@@ -196,6 +196,7 @@ function Detail({ data, older }: { data: NodeGetOutput; older?: SnapshotGetOutpu
                 {step.settled ? "Current" : `Stale: ${step.reason}`}
               </StatusBadge>
             )}
+            {!older && <AgeBadge state={state} />}
           </>
         }
         description={state.description && <ProjectMarkdown text={state.description} />}

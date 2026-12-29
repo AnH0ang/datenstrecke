@@ -52,7 +52,7 @@ These scopes apply to the installation, not to one project. Give them on the **A
 | `project:create` | Create projects, and [copy](../concepts/projects.md#copy-a-project) those that you can read. |
 | `role:write` | Create and change custom roles. |
 | `pool:write` | Name and describe pools. |
-| `instance:admin` | Administer the instance, and publish a branch [without the approval](../operate/publish.md#publish-without-an-approval) that its project asks for. |
+| `instance:admin` | Administer the instance, and publish a branch [without the approval](../operate/publish.md#publish-without-an-approval) that it needs. |
 
 ## Scopes that depend on the environment
 

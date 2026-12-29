@@ -28,6 +28,8 @@ class Checked(BaseModel):
     """Datasets whose schema is known. One that needs data shows up after its first build."""
     ops: dict[str, list[Schema]]
     """For a query transform: the schema before the first op and after each op."""
+    remembered: list[str] = []
+    """Datasets whose schema is that of the last build, because only another build can tell."""
 
 
 def shown(schema: pl.Schema) -> Schema:
@@ -41,6 +43,7 @@ class Checker:
     schemas: dict[str, pl.Schema] = field(default_factory=dict)
     models: dict[str, ModelSpec] = field(default_factory=dict)
     ops: dict[str, list[Schema]] = field(default_factory=dict)
+    remembered: list[str] = field(default_factory=list)
 
     def run(self) -> Checked:
         project = self.workspace.project
@@ -66,6 +69,7 @@ class Checker:
             ],
             schemas={name: shown(schema) for name, schema in self.schemas.items()},
             ops=self.ops,
+            remembered=self.remembered,
         )
 
     def report(self, name: str, error: Exception, at: str) -> None:
@@ -124,6 +128,7 @@ class Checker:
                 self.schemas[dataset] = found.collect_schema()
             elif manifest and manifest.output:
                 self.schemas[dataset] = self.workspace.store.scan(manifest).collect_schema()
+                self.remembered.append(dataset)
 
     def dataset_check(self, name: str) -> None:
         """The checks of a dataset, and whether it can be written where it lives."""

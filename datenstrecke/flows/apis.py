@@ -12,7 +12,7 @@ from datenstrecke.api.request import Request
 from datenstrecke.api.utils import inline_serializer
 from datenstrecke.flows.schemas import Subject, schema_of
 from datenstrecke.flows.selectors import code_get, graph_get
-from datenstrecke.flows.services import check_run, plan_create, preview_start, profile_run, task_run
+from datenstrecke.flows.services import check_run, flow_tests_run, plan_create, preview_start, profile_run
 from datenstrecke.projects.models import MAIN, branch_of
 from datenstrecke.projects.selectors.files import code_is_new
 from datenstrecke.projects.selectors.projects import definition_get, project_get
@@ -412,6 +412,11 @@ class TestRunApi(BaseApi):
     __test__ = False
     scope = Scope.FLOW_RUN
 
+    class FilterSerializer(serializers.Serializer):
+        ref = serializers.CharField(
+            default="", allow_blank=True, help_text="Branch or commit. That of env when omitted"
+        )
+
     class OutputSerializer(serializers.Serializer):
         tests = inline_serializer(
             many=True,
@@ -426,7 +431,12 @@ class TestRunApi(BaseApi):
         )
 
     def post(self, request: Request, project: str) -> Response:
-        result = task_run(project=project_get(slug=project), environment=self.env, task="test")
+        filters_serializer = self.FilterSerializer(data=request.query_params)
+        filters_serializer.is_valid(raise_exception=True)
+
+        result = flow_tests_run(
+            project=project_get(slug=project), environment=self.env, **filters_serializer.validated_data
+        )
         data = self.OutputSerializer(result).data
         return Response(data)
 

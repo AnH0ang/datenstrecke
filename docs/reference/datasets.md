@@ -31,8 +31,9 @@ A dataset and a transform can't have the same name, and a name is used only once
 | `columns` | mapping | | Descriptions of columns, by column name. |
 | `owner` | string | | Who answers for the dataset: a person, a team, or an address. |
 | `tags` | list | | Words to find the dataset by. |
-| `trust` | `certified` or `deprecated` | | Whether others should build on the dataset. The check warns about everything that reads a deprecated one. |
+| `trust` | `certified` or `deprecated` | | Whether others should build on the dataset. A certified one [loses no column](../operate/publish.md#certified-datasets) without a second person. The check warns about everything that reads a deprecated one. |
 | `instead` | string | | The dataset to use in the place of this one. Needs `trust: deprecated`. |
+| `max_age` | duration | | How old the snapshot in `prod` may get, such as `26h`. See [Highest age](#highest-age). |
 | `group` | string | | Draws a frame around the nodes that share the value. |
 | `checks` | list | | Assertions on a new snapshot. See the [check reference](checks.md). |
 | `stored` | boolean | | `false` keeps no snapshot. See [Snapshots](#snapshots). |
@@ -50,7 +51,7 @@ A dataset and a transform can't have the same name, and a name is used only once
 | `keys` | list | | The key columns for `merge`. |
 
 The fields from `path` to `keys` need a `connection`.
-None of `description`, `columns`, `owner`, `tags`, `trust`, `instead`, `group`, and `checks` is part of a fingerprint, so changing one rebuilds nothing.
+None of `description`, `columns`, `owner`, `tags`, `trust`, `instead`, `max_age`, `group`, and `checks` is part of a fingerprint, so changing one rebuilds nothing.
 
 A duration is a whole number with a unit: `s`, `m`, `h`, `d`, or `w`. Examples: `90s`, `30m`, `2d`.
 
@@ -81,6 +82,24 @@ A dataset without a `connection` is a snapshot in the store. Whether a dataset k
 
 A dataset with `stored: false` is computed as a part of the transforms that read it.
 It can't have checks, because a check runs on a snapshot.
+
+## Highest age
+
+`max_age` is a promise about `prod`: the current snapshot of the dataset is at most this old.
+
+```yaml
+datasets:
+  daily_sales:
+    owner: Sales team
+    max_age: 26h
+```
+
+The server looks at the clock every five minutes. If the snapshot is older, the Studio shows **Too old**, and the [notification](../operate/notifications.md#when-a-dataset-is-too-old) `dataset_outdated` goes to the channels of its rule. No build has to run for that.
+Nothing is promised about a branch, so a dataset there is never too old. The command line doesn't look at the field.
+
+The age counts from when the snapshot was built, and not from the newest row in it. To look at the rows, add a [`freshness`](checks.md#freshness) check.
+
+Only a dataset that [keeps a snapshot](#snapshots) can have a `max_age`. For one that is read in place, such as a file, set `stored: true`, or give the field to a dataset that reads it. Otherwise the check reports an error.
 
 ## Typed tables
 

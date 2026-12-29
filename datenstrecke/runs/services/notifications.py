@@ -5,9 +5,10 @@ from django.conf import settings
 from datenstrecke.connections.services import channel_send
 from datenstrecke.projects.models import PROD, Project
 from datenstrecke.projects.selectors.projects import manifest_get
-from datenstrecke.runs.models import Alert, CheckResult, NodeExecution, Run
+from datenstrecke.runs.models import Alert, CheckResult, NodeExecution, Run, Snapshot
 from datenstrecke.runs.notify import Notify
 from datenstrecke.runs.selectors.checks import check_list_warned
+from datenstrecke.runs.selectors.nodes import NodeState
 from datenstrecke.runs.services.alerts import alert_close, alert_open, alert_tell, build_subject
 
 FAILURES = ["run_failed", "check_failed"]
@@ -21,7 +22,11 @@ TITLES = {
     "check_warned": "a check warns in prod",
     "approval_waiting": "{subject} waits for an approval",
     "trigger_missed": "the trigger {subject} did not run",
+    "dataset_outdated": "{subject} is too old in prod",
+    "dataset_fresh": "{subject} is fresh again in prod",
 }
+ENDS = {"dataset_fresh": "dataset_outdated"}
+"""The end of a problem that no rule names. Whoever hears of the problem hears of its end as well."""
 
 
 def event_send(
@@ -34,11 +39,15 @@ def event_send(
     run: str = "",
     node: str = "",
     trigger: str = "",
+    page: str = "triggers",
     alerts: list[Alert] | None = None,
 ) -> None:
-    """Send an event to every channel that a rule names for it, but to none that knows of all its `alerts`."""
+    """Send an event to every channel that a rule names for it, but to none that knows of all its `alerts`.
+
+    The message links to the run, or else to a `page` of the project.
+    """
     title = f"{project.slug}: {TITLES[event].format(subject=subject)}"
-    page = f"runs/{run}?env={PROD}" if run else "triggers"
+    page = f"runs/{run}?env={PROD}" if run else page
     link = f"{settings.STUDIO_URL}/projects/{project.slug}/{page}" if settings.STUDIO_URL else ""
     body = {
         "event": event,
@@ -48,7 +57,7 @@ def event_send(
         "trigger": trigger,
         "environment": PROD,
     }
-    names = {name for rule in rules if event in rule.when for name in rule.to}
+    names = {name for rule in rules if ENDS.get(event, event) in rule.when for name in rule.to}
     for channel in project.channels.filter(name__in=names):
         if alerts and all(channel.name in alert.told for alert in alerts):
             continue
@@ -131,4 +140,21 @@ def trigger_missed_notify(*, project: Project, rules: list[Notify], name: str, t
         subject=name,
         trigger=name,
         alerts=[alert],
+    )
+
+
+def dataset_age_notify(
+    *, project: Project, rules: list[Notify], event: str, state: NodeState, text: str, alerts: list[Alert] | None = None
+) -> None:
+    """Say that a dataset is older than it promises, or that it is fresh again, and who answers for it."""
+    folder = "models" if state.kind == Snapshot.Kind.MODEL else "datasets"
+    event_send(
+        project=project,
+        rules=rules,
+        event=event,
+        text="\n".join(filter(None, [text, state.owner and f"Owner: {state.owner}"])),
+        subject=state.node,
+        node=state.node,
+        page=f"{folder}/{state.node}?env={PROD}",
+        alerts=alerts,
     )

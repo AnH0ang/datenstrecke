@@ -4,7 +4,7 @@ Only `schema_get` runs on the server. The Studio runs the others in `widgets/ass
 edits is in their browser until they save it. So a tool can do what that person can do, and nothing else.
 
 Left out on purpose, as in the MCP server: approvals, members, tokens and secrets. Building, saving and publishing are
-for the person as well.
+for the person as well. The button "Try it on this branch" is no tool either: it saves and builds once, for one click.
 """
 
 from datenstrecke.assistant.tools import datasets, descriptions, nodes, runs

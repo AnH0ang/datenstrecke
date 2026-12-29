@@ -119,6 +119,14 @@ def test_checks_need_a_snapshot() -> None:
     assert messages("orders: {connection: files, path: orders.parquet, stored: true, checks: [{unique: [id]}]}") == []
 
 
+def test_only_a_snapshot_has_an_age() -> None:
+    [(name, field, message, _)] = messages("orders: {connection: files, path: orders.parquet, max_age: 26h}")
+    assert (name, field) == ("orders", "max_age")
+    assert message.startswith("Only a snapshot has an age. Set `stored: true`")
+    assert messages("orders: {connection: files, path: orders.parquet, stored: true, max_age: 26h}") == []
+    assert messages("orders: {connection: files, table: orders, max_age: 26 hours}")[0][1] == "max_age"
+
+
 def test_only_rows_are_read_through() -> None:
     fit = "fit: {type: python, function: 'steps.fit:fit', inputs: {orders: orders}, outputs: {model: m}}\n"
     project = flow(ORDERS + "m: {stored: false}", fit, {"steps/fit.py": FIT})

@@ -39,6 +39,8 @@ datasets:
 
   demand_forecast:
     description: The coming week, in a file of its own for each day on which it was made.
+    owner: Data team
+    max_age: 26h   # it is made every night, and the operations hear of a night without one
     connection: warehouse
     path: forecast/${run.date}.parquet
     checks:
