@@ -33,6 +33,8 @@ The current snapshot passes every suggested check. Whether new data must pass it
 
 The suggestions come from the statistics of the current snapshot, so they need a dataset that was built.
 
+If a [language model](assistant.md#draft-checks-for-a-dataset) is connected, it can choose among the suggestions and say what each check is for. To let it, click **Draft checks**.
+
 ## Add a check in YAML
 
 Checks are a list under the `checks` field of a dataset. Each check has one key, which names its type:

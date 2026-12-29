@@ -417,6 +417,11 @@ class TestRunApi(BaseApi):
             default="", allow_blank=True, help_text="Branch or commit. That of env when omitted"
         )
 
+    class InputSerializer(serializers.Serializer):
+        """Unsaved text of flows, of the manifest and of files in `tests/`, by path."""
+
+        overrides = serializers.DictField(child=serializers.CharField(trim_whitespace=False), default=dict)
+
     class OutputSerializer(serializers.Serializer):
         tests = inline_serializer(
             many=True,
@@ -434,9 +439,18 @@ class TestRunApi(BaseApi):
         filters_serializer = self.FilterSerializer(data=request.query_params)
         filters_serializer.is_valid(raise_exception=True)
 
-        result = flow_tests_run(
-            project=project_get(slug=project), environment=self.env, **filters_serializer.validated_data
+        serializer = self.InputSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        ref, overrides = filters_serializer.validated_data["ref"], serializer.validated_data["overrides"]
+        found = project_get(slug=project)
+        # A test runs the code of its transform, so trying code out takes the same scope as saving it.
+        granted = scope_granted(
+            user=request.user, scope=Scope.CODE_WRITE, project=project, environment="", token=request.auth
         )
+        if not granted and code_is_new(project=found, refs=[ref or branch_of(self.env)], files=overrides):
+            self.permission_denied(request, message=f"Missing scope {Scope.CODE_WRITE}")
+        result = flow_tests_run(project=found, environment=self.env, ref=ref, overrides=overrides)
         data = self.OutputSerializer(result).data
         return Response(data)
 

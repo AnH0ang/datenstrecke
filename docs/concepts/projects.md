@@ -34,6 +34,7 @@ churn/
 | Path | Holds |
 | --- | --- |
 | `README.md` | What the project is for and where to start, as Markdown. The **Overview** page shows it. See [Describe a project](#describe-a-project). |
+| `AGENTS.md` | Optional: rules for the assistant and for other AI agents that change the project. See [Give the project rules](../build/assistant.md#give-the-project-rules). |
 | `datenstrecke.yaml` | The manifest. It names the project and defines parameters, triggers, and the notification rules. See the [manifest reference](../reference/manifest.md). |
 | `flows/*.yaml` | The flows. Each file holds a description, datasets, and transforms. See [Flows and nodes](flows-and-nodes.md). |
 | `steps/*.py` | Python functions that `python` and `train_python` transforms run, and that notebooks and tests can use. A `python` transform can also hold its code itself. See [Write a Python transform](../build/python-steps.md). |

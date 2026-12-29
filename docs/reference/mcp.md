@@ -97,7 +97,7 @@ Read a project:
 
 | Tool | What it does |
 | --- | --- |
-| `project_get` | Shows the project, its branches, and the health of `prod`. |
+| `project_get` | Shows the project, its branches, the health of `prod`, and the [rules of the project](../build/assistant.md#give-the-project-rules) for agents. |
 | `file_list`, `file_get` | List the files of a branch and read one. |
 | `graph_get` | Shows the datasets and transforms, and how they connect. |
 | `schema_get` | Explains the fields of flow files, the manifest, checks, and reports. |
@@ -151,6 +151,8 @@ Change data or `prod`:
 | `model_pointer_move` | Makes a version of a model the current one. |
 
 Each tool tells the client whether it only reads, and whether it can change something for good. Many clients use this to decide when they ask you first.
+
+A project can have rules for agents in a file `AGENTS.md`. `project_get` hands them over, up to 10,000 characters, because it's the tool that an agent calls first. They say how the project names and builds things, and allow nothing that the token doesn't.
 
 An agent can't decide [approvals](../operate/approvals.md) or [approve a branch](../operate/publish.md#ask-for-a-second-person), because both wait for a person. There are also no tools for members, tokens, the secrets of connections, and the deletion of projects.
 

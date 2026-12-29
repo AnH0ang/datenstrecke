@@ -1,5 +1,7 @@
 import { isToolUIPart, type UIMessage } from "ai";
 
+import { count } from "@/shared/lib/format";
+
 /** What the person looks at, which goes to the model in front of their words and is not shown. */
 export type Sight = {
   branch: string;
@@ -58,6 +60,8 @@ export type Exchange = {
   id: string;
   question: string;
   parts: UIMessage["parts"];
+  /** What the model said that the answer took. Undefined before the first step has ended. */
+  usage?: Usage | undefined;
   failure?: Record<string, unknown> | undefined;
   tried?: Record<string, unknown> | undefined;
 };
@@ -70,9 +74,37 @@ export function exchangesOf(messages: UIMessage[]): Exchange[] {
       const [failure, tried] = [factsOf(message, FAILED), factsOf(message, TRIED)];
       const facts = { ...(failure && { failure }), ...(tried && { tried }) };
       exchanges.push({ id: message.id, question: wordsOf(message), parts: [], ...facts });
-    } else exchanges.at(-1)?.parts.push(...message.parts);
+      continue;
+    }
+    const exchange = exchanges.at(-1);
+    if (!exchange) continue;
+    exchange.parts.push(...message.parts);
+    // Each number of the server covers the steps before it, so the newest one is the whole answer.
+    const { usage } = (message.metadata ?? {}) as { usage?: Usage };
+    if (usage) exchange.usage = usage;
   }
   return exchanges;
+}
+
+/** Tokens, as the model counts them. `input` includes `cached`, and `unreported` are steps without a number. */
+export type Usage = { input: number; output: number; cached: number; unreported: number };
+
+/** What several answers took together. */
+export const usageSum = (usages: (Usage | undefined)[]): Usage =>
+  usages.reduce<Usage>(
+    (sum, usage) => ({
+      input: sum.input + (usage?.input ?? 0),
+      output: sum.output + (usage?.output ?? 0),
+      cached: sum.cached + (usage?.cached ?? 0),
+      unreported: sum.unreported + (usage?.unreported ?? 0),
+    }),
+    { input: 0, output: 0, cached: 0, unreported: 0 },
+  );
+
+/** Tokens in words, or nothing for a model that does not say how many it took. */
+export function usageText({ input, output, unreported }: Usage): string {
+  if (!input && !output) return "";
+  return `${unreported ? "at least " : ""}${count(input)} tokens in, ${count(output)} out`;
 }
 
 const settled = (state: string) => state === "output-available" || state === "output-error";

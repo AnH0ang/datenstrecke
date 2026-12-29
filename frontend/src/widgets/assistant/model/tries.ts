@@ -19,6 +19,8 @@ import { changesOf } from "./changes";
 import type { Proof } from "./proof";
 
 export type Try = {
+  /** Empty for one from before it was kept. */
+  project?: string;
   env: string;
   commit: string;
   /** The build. Empty when nothing was left to build. */
@@ -97,7 +99,7 @@ export async function tryStart(
   const commit = changedFiles(base, files).length
     ? await flowSave(place, `Try ${nodes.slice(0, 3).join(", ") || "the flow"}${nodes.length > 3 ? " and more" : ""}`)
     : useFlowDocument.getState().commit;
-  const next: Try = { env, commit, run: "", nodes };
+  const next: Try = { project, env, commit, run: "", nodes };
   // Without a target, a build would take everything that is stale.
   if (nodes.length) {
     const address = { path: { project }, query: { env } };

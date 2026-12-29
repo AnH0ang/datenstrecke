@@ -30,6 +30,7 @@ export {
   transformsOf,
 } from "./model/edits";
 export {
+  AGENTS,
   checkKey,
   connectionProblem,
   EMPTY_FLOW,
@@ -59,6 +60,7 @@ export {
   type TransformType,
   type Value,
 } from "./model/graph";
+export { type FlowTest, flowTestsAdd, flowTestsRead, isFlowTests, isTestable } from "./model/flow-tests";
 export { linkRead } from "./model/links";
 export { isNumber, type Param, paramProblem, paramsOf, paramTyped } from "./model/params";
 export { type Plugin, flowSchemaOptions, pluginOf } from "./model/plugins";
@@ -73,6 +75,7 @@ export {
   outputsNamed,
   type Port,
 } from "./model/ports";
+export { aspectsOf, proposalsLeft } from "./model/proposals";
 export { singleField, singleOp, singleSet } from "./model/single";
 export { codeRead } from "./model/python";
 export { type Carried, columnCarry, columnRename, type Known } from "./model/carry";

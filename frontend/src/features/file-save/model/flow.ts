@@ -32,6 +32,17 @@ export async function flowSave(place: Place, message: string): Promise<string> {
   return data.commit;
 }
 
+/** Commits files that are no part of the open flows, such as flow tests. */
+export async function filesSave(
+  { client, project, branch }: Place,
+  message: string,
+  files: { path: string; content: string; base_hash: string | null }[],
+): Promise<void> {
+  await commitCreate({ path: { project }, body: { branch, message, files }, throwOnError: true });
+  for (const operation of ["fileList", "fileGet", "branchList", "changeGet"])
+    void client.invalidateQueries({ queryKey: [{ _id: operation }] });
+}
+
 /**
  * Brings what somebody else has saved meanwhile into the edit, which is not saved by that. Says whether both sides
  * changed the same lines, which are then marked in the text.

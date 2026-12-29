@@ -51,11 +51,14 @@ def lineage_get(*, definition: Definition, node: str) -> dict[str, list[str]]:
     }
 
 
-def overrides_check(overrides: dict[str, str]) -> dict[str, str]:
-    """Unsaved text may replace flows and the manifest, never a file of code."""
+def overrides_check(overrides: dict[str, str], *, tests: bool = False) -> dict[str, str]:
+    """Unsaved text may replace flows and the manifest, and flow tests where those run. Never a file of code."""
     allowed = {path for path in overrides if path == MANIFEST or path in flow_files(overrides)}
+    if tests:
+        allowed |= {path for path in overrides if path.startswith("tests/")}
     if set(overrides) - allowed:
-        raise ApplicationError("Only flows and the manifest can be tried before they are saved", code="invalid_path")
+        named = "Only flows, flow tests and the manifest" if tests else "Only flows and the manifest"
+        raise ApplicationError(f"{named} can be tried before they are saved", code="invalid_path")
     return overrides
 
 

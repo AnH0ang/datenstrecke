@@ -95,6 +95,48 @@ def test_flow_tests_run_on_the_server(shop, owner, inline, client_of):
     assert client_of(owner).post(elsewhere).json()["errors"][0]["code"] == "unknown_ref"
 
 
+DRAFT = {
+    "tests/main.yaml": "sums:\n  transform: sum_up\n  inputs: {data: in.csv}\n  expect: {data: fixtures/out.csv}\n",
+    "tests/in.csv": "id,kind,amount\n1,a,1.0\n2,a,2.0\n",
+    "tests/fixtures/out.csv": "kind,amount\na,3.0\n",
+}
+
+
+def test_a_flow_test_is_tried_before_it_is_saved(shop, owner, inline, client_of):
+    client = client_of(owner)
+    address = reverse("api:flows:test-run", args=["shop"], query={"env": "work"})
+
+    def tried(**overrides):
+        return client.post(address, {"overrides": {**DRAFT, **overrides}}, format="json").json()
+
+    assert [(item["name"], item["passed"]) for item in tried()["tests"]] == [("sums", True)]
+    # It runs on the flow as it is on the screen.
+    found = tried(**{PATH: FLOW.replace("SUM(amount)", "MAX(amount)")})["tests"]
+    assert (found[0]["passed"], "different" in found[0]["message"]) == (False, True)
+    assert client.post(address).json() == {"tests": []}
+    refused = tried(**{"steps/a.py": "import os"})["errors"][0]
+    assert (refused["code"], "flow tests" in refused["detail"]) == ("invalid_path", True)
+
+
+def test_a_flow_test_with_new_code_needs_the_scope_for_code(shop, inline, client_of):
+    analyst = UserFactory()
+    BindingFactory(user=analyst, role_name="analyst", project=shop, environments="dev")
+    address = reverse("api:flows:test-run", args=["shop"], query={"env": "work"})
+    assert client_of(analyst).post(address, {"overrides": DRAFT}, format="json").status_code == 200
+    refused = client_of(analyst).post(address, {"overrides": {**DRAFT, PATH: FLOW + CODE}}, format="json")
+    assert (refused.status_code, refused.json()["errors"][0]["detail"]) == (403, "Missing scope code:write")
+
+
+def test_a_flow_test_reads_no_file_outside_of_the_project(shop, owner, inline, client_of, tmp_path):
+    (tmp_path / "other.csv").write_text("id,kind,amount\n1,secret,1.0\n")
+    address = reverse("api:flows:test-run", args=["shop"], query={"env": "work"})
+    for path in (str(tmp_path / "other.csv"), "../../../../other.csv"):
+        text = DRAFT["tests/main.yaml"].replace("in.csv", path)
+        body = {"overrides": {**DRAFT, "tests/main.yaml": text}}
+        [found] = client_of(owner).post(address, body, format="json").json()["tests"]
+        assert (found["passed"], found["message"]) == (False, f"{path} is not a file of the project")
+
+
 def test_the_columns_of_a_sample_come_with_steps_that_fit(shop, owner, inline, client_of):
     address = reverse("api:flows:profile-run", args=["shop"], query={"env": "work"})
     body = {"node": "sum_up", "ops": 0, "sample": {"kind": "filter", "by": "kind = 'a'"}}

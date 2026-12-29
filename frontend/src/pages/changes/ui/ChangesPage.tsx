@@ -44,6 +44,7 @@ import { FieldGroup } from "@/shared/ui/field";
 import { Label } from "@/shared/ui/label";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/tabs";
+import { ChangeDraft } from "@/widgets/assistant";
 import { CodeEditor, DiffView } from "@/widgets/code-editor";
 import { type CanvasCard, cardEdges, cardShape, FlowCanvas } from "@/widgets/flow-canvas";
 
@@ -375,6 +376,23 @@ function Changes({ change }: { change: ChangeGetOutput }) {
                     />
                   )}
                 </form.AppField>
+                <ChangeDraft
+                  key={branch}
+                  head={change.head}
+                  columns={
+                    impact.blocked || impact.error
+                      ? { problem: impact.blocked ?? errorText(impact.error) }
+                      : impact.impact && !contract.isLoading
+                        ? { impact: impact.impact }
+                        : undefined
+                  }
+                  because={asked.because}
+                  text={() => form.state.values}
+                  onText={({ title, about }) => {
+                    form.setFieldValue("title", title);
+                    form.setFieldValue("about", about);
+                  }}
+                />
               </FieldGroup>
             </CardContent>
           </Card>
