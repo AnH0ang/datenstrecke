@@ -2,7 +2,9 @@ from django.urls import reverse
 from rest_framework.test import APIClient
 
 from datenstrecke.access.tests.factories import BindingFactory
+from datenstrecke.authentication.services import token_create
 from datenstrecke.users.models import User
+from datenstrecke.users.services import service_account_create
 
 
 def test_an_account_gets_a_token_and_loses_it(shop, owner, client_of):
@@ -29,6 +31,16 @@ def test_the_account_of_the_triggers_stays(shop, owner, client_of):
     account = User.objects.get(username="shop+trigger")
     address = reverse("api:authentication:service-account-delete", args=["shop", account.id])
     assert client_of(owner).post(address).json()["errors"][0]["code"] == "built_in_account"
+
+
+def test_a_token_makes_no_better_one_for_an_account(shop, owner):
+    account = service_account_create(project=shop, name="ci")
+    BindingFactory(user=account, project=shop, role_name="admin")
+    _, secret = token_create(owner=owner, project=shop, name="small", scopes=["token:write"], days=5)
+    address = reverse("api:authentication:service-token-create", args=["shop", account.id])
+    body = {"name": "better", "scopes": ["connection:write"]}
+    refused = APIClient(headers={"Authorization": f"Bearer {secret}"}).post(address, body, format="json")
+    assert refused.json()["errors"][0]["code"] == "grant_ceiling"
 
 
 def test_a_token_makes_no_tokens(shop, owner, client_of):

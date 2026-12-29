@@ -122,6 +122,10 @@ The ingress or the gateway must let the following through:
 
 The proxy believes the scheme and the client address that the ingress forwards, if the ingress has a private address. If its pods have other addresses, such as `100.64.0.0/10`, name them in `proxy.trustedProxies`. Otherwise signing in fails.
 
+If people reach the ingress from private addresses, such as over a VPN, set `proxy.trustedProxies` to the range of the ingress pods alone. The limit on tries to sign in counts for each client address, and somebody whose own address is in a trusted range can make another one up.
+
+If there's another proxy in front of the ingress, such as a content delivery network, set `DATENSTRECKE_PROXY_HOPS` to `"3"` in `config`. Otherwise everybody who comes through the same server of it shares one limit. See [Configuration](configuration.md#host).
+
 ### Try it without an ingress
 
 To look at datenstrecke before you set up a hostname, leave `host` and `ingress` out of your values. After the installation, forward a port:

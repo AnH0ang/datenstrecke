@@ -40,7 +40,8 @@ DATENSTRECKE_ENCRYPTION_KEYS=new-key,datenstrecke
 | Variable | Default | Description |
 | --- | --- | --- |
 | `DATENSTRECKE_HOST` | `localhost` | The public hostname. The proxy gets a TLS certificate for it, and the links in [notifications](../operate/notifications.md) lead to it. |
-| `DATENSTRECKE_TRUSTED_PROXIES` | `127.0.0.1/32` | The address ranges of proxies in front of the stack. The proxy trusts the client address and the scheme that they forward. |
+| `DATENSTRECKE_TRUSTED_PROXIES` | `127.0.0.1/32` | The address ranges of your own proxies in front of the stack, separated by spaces. The proxy of the stack trusts the client address and the scheme that they forward. Name no range that people come from, because the limit on tries to sign in counts for each client address. |
+| `DATENSTRECKE_PROXY_HOPS` | `2` | How many proxies a request passes at most, with the one of the stack. The limits on tries count the client in front of them. The default fits an installation without a proxy of your own and one with a single proxy in front. Set it to `3` if there are two in a row, such as a content delivery network and a load balancer. With a number that's too high, a client can make its address up. |
 
 ## Storage
 
@@ -56,7 +57,7 @@ DATENSTRECKE_ENCRYPTION_KEYS=new-key,datenstrecke
 | `OIDC_CLIENT_ID` | | The client ID of the application that you registered with the identity provider. |
 | `OIDC_CLIENT_SECRET` | | The client secret of that application. |
 | `OIDC_NAME` | `Single sign-on` | The name on the sign-in button. |
-| `OIDC_EMAIL_VERIFIED` | `false` | Whether to trust every email address of the provider. Set it to `true` only for a provider that never sends the `email_verified` claim. |
+| `OIDC_EMAIL_VERIFIED` | `false` | Whether to trust every email address of the provider. Set it to `true` for a provider that doesn't send the `email_verified` claim, or says `false` for everybody, if people can't choose their own address there. |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | | The keys of your application at Google. An empty client ID turns the button off. |
 | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | | The same for GitHub. |
 | `GITLAB_CLIENT_ID`, `GITLAB_CLIENT_SECRET` | | The same for gitlab.com. |

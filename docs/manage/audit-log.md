@@ -16,7 +16,7 @@ The log holds an entry for the following events:
 - Every preview of rows, every chart, every query, and every export of a snapshot
 - Every approval and rejection, of a snapshot and of a branch, and every publish without the review that the project asks for
 - Every pointer that moved, such as a new current snapshot or a promoted model
-- Every sign-in, in the log of the instance
+- Every sign-in, and what ended when the owner of an account first arrived, in the log of the instance
 
 Each entry has the following fields:
 
