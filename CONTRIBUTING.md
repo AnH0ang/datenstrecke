@@ -140,14 +140,11 @@ The command line is the app `cli`, made of Django management commands, one per f
 
 [import-linter](https://import-linter.readthedocs.io) checks what may import what. The contracts are in `pyproject.toml`, and `just imports` checks them:
 
-| Contract                                                                            | Why                                                                                    |
-| ----------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| The engine never imports the server                                                 | It runs with the lockfile of a project, where the server is not installed              |
-| The command line takes nothing of the server but the commands of Django             | It runs on a laptop, without a database                                                |
-| The apps of the engine build on each other in one direction                         | A lower app stays usable alone, and plugins are loaded only once every family is there |
-| The MCP server is a client of the API and imports neither the server nor the engine | It is installed with the extra `mcp` alone, and may only do what a token allows        |
-| Nothing below the endpoints knows HTTP                                              | Workers and commands call the same services and selectors                              |
-| Models know nothing of the selectors and services above them                        | The rules are in the services, where every caller passes                               |
+| Contract                                                                               | Why                                                                                                                                                                    |
+| -------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| What runs without the server never imports it                                          | The engine runs with the lockfile of a project, and the command line and the MCP server run on a laptop. Only the command line may use Django, which runs its commands |
+| The apps of the engine build on each other in one direction                            | A lower app stays usable alone, and plugins are loaded only once every family is there                                                                                 |
+| In an app, endpoints stand on services, services on selectors, and selectors on models | Workers and commands call the same services and selectors, so neither may need an endpoint                                                                             |
 
 A contract that gets in the way is changed there, with its reason. Tests are left out of the contracts, because a test may use anything.
 

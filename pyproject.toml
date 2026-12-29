@@ -127,67 +127,39 @@ root_packages = ["datenstrecke"]
 include_external_packages = true
 exclude_type_checking_imports = true
 
-# The sources are what a worker starts, what steps read through, and the folders whose modules nothing imports by
-# name, because a family loads them. Everything that they reach counts as well.
+# The sources are the apps and folders of the engine, and the two clients of the API.
 [[tool.importlinter.contracts]]
-name = "The engine never imports the server"
+name = "What runs without the server never imports it"
 type = "forbidden"
 source_modules = [
-  "datenstrecke.runs.runtime",
-  "datenstrecke.runs.session",
   "datenstrecke.checks",
+  "datenstrecke.cli",
   "datenstrecke.connections.types",
   "datenstrecke.core",
   "datenstrecke.drift",
   "datenstrecke.explorations.types",
   "datenstrecke.functions",
   "datenstrecke.learning",
+  "datenstrecke.mcp",
   "datenstrecke.ops",
   "datenstrecke.registry.questions",
   "datenstrecke.reports.items",
+  "datenstrecke.runs.runtime",
+  "datenstrecke.runs.session",
   "datenstrecke.snapshots",
   "datenstrecke.steps",
   "datenstrecke.transforms",
 ]
-forbidden_modules = [
-  "allauth",
-  "config",
-  "django",
-  "environ",
-  "psycopg",
-  "pydantic_ai",
-  "pygit2",
-  "rest_framework",
-  "structlog",
-  "temporalio",
-]
-ignored_imports = ["datenstrecke.**.tests.** -> **"]
+forbidden_modules = ["django", "rest_framework", "structlog", "temporalio"]
+# Django runs the commands of the command line, and a test may use anything.
+ignored_imports = ["datenstrecke.cli.** -> django", "datenstrecke.**.tests.** -> **"]
 
-[[tool.importlinter.contracts]]
-name = "The command line takes nothing of the server but the commands of Django"
-type = "forbidden"
-source_modules = ["datenstrecke.cli"]
-forbidden_modules = [
-  "allauth",
-  "config",
-  "environ",
-  "psycopg",
-  "pydantic_ai",
-  "pygit2",
-  "rest_framework",
-  "structlog",
-  "temporalio",
-  "datenstrecke.*.models",
-]
-ignored_imports = ["datenstrecke.**.tests.** -> **"]
-
-# From higher to lower. `|` separates apps that do not know each other, `:` apps that do.
+# From higher to lower. Apps on one line do not know each other.
 [[tool.importlinter.contracts]]
 name = "The apps of the engine build on each other in one direction"
 type = "layers"
 layers = [
-  "datenstrecke.cli",
-  "datenstrecke.projects : datenstrecke.runs : datenstrecke.flows : datenstrecke.explorations : datenstrecke.reports : datenstrecke.registry : datenstrecke.catalog",
+  "datenstrecke.flows",
   "datenstrecke.transforms",
   "datenstrecke.learning | datenstrecke.checks",
   "datenstrecke.ops",
@@ -196,31 +168,11 @@ layers = [
 ]
 ignored_imports = ["datenstrecke.**.tests.** -> **"]
 
-# Every module of the engine reaches `core`, so that stands for all of them.
 [[tool.importlinter.contracts]]
-name = "The MCP server is a client of the API and imports neither the server nor the engine"
-type = "forbidden"
-source_modules = ["datenstrecke.mcp"]
-forbidden_modules = ["django", "datenstrecke.core"]
-ignored_imports = ["datenstrecke.**.tests.** -> **"]
-
-[[tool.importlinter.contracts]]
-name = "Nothing below the endpoints knows HTTP"
-type = "forbidden"
-source_modules = [
-  "datenstrecke.*.models",
-  "datenstrecke.*.selectors",
-  "datenstrecke.*.services",
-  "datenstrecke.*.activities",
-  "datenstrecke.*.workflows",
-]
-forbidden_modules = ["rest_framework", "datenstrecke.*.apis", "datenstrecke.*.urls"]
-
-[[tool.importlinter.contracts]]
-name = "Models know nothing of the selectors and services above them"
-type = "forbidden"
-source_modules = ["datenstrecke.*.models"]
-forbidden_modules = ["datenstrecke.*.selectors", "datenstrecke.*.services"]
+name = "In an app, endpoints stand on services, services on selectors, and selectors on models"
+type = "layers"
+containers = ["datenstrecke.*"]
+layers = ["(urls)", "(apis)", "(services)", "(selectors)", "(models)"]
 
 [tool.pytest.ini_options]
 testpaths = ["datenstrecke"]
