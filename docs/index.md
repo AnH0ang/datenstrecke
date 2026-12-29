@@ -1,6 +1,6 @@
 ---
 title: "Welcome to datenstrecke"
-description: "Build Polars pipelines and machine learning models from files, in the browser or on a laptop."
+description: "The low-code studio for Polars pipelines and machine learning, with every step in git."
 ---
 
 datenstrecke builds data pipelines and machine learning models from files that you keep in git.

@@ -1,7 +1,7 @@
 <div align="center">
   <img src="https://raw.githubusercontent.com/AnH0ang/datenstrecke/main/docs/assets/logo.svg" alt="" width="72">
   <h1>datenstrecke</h1>
-  <p>Build Polars pipelines and machine learning models from files, in the browser or on a laptop.</p>
+  <p>The low-code studio for Polars pipelines and machine learning, with every step in git.</p>
   <p>
     <a href="https://anh0ang.github.io/datenstrecke/">Documentation</a> ·
     <a href="https://anh0ang.github.io/datenstrecke/quickstart/">Quickstart</a> ·

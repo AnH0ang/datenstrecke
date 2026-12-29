@@ -1,6 +1,6 @@
 apiVersion: v2
 name: datenstrecke
-description: Build Polars pipelines and machine learning models from files, in the browser or on a laptop
+description: The low-code studio for Polars pipelines and machine learning, with every step in git
 type: application
 home: https://anh0ang.github.io/datenstrecke/
 icon: https://raw.githubusercontent.com/AnH0ang/datenstrecke/main/docs/assets/logo.svg
