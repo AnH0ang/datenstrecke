@@ -18,6 +18,7 @@ DATENSTRECKE_PASSWORD_SIGN_IN = DATENSTRECKE_SIGN_UP = DATENSTRECKE_SIGN_UP_PROJ
 DATENSTRECKE_RELEASE_CHECK = True
 # Whatever the `.env` of the checkout says. The fixture `providers` configures them.
 SOCIALACCOUNT_PROVIDERS = {"openid_connect": {"APPS": []}, "github": {"APPS": []}}
+PROVIDED_MODELS = []
 SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE = False
 # Tests never send mail: Django replaces the backend of every mailer that is there.
 MAILERS = {"default": {}}

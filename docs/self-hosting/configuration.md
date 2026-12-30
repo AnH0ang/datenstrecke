@@ -142,7 +142,29 @@ To check the values, add a channel of the kind **E-mail** to a project and click
 | Variable | Default | Description |
 | --- | --- | --- |
 | `DATENSTRECKE_LANGUAGE_MODEL_HOSTS` | | The hosts that projects may connect a language model at, separated by commas, such as `api.openai.com,ollama`. An empty value allows every host that the API can reach, also in your network. |
+| `DATENSTRECKE_ANTHROPIC_API_KEY` | | A key of Anthropic. With it, every project can use Claude. |
+| `DATENSTRECKE_ANTHROPIC_MODELS` | `claude-opus-5-6,claude-sonnet-5-6,claude-haiku-5-5` | The models to choose from, separated by commas. |
+| `DATENSTRECKE_OPENAI_MODELS` | | The same for OpenAI, or for a server with its Chat Completions API, such as Azure, OpenRouter, Ollama, or vLLM. An empty value turns it off. |
+| `DATENSTRECKE_OPENAI_BASE_URL` | `https://api.openai.com/v1` | The address of that server. |
+| `DATENSTRECKE_OPENAI_API_KEY` | | The key for that server, if it wants one. |
+| `DATENSTRECKE_PROVIDED_MODELS_SEE_ROWS` | `false` | Whether [rows and values](../build/assistant.md#what-the-model-sees) of every project may be sent to the models of these variables. |
 | `DATENSTRECKE_ASSISTANT_ANSWERS` | `6` | How many answers each of the two processes of the API writes at the same time. Each one holds 1 of 16 threads while the model writes. Whoever asks for one more is told to try again. |
+
+### Provide models to every project
+
+Without these variables, each project [connects a model of its own](../build/assistant.md#connect-a-model). To give all projects the same ones, set a key:
+
+```bash title=".env"
+DATENSTRECKE_ANTHROPIC_API_KEY=sk-ant-...
+```
+
+People choose one of the models below the message field. A chat starts with the first one in the list, so put a cheaper model first to save money. Anthropic and the other server can be on at the same time.
+
+Everybody with the `assistant:use` scope in any project spends your money, and somebody who [creates a project](sign-in.md#decide-who-can-create-projects) has it there. So take a key only for this installation, and set a spend limit for it at the provider.
+
+Nobody can read the key in the Studio. With Docker Compose, only the API gets it, and not the workers, where the code of projects runs. On Kubernetes, the workers get every key of the Secret.
+
+If you set `DATENSTRECKE_LANGUAGE_MODEL_HOSTS`, name the hosts of these models there too.
 
 See [Build with the assistant](../build/assistant.md).
 

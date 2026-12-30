@@ -17,7 +17,7 @@ TYPES = ["openai", "anthropic"]
 
 
 class LanguageModelListApi(BaseApi):
-    """The language models that the assistant of a project can use."""
+    """The language models that the assistant of a project can use, the ones that the installation provides last."""
 
     scope = Scope.CONNECTION_READ
 
@@ -35,6 +35,9 @@ class LanguageModelListApi(BaseApi):
                 ),
                 "secrets": serializers.ListField(child=serializers.CharField(), source="secret_names"),
                 "sees_rows": serializers.BooleanField(),
+                "provided": serializers.BooleanField(
+                    help_text="Whether it comes from the settings of the installation"
+                ),
                 "tested_at": serializers.DateTimeField(allow_null=True),
                 "test_error": serializers.CharField(),
             },

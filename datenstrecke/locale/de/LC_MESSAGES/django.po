@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 15:12+0000\n"
+"POT-Creation-Date: 2026-12-30 15:44+0000\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -267,6 +267,11 @@ msgstr "Der Assistent ist gerade mit anderen beschäftigt. Versuchen Sie es glei
 #, python-brace-format
 msgid "No answer within {patience} seconds"
 msgstr "Keine Antwort innerhalb von {patience} Sekunden"
+
+#: datenstrecke/assistant/services/language_models.py
+#, python-brace-format
+msgid "The installation provides {name}, so no project can delete it"
+msgstr "Die Installation stellt {name} bereit, daher kann kein Projekt es löschen"
 
 #: datenstrecke/authentication/apis/passwords.py
 msgid "A token cannot change the password"

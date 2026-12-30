@@ -87,6 +87,15 @@ services:
 
   api:
     <<: *server
+    # The keys of the assistant go to nobody else. The workers run the code of projects.
+    environment:
+      <<: *environment
+      DATENSTRECKE_ANTHROPIC_API_KEY: ${DATENSTRECKE_ANTHROPIC_API_KEY:-}
+      DATENSTRECKE_ANTHROPIC_MODELS: ${DATENSTRECKE_ANTHROPIC_MODELS:-}
+      DATENSTRECKE_OPENAI_API_KEY: ${DATENSTRECKE_OPENAI_API_KEY:-}
+      DATENSTRECKE_OPENAI_BASE_URL: ${DATENSTRECKE_OPENAI_BASE_URL:-}
+      DATENSTRECKE_OPENAI_MODELS: ${DATENSTRECKE_OPENAI_MODELS:-}
+      DATENSTRECKE_PROVIDED_MODELS_SEE_ROWS: ${DATENSTRECKE_PROVIDED_MODELS_SEE_ROWS:-false}
     depends_on:
       <<: *after-migrate
     healthcheck:

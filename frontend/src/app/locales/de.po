@@ -11796,6 +11796,10 @@ msgstr "Vorgeschlagene Beschreibungen"
 msgid "Proposed flow tests"
 msgstr "Vorgeschlagene Flow-Tests"
 
+#: src/pages/project-settings/ui/AssistantSettings.tsx
+msgid "Provided by the installation"
+msgstr "Von der Installation bereitgestellt"
+
 #: src/pages/changes/ui/ChangesPage.tsx
 #: src/pages/flow-editor/ui/FlowEditorPage.tsx
 msgid "Publish"
@@ -14595,8 +14599,8 @@ msgid "the change"
 msgstr "die Änderung"
 
 #: src/pages/project-settings/ui/AssistantSettings.tsx
-msgid "The chat beside the flow uses a language model that you connect. It gets the parts of the flow that a question needs."
-msgstr "Der Chat neben dem Flow verwendet ein Sprachmodell, das Sie verbinden. Es bekommt die Teile des Flows, die eine Frage braucht."
+msgid "The chat beside the flow uses one of these language models. It gets the parts of the flow that a question needs."
+msgstr "Der Chat neben dem Flow verwendet eines dieser Sprachmodelle. Es bekommt die Teile des Flows, die eine Frage braucht."
 
 #: src/widgets/assistant/model/use-assistant.ts
 msgid "The chat could not be deleted"

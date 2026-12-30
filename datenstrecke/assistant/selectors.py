@@ -1,6 +1,8 @@
+import re
 from dataclasses import asdict
 from typing import Any
 
+from django.conf import settings
 from django.db.models import QuerySet
 from django.utils.translation import gettext_noop as _
 from pydantic import ValidationError
@@ -9,17 +11,42 @@ from datenstrecke.assistant.models import Conversation, LanguageModel
 from datenstrecke.assistant.providers import BaseProvider
 from datenstrecke.assistant.usage import usages_read
 from datenstrecke.common.utils import get_object
-from datenstrecke.core.exceptions import ApplicationError
+from datenstrecke.core.exceptions import ApplicationError, NotFoundError
 from datenstrecke.projects.models import Project
 from datenstrecke.users.models import User
 
 
-def language_model_list(*, project: Project) -> QuerySet[LanguageModel]:
-    return project.language_models.order_by("name")
+def language_model_list(*, project: Project) -> list[LanguageModel]:
+    """The models that a project connected itself, and after them the ones that the installation provides.
+
+    A model of the project hides a provided one with the same name.
+    """
+    own = list(project.language_models.order_by("name"))
+    names = {language_model.name for language_model in own}
+    return [*own, *(item for item in language_model_list_provided(project=project) if item.name not in names)]
+
+
+def language_model_list_provided(*, project: Project) -> list[LanguageModel]:
+    """The models from the settings of the installation, which are stored nowhere."""
+    return [
+        LanguageModel(
+            project=project,
+            # The name is a part of addresses, and `openai/gpt-5.5` would be two of them.
+            name=re.sub(r"[^a-z0-9_-]+", "-", item["model"].lower()),
+            type=item["type"],
+            config={"model": item["model"], "base_url": item["base_url"]},
+            secrets={"api_key": item["api_key"]},
+            sees_rows=settings.PROVIDED_MODELS_SEE_ROWS,
+        )
+        for item in settings.PROVIDED_MODELS
+    ]
 
 
 def language_model_get(*, project: Project, name: str) -> LanguageModel:
-    return get_object(project.language_models, name=name)
+    for language_model in language_model_list(project=project):
+        if language_model.name == name:
+            return language_model
+    raise NotFoundError
 
 
 def provider_get(*, type: str, config: dict[str, Any], secrets: dict[str, Any]) -> BaseProvider:

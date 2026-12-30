@@ -11796,6 +11796,10 @@ msgstr "Proposed descriptions"
 msgid "Proposed flow tests"
 msgstr "Proposed flow tests"
 
+#: src/pages/project-settings/ui/AssistantSettings.tsx
+msgid "Provided by the installation"
+msgstr "Provided by the installation"
+
 #: src/pages/changes/ui/ChangesPage.tsx
 #: src/pages/flow-editor/ui/FlowEditorPage.tsx
 msgid "Publish"
@@ -14595,8 +14599,8 @@ msgid "the change"
 msgstr "the change"
 
 #: src/pages/project-settings/ui/AssistantSettings.tsx
-msgid "The chat beside the flow uses a language model that you connect. It gets the parts of the flow that a question needs."
-msgstr "The chat beside the flow uses a language model that you connect. It gets the parts of the flow that a question needs."
+msgid "The chat beside the flow uses one of these language models. It gets the parts of the flow that a question needs."
+msgstr "The chat beside the flow uses one of these language models. It gets the parts of the flow that a question needs."
 
 #: src/widgets/assistant/model/use-assistant.ts
 msgid "The chat could not be deleted"
