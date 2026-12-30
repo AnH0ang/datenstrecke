@@ -87,7 +87,7 @@ The sign-in page then shows a button for each provider.
 
 !!! note
 
-    Anybody can have an account at these providers, so anybody who reaches the Studio can sign in, unless you [close the sign-up](#decide-who-can-make-an-account). A new account sees no project until somebody gives it a role. To let in only the people of your Google Workspace organization, set the audience of the Google application to **Internal**.
+    Anybody can have an account at these providers, so anybody who reaches the Studio can sign in, unless you [close the sign-up](#decide-who-can-make-an-account). A new account can [create projects](#decide-who-can-create-projects), whose code runs on your workers. To let in only the people of your Google Workspace organization, set the audience of the Google application to **Internal**.
 
 These providers differ from an identity provider of your own in two ways:
 
@@ -102,7 +102,7 @@ With any provider, there's nothing to create by hand:
 
 - **Accounts.** A person gets an account when they sign in for the first time. Their email address identifies them, so somebody who uses the same verified address at two providers has one account.
 - **Groups.** The groups of a person come from the `groups` claim of your identity provider and are updated each time that they sign in through it. You can give a role to a group in a project or on the instance. See [Members and roles](../manage/members.md#groups).
-- **Access.** A new account has no access. Somebody must give the person, or one of their groups, a role.
+- **Access.** A new account sees no project of others. Somebody must give the person, or one of their groups, a role. Where the sign-up is open, it can [create projects of its own](#decide-who-can-create-projects).
 
 To give a role to somebody before their first sign-in, add them by their email address.
 Their first sign-in opens that account only if the provider verified the address. Otherwise, the sign-in page says that they weren't let in.
@@ -135,6 +135,28 @@ Existing accounts stay as they are. To close the sign-up of a running installati
 DATENSTRECKE_SIGN_UP=false
 ```
 
+## Decide who can create projects
+
+Where the sign-up is open, whoever makes an account gets the role `project-creator` on the instance. They can look around in a [demo project](../examples.md#look-around-in-the-demo-project) or start one of their own, and see no project of anybody else.
+
+!!! warning
+
+    Whoever creates a project is its administrator and can write Python code. It runs on your workers and can open whatever they can reach, such as the snapshots of other projects. So open the sign-up only where you would give such an account to everybody who can reach the server.
+
+To let people sign up without that, turn it off. A new account then sees an empty page until somebody gives it a role:
+
+```bash title=".env"
+DATENSTRECKE_SIGN_UP_PROJECTS=false
+```
+
+These people don't get the role by themselves:
+
+- Those who made their account with version 0.5 or older
+- Those who were added or invited, because whoever did that chose their role
+- Those who come through your identity provider while the sign-up is closed
+
+To give it to them, add the role `project-creator` to the person, or to a group of your identity provider, on the **Access** page. To take it away from somebody, remove it there. See [Instance access](access.md).
+
 ## The first administrator
 
 The person whose email address equals `DATENSTRECKE_ADMIN_EMAIL` gets the `instance-admin` role when they sign in.
@@ -156,7 +178,7 @@ DATENSTRECKE_PASSWORD_SIGN_IN=true
 
 People come in when a member adds them. They get a link with which they choose a password, by email or from that member. See [Invite somebody without an account](../manage/members.md#invite-somebody-without-an-account).
 
-Without a provider, the sign-in page can also link to a sign-up form, where anyone who reaches the Studio can create an account. A new account sees no project until somebody gives it a role. [Close the form](#decide-who-can-make-an-account) on a server that other people can reach.
+Without a provider, the sign-in page can also link to a sign-up form, where anyone who reaches the Studio can create an account, and with it [projects of their own](#decide-who-can-create-projects). [Close the form](#decide-who-can-make-an-account) on a server that other people can reach.
 
 !!! warning
 

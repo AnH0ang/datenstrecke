@@ -11,7 +11,8 @@ existingSecret: datenstrecke
 config: {}
   # DATENSTRECKE_ADMIN_EMAIL: you@example.com
   # DATENSTRECKE_PASSWORD_SIGN_IN: "true"
-  # Whether strangers can make an account. Without it they can. Members come in by an invitation either way.
+  # Whether strangers can make an account. Without it they can, and also create projects, whose code runs on the workers.
+  # Members come in by an invitation either way.
   # DATENSTRECKE_SIGN_UP: "false"
   # DATENSTRECKE_STORE: gs://acme-datenstrecke/store
   # OIDC_SERVER_URL: https://login.example.com

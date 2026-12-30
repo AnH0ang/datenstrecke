@@ -44,6 +44,12 @@ def sign_up_open() -> bool:
     return settings.DATENSTRECKE_SIGN_UP and settings.DATENSTRECKE_PASSWORD_SIGN_IN and not provider_list()
 
 
+def newcomers_create() -> bool:
+    """Whether somebody whom nobody has added can create projects. Where the sign-up is closed, an account can still
+    come from the provider of the company, and an administrator decides what it may do."""
+    return settings.DATENSTRECKE_SIGN_UP and settings.DATENSTRECKE_SIGN_UP_PROJECTS
+
+
 def strangers_welcome() -> bool:
     """Whether a role is enough for anybody with an e-mail address to come in. The provider of the company also has to
     know them."""

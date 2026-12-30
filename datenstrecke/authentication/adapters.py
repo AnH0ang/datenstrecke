@@ -13,7 +13,7 @@ from django.http import Http404, HttpRequest
 from django.shortcuts import redirect
 
 from datenstrecke.authentication.selectors import address_denied, address_imitates, second_factor_needed
-from datenstrecke.authentication.services.accounts import address_prove
+from datenstrecke.authentication.services.accounts import account_welcome, address_prove
 from datenstrecke.common.utils import email_normalize
 from datenstrecke.users.models import User
 
@@ -102,6 +102,12 @@ class SocialAccountAdapter(DefaultSocialAccountAdapter):
         user: Any = super().populate_user(request, sociallogin, data)
         user.email = email_normalize(user.email or "")
         user.username = user.email or sociallogin.account.uid.lower()
+        return user
+
+    def save_user(self, request: HttpRequest, sociallogin: Any, form: Any = None) -> Any:
+        """Only for somebody who has no account yet. Whoever was added by the address has one."""
+        user: Any = super().save_user(request, sociallogin, form)
+        account_welcome(user=user)
         return user
 
     def on_authentication_error(

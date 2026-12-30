@@ -157,7 +157,7 @@ export function RunListPage() {
           return search.view === "timeline" ? (
             <Timeline runs={all} project={project} env={env} />
           ) : (
-            <Card className="overflow-hidden py-0">
+            <Card data-guide="runs" className="overflow-hidden py-0">
               <Table>
                 <TableHeader>
                   <TableRow>

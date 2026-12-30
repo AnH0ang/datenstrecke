@@ -75,9 +75,11 @@ export function ChangesPage() {
     return (
       <Page>
         <PageHeader title="Changes" description="What a branch brings to main, and the history of main." />
-        <EmptyState icon={GitBranchIcon} title="main is what the others are compared with">
-          Switch to a branch to see its changes and publish them.
-        </EmptyState>
+        <div data-guide="changes">
+          <EmptyState icon={GitBranchIcon} title="main is what the others are compared with">
+            Switch to a branch to see its changes and publish them.
+          </EmptyState>
+        </div>
         <History />
       </Page>
     );

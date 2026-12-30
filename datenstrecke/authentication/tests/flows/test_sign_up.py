@@ -24,7 +24,7 @@ def sign_up(client=None, **values):
     return (client or APIClient()).post(reverse("api:authentication:account-create"), body, format="json")
 
 
-def test_a_new_account_sees_no_project_before_it_has_a_role(shop):
+def test_a_new_account_sees_no_project_of_others_before_it_has_a_role(shop):
     client = APIClient()
     assert sign_up(client).json()["user"]["name"] == "Pat Doe"
     assert client.get(reverse("api:projects:project-list")).json()["projects"] == []
@@ -32,6 +32,25 @@ def test_a_new_account_sees_no_project_before_it_has_a_role(shop):
     assert [project["slug"] for project in client.get(reverse("api:projects:project-list")).json()["projects"]] == [
         "shop"
     ]
+
+
+def test_a_new_account_creates_projects_of_its_own(server):
+    client = APIClient()
+    sign_up(client)
+    session = client.get(reverse("api:authentication:session-get")).json()
+    assert (session["sign_up_projects"], session["instance_scopes"]) == (True, ["project:create"])
+    made = client.post(reverse("api:projects:project-create"), {"slug": "mine"}, format="json")
+    assert (made.status_code, made.json()["slug"]) == (200, "mine")
+
+
+def test_the_operator_keeps_new_accounts_from_creating_projects(settings, server):
+    settings.DATENSTRECKE_SIGN_UP_PROJECTS = False
+    client = APIClient()
+    sign_up(client)
+    session = client.get(reverse("api:authentication:session-get")).json()
+    assert (session["sign_up_projects"], session["instance_scopes"]) == (False, [])
+    for name, body in (("project-create", {"slug": "mine"}), ("demo-open", {})):
+        assert client.post(reverse(f"api:projects:{name}"), body, format="json").status_code == 403
 
 
 def test_sign_up_needs_passwords(settings):
@@ -69,7 +88,7 @@ def test_the_address_of_the_administrator_gives_no_role_away(settings):
     settings.DATENSTRECKE_ADMIN_EMAIL, settings.DATENSTRECKE_ADMIN_PASSWORD = "boss@example.com", "of-the-operator"
     early = APIClient()
     sign_up(early, email="boss@example.com")
-    assert early.get(reverse("api:authentication:session-get")).json()["instance_scopes"] == []
+    assert early.get(reverse("api:authentication:session-get")).json()["instance_scopes"] == ["project:create"]
     call_command("setup")
     boss = User.objects.get(email="boss@example.com")
     assert "instance:admin" in scopes_effective(user=boss, project="", environment="")

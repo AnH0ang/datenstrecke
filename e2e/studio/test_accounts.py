@@ -33,7 +33,7 @@ def join(page: Page, link: str) -> None:
     page.get_by_label("Name").fill("Nina New")
     page.get_by_label("Password").fill(PASSWORD)
     page.get_by_role("button", name="Create account").click()
-    expect(page.get_by_role("heading", name="Projects")).to_be_visible()
+    expect(page.get_by_role("heading", name="Welcome, Nina")).to_be_visible()
 
 
 def test_somebody_makes_an_account_with_an_invitation(page: Page, stranger: Page) -> None:
@@ -89,7 +89,7 @@ def test_a_second_factor_asks_for_a_code(page: Page, stranger: Page, api: Api) -
     expect(stranger.get_by_text("This code is wrong")).to_be_visible()
     code.fill(recovery)
     stranger.get_by_role("button", name="Sign in", exact=True).click()
-    expect(stranger.get_by_role("heading", name="Projects")).to_be_visible()
+    expect(stranger.get_by_role("heading", name="Welcome, Nina")).to_be_visible()
 
     page.goto("/access")
     page.get_by_role("row", name=email).get_by_role("button", name="Take away").click()
@@ -97,7 +97,7 @@ def test_a_second_factor_asks_for_a_code(page: Page, stranger: Page, api: Api) -
     expect(page.get_by_text("The second factor is gone")).to_be_visible()
     stranger.context.clear_cookies()
     sign_in(stranger, email, PASSWORD)
-    expect(stranger.get_by_role("heading", name="Projects")).to_be_visible()
+    expect(stranger.get_by_role("heading", name="Welcome, Nina")).to_be_visible()
 
 
 def code_of(key: str) -> str:

@@ -587,6 +587,7 @@ function Canvas(props: Props) {
     <ReactFlow
       ref={view}
       data-canvas
+      data-guide="canvas"
       nodes={nodes}
       edges={wires}
       nodeTypes={nodeTypes}

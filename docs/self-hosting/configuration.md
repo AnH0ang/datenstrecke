@@ -64,6 +64,7 @@ DATENSTRECKE_ENCRYPTION_KEYS=new-key,datenstrecke
 | `GITLAB_CLIENT_ID`, `GITLAB_CLIENT_SECRET` | | The same for gitlab.com. |
 | `DATENSTRECKE_PASSWORD_SIGN_IN` | `false` | Whether people can sign in with an email address and a password. |
 | `DATENSTRECKE_SIGN_UP` | `true` | Whether somebody whom nobody added can make an account: on the sign-up form, or by signing in with Google, GitHub, or GitLab. Set it to `false` on a server that other people can reach. |
+| `DATENSTRECKE_SIGN_UP_PROJECTS` | `true` | Whether an account that somebody made that way can create projects. Their code runs on the workers. See [Decide who can create projects](sign-in.md#decide-who-can-create-projects). |
 | `DATENSTRECKE_ADMIN_EMAIL` | | The email address of the first administrator. The person with this address gets the `instance-admin` role. |
 | `DATENSTRECKE_ADMIN_PASSWORD` | | The password of the first administrator, until they choose another one in the Studio. It's used only with password sign-in. |
 

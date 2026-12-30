@@ -1,0 +1,56 @@
+# A page to read, in the Studio under Reports. Building the flows needs none of it.
+title: Who is about to leave
+description: How likely customers are to churn, by plan, and whom to call first.
+
+items:
+  - type: chart
+    title: Customers
+    dataset: churn_scores
+    kind: figure
+    width: third
+
+  - type: chart
+    title: Likely to leave
+    dataset: churn_scores
+    filters:
+      - {column: probability, op: ge, value: 0.5}
+    kind: figure
+    width: third
+
+  - type: chart
+    title: Average risk
+    dataset: churn_scores
+    kind: figure
+    y: probability
+    measure: mean
+    width: third
+
+  - type: chart
+    title: How likely customers are to leave
+    dataset: churn_scores
+    kind: histogram
+    x: probability
+    color: plan
+    bins: 20
+    width: half
+
+  - type: chart
+    title: Risk by plan
+    dataset: churn_scores
+    kind: bar
+    x: plan
+    y: probability
+    measure: mean
+    width: half
+
+  - type: table
+    title: Whom to call first
+    query: |
+      SELECT customer_id, plan, country, days_since_seen, ROUND(spend, 0) AS spend, ROUND(probability, 2) AS probability
+      FROM churn_scores
+      WHERE plan <> 'free' AND NOT churned
+      ORDER BY probability DESC
+    rows: 10
+    colors:
+      - {column: probability, op: ge, value: 0.5, color: red}
+    width: full

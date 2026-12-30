@@ -28,7 +28,8 @@ def signed_in(browser: Browser, base_url: str) -> StorageState:
         page.get_by_label("E-mail").fill(EMAIL)
         page.get_by_label("Password").fill(PASSWORD)
         page.get_by_role("button", name="Sign in", exact=True).click()
-        expect(page.get_by_role("heading", name="Projects")).to_be_visible()
+        # The page itself depends on whether there is a project yet.
+        expect(page.get_by_role("link", name="Inbox")).to_be_visible()
         return context.storage_state()
 
 

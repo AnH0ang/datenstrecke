@@ -127,7 +127,7 @@ export function TriggersPage() {
                   </AlertDescription>
                 </Alert>
               )}
-              <Card className="overflow-hidden py-0">
+              <Card data-guide="triggers" className="overflow-hidden py-0">
                 <Table>
                   <TableHeader>
                     <TableRow>

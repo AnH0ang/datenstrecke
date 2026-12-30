@@ -4,8 +4,9 @@ import { WorkflowIcon } from "lucide-react";
 
 import { useEnvironment } from "@/entities/environment";
 import { graphDerive, ProjectMarkdown } from "@/entities/flow";
+import { GuideCard } from "@/features/guide";
 import { flowFileListOptions, projectGetOptions } from "@/shared/api";
-import { Loaded, Page, PageHeader } from "@/shared/kit";
+import { Loaded, Page, PageHeader, StatusBadge } from "@/shared/kit";
 import { Button } from "@/shared/ui/button";
 
 import { CertifiedCard } from "./CertifiedCard";
@@ -21,6 +22,7 @@ export function ProjectOverviewPage() {
     <Page>
       <PageHeader
         title={<span className="font-mono">{project}</span>}
+        badges={about?.demo && <StatusBadge tone="info">Demo</StatusBadge>}
         description={about?.description && <ProjectMarkdown text={about.description} />}
         actions={
           <Button asChild>
@@ -36,7 +38,9 @@ export function ProjectOverviewPage() {
           return (
             <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
               <ReadmeCard />
-              <div className="space-y-6">
+              {/* On a phone, the guide comes before what it explains. */}
+              <div className="space-y-6 max-lg:order-first">
+                <GuideCard project={project} />
                 <FlowsCard graph={graph} />
                 <CertifiedCard graph={graph} />
               </div>

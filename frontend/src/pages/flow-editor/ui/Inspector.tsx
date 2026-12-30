@@ -104,7 +104,7 @@ const Shell = ({
   onClose: (() => void) | undefined;
   children: ReactNode;
 }) => (
-  <aside className="flex h-full min-w-0 flex-col bg-card" aria-label="Inspector">
+  <aside className="flex h-full min-w-0 flex-col bg-card" aria-label="Inspector" data-guide="inspector">
     <div className="flex h-12 shrink-0 items-center gap-2 border-b px-4">
       {icon}
       <div className="flex min-w-0 flex-1 items-center gap-2">{title}</div>

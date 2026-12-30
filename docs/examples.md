@@ -17,7 +17,35 @@ To create one in the Studio, click **New project** on the **Projects** page, sel
 uvx datenstrecke init bikeshare --template bikeshare
 ```
 
-The next section shows the bakery example. The rest of this page is a tour of the bike share example.
+The next sections show the demo project and the bakery example. The rest of this page is a tour of the bike share example.
+
+## Look around in the demo project
+
+The demo project is the churn example, ready to look at. Everybody who may [create projects](reference/scopes.md) has one of their own:
+
+- **Without a project**, the first page of the Studio offers it. Click **Open the demo**.
+- **Later**, click **Help** in the sidebar, and then click **Guide through the demo project**.
+
+The first time, the Studio creates the project and starts to build it in `prod`, which takes about a minute. After that, the same button opens the project that you have. It has the badge **Demo** and is a normal project otherwise: change what you like, and delete it when you don't need it anymore. The next click makes a new one.
+
+A guide comes with it, as **Getting started** on the **Overview** page and in the sidebar. Each part takes about a minute and points at what it explains:
+
+![The canvas of the demo project, and beside it the first step of the guide, which says how to read a flow](images/guide.png)
+
+| Part | Shows |
+| --- | --- |
+| **Read a flow** | Datasets, transforms, and what a build does |
+| **Look into the data** | The page of a dataset, its checks, and SQL |
+| **Judge a model** | The measures of a version, and why it decides as it does |
+| **Share the results** | A report |
+| **Follow what ran** | Runs, and every check in one place |
+| **Change something safely** | Branches, and how a change reaches `prod` |
+| **Let it run by itself** | Triggers and notifications |
+| **Start a project of your own** | The way to your own data |
+
+Take the parts in any order. Those about data open when the first build has ended. To put the guide away, click **Getting started** in the sidebar, and then click **Hide**. **Help** brings it back.
+
+Somebody who can't create projects, such as a colleague who was invited to one, gets the guide in the project that is open: **Help** calls it **Guide through this project**. The browser remembers how far you are.
 
 ## Forecast with the bakery example
 

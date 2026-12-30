@@ -134,12 +134,13 @@ def test_a_provider_asks_for_no_second_factor_of_ours(come):
 
 
 @pytest.mark.parametrize("provider", ["oidc", *PUBLIC])
-def test_somebody_new_gets_an_account_without_access(come, provider):
+def test_somebody_new_gets_an_account_that_reaches_nothing_of_others(come, provider):
     client, end = come(provider, email="Pat@example.com", verified=True)
     assert end == "/inbox"
     session = client.get(reverse("api:authentication:session-get")).json()
     assert (session["user"]["email"], session["user"]["name"]) == ("pat@example.com", "Pat Doe")
-    assert session["instance_scopes"] == []
+    assert session["instance_scopes"] == ["project:create"]
+    assert client.get(reverse("api:projects:project-list")).json()["projects"] == []
 
 
 def test_the_same_address_is_the_same_person_at_every_provider(come):
@@ -187,6 +188,15 @@ def test_nobody_takes_the_address_of_the_administrator_without_a_check(come, ver
     assert "instance:admin" in scopes_effective(user=User.objects.get(), project="", environment="")
 
 
+@pytest.mark.parametrize("provider", ["oidc", *PUBLIC])
+def test_a_newcomer_creates_projects_and_somebody_who_was_added_does_not(come, provider):
+    user_create(email="added@example.com")
+    for email in ("pat@example.com", "added@example.com"):
+        assert come(provider, email, verified=True)[1] == "/inbox"
+    scopes = {user.email: scopes_effective(user=user, project="", environment="") for user in User.objects.all()}
+    assert scopes == {"pat@example.com": ["project:create"], "added@example.com": []}
+
+
 class TestClosedSignUp:
     @pytest.fixture(autouse=True)
     def closed(self, settings):
@@ -204,6 +214,8 @@ class TestClosedSignUp:
 
     def test_the_company_decides_about_its_own_people(self, come):
         assert come("oidc")[1] == "/inbox"
+        # An administrator decides what they may do here.
+        assert scopes_effective(user=User.objects.get(), project="", environment="") == []
 
     def test_the_administrator_comes_in_first(self, come):
         assert come("google", email="Boss@example.com", verified=False)[1] == "/sign-in?refused=true"
@@ -337,7 +349,7 @@ def test_a_letter_that_becomes_another_one_as_a_small_one_opens_nothing(come):
 def test_nobody_becomes_the_administrator_with_a_new_address_that_looks_like_theirs(come):
     come("google", "stranger@example.com", verified=True)
     assert come("google", "bo\u017fs@example.com", verified=True)[1] == "/sign-in?refused=true"
-    assert not scopes_effective(user=User.objects.get(), project="", environment="")
+    assert scopes_effective(user=User.objects.get(), project="", environment="") == ["project:create"]
 
 
 class TestSecondFactor:

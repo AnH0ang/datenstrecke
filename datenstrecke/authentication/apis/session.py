@@ -9,6 +9,7 @@ from datenstrecke.api.request import Request
 from datenstrecke.api.throttling import ClientThrottle, RecoveryThrottle
 from datenstrecke.api.utils import inline_serializer
 from datenstrecke.authentication.selectors import (
+    newcomers_create,
     password_reset_open,
     provider_list,
     second_factor_get,
@@ -41,6 +42,7 @@ class SessionGetApi(BaseApi):
         password_sign_in = serializers.BooleanField()
         password_reset = serializers.BooleanField(help_text="Whether a forgotten password can be replaced by e-mail")
         sign_up = serializers.BooleanField()
+        sign_up_projects = serializers.BooleanField(help_text="Whether who signs up can create projects")
         providers = inline_serializer(
             many=True,
             fields={
@@ -59,6 +61,7 @@ class SessionGetApi(BaseApi):
                 "password_sign_in": settings.DATENSTRECKE_PASSWORD_SIGN_IN,
                 "password_reset": password_reset_open(),
                 "sign_up": sign_up_open(),
+                "sign_up_projects": newcomers_create(),
                 "providers": provider_list(),
             }
         ).data
@@ -142,7 +145,7 @@ class SessionConfirmApi(BaseApi):
 
 
 class AccountCreateApi(BaseApi):
-    """Sign up and in with a password. The account sees no project until somebody gives it a role."""
+    """Sign up and in with a password. The account sees no project of others until somebody gives it a role."""
 
     public = True
     throttle_classes = [ClientThrottle]
