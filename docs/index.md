@@ -16,6 +16,9 @@ Three ideas carry the rest of this documentation:
 
 ## Get started
 
+A demo of the Studio runs at [demo.datenstrecke.com](https://demo.datenstrecke.com). Anybody can sign up there, and a new account sees a project once somebody gives it a role in it.
+To try everything right away, start with a quickstart:
+
 <div class="grid cards" markdown>
 
 -   :lucide-mouse-pointer-click:{ .lg .middle } **[Quickstart in the Studio](quickstart.md)**

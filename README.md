@@ -5,7 +5,8 @@
   <p>
     <a href="https://anh0ang.github.io/datenstrecke/">Documentation</a> ·
     <a href="https://anh0ang.github.io/datenstrecke/quickstart/">Quickstart</a> ·
-    <a href="https://anh0ang.github.io/datenstrecke/self-hosting/docker-compose/">Self-hosting</a>
+    <a href="https://anh0ang.github.io/datenstrecke/self-hosting/docker-compose/">Self-hosting</a> ·
+    <a href="https://demo.datenstrecke.com">Demo</a>
   </p>
 </div>
 
@@ -128,6 +129,8 @@ datenstrecke is for analysts, data scientists, and small data teams who build pi
 If you know another tool, start with [Coming from KNIME](https://anh0ang.github.io/datenstrecke/guides/coming-from-knime/) or [Coming from Excel](https://anh0ang.github.io/datenstrecke/guides/coming-from-excel/).
 
 ## Getting started
+
+A demo of the Studio runs at [demo.datenstrecke.com](https://demo.datenstrecke.com). Anybody can sign up there, and a new account sees a project once somebody gives it a role in it. To try everything right away, run datenstrecke yourself:
 
 **With the Studio**, you need [Docker](https://docs.docker.com/get-docker/) with Compose 5.3 or newer. One command starts everything:
 
