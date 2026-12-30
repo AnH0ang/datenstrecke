@@ -919,7 +919,8 @@ function Editor() {
     >
       <TriangleAlertIcon className="size-4 shrink-0 text-destructive-ink" />
       <span title={`${broken[0]}: ${broken[1].message}`}>
-        Syntax error on line {broken[1].line}. This is the last valid state
+        Syntax error on line {broken[1].line}
+        {graph.nodes.length > 0 && ". This is the last valid state"}
       </span>
     </button>
   ) : due && !locked ? (
