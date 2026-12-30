@@ -10,6 +10,7 @@ from datenstrecke.access.scopes import ENVIRONMENT_SCOPES, Scope
 from datenstrecke.access.services import audit_record
 from datenstrecke.api.permissions import HasScope
 from datenstrecke.api.request import Request
+from datenstrecke.integrations.posthog import usage_record
 
 ROLES = ["dataset", "transform"]
 """The two classes of nodes in a flow."""
@@ -76,4 +77,5 @@ class BaseApi(APIView):
                 outcome=outcome,
                 request_id=request.headers.get("X-Request-Id", ""),
             )
+            usage_record(user=user, event=self.operation, outcome=outcome, via="token" if request.auth else "studio")
         return found

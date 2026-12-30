@@ -14,6 +14,7 @@ import {
 import { useInstanceAllowed } from "@/entities/session";
 import { guideOffer, useDemoOpen } from "@/features/guide";
 import { shortcutKeys, useCommandRegistry, useCommands } from "@/shared/lib/commands";
+import { docsAddress } from "@/shared/config";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -26,11 +27,7 @@ import { SidebarMenuButton, SidebarMenuItem } from "@/shared/ui/sidebar";
 
 import type { Entry } from "./navigation";
 
-const DOCS = "https://anh0ang.github.io/datenstrecke/";
 const ISSUES = "https://github.com/AnH0ang/datenstrecke/issues";
-
-/** The address of a page of the documentation, such as `build/checks`, or of its start page. */
-const docsAddress = (page = "") => (page ? `${DOCS}${page}/` : DOCS);
 
 const LINKS = [
   { id: "docs", title: t`Documentation`, to: docsAddress(), icon: BookOpenIcon, keywords: ["help", "manual", "guide"] },

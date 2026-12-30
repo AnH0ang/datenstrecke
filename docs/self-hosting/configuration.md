@@ -156,7 +156,9 @@ See [Traces of runs](metrics.md#traces-of-runs) for what they hold and for the o
 
 ## What is sent to others
 
-datenstrecke collects no usage data.
+The makers of datenstrecke collect no usage data.
+
+You can collect some about your own installation, in a project of PostHog that belongs to you. It's off by default, and each person is asked first. See [Usage data](usage-data.md).
 
 Once a day, a worker asks GitHub for the newest release, so that the **System** page can tell the administrators of the instance about it.
 
@@ -167,6 +169,8 @@ MLflow sends anonymous data on how it's used to its developers by default. daten
 | Variable | Default | Description |
 | --- | --- | --- |
 | `DATENSTRECKE_RELEASE_CHECK` | `true` | Whether to ask GitHub for the newest release. Set it to `false` to ask nobody. |
+| `DATENSTRECKE_POSTHOG_TOKEN` | | The token of a project of PostHog, to follow how people use your installation. Without it, nobody is asked and nothing is sent. |
+| `DATENSTRECKE_POSTHOG_HOST` | `https://eu.i.posthog.com` | Where that project is. |
 | `MLFLOW_DISABLE_TELEMETRY` | `true` | Whether MLflow keeps its usage data to itself. Set it to `false` to send the data. On the command line, set it in your shell. |
 
 ## Development

@@ -61,6 +61,12 @@ def user_password_unset(*, user: User) -> User:
     return user
 
 
+def user_usage_answer(*, user: User, allowed: bool) -> User:
+    """Keep whether the person agrees to usage data. A second answer replaces the first, in both directions."""
+    data = {"usage_allowed": allowed, "usage_answered_at": timezone.now()}
+    return model_update(instance=user, fields=[*data], data=data)[0]
+
+
 def group_ensure(*, name: str) -> Group:
     """The group with a name. It is made when there is none, also before anybody of it has signed in."""
     Group(name=name).full_clean(validate_unique=False)

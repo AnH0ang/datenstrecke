@@ -92,6 +92,12 @@ It doesn't cover the following:
 - **The identity provider of your company.** datenstrecke asks for no code there. When you first sign in through it, your password and your second factor end. Turn on the second factor of the provider.
 - **An account at Google, GitHub, or GitLab that has opened your account before.** Turn on the second factor there.
 
+## Usage data
+
+If your installation follows how people use it, the Studio asks you once whether you agree. Until then, and after a no, nothing is sent. To change your answer, use the switch under **Usage data** on the **Account** page. When you turn it off, the page loads again.
+
+If there's no such switch, your installation collects no usage data. See [What is sent](../self-hosting/usage-data.md#what-is-sent).
+
 ## Related pages
 
 - See [Tokens](tokens.md) to let a program act for you.

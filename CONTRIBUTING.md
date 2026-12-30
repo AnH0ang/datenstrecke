@@ -94,6 +94,8 @@ A theme of the Studio is two hues and how strong they are, as a rule for `data-p
 
 A part of the guide for newcomers is an entry in `frontend/src/features/guide/model/chapters.ts`. Each of its steps names a page and an element there, which has the name as `data-guide`. Keep a part to four steps at most, and write each step so that it also fits a project other than the demo.
 
+[Usage data](docs/self-hosting/usage-data.md) goes to PostHog only where an operator has set a token, and only about people who have agreed. Every audited operation is an event by itself, from `BaseApi`, so a new endpoint needs nothing. For something that no request says, such as the end of a run, call `usage_record` from `integrations/posthog.py`. Its facts hold no name that a person has chosen. In the browser, `src/shared/usage` takes such names out of all that the library collects. When you add an attribute that a style depends on, add it to `LOOKS` in `clean.ts`, or recordings are drawn without it. Try a part of the Studio on some people with `useFlag`.
+
 A template is a class in `projects/templates`, with its files in `examples`. Name it in `projects/templates/__init__.py`, in `config/settings/rest.py` and in the Studio's `NewProject.tsx`.
 
 An op that is a node as well has its settings in a class of their own, without the ones that name ports. The op and the transform both derive from it, so they can't drift apart, and the Studio shows the form of the op for both.
