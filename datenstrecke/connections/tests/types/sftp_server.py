@@ -169,7 +169,8 @@ def serving(root: Path) -> Generator[Server]:
                 transport.start_server(server=server)
                 server.sessions += 1
                 Thread(target=lead, args=(server, transport), daemon=True).start()
-            except (paramiko.SSHException, EOFError):
+            except (paramiko.SSHException, EOFError, OSError):
+                # Somebody who hangs up at once resets the connection. The next one still wants an answer.
                 continue
 
     Thread(target=accept, daemon=True).start()
