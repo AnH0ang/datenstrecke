@@ -30,6 +30,13 @@ def test_the_page_brings_the_token_for_the_first_post(client, db):
     assert client.get("/sign-in").cookies[settings.CSRF_COOKIE_NAME].value
 
 
+def test_the_page_says_where_errors_go_only_if_they_go_anywhere(client, settings):
+    assert 'id="sentry"' not in client.get("/sign-in").text
+    settings.SENTRY_STUDIO_DSN = "https://key@sentry.test/2"
+    page = client.get("/sign-in").text
+    assert '<script id="sentry" type="application/json">{"dsn": "https://key@sentry.test/2"' in page
+
+
 def test_a_release_takes_the_names_from_the_manifest(tmp_path):
     manifest = tmp_path / "manifest.json"
     manifest.write_text(

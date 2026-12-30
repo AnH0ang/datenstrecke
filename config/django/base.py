@@ -126,5 +126,6 @@ from config.settings.oidc import *  # noqa: E402, F403
 from config.settings.posthog import *  # noqa: E402, F403
 from config.settings.releases import *  # noqa: E402, F403
 from config.settings.rest import *  # noqa: E402, F403
+from config.settings.sentry import *  # noqa: E402, F403
 from config.settings.store import *  # noqa: E402, F403
 from config.settings.temporal import *  # noqa: E402, F403

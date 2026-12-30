@@ -154,11 +154,22 @@ See [Build with the assistant](../build/assistant.md).
 
 See [Traces of runs](metrics.md#traces-of-runs) for what they hold and for the other variables of OpenTelemetry.
 
+| Variable | Default | Description |
+| --- | --- | --- |
+| `SENTRY_DSN` | | The DSN of a project in Sentry for the errors of the API and the workers. Without it, they stay in the log. |
+| `SENTRY_STUDIO_DSN` | | The DSN of a project in Sentry for the errors of the Studio in the browsers of people. Everybody who can open the sign-in page can read it. |
+| `SENTRY_ENVIRONMENT` | `production` | The name of this installation in Sentry, such as `staging`. |
+| `SENTRY_RELEASE` | `datenstrecke@VERSION` | The release that Sentry shows. Set it when you run an image that isn't a release. |
+
+See [Errors in Sentry](metrics.md#errors-in-sentry) for how to set it up and for what is sent.
+
 ## What is sent to others
 
 The makers of datenstrecke collect no usage data.
 
 You can collect some about your own installation, in a project of PostHog that belongs to you. It's off by default, and each person is asked first. See [Usage data](usage-data.md).
+
+Errors go to [a project of yours in Sentry](metrics.md#errors-in-sentry), if you name one.
 
 Once a day, a worker asks GitHub for the newest release, so that the **System** page can tell the administrators of the instance about it.
 

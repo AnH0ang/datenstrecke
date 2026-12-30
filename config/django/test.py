@@ -4,6 +4,7 @@ from pathlib import Path
 
 os.environ["DJANGO_DEBUG"] = "on"
 os.environ["OTEL_EXPORTER_OTLP_ENDPOINT"] = ""  # no trace leaves a test
+os.environ["SENTRY_DSN"] = os.environ["SENTRY_STUDIO_DSN"] = ""  # and no error
 # The pytest workers share the processor. With a thread per core in each of them, they wait for each other.
 os.environ.update(POLARS_MAX_THREADS="1", OMP_NUM_THREADS="1")
 
