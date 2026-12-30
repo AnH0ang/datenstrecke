@@ -139,7 +139,7 @@ test("a chart from an address is read with care", () => {
 });
 
 test("a chart says what is missing and what it shows", () => {
-  expect(specMissing({ kind: "bar", x: "shop", measure: "mean" })).toBe("Choose the column for: mean");
+  expect(specMissing({ kind: "bar", x: "shop", measure: "mean" })).toBe("Choose the column for: Mean");
   expect(specMissing({ kind: "scatter", x: "a" })).not.toBeNull();
   expect(specMissing({ kind: "bar", x: "shop" })).toBeNull();
   expect(specTitle({ kind: "bar", x: "shop", y: "amount", measure: "sum", color: "paid" })).toBe(
@@ -150,7 +150,7 @@ test("a chart says what is missing and what it shows", () => {
   expect(specMissing({ kind: "figure", x: "" })).toBeNull();
   expect(specTitle({ kind: "heatmap", x: "hour", row: "weekday" })).toBe("Number of rows for each hour and weekday");
   expect(specTitle({ kind: "bar", x: "a", color: "b", share: true })).toBe(
-    "Share of the number of rows for each a, by b",
+    "Number of rows for each a, as a share, by b",
   );
 });
 

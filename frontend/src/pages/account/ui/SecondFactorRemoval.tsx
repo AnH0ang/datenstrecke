@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 
@@ -10,7 +12,7 @@ export function SecondFactorRemoval({ onClose }: { onClose: () => void }) {
   const remove = useMutation({
     ...secondFactorRemoveMutation(),
     onSuccess: () => {
-      toast.success("The second factor is off");
+      toast.success(t`The second factor is off`);
       onClose();
     },
   });
@@ -21,27 +23,31 @@ export function SecondFactorRemoval({ onClose }: { onClose: () => void }) {
   return (
     <Form form={form} className="grid gap-6">
       <DialogHeader>
-        <DialogTitle>Turn off the second factor?</DialogTitle>
-        <DialogDescription>Your password alone is then enough to sign in.</DialogDescription>
+        <DialogTitle>
+          <Trans>Turn off the second factor?</Trans>
+        </DialogTitle>
+        <DialogDescription>
+          <Trans>Your password alone is then enough to sign in.</Trans>
+        </DialogDescription>
       </DialogHeader>
       <form.AppField name="code" validators={{ onSubmit: required }}>
         {(field) => (
           <field.TextField
             id="factor-code"
-            label="Code"
+            label={t`Code`}
             autoComplete="one-time-code"
             className="font-mono"
-            description="From your authenticator app, or one of your recovery codes"
+            description={t`From your authenticator app, or one of your recovery codes`}
             error={remove.isError ? errorText(remove.error) : undefined}
           />
         )}
       </form.AppField>
       <DialogFooter>
         <Button type="button" variant="outline" onClick={onClose}>
-          Cancel
+          <Trans>Cancel</Trans>
         </Button>
         <Button type="submit" variant="destructive" disabled={remove.isPending}>
-          Turn off
+          <Trans>Turn off</Trans>
         </Button>
       </DialogFooter>
     </Form>

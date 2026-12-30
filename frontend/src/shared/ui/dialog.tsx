@@ -1,5 +1,6 @@
 "use client"
 
+import { t } from "@lingui/core/macro";
 import * as React from "react"
 import { cn } from "cn"
 import { XIcon } from "lucide-react"
@@ -73,7 +74,7 @@ function DialogContent({
             className="absolute top-3.5 right-3.5 rounded-sm border border-transparent p-0.5 transition-colors hover:border-border hover:on-main focus:ring-2 focus:ring-ring focus:outline-hidden disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
           >
             <XIcon />
-            <span className="sr-only">Close</span>
+            <span className="sr-only">{t`Close`}</span>
           </DialogPrimitive.Close>
         )}
       </DialogPrimitive.Content>
@@ -111,7 +112,7 @@ function DialogFooter({
       {children}
       {showCloseButton && (
         <DialogPrimitive.Close asChild>
-          <Button variant="outline">Close</Button>
+          <Button variant="outline">{t`Close`}</Button>
         </DialogPrimitive.Close>
       )}
     </div>

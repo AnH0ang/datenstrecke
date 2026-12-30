@@ -1,8 +1,9 @@
+import { plural, t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { cn } from "cn";
 
 import type { Anomalies } from "@/shared/api";
 import { Hint } from "@/shared/kit";
-import { plural } from "@/shared/lib/format";
 import { short } from "@/widgets/evaluation-report";
 
 import { binsOf, placeOf } from "../model/scores";
@@ -19,11 +20,15 @@ export function ScoreChart({ anomalies }: { anomalies: Anomalies }) {
   return (
     <div className="space-y-1.5 text-xs">
       <div className="relative pt-5">
-        <div className="flex h-44 items-end gap-0.5 border-b" role="group" aria-label="How many rows have which score">
+        <div
+          className="flex h-44 items-end gap-0.5 border-b"
+          role="group"
+          aria-label={t`How many rows have which score`}
+        >
           {bins.map((bin) => (
             <Hint
               key={bin.from}
-              text={`${plural(bin.count, "row")} with a score from ${short(bin.from)} to ${short(bin.to)}`}
+              text={t`${plural(bin.count, { one: "# row", other: "# rows" })} with a score from ${short(bin.from)} to ${short(bin.to)}`}
             >
               <span className="flex h-full min-w-0 flex-1 items-end hover:bg-accent">
                 <span
@@ -40,7 +45,7 @@ export function ScoreChart({ anomalies }: { anomalies: Anomalies }) {
           style={{ left: at }}
         />
         <span className="absolute top-0 pl-2 font-bold" style={{ left: at }}>
-          marked
+          <Trans>marked</Trans>
         </span>
       </div>
       <div className="flex justify-between text-muted-foreground tabular-nums">

@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useMutation } from "@tanstack/react-query";
 import { SparklesIcon, Undo2Icon } from "lucide-react";
 
@@ -54,11 +56,11 @@ export function ChangeDraft({
         <ActionButton
           size="sm"
           variant="secondary"
-          blocked={locked ?? (columns ? undefined : "The columns are still being compared with prod")}
+          blocked={locked ?? (columns ? undefined : t`The columns are still being compared with prod`)}
           disabled={isPending}
           onClick={() => drafting.mutate(model.name)}
         >
-          {isPending ? <Spinner /> : <SparklesIcon />} {data ? "Draft it again" : "Draft it"}
+          {isPending ? <Spinner /> : <SparklesIcon />} {data ? t`Draft it again` : t`Draft it`}
         </ActionButton>
         {data && !isPending && (
           <Button
@@ -69,22 +71,22 @@ export function ChangeDraft({
               drafting.reset();
             }}
           >
-            <Undo2Icon /> Undo
+            <Undo2Icon /> <Trans>Undo</Trans>
           </Button>
         )}
         <p className="min-w-0 flex-1 basis-60 text-xs text-muted-foreground" aria-live="polite">
           {isPending
-            ? `${model.name} is writing`
+            ? t`${model.name} is writing`
             : data
-              ? "Written by the model, and not saved yet. Correct it, and add why you made the change."
-              : "The assistant writes both from the changes, the columns and the last try. You edit it."}
+              ? t`Written by the model, and not saved yet. Correct it, and add why you made the change.`
+              : t`The assistant writes both from the changes, the columns and the last try. You edit it.`}
         </p>
       </div>
       {error && !isPending && <p className="text-sm wrap-break-word text-destructive-ink">{errorText(error)}</p>}
       {data && !isPending && (
         <>
           <Tokens usage={data.usage} />
-          <Told about="the change">{data.sent}</Told>
+          <Told about={t`the change`}>{data.sent}</Told>
         </>
       )}
     </div>

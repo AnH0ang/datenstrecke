@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { PresentationIcon } from "lucide-react";
@@ -32,7 +34,7 @@ export function AddToReport({ item, title, disabled = false }: Props) {
   return (
     <>
       <ActionButton size="sm" variant="outline" blocked={locked} disabled={disabled} onClick={() => setOpen(true)}>
-        <PresentationIcon /> Add to report
+        <PresentationIcon /> <Trans>Add to report</Trans>
       </ActionButton>
       <Dialog open={open && data !== undefined} onOpenChange={setOpen}>
         <DialogContent>
@@ -95,9 +97,9 @@ function AddForm({
           onSuccess: () => {
             setLast(name);
             onClose();
-            toast.success(`Added to ${known?.title ?? value.called.trim()}`, {
+            toast.success(t`Added to ${known?.title ?? value.called.trim()}`, {
               action: {
-                label: "Open",
+                label: t`Open`,
                 onClick: () =>
                   void navigate({
                     to: "/projects/$project/reports/$report",
@@ -114,9 +116,13 @@ function AddForm({
   return (
     <Form form={form} className="grid gap-6">
       <DialogHeader>
-        <DialogTitle>Add to a report</DialogTitle>
+        <DialogTitle>
+          <Trans>Add to a report</Trans>
+        </DialogTitle>
         <DialogDescription>
-          One commit on <Name>{branch}</Name>. prod shows it once the branch is published.
+          <Trans>
+            One commit on <Name>{branch}</Name>. prod shows it once the branch is published.
+          </Trans>
         </DialogDescription>
       </DialogHeader>
       <FieldGroup className="gap-4">
@@ -124,10 +130,10 @@ function AddForm({
           {(field) => (
             <field.SelectField
               id="report"
-              label="Report"
+              label={t`Report`}
               options={[
                 ...reports.map((report) => ({ value: report.name, label: report.title })),
-                { value: NEW, label: "New report" },
+                { value: NEW, label: t`New report` },
               ]}
             />
           )}
@@ -139,8 +145,8 @@ function AddForm({
                 {(field) => (
                   <field.TextField
                     id="report-title"
-                    label="Title of the report"
-                    placeholder="Sales at a glance"
+                    label={t`Title of the report`}
+                    placeholder={t`Sales at a glance`}
                     autoFocus
                   />
                 )}
@@ -152,7 +158,7 @@ function AddForm({
           {(field) => (
             <field.TextField
               id="item-title"
-              label={item.type === "table" ? "Title of the table" : "Title of the chart"}
+              label={item.type === "table" ? t`Title of the table` : t`Title of the chart`}
               placeholder={title}
             />
           )}
@@ -161,7 +167,7 @@ function AddForm({
           {(field) => (
             <field.SelectField
               id="item-width"
-              label="Width"
+              label={t`Width`}
               options={Object.entries(WIDTHS).map(([value, label]) => ({ value, label }))}
             />
           )}
@@ -169,10 +175,10 @@ function AddForm({
       </FieldGroup>
       <DialogFooter>
         <Button type="button" variant="outline" onClick={onClose}>
-          Cancel
+          <Trans>Cancel</Trans>
         </Button>
         <Button type="submit" disabled={save.isPending}>
-          Add
+          <Trans>Add</Trans>
         </Button>
       </DialogFooter>
     </Form>

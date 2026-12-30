@@ -1,4 +1,5 @@
 /** Flow tests for a transform: what a model has to know to write one, and how its drafts run before a person sees them. */
+
 import {
   fileParse,
   type FlowNode,
@@ -15,7 +16,6 @@ import {
 } from "@/entities/flow";
 import { filesSave } from "@/features/file-save";
 import { fileGet, fileList, testRun } from "@/shared/api";
-import { plural } from "@/shared/lib/format";
 import { textOf } from "@/shared/lib/text";
 
 import { checkedAs, type Desk, documentOf, nodeOf } from "./desk";
@@ -110,7 +110,7 @@ export async function testsPropose(desk: Desk, { transform, tests: given }: { tr
   const taken = await desk.review("tests", tried);
   if (taken.length) await testsSave(desk, file, `Test ${transform}`, taken);
   return {
-    taken: `${taken.length} of ${plural(tried.length, "test")}`,
+    taken: `${taken.length} of ${tried.length} ${tried.length === 1 ? "test" : "tests"}`,
     ...(taken.length && { saved_in: file }),
     ran: tried.map(({ test, passed, message }) => ({ test: test.name, passed, ...(message && { message }) })),
   };

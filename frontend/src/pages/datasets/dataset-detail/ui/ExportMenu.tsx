@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { ChevronDownIcon, DownloadIcon } from "lucide-react";
 
 import { useEnvironment } from "@/entities/environment";
@@ -9,9 +11,9 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 /** What a sheet of Excel holds below its header. */
 const SHEET = 1_048_575;
 const FILES = [
-  { file: "parquet", title: "Parquet", hint: "Keeps every type" },
-  { file: "csv", title: "CSV", hint: "For any program" },
-  { file: "xlsx", title: "Excel", hint: "One sheet" },
+  { file: "parquet", title: "Parquet", hint: t`Keeps every type` },
+  { file: "csv", title: "CSV", hint: t`For any program` },
+  { file: "xlsx", title: "Excel", hint: t`One sheet` },
 ];
 
 type Props = { node: string; rows: number | null; snapshot: string };
@@ -20,10 +22,10 @@ type Props = { node: string; rows: number | null; snapshot: string };
 export function ExportMenu({ node, rows, snapshot }: Props) {
   const { project, env, allowed } = useEnvironment();
   const address = (file: string) => new URLSearchParams({ env, file, ...(snapshot ? { snapshot } : {}) }).toString();
-  const blocked = allowed("dataset:export") ?? (rows === null ? "Nothing is built yet" : undefined);
+  const blocked = allowed("dataset:export") ?? (rows === null ? t`Nothing is built yet` : undefined);
   const label = (
     <>
-      <DownloadIcon /> Export <ChevronDownIcon className="opacity-60" />
+      <DownloadIcon /> <Trans>Export</Trans> <ChevronDownIcon className="opacity-60" />
     </>
   );
   if (blocked)
@@ -45,7 +47,7 @@ export function ExportMenu({ node, rows, snapshot }: Props) {
               <a href={`/api/v1/projects/${project}/nodes/${node}/data?${address(file)}`} download>
                 {title}
                 <span className="ml-auto text-xs text-muted-foreground">
-                  {full ? `At most ${count(SHEET)} rows` : hint}
+                  {full ? t`At most ${count(SHEET)} rows` : hint}
                 </span>
               </a>
             </DropdownMenuItem>

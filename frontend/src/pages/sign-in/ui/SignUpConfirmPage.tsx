@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Link, useLocation } from "@tanstack/react-router";
 
@@ -20,7 +22,10 @@ export function SignUpConfirmPage() {
   const create = useMutation({ ...accountCreateMutation(), onSuccess: () => window.location.assign("/") });
   if (address.data)
     return (
-      <Entrance title="Almost there" description="Your address is confirmed. Choose a password to make your account.">
+      <Entrance
+        title={t`Almost there`}
+        description={t`Your address is confirmed. Choose a password to make your account.`}
+      >
         <AccountForm
           email={address.data.email}
           pending={create.isPending}
@@ -30,16 +35,18 @@ export function SignUpConfirmPage() {
       </Entrance>
     );
   return (
-    <Entrance title="Sign up">
+    <Entrance title={t`Sign up`}>
       {address.isLoading ? (
         <Loading rows={3} />
       ) : (
         <FieldGroup>
           <FieldError>
-            {secret ? errorText(address.error) : "This link is not complete. Copy all of it from the message."}
+            {secret ? errorText(address.error) : t`This link is not complete. Copy all of it from the message.`}
           </FieldError>
           <FieldDescription className="text-center">
-            <Link to="/sign-up">Ask for a new link</Link> or <Link to="/sign-in">sign in</Link>
+            <Trans>
+              <Link to="/sign-up">Ask for a new link</Link> or <Link to="/sign-in">sign in</Link>
+            </Trans>
           </FieldDescription>
         </FieldGroup>
       )}

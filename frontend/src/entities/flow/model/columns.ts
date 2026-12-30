@@ -1,4 +1,5 @@
 /** Where the files name a column, and small edits that give it another name. */
+import { t } from "@lingui/core/macro";
 import { type Document, isMap, isScalar } from "yaml";
 
 import type { Files, FlowGraph, FlowNode, Value } from "./graph";
@@ -116,10 +117,10 @@ const plain = (value: unknown): value is Value => typeof value === "object" && v
 
 /** Which part of a node a path leads to, such as `Step 2 · join`. */
 function labelOf(path: Path): string {
-  const [field = "", index, kind] = path.map(String);
-  if (field === "ops") return `Step ${Number(index) + 1} · ${kind}`;
-  if (field === "checks") return `Check · ${kind}`;
-  return { columns: "Description", types: "Column", values: "Column", query: "SQL", code: "Code" }[field] ?? field;
+  const [field = "", index = "", kind = ""] = path.map(String);
+  if (field === "ops") return t`Step ${Number(index) + 1} · ${kind}`;
+  if (field === "checks") return t`Check · ${kind}`;
+  return { columns: t`Description`, types: t`Column`, values: t`Column`, query: "SQL", code: t`Code` }[field] ?? field;
 }
 
 type Look = {

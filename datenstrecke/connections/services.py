@@ -10,6 +10,7 @@ import structlog
 from anymail.exceptions import AnymailError
 from django.db import transaction
 from django.utils import timezone
+from django.utils.translation import gettext_noop as _
 from pydantic import ValidationError
 
 from datenstrecke.common.services import model_update
@@ -44,7 +45,7 @@ def connection_set(
 ) -> Connection:
     """Create or change a connection. A secret that is left out keeps its value."""
     if name == BUILT_IN:
-        raise ApplicationError("`project` is built in. Upload files to it instead", code="reserved_name")
+        raise ApplicationError(_("`project` is built in. Upload files to it instead"), code="reserved_name")
     connection = Connection.objects.filter(project=project, name=name).first() or Connection(project=project, name=name)
     connection.description = description
     connection.full_clean()
@@ -72,9 +73,15 @@ def connection_binding_share(*, connection: Connection, kind: str, name: str) ->
     lent = shared_connection_list_lent(project=connection.project)
     shared = next((item for item in lent if item.name == name), None)
     if shared is None:
-        raise ApplicationError(f"This project may use no shared connection {name}", code="unknown_connection")
+        raise ApplicationError(
+            _("This project may use no shared connection {name}"), code="unknown_connection", values={"name": name}
+        )
     if all(item.kind != kind for item in shared.bindings.all()):
-        raise ApplicationError(f"The shared connection {name} has nothing for {kind}", code="no_binding")
+        raise ApplicationError(
+            _("The shared connection {name} has nothing for {kind}"),
+            code="no_binding",
+            values={"name": name, "kind": kind},
+        )
     binding = connection.bindings.filter(kind=kind).first() or Binding(connection=connection, kind=kind)
     binding.shared, binding.type, binding.config, binding.secrets = shared, "", {}, {}
     binding.tested_at, binding.test_error = None, ""
@@ -91,18 +98,22 @@ def binding_fill[T: BaseBinding](*, binding: T, values: dict[str, Any]) -> T:
     """
     type_name = values.pop("type", "")
     if type_name not in BaseConnection.registry:
-        raise ApplicationError(f"Unknown connection type {type_name}{broken_shown()}", code="unknown_type")
+        raise ApplicationError(
+            _("Unknown connection type {type_name}{value}"),
+            code="unknown_type",
+            values={"type_name": type_name, "value": broken_shown()},
+        )
     kind = BaseConnection.registry[type_name]
     before, kept = binding.apart() if binding.type == type_name else ({}, {})
     given = {field: values.pop(field) for field in kind.secrets if field in values}
     if any(kind.apart(values)[1].values()):
-        message = "Everybody can see the address. The password belongs into the field for it, which is encrypted"
+        message = _("Everybody can see the address. The password belongs into the field for it, which is encrypted")
         raise ApplicationError(message, code="invalid_connection")
     if kept and kind.leads(values) != kind.leads(before):
         if missing := sorted(kept.keys() - given.keys()):
-            again = " and ".join(name.replace("_", " ") for name in missing)
-            message = f"The connection leads somewhere else now, so its secrets have to be given again: {again}"
-            raise ApplicationError(message, code="secrets_needed")
+            again = ", ".join(name.replace("_", " ") for name in missing)
+            message = _("The connection leads somewhere else now, so its secrets have to be given again: {again}")
+            raise ApplicationError(message, code="secrets_needed", values={"again": again})
         kept = {}
     secrets = {**kept, **{field: value for field, value in given.items() if value}}
     try:
@@ -153,7 +164,7 @@ def local_root_resolve(*, project: Project, given: str) -> str:
     base = project.data_folder.resolve()
     root = (base / given.strip("/")).resolve() if not given.startswith(str(base)) else Path(given).resolve()
     if not root.is_relative_to(base):
-        raise ApplicationError("The folder must stay inside the data folder of the project", code="invalid_path")
+        raise ApplicationError(_("The folder must stay inside the data folder of the project"), code="invalid_path")
     root.mkdir(parents=True, exist_ok=True)
     return str(root)
 
@@ -207,19 +218,23 @@ def shared_connection_set(
     connection.save()
     known = {project.slug: project for project in Project.objects.filter(slug__in=projects)}
     if unknown := [slug for slug in projects if slug not in known]:
-        raise ApplicationError(f"No project {', '.join(unknown)}", code="unknown_project")
+        raise ApplicationError(
+            _("No project {unknown}"), code="unknown_project", values={"unknown": ", ".join(unknown)}
+        )
     connection.projects.set(known.values())
     for kind, values in bindings.items():
         if values is None:
             connection.bindings.filter(kind=kind).delete()
         elif values.get("type") == "local":
-            raise ApplicationError("A folder on the server belongs to one project", code="invalid_connection")
+            raise ApplicationError(_("A folder on the server belongs to one project"), code="invalid_connection")
         else:
             found = connection.bindings.filter(kind=kind).first()
             binding_fill(binding=found or SharedBinding(connection=connection, kind=kind), values=dict(values))
     lost = [*dict.fromkeys(item.connection.project.slug for item in connection.users if item.refusal)]
     if lost and not despite_projects:
-        raise ApplicationError(f"{' and '.join(lost)} would lose this connection", code="in_use")
+        raise ApplicationError(
+            _("{projects} would lose this connection"), code="in_use", values={"projects": ", ".join(lost)}
+        )
     return connection
 
 
@@ -228,7 +243,9 @@ def shared_connection_delete(*, connection: SharedConnection, despite_projects: 
     """Delete it with its secrets. Where a project has put it, the project has no binding afterwards."""
     users = [*dict.fromkeys(item.connection.project.slug for item in connection.users)]
     if users and not despite_projects:
-        raise ApplicationError(f"{' and '.join(users)} would lose this connection", code="in_use")
+        raise ApplicationError(
+            _("{projects} would lose this connection"), code="in_use", values={"projects": ", ".join(users)}
+        )
     connection.delete()
 
 
@@ -237,7 +254,7 @@ def shared_connection_test(*, connection: SharedConnection, kind: str) -> Connec
     lent = Project.objects.all() if connection.everywhere else connection.projects.all()
     project = lent.order_by("slug").first()
     if project is None:
-        message = "Let a project use it first, because a test runs in the Python environment of a project"
+        message = _("Let a project use it first, because a test runs in the Python environment of a project")
         raise ApplicationError(message, code="no_project")
     tested, error, entries = {"connection": str(connection.id), "kind": kind}, "", 0
     try:
@@ -256,13 +273,13 @@ def channel_set(*, project: Project, name: str, kind: str, target: str, url: str
     channel = Channel.objects.filter(project=project, name=name).first() or Channel(project=project, name=name)
     if kind == Channel.Kind.EMAIL:
         if "@" not in target:
-            raise ApplicationError("Give an e-mail address", code="invalid_channel")
+            raise ApplicationError(_("Give an e-mail address"), code="invalid_channel")
         channel.target, channel.secrets = target, {}
     else:
         address = url or channel.secrets.get("url", "")
         parts = urlsplit(address)
         if parts.scheme not in ("http", "https") or not parts.hostname:
-            raise ApplicationError("Give the address of the webhook", code="invalid_channel")
+            raise ApplicationError(_("Give the address of the webhook"), code="invalid_channel")
         # The address of a webhook is its password, so only the host is shown.
         channel.target, channel.secrets = parts.hostname, {"url": address}
     channel.kind = kind

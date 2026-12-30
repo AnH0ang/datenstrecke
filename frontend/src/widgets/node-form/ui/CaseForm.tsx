@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { ArrowUpIcon, PlusIcon, Trash2Icon } from "lucide-react";
 
 import type { Value } from "@/entities/flow";
@@ -25,21 +27,21 @@ export function CaseForm({ inner, patch, errors }: Props) {
   const own = (part: string) => errors.filter((item) => item.field.startsWith(`case.${part}`));
   return (
     <>
-      <FieldRow id="case-into" label="Column that gets the value" errors={own("into")}>
+      <FieldRow id="case-into" label={t`Column that gets the value`} errors={own("into")}>
         <TextInput id="case-into" value={textOf(inner.into)} onCommit={(into) => patch({ into })} disabled={disabled} />
       </FieldRow>
-      <FieldRow label="Cases" hint="They are tried from the top. The first one that is true gives the value">
+      <FieldRow label={t`Cases`} hint={t`They are tried from the top. The first one that is true gives the value`}>
         <div className="space-y-3">
           {branches.map((branch, index) => {
             const mistakes = own(`when.${index}`);
             return (
               <div key={index} className="space-y-2 rounded-lg border bg-secondary-background p-3">
                 <div className="flex h-6 items-center text-sm font-bold">
-                  Case {index + 1}
+                  <Trans>Case {index + 1}</Trans>
                   {!disabled && branches.length > 1 && (
                     <div className="ml-auto flex">
                       <IconButton
-                        label="Try it earlier"
+                        label={t`Try it earlier`}
                         type="button"
                         size="icon-xs"
                         disabled={index === 0}
@@ -52,7 +54,7 @@ export function CaseForm({ inner, patch, errors }: Props) {
                         <ArrowUpIcon />
                       </IconButton>
                       <IconButton
-                        label="Remove the case"
+                        label={t`Remove the case`}
                         type="button"
                         size="icon-xs"
                         onClick={() => save(branches.filter((_, at) => at !== index))}
@@ -63,13 +65,15 @@ export function CaseForm({ inner, patch, errors }: Props) {
                   )}
                 </div>
                 <ConditionInput
-                  lead="If"
+                  lead={t`If`}
                   value={textOf(branch.if)}
                   onChange={(text) => put(index, { if: text })}
                   invalid={mistakes.length > 0}
                 />
                 <div className="flex items-start gap-2">
-                  <span className="flex h-9 w-20 shrink-0 items-center px-3 text-sm text-muted-foreground">then</span>
+                  <span className="flex h-9 w-20 shrink-0 items-center px-3 text-sm text-muted-foreground">
+                    <Trans>then</Trans>
+                  </span>
                   <GivenInput value={branch.then} onChange={(then) => put(index, { then })} />
                 </div>
                 {mistakes.map((item) => (
@@ -82,12 +86,12 @@ export function CaseForm({ inner, patch, errors }: Props) {
           })}
           {!disabled && (
             <Button type="button" variant="outline" size="sm" onClick={() => save([...branches, { if: "", then: "" }])}>
-              <PlusIcon /> Add a case
+              <PlusIcon /> <Trans>Add a case</Trans>
             </Button>
           )}
         </div>
       </FieldRow>
-      <FieldRow label="Otherwise" errors={own("otherwise")}>
+      <FieldRow label={t`Otherwise`} errors={own("otherwise")}>
         <GivenInput value={inner.otherwise} onChange={(otherwise) => patch({ otherwise: otherwise ?? undefined })} />
       </FieldRow>
     </>

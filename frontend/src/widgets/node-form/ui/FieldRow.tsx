@@ -1,3 +1,4 @@
+import { t } from "@lingui/core/macro";
 import { type ReactNode, useId } from "react";
 
 import type { Diagnostic } from "@/shared/api";
@@ -24,7 +25,7 @@ export function FieldRow({ id, label, hint, required, errors, children }: Props)
       <FieldLabel id={labelId} {...(id ? { htmlFor: id } : {})}>
         {label}
         {required && (
-          <span className="text-muted-foreground" title="Required">
+          <span className="text-muted-foreground" title={t`Required`}>
             *
           </span>
         )}

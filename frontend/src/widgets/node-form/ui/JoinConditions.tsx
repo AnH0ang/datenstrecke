@@ -1,3 +1,6 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
+
 import type { Value } from "@/entities/flow";
 import { textOf } from "@/shared/lib/text";
 
@@ -7,18 +10,18 @@ import { Choice, ColumnSelect, Rows, TextInput, valueParse, valueShow } from "./
 type Matching = { column: string; is: string; to: string | string[]; tolerance?: unknown };
 
 const OPERATORS = [
-  { value: "less", label: "is less than" },
-  { value: "at_most", label: "is at most" },
-  { value: "greater", label: "is greater than" },
-  { value: "at_least", label: "is at least" },
-  { value: "between", label: "is between" },
-  { value: "within", label: "is close to" },
+  { value: "less", label: t`is less than` },
+  { value: "at_most", label: t`is at most` },
+  { value: "greater", label: t`is greater than` },
+  { value: "at_least", label: t`is at least` },
+  { value: "between", label: t`is between` },
+  { value: "within", label: t`is close to` },
 ];
 const TIMES: Record<string, string> = {
-  less: "is before",
-  at_most: "is on or before",
-  greater: "is after",
-  at_least: "is on or after",
+  less: t`is before`,
+  at_most: t`is on or before`,
+  greater: t`is after`,
+  at_least: t`is on or after`,
 };
 
 type Props = {
@@ -41,7 +44,7 @@ export function JoinConditions({ value, onChange, columns, other, disabled }: Pr
         { ...item, column: textOf(item.column), is: textOf(item.is), to: item.to ?? "" } as Matching,
       ])}
       onChange={(next) => onChange(next.map(([, item]) => item))}
-      add="Add a condition"
+      add={t`Add a condition`}
       fresh={() => ["", { column: ordered?.name ?? "", is: "at_least", to: "" }]}
       disabled={disabled}
       row={([, item], update, index) => {
@@ -49,23 +52,23 @@ export function JoinConditions({ value, onChange, columns, other, disabled }: Pr
         const put = (changes: Partial<Matching>) => update(["", { ...item, ...changes }]);
         const ends = Array.isArray(item.to) ? item.to : [item.to];
         const there = other.filter((column) => isLike(column.type, type));
-        const sides = item.is === "between" ? ["From, there", "To, there"] : ["Column there"];
+        const sides = item.is === "between" ? [t`From, there`, t`To, there`] : [t`Column there`];
         return (
           <div
             role="group"
-            aria-label={`Condition ${index + 1}`}
+            aria-label={t`Condition ${index + 1}`}
             className="grid min-w-0 flex-1 gap-2 @lg:grid-cols-[1fr_10rem_1.4fr]"
           >
             <ColumnSelect
-              label="Column here"
-              placeholder="Column here"
+              label={t`Column here`}
+              placeholder={t`Column here`}
               value={item.column}
               onChange={(column) => put({ column })}
               columns={columns}
               disabled={disabled}
             />
             <Choice
-              label="Operator"
+              label={t`Operator`}
               value={item.is}
               options={OPERATORS.map((option) => ({
                 ...option,
@@ -105,13 +108,13 @@ export function JoinConditions({ value, onChange, columns, other, disabled }: Pr
               ))}
               {item.is === "within" && (
                 <div className="flex shrink-0 items-center gap-2 text-sm">
-                  within
+                  <Trans>within</Trans>
                   <TextInput
                     className="w-16"
                     value={valueShow(item.tolerance)}
                     onCommit={(next) => put({ tolerance: valueParse(next) })}
                     placeholder={isTime(type) ? "2d" : "10"}
-                    aria-label="How far apart"
+                    aria-label={t`How far apart`}
                     disabled={disabled}
                   />
                 </div>

@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { CopyIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { toast } from "sonner";
@@ -20,10 +22,10 @@ export const CopyField = ({ id, label, text, description }: Props) => (
         aria-label={`Copy: ${label}`}
         onClick={() => {
           void navigator.clipboard.writeText(text);
-          toast.success("Copied");
+          toast.success(t`Copied`);
         }}
       >
-        <CopyIcon /> Copy
+        <CopyIcon /> <Trans>Copy</Trans>
       </Button>
     </div>
     {description && <FieldDescription>{description}</FieldDescription>}

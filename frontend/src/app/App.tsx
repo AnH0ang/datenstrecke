@@ -1,0 +1,58 @@
+import { i18n } from "@lingui/core";
+import { I18nProvider } from "@lingui/react";
+import { QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { createRouter, RouterProvider } from "@tanstack/react-router";
+import { StrictMode } from "react";
+import { createRoot } from "react-dom/client";
+
+import { isMissing, isSignedOut, sessionGetQueryKey } from "@/shared/api";
+import { Loading, Page } from "@/shared/kit";
+import { TooltipProvider } from "@/shared/ui/tooltip";
+
+import "./messages";
+import { routeTree } from "./routeTree.gen";
+
+const queryClient: QueryClient = new QueryClient({
+  queryCache: new QueryCache({
+    onError: (error) => {
+      // A session that ended elsewhere leads back to the sign-in.
+      if (isSignedOut(error)) void queryClient.invalidateQueries({ queryKey: sessionGetQueryKey() });
+    },
+  }),
+  defaultOptions: {
+    queries: { staleTime: 10_000, retry: (times, error) => times < 1 && !isSignedOut(error) && !isMissing(error) },
+  },
+});
+
+const router = createRouter({
+  routeTree,
+  context: { queryClient },
+  defaultPreload: "intent",
+  defaultPendingMs: 300,
+  defaultPendingComponent: () => (
+    <Page>
+      <Loading />
+    </Page>
+  ),
+});
+
+declare module "@tanstack/react-router" {
+  interface Register {
+    router: typeof router;
+  }
+}
+
+const root = document.getElementById("root");
+if (root) {
+  createRoot(root).render(
+    <StrictMode>
+      <I18nProvider i18n={i18n}>
+        <QueryClientProvider client={queryClient}>
+          <TooltipProvider delayDuration={300}>
+            <RouterProvider router={router} />
+          </TooltipProvider>
+        </QueryClientProvider>
+      </I18nProvider>
+    </StrictMode>,
+  );
+}

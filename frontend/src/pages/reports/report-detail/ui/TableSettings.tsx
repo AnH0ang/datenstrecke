@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { PlusIcon, XIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
 
@@ -55,8 +57,8 @@ export function TableSettings({ item, columns, onChange }: Props) {
     <div className="space-y-4 pt-1">
       <RowNumber rows={item.rows} onChange={(rows) => onChange({ rows })} />
       <Part
-        title="Totals of all rows"
-        add="Add a total"
+        title={t`Totals of all rows`}
+        add={t`Add a total`}
         blocked={!totalNext}
         onAdd={() =>
           totalNext &&
@@ -65,11 +67,13 @@ export function TableSettings({ item, columns, onChange }: Props) {
         after={
           totals.length > 0 && (
             <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-              <span className="shrink-0">And for each</span>
+              <span className="shrink-0">
+                <Trans>And for each</Trans>
+              </span>
               <Choice
-                label="Subtotals for each"
+                label={t`Subtotals for each`}
                 value={subtotals || NONE}
-                options={[{ value: NONE, label: "No subtotals" }, ...named(columns)]}
+                options={[{ value: NONE, label: t`No subtotals` }, ...named(columns)]}
                 onChange={(name) => set({ subtotals: name === NONE ? "" : name })}
               />
             </div>
@@ -79,7 +83,7 @@ export function TableSettings({ item, columns, onChange }: Props) {
         {totals.map((total, at) => (
           <div key={at} className="flex items-center gap-1.5">
             <Choice
-              label={`Column of total ${at + 1}`}
+              label={t`Column of total ${at + 1}`}
               value={total.column}
               options={named([
                 ...columns.filter((column) => column.name === total.column),
@@ -98,7 +102,7 @@ export function TableSettings({ item, columns, onChange }: Props) {
               }
             />
             <Choice
-              label={`Kind of total ${at + 1}`}
+              label={t`Kind of total ${at + 1}`}
               value={total.measure}
               options={measuresOf(total).map((name) => ({ value: name, label: MEASURES[name] }))}
               onChange={(measure) =>
@@ -106,7 +110,7 @@ export function TableSettings({ item, columns, onChange }: Props) {
               }
             />
             <IconButton
-              label={`Remove the total of ${total.column}`}
+              label={t`Remove the total of ${total.column}`}
               onClick={() => set({ totals: totals.toSpliced(at, 1) })}
             >
               <XIcon />
@@ -115,28 +119,31 @@ export function TableSettings({ item, columns, onChange }: Props) {
         ))}
       </Part>
       <Part
-        title="Shares of the total"
-        add="Add a share"
+        title={t`Shares of the total`}
+        add={t`Add a share`}
         blocked={!shareNext}
         onAdd={() => shareNext && set({ shares: [...shares, shareNext.name] })}
       >
         {shares.map((share, at) => (
           <div key={at} className="flex items-center gap-1.5">
             <Choice
-              label={`Column of share ${at + 1}`}
+              label={t`Column of share ${at + 1}`}
               value={share}
               options={named([...numbers.filter((column) => column.name === share), ...free(numbers, shares)])}
               onChange={(column) => set({ shares: shares.with(at, column) })}
             />
-            <IconButton label={`Remove the share of ${share}`} onClick={() => set({ shares: shares.toSpliced(at, 1) })}>
+            <IconButton
+              label={t`Remove the share of ${share}`}
+              onClick={() => set({ shares: shares.toSpliced(at, 1) })}
+            >
               <XIcon />
             </IconButton>
           </div>
         ))}
       </Part>
       <Part
-        title="Colors of cells"
-        add="Add a color"
+        title={t`Colors of cells`}
+        add={t`Add a color`}
         blocked={!columns.length}
         onAdd={() => {
           const column = numbers[0] ?? columns[0];
@@ -189,7 +196,7 @@ function RowNumber({ rows, onChange }: { rows: number | undefined; onChange: (ro
   const valid = (value: string) => /^\d+$/.test(value) && Number(value) >= 1 && Number(value) <= 500;
   return (
     <Label className="flex items-center gap-2 text-xs">
-      Rows, 500 at most
+      <Trans>Rows, 500 at most</Trans>
       <Input
         value={text}
         inputMode="numeric"
@@ -224,27 +231,27 @@ function ColorRule({ at, color, type, columns, share, onChange }: RuleProps) {
     <div className="space-y-1.5 border-l border-border/20 pl-2">
       <div className="flex items-center gap-1.5">
         <Choice
-          label={`Column of color ${at + 1}`}
+          label={t`Column of color ${at + 1}`}
           value={color.column}
           options={columns}
           onChange={(column) => onChange({ ...color, column })}
         />
         <Choice
-          label={`Color ${at + 1}`}
+          label={t`Color ${at + 1}`}
           value={color.color}
           options={COLORS.map((name) => ({ value: name, label: capital(name) }))}
           onChange={(name) => onChange({ ...color, color: name as CellColor["color"] })}
         />
-        <IconButton label={`Remove the color of ${color.column}`} onClick={() => onChange(null)}>
+        <IconButton label={t`Remove the color of ${color.column}`} onClick={() => onChange(null)}>
           <XIcon />
         </IconButton>
       </div>
       <div className="flex items-center gap-1.5">
         <Choice
-          label={`When color ${at + 1} counts`}
+          label={t`When color ${at + 1} counts`}
           value={color.op ?? SCALE}
           options={[
-            ...(number || !color.op ? [{ value: SCALE, label: "Low to high" }] : []),
+            ...(number || !color.op ? [{ value: SCALE, label: t`Low to high` }] : []),
             ...RULES.map((name) => ({ value: name, label: capital(OPS[name]) })),
           ]}
           onChange={(op) => {
@@ -256,8 +263,8 @@ function ColorRule({ at, color, type, columns, share, onChange }: RuleProps) {
           <Input
             value={text}
             className="h-8 w-24 shrink-0"
-            placeholder={share ? "0.05 is 5%" : "Value"}
-            aria-label={`Value of color ${at + 1}`}
+            placeholder={share ? "0.05 is 5%" : t`Value`}
+            aria-label={t`Value of color ${at + 1}`}
             aria-invalid={number && (!text.trim() || !Number.isFinite(Number(text)))}
             onChange={(event) => {
               setText(event.target.value);

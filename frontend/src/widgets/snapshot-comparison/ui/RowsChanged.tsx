@@ -1,3 +1,4 @@
+import { t } from "@lingui/core/macro";
 import { ArrowRightIcon } from "lucide-react";
 
 import { count } from "@/shared/lib/format";
@@ -9,7 +10,7 @@ export const RowsChanged = ({ before, after }: { before: number | null | undefin
   return (
     <span className="inline-flex items-center gap-1 whitespace-nowrap tabular-nums">
       <span className="text-muted-foreground">{count(before)}</span>
-      <ArrowRightIcon className="size-3 text-muted-foreground" aria-label="now" />
+      <ArrowRightIcon className="size-3 text-muted-foreground" aria-label={t`now`} />
       {now}
     </span>
   );

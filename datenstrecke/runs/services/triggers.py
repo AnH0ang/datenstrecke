@@ -7,6 +7,7 @@ from zoneinfo import ZoneInfo
 import structlog
 from django.db import transaction
 from django.utils import timezone
+from django.utils.translation import gettext_noop as _
 
 from datenstrecke.common.services import model_update
 from datenstrecke.core.durations import duration_parse
@@ -137,9 +138,11 @@ def trigger_start(*, project: Project, name: str, params: dict[str, Any] | None 
     # The lock lets one of two calls at once go first.
     state = TriggerState.objects.select_for_update().get(project=project, name=name)
     if state.paused:
-        raise ApplicationError(f"The trigger {name} is paused", code="trigger_paused")
+        raise ApplicationError(_("The trigger {name} is paused"), code="trigger_paused", values={"name": name})
     if project.runs.filter(environment=PROD, trigger=name, status__in=Run.ACTIVE).exists():
-        raise ApplicationError(f"A run of the trigger {name} is still going", code="trigger_busy")
+        raise ApplicationError(
+            _("A run of the trigger {name} is still going"), code="trigger_busy", values={"name": name}
+        )
     now = timezone.now()
     account = trigger_account_get(project=project)
     run = trigger_run(project=project, name=name, actor=account, scheduled_at=now, params=params)

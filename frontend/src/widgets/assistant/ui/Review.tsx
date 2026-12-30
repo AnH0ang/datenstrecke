@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useEffect, useRef } from "react";
 
 import { type FlowGraph, NodeTile } from "@/entities/flow";
@@ -35,10 +37,12 @@ export function Review({ proposals, graph, onPick, onAnswer }: Props) {
   const nodes = [...Map.groupBy(proposals.keys(), (index) => proposals[index]?.node ?? "")];
   return (
     <div ref={card} className="scroll-mt-4 rounded-lg border bg-card text-sm shadow-xs">
-      <Form form={form} aria-label="Proposed descriptions">
+      <Form form={form} aria-label={t`Proposed descriptions`}>
         <p className="px-3 py-2">
-          <span className="font-bold">Proposed descriptions.</span> Change what is wrong, and untick what you don't
-          want.
+          <Trans>
+            <span className="font-bold">Proposed descriptions.</span> Change what is wrong, and untick what you don't
+            want.
+          </Trans>
         </p>
         {nodes.map(([name, indexes]) => {
           const node = graph.byName[name];
@@ -55,20 +59,22 @@ export function Review({ proposals, graph, onPick, onAnswer }: Props) {
               </button>
               {[...indexes].map((index) => {
                 const column = proposals[index]?.column;
-                const label = column ? `Description of ${name}.${column}` : `Description of ${name}`;
+                const label = column ? t`Description of ${name}.${column}` : t`Description of ${name}`;
                 return (
                   <form.Field key={index} name={`items[${index}].taken`}>
                     {(taken) => (
                       <div className="flex items-start gap-2">
                         <Checkbox
                           className="mt-0.5"
-                          aria-label={`Take the ${label.toLowerCase()}`}
+                          aria-label={
+                            column ? t`Take the description of ${name}.${column}` : t`Take the description of ${name}`
+                          }
                           checked={taken.state.value}
                           onCheckedChange={(checked) => taken.handleChange(checked === true)}
                         />
                         <div className={`min-w-0 flex-1 space-y-1 ${taken.state.value ? "" : "opacity-60"}`}>
                           <span className={column ? "font-mono text-[0.8125rem]" : "text-xs text-muted-foreground"}>
-                            {column || (node?.role === "dataset" ? "The dataset" : "The transform")}
+                            {column || (node?.role === "dataset" ? t`The dataset` : t`The transform`)}
                           </span>
                           <form.Field name={`items[${index}].text`}>
                             {(text) => (
@@ -98,10 +104,10 @@ export function Review({ proposals, graph, onPick, onAnswer }: Props) {
           {(count) => (
             <div className="sticky -bottom-4 flex gap-2 rounded-b-lg border-t bg-card px-3 py-2">
               <Button type="submit" size="sm" disabled={!count}>
-                {count === proposals.length ? `Accept all ${count}` : `Accept ${count} of ${proposals.length}`}
+                {count === proposals.length ? t`Accept all ${count}` : t`Accept ${count} of ${proposals.length}`}
               </Button>
               <Button type="button" size="sm" variant="outline" onClick={() => onAnswer([])}>
-                Accept none
+                <Trans>Accept none</Trans>
               </Button>
             </div>
           )}

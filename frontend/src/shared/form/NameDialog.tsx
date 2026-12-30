@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import type { ReactNode } from "react";
 
 import { Button } from "@/shared/ui/button";
@@ -40,7 +42,7 @@ function NameForm({ onClose, title, description, initial = "", taken, action, ef
   });
   const check = ({ value }: { value: string }) => {
     if (value === initial) return undefined;
-    if (taken.includes(value)) return `${value} is already used`;
+    if (taken.includes(value)) return t`${value} is already used`;
     return free ? undefined : identifier({ value });
   };
   return (
@@ -53,7 +55,7 @@ function NameForm({ onClose, title, description, initial = "", taken, action, ef
         {(field) => (
           <field.TextField
             id="new-name"
-            label="Name"
+            label={t`Name`}
             autoFocus
             onFocus={(event) => event.target.select()}
             className="font-mono"
@@ -63,7 +65,7 @@ function NameForm({ onClose, title, description, initial = "", taken, action, ef
       {effect && <form.Subscribe selector={(state) => state.values.name}>{(name) => effect(name)}</form.Subscribe>}
       <DialogFooter>
         <Button type="button" variant="outline" onClick={onClose}>
-          Cancel
+          <Trans>Cancel</Trans>
         </Button>
         <form.Subscribe
           selector={({ values, canSubmit }) => canSubmit && values.name.trim() !== "" && values.name !== initial}

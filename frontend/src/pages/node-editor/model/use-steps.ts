@@ -1,3 +1,4 @@
+import { plural, t } from "@lingui/core/macro";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -12,7 +13,6 @@ import {
   useFlowDocument,
   type Value,
 } from "@/entities/flow";
-import { plural } from "@/shared/lib/format";
 
 import { type Fields, idsFollow, stepsInsert, stepsMove, stepsSet, stepsSettle } from "./steps";
 
@@ -108,10 +108,10 @@ export function useSteps(node: FlowNode) {
     /** Puts copied steps behind the open one. */
     paste: (text: string) => {
       const pasted = stepsPaste(useFlowDocument.getState().files, node.name, at + 1, text);
-      if (!pasted.count) return void toast.error("The clipboard holds no steps");
+      if (!pasted.count) return void toast.error(t`The clipboard holds no steps`);
       edit(() => pasted.files);
       go(at + pasted.count);
-      return void toast.success(`${plural(pasted.count, "step")} pasted`);
+      return void toast.success(t`${plural(pasted.count, { one: "# step", other: "# steps" })} pasted`);
     },
   };
 }

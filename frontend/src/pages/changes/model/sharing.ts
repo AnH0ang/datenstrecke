@@ -1,10 +1,12 @@
+import { t } from "@lingui/core/macro";
+
 import { type Files, graphDerive } from "@/entities/flow";
 import type { ChangeGetOutput } from "@/shared/api";
 
 /** A dataset with the projects that may read it from now on. */
 export type Shared = { dataset: string; projects: string[] };
 
-const EVERY = "every project";
+const EVERY = t`every project`;
 
 const readersOf = (value: unknown) => (value === true ? [EVERY] : Array.isArray(value) ? value.map(String) : []);
 

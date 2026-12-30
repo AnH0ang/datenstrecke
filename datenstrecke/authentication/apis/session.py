@@ -1,5 +1,6 @@
 from django.conf import settings
 from django.contrib.auth import authenticate, login, logout
+from django.utils.translation import gettext_noop as _
 from rest_framework import serializers
 from rest_framework.response import Response
 
@@ -94,14 +95,14 @@ class SessionCreateApi(BaseApi):
 
     def post(self, request: Request) -> Response:
         if not settings.DATENSTRECKE_PASSWORD_SIGN_IN:
-            raise ApplicationError("Sign in through the identity provider", code="password_disabled")
+            raise ApplicationError(_("Sign in through the identity provider"), code="password_disabled")
         serializer = self.InputSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
         values = serializer.validated_data
         user = authenticate(request._request, username=email_normalize(values["email"]), password=values["password"])
         if not isinstance(user, User) or user.kind != User.Kind.PERSON:
-            raise ApplicationError("The e-mail address or the password is wrong", code="wrong_credentials")
+            raise ApplicationError(_("The e-mail address or the password is wrong"), code="wrong_credentials")
         if second_factor_get(user=user):
             logout(request._request)
             sign_in_halve(session=request._request.session, user=user)
@@ -136,7 +137,7 @@ class SessionConfirmApi(BaseApi):
 
     def post(self, request: Request) -> Response:
         if not settings.DATENSTRECKE_PASSWORD_SIGN_IN:
-            raise ApplicationError("Sign in through the identity provider", code="password_disabled")
+            raise ApplicationError(_("Sign in through the identity provider"), code="password_disabled")
         serializer = self.InputSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 

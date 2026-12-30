@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -38,7 +40,7 @@ function Address({ trigger, blocked, onClose }: Props & { trigger: TriggerListOu
     ...options,
     onSuccess: () => {
       options.onSuccess();
-      toast.success("The address no longer works");
+      toast.success(t`The address no longer works`);
       onClose();
     },
   });
@@ -49,53 +51,65 @@ function Address({ trigger, blocked, onClose }: Props & { trigger: TriggerListOu
     <>
       <DialogHeader>
         <DialogTitle>
-          Address of <Name>{trigger.name}</Name>
+          <Trans>
+            Address of <Name>{trigger.name}</Name>
+          </Trans>
         </DialogTitle>
         <DialogDescription>
-          A POST request to it starts this trigger, without a token. Whoever has the address can also choose the
-          parameters of the project for that run, and nothing else.
+          <Trans>
+            A POST request to it starts this trigger, without a token. Whoever has the address can also choose the
+            parameters of the project for that run, and nothing else.
+          </Trans>
         </DialogDescription>
       </DialogHeader>
       {make.data ? (
         <div className="space-y-4">
           <Alert>
-            <AlertTitle>Copy it now</AlertTitle>
-            <AlertDescription>It cannot be shown again. If you lose it, make a new one.</AlertDescription>
+            <AlertTitle>
+              <Trans>Copy it now</Trans>
+            </AlertTitle>
+            <AlertDescription>
+              <Trans>It cannot be shown again. If you lose it, make a new one.</Trans>
+            </AlertDescription>
           </Alert>
-          <CopyField id="webhook-address" label="Address" text={make.data.url} />
-          <CopyField id="webhook-example" label="Example" text={exampleOf(make.data.url, trigger.params)} />
+          <CopyField id="webhook-address" label={t`Address`} text={make.data.url} />
+          <CopyField id="webhook-example" label={t`Example`} text={exampleOf(make.data.url, trigger.params)} />
         </div>
       ) : (
         <p className="text-sm text-muted-foreground">
           {known ? (
             <>
-              {known.created_by} made one <Ago at={known.created_at} />.{" "}
+              <Trans>
+                {known.created_by} made one <Ago at={known.created_at} />.
+              </Trans>{" "}
               {known.used_at ? (
-                <>
+                <Trans>
                   The last call came <Ago at={known.used_at} />.
-                </>
+                </Trans>
               ) : (
-                "Nobody has called it yet."
+                t`Nobody has called it yet.`
               )}{" "}
-              A new address takes its place at once.
+              <Trans>A new address takes its place at once.</Trans>
             </>
           ) : (
-            "It has no address yet."
+            t`It has no address yet.`
           )}
         </p>
       )}
       <DialogFooter>
         {make.data ? (
-          <Button onClick={onClose}>Done</Button>
+          <Button onClick={onClose}>
+            <Trans>Done</Trans>
+          </Button>
         ) : (
           <>
             {known && (
               <ActionButton variant="destructive" blocked={blocked} disabled={pending} onClick={() => setLeaving(true)}>
-                Take it back
+                <Trans>Take it back</Trans>
               </ActionButton>
             )}
             <ActionButton blocked={blocked} disabled={pending} onClick={() => make.mutate(target)}>
-              {known ? "Make a new address" : "Make an address"}
+              {known ? t`Make a new address` : t`Make an address`}
             </ActionButton>
           </>
         )}
@@ -103,9 +117,9 @@ function Address({ trigger, blocked, onClose }: Props & { trigger: TriggerListOu
       <Confirm
         open={leaving}
         onOpenChange={setLeaving}
-        title={`Take back the address of ${trigger.name}?`}
-        description="It stops working at once, and whoever calls it gets an error. The same address cannot come back, only a new one."
-        action="Take it back"
+        title={t`Take back the address of ${trigger.name}?`}
+        description={t`It stops working at once, and whoever calls it gets an error. The same address cannot come back, only a new one.`}
+        action={t`Take it back`}
         destructive
         onConfirm={() => remove.mutate(target)}
       />

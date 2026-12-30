@@ -1,4 +1,5 @@
 /** How the rows of a preview are looked at. It changes nothing in the data and nothing in the steps. */
+import { language } from "@/shared/i18n";
 import type { Cell, Grid } from "@/shared/lib/arrow";
 
 export type View = {
@@ -11,7 +12,7 @@ export type View = {
 
 export const PLAIN: View = { hidden: [], order: [], text: "" };
 
-const number = new Intl.NumberFormat("en", { maximumFractionDigits: 6 });
+const number = new Intl.NumberFormat(language, { maximumFractionDigits: 6 });
 
 /** A value the way the table shows it. */
 export const cellText = (value: Cell): string =>

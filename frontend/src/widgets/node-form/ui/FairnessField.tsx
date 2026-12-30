@@ -1,3 +1,6 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
+
 import type { Value } from "@/entities/flow";
 
 import type { ColumnInfo } from "../model/context";
@@ -25,12 +28,14 @@ export function FairnessField({ value, set, columns, disabled, id }: Props) {
       />
       {chosen.length > 0 && (
         <div className="flex items-center gap-2 text-sm">
-          <span className="shrink-0">The outcome</span>
+          <span className="shrink-0">
+            <Trans>The outcome</Trans>
+          </span>
           <TextInput
             value={valueShow(rest.outcome)}
             onCommit={(next) => set(next === "" ? { columns: chosen } : { columns: chosen, outcome: valueParse(next) })}
-            placeholder="the second class"
-            aria-label="Outcome"
+            placeholder={t`the second class`}
+            aria-label={t`Outcome`}
             disabled={disabled}
           />
         </div>

@@ -1,4 +1,5 @@
 /** What "Try it on this branch" does: it saves the edits, builds what they change, and remembers the build. */
+import { t } from "@lingui/core/macro";
 import type { QueryClient } from "@tanstack/react-query";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
@@ -91,7 +92,7 @@ export async function tryStart(
   /** The flow before the answer, which somebody may have saved since. */
   before: Files | undefined,
 ): Promise<Try> {
-  if (branch === "main") throw new Error("Nothing is tried on main. Switch to a branch");
+  if (branch === "main") throw new Error(t`Nothing is tried on main. Switch to a branch`);
   const { base, files } = useFlowDocument.getState();
   const saved = contentOf(base);
   const nodes = [...new Set([before ?? saved, saved].flatMap((older) => nodesTouched(older, files)))];

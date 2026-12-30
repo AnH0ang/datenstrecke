@@ -13,6 +13,7 @@ import structlog
 from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
+from django.utils.translation import gettext_noop as _
 
 from datenstrecke.access.scopes import Scope
 from datenstrecke.access.selectors import scope_granted
@@ -98,7 +99,7 @@ def notebook_session_launch(*, session: NotebookSession) -> None:
 
 def notebook_session_stop(*, session: NotebookSession) -> NotebookSession:
     if session.status not in NotebookSession.ACTIVE:
-        raise ApplicationError("The session has already stopped", code="session_ended")
+        raise ApplicationError(_("The session has already stopped"), code="session_ended")
     temporal.workflow_cancel(f"notebook:{session.id}")
     return session
 

@@ -1,3 +1,4 @@
+import { t } from "@lingui/core/macro";
 import { cn } from "cn";
 
 import type { ReportItem } from "@/entities/report";
@@ -38,7 +39,7 @@ export function TileTitle({ item, auto, edit, className }: Props) {
     <div className="min-w-0">
       {titled && (
         <input
-          aria-label="Title"
+          aria-label={t`Title`}
           className={cn(
             FIELD,
             "block text-sm font-bold placeholder:text-foreground/60",
@@ -46,16 +47,16 @@ export function TileTitle({ item, auto, edit, className }: Props) {
             item.hide_title && "line-through opacity-60",
           )}
           value={item.title ?? ""}
-          placeholder={auto || "Add a title"}
+          placeholder={auto || t`Add a title`}
           onChange={(event) => edit.onChange({ title: event.target.value }, "title")}
         />
       )}
       {noted && (
         <input
-          aria-label="Note"
+          aria-label={t`Note`}
           className={cn(FIELD, "block text-xs text-muted-foreground")}
           value={item.note ?? ""}
-          placeholder="Add a note"
+          placeholder={t`Add a note`}
           onChange={(event) => edit.onChange({ note: event.target.value }, "note")}
         />
       )}

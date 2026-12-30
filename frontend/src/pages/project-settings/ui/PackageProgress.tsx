@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { cn } from "cn";
 import { CheckIcon, ChevronRightIcon, CircleDashedIcon, TriangleAlertIcon, XIcon } from "lucide-react";
 import { useEffect, useRef } from "react";
@@ -19,10 +21,10 @@ function Log({ text }: { text: string }) {
     <pre
       ref={box}
       tabIndex={0}
-      aria-label="What uv printed"
+      aria-label={t`What uv printed`}
       className="mt-2 max-h-64 overflow-auto rounded-lg border bg-muted p-4 font-mono text-xs leading-5 whitespace-pre-wrap"
     >
-      {text.trim() || "Nothing yet"}
+      {text.trim() || t`Nothing yet`}
     </pre>
   );
 }
@@ -45,15 +47,17 @@ export function PackageProgress({
         <CardTitle className="flex flex-wrap items-center gap-2">
           {failed && <TriangleAlertIcon className="size-4 text-destructive-ink" />}
           {changeTitle(change, known)}
-          <StatusBadge tone={failed ? "destructive" : "info"}>{failed ? "Failed" : "Running"}</StatusBadge>
+          <StatusBadge tone={failed ? "destructive" : "info"}>{failed ? t`Failed` : t`Running`}</StatusBadge>
         </CardTitle>
         <CardDescription>
-          <span className="font-mono">{change.requirement}</span>, started by {change.actor}{" "}
-          <Ago at={change.created_at} />
+          <Trans>
+            <span className="font-mono">{change.requirement}</span>, started by {change.actor}{" "}
+            <Ago at={change.created_at} />
+          </Trans>
         </CardDescription>
         {failed && (
           <CardAction>
-            <IconButton label="Dismiss" onClick={onDismiss}>
+            <IconButton label={t`Dismiss`} onClick={onDismiss}>
               <XIcon />
             </IconButton>
           </CardAction>
@@ -62,7 +66,10 @@ export function PackageProgress({
       <CardContent className="space-y-3 px-5">
         {failed ? (
           <p className="text-sm">
-            {change.error}. <span className="text-muted-foreground">Nothing was changed on the branch.</span>
+            {change.error}.{" "}
+            <span className="text-muted-foreground">
+              <Trans>Nothing was changed on the branch.</Trans>
+            </span>
           </p>
         ) : (
           <ol className="space-y-2 text-sm">
@@ -90,7 +97,7 @@ export function PackageProgress({
         <Collapsible>
           <CollapsibleTrigger className="group flex items-center gap-1 text-sm font-bold">
             <ChevronRightIcon className="size-4 transition-transform group-data-[state=open]:rotate-90" />
-            What uv printed
+            <Trans>What uv printed</Trans>
           </CollapsibleTrigger>
           <CollapsibleContent>
             <Log text={change.log} />

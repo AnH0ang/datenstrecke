@@ -1,3 +1,4 @@
+import { t } from "@lingui/core/macro";
 import { Link, useLocation, useParams } from "@tanstack/react-router";
 import { Fragment, useEffect } from "react";
 
@@ -32,18 +33,18 @@ function useCrumbs(): Crumb[] {
   }
   const parts = pathname.split("/").filter(Boolean).slice(2);
   const [area = "", rest = ""] = parts;
-  if (area === "") return [{ title: "Flow" }];
+  if (area === "") return [{ title: t`Flow` }];
   if (area === "edit")
     return [
-      { title: "Flow", to: "/projects/$project" },
+      { title: t`Flow`, to: "/projects/$project" },
       { title: params.node ?? "", mono: true },
     ];
   if (area === "settings") {
     const entry = SETTINGS[0]?.entries.find((item) => item.to.endsWith(`/${rest}`));
-    return [{ title: "Settings", to: "/projects/$project/settings/general" }, { title: entry?.title ?? "" }];
+    return [{ title: t`Settings`, to: "/projects/$project/settings/general" }, { title: entry?.title ?? "" }];
   }
   const entry = entries.find((item) => item.to === `/projects/$project/${area}`);
-  const detail = params.node ?? params.report ?? params.run?.slice(-6) ?? (params.session ? "Session" : undefined);
+  const detail = params.node ?? params.report ?? params.run?.slice(-6) ?? (params.session ? t`Session` : undefined);
   return detail
     ? [
         { title: entry?.title ?? area, to: entry?.to ?? "" },

@@ -239,3 +239,13 @@ def test_one_client_makes_no_counts_for_addresses_beyond_its_own_limit():
     before = len(cache._cache)
     seen = {post("password-forget", email=f"more-{number}@example.com").status_code for number in range(20)}
     assert (seen, len(cache._cache)) == ({429}, before)
+
+
+def test_the_mail_is_in_the_language_of_whoever_forgot_the_password(later, mailoutbox):
+    address = reverse("api:authentication:password-forget")
+    APIClient().post(address, {"email": "pat@example.com"}, format="json", headers={"accept-language": "de"})
+    later()
+    [mail] = mailoutbox
+    assert mail.subject == "Wählen Sie ein neues Passwort für datenstrecke"
+    assert "Der Link funktioniert einmal, 60 Minuten lang." in mail.body
+    assert '<html lang="de">' in mail.alternatives[0].content

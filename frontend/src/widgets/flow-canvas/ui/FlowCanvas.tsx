@@ -1,3 +1,4 @@
+import { t } from "@lingui/core/macro";
 import {
   Background,
   BackgroundVariant,
@@ -665,20 +666,20 @@ function Canvas(props: Props) {
           before={
             <div
               role="group"
-              aria-label="Zoom"
+              aria-label={t`Zoom`}
               className={cn(
                 "flex w-fit gap-0.5 rounded-xl border bg-popover p-2 shadow-md",
                 // Beside a toolbar, only on a canvas that has room for both.
                 toolbar && "mr-3 hidden @min-[50rem]:flex",
               )}
             >
-              <IconButton label="Zoom out" onClick={() => zoom(-1)}>
+              <IconButton label={t`Zoom out`} onClick={() => zoom(-1)}>
                 <ZoomOutIcon />
               </IconButton>
-              <IconButton label="Fit the graph" onClick={() => void flow.fitView(FIT)}>
+              <IconButton label={t`Fit the graph`} onClick={() => void flow.fitView(FIT)}>
                 <MaximizeIcon />
               </IconButton>
-              <IconButton label="Zoom in" onClick={() => zoom(1)}>
+              <IconButton label={t`Zoom in`} onClick={() => zoom(1)}>
                 <ZoomInIcon />
               </IconButton>
             </div>

@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { XIcon } from "lucide-react";
 
 import { type LabelSearch, labelsKnown, TRUST } from "@/entities/dataset";
@@ -17,15 +19,25 @@ export function LabelFilters({ datasets, filter, onFilter }: Props) {
     datasets.some((node) => node.trust === trust),
   );
   const facets = [
-    { name: "owner", all: "Any owner", values: owners.map((value) => ({ value, label: value })) },
-    { name: "tag", all: "Any tag", values: tags.map((value) => ({ value, label: value })) },
-    { name: "trust", all: "Any label", values: labels.map((value) => ({ value, label: TRUST[value] })) },
+    {
+      name: "owner",
+      all: t`Any owner`,
+      filter: t`Filter by owner`,
+      values: owners.map((value) => ({ value, label: value })),
+    },
+    { name: "tag", all: t`Any tag`, filter: t`Filter by tag`, values: tags.map((value) => ({ value, label: value })) },
+    {
+      name: "trust",
+      all: t`Any label`,
+      filter: t`Filter by label`,
+      values: labels.map((value) => ({ value, label: TRUST[value] })),
+    },
   ] as const;
   return (
     <>
       {facets
         .filter(({ name, values }) => values.length > 0 || filter[name])
-        .map(({ name, all, values }) => (
+        .map(({ name, all, filter: title, values }) => (
           <Select
             key={name}
             value={filter[name] ?? ALL}
@@ -34,7 +46,7 @@ export function LabelFilters({ datasets, filter, onFilter }: Props) {
               onFilter(value === ALL ? rest : { ...rest, [name]: value });
             }}
           >
-            <SelectTrigger aria-label={all.replace("Any ", "Filter by ")} className="max-w-48">
+            <SelectTrigger aria-label={title} className="max-w-48">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -53,7 +65,7 @@ export function LabelFilters({ datasets, filter, onFilter }: Props) {
         ))}
       {Object.keys(filter).length > 0 && (
         <Button size="sm" variant="ghost" onClick={() => onFilter({})}>
-          <XIcon /> Clear
+          <XIcon /> <Trans>Clear</Trans>
         </Button>
       )}
     </>

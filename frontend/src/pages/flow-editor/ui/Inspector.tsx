@@ -1,3 +1,5 @@
+import { plural, t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { cn } from "cn";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -34,8 +36,9 @@ import {
 } from "@/entities/flow";
 import { CheckList } from "@/entities/run";
 import { type CheckRunOutput, codeGet, errorText, type NodeState } from "@/shared/api";
+import { word } from "@/shared/i18n";
 import { ActionButton, EmptyState, IconButton, MarkdownLine, StatusBadge } from "@/shared/kit";
-import { plural } from "@/shared/lib/format";
+import { listed } from "@/shared/lib/format";
 import { textOf } from "@/shared/lib/text";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
@@ -81,9 +84,9 @@ export function Inspector(props: Props) {
   const { node, selected } = props;
   if (selected > 1) {
     return (
-      <Shell title={`${selected} nodes`} onClose={props.onClose}>
+      <Shell title={t`${selected} nodes`} onClose={props.onClose}>
         <p className="p-4 text-sm text-muted-foreground">
-          Build, group, copy or delete them together from the menu of any of them.
+          <Trans>Build, group, copy or delete them together from the menu of any of them.</Trans>
         </p>
       </Shell>
     );
@@ -104,13 +107,13 @@ const Shell = ({
   onClose: (() => void) | undefined;
   children: ReactNode;
 }) => (
-  <aside className="flex h-full min-w-0 flex-col bg-card" aria-label="Inspector" data-guide="inspector">
+  <aside className="flex h-full min-w-0 flex-col bg-card" aria-label={t`Inspector`} data-guide="inspector">
     <div className="flex h-12 shrink-0 items-center gap-2 border-b px-4">
       {icon}
       <div className="flex min-w-0 flex-1 items-center gap-2">{title}</div>
       {actions}
       {onClose && (
-        <IconButton label="Close the inspector" onClick={onClose}>
+        <IconButton label={t`Close the inspector`} onClick={onClose}>
           <PanelRightCloseIcon />
         </IconButton>
       )}
@@ -132,14 +135,17 @@ function Undescribed({
   const nodes = missing.filter((item) => item.own).length;
   const columns = missing.reduce((sum, item) => sum + item.columns.length, 0);
   if (!missing.length || !check || !onDescribe) return null;
-  const parts = [...(nodes ? [plural(nodes, "node")] : []), ...(columns ? [plural(columns, "column")] : [])];
+  const parts = [
+    ...(nodes ? [plural(nodes, { one: "# node", other: "# nodes" })] : []),
+    ...(columns ? [plural(columns, { one: "# column", other: "# columns" })] : []),
+  ];
   return (
     <div className="flex items-center justify-between gap-3">
       <span className="text-muted-foreground">
-        {parts.join(" and ")} {nodes + columns === 1 ? "has" : "have"} no description.
+        <Trans>Without a description: {listed(parts)}</Trans>
       </span>
       <ActionButton size="sm" variant="secondary" blocked={locked} onClick={() => onDescribe(question)}>
-        <SparklesIcon /> Describe
+        <SparklesIcon /> <Trans>Describe</Trans>
       </ActionButton>
     </div>
   );
@@ -173,18 +179,20 @@ function FlowInspector({ graph, flow, locked, check, onClose, onDescribe }: Prop
   return (
     <Shell
       icon={<WorkflowIcon className="size-4 text-muted-foreground" />}
-      title={<span className="truncate font-bold">{about ? flowName(about.file) : "All flows"}</span>}
+      title={<span className="truncate font-bold">{about ? flowName(about.file) : t`All flows`}</span>}
       onClose={onClose}
     >
       <div className="space-y-5 overflow-auto p-4 text-sm">
         {about ? (
           <Field>
-            <FieldLabel htmlFor="flow-description">Description</FieldLabel>
+            <FieldLabel htmlFor="flow-description">
+              <Trans>Description</Trans>
+            </FieldLabel>
             <Textarea
               id="flow-description"
               value={about.description}
               disabled={Boolean(locked)}
-              placeholder="What this flow is for"
+              placeholder={t`What this flow is for`}
               onChange={(event) => edit(() => flowDescribe(files, about.file, event.target.value), "flow.description")}
             />
           </Field>
@@ -200,7 +208,7 @@ function FlowInspector({ graph, flow, locked, check, onClose, onDescribe }: Prop
                   {flowName(item.file)}
                 </Link>
                 <p className="text-muted-foreground">
-                  <MarkdownLine text={item.description || "No description"} />
+                  <MarkdownLine text={item.description || t`No description`} />
                 </p>
               </li>
             ))}
@@ -211,18 +219,27 @@ function FlowInspector({ graph, flow, locked, check, onClose, onDescribe }: Prop
           names={namesIn(graph, file ?? "")}
           check={check}
           locked={locked}
-          question={`Describe the datasets, transforms and columns${about ? ` of ${flowName(about.file)}` : ""} that have no description.`}
+          question={
+            about
+              ? t`Describe the datasets, transforms and columns of ${flowName(about.file)} that have no description.`
+              : t`Describe the datasets, transforms and columns that have no description.`
+          }
           onDescribe={onDescribe}
         />
         <p className="text-muted-foreground">
           {errors
-            ? `${plural(errors, "problem")} to fix before a build.`
+            ? plural(errors, { one: "# problem to fix before a build.", other: "# problems to fix before a build." })
             : warnings
-              ? `The check has ${plural(warnings, "warning")}, which ${warnings === 1 ? "stops" : "stop"} no build.`
+              ? plural(warnings, {
+                  one: "The check has # warning, which stops no build.",
+                  other: "The check has # warnings, which stop no build.",
+                })
               : check
-                ? "The check found no problem."
-                : "Checking…"}{" "}
-          Select a dataset to see its schema and its checks, or a transform to see what it reads and writes.
+                ? t`The check found no problem.`
+                : t`Checking…`}{" "}
+          <Trans>
+            Select a dataset to see its schema and its checks, or a transform to see what it reads and writes.
+          </Trans>
         </p>
       </div>
     </Shell>
@@ -235,7 +252,9 @@ function StepList({ node, locked }: { node: FlowNode; locked: string | undefined
   const ops = Array.isArray(node.value.ops) ? (node.value.ops as Value[]) : [];
   return (
     <div className="space-y-2">
-      <div className="mb-3 text-sm leading-snug font-bold">Steps</div>
+      <div className="mb-3 text-sm leading-snug font-bold">
+        <Trans>Steps</Trans>
+      </div>
       {ops.map((op, index) => (
         <Link
           key={index}
@@ -258,7 +277,8 @@ function StepList({ node, locked }: { node: FlowNode; locked: string | undefined
       ))}
       <Button asChild variant="outline" size="sm" className="w-full">
         <Link to="/projects/$project/edit/$node" params={{ project, node: node.name }} search={{ env }}>
-          <SquarePenIcon /> {locked ? "Open the steps" : ops.length ? "Open the query builder" : "Add the first step"}
+          <SquarePenIcon />{" "}
+          {locked ? t`Open the steps` : ops.length ? t`Open the query builder` : t`Add the first step`}
         </Link>
       </Button>
     </div>
@@ -279,8 +299,8 @@ function CodeTab({ name }: { name: string }) {
   return (
     <div className="flex h-full flex-col">
       <div className="flex items-center justify-between border-b px-4 py-2 text-xs text-muted-foreground">
-        Paste it into a python transform to go on in code.
-        <IconButton label="Copy" onClick={() => void navigator.clipboard.writeText(data)}>
+        <Trans>Paste it into a python transform to go on in code.</Trans>
+        <IconButton label={t`Copy`} onClick={() => void navigator.clipboard.writeText(data)}>
           <CopyIcon />
         </IconButton>
       </div>
@@ -295,10 +315,10 @@ function SourceTab({ node, locked }: { node: FlowNode; locked: string | undefine
   return (
     <div className="flex h-full flex-col">
       <div className="flex shrink-0 items-center justify-between gap-3 border-b px-4 py-2 text-xs text-muted-foreground">
-        Arguments are the inputs, the result is the output.
+        <Trans>Arguments are the inputs, the result is the output.</Trans>
         <Button asChild variant="outline" size="xs">
           <Link to="/projects/$project/edit/$node" params={{ project, node: node.name }} search={{ env }}>
-            <SquarePenIcon /> Full editor
+            <SquarePenIcon /> <Trans>Full editor</Trans>
           </Link>
         </Button>
       </div>
@@ -349,10 +369,10 @@ function SchemaTab({
   const renames = !locked && columnRename(graph, node.name, "", "") !== null;
   if (!columns.length) {
     return (
-      <EmptyState icon={GripVerticalIcon} title="Not known yet" className="border-0">
+      <EmptyState icon={GripVerticalIcon} title={t`Not known yet`} className="border-0">
         {node.kind === "model"
-          ? "A model has features instead of a schema. Open its page to see them."
-          : "The schema shows once what writes it is valid, or after its first build."}
+          ? t`A model has features instead of a schema. Open its page to see them.`
+          : t`The schema shows once what writes it is valid, or after its first build.`}
       </EmptyState>
     );
   }
@@ -363,7 +383,7 @@ function SchemaTab({
         names={[node.name]}
         check={check}
         locked={locked}
-        question={`Describe \`${node.name}\` and its columns, as far as they have no description.`}
+        question={t`Describe \`${node.name}\` and its columns, as far as they have no description.`}
         onDescribe={onDescribe}
       />
       <table className="w-full text-sm">
@@ -375,7 +395,7 @@ function SchemaTab({
                   <button
                     type="button"
                     className="flex items-center gap-1.5 text-left hover:underline"
-                    title="Rename it here and in everything after"
+                    title={t`Rename it here and in everything after`}
                     onClick={() => onColumnRename(name)}
                   >
                     {name}
@@ -391,8 +411,8 @@ function SchemaTab({
               <td className="w-1/2">
                 <input
                   className="w-full truncate bg-transparent text-xs outline-none placeholder:text-muted-foreground/60 focus-visible:underline"
-                  placeholder={locked ? "" : "Describe"}
-                  aria-label={`Description of ${name}`}
+                  placeholder={locked ? "" : t`Describe`}
+                  aria-label={t`Description of ${name}`}
                   disabled={Boolean(locked)}
                   value={described[name] ?? ""}
                   onChange={(event) => {
@@ -455,7 +475,7 @@ function NodeInspector({
           className="truncate font-mono text-[0.8125rem] font-bold enabled:hover:underline"
           onClick={onRename}
           disabled={Boolean(locked)}
-          title={locked ? "" : "Rename"}
+          title={locked ? "" : t`Rename`}
         >
           {node.name}
         </button>
@@ -463,7 +483,7 @@ function NodeInspector({
       actions={
         <>
           {data && (
-            <IconButton label={node.kind === "model" ? "Open the model page" : "Open the dataset page"} asChild>
+            <IconButton label={node.kind === "model" ? t`Open the model page` : t`Open the dataset page`} asChild>
               <Link to={page} params={{ project, node: node.name }} search={{ env }}>
                 <ExternalLinkIcon />
               </Link>
@@ -485,37 +505,52 @@ function NodeInspector({
               {/* A node that the check has not seen yet has no state to show. */}
               {(broken || status.state) && (
                 <StatusBadge tone={broken ? "destructive" : status.tone} className="max-w-full">
-                  <span className="truncate">{broken ? "Has errors" : status.state}</span>
+                  <span className="truncate">{broken ? t`Has errors` : status.state}</span>
                 </StatusBadge>
               )}
               <Badge variant="secondary" className="font-mono font-normal">
-                {data ? node.kind : node.type}
+                {data ? word(node.kind) : node.type}
               </Badge>
               {data && node.writer && (
                 <span className="truncate text-xs text-muted-foreground">
-                  from{" "}
-                  <Link
-                    to="."
-                    search={(before: object) => ({ ...before, node: node.writer?.name })}
-                    className="font-mono hover:underline"
-                  >
-                    {node.writer.name}
-                  </Link>
+                  <Trans>
+                    from{" "}
+                    <Link
+                      to="."
+                      search={(before: object) => ({ ...before, node: node.writer?.name })}
+                      className="font-mono hover:underline"
+                    >
+                      {node.writer.name}
+                    </Link>
+                  </Trans>
                 </span>
               )}
             </div>
           )}
           <TabsList variant="line">
-            {source && <TabsTrigger value="code">Code</TabsTrigger>}
-            <TabsTrigger value="form">{data ? "Settings" : "Form"}</TabsTrigger>
-            {data && <TabsTrigger value="schema">Schema</TabsTrigger>}
+            {source && (
+              <TabsTrigger value="code">
+                <Trans>Code</Trans>
+              </TabsTrigger>
+            )}
+            <TabsTrigger value="form">{data ? t`Settings` : t`Form`}</TabsTrigger>
+            {data && (
+              <TabsTrigger value="schema">
+                <Trans>Schema</Trans>
+              </TabsTrigger>
+            )}
             {data && (
               <TabsTrigger value="checks">
-                Checks {checks.length > 0 && <span className="text-xs text-muted-foreground">{checks.length}</span>}
+                <Trans>Checks</Trans>{" "}
+                {checks.length > 0 && <span className="text-xs text-muted-foreground">{checks.length}</span>}
               </TabsTrigger>
             )}
             <TabsTrigger value="yaml">YAML</TabsTrigger>
-            {exportable && <TabsTrigger value="code">Code</TabsTrigger>}
+            {exportable && (
+              <TabsTrigger value="code">
+                <Trans>Code</Trans>
+              </TabsTrigger>
+            )}
           </TabsList>
         </div>
         <TabsContent value="form" className="min-h-0">
@@ -526,14 +561,14 @@ function NodeInspector({
                 {isSingle(node.type) && (
                   <Button asChild variant="outline" size="sm">
                     <Link to="/projects/$project/edit/$node" params={{ project, node: node.name }} search={{ env }}>
-                      <SquarePenIcon /> Open it with its rows
+                      <SquarePenIcon /> <Trans>Open it with its rows</Trans>
                     </Link>
                   </Button>
                 )}
                 {node.type === "sql" && (
                   <Button asChild variant="outline" size="sm">
                     <Link to="/projects/$project/edit/$node" params={{ project, node: node.name }} search={{ env }}>
-                      <SquarePenIcon /> Open the SQL editor
+                      <SquarePenIcon /> <Trans>Open the SQL editor</Trans>
                     </Link>
                   </Button>
                 )}
@@ -541,9 +576,9 @@ function NodeInspector({
               {onDescribe && isTestable(node) && (
                 <div className="mt-6 border-t pt-4">
                   <Drafting
-                    text="A flow test says when this transform gives other rows than it should."
-                    action="Draft flow tests"
-                    question={`Draft flow tests for \`${node.name}\`.`}
+                    text={t`A flow test says when this transform gives other rows than it should.`}
+                    action={t`Draft flow tests`}
+                    question={t`Draft flow tests for \`${node.name}\`.`}
                     locked={locked}
                     onDescribe={onDescribe}
                   />
@@ -580,16 +615,18 @@ function NodeInspector({
           />
           {state?.snapshot && node.kind === "table" && (
             <Drafting
-              text="The assistant can choose checks that fit the rows, and say what each is for."
-              action="Draft checks"
-              question={`Draft checks for \`${node.name}\`.`}
+              text={t`The assistant can choose checks that fit the rows, and say what each is for.`}
+              action={t`Draft checks`}
+              question={t`Draft checks for \`${node.name}\`.`}
               locked={locked}
               onDescribe={onDescribe}
             />
           )}
           {(state?.checks.length ?? 0) > 0 && (
             <div className="space-y-3 border-t pt-4">
-              <h3 className="text-sm font-bold">Last results</h3>
+              <h3 className="text-sm font-bold">
+                <Trans>Last results</Trans>
+              </h3>
               <CheckList checks={state?.checks ?? []} />
             </div>
           )}

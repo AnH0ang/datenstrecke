@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { CheckIcon, ChevronsUpDownIcon, GitBranchIcon, PlusIcon } from "lucide-react";
@@ -43,10 +45,10 @@ export function BranchSwitch() {
     if (name !== branch) go(name);
   };
   useCommands([
-    { id: "branch:switch", title: "Switch branch", group: "Branch", run: () => setOpen(true) },
+    { id: "branch:switch", title: t`Switch branch`, group: "Branch", run: () => setOpen(true) },
     {
       id: "branch:create",
-      title: "Create branch",
+      title: t`Create branch`,
       group: "Branch",
       run: () => setCreating(true),
       disabled: allowed("flow:write"),
@@ -60,7 +62,7 @@ export function BranchSwitch() {
             variant="outline"
             size="sm"
             data-guide="branch"
-            aria-label={`Branch ${branch}, environment ${env}`}
+            aria-label={t`Branch ${branch}, environment ${env}`}
             className="max-w-64 min-w-20 shrink"
           >
             <GitBranchIcon />
@@ -74,16 +76,18 @@ export function BranchSwitch() {
         </PopoverTrigger>
         <PopoverContent className="w-72 p-0" align="start">
           <Command>
-            <CommandInput placeholder="Find a branch…" />
+            <CommandInput placeholder={t`Find a branch…`} />
             <CommandList>
-              <CommandEmpty>No branch found</CommandEmpty>
+              <CommandEmpty>
+                <Trans>No branch found</Trans>
+              </CommandEmpty>
               <CommandGroup>
                 {data?.branches.map((item) => (
                   <CommandItem key={item.name} value={item.name} onSelect={() => choose(item.name)}>
                     <StatusDot tone={item.protected ? "success" : "info"} />
                     <span className="truncate font-mono text-[0.8125rem]">{item.name}</span>
                     <span className="ml-auto text-xs text-muted-foreground">
-                      {item.protected ? "prod" : item.ahead ? `${item.ahead} ahead` : ""}
+                      {item.protected ? "prod" : item.ahead ? t`${item.ahead} ahead` : ""}
                     </span>
                     {item.name === branch && <CheckIcon />}
                   </CommandItem>
@@ -98,7 +102,7 @@ export function BranchSwitch() {
                     setCreating(true);
                   }}
                 >
-                  <PlusIcon /> Create branch
+                  <PlusIcon /> <Trans>Create branch</Trans>
                 </CommandItem>
               </CommandGroup>
             </CommandList>

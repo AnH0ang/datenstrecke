@@ -1,3 +1,4 @@
+import { t } from "@lingui/core/macro";
 import { cn } from "cn";
 import { type KeyboardEvent, type ReactNode, useRef, useState } from "react";
 import { type Compactor, GridLayout, type Layout, type LayoutItem } from "react-grid-layout";
@@ -104,7 +105,7 @@ export function ReportCanvas(props: Props) {
     // Once it has arrived, because it takes a moment to get there.
     setTimeout(() => tile?.scrollIntoView({ block: "nearest", behavior: "smooth" }), 250);
     const { x, y, width, height } = next[index] as Place;
-    setSaid(`Column ${x + 1}, row ${y + 1}, ${width} columns wide, ${height} rows high`);
+    setSaid(t`Column ${x + 1}, row ${y + 1}, ${width} columns wide, ${height} rows high`);
   };
 
   const shown = tiles.map((tile, index) => {

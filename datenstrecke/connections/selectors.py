@@ -1,6 +1,7 @@
 from typing import Any
 
 from django.db.models import QuerySet
+from django.utils.translation import gettext_noop as _
 
 from datenstrecke.common.utils import get_object
 from datenstrecke.connections.models import Binding, Channel, Connection, SharedBinding, SharedConnection
@@ -58,7 +59,7 @@ def environment_with(*, project: Project, kind: str) -> str:
         return PROD
     branches = [branch.name for branch in repositories.branch_list(project.slug) if branch.name != MAIN]
     if not branches:
-        raise ApplicationError("Create a branch first. Dev bindings are used on branches", code="no_branch")
+        raise ApplicationError(_("Create a branch first. Dev bindings are used on branches"), code="no_branch")
     return branches[0]
 
 

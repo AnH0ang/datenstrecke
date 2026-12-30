@@ -1,0 +1,1947 @@
+# What the engine says in the JSON Schemas of the flow files: the hints in the forms and in the editor.
+# A test names what is missing here. `just gen-messages` compiles it.
+msgid ""
+msgstr ""
+"Language: de\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "A Gaussian mixture that finds the number of groups by itself"
+msgstr "Eine Gaußsche Mischung, die die Anzahl der Gruppen selbst findet"
+
+msgid "A Polars SQL expression, such as the name of a column"
+msgstr "Ein Ausdruck in Polars SQL, etwa der Name einer Spalte"
+
+msgid "A bearer token, in the place of a credential"
+msgstr "Ein Bearer-Token anstelle von Zugangsdaten"
+
+msgid "A branch is published only after somebody without a commit on it has approved it"
+msgstr "Ein Branch wird erst veröffentlicht, wenn ihn jemand ohne Commit darauf freigegeben hat"
+
+msgid "A chart, or one key figure."
+msgstr "Ein Diagramm oder eine Kennzahl."
+
+msgid "A column holds only listed values"
+msgstr "Eine Spalte enthält nur aufgelistete Werte"
+
+msgid "A column that says how much each row counts. It is no feature"
+msgstr "Eine Spalte, die sagt, wie viel jede Zeile zählt. Sie ist kein Merkmal"
+
+msgid "A column to the one in the other dataset"
+msgstr "Eine Spalte zu der im anderen Datensatz"
+
+msgid "A column with a color for each of its values"
+msgstr "Eine Spalte mit einer Farbe für jeden ihrer Werte"
+
+msgid "A column with the time. The first part gets the oldest rows"
+msgstr "Eine Spalte mit der Zeit. Der erste Teil bekommt die ältesten Zeilen"
+
+msgid "A column with the time. The model is measured on later rows"
+msgstr "Eine Spalte mit der Zeit. Das Modell wird an späteren Zeilen gemessen"
+
+msgid "A condition for one row"
+msgstr "Eine Bedingung für eine Zeile"
+
+msgid "A directory visible to the workers."
+msgstr "Ein Verzeichnis, das die Worker sehen."
+
+msgid "A distribution stays close to a reference"
+msgstr "Eine Verteilung bleibt nah an einer Referenz"
+
+msgid "A false alarm, such as a call that was not needed"
+msgstr "Ein Fehlalarm, etwa ein Anruf, der nicht nötig war"
+
+msgid "A file, or to read a pattern such as events/*.parquet"
+msgstr "Eine Datei oder zum Lesen ein Muster wie events/*.parquet"
+
+msgid "A forest with random cuts"
+msgstr "Ein Wald mit zufälligen Schnitten"
+
+msgid "A forest with random cuts, classification"
+msgstr "Ein Wald mit zufälligen Schnitten, Klassifikation"
+
+msgid "A forest with random cuts, learned from all series"
+msgstr "Ein Wald mit zufälligen Schnitten, aus allen Zeitreihen gelernt"
+
+msgid "A forest with random cuts, regression"
+msgstr "Ein Wald mit zufälligen Schnitten, Regression"
+
+msgid "A line across a chart, such as a target."
+msgstr "Eine Linie quer durch ein Diagramm, etwa ein Ziel."
+
+msgid "A list for each row, with one value or null per column"
+msgstr "Eine Liste für jede Zeile, mit einem Wert oder null je Spalte"
+
+msgid "A mark in the answer that leads to the next page, or the address of that page."
+msgstr "Eine Marke in der Antwort, die zur nächsten Seite führt, oder deren Adresse."
+
+msgid "A model metric meets a bound"
+msgstr "Eine Modellmetrik hält eine Grenze ein"
+
+msgid "A model, for its training data, a dataset, or `previous`"
+msgstr "Ein Modell für seine Trainingsdaten, ein Datensatz oder `previous`"
+
+msgid "A name for each bin, from the lowest one on"
+msgstr "Ein Name für jede Klasse, von der niedrigsten an"
+
+msgid "A new column for each"
+msgstr "Eine neue Spalte für jede"
+
+msgid "A new column for each pair of brackets"
+msgstr "Eine neue Spalte für jedes Klammerpaar"
+
+msgid "A new column for each part"
+msgstr "Eine neue Spalte für jeden Teil"
+
+msgid "A new column for each. Weekdays count from Monday, 1"
+msgstr "Eine neue Spalte für jeden. Wochentage zählen ab Montag, 1"
+
+msgid "A new column for the result. Without it, column changes"
+msgstr "Eine neue Spalte für das Ergebnis. Ohne sie ändert sich column"
+
+msgid "A new column in the place of the old"
+msgstr "Eine neue Spalte anstelle der alten"
+
+msgid "A new column with the number of rows that had the key"
+msgstr "Eine neue Spalte mit der Anzahl der Zeilen, die den Schlüssel hatten"
+
+msgid "A number of bins that are equally wide"
+msgstr "Eine Anzahl gleich breiter Klassen"
+
+msgid "A number of bins that hold equally many rows, such as 4 for quartiles"
+msgstr "Eine Anzahl von Klassen mit gleich vielen Zeilen, etwa 4 für Quartile"
+
+msgid "A number, or a column that holds one. A negative one goes back"
+msgstr "Eine Zahl oder eine Spalte, die eine enthält. Eine negative geht zurück"
+
+msgid "A parameter with the number of rows to skip. An empty page is the end."
+msgstr "Ein Parameter mit der Anzahl der zu überspringenden Zeilen. Eine leere Seite ist das Ende."
+
+msgid "A parameter with the number of the page. An empty page is the end."
+msgstr "Ein Parameter mit der Nummer der Seite. Eine leere Seite ist das Ende."
+
+msgid "A password, or a programmatic access token"
+msgstr "Ein Passwort oder ein Programmatic Access Token"
+
+msgid "A pattern that is found in the name, such as ^price_"
+msgstr "Ein Muster, das im Namen vorkommt, etwa ^price_"
+
+msgid "A regular expression. What its brackets find goes into the new columns"
+msgstr "Ein regulärer Ausdruck. Was seine Klammern finden, kommt in die neuen Spalten"
+
+msgid "A remark on the canvas. It changes nothing in a build."
+msgstr "Eine Anmerkung auf der Arbeitsfläche. Sie ändert nichts in einem Build."
+
+msgid "A rule of the business that counts more than the model."
+msgstr "Eine Geschäftsregel, die mehr zählt als das Modell."
+
+msgid "A smaller age, from which it only warns"
+msgstr "Ein kleineres Alter, ab dem sie nur warnt"
+
+msgid "A smaller change, as a share of the median, is usual"
+msgstr "Eine kleinere Änderung, als Anteil am Median, ist üblich"
+
+msgid "A smaller multiple, from which it only warns"
+msgstr "Ein kleineres Vielfaches, ab dem sie nur warnt"
+
+msgid "A smaller value, from which it only warns"
+msgstr "Ein kleinerer Wert, ab dem sie nur warnt"
+
+msgid "A statistic of a column is within bounds"
+msgstr "Eine Statistik einer Spalte liegt innerhalb von Grenzen"
+
+msgid "A struct, or a text that holds JSON objects"
+msgstr "Ein Struct oder ein Text mit JSON-Objekten"
+
+msgid "A table of a database, or of an Iceberg catalog"
+msgstr "Eine Tabelle einer Datenbank oder eines Iceberg-Katalogs"
+
+msgid "A text between the charts."
+msgstr "Ein Text zwischen den Diagrammen."
+
+msgid "A text in front of every value, so that nobody can look the hash up"
+msgstr "Ein Text vor jedem Wert, damit niemand den Hash nachschlagen kann"
+
+msgid "A web service that answers with JSON or CSV, or files that have an address."
+msgstr "Ein Webdienst, der mit JSON oder CSV antwortet, oder Dateien, die eine Adresse haben."
+
+msgid "ARIMA"
+msgstr "ARIMA"
+
+msgid "Address of the catalog, such as https://catalog.example.com/api/catalog"
+msgstr "Adresse des Katalogs, etwa https://catalog.example.com/api/catalog"
+
+msgid "Adds a column that says whether the value was missing"
+msgstr "Fügt eine Spalte hinzu, die sagt, ob der Wert fehlte"
+
+msgid "Adds the column reasons: this many features that moved the prediction the most"
+msgstr "Fügt die Spalte reasons hinzu: so viele Merkmale, die die Vorhersage am stärksten beeinflusst haben"
+
+msgid "Adds the columns of another input"
+msgstr "Fügt die Spalten eines anderen Eingangs hinzu"
+
+msgid "Adds the columns of another table. Rows without a match can go to outputs of their own."
+msgstr "Fügt die Spalten einer anderen Tabelle hinzu. Zeilen ohne Treffer können in eigene Ausgänge gehen."
+
+msgid "Adds the range that holds the truth in this share of the cases"
+msgstr "Fügt den Bereich hinzu, der die Wahrheit in diesem Anteil der Fälle enthält"
+
+msgid "Adds the range that holds the truth in this share of the cases, such as 0.9"
+msgstr "Fügt den Bereich hinzu, der die Wahrheit in diesem Anteil der Fälle enthält, etwa 0.9"
+
+msgid "After how many steps values are alike. Empty is the usual one, such as 7 days"
+msgstr "Nach wie vielen Schritten sich Werte ähneln. Leer ist das Übliche, etwa 7 Tage"
+
+msgid "Also keeps the steps before, with their true values"
+msgstr "Behält auch die Schritte davor, mit ihren wahren Werten"
+
+msgid "Also learn from smaller parts of the rows, to see whether more would help"
+msgstr "Lernt auch aus kleineren Teilen der Zeilen, um zu sehen, ob mehr helfen würden"
+
+msgid "Also shows its numbers in prod to people who may not see rows, such as viewers"
+msgstr "Zeigt seine Zahlen in prod auch Personen, die keine Zeilen sehen dürfen, etwa Betrachtern"
+
+msgid "Amazon S3, or any store that speaks its protocol."
+msgstr "Amazon S3 oder jeder Speicher, der dessen Protokoll spricht."
+
+msgid "An access token of a user or a service principal"
+msgstr "Ein Zugriffstoken eines Benutzers oder eines Service Principals"
+
+msgid "An expression in which {column} stands for the column"
+msgstr "Ein Ausdruck, in dem {column} für die Spalte steht"
+
+msgid "An expression is true for a share of the rows of a segment"
+msgstr "Ein Ausdruck gilt für einen Anteil der Zeilen eines Segments"
+
+msgid "An output of the transform, which gets the other rows"
+msgstr "Ein Ausgang der Transformation, der die anderen Zeilen bekommt"
+
+msgid "An output that gets the rows from here without a match"
+msgstr "Ein Ausgang, der die Zeilen von hier ohne Treffer bekommt"
+
+msgid "An output that gets the rows of the other input without a match"
+msgstr "Ein Ausgang, der die Zeilen des anderen Eingangs ohne Treffer bekommt"
+
+msgid "Another number gives another sample"
+msgstr "Eine andere Zahl ergibt eine andere Stichprobe"
+
+msgid "Appends the rows of all other inputs, in their order."
+msgstr "Hängt die Zeilen aller anderen Eingänge an, in ihrer Reihenfolge."
+
+msgid "Appends the rows of other inputs"
+msgstr "Hängt die Zeilen anderer Eingänge an"
+
+msgid "Arguments for the Polars reader or writer"
+msgstr "Argumente für das Lesen oder Schreiben mit Polars"
+
+msgid "Arguments for the algorithm"
+msgstr "Argumente für den Algorithmus"
+
+msgid "Arguments for the estimator"
+msgstr "Argumente für den Schätzer"
+
+msgid "Arguments for the function"
+msgstr "Argumente für die Funktion"
+
+msgid "Arguments for the isolation forest"
+msgstr "Argumente für den Isolation Forest"
+
+msgid "Assertions on a new snapshot"
+msgstr "Behauptungen über einen neuen Snapshot"
+
+msgid "At most so many pages. More are an error, so no row gets lost"
+msgstr "Höchstens so viele Seiten. Mehr sind ein Fehler, damit keine Zeile verloren geht"
+
+msgid "Azure Blob Storage and Data Lake Storage."
+msgstr "Azure Blob Storage und Data Lake Storage."
+
+msgid "Baseline"
+msgstr "Vergleichswert"
+
+msgid "Bayesian mixture"
+msgstr "Bayessche Mischung"
+
+msgid "Best"
+msgstr "Am besten"
+
+msgid "Boosted trees"
+msgstr "Geboostete Bäume"
+
+msgid "Boosted trees stop to grow when so many more of them do no better on rows that are held out"
+msgstr "Geboostete Bäume wachsen nicht weiter, wenn so viele weitere von ihnen an zurückgehaltenen Zeilen nicht besser sind"
+
+msgid "Boosted trees, classification"
+msgstr "Geboostete Bäume, Klassifikation"
+
+msgid "Boosted trees, learned from all series"
+msgstr "Geboostete Bäume, aus allen Zeitreihen gelernt"
+
+msgid "Boosted trees, regression"
+msgstr "Geboostete Bäume, Regression"
+
+msgid "Brings numbers to a common scale"
+msgstr "Bringt Zahlen auf eine gemeinsame Skala"
+
+msgid "Brings numbers to the same size. Empty is standard for the algorithms that need it"
+msgstr "Bringt Zahlen auf dieselbe Größe. Leer ist Standard für die Algorithmen, die es brauchen"
+
+msgid "Bucket, with an optional prefix"
+msgstr "Bucket, mit einem optionalen Präfix"
+
+msgid "Bucket, with an optional prefix such as lake/raw"
+msgstr "Bucket, mit einem optionalen Präfix wie lake/raw"
+
+msgid "Capital and small letters are the same"
+msgstr "Groß- und Kleinbuchstaben sind gleich"
+
+msgid "Capital or small letters"
+msgstr "Groß- oder Kleinbuchstaben"
+
+msgid "CatBoost"
+msgstr "CatBoost"
+
+msgid "Changes the assignment"
+msgstr "Ändert die Zuteilung"
+
+msgid "Client ID and secret, as ID:SECRET"
+msgstr "Client-ID und Geheimnis, als ID:SECRET"
+
+msgid "Closer bounds, from which it only warns"
+msgstr "Engere Grenzen, ab denen sie nur warnt"
+
+msgid "Column to Polars type"
+msgstr "Spalte zu Polars-Typ"
+
+msgid "Column to type, in the order of the columns"
+msgstr "Spalte zu Typ, in der Reihenfolge der Spalten"
+
+msgid "Column to what becomes of it"
+msgstr "Spalte zu dem, was aus ihr wird"
+
+msgid "Columns and types match a pinned contract"
+msgstr "Spalten und Typen entsprechen einem festgelegten Vertrag"
+
+msgid "Columns by what they are, so that an op also reaches the ones that are added later."
+msgstr "Spalten nach dem, was sie sind, damit eine Operation auch die erreicht, die später hinzukommen."
+
+msgid "Columns that become rows"
+msgstr "Spalten, die zu Zeilen werden"
+
+msgid "Columns that form a group"
+msgstr "Spalten, die eine Gruppe bilden"
+
+msgid "Columns that form a group. Each one gets steps of its own"
+msgstr "Spalten, die eine Gruppe bilden. Jede bekommt eigene Schritte"
+
+msgid "Columns that form a group. Empty takes all rows as one"
+msgstr "Spalten, die eine Gruppe bilden. Leer nimmt alle Zeilen als eine"
+
+msgid "Columns that form a group. The value comes from the same group"
+msgstr "Spalten, die eine Gruppe bilden. Der Wert kommt aus derselben Gruppe"
+
+msgid "Columns that must be equal on both sides"
+msgstr "Spalten, die auf beiden Seiten gleich sein müssen"
+
+msgid "Columns that nobody knows in advance, such as the visitors. Their last values count"
+msgstr "Spalten, die niemand im Voraus kennt, etwa die Besucher. Ihre letzten Werte zählen"
+
+msgid "Columns that tell the series apart, such as the shop and the product. Empty is a single series"
+msgstr "Spalten, die die Zeitreihen unterscheiden, etwa Filiale und Produkt. Leer ist eine einzige Zeitreihe"
+
+msgid "Columns to keep, in order"
+msgstr "Zu behaltende Spalten, in Reihenfolge"
+
+msgid "Columns to leave out"
+msgstr "Wegzulassende Spalten"
+
+msgid "Columns to leave out all the same"
+msgstr "Trotzdem wegzulassende Spalten"
+
+msgid "Columns to leave out, such as ids"
+msgstr "Wegzulassende Spalten, etwa ids"
+
+msgid "Columns to remove"
+msgstr "Zu entfernende Spalten"
+
+msgid "Columns to test. Empty means all columns"
+msgstr "Zu prüfende Spalten. Leer heißt alle Spalten"
+
+msgid "Columns whose values are known for the steps to come, such as a planned promotion"
+msgstr "Spalten, deren Werte für die kommenden Schritte bekannt sind, etwa eine geplante Aktion"
+
+msgid "Columns whose values get metrics of their own, such as country"
+msgstr "Spalten, deren Werte eigene Metriken bekommen, etwa country"
+
+msgid "Columns with a measure or with bounds of their own"
+msgstr "Spalten mit einem eigenen Maß oder eigenen Grenzen"
+
+msgid "Compare these instead of the ones of the preset"
+msgstr "Diese vergleichen, statt der aus der Voreinstellung"
+
+msgid "Compares each value with its own group only"
+msgstr "Vergleicht jeden Wert nur mit seiner eigenen Gruppe"
+
+msgid "Compares how groups of rows are treated"
+msgstr "Vergleicht, wie Gruppen von Zeilen behandelt werden"
+
+msgid "Compares several algorithms on the same rows, and fits the best one."
+msgstr "Vergleicht mehrere Algorithmen an denselben Zeilen und trainiert den besten."
+
+msgid "Computes from other rows of the group, and keeps every row"
+msgstr "Berechnet aus anderen Zeilen der Gruppe und behält jede Zeile"
+
+msgid "Computes from other rows of the group, and keeps every row."
+msgstr "Berechnet aus anderen Zeilen der Gruppe und behält jede Zeile."
+
+msgid "Computes the same expression for many columns"
+msgstr "Berechnet denselben Ausdruck für viele Spalten"
+
+msgid "Conditions with their values, tried in order"
+msgstr "Bedingungen mit ihren Werten, der Reihe nach probiert"
+
+msgid "Container, with an optional prefix"
+msgstr "Container, mit einem optionalen Präfix"
+
+msgid "Copies a table unchanged, to give it another place."
+msgstr "Kopiert eine Tabelle unverändert, um ihr einen anderen Ort zu geben."
+
+msgid "Corrects probabilities, so that 30% happens in 30% of the cases"
+msgstr "Korrigiert Wahrscheinlichkeiten, damit 30 % in 30 % der Fälle eintreten"
+
+msgid "Countries whose holidays count, such as DE, or DE-BY for a part of one"
+msgstr "Länder, deren Feiertage zählen, etwa DE, oder DE-BY für einen Teil davon"
+
+msgid "Counts the days, or other units, from one time to another"
+msgstr "Zählt die Tage oder andere Einheiten von einer Zeit zur anderen"
+
+msgid "Croston"
+msgstr "Croston"
+
+msgid "Data that a trigger looks at in an interval. It starts when the data is different from the last time."
+msgstr "Daten, die ein Trigger in einem Abstand ansieht. Er startet, wenn die Daten anders sind als beim letzten Mal."
+
+msgid "Decision tree"
+msgstr "Entscheidungsbaum"
+
+msgid "Descriptions of columns"
+msgstr "Beschreibungen von Spalten"
+
+msgid "Digits after the point"
+msgstr "Stellen nach dem Komma"
+
+msgid "Divides a text into columns. The last one gets all that is left"
+msgstr "Teilt einen Text in Spalten auf. Die letzte bekommt den ganzen Rest"
+
+msgid "Divides an e-mail address into its name and its domain"
+msgstr "Teilt eine E-Mail-Adresse in Name und Domain auf"
+
+msgid "Divides rows into named parts. Every part is an output port."
+msgstr "Teilt Zeilen in benannte Teile auf. Jeder Teil ist ein Ausgangsport."
+
+msgid "Empty means every column both sides have, without times and free text"
+msgstr "Leer heißt jede Spalte, die beide Seiten haben, ohne Zeiten und Freitext"
+
+msgid "Empty means the usual values for the estimator"
+msgstr "Leer heißt die üblichen Werte für den Schätzer"
+
+msgid "Empty uses the credentials of the machine"
+msgstr "Leer verwendet die Zugangsdaten der Maschine"
+
+msgid "Empty uses the default of the user"
+msgstr "Leer verwendet die Vorgabe des Benutzers"
+
+msgid "Every algorithm with a search, and the best three together. This can take hours"
+msgstr "Jeder Algorithmus mit einer Suche, und die besten drei zusammen. Das kann Stunden dauern"
+
+msgid "Every algorithm with a search, and the best three together. This can take long"
+msgstr "Jeder Algorithmus mit einer Suche, und die besten drei zusammen. Das kann lange dauern"
+
+msgid "Every value exists in another dataset"
+msgstr "Jeder Wert existiert in einem anderen Datensatz"
+
+msgid "Exponential smoothing"
+msgstr "Exponentielle Glättung"
+
+msgid "Extra attempts after an infrastructure failure"
+msgstr "Zusätzliche Versuche nach einem Infrastrukturfehler"
+
+msgid "Extra trees"
+msgstr "Extra Trees"
+
+msgid "Feature columns. Empty means every column"
+msgstr "Merkmalsspalten. Leer heißt jede Spalte"
+
+msgid "Feature columns. Empty means every column but the target"
+msgstr "Merkmalsspalten. Leer heißt jede Spalte außer dem Ziel"
+
+msgid "Features with which the prediction may only rise (increasing) or only fall (decreasing)"
+msgstr "Merkmale, mit denen die Vorhersage nur steigen (increasing) oder nur fallen (decreasing) darf"
+
+msgid "Field to Polars type, such as address.city: String. A struct needs none"
+msgstr "Feld zu Polars-Typ, etwa address.city: String. Ein Struct braucht keinen"
+
+msgid "Files on a server that is reached over SSH."
+msgstr "Dateien auf einem Server, der über SSH erreichbar ist."
+
+msgid "Find it anywhere in a value, only as a whole value, or as a regular expression"
+msgstr "Irgendwo in einem Wert finden, nur als ganzen Wert oder als regulären Ausdruck"
+
+msgid "Finds a text and puts another one in its place"
+msgstr "Findet einen Text und setzt einen anderen an seine Stelle"
+
+msgid "Finds groups of similar rows. `predict` then says to which one a row belongs."
+msgstr "Findet Gruppen ähnlicher Zeilen. `predict` sagt dann, zu welcher eine Zeile gehört."
+
+msgid "Finds values far away from the others"
+msgstr "Findet Werte, die weit von den anderen entfernt sind"
+
+msgid "Fits a model with a Python function of the project, which gets the features and the labels."
+msgstr "Trainiert ein Modell mit einer Python-Funktion des Projekts, die die Merkmale und die Labels bekommt."
+
+msgid "Fits an estimator by its import path, and prepares each column for it."
+msgstr "Trainiert einen Schätzer über seinen Importpfad und bereitet jede Spalte dafür auf."
+
+msgid "Five fields, such as 0 5 * * 1"
+msgstr "Fünf Felder, etwa 0 5 * * 1"
+
+msgid "For a heatmap: the column on the vertical axis"
+msgstr "Für eine Heatmap: die Spalte auf der senkrechten Achse"
+
+msgid "For a time: how long each place on the axis is"
+msgstr "Für eine Zeit: wie lang jeder Platz auf der Achse ist"
+
+msgid "For every name but rows"
+msgstr "Für jeden Namen außer rows"
+
+msgid "For numbers: about how many places the axis has"
+msgstr "Für Zahlen: etwa wie viele Plätze die Achse hat"
+
+msgid "For quantile: such as 0.95"
+msgstr "Für quantile: etwa 0.95"
+
+msgid "For series that are mostly zero, such as spare parts"
+msgstr "Für Zeitreihen, die meist null sind, etwa Ersatzteile"
+
+msgid "For text: how many values, the highest first"
+msgstr "Für Text: wie viele Werte, die höchsten zuerst"
+
+msgid "For the schedule, and for the date of the run"
+msgstr "Für den Zeitplan und für das Datum des Laufs"
+
+msgid "For within: how far apart the two may be, such as 2d or 1h for times, or a number"
+msgstr "Für within: wie weit beide auseinanderliegen dürfen, etwa 2d oder 1h bei Zeiten, oder eine Zahl"
+
+msgid "Formats such as %d.%m.%Y, tried in order. What fits none becomes null"
+msgstr "Formate wie %d.%m.%Y, der Reihe nach probiert. Was zu keinem passt, wird null"
+
+msgid "Found, such as a customer who is called and stays"
+msgstr "Gefunden, etwa ein Kunde, der angerufen wird und bleibt"
+
+msgid "From how many of the last builds it learns"
+msgstr "Aus wie vielen der letzten Builds sie lernt"
+
+msgid "From this probability on, the second of two classes is predicted. A number or ${params.name}"
+msgstr "Ab dieser Wahrscheinlichkeit wird die zweite von zwei Klassen vorhergesagt. Eine Zahl oder ${params.name}"
+
+msgid "Functions of the project that measure the model as well, such as steps.metrics:profit"
+msgstr "Funktionen des Projekts, die das Modell ebenfalls messen, etwa steps.metrics:profit"
+
+msgid "Gaussian mixture"
+msgstr "Gaußsche Mischung"
+
+msgid "Gives each row the value of the first condition that is true"
+msgstr "Gibt jeder Zeile den Wert der ersten zutreffenden Bedingung"
+
+msgid "Gives one row for each hour, day or month, without gaps"
+msgstr "Ergibt eine Zeile je Stunde, Tag oder Monat, ohne Lücken"
+
+msgid "Gives one row for each hour, day or month, without gaps."
+msgstr "Ergibt eine Zeile je Stunde, Tag oder Monat, ohne Lücken."
+
+msgid "Gives one row per group."
+msgstr "Ergibt eine Zeile je Gruppe."
+
+msgid "Gives rare classes the weight of frequent ones, or more rows. Metrics stay as they are"
+msgstr "Gibt seltenen Klassen das Gewicht der häufigen oder mehr Zeilen. Metriken bleiben, wie sie sind"
+
+msgid "Gives the next steps of each series after its last value, with their range."
+msgstr "Liefert die nächsten Schritte jeder Zeitreihe nach ihrem letzten Wert, mit ihrem Bereich."
+
+msgid "Google BigQuery."
+msgstr "Google BigQuery."
+
+msgid "Google Cloud Storage."
+msgstr "Google Cloud Storage."
+
+msgid "Groups of any size and stretch, and how sure it is of each row"
+msgstr "Gruppen jeder Größe und Ausdehnung, und wie sicher es sich bei jeder Zeile ist"
+
+msgid "Halfway between the trend and the last values"
+msgstr "Auf halbem Weg zwischen dem Trend und den letzten Werten"
+
+msgid "Hides the characters of a text"
+msgstr "Verbirgt die Zeichen eines Texts"
+
+msgid "How a category becomes a number. Empty is one column per frequent value (one_hot)"
+msgstr "Wie eine Kategorie zu einer Zahl wird. Leer ist eine Spalte je häufigem Wert (one_hot)"
+
+msgid "How a transform writes it"
+msgstr "Wie eine Transformation ihn schreibt"
+
+msgid "How far from their median a value may lie, as a multiple of their usual distance"
+msgstr "Wie weit ein Wert von seinem Median entfernt sein darf, als Vielfaches des üblichen Abstands"
+
+msgid "How far is too far: from the quartiles, or from the mean in standard deviations"
+msgstr "Wie weit zu weit ist: von den Quartilen oder vom Mittelwert in Standardabweichungen"
+
+msgid "How far the steps are apart. Empty finds it out from the rows"
+msgstr "Wie weit die Schritte auseinanderliegen. Leer ermittelt es aus den Zeilen"
+
+msgid "How groups are found"
+msgstr "Wie Gruppen gefunden werden"
+
+msgid "How it compares with the other side"
+msgstr "Wie sie sich mit der anderen Seite vergleicht"
+
+msgid "How many characters stay readable at the end"
+msgstr "Wie viele Zeichen am Ende lesbar bleiben"
+
+msgid "How many characters stay readable at the start"
+msgstr "Wie viele Zeichen am Anfang lesbar bleiben"
+
+msgid "How many clusters: a number, or the smallest and the largest one to try. The number with the best silhouette is kept. A Bayesian mixture finds it by itself, up to the largest one"
+msgstr "Wie viele Cluster: eine Zahl oder die kleinste und die größte, die probiert werden. Behalten wird die Anzahl mit der besten Silhouette. Eine Bayessche Mischung findet sie selbst, bis zur größten"
+
+msgid "How many quartile distances or deviations are allowed. For deviations, 3 is usual"
+msgstr "Wie viele Quartilsabstände oder Abweichungen erlaubt sind. Bei Abweichungen sind 3 üblich"
+
+msgid "How many rows back or ahead, or how many rows a moving value covers"
+msgstr "Wie viele Zeilen zurück oder voraus, oder wie viele Zeilen ein gleitender Wert umfasst"
+
+msgid "How many rows it shows at most"
+msgstr "Wie viele Zeilen es höchstens zeigt"
+
+msgid "How many rows may break a rule: a number of them, or a share."
+msgstr "Wie viele Zeilen gegen eine Regel verstoßen dürfen: eine Anzahl oder ein Anteil."
+
+msgid "How many rows may break the rule"
+msgstr "Wie viele Zeilen gegen die Regel verstoßen dürfen"
+
+msgid "How many rows of each group to keep"
+msgstr "Wie viele Zeilen jeder Gruppe behalten werden"
+
+msgid "How many rows to keep, of each group if there are some"
+msgstr "Wie viele Zeilen behalten werden, je Gruppe, falls es welche gibt"
+
+msgid "How many steps to look ahead, such as 14 days"
+msgstr "Wie viele Schritte in die Zukunft, etwa 14 Tage"
+
+msgid "How many steps to look ahead. Empty is as far as the model learned to"
+msgstr "Wie viele Schritte in die Zukunft. Leer ist so weit, wie das Modell gelernt hat"
+
+msgid "How many times in the past are forecast to compare and to measure, each one horizon long. The last one only measures. Empty is 3, or fewer when the history is short"
+msgstr "Wie oft die Vergangenheit prognostiziert wird, um zu vergleichen und zu messen, jeweils einen Horizont lang. Das letzte Mal misst nur. Leer ist 3, oder weniger, wenn die Vergangenheit kurz ist"
+
+msgid "How many words of a text get a column. Empty is 100"
+msgstr "Wie viele Wörter eines Texts eine Spalte bekommen. Leer ist 100"
+
+msgid "How metrics are measured. Without it, a fifth of the rows is held out"
+msgstr "Wie Metriken gemessen werden. Ohne Angabe wird ein Fünftel der Zeilen zurückgehalten"
+
+msgid "How much of the page it takes. On a phone it takes all of it"
+msgstr "Wie viel der Seite es einnimmt. Auf einem Telefon nimmt es die ganze ein"
+
+msgid "How often to look, such as 10m or 1h"
+msgstr "Wie oft nachgesehen wird, etwa 10m oder 1h"
+
+msgid "How one feature column becomes numbers. What is left out stays as it is usual for the column."
+msgstr "Wie eine Merkmalsspalte zu Zahlen wird. Was weggelassen ist, bleibt wie üblich für die Spalte."
+
+msgid "How several rows of a step become one"
+msgstr "Wie aus mehreren Zeilen eines Schritts eine wird"
+
+msgid "How several rows of a step become one. Without it, they are an error"
+msgstr "Wie aus mehreren Zeilen eines Schritts eine wird. Ohne Angabe sind sie ein Fehler"
+
+msgid "How single features become numbers. A feature that is not named here is prepared by its type"
+msgstr "Wie einzelne Merkmale zu Zahlen werden. Ein Merkmal, das hier nicht genannt ist, wird nach seinem Typ aufbereitet"
+
+msgid "How the distance is measured. kolmogorov_smirnov is for numbers, and texts get total_variation"
+msgstr "Wie der Abstand gemessen wird. kolmogorov_smirnov ist für Zahlen, und Texte bekommen total_variation"
+
+msgid "How the metrics of a version are measured, when no dataset is wired to the input `validation`."
+msgstr "Wie die Metriken einer Version gemessen werden, wenn kein Datensatz mit dem Eingang `validation` verbunden ist."
+
+msgid "How the names of the new columns start"
+msgstr "Womit die Namen der neuen Spalten beginnen"
+
+msgid "How the new names start. Without it, with the old name and _"
+msgstr "Womit die neuen Namen beginnen. Ohne Angabe mit dem alten Namen und _"
+
+msgid "How to get at the next page. Empty: one answer holds everything"
+msgstr "Wie man zur nächsten Seite kommt. Leer: eine Antwort enthält alles"
+
+msgid "Ignores the features"
+msgstr "Beachtet die Merkmale nicht"
+
+msgid "Ignores the features, classification"
+msgstr "Beachtet die Merkmale nicht, Klassifikation"
+
+msgid "Ignores the features, regression"
+msgstr "Beachtet die Merkmale nicht, Regression"
+
+msgid "Import path of a scikit-learn compatible class"
+msgstr "Importpfad einer zu scikit-learn kompatiblen Klasse"
+
+msgid "Importance, effects and dependence. They take thousands of predictions"
+msgstr "Wichtigkeit, Wirkung und Abhängigkeit. Sie brauchen Tausende von Vorhersagen"
+
+msgid "In the place of a password: a key in PEM format"
+msgstr "Anstelle eines Passworts: ein Schlüssel im PEM-Format"
+
+msgid "In the place of code: a function of the project, such as steps.features:bin_recency"
+msgstr "Anstelle von Code: eine Funktion des Projekts, etwa steps.features:bin_recency"
+
+msgid "In the place of rows: the share to keep, such as 0.1"
+msgstr "Anstelle von Zeilen: der Anteil, der behalten wird, etwa 0.1"
+
+msgid "Inferred from the file extension when omitted"
+msgstr "Ohne Angabe aus der Dateiendung abgeleitet"
+
+msgid "Interpretable"
+msgstr "Interpretierbar"
+
+msgid "It starts by one of `cron`, `watch`, `after` and `webhook`."
+msgstr "Er startet durch eines von `cron`, `watch`, `after` und `webhook`."
+
+msgid "Its heading. A chart without one says what it shows"
+msgstr "Seine Überschrift. Ein Diagramm ohne eine sagt, was es zeigt"
+
+msgid "Its result is compared, such as SELECT MAX(updated_at) FROM orders"
+msgstr "Ihr Ergebnis wird verglichen, etwa SELECT MAX(updated_at) FROM orders"
+
+msgid "Joins each place to the areas that it lies in"
+msgstr "Verbindet jeden Ort mit den Gebieten, in denen er liegt"
+
+msgid "Joins each place to the areas that it lies in."
+msgstr "Verbindet jeden Ort mit den Gebieten, in denen er liegt."
+
+msgid "Joins places that are close to each other"
+msgstr "Verbindet Orte, die nah beieinander liegen"
+
+msgid "Joins places that are close to each other."
+msgstr "Verbindet Orte, die nah beieinander liegen."
+
+msgid "Joins texts that are written alike, such as names with typing errors"
+msgstr "Verbindet Texte, die ähnlich geschrieben sind, etwa Namen mit Tippfehlern"
+
+msgid "Joins texts that are written alike, such as names with typing errors."
+msgstr "Verbindet Texte, die ähnlich geschrieben sind, etwa Namen mit Tippfehlern."
+
+msgid "Joins the nearest earlier or later row"
+msgstr "Verbindet die nächste frühere oder spätere Zeile"
+
+msgid "Joins the nearest earlier or later row of another table."
+msgstr "Verbindet die nächste frühere oder spätere Zeile einer anderen Tabelle."
+
+msgid "K-means"
+msgstr "K-Means"
+
+msgid "Keeps numbers within bounds"
+msgstr "Hält Zahlen innerhalb von Grenzen"
+
+msgid "Keeps one row per key"
+msgstr "Behält eine Zeile je Schlüssel"
+
+msgid "Keeps one row per key."
+msgstr "Behält eine Zeile je Schlüssel."
+
+msgid "Keeps some rows, chosen at random. Every build chooses the same ones"
+msgstr "Behält einige zufällig gewählte Zeilen. Jeder Build wählt dieselben"
+
+msgid "Keeps some rows, chosen at random. Every build chooses the same ones."
+msgstr "Behält einige zufällig gewählte Zeilen. Jeder Build wählt dieselben."
+
+msgid "Keeps the columns and adds new ones, whose names end with this"
+msgstr "Behält die Spalten und fügt neue hinzu, deren Namen so enden"
+
+msgid "Keeps the first rows of each group"
+msgstr "Behält die ersten Zeilen jeder Gruppe"
+
+msgid "Keeps the first rows of each group."
+msgstr "Behält die ersten Zeilen jeder Gruppe."
+
+msgid "Keeps the first rows, in the order that they have in the input."
+msgstr "Behält die ersten Zeilen, in der Reihenfolge, die sie im Eingang haben."
+
+msgid "Keeps the rows for which it is true. The value is text, and the type of the column says how to read it."
+msgstr "Behält die Zeilen, für die es zutrifft. Der Wert ist Text, und der Typ der Spalte sagt, wie er zu lesen ist."
+
+msgid "Keeps the rows for which this is true"
+msgstr "Behält die Zeilen, für die das zutrifft"
+
+msgid "Keeps the rows that another input has too, or that it lacks"
+msgstr "Behält die Zeilen, die ein anderer Eingang auch hat oder nicht hat"
+
+msgid "Keeps the rows that another table has too, or the ones that it lacks."
+msgstr "Behält die Zeilen, die eine andere Tabelle auch hat, oder die, die sie nicht hat."
+
+msgid "Keeps the rows that fit all of them"
+msgstr "Behält die Zeilen, die zu allen passen"
+
+msgid "Keeps the rows that meet a condition. The others can go to an output of their own."
+msgstr "Behält die Zeilen, die eine Bedingung erfüllen. Die anderen können in einen eigenen Ausgang gehen."
+
+msgid "Key columns for merge"
+msgstr "Schlüsselspalten für merge"
+
+msgid "Key columns with the same name on both sides"
+msgstr "Schlüsselspalten mit demselben Namen auf beiden Seiten"
+
+msgid "Key columns. Empty means all columns"
+msgstr "Schlüsselspalten. Leer heißt alle Spalten"
+
+msgid "Keyword arguments of the function"
+msgstr "Benannte Argumente der Funktion"
+
+msgid "Larger values become this one"
+msgstr "Größere Werte werden zu diesem"
+
+msgid "Lasso"
+msgstr "Lasso"
+
+msgid "Last season"
+msgstr "Letzte Saison"
+
+msgid "Last value"
+msgstr "Letzter Wert"
+
+msgid "Latitude and longitude of the other place"
+msgstr "Breite und Länge des anderen Orts"
+
+msgid "Latitude and longitude: two columns, or two numbers"
+msgstr "Breite und Länge: zwei Spalten oder zwei Zahlen"
+
+msgid "Learns from the best columns only: from so many, or from those that say more than chance (useful)"
+msgstr "Lernt nur aus den besten Spalten: aus so vielen, oder aus denen, die mehr sagen als der Zufall (useful)"
+
+msgid "Learns how one or many series go on. `forecast` then gives their next steps."
+msgstr "Lernt, wie eine oder viele Zeitreihen weitergehen. `forecast` liefert dann ihre nächsten Schritte."
+
+msgid "Learns what is usual. `predict` then gives each row a score, and marks the ones that are unlike the others."
+msgstr "Lernt, was üblich ist. `predict` gibt dann jeder Zeile eine Bewertung und markiert die, die anders sind als die übrigen."
+
+msgid "Level and trend of each series, after its season (ETS)"
+msgstr "Niveau und Trend jeder Zeitreihe, nach ihrer Saison (ETS)"
+
+msgid "LightGBM"
+msgstr "LightGBM"
+
+msgid "Linear regression"
+msgstr "Lineare Regression"
+
+msgid "List columns to turn into rows"
+msgstr "Listenspalten, die zu Zeilen werden"
+
+msgid "Logistic regression"
+msgstr "Logistische Regression"
+
+msgid "Markdown"
+msgstr "Markdown"
+
+msgid "Markdown, shown on the canvas and in search"
+msgstr "Markdown, auf der Arbeitsfläche und in der Suche angezeigt"
+
+msgid "Marks the step in the query builder"
+msgstr "Markiert den Schritt im Abfrage-Editor"
+
+msgid "Maximum run time, such as 30m"
+msgstr "Längste Laufzeit, etwa 30m"
+
+msgid "Measures a model on labelled rows, and explains what it does there."
+msgstr "Misst ein Modell an Zeilen mit bekannter Wahrheit und erklärt, was es dort tut."
+
+msgid "Measures the distance of two places in a straight line"
+msgstr "Misst die Entfernung zweier Orte in einer geraden Linie"
+
+msgid "Measures the predictions that stand in the rows already, and asks the model for none"
+msgstr "Misst die Vorhersagen, die schon in den Zeilen stehen, und fragt das Modell nach keiner"
+
+msgid "Microsoft SQL Server, or Azure SQL."
+msgstr "Microsoft SQL Server oder Azure SQL."
+
+msgid "Missed, such as a customer who leaves without a call"
+msgstr "Übersehen, etwa ein Kunde, der ohne Anruf geht"
+
+msgid "More conditions for a match, such as a time within a period"
+msgstr "Weitere Bedingungen für einen Treffer, etwa eine Zeit innerhalb eines Zeitraums"
+
+msgid "More than this many, or than this share, only warns"
+msgstr "Mehr als so viele oder als dieser Anteil warnt nur"
+
+msgid "Moves a date forward or back by days, working days or months"
+msgstr "Verschiebt ein Datum um Tage, Arbeitstage oder Monate vor oder zurück"
+
+msgid "MySQL, MariaDB, or a service that speaks their protocol."
+msgstr "MySQL, MariaDB oder ein Dienst, der deren Protokoll spricht."
+
+msgid "Name to aggregate expression"
+msgstr "Name zu Aggregatausdruck"
+
+msgid "Name to expression. Adds or replaces columns"
+msgstr "Name zu Ausdruck. Fügt Spalten hinzu oder ersetzt sie"
+
+msgid "Names of channels, which are configured on the server"
+msgstr "Namen von Kanälen, die auf dem Server eingerichtet sind"
+
+msgid "Nearest neighbors"
+msgstr "Nächste Nachbarn"
+
+msgid "Neural network"
+msgstr "Neuronales Netz"
+
+msgid "New column to what it holds"
+msgstr "Neue Spalte zu dem, was sie enthält"
+
+msgid "No listed column contains a null"
+msgstr "Keine aufgelistete Spalte enthält null"
+
+msgid "Number of rows to keep from the top"
+msgstr "Anzahl der Zeilen, die von oben behalten werden"
+
+msgid "Of all rows, such as 0.01 for 1%"
+msgstr "Von allen Zeilen, etwa 0.01 für 1 %"
+
+msgid "Of the SQL warehouse, such as /sql/1.0/warehouses/a1b234c567d8e9fa"
+msgstr "Des SQL-Warehouse, etwa /sql/1.0/warehouses/a1b234c567d8e9fa"
+
+msgid "Old name to new name"
+msgstr "Alter Name zu neuem Namen"
+
+msgid "Old value to new value"
+msgstr "Alter Wert zu neuem Wert"
+
+msgid "One Polars SQL statement"
+msgstr "Eine Anweisung in Polars SQL"
+
+msgid "One SELECT over the datasets, in the place of a dataset"
+msgstr "Ein SELECT über die Datensätze, anstelle eines Datensatzes"
+
+msgid "One dataset. Without a connection it is a snapshot in the store."
+msgstr "Ein Datensatz. Ohne eine Verbindung ist er ein Snapshot im Speicher."
+
+msgid "One file in `reports`: a page to read."
+msgstr "Eine Datei in `reports`: eine Seite zum Lesen."
+
+msgid "One flow file. A dataset needs an entry only for what it does not get from a transform."
+msgstr "Eine Flow-Datei. Ein Datensatz braucht nur einen Eintrag für das, was er nicht von einer Transformation bekommt."
+
+msgid "One hidden layer"
+msgstr "Eine verborgene Schicht"
+
+msgid "One hidden layer, classification"
+msgstr "Eine verborgene Schicht, Klassifikation"
+
+msgid "One hidden layer, learned from all series"
+msgstr "Eine verborgene Schicht, aus allen Zeitreihen gelernt"
+
+msgid "One hidden layer, regression"
+msgstr "Eine verborgene Schicht, Regression"
+
+msgid "One new column of a window."
+msgstr "Eine neue Spalte eines Fensters."
+
+msgid "One or two sentences below the title"
+msgstr "Ein oder zwei Sätze unter dem Titel"
+
+msgid "One row per group"
+msgstr "Eine Zeile je Gruppe"
+
+msgid "One tree that people can read"
+msgstr "Ein Baum, den Menschen lesen können"
+
+msgid "One tree that people can read, classification"
+msgstr "Ein Baum, den Menschen lesen können, Klassifikation"
+
+msgid "One tree that people can read, regression"
+msgstr "Ein Baum, den Menschen lesen können, Regression"
+
+msgid "One weight per column"
+msgstr "Ein Gewicht je Spalte"
+
+msgid "One weight per column, classification"
+msgstr "Ein Gewicht je Spalte, Klassifikation"
+
+msgid "One weight per column, learned from all series"
+msgstr "Ein Gewicht je Spalte, aus allen Zeitreihen gelernt"
+
+msgid "One weight per column, regression"
+msgstr "Ein Gewicht je Spalte, Regression"
+
+msgid "One weight per column, without a penalty, regression"
+msgstr "Ein Gewicht je Spalte, ohne Strafterm, Regression"
+
+msgid "Only for a private key that is encrypted"
+msgstr "Nur für einen verschlüsselten privaten Schlüssel"
+
+msgid "Only for stores other than AWS"
+msgstr "Nur für andere Speicher als AWS"
+
+msgid "Only models that people can read, with a search for good parameters"
+msgstr "Nur Modelle, die Menschen lesen können, mit einer Suche nach guten Parametern"
+
+msgid "Only the most similar text, or all of them"
+msgstr "Nur den ähnlichsten Text oder alle"
+
+msgid "Only the nearest place, or all of them"
+msgstr "Nur den nächsten Ort oder alle"
+
+msgid "Only to write: a volume for uploads, such as main.default.staging"
+msgstr "Nur zum Schreiben: ein Volume für Uploads, etwa main.default.staging"
+
+msgid "Only when the catalog gives no access to its bucket, like the rest"
+msgstr "Nur wenn der Katalog keinen Zugriff auf seinen Bucket gibt, wie der Rest"
+
+msgid "Oracle Database, without the client of Oracle."
+msgstr "Oracle Database, ohne den Client von Oracle."
+
+msgid "Orders the rows."
+msgstr "Sortiert die Zeilen."
+
+msgid "Over how many of the last steps it sees the mean and the spread. Empty chooses"
+msgstr "Über wie viele der letzten Schritte es Mittelwert und Streuung sieht. Leer wählt selbst"
+
+msgid "Parameters behind the ?, such as since: ${run.date}. A list sends one several times"
+msgstr "Parameter hinter dem ?, etwa since: ${run.date}. Eine Liste sendet einen mehrmals"
+
+msgid "Parameters behind the question mark, such as utm_source. A new column for each"
+msgstr "Parameter hinter dem Fragezeichen, etwa utm_source. Eine neue Spalte für jeden"
+
+msgid "Part, which is an output port, to fraction"
+msgstr "Teil, der ein Ausgangsport ist, zu Bruchteil"
+
+msgid "Parts of a date as sine and cosine, so that December is next to January"
+msgstr "Teile eines Datums als Sinus und Kosinus, damit der Dezember neben dem Januar liegt"
+
+msgid "Port to the dataset it reads"
+msgstr "Port zu dem Datensatz, den er liest"
+
+msgid "Port to the dataset it writes"
+msgstr "Port zu dem Datensatz, den er schreibt"
+
+msgid "PostgreSQL, SQLite, or any other database that Polars has a driver for."
+msgstr "PostgreSQL, SQLite oder jede andere Datenbank, für die Polars einen Treiber hat."
+
+msgid "Python code. Its last function with type hints is what runs"
+msgstr "Python-Code. Seine letzte Funktion mit Typangaben wird ausgeführt"
+
+msgid "Quick"
+msgstr "Schnell"
+
+msgid "Random forest"
+msgstr "Random Forest"
+
+msgid "Reads dates and times that are written as text"
+msgstr "Liest Datumsangaben und Zeiten, die als Text geschrieben sind"
+
+msgid "Remarks that stand on the canvas"
+msgstr "Anmerkungen, die auf der Arbeitsfläche stehen"
+
+msgid "Removes blanks at the start and the end"
+msgstr "Entfernt Leerzeichen am Anfang und am Ende"
+
+msgid "Repeats the last value"
+msgstr "Wiederholt den letzten Wert"
+
+msgid "Repeats the last week, day or year"
+msgstr "Wiederholt die letzte Woche, den letzten Tag oder das letzte Jahr"
+
+msgid "Replaces nulls by a value or a strategy"
+msgstr "Ersetzt Null-Werte durch einen Wert oder nach einer Strategie"
+
+msgid "Replaces the values of a column by a list of new ones"
+msgstr "Ersetzt die Werte einer Spalte durch eine Liste neuer"
+
+msgid "Replaces values by their SHA-256 hash. Equal values stay equal"
+msgstr "Ersetzt Werte durch ihren SHA-256-Hash. Gleiche Werte bleiben gleich"
+
+msgid "Ridge regression"
+msgstr "Ridge-Regression"
+
+msgid "Rightly left alone"
+msgstr "Zu Recht in Ruhe gelassen"
+
+msgid "Round groups, each around its middle. Fast, and a good start"
+msgstr "Runde Gruppen, jede um ihre Mitte. Schnell und ein guter Anfang"
+
+msgid "Rounds numbers"
+msgstr "Rundet Zahlen"
+
+msgid "Rows with the same key are either learned from or measured on"
+msgstr "Aus Zeilen mit demselben Schlüssel wird entweder gelernt oder an ihnen gemessen"
+
+msgid "Rows with the same key land in the same part on every build"
+msgstr "Zeilen mit demselben Schlüssel landen bei jedem Build im selben Teil"
+
+msgid "Rules that replace a prediction. The first one that is true for a row counts"
+msgstr "Regeln, die eine Vorhersage ersetzen. Die erste, die für eine Zeile zutrifft, zählt"
+
+msgid "Rules that say which events go to which channels"
+msgstr "Regeln, die sagen, welche Ereignisse in welche Kanäle gehen"
+
+msgid "Runs a Python function: its own, or one of the project.\n\nThe arguments of the function are the input ports, and its results the output ports."
+msgstr "Führt eine Python-Funktion aus: ihre eigene oder eine des Projekts.\n\nDie Argumente der Funktion sind die Eingangsports und ihre Ergebnisse die Ausgangsports."
+
+msgid "Runs and pays for the queries, and holds the tables that name no other project"
+msgstr "Führt die Abfragen aus, bezahlt sie und enthält die Tabellen, die kein anderes Projekt nennen"
+
+msgid "Scores rows with a model. Keeps the input columns and adds the prediction."
+msgstr "Bewertet Zeilen mit einem Modell. Behält die Eingangsspalten und fügt die Vorhersage hinzu."
+
+msgid "Searches for good parameters of what learns from all series"
+msgstr "Sucht nach guten Parametern für das, was aus allen Zeitreihen lernt"
+
+msgid "Seconds that one answer may take"
+msgstr "Sekunden, die eine Antwort dauern darf"
+
+msgid "Sent with every request. A secret belongs in the sign-in"
+msgstr "Wird mit jeder Anfrage gesendet. Ein Geheimnis gehört in die Anmeldung"
+
+msgid "Shows each color as its share of the whole"
+msgstr "Zeigt jede Farbe als ihren Anteil am Ganzen"
+
+msgid "Smaller values become this one"
+msgstr "Kleinere Werte werden zu diesem"
+
+msgid "Smallest change against the current version"
+msgstr "Kleinste Änderung gegenüber der aktuellen Version"
+
+msgid "Snowflake."
+msgstr "Snowflake."
+
+msgid "Sorts numbers into a few ranges"
+msgstr "Teilt Zahlen in einige Bereiche ein"
+
+msgid "Starts by a call to an address that is made on the server"
+msgstr "Startet durch einen Aufruf einer Adresse, die auf dem Server erstellt wird"
+
+msgid "Starts when a run of this trigger has succeeded"
+msgstr "Startet, wenn ein Lauf dieses Triggers erfolgreich war"
+
+msgid "Starts when data has changed"
+msgstr "Startet, wenn sich Daten geändert haben"
+
+msgid "Statistical"
+msgstr "Statistisch"
+
+msgid "Steps between the last known value and the first forecast, for values that arrive late"
+msgstr "Schritte zwischen dem letzten bekannten Wert und der ersten Prognose, für Werte, die spät eintreffen"
+
+msgid "Steps in a row with the same group are shown under its name"
+msgstr "Aufeinanderfolgende Schritte derselben Gruppe werden unter ihrem Namen angezeigt"
+
+msgid "Such as 2d, counted back from the end of the run date"
+msgstr "Etwa 2d, vom Ende des Laufdatums zurückgezählt"
+
+msgid "Such as EU. Empty takes the one of the tables that are read"
+msgstr "Etwa EU. Leer nimmt den der gelesenen Tabellen"
+
+msgid "Such as db.example.com"
+msgstr "Etwa db.example.com"
+
+msgid "Such as dbc-a1b2345c-d6e7.cloud.databricks.com"
+msgstr "Etwa dbc-a1b2345c-d6e7.cloud.databricks.com"
+
+msgid "Such as gender. They need not be features"
+msgstr "Etwa gender. Sie müssen keine Merkmale sein"
+
+msgid "Such as myorg-account123"
+msgstr "Etwa myorg-account123"
+
+msgid "Such as postgresql://user@host:5432/name, without the password"
+msgstr "Etwa postgresql://user@host:5432/name, ohne das Passwort"
+
+msgid "Such as roc_auc"
+msgstr "Etwa roc_auc"
+
+msgid "Such as server.database.windows.net"
+msgstr "Etwa server.database.windows.net"
+
+msgid "Such as sftp.example.com"
+msgstr "Etwa sftp.example.com"
+
+msgid "Such as steps.models:fit_churn"
+msgstr "Etwa steps.models:fit_churn"
+
+msgid "Such as: at least 90% of the customers on the free plan are predicted to leave."
+msgstr "Etwa: Für mindestens 90 % der Kunden im kostenlosen Tarif wird vorhergesagt, dass sie gehen."
+
+msgid "Such as: every trip starts at a station that the table of the stations has."
+msgstr "Etwa: Jede Fahrt beginnt an einer Station, die in der Tabelle der Stationen steht."
+
+msgid "Such as: the mean amount lies between 20 and 80."
+msgstr "Etwa: Der mittlere Betrag liegt zwischen 20 und 80."
+
+msgid "Such as: the number of rows is about the same as in the last builds."
+msgstr "Etwa: Die Anzahl der Zeilen ist etwa so wie in den letzten Builds."
+
+msgid "Support vector machine"
+msgstr "Support Vector Machine"
+
+msgid "Swaps rows and columns"
+msgstr "Vertauscht Zeilen und Spalten"
+
+msgid "Swaps rows and columns."
+msgstr "Vertauscht Zeilen und Spalten."
+
+msgid "Takes the host, the path and the parameters of a web address"
+msgstr "Nimmt Host, Pfad und Parameter einer Webadresse"
+
+msgid "Takes the length, the first item or a text from a list, or sorts it"
+msgstr "Nimmt die Länge, das erste Element oder einen Text aus einer Liste oder sortiert sie"
+
+msgid "Takes the part of a text that fits a pattern"
+msgstr "Nimmt den Teil eines Texts, der zu einem Muster passt"
+
+msgid "Takes the sample from each group of these columns"
+msgstr "Nimmt die Stichprobe aus jeder Gruppe dieser Spalten"
+
+msgid "Takes the year, the weekday and other parts of a date"
+msgstr "Nimmt Jahr, Wochentag und andere Teile eines Datums"
+
+msgid "Terms such as `spend DESC NULLS LAST`"
+msgstr "Terme wie `spend DESC NULLS LAST`"
+
+msgid "The JSON key. Empty uses the machine's credentials"
+msgstr "Der JSON-Schlüssel. Leer verwendet die Zugangsdaten der Maschine"
+
+msgid "The average of deep trees"
+msgstr "Der Durchschnitt tiefer Bäume"
+
+msgid "The average of deep trees, classification"
+msgstr "Der Durchschnitt tiefer Bäume, Klassifikation"
+
+msgid "The average of deep trees, learned from all series"
+msgstr "Der Durchschnitt tiefer Bäume, aus allen Zeitreihen gelernt"
+
+msgid "The average of deep trees, regression"
+msgstr "Der Durchschnitt tiefer Bäume, Regression"
+
+msgid "The bearer token"
+msgstr "Das Bearer-Token"
+
+msgid "The bounds from which a check warns. They lie inside of the ones from which it fails."
+msgstr "Die Grenzen, ab denen eine Prüfung warnt. Sie liegen innerhalb derer, ab denen sie fehlschlägt."
+
+msgid "The catalog of the tables that name no other one, such as main"
+msgstr "Der Katalog der Tabellen, die keinen anderen nennen, etwa main"
+
+msgid "The class that is good to get, such as a loan. Empty is the second of two classes"
+msgstr "Die Klasse, die man gern bekommt, etwa ein Kredit. Leer ist die zweite von zwei Klassen"
+
+msgid "The column here"
+msgstr "Die Spalte hier"
+
+msgid "The column on the horizontal axis. Every kind but figure needs it"
+msgstr "Die Spalte auf der waagerechten Achse. Jede Art außer figure braucht sie"
+
+msgid "The column that gets the distance"
+msgstr "Die Spalte, die die Entfernung bekommt"
+
+msgid "The column that gets the name of the bin"
+msgstr "Die Spalte, die den Namen der Klasse bekommt"
+
+msgid "The column that gets the number"
+msgstr "Die Spalte, die die Zahl bekommt"
+
+msgid "The column that gets the old names"
+msgstr "Die Spalte, die die alten Namen bekommt"
+
+msgid "The column that gets the similarity"
+msgstr "Die Spalte, die die Ähnlichkeit bekommt"
+
+msgid "The column that gets the value"
+msgstr "Die Spalte, die den Wert bekommt"
+
+msgid "The column that is measured. Counting rows needs none"
+msgstr "Die Spalte, die gemessen wird. Zeilen zu zählen braucht keine"
+
+msgid "The column there that holds polygons, as GeoJSON or WKT"
+msgstr "Die Spalte dort, die Polygone als GeoJSON oder WKT enthält"
+
+msgid "The column there. between takes two of them, the lowest value and the highest one"
+msgstr "Die Spalte dort. between nimmt zwei davon, den niedrigsten und den höchsten Wert"
+
+msgid "The column whose values become columns"
+msgstr "Die Spalte, deren Werte zu Spalten werden"
+
+msgid "The column whose values become the names of the new columns"
+msgstr "Die Spalte, deren Werte zu den Namen der neuen Spalten werden"
+
+msgid "The column with the date or the time"
+msgstr "Die Spalte mit dem Datum oder der Zeit"
+
+msgid "The column with the lists"
+msgstr "Die Spalte mit den Listen"
+
+msgid "The columns and the rows of a table that somebody typed in or pasted."
+msgstr "Die Spalten und Zeilen einer Tabelle, die jemand eingetippt oder eingefügt hat."
+
+msgid "The columns of latitude and longitude here"
+msgstr "Die Spalten von Breite und Länge hier"
+
+msgid "The columns of latitude and longitude there"
+msgstr "Die Spalten von Breite und Länge dort"
+
+msgid "The columns of numbers to look at"
+msgstr "Die Spalten mit den Zahlen, die betrachtet werden"
+
+msgid "The columns to change"
+msgstr "Die Spalten, die geändert werden"
+
+msgid "The columns to compute it for"
+msgstr "Die Spalten, für die er berechnet wird"
+
+msgid "The connection it lives in, which makes it external"
+msgstr "Die Verbindung, in der er liegt, was ihn extern macht"
+
+msgid "The database that the query runs in"
+msgstr "Die Datenbank, in der die Abfrage läuft"
+
+msgid "The dataset or the transform that it stands beside"
+msgstr "Der Datensatz oder die Transformation, neben der sie steht"
+
+msgid "The dataset that has every value"
+msgstr "Der Datensatz, der jeden Wert hat"
+
+msgid "The dataset that it shows"
+msgstr "Der Datensatz, den es zeigt"
+
+msgid "The dataset to use in the place of this deprecated one"
+msgstr "Der Datensatz, der anstelle dieses abgekündigten zu verwenden ist"
+
+msgid "The datasets to build"
+msgstr "Die Datensätze, die gebaut werden"
+
+msgid "The date or the time of a row"
+msgstr "Das Datum oder die Zeit einer Zeile"
+
+msgid "The date or the time that says which step a row belongs to"
+msgstr "Das Datum oder die Zeit, die sagt, zu welchem Schritt eine Zeile gehört"
+
+msgid "The directory"
+msgstr "Das Verzeichnis"
+
+msgid "The end, such as another column or ${run.date}"
+msgstr "Das Ende, etwa eine andere Spalte oder ${run.date}"
+
+msgid "The environment in which a person approves the new snapshot"
+msgstr "Die Umgebung, in der eine Person den neuen Snapshot freigibt"
+
+msgid "The expression is true for every row"
+msgstr "Der Ausdruck gilt für jede Zeile"
+
+msgid "The folder, such as /exports. Empty is the one of the user"
+msgstr "Der Ordner, etwa /exports. Leer ist der des Benutzers"
+
+msgid "The header `Link` of the answer names the next page, as GitHub does it."
+msgstr "Der Header `Link` der Antwort nennt die nächste Seite, wie es GitHub macht."
+
+msgid "The header or the parameter for the key, such as X-API-Key"
+msgstr "Der Header oder der Parameter für den Schlüssel, etwa X-API-Key"
+
+msgid "The input to compare with, by its port"
+msgstr "Der Eingang zum Vergleichen, nach seinem Port"
+
+msgid "The input to join, by its port"
+msgstr "Der Eingang zum Verbinden, nach seinem Port"
+
+msgid "The input with the areas, by its port"
+msgstr "Der Eingang mit den Gebieten, nach seinem Port"
+
+msgid "The inputs to append, by their ports"
+msgstr "Die Eingänge zum Anhängen, nach ihren Ports"
+
+msgid "The item to look for"
+msgstr "Das gesuchte Element"
+
+msgid "The key of the server, or its fingerprint with SHA256 in front. A test shows it"
+msgstr "Der Schlüssel des Servers oder sein Fingerabdruck mit SHA256 davor. Ein Test zeigt ihn"
+
+msgid "The key of the service"
+msgstr "Der Schlüssel des Dienstes"
+
+msgid "The label column"
+msgstr "Die Spalte mit der Wahrheit"
+
+msgid "The largest distance. Without it, every pair of rows is compared"
+msgstr "Die größte Entfernung. Ohne sie wird jedes Paar von Zeilen verglichen"
+
+msgid "The largest item comes first"
+msgstr "Das größte Element kommt zuerst"
+
+msgid "The largest value. Empty is 0.2 for psi and 0.1 for the others"
+msgstr "Der größte Wert. Leer ist 0.2 für psi und 0.1 für die anderen"
+
+msgid "The least similarity of a match, from 0 to 1, which is the same text"
+msgstr "Die geringste Ähnlichkeit eines Treffers, von 0 bis 1, was derselbe Text ist"
+
+msgid "The listed columns identify each row"
+msgstr "Die aufgelisteten Spalten identifizieren jede Zeile"
+
+msgid "The metric to choose by. Empty is mase: the error as a multiple of what a series changes from one season to the next. A function of the project is one, too"
+msgstr "Die Metrik, nach der gewählt wird. Leer ist mase: der Fehler als Vielfaches dessen, was sich eine Zeitreihe von einer Saison zur nächsten ändert. Auch eine Funktion des Projekts ist eine"
+
+msgid "The metric to optimize and to compare versions by. A function of the project is one, too"
+msgstr "Die Metrik, die optimiert wird und nach der Versionen verglichen werden. Auch eine Funktion des Projekts ist eine"
+
+msgid "The name of each result. {column} alone replaces the column"
+msgstr "Der Name jedes Ergebnisses. {column} allein ersetzt die Spalte"
+
+msgid "The new value of all others. Without it they stay"
+msgstr "Der neue Wert aller anderen. Ohne ihn bleiben sie"
+
+msgid "The newest value of a time column is recent enough"
+msgstr "Der neueste Wert einer Zeitspalte ist aktuell genug"
+
+msgid "The number of rows, or a statistic of a column"
+msgstr "Die Anzahl der Zeilen oder eine Statistik einer Spalte"
+
+msgid "The number of the first page"
+msgstr "Die Nummer der ersten Seite"
+
+msgid "The number to forecast"
+msgstr "Die Zahl, die prognostiziert wird"
+
+msgid "The order of the rows. Empty leaves them as they are"
+msgstr "Die Reihenfolge der Zeilen. Leer lässt sie, wie sie sind"
+
+msgid "The parameter that takes the mark. An address needs none"
+msgstr "Der Parameter, der die Marke nimmt. Eine Adresse braucht keinen"
+
+msgid "The parameter that takes the number"
+msgstr "Der Parameter, der die Nummer nimmt"
+
+msgid "The parameter that takes the number of rows to skip"
+msgstr "Der Parameter, der die Anzahl der zu überspringenden Zeilen nimmt"
+
+msgid "The row count is within bounds"
+msgstr "Die Zeilenzahl liegt innerhalb von Grenzen"
+
+msgid "The row count or a statistic is about the same as in the last builds"
+msgstr "Die Zeilenzahl oder eine Statistik ist etwa so wie in den letzten Builds"
+
+msgid "The rows it is for. It can use prediction and probability"
+msgstr "Die Zeilen, für die sie gilt. Sie kann prediction und probability verwenden"
+
+msgid "The rows that both tables have, or the ones that the other table lacks"
+msgstr "Die Zeilen, die beide Tabellen haben, oder die, die der anderen Tabelle fehlen"
+
+msgid "The rows that it is expected of. Empty is every row"
+msgstr "Die Zeilen, von denen es erwartet wird. Leer ist jede Zeile"
+
+msgid "The rows themselves, for a small table that is typed in"
+msgstr "Die Zeilen selbst, für eine kleine eingetippte Tabelle"
+
+msgid "The same as `max`, for the measure psi"
+msgstr "Dasselbe wie `max`, für das Maß psi"
+
+msgid "The service of the database, such as FREEPDB1"
+msgstr "Der Dienst der Datenbank, etwa FREEPDB1"
+
+msgid "The smallest share of rows, such as 0.9"
+msgstr "Der kleinste Anteil der Zeilen, etwa 0.9"
+
+msgid "The start: a column, or an expression"
+msgstr "Der Anfang: eine Spalte oder ein Ausdruck"
+
+msgid "The statistic. distinct is the number of distinct values, and fits any column"
+msgstr "Die Statistik. distinct ist die Anzahl verschiedener Werte und passt zu jeder Spalte"
+
+msgid "The steps, applied in order to the input `data`"
+msgstr "Die Schritte, der Reihe nach auf den Eingang `data` angewendet"
+
+msgid "The tables of Unity Catalog, through a SQL warehouse of Databricks."
+msgstr "Die Tabellen des Unity Catalog, über ein SQL-Warehouse von Databricks."
+
+msgid "The tables of an Apache Iceberg catalog, such as Polaris, Lakekeeper, Unity Catalog or AWS Glue."
+msgstr "Die Tabellen eines Apache-Iceberg-Katalogs, etwa Polaris, Lakekeeper, Unity Catalog oder AWS Glue."
+
+msgid "The text between two parts, such as a comma"
+msgstr "Der Text zwischen zwei Teilen, etwa ein Komma"
+
+msgid "The text here"
+msgstr "Der Text hier"
+
+msgid "The text there"
+msgstr "Der Text dort"
+
+msgid "The text to find"
+msgstr "Der gesuchte Text"
+
+msgid "The time or number column to match on"
+msgstr "Die Zeit- oder Zahlenspalte zum Abgleichen"
+
+msgid "The value of all other rows"
+msgstr "Der Wert aller anderen Zeilen"
+
+msgid "The value of the rows for which it is the first true one"
+msgstr "Der Wert der Zeilen, für die sie die erste zutreffende ist"
+
+msgid "The values that one parameter may take in a search."
+msgstr "Die Werte, die ein Parameter in einer Suche annehmen darf."
+
+msgid "The values to turn into columns. Empty finds them in the data, so the columns are known after a build"
+msgstr "Die Werte, die zu Spalten werden. Leer findet sie in den Daten, die Spalten sind also nach einem Build bekannt"
+
+msgid "The warehouse in the catalog"
+msgstr "Das Warehouse im Katalog"
+
+msgid "These events go to these channels."
+msgstr "Diese Ereignisse gehen in diese Kanäle."
+
+msgid "Theta"
+msgstr "Theta"
+
+msgid "Those values. Empty finds them in the data, so the columns are known after a build"
+msgstr "Diese Werte. Leer findet sie in den Daten, die Spalten sind also nach einem Build bekannt"
+
+msgid "Three algorithms as they are. A first answer in seconds"
+msgstr "Drei Algorithmen, wie sie sind. Eine erste Antwort in Sekunden"
+
+msgid "To read from a database or a service: always, never or an interval such as 1h"
+msgstr "Zum Lesen aus einer Datenbank oder einem Dienst: always, never oder ein Abstand wie 1h"
+
+msgid "To read: a new column with the file that each row comes from"
+msgstr "Zum Lesen: eine neue Spalte mit der Datei, aus der jede Zeile stammt"
+
+msgid "To read: a query that runs in the database"
+msgstr "Zum Lesen: eine Abfrage, die in der Datenbank läuft"
+
+msgid "To read: what to ask a web service, or the address of a file there"
+msgstr "Zum Lesen: was ein Webdienst gefragt wird, oder die Adresse einer Datei dort"
+
+msgid "Transforms a table with an ordered list of ops.\n\nJoins read the other inputs by their port, and an op can write the rows it leaves out to an output of its own."
+msgstr "Transformiert eine Tabelle mit einer geordneten Liste von Operationen.\n\nJoins lesen die anderen Eingänge über ihren Port, und eine Operation kann die Zeilen, die sie weglässt, in einen eigenen Ausgang schreiben."
+
+msgid "Transforms data with one Polars SQL statement. Every input is a table, named by its port."
+msgstr "Transformiert Daten mit einer Anweisung in Polars SQL. Jeder Eingang ist eine Tabelle, benannt nach ihrem Port."
+
+msgid "Tries sets of parameters and keeps the best one"
+msgstr "Probiert Parametersätze und behält den besten"
+
+msgid "Trims texts and changes their case"
+msgstr "Entfernt Leerzeichen und ändert die Großschreibung von Texten"
+
+msgid "Turns columns into rows"
+msgstr "Wandelt Spalten in Zeilen um"
+
+msgid "Turns columns into rows."
+msgstr "Wandelt Spalten in Zeilen um."
+
+msgid "Turns several blanks in a row into one"
+msgstr "Macht aus mehreren Leerzeichen hintereinander eines"
+
+msgid "Turns the fields of JSON objects into columns"
+msgstr "Wandelt die Felder von JSON-Objekten in Spalten um"
+
+msgid "Turns the values of a column into columns"
+msgstr "Wandelt die Werte einer Spalte in Spalten um"
+
+msgid "Turns the values of a column into columns."
+msgstr "Wandelt die Werte einer Spalte in Spalten um."
+
+msgid "Two algorithms that learn from all series, against the last season. A first answer in seconds"
+msgstr "Zwei Algorithmen, die aus allen Zeitreihen lernen, gegen die letzte Saison. Eine erste Antwort in Sekunden"
+
+msgid "Up to some thousand rows"
+msgstr "Bis zu einigen Tausend Zeilen"
+
+msgid "Up to some thousand rows, classification"
+msgstr "Bis zu einigen Tausend Zeilen, Klassifikation"
+
+msgid "Up to some thousand rows, regression"
+msgstr "Bis zu einigen Tausend Zeilen, Regression"
+
+msgid "Weights for the columns that matter"
+msgstr "Gewichte für die Spalten, auf die es ankommt"
+
+msgid "Weights for the columns that matter, regression"
+msgstr "Gewichte für die Spalten, auf die es ankommt, Regression"
+
+msgid "What a missing value becomes with `missing: constant`"
+msgstr "Was ein fehlender Wert mit `missing: constant` wird"
+
+msgid "What a missing value becomes. Empty is the median, and for a category a value of its own"
+msgstr "Was ein fehlender Wert wird. Leer ist der Median, und bei einer Kategorie ein eigener Wert"
+
+msgid "What a step without a value gets. Without it, it stays empty"
+msgstr "Was ein Schritt ohne Wert bekommt. Ohne Angabe bleibt er leer"
+
+msgid "What a step without a value gets: a straight line between its neighbours, the last value before it, zero, or nothing (empty)"
+msgstr "Was ein Schritt ohne Wert bekommt: eine gerade Linie zwischen den Nachbarn, den letzten Wert davor, null oder nichts (empty)"
+
+msgid "What becomes of one column when its rows are brought to regular steps."
+msgstr "Was aus einer Spalte wird, wenn ihre Zeilen auf regelmäßige Schritte gebracht werden."
+
+msgid "What becomes of several values. A list gives a set of columns for each"
+msgstr "Was aus mehreren Werten wird. Eine Liste ergibt je einen Satz von Spalten"
+
+msgid "What clusters are called, by their number. The largest one is 1. Others are called Cluster 2"
+msgstr "Wie Cluster heißen, nach ihrer Nummer. Das größte ist 1. Andere heißen Cluster 2"
+
+msgid "What comes after the address of the connection, such as orders"
+msgstr "Was nach der Adresse der Verbindung kommt, etwa orders"
+
+msgid "What comes first"
+msgstr "Was zuerst kommt"
+
+msgid "What comes in its place. Empty removes it"
+msgstr "Was an seine Stelle kommt. Leer entfernt es"
+
+msgid "What counts for one column. It takes what it leaves out from the check, as long as both measure the same."
+msgstr "Was für eine Spalte gilt. Was fehlt, übernimmt es von der Prüfung, solange beide dasselbe messen."
+
+msgid "What each list becomes"
+msgstr "Was aus jeder Liste wird"
+
+msgid "What every address starts with, such as https://api.example.com/v2"
+msgstr "Womit jede Adresse beginnt, etwa https://api.example.com/v2"
+
+msgid "What fills the new columns"
+msgstr "Womit die neuen Spalten gefüllt werden"
+
+msgid "What follows from the last values and errors, after the season"
+msgstr "Was aus den letzten Werten und Fehlern folgt, nach der Saison"
+
+msgid "What has been used for decades. Each series is looked at alone, so no other column counts"
+msgstr "Was seit Jahrzehnten verwendet wird. Jede Zeitreihe wird für sich betrachtet, andere Spalten zählen also nicht"
+
+msgid "What hides a character"
+msgstr "Was ein Zeichen verbirgt"
+
+msgid "What is compared, and how long it is searched"
+msgstr "Was verglichen wird und wie lange gesucht wird"
+
+msgid "What is compared, how long it is searched, and whether the best compete together"
+msgstr "Was verglichen wird, wie lange gesucht wird und ob die besten zusammen antreten"
+
+msgid "What is expected of a row, such as prediction = 'urgent'"
+msgstr "Was von einer Zeile erwartet wird, etwa prediction = 'urgent'"
+
+msgid "What is said for these rows instead"
+msgstr "Was stattdessen für diese Zeilen gesagt wird"
+
+msgid "What is taken of the column"
+msgstr "Was von der Spalte genommen wird"
+
+msgid "What it is computed from. A number of rows needs none"
+msgstr "Woraus es berechnet wird. Eine Anzahl von Zeilen braucht nichts"
+
+msgid "What it says"
+msgstr "Was sie sagt"
+
+msgid "What it shows, in this order"
+msgstr "Was er zeigt, in dieser Reihenfolge"
+
+msgid "What must be true of two rows besides equal keys."
+msgstr "Was für zwei Zeilen außer gleichen Schlüsseln gelten muss."
+
+msgid "What of a date becomes a number. Weekdays count from Monday, 1"
+msgstr "Was von einem Datum zu einer Zahl wird. Wochentage zählen ab Montag, 1"
+
+msgid "What one row of each kind brings in. A cost is a negative number. Positive is the second of two classes."
+msgstr "Was eine Zeile jeder Art einbringt. Kosten sind eine negative Zahl. Positiv ist die zweite von zwei Klassen."
+
+msgid "What right and wrong predictions are worth. Gives the metric profit, per row"
+msgstr "Was richtige und falsche Vorhersagen wert sind. Ergibt die Metrik profit, je Zeile"
+
+msgid "What similar rows had"
+msgstr "Was ähnliche Zeilen hatten"
+
+msgid "What similar rows had, classification"
+msgstr "Was ähnliche Zeilen hatten, Klassifikation"
+
+msgid "What similar rows had, regression"
+msgstr "Was ähnliche Zeilen hatten, Regression"
+
+msgid "What stands between the items of the text"
+msgstr "Was zwischen den Elementen des Texts steht"
+
+msgid "What takes a second person"
+msgstr "Was eine zweite Person braucht"
+
+msgid "What takes a second person. The one on `main` counts, so no branch can switch it off for itself."
+msgstr "Was eine zweite Person braucht. Es gilt das auf `main`, kein Branch kann es also für sich abschalten."
+
+msgid "What the column is compared with. null and not_null need none"
+msgstr "Womit die Spalte verglichen wird. null und not_null brauchen nichts"
+
+msgid "What the column override says. Empty is the expression"
+msgstr "Was die Spalte override sagt. Leer ist der Ausdruck"
+
+msgid "What the credential asks for, such as PRINCIPAL_ROLE:ALL for Polaris"
+msgstr "Was die Zugangsdaten anfordern, etwa PRINCIPAL_ROLE:ALL für Polaris"
+
+msgid "What the function fits. It decides the metrics and how rows are held out"
+msgstr "Was die Funktion trainiert. Es entscheidet über die Metriken und darüber, wie Zeilen zurückgehalten werden"
+
+msgid "What the model learns. It decides which algorithms fit"
+msgstr "Was das Modell lernt. Es entscheidet, welche Algorithmen passen"
+
+msgid "What the page is called"
+msgstr "Wie die Seite heißt"
+
+msgid "What the step is for"
+msgstr "Wozu der Schritt dient"
+
+msgid "What the values are. Empty follows the type of the column: a string is a category"
+msgstr "Was die Werte sind. Leer folgt dem Typ der Spalte: Ein String ist eine Kategorie"
+
+msgid "What to ask a web service for, and where the rows are in its answer."
+msgstr "Was ein Webdienst gefragt wird, und wo die Zeilen in seiner Antwort sind."
+
+msgid "Where it stands on the axis of what is measured"
+msgstr "Wo sie auf der Achse dessen steht, was gemessen wird"
+
+msgid "Where one bin ends and the next one starts"
+msgstr "Wo eine Klasse endet und die nächste beginnt"
+
+msgid "Where the credential gets its token. Empty asks the catalog"
+msgstr "Wo die Zugangsdaten ihr Token bekommen. Leer fragt den Katalog"
+
+msgid "Where the mark is in the answer, such as meta.next. The last page has none"
+msgstr "Wo die Marke in der Antwort ist, etwa meta.next. Die letzte Seite hat keine"
+
+msgid "Where the rows are in JSON, such as data.items. Empty: the whole answer"
+msgstr "Wo die Zeilen im JSON sind, etwa data.items. Leer: die ganze Antwort"
+
+msgid "Whether an empty text stays or becomes null"
+msgstr "Ob ein leerer Text bleibt oder null wird"
+
+msgid "Whether others should build on it. What reads a deprecated dataset gets a warning"
+msgstr "Ob andere darauf aufbauen sollten. Was einen abgekündigten Datensatz liest, bekommt eine Warnung"
+
+msgid "Whether the average of the best three competes, too. Empty follows the preset"
+msgstr "Ob der Durchschnitt der besten drei auch antritt. Leer folgt der Voreinstellung"
+
+msgid "Whether the best three also compete together: as their average (blend), or with a small model on top (stack). Empty follows the preset"
+msgstr "Ob die besten drei auch zusammen antreten: als ihr Durchschnitt (blend) oder mit einem kleinen Modell obendrauf (stack). Leer folgt der Voreinstellung"
+
+msgid "Whether what is measured has a logarithmic axis"
+msgstr "Ob das, was gemessen wird, eine logarithmische Achse hat"
+
+msgid "Whether é stays or becomes e"
+msgstr "Ob é bleibt oder e wird"
+
+msgid "Which groups are compared, and by what."
+msgstr "Welche Gruppen verglichen werden, und wonach."
+
+msgid "Which of the last values a model for all series sees. 1 is the last one. Empty chooses"
+msgstr "Welche der letzten Werte ein Modell für alle Zeitreihen sieht. 1 ist der letzte. Leer wählt selbst"
+
+msgid "Which share of the rows is expected to be unusual. So many of them are marked"
+msgstr "Welcher Anteil der Zeilen als auffällig erwartet wird. So viele davon werden markiert"
+
+msgid "Who answers for it: a person, a team or an address"
+msgstr "Wer dafür verantwortlich ist: eine Person, ein Team oder eine Adresse"
+
+msgid "Whoever started a run cannot decide its approvals. Somebody else has to"
+msgstr "Wer einen Lauf gestartet hat, kann nicht über seine Freigaben entscheiden. Das muss jemand anderes tun"
+
+msgid "Words to find it by"
+msgstr "Wörter, mit denen man ihn findet"
+
+msgid "Worker pool to run on"
+msgstr "Worker-Pool, auf dem sie läuft"
+
+msgid "XGBoost"
+msgstr "XGBoost"
+
+msgid "`datenstrecke.yaml`"
+msgstr "`datenstrecke.yaml`"
+
+msgid "diagonal keeps columns that only one side has. relaxed finds a common type"
+msgstr "diagonal behält Spalten, die nur eine Seite hat. relaxed findet einen gemeinsamen Typ"
+
+msgid "explicit runs the transform only when it or one of its outputs is a build target"
+msgstr "explicit führt die Transformation nur aus, wenn sie oder einer ihrer Ausgänge ein Ziel des Builds ist"
+
+msgid "false keeps no snapshot: what reads it reads through it"
+msgstr "false behält keinen Snapshot: Was ihn liest, liest durch ihn hindurch"
+
+msgid "false leaves the step out, as if it were not there"
+msgstr "false lässt den Schritt aus, als gäbe es ihn nicht"
+
+msgid "false leaves the transform out of every build. What it wrote before stays"
+msgstr "false lässt die Transformation bei jedem Build weg. Was sie früher geschrieben hat, bleibt"
+
+msgid "figure is one number, without an axis"
+msgstr "figure ist eine Zahl, ohne Achse"
+
+msgid "left also keeps rows without a match"
+msgstr "left behält auch Zeilen ohne Treffer"
+
+msgid "mark adds a column NAME_outlier, clip takes the bound, null clears the value"
+msgstr "mark fügt eine Spalte NAME_outlier hinzu, clip nimmt die Grenze, null leert den Wert"
+
+msgid "standard gives mean 0 and deviation 1, min_max the range 0 to 1, robust uses median and quartiles"
+msgstr "standard ergibt Mittelwert 0 und Abweichung 1, min_max den Bereich 0 bis 1, robust verwendet Median und Quartile"
+
+msgid "verified also checks the certificate of the server"
+msgstr "verified prüft auch das Zertifikat des Servers"
+
+msgid "verified uses TLS and checks the certificate of the server"
+msgstr "verified verwendet TLS und prüft das Zertifikat des Servers"
+
+msgid "A column by which readers narrow down what the page shows. Nothing changes in the file when they do."
+msgstr "Eine Spalte, nach der Leser einschränken, was die Seite zeigt. In der Datei ändert sich dabei nichts."
+
+msgid "A column. The rows with the same value have totals of their own"
+msgstr "Eine Spalte. Die Zeilen mit demselben Wert haben eigene Summen"
+
+msgid "A key in a header or in the query, a bearer token, a user with a password, or OAuth 2.0"
+msgstr "Ein Schlüssel in einem Header oder in der Abfrage, ein Bearer-Token, ein Benutzer mit Passwort oder OAuth 2.0"
+
+msgid "A number below a column of a table, taken of all its rows."
+msgstr "Eine Zahl unter einer Spalte einer Tabelle, aus allen ihren Zeilen."
+
+msgid "A sentence below the heading, such as how a number is counted"
+msgstr "Ein Satz unter der Überschrift, etwa wie eine Zahl gezählt wird"
+
+msgid "Colors of cells. The first rule that fits a cell counts"
+msgstr "Farben von Zellen. Es gilt die erste Regel, die auf eine Zelle passt"
+
+msgid "Colors the cells of a column: all of them by how high their number is, or the ones that fit a rule."
+msgstr "Färbt die Zellen einer Spalte: alle danach, wie hoch ihre Zahl ist, oder die, auf die eine Regel passt."
+
+msgid "Columns of numbers that are shown as their share of the total of all rows"
+msgstr "Zahlenspalten, die als Anteil an der Summe aller Zeilen gezeigt werden"
+
+msgid "Draws a frame around the nodes that share it. sales/cleaning is one in another"
+msgstr "Zeichnet einen Rahmen um die Knoten, die sie teilen. sales/cleaning liegt in einer anderen"
+
+msgid "E-mail channels that get the report with its numbers when a build in prod has renewed its data"
+msgstr "E-Mail-Kanäle, die den Bericht mit seinen Zahlen bekommen, wenn ein Build in prod seine Daten erneuert hat"
+
+msgid "Files in Nextcloud, ownCloud, or on another server that speaks WebDAV."
+msgstr "Dateien in Nextcloud, ownCloud oder auf einem anderen Server, der WebDAV spricht."
+
+msgid "Files, tables of a lake or datasets of other projects that this one reads"
+msgstr "Dateien, Tabellen eines Lakes oder Datensätze anderer Projekte, die dieses liest"
+
+msgid "For POST: the values to send, such as filter: {since: ${run.date}}"
+msgstr "Für POST: die Werte, die gesendet werden, etwa filter: {since: ${run.date}}"
+
+msgid "For POST: true says that it changes nothing in the service, so a build may try it several times"
+msgstr "Für POST: true besagt, dass es im Dienst nichts ändert, sodass ein Build es mehrmals versuchen darf"
+
+msgid "For POST: whether the body is JSON, or a form as a web page sends it"
+msgstr "Für POST: ob der Body JSON ist oder ein Formular, wie eine Webseite es sendet"
+
+msgid "For a figure: a column with times. It then shows the last period, and how it changed"
+msgstr "Für eine Kennzahl: eine Spalte mit Zeiten. Sie zeigt dann den letzten Zeitraum und wie er sich verändert hat"
+
+msgid "How a rule compares. Without it, the color goes from pale to strong"
+msgstr "Wie eine Regel vergleicht. Ohne diese Angabe geht die Farbe von blass bis kräftig"
+
+msgid "How many of the 12 columns it takes"
+msgstr "Wie viele der 12 Spalten es einnimmt"
+
+msgid "How many rows it takes"
+msgstr "Wie viele Zeilen es einnimmt"
+
+msgid "How old its snapshot in prod may get, such as 26h. The server tells when it is older"
+msgstr "Wie alt der Snapshot in prod werden darf, etwa 26h. Der Server meldet, wenn er älter ist"
+
+msgid "In Nextcloud an app password, which can be taken back alone"
+msgstr "In Nextcloud ein App-Passwort, das sich einzeln zurücknehmen lässt"
+
+msgid "Leaves the heading out on the page, for more room below it"
+msgstr "Lässt die Überschrift auf der Seite weg, damit darunter mehr Platz ist"
+
+msgid "Lines across the chart, such as a target. A figure is compared with the first one"
+msgstr "Linien quer durch das Diagramm, etwa ein Zielwert. Eine Kennzahl wird mit der ersten verglichen"
+
+msgid "Only for a database behind an SSH server: the address of that one"
+msgstr "Nur für eine Datenbank hinter einem SSH-Server: dessen Adresse"
+
+msgid "POST sends a body, as a search or GraphQL wants it"
+msgstr "POST sendet einen Body, wie es eine Suche oder GraphQL verlangt"
+
+msgid "Seconds to wait for the next piece of an answer"
+msgstr "Sekunden, die auf das nächste Stück einer Antwort gewartet wird"
+
+msgid "The ID that the service gave to this client"
+msgstr "Die ID, die der Dienst diesem Client gegeben hat"
+
+msgid "The WebDAV address, such as https://cloud.example.com/remote.php/dav/files/etl. Nextcloud shows it in the settings of its files"
+msgstr "Die WebDAV-Adresse, etwa https://cloud.example.com/remote.php/dav/files/etl. Nextcloud zeigt sie in den Einstellungen seiner Dateien"
+
+msgid "The column in which it starts, from 0 to 11"
+msgstr "Die Spalte, in der es beginnt, von 0 bis 11"
+
+msgid "The column that it is about"
+msgstr "Die Spalte, um die es geht"
+
+msgid "The column whose cells have a color"
+msgstr "Die Spalte, deren Zellen eine Farbe haben"
+
+msgid "The column. It counts for every item that has it"
+msgstr "Die Spalte. Sie gilt für jedes Element, das sie hat"
+
+msgid "The first rows of a dataset or of a query, with what they add up to."
+msgstr "Die ersten Zeilen eines Datensatzes oder einer Abfrage, mit dem, was sie ergeben."
+
+msgid "The folder, such as exports. Empty is everything at the address"
+msgstr "Der Ordner, etwa exports. Leer ist alles unter der Adresse"
+
+msgid "The key of the SSH server, or its fingerprint with SHA256 in front. A test shows it"
+msgstr "Der Schlüssel des SSH-Servers oder sein Fingerabdruck mit SHA256 davor. Ein Test zeigt ihn"
+
+msgid "The last row: a number for all rows, also the ones that are not shown"
+msgstr "Die letzte Zeile: eine Zahl für alle Zeilen, auch für die, die nicht gezeigt werden"
+
+msgid "The projects that may read its snapshot in prod, or true for every project on the server"
+msgstr "Die Projekte, die seinen Snapshot in prod lesen dürfen, oder true für jedes Projekt auf dem Server"
+
+msgid "The row in which it starts, from 0. A row is 40 pixels high"
+msgstr "Die Zeile, in der es beginnt, ab 0. Eine Zeile ist 40 Pixel hoch"
+
+msgid "The secret that belongs to the ID"
+msgstr "Das Geheimnis, das zu der ID gehört"
+
+msgid "To read: a dataset that another project shares, as PROJECT/DATASET. It needs no connection"
+msgstr "Zum Lesen: ein Datensatz, den ein anderes Projekt teilt, als PROJEKT/DATENSATZ. Er braucht keine Verbindung"
+
+msgid "What a rule compares the cells with"
+msgstr "Womit eine Regel die Zellen vergleicht"
+
+msgid "What readers can filter the page by. Everybody who sees its numbers sees the values of the column"
+msgstr "Wonach Leser die Seite filtern können. Alle, die ihre Zahlen sehen, sehen auch die Werte der Spalte"
+
+msgid "What the filter is called, when that is not the name of the column"
+msgstr "Wie der Filter heißt, wenn es nicht der Name der Spalte ist"
+
+msgid "What the token is for. Several are parted by a space"
+msgstr "Wofür das Token gilt. Mehrere werden durch ein Leerzeichen getrennt"
+
+msgid "Where OAuth hands out tokens, such as https://example.com/token"
+msgstr "Wo OAuth Tokens ausgibt, etwa https://example.com/token"
+
+msgid "Where an item stands on the grid of a page, and how large it is there."
+msgstr "Wo ein Element im Raster einer Seite steht und wie groß es dort ist."
+
+msgid "Where it stands on the page and how large it is. Without it, items follow each other"
+msgstr "Wo es auf der Seite steht und wie groß es ist. Ohne diese Angabe folgen die Elemente aufeinander"
+
+msgid "Where the parameter goes. In a JSON body, page.after is the part after of page"
+msgstr "Wohin der Parameter kommt. In einem JSON-Body ist page.after der Teil after von page"
+
+msgid "Whether a build may send a POST, which can change something in the service"
+msgstr "Ob ein Build ein POST senden darf, das im Dienst etwas ändern kann"
+
+msgid "Which color"
+msgstr "Welche Farbe"

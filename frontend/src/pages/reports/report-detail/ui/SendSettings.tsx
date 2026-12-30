@@ -1,3 +1,4 @@
+import { Trans } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 
@@ -19,11 +20,13 @@ export function SendSettings({ to, onChange }: Props) {
   return (
     <FieldSet className="gap-2">
       <FieldLegend variant="label" className="mb-0 font-bold">
-        Send by e-mail
+        <Trans>Send by e-mail</Trans>
       </FieldLegend>
       <p className="text-xs text-muted-foreground">
-        Once it is published, after each build that renews its data in prod. Whoever gets the e-mail sees these numbers,
-        also without an account.
+        <Trans>
+          Once it is published, after each build that renews its data in prod. Whoever gets the e-mail sees these
+          numbers, also without an account.
+        </Trans>
       </p>
       {names.map((name) => {
         const channel = channels?.find((item) => item.name === name);
@@ -35,22 +38,28 @@ export function SendSettings({ to, onChange }: Props) {
             />
             <span className="font-mono text-[0.8125rem]">{name}</span>
             {channel && <span className="min-w-0 truncate text-xs text-muted-foreground">{channel.target}</span>}
-            {channels && !channel && <StatusBadge tone="warning">No such e-mail channel</StatusBadge>}
+            {channels && !channel && (
+              <StatusBadge tone="warning">
+                <Trans>No such e-mail channel</Trans>
+              </StatusBadge>
+            )}
           </Label>
         );
       })}
       {channels?.length === 0 && (
         <p className="text-xs">
-          Add a channel for an e-mail address in the{" "}
-          <Link
-            to="/projects/$project/settings/notifications"
-            params={{ project }}
-            search={{ env }}
-            className="font-bold underline"
-          >
-            settings
-          </Link>{" "}
-          first.
+          <Trans>
+            Add a channel for an e-mail address in the{" "}
+            <Link
+              to="/projects/$project/settings/notifications"
+              params={{ project }}
+              search={{ env }}
+              className="font-bold underline"
+            >
+              settings
+            </Link>{" "}
+            first.
+          </Trans>
         </p>
       )}
     </FieldSet>

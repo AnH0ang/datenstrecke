@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { ListChecksIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -24,9 +26,11 @@ export function GuideMenu() {
     <SidebarMenuItem>
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
-          <SidebarMenuButton tooltip="Getting started">
+          <SidebarMenuButton tooltip={t`Getting started`}>
             <ListChecksIcon />
-            <span>Getting started</span>
+            <span>
+              <Trans>Getting started</Trans>
+            </span>
           </SidebarMenuButton>
         </PopoverTrigger>
         <SidebarMenuBadge>
@@ -36,21 +40,23 @@ export function GuideMenu() {
           side={isMobile ? "top" : "right"}
           align="end"
           collisionPadding={16}
-          aria-label="Getting started"
+          aria-label={t`Getting started`}
           className="w-80 max-w-[calc(100vw-2rem)] space-y-3"
         >
           <div className="flex items-center justify-between">
-            <span className="font-bold">Getting started</span>
+            <span className="font-bold">
+              <Trans>Getting started</Trans>
+            </span>
             <Button
               size="xs"
               variant="ghost"
               onClick={() => {
                 close();
                 guideHide();
-                toast.info("The guide is hidden", { description: "Help brings it back, with what you have done." });
+                toast.info(t`The guide is hidden`, { description: t`Help brings it back, with what you have done.` });
               }}
             >
-              Hide
+              <Trans>Hide</Trans>
             </Button>
           </div>
           <GuideProgress {...progress} />

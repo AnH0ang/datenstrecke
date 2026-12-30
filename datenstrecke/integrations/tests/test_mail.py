@@ -4,6 +4,7 @@ import time
 
 import pytest
 import requests
+from django.utils import translation
 
 from datenstrecke.integrations.checks import mail_check
 from datenstrecke.integrations.mail import mail_later, mail_ready, mail_send
@@ -63,6 +64,14 @@ def test_a_wrong_provider_stops_the_start(settings, mailer, problem):
     settings.MAILERS = {"default": mailer}
     found = [error.msg for error in mail_check()]
     assert (problem in found[0]) if problem else found == []
+
+
+def test_a_mail_to_somebody_else_does_not_mix_two_languages(mailoutbox):
+    with translation.override("de"):
+        assert mail_send(to="pat@example.com", subject="You have a role", text="", button="Open", link="https://x.test")
+    page = mailoutbox[0].alternatives[0].content
+    assert '<html lang="en">' in page
+    assert "If the button does nothing" in page
 
 
 def test_a_line_break_in_a_name_starts_no_header(mailoutbox):

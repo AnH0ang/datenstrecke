@@ -1,3 +1,4 @@
+import { t } from "@lingui/core/macro";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
@@ -30,14 +31,14 @@ export function RunNotice() {
         .filter(Boolean)
         .join(" · "),
       action: {
-        label: "Open run",
+        label: t`Open run`,
         onClick: () =>
           void navigate({ to: "/projects/$project/runs/$run", params: { project, run: id }, search: { env } }),
       },
     };
-    if (status === "failed") toast.error("The build failed", message);
-    else if (status === "cancelled") toast.info("The build was cancelled", message);
-    else toast.success("The build succeeded", { ...message, duration: 10_000 });
+    if (status === "failed") toast.error(t`The build failed`, message);
+    else if (status === "cancelled") toast.info(t`The build was cancelled`, message);
+    else toast.success(t`The build succeeded`, { ...message, duration: 10_000 });
   };
   const before = useRef<OwnRun[]>(undefined);
   useEffect(() => {

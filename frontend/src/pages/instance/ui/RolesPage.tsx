@@ -1,3 +1,5 @@
+import { plural, t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { PlusIcon } from "lucide-react";
 import { useState } from "react";
@@ -15,7 +17,6 @@ import {
 } from "@/shared/api";
 import { Form, required, useAppForm } from "@/shared/form";
 import { ActionButton, Confirm, Loaded, Page, PageHeader } from "@/shared/kit";
-import { plural } from "@/shared/lib/format";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
@@ -44,11 +45,11 @@ export function RolesPage() {
   return (
     <Page>
       <PageHeader
-        title="Roles"
-        description="A role is a named set of scopes. Preset roles cannot be edited."
+        title={t`Roles`}
+        description={t`A role is a named set of scopes. Preset roles cannot be edited.`}
         actions={
           <ActionButton blocked={blocked} onClick={() => setDraft({ name: "", description: "", scopes: [] })}>
-            <PlusIcon /> New role
+            <PlusIcon /> <Trans>New role</Trans>
           </ActionButton>
         }
       />
@@ -63,12 +64,12 @@ export function RolesPage() {
                       {role.name}
                       {role.preset && (
                         <Badge variant="secondary" className="font-sans">
-                          Preset
+                          <Trans>Preset</Trans>
                         </Badge>
                       )}
                       {role.instance && (
                         <Badge variant="outline" className="font-sans">
-                          Instance
+                          <Trans>Instance</Trans>
                         </Badge>
                       )}
                     </CardTitle>
@@ -76,17 +77,19 @@ export function RolesPage() {
                     {!role.preset && !blocked && (
                       <CardAction className="flex gap-2">
                         <Button size="sm" variant="outline" onClick={() => setDraft(role)}>
-                          Edit
+                          <Trans>Edit</Trans>
                         </Button>
                         <Button size="sm" variant="outline" onClick={() => setDeleting(role)}>
-                          Delete
+                          <Trans>Delete</Trans>
                         </Button>
                       </CardAction>
                     )}
                   </CardHeader>
                   <CardContent className="px-5">
                     <p className="mb-2 text-xs text-muted-foreground">
-                      {role.scopes.includes("*") ? "Every scope" : plural(role.scopes.length, "scope")}
+                      {role.scopes.includes("*")
+                        ? t`Every scope`
+                        : plural(role.scopes.length, { one: "# scope", other: "# scopes" })}
                     </p>
                     <div className="flex flex-wrap gap-1">
                       {role.scopes.map((scope) => (
@@ -121,9 +124,9 @@ export function RolesPage() {
       <Confirm
         open={deleting !== null}
         onOpenChange={() => setDeleting(null)}
-        title={`Delete the role ${deleting?.name ?? ""}?`}
-        description="A role that somebody still holds cannot be deleted."
-        action="Delete"
+        title={t`Delete the role ${deleting?.name ?? ""}?`}
+        description={t`A role that somebody still holds cannot be deleted.`}
+        action={t`Delete`}
         destructive
         onConfirm={() => deleting && remove.mutate({ path: { role: deleting.id } })}
       />
@@ -151,20 +154,24 @@ function RoleForm({
   return (
     <Form form={form} className="flex h-full min-h-0 flex-col">
       <SheetHeader>
-        <SheetTitle>{id ? "Edit role" : "New role"}</SheetTitle>
-        <SheetDescription>You can give only scopes that you hold yourself.</SheetDescription>
+        <SheetTitle>{id ? t`Edit role` : t`New role`}</SheetTitle>
+        <SheetDescription>
+          <Trans>You can give only scopes that you hold yourself.</Trans>
+        </SheetDescription>
       </SheetHeader>
       <FieldGroup className="min-h-0 flex-1 overflow-auto p-5">
         <form.AppField name="name" validators={{ onSubmit: required }}>
-          {(field) => <field.TextField id="role-name" label="Name" className="font-mono" />}
+          {(field) => <field.TextField id="role-name" label={t`Name`} className="font-mono" />}
         </form.AppField>
         <form.AppField name="description">
-          {(field) => <field.TextField id="role-about" label="Description" />}
+          {(field) => <field.TextField id="role-about" label={t`Description`} />}
         </form.AppField>
         <form.Field name="scopes">
           {(field) => (
             <Field>
-              <FieldLabel>Scopes</FieldLabel>
+              <FieldLabel>
+                <Trans>Scopes</Trans>
+              </FieldLabel>
               <div className="space-y-2.5">
                 {scopes.map((item) => (
                   <Label key={item.scope} className="items-start font-normal">
@@ -180,8 +187,8 @@ function RoleForm({
                       <span className="block font-mono text-[0.8125rem] leading-4">{item.scope}</span>
                       <span className="text-xs text-muted-foreground">
                         {item.description}
-                        {item.per_environment && " · per environment"}
-                        {item.instance_only && " · instance only"}
+                        {item.per_environment && ` · ${t`per environment`}`}
+                        {item.instance_only && ` · ${t`instance only`}`}
                       </span>
                     </span>
                   </Label>
@@ -193,12 +200,12 @@ function RoleForm({
       </FieldGroup>
       <SheetFooter className="flex-row justify-end">
         <Button type="button" variant="outline" onClick={onCancel}>
-          Cancel
+          <Trans>Cancel</Trans>
         </Button>
         <form.Subscribe selector={({ values }) => !values.name || !values.scopes.length}>
           {(incomplete) => (
             <Button type="submit" disabled={incomplete || pending}>
-              Save role
+              <Trans>Save role</Trans>
             </Button>
           )}
         </form.Subscribe>

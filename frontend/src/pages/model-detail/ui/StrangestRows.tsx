@@ -1,3 +1,5 @@
+import { plural, t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
 import { cn } from "cn";
 import { ChevronRightIcon, LockIcon } from "lucide-react";
@@ -6,7 +8,7 @@ import { useState } from "react";
 import { useEnvironment } from "@/entities/environment";
 import { modelStrangestListOptions, type ModelStrangestListOutput, type Version } from "@/shared/api";
 import { EmptyState, Loaded, StatusBadge } from "@/shared/kit";
-import { count, metric, plural } from "@/shared/lib/format";
+import { count, metric } from "@/shared/lib/format";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
 import { RowDetails, type RowValues, valueShow } from "@/widgets/evaluation-report";
 
@@ -27,18 +29,20 @@ export function StrangestRows({ node, version, edges, onTry }: Props) {
   });
   if (blocked)
     return (
-      <EmptyState icon={LockIcon} title="The rows are not shown">
+      <EmptyState icon={LockIcon} title={t`The rows are not shown`}>
         {blocked}
       </EmptyState>
     );
   return (
     <Card className="gap-4 overflow-hidden pt-5 pb-0">
       <CardHeader className="px-5">
-        <CardTitle>The strangest rows</CardTitle>
+        <CardTitle>
+          <Trans>The strangest rows</Trans>
+        </CardTitle>
         <CardDescription>
           {rows.data
-            ? `${count(rows.data.rows.length)} of ${plural(rows.data.total, "row")} that the version learned from, with what makes them strange`
-            : "The model scores the rows again, which takes a few seconds"}
+            ? t`${count(rows.data.rows.length)} of ${plural(rows.data.total, { one: "# row", other: "# rows" })} that the version learned from, with what makes them strange`
+            : t`The model scores the rows again, which takes a few seconds`}
         </CardDescription>
       </CardHeader>
       {rows.data ? (
@@ -74,7 +78,7 @@ function Rows({ found, edges, onTry }: RowsProps) {
                 {others
                   .slice(0, 2)
                   .map((name) => `${name} ${valueShow(row.values[name])}`)
-                  .join(" · ") || `Row ${index + 1}`}
+                  .join(" · ") || t`Row ${index + 1}`}
               </span>
               <span className="block truncate text-xs text-muted-foreground">{reasonsTell(reasonsShow(row))}</span>
             </span>
@@ -89,7 +93,11 @@ function Rows({ found, edges, onTry }: RowsProps) {
                 </span>
                 <span className="w-12 text-right text-sm font-bold tabular-nums">{metric(row.score)}</span>
               </span>
-              {row.marked && <StatusBadge tone="warning">Marked</StatusBadge>}
+              {row.marked && (
+                <StatusBadge tone="warning">
+                  <Trans>Marked</Trans>
+                </StatusBadge>
+              )}
             </span>
             <ChevronRightIcon className={cn("size-4 shrink-0 transition-transform", open === index && "rotate-90")} />
           </button>
@@ -97,7 +105,7 @@ function Rows({ found, edges, onTry }: RowsProps) {
             <RowDetails
               row={{ ...row, reasons: reasonsShow(row) }}
               names={[...others, ...found.features]}
-              title="What moved its score the most"
+              title={t`What moved its score the most`}
               chance={false}
               onTry={onTry}
             />

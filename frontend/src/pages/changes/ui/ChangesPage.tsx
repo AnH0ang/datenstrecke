@@ -1,3 +1,5 @@
+import { plural, t } from "@lingui/core/macro";
+import { Plural, Trans } from "@lingui/react/macro";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { cn } from "cn";
@@ -33,8 +35,10 @@ import {
   testRunMutation,
 } from "@/shared/api";
 import { useAppForm, useStore } from "@/shared/form";
+import { word } from "@/shared/i18n";
 import { ActionButton, Ago, Confirm, EmptyState, Loaded, Name, Page, PageHeader, StatusBadge } from "@/shared/kit";
-import { plural, shortHash } from "@/shared/lib/format";
+import { listed, shortHash } from "@/shared/lib/format";
+import { capital } from "@/shared/lib/text";
 import { Alert, AlertDescription, AlertTitle } from "@/shared/ui/alert";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
@@ -64,8 +68,11 @@ const TINT = { added: "var(--success)", changed: "var(--warning)", removed: "var
 function counted(nodes: ChangeGetOutput["nodes"]): string {
   const data = nodes.filter((node) => node.role === "dataset").length;
   const transforms = nodes.length - data;
-  const parts = [data ? plural(data, "dataset") : "", transforms ? plural(transforms, "transform") : ""];
-  return parts.filter(Boolean).join(" and ") || "No datasets or transforms";
+  const parts = [
+    data ? plural(data, { one: "# dataset", other: "# datasets" }) : "",
+    transforms ? plural(transforms, { one: "# transform", other: "# transforms" }) : "",
+  ];
+  return listed(parts.filter(Boolean)) || t`No datasets or transforms`;
 }
 
 export function ChangesPage() {
@@ -74,10 +81,10 @@ export function ChangesPage() {
   if (isMain) {
     return (
       <Page>
-        <PageHeader title="Changes" description="What a branch brings to main, and the history of main." />
+        <PageHeader title={t`Changes`} description={t`What a branch brings to main, and the history of main.`} />
         <div data-guide="changes">
-          <EmptyState icon={GitBranchIcon} title="main is what the others are compared with">
-            Switch to a branch to see its changes and publish them.
+          <EmptyState icon={GitBranchIcon} title={t`main is what the others are compared with`}>
+            <Trans>Switch to a branch to see its changes and publish them.</Trans>
           </EmptyState>
         </div>
         <History />
@@ -132,7 +139,7 @@ function Changes({ change }: { change: ChangeGetOutput }) {
   const update = useMutation({
     ...branchUpdateMutation(),
     onSuccess: async () => {
-      toast.success(`${branch} has the newest main`);
+      toast.success(t`${branch} has the newest main`);
       await Promise.all([refresh(), client.invalidateQueries({ queryKey: ["check", project] })]);
     },
     onError: failed,
@@ -140,10 +147,10 @@ function Changes({ change }: { change: ChangeGetOutput }) {
   const publish = useMutation({
     ...branchPublishMutation(),
     onSuccess: async ({ run, missing }) => {
-      toast.success(`${branch} is published. prod follows the new main`);
+      toast.success(t`${branch} is published. prod follows the new main`);
       if (missing.length) {
-        toast.warning(`There is no project ${missing.join(" and no project ")}`, {
-          description: "The files share a dataset with it, or read one from it. Correct the name, or take it out.",
+        toast.warning(t`These projects do not exist: ${missing.join(", ")}`, {
+          description: t`The files share a dataset with it, or read one from it. Correct the name, or take it out.`,
           duration: Number.POSITIVE_INFINITY,
           closeButton: true,
         });
@@ -175,7 +182,7 @@ function Changes({ change }: { change: ChangeGetOutput }) {
   const remove = useMutation({
     ...branchDeleteMutation(),
     onSuccess: async () => {
-      toast.success(`${branch} is deleted`);
+      toast.success(t`${branch} is deleted`);
       useFlowDocument.getState().discard();
       await navigate({
         to: "/projects/$project",
@@ -196,35 +203,35 @@ function Changes({ change }: { change: ChangeGetOutput }) {
   const blocked =
     prod("flow:publish") ??
     (change.behind
-      ? "Update the branch from main first"
+      ? t`Update the branch from main first`
       : errors.length
-        ? "Fix the errors of the check first"
+        ? t`Fix the errors of the check first`
         : broken.length
-          ? "Fix the flow tests first"
+          ? t`Fix the flow tests first`
           : !change.ahead
-            ? "Nothing to publish"
+            ? t`Nothing to publish`
             : asked.missing && !unreviewed
               ? change.review.nameless
-                ? "Nobody can approve the branch as it is"
-                : "Somebody else has to approve it first"
+                ? t`Nobody can approve the branch as it is`
+                : t`Somebody else has to approve it first`
               : undefined);
 
   if (!change.files.length && !change.behind) {
     return (
       <>
-        <PageHeader title={`Changes on ${branch}`} />
+        <PageHeader title={t`Changes on ${branch}`} />
         <EmptyState
           icon={GitCompareArrowsIcon}
-          title="No changes yet"
+          title={t`No changes yet`}
           action={
             <Button asChild>
               <Link to="/projects/$project" params={{ project }} search={{ env }}>
-                Open the flow
+                <Trans>Open the flow</Trans>
               </Link>
             </Button>
           }
         >
-          Saved edits of this branch show up here, with the plan that publishing them causes in prod.
+          <Trans>Saved edits of this branch show up here, with the plan that publishing them causes in prod.</Trans>
         </EmptyState>
         <History />
       </>
@@ -234,31 +241,43 @@ function Changes({ change }: { change: ChangeGetOutput }) {
     <>
       <PageHeader
         title={
-          <>
+          <Trans>
             Publish <Name>{branch}</Name>
-          </>
+          </Trans>
         }
         badges={
           <>
-            <StatusBadge tone="info">{plural(change.ahead, "commit")} ahead</StatusBadge>
-            {change.behind > 0 && <StatusBadge tone="warning">{change.behind} behind</StatusBadge>}
+            <StatusBadge tone="info">
+              <Trans>
+                <Plural value={change.ahead} one="# commit" other="# commits" /> ahead
+              </Trans>
+            </StatusBadge>
+            {change.behind > 0 && (
+              <StatusBadge tone="warning">
+                <Trans>{change.behind} behind</Trans>
+              </StatusBadge>
+            )}
           </>
         }
-        description="Merges this branch into main. The prod environment follows main."
+        description={t`Merges this branch into main. The prod environment follows main.`}
         actions={
           <Button variant="outline" onClick={() => setDeleting(true)}>
-            <Trash2Icon /> Delete branch
+            <Trash2Icon /> <Trans>Delete branch</Trans>
           </Button>
         }
       />
       {change.behind > 0 && (
         <Alert>
           <TriangleAlertIcon />
-          <AlertTitle>main has {plural(change.behind, "newer commit")}</AlertTitle>
+          <AlertTitle>
+            <Trans>
+              main has <Plural value={change.behind} one="# newer commit" other="# newer commits" />
+            </Trans>
+          </AlertTitle>
           <AlertDescription>
             {conflicts.length
-              ? "Both sides changed the same lines. Resolve them below, then update."
-              : "Bring them into the branch, so that the check sees what prod will get."}
+              ? t`Both sides changed the same lines. Resolve them below, then update.`
+              : t`Bring them into the branch, so that the check sees what prod will get.`}
             {!conflicts.length && (
               <ActionButton
                 size="sm"
@@ -268,7 +287,7 @@ function Changes({ change }: { change: ChangeGetOutput }) {
                 disabled={update.isPending}
                 onClick={() => update.mutate({ path, body: { branch } })}
               >
-                Update from main
+                <Trans>Update from main</Trans>
               </ActionButton>
             )}
           </AlertDescription>
@@ -286,15 +305,25 @@ function Changes({ change }: { change: ChangeGetOutput }) {
           <Card className="gap-4 overflow-hidden pt-5 pb-0">
             <Tabs defaultValue="files" className="gap-4">
               <CardHeader className="px-5">
-                <CardTitle>What changes</CardTitle>
+                <CardTitle>
+                  <Trans>What changes</Trans>
+                </CardTitle>
                 <CardDescription>
-                  {counted(change.nodes)} in {plural(change.files.length, "file")}
+                  <Trans>
+                    {counted(change.nodes)} in <Plural value={change.files.length} one="# file" other="# files" />
+                  </Trans>
                 </CardDescription>
                 <CardAction>
                   <TabsList>
-                    <TabsTrigger value="files">Text</TabsTrigger>
-                    <TabsTrigger value="graph">Graph</TabsTrigger>
-                    <TabsTrigger value="commits">Commits</TabsTrigger>
+                    <TabsTrigger value="files">
+                      <Trans>Text</Trans>
+                    </TabsTrigger>
+                    <TabsTrigger value="graph">
+                      <Trans>Graph</Trans>
+                    </TabsTrigger>
+                    <TabsTrigger value="commits">
+                      <Trans>Commits</Trans>
+                    </TabsTrigger>
                   </TabsList>
                 </CardAction>
               </CardHeader>
@@ -306,7 +335,7 @@ function Changes({ change }: { change: ChangeGetOutput }) {
                         key={node.node}
                         variant="outline"
                         className="gap-1.5 font-normal"
-                        title={node.role === "dataset" ? `Dataset, ${node.type}` : `Transform, ${node.type}`}
+                        title={node.role === "dataset" ? t`Dataset, ${node.type}` : t`Transform, ${node.type}`}
                       >
                         <NodeIcon type={node.type} className="size-3" />
                         <span className="font-mono">{node.node}</span>
@@ -317,7 +346,7 @@ function Changes({ change }: { change: ChangeGetOutput }) {
                             node.status === "changed" && "text-warning-ink",
                           )}
                         >
-                          {node.status}
+                          {word(node.status)}
                         </span>
                       </Badge>
                     ))}
@@ -367,23 +396,27 @@ function Changes({ change }: { change: ChangeGetOutput }) {
           <DataChanges />
           <Card className="gap-4 py-5">
             <CardHeader className="px-5">
-              <CardTitle>Describe it</CardTitle>
-              <CardDescription>The title becomes the message of the merge.</CardDescription>
+              <CardTitle>
+                <Trans>Describe it</Trans>
+              </CardTitle>
+              <CardDescription>
+                <Trans>The title becomes the message of the merge.</Trans>
+              </CardDescription>
             </CardHeader>
             <CardContent className="px-5">
               <FieldGroup className="gap-4">
                 <form.AppField name="title">
                   {(field) => (
-                    <field.TextField id="mr-title" label="Title" onBlur={keep} placeholder={`Publish ${branch}`} />
+                    <field.TextField id="mr-title" label={t`Title`} onBlur={keep} placeholder={t`Publish ${branch}`} />
                   )}
                 </form.AppField>
                 <form.AppField name="about">
                   {(field) => (
                     <field.TextAreaField
                       id="mr-about"
-                      label="Description"
+                      label={t`Description`}
                       onBlur={keep}
-                      placeholder="Why, and what to look at"
+                      placeholder={t`Why, and what to look at`}
                     />
                   )}
                 </form.AppField>
@@ -411,48 +444,50 @@ function Changes({ change }: { change: ChangeGetOutput }) {
         <div className="space-y-6">
           <Card className="gap-4 py-5">
             <CardHeader className="px-5">
-              <CardTitle>Before publishing</CardTitle>
+              <CardTitle>
+                <Trans>Before publishing</Trans>
+              </CardTitle>
             </CardHeader>
             <CardContent className="space-y-3 px-5">
               <Gate
                 state={check.isError ? "bad" : !check.data ? "open" : errors.length ? "bad" : "good"}
                 title={
                   check.isError
-                    ? "The check did not run"
+                    ? t`The check did not run`
                     : !check.data
-                      ? "Checking…"
+                      ? t`Checking…`
                       : errors.length
-                        ? plural(errors.length, "problem")
-                        : "Check passed"
+                        ? plural(errors.length, { one: "# problem", other: "# problems" })
+                        : t`Check passed`
                 }
               >
                 {check.isError
                   ? errorText(check.error)
                   : (errors[0]?.message ??
                     (check.data
-                      ? `${plural(Object.keys(check.data.schemas).length, "schema")} derived. It runs again with the connections of prod.`
+                      ? t`${plural(Object.keys(check.data.schemas).length, { one: "# schema", other: "# schemas" })} derived. It runs again with the connections of prod.`
                       : ""))}
               </Gate>
               <Gate
                 state={tests.isError ? "bad" : !tests.data ? "open" : broken.length ? "bad" : "good"}
                 title={
                   tests.isError
-                    ? "The flow tests did not run"
+                    ? t`The flow tests did not run`
                     : !tests.data
                       ? mayTest
-                        ? "Testing…"
-                        : "Flow tests were not run"
+                        ? t`Testing…`
+                        : t`Flow tests were not run`
                       : !tests.data.tests.length
-                        ? "No flow tests"
+                        ? t`No flow tests`
                         : broken.length
-                          ? `${broken.length} of ${tests.data.tests.length} flow tests fail`
-                          : `${plural(tests.data.tests.length, "flow test")} passed`
+                          ? t`${broken.length} of ${tests.data.tests.length} flow tests fail`
+                          : t`${plural(tests.data.tests.length, { one: "# flow test", other: "# flow tests" })} passed`
                 }
               >
                 {tests.isError
                   ? errorText(tests.error)
                   : broken[0]
-                    ? `${broken[0].name}${broken[0].transform ? `, on ${broken[0].transform}` : ""}: ${broken[0].message.split("\n")[0]}`
+                    ? `${broken[0].transform ? t`${broken[0].name}, on ${broken[0].transform}` : broken[0].name}: ${broken[0].message.split("\n")[0]}`
                     : ""}
               </Gate>
               <ColumnsGate {...impact} />
@@ -461,7 +496,7 @@ function Changes({ change }: { change: ChangeGetOutput }) {
               <SharedGate shared={newlyShared(change.files)} />
               <Gate
                 state={change.behind ? "bad" : "good"}
-                title={change.behind ? "Behind main" : "Up to date with main"}
+                title={change.behind ? t`Behind main` : t`Up to date with main`}
               />
             </CardContent>
           </Card>
@@ -469,32 +504,36 @@ function Changes({ change }: { change: ChangeGetOutput }) {
           <Card className="gap-4 py-5">
             <CardHeader className="px-5">
               <CardTitle>
-                Plan for <Name>prod</Name>
+                <Trans>
+                  Plan for <Name>prod</Name>
+                </Trans>
               </CardTitle>
-              <CardDescription>What the next build of prod does after the merge</CardDescription>
+              <CardDescription>
+                <Trans>What the next build of prod does after the merge</Trans>
+              </CardDescription>
             </CardHeader>
             <CardContent className="space-y-3 px-5 text-sm">
               {plan.error ? (
                 <p className="text-destructive-ink">{errorText(plan.error)}</p>
               ) : !plan.data ? (
                 <p className="text-muted-foreground">
-                  {prod("run:read") ?? (change.behind ? "It shows once the branch is up to date." : "Planning…")}
+                  {prod("run:read") ?? (change.behind ? t`It shows once the branch is up to date.` : t`Planning…`)}
                 </p>
               ) : (
                 <>
-                  <PlanLine label="Builds" data={next.builds} />
+                  <PlanLine label={t`Builds`} data={next.builds} />
                   <PlanLine
-                    label="Takes from the branch"
+                    label={t`Takes from the branch`}
                     data={next.taken}
-                    hint="Built already with the same fingerprint, so nothing is computed again"
+                    hint={t`Built already with the same fingerprint, so nothing is computed again`}
                   />
                   <PlanLine
-                    label="Has already"
+                    label={t`Has already`}
                     data={next.there}
-                    hint="Built before with the same fingerprint, so nothing is computed again"
+                    hint={t`Built before with the same fingerprint, so nothing is computed again`}
                   />
-                  <PlanLine label="Stays as it is" data={next.stays} />
-                  <PlanLine label="Keeps" data={next.keeps} />
+                  <PlanLine label={t`Stays as it is`} data={next.stays} />
+                  <PlanLine label={t`Keeps`} data={next.keeps} />
                 </>
               )}
               <form.Field name="build">
@@ -505,7 +544,7 @@ function Changes({ change }: { change: ChangeGetOutput }) {
                       disabled={Boolean(prod("flow:run"))}
                       onCheckedChange={(on) => field.handleChange(on === true)}
                     />
-                    Build prod right after publishing
+                    <Trans>Build prod right after publishing</Trans>
                   </Label>
                 )}
               </form.Field>
@@ -513,10 +552,12 @@ function Changes({ change }: { change: ChangeGetOutput }) {
                 <Label className="items-start leading-snug font-normal">
                   <Checkbox checked={unreviewed} onCheckedChange={(on) => setAlone(on === true ? change.head : "")} />
                   <span>
-                    Publish without a review
-                    <span className="block text-muted-foreground">
-                      You may, as an administrator. The audit log says that you did.
-                    </span>
+                    <Trans>
+                      Publish without a review
+                      <span className="block text-muted-foreground">
+                        You may, as an administrator. The audit log says that you did.
+                      </span>
+                    </Trans>
                   </span>
                 </Label>
               )}
@@ -526,7 +567,7 @@ function Changes({ change }: { change: ChangeGetOutput }) {
                 disabled={publish.isPending}
                 onClick={() => setConfirming(true)}
               >
-                {publish.isPending ? "Checking and merging…" : "Publish to prod"}
+                {publish.isPending ? t`Checking and merging…` : t`Publish to prod`}
               </ActionButton>
             </CardContent>
           </Card>
@@ -535,17 +576,22 @@ function Changes({ change }: { change: ChangeGetOutput }) {
       <Confirm
         open={confirming}
         onOpenChange={setConfirming}
-        title={`Publish ${branch} to prod?`}
-        description={`${counted(change.nodes)} ${change.nodes.length === 1 ? "changes" : "change"} in main. ${build ? `prod then builds ${plural(next.builds.length, "dataset")}.` : "prod changes with its next build."}`}
-        action="Publish"
+        title={t`Publish ${branch} to prod?`}
+        description={[
+          t`What changes in main: ${counted(change.nodes)}.`,
+          build
+            ? plural(next.builds.length, { one: "prod then builds # dataset.", other: "prod then builds # datasets." })
+            : t`prod changes with its next build.`,
+        ].join(" ")}
+        action={t`Publish`}
         onConfirm={() => void form.handleSubmit().catch(failed)}
       />
       <Confirm
         open={deleting}
         onOpenChange={setDeleting}
-        title={`Delete ${branch}?`}
-        description={`Its ${plural(change.ahead, "unpublished commit")} and its environment are gone for good. Snapshots that nothing else uses are collected later.`}
-        action="Delete branch"
+        title={t`Delete ${branch}?`}
+        description={t`Its ${plural(change.ahead, { one: "# unpublished commit", other: "# unpublished commits" })} and its environment are gone for good. Snapshots that nothing else uses are collected later.`}
+        action={t`Delete branch`}
         destructive
         onConfirm={() => remove.mutate({ path, body: { name: branch } })}
       />
@@ -577,11 +623,11 @@ const Gate = ({ state, title, children }: GateProps) => (
 function ColumnsGate({ impact, reports, blocked, error }: ReturnType<typeof useImpact>) {
   if (blocked || error)
     return (
-      <Gate state="open" title="Columns were not compared">
-        {blocked ? `${blocked} in prod` : errorText(error)}
+      <Gate state="open" title={t`Columns were not compared`}>
+        {blocked ? t`${blocked} in prod` : errorText(error)}
       </Gate>
     );
-  if (!impact) return <Gate state="open" title="Comparing the columns with prod…" />;
+  if (!impact) return <Gate state="open" title={t`Comparing the columns with prod…`} />;
   const { losses, unknown } = impact;
   const still = new Set([
     ...losses.flatMap((loss) =>
@@ -593,14 +639,16 @@ function ColumnsGate({ impact, reports, blocked, error }: ReturnType<typeof useI
     return (
       <Gate
         state="warn"
-        title={`${plural(losses.length, "column")} ${losses.length === 1 ? "goes away or changes" : "go away or change"}`}
+        title={plural(losses.length, { one: "# column goes away or changes", other: "# columns go away or change" })}
       >
-        {still.size > 0 && `${plural(still.size, "reader")} may still count on ${losses.length === 1 ? "it" : "them"}`}
+        {still.size > 0 &&
+          plural(still.size, { one: "# reader may still count on this", other: "# readers may still count on this" })}
       </Gate>
     );
   return (
-    <Gate state={unknown.length ? "open" : "good"} title="No column goes away">
-      {unknown.length > 0 && `As far as is known: ${plural(unknown.length, "dataset")} could not be compared`}
+    <Gate state={unknown.length ? "open" : "good"} title={t`No column goes away`}>
+      {unknown.length > 0 &&
+        t`As far as is known: ${plural(unknown.length, { one: "# dataset", other: "# datasets" })} could not be compared`}
     </Gate>
   );
 }
@@ -609,14 +657,16 @@ function ColumnsGate({ impact, reports, blocked, error }: ReturnType<typeof useI
 function ContractGate({ asked: { because, missing }, error }: { asked: Asked; error: unknown }) {
   if (error)
     return (
-      <Gate state="open" title="What others count on was not checked">
+      <Gate state="open" title={t`What others count on was not checked`}>
         {errorText(error)}
       </Gate>
     );
   if (!because.length) return null;
   return (
-    <Gate state={missing ? "bad" : "good"} title={missing ? "Needs an approval" : "Approved by somebody else"}>
-      {`Others count on it: ${because[0]}${because.length > 1 ? `, and ${because.length - 1} more` : ""}`}
+    <Gate state={missing ? "bad" : "good"} title={missing ? t`Needs an approval` : t`Approved by somebody else`}>
+      {because.length > 1
+        ? t`Others count on it: ${because[0] ?? ""}, and ${because.length - 1} more`
+        : t`Others count on it: ${because[0] ?? ""}`}
     </Gate>
   );
 }
@@ -624,19 +674,27 @@ function ContractGate({ asked: { because, missing }, error }: { asked: Asked; er
 /** Whether the numbers of a report go to somebody new. Whoever publishes the branch decides that they do. */
 const SentGate = ({ sent }: { sent: Sent[] }) =>
   sent.length > 0 && (
-    <Gate state="warn" title={`Sends ${sent.length === 1 ? "a report" : `${sent.length} reports`} by e-mail`}>
-      {sent.map(({ title, to }) => `${title} goes to ${to.join(", ")}. `).join("")}
-      Whoever gets it sees the numbers.
+    <Gate
+      state="warn"
+      title={plural(sent.length, { one: "Sends a report by e-mail", other: "Sends # reports by e-mail" })}
+    >
+      {sent.map(({ title, to }) => `${t`${title} goes to ${to.join(", ")}.`} `).join("")}
+      <Trans>Whoever gets it sees the numbers.</Trans>
     </Gate>
   );
 
 /** Whether other projects get to read something new. Whoever publishes the branch decides that they may. */
 const SharedGate = ({ shared }: { shared: Shared[] }) =>
   shared.length > 0 && (
-    <Gate state="warn" title={`Shares ${plural(shared.length, "dataset")} with other projects`}>
-      {shared.map(({ dataset, projects }) => `${dataset} with ${projects.join(", ")}. `).join("")}
-      Whoever can build there gets to see all of its rows, once prod is built as the files say now. Rows from before
-      stay here.
+    <Gate
+      state="warn"
+      title={t`Shares ${plural(shared.length, { one: "# dataset", other: "# datasets" })} with other projects`}
+    >
+      {shared.map(({ dataset, projects }) => `${t`${dataset} with ${projects.join(", ")}.`} `).join("")}
+      <Trans>
+        Whoever can build there gets to see all of its rows, once prod is built as the files say now. Rows from before
+        stay here.
+      </Trans>
     </Gate>
   );
 
@@ -646,7 +704,7 @@ const PlanLine = ({ label, data, hint }: { label: string; data: string[]; hint?:
     <div>
       <div className="flex justify-between">
         <span className="text-muted-foreground">{label}</span>
-        <span className="tabular-nums">{plural(data.length, "dataset")}</span>
+        <span className="tabular-nums">{plural(data.length, { one: "# dataset", other: "# datasets" })}</span>
       </div>
       <div className="font-mono text-xs wrap-break-word">{data.join(", ")}</div>
       {hint && <div className="text-xs text-muted-foreground">{hint}</div>}
@@ -667,14 +725,20 @@ function Conflicts({
   return (
     <Card className="gap-4 overflow-hidden py-5 shadow-[4px_4px_0_0_var(--warning)]">
       <CardHeader className="px-5">
-        <CardTitle>Resolve {plural(Object.keys(conflicts).length, "file")}</CardTitle>
+        <CardTitle>
+          <Trans>
+            Resolve <Plural value={Object.keys(conflicts).length} one="# file" other="# files" />
+          </Trans>
+        </CardTitle>
         <CardDescription>
-          Keep what is right and remove the lines with &lt;&lt;&lt;&lt;&lt;&lt;&lt;, ======= and
-          &gt;&gt;&gt;&gt;&gt;&gt;&gt;.
+          <Trans>
+            Keep what is right and remove the lines with &lt;&lt;&lt;&lt;&lt;&lt;&lt;, ======= and
+            &gt;&gt;&gt;&gt;&gt;&gt;&gt;.
+          </Trans>
         </CardDescription>
         <CardAction>
           <Button size="sm" disabled={open || pending} onClick={() => onResolve(texts)}>
-            Update with this
+            <Trans>Update with this</Trans>
           </Button>
         </CardAction>
       </CardHeader>
@@ -713,10 +777,10 @@ function DiffGraph({ change }: { change: ChangeGetOutput }) {
       id: node.name,
       title: node.name,
       ...cardShape(node, graph),
-      detail: node.role === "dataset" ? node.kind || "table" : node.type,
-      state: state ?? "unchanged",
+      detail: node.role === "dataset" ? word(node.kind || "table") : node.type,
+      state: state ? word(state) : t`unchanged`,
       tone: state ? TONE[state] : "neutral",
-      reason: state ? `${state} on ${branch}` : "The same as on main",
+      reason: state ? t`${capital(word(state))} on ${branch}` : t`The same as on main`,
       dimmed: !state,
       tint: state ? TINT[state] : undefined,
     };
@@ -747,7 +811,7 @@ function Commits({ limit }: { limit?: number }) {
   const revert = useMutation({
     ...commitRevertMutation(),
     onSuccess: async () => {
-      toast.success("The commit is reverted with a new one");
+      toast.success(t`The commit is reverted with a new one`);
       await client.invalidateQueries();
     },
     onError: (error) => toast.error(errorText(error)),
@@ -771,7 +835,7 @@ function Commits({ limit }: { limit?: number }) {
                   disabled={revert.isPending}
                   onClick={() => revert.mutate({ path, body: { branch, commit: commit.id } })}
                 >
-                  <RotateCcwIcon /> Revert
+                  <RotateCcwIcon /> <Trans>Revert</Trans>
                 </ActionButton>
               )}
             </li>
@@ -785,7 +849,9 @@ function Commits({ limit }: { limit?: number }) {
 const History = () => (
   <Card className="gap-2 py-5">
     <CardHeader className="px-5">
-      <CardTitle>History</CardTitle>
+      <CardTitle>
+        <Trans>History</Trans>
+      </CardTitle>
     </CardHeader>
     <CardContent className="px-5">
       <Commits />

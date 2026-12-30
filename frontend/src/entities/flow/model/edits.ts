@@ -1,5 +1,8 @@
 /** Canvas and form actions, each as a small edit of the YAML text. Comments and untouched lines survive. */
+import { t } from "@lingui/core/macro";
 import { type Document, isMap, type Pair, YAMLMap } from "yaml";
+
+import { word } from "@/shared/i18n";
 
 import {
   EMPTY_FLOW,
@@ -465,8 +468,8 @@ export function transformCreate(
   const stem = source?.name ?? "";
   const name = nameFree(stem ? `${words.verb}_${stem}` : words.verb, taken);
   const outputs: Record<string, string> = {};
-  for (const [port, word] of Object.entries(words.outputs))
-    outputs[port] = nameFree(stem ? `${stem}_${word}` : word, [...taken, name, ...Object.values(outputs)]);
+  for (const [port, ending] of Object.entries(words.outputs))
+    outputs[port] = nameFree(stem ? `${stem}_${ending}` : ending, [...taken, name, ...Object.values(outputs)]);
   const port = source && portFirst(type, source);
   const inputs = port ? { [port]: source.name } : {};
   const input = port ? { port, kind: source.kind || ("table" as const) } : undefined;
@@ -566,7 +569,7 @@ export function nodesPaste(files: Files, file: string, text: string): { files: F
  */
 export function nodesSet(files: Files, file: string, text: string): { files: Files; names: string[] } {
   const { value, error } = fileParse(text);
-  if (error) throw new Error(`This is no valid YAML. Line ${error.line}: ${error.message}`);
+  if (error) throw new Error(t`This is no valid YAML. Line ${error.line}: ${error.message}`);
   const graph = graphDerive(files);
   const names: string[] = [];
   let result = files;
@@ -574,11 +577,11 @@ export function nodesSet(files: Files, file: string, text: string): { files: Fil
     for (const [name, definition] of Object.entries((value[section] ?? {}) as Record<string, Value | null>)) {
       const known = graph.byName[name];
       if (known && sectionOf(known) !== section)
-        throw new Error(`${name} is a ${known.role} already. Names are unique in the project`);
+        throw new Error(t`${name} is a ${word(known.role)} already. Names are unique in the project`);
       if (definition !== null && (typeof definition !== "object" || Array.isArray(definition)))
-        throw new Error(`${section}.${name} has to be a mapping`);
+        throw new Error(t`${section}.${name} has to be a mapping`);
       const home = known?.file ?? file;
-      if (graph.broken[home]) throw new Error(`${home} has a syntax error, which somebody has to fix first`);
+      if (graph.broken[home]) throw new Error(t`${home} has a syntax error, which somebody has to fix first`);
       result = known?.declared
         ? change(result, home, (document) => valueSet(document, [section, name], definition ?? {}))
         : entryAdd(result, home, section, name, definition ?? {});
@@ -586,8 +589,8 @@ export function nodesSet(files: Files, file: string, text: string): { files: Fil
     }
   }
   const other = Object.keys(value).filter((key) => key !== "datasets" && key !== "transforms");
-  if (other.length) throw new Error(`Only datasets and transforms can be set here, not ${other.join(", ")}`);
-  if (!names.length) throw new Error("There is no dataset and no transform in this");
+  if (other.length) throw new Error(t`Only datasets and transforms can be set here, not ${other.join(", ")}`);
+  if (!names.length) throw new Error(t`There is no dataset and no transform in this`);
   return { files: result, names };
 }
 

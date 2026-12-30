@@ -2,6 +2,7 @@ from typing import Any
 
 from django.db.models import Count, F, OuterRef, Q, QuerySet, Subquery
 from django.db.models.functions import Coalesce
+from django.utils.translation import gettext
 
 from datenstrecke.access.scopes import Scope
 from datenstrecke.access.selectors import project_list_granted
@@ -53,7 +54,8 @@ def run_get_detail(*, project: Project, environment: str, run: str, user: User) 
     nodes = [item.node for item in found.nodes.all()]
     found.usual_durations = durations_usual(project=project, nodes=nodes, environment=environment)
     waiting = any(approval.status == Approval.Status.WAITING for approval in found.approvals.all())
-    found.refusal = approval_refusal(run=found, user=user) if waiting else ""
+    refusal = approval_refusal(run=found, user=user) if waiting else ""
+    found.refusal = gettext(refusal) if refusal else ""
     return found
 
 

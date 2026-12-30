@@ -1,3 +1,4 @@
+import { Trans } from "@lingui/react/macro";
 import { ChevronRightIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
@@ -23,7 +24,7 @@ export const Told = ({ about, children }: { about: string; children: string }) =
     title={
       <>
         <ChevronRightIcon className="size-3.5 shrink-0 transition-transform group-data-[state=open]:rotate-90" />
-        What the model was told about {about}
+        <Trans>What the model was told about {about}</Trans>
       </>
     }
   >

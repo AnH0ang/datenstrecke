@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { cn } from "cn";
 import { type CSSProperties, Fragment } from "react";
 
@@ -39,7 +41,12 @@ type Props = { table: TableAnswer; title: string; colors: CellColor[] };
 /** The rows of a table with their colors, and below them what all rows add up to. */
 export function ReportTable({ table, title, colors }: Props) {
   const { columns, rows, totals, subtotals } = table;
-  if (!rows.length) return <p className="py-10 text-center text-sm text-muted-foreground">No rows</p>;
+  if (!rows.length)
+    return (
+      <p className="py-10 text-center text-sm text-muted-foreground">
+        <Trans>No rows</Trans>
+      </p>
+    );
   const painters = columns.map((column, at) =>
     painter(
       colors,
@@ -107,7 +114,7 @@ export function ReportTable({ table, title, colors }: Props) {
                 const value = columns[at] ? cellText(row[at], columns[at]) : "";
                 return (
                   <TableRow key={group.after} className="bg-muted font-semibold">
-                    {sums(group.totals, `Total of ${value}`, at)}
+                    {sums(group.totals, t`Total of ${value}`, at)}
                   </TableRow>
                 );
               })}
@@ -116,7 +123,7 @@ export function ReportTable({ table, title, colors }: Props) {
       </TableBody>
       {totals.length > 0 && (
         <TableFooter className="bg-secondary">
-          <TableRow aria-label="Total">{sums(totals, "Total", labelAt(columns, totals))}</TableRow>
+          <TableRow aria-label={t`Total`}>{sums(totals, t`Total`, labelAt(columns, totals))}</TableRow>
         </TableFooter>
       )}
     </Table>

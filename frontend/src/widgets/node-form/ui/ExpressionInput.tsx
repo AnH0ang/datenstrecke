@@ -1,3 +1,4 @@
+import { t } from "@lingui/core/macro";
 import { cn } from "cn";
 import { type KeyboardEvent, useId, useMemo, useRef, useState } from "react";
 
@@ -45,8 +46,8 @@ export function ExpressionInput({
       ...variables
         .map((name) => `\${${name}}`)
         .filter((text) => starts(text) || starts(text.slice(2)))
-        .map((text) => ({ text, hint: "variable" })),
-      ...FUNCTIONS.filter((item) => starts(item.name)).map((of) => ({ text: of.name, hint: "function", of })),
+        .map((text) => ({ text, hint: t`variable` })),
+      ...FUNCTIONS.filter((item) => starts(item.name)).map((of) => ({ text: of.name, hint: t`function`, of })),
     ];
     return options.slice(0, 8);
   }, [word, columns, variables]);

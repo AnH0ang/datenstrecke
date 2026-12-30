@@ -1,8 +1,10 @@
+import { t } from "@lingui/core/macro";
+
 /** Whether others should build on a dataset. */
 export const TRUST = {
-  "": "No label",
-  certified: "Certified",
-  deprecated: "Deprecated",
+  "": t`No label`,
+  certified: t`Certified`,
+  deprecated: t`Deprecated`,
 } as const;
 export type Trust = keyof typeof TRUST;
 

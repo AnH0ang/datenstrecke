@@ -1,3 +1,5 @@
+import { plural, t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { isToolUIPart, getToolName, type UIMessage } from "ai";
 import { CheckIcon, ChevronRightIcon, CircleAlertIcon, Undo2Icon } from "lucide-react";
 import type { ReactNode } from "react";
@@ -5,7 +7,6 @@ import { stringify } from "yaml";
 
 import type { FlowGraph } from "@/entities/flow";
 import { ActionButton } from "@/shared/kit";
-import { plural } from "@/shared/lib/format";
 import { textOf } from "@/shared/lib/text";
 import { Spinner } from "@/shared/ui/spinner";
 
@@ -53,9 +54,9 @@ const Sent = ({ about, facts }: { about: string; facts: Record<string, unknown> 
 );
 
 const SIGNS = {
-  added: { sign: "+", label: "Added", ink: "text-success-ink" },
-  changed: { sign: "~", label: "Changed", ink: "text-warning-ink" },
-  removed: { sign: "−", label: "Deleted", ink: "text-destructive-ink" },
+  added: { sign: "+", label: t`Added`, ink: "text-success-ink" },
+  changed: { sign: "~", label: t`Changed`, ink: "text-warning-ink" },
+  removed: { sign: "−", label: t`Deleted`, ink: "text-destructive-ink" },
 };
 
 /** What an answer did to the flow, with the way back, and the way on. */
@@ -75,10 +76,12 @@ function Changes({
   return (
     <div className="overflow-hidden rounded-lg border bg-card text-sm shadow-xs">
       <div className="flex h-10 items-center justify-between border-b px-3">
-        <span className="font-bold">{undone ? "Undone" : plural(changes.length, "change")}</span>
+        <span className="font-bold">
+          {undone ? t`Undone` : plural(changes.length, { one: "# change", other: "# changes" })}
+        </span>
         {!undone && (
           <ActionButton size="xs" variant="outline" blocked={blocked} onClick={onUndo}>
-            <Undo2Icon /> Undo
+            <Undo2Icon /> <Trans>Undo</Trans>
           </ActionButton>
         )}
       </div>
@@ -102,7 +105,7 @@ function Changes({
       </ul>
       {!undone && (
         <p className="border-t px-3 py-1.5 text-xs text-muted-foreground">
-          {unsaved ? "On the canvas, not saved yet" : "On the canvas, and saved"}
+          {unsaved ? t`On the canvas, not saved yet` : t`On the canvas, and saved`}
         </p>
       )}
       {!undone && children}
@@ -161,8 +164,8 @@ export function Answer({
           ),
         )}
       </p>
-      {failure && <Sent about="the build" facts={failure} />}
-      {told && <Sent about="the last try" facts={told} />}
+      {failure && <Sent about={t`the build`} facts={failure} />}
+      {told && <Sent about={t`the last try`} facts={told} />}
       {parts.map((part, index) =>
         part.type === "text" ? (
           <Prose key={index} text={part.text} graph={graph} onPick={onPick} />
@@ -178,7 +181,7 @@ export function Answer({
       )}
       {busy && !writing && !working && (
         <div role="status" className="flex items-center gap-2 text-xs text-muted-foreground">
-          <Spinner className="size-3.5" /> Thinking
+          <Spinner className="size-3.5" /> <Trans>Thinking</Trans>
         </div>
       )}
       {usage && !busy && <Tokens usage={usage} whole={whole} />}

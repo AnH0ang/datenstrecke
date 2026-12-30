@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { ArrowDownIcon, ArrowRightIcon, ArrowUpIcon } from "lucide-react";
 
 import { figure, share } from "@/shared/lib/format";
@@ -19,10 +21,14 @@ export function NumberCard({ trend, goal }: { trend: Trend; goal?: Reference | u
         <p className="flex items-center gap-x-1.5 text-xs whitespace-nowrap text-muted-foreground">
           {/* Nobody but the reader knows whether more is better, so it has no color. */}
           <span className="flex items-center gap-0.5 font-bold text-foreground">
-            <Arrow className="size-3.5" aria-label={change > 0 ? "Up" : change < 0 ? "Down" : "Unchanged"} />
+            <Arrow
+              className="size-3.5"
+              aria-label={change > 0 ? t({ message: "Up", context: "trend" }) : change < 0 ? t`Down` : t`Unchanged`}
+            />
             {share(Math.abs(change), 1)}
           </span>
-          from {before}
+          {/* The value of the period before. */}
+          <Trans>from {before}</Trans>
         </p>
       )}
       {goal && value !== null && <Goal goal={goal} value={value} />}
@@ -36,7 +42,7 @@ function Goal({ goal, value }: { goal: Reference; value: number }) {
   return (
     <div className="space-y-1 text-xs text-muted-foreground">
       <p>
-        {goal.label || "Goal"}: {figure(goal.value)}
+        {goal.label || t`Goal`}: {figure(goal.value)}
         {part !== null && ` · ${share(Math.max(part, 0), 1)}`}
       </p>
       {part !== null && (

@@ -1,9 +1,12 @@
 /** Small controls that the forms of datasets, transforms and ops are made of. */
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { cn } from "cn";
 import { PlusIcon, XIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
 
 import { DATA, type Kind, NodeIcon, useFlowGraph } from "@/entities/flow";
+import { word } from "@/shared/i18n";
 import { Combobox, IconButton } from "@/shared/kit";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
@@ -23,7 +26,7 @@ export function DataSelect({
   onChange,
   kind,
   except = [],
-  placeholder = "Choose a dataset",
+  placeholder = t`Choose a dataset`,
   ...common
 }: Common & {
   value: string;
@@ -38,7 +41,7 @@ export function DataSelect({
     .filter((node) => node.role === "dataset" && !except.includes(node.name) && (!kind || node.kind === kind))
     .map((node) => ({
       value: node.name,
-      hint: node.writer ? `from ${node.writer.name}` : textOf(node.value.connection ?? node.value.dataset, node.kind),
+      hint: node.writer ? t`from ${node.writer.name}` : textOf(node.value.connection ?? node.value.dataset, node.kind),
       icon: <NodeIcon type={node.kind} className="size-3.5 opacity-60" />,
     }));
   return <Combobox value={value} onChange={onChange} options={options} placeholder={placeholder} {...common} />;
@@ -69,7 +72,7 @@ export function PortSelect({
       value={ports[value] ?? value}
       kind="table"
       except={except}
-      placeholder="Choose a dataset"
+      placeholder={t`Choose a dataset`}
       onChange={(data) => {
         // The rows that the steps start from come in through `data`. A join reads another port, also of the same dataset.
         const known = Object.entries(ports).find(([port, wired]) => wired === data && port !== DATA);
@@ -84,7 +87,7 @@ export function ColumnSelect({
   value,
   onChange,
   columns,
-  placeholder = "Choose a column",
+  placeholder = t`Choose a column`,
   ...common
 }: Common & {
   value: string;
@@ -111,7 +114,7 @@ export function ColumnsSelect({
   onChange,
   columns,
   noun = "column",
-  placeholder = `Add a ${noun}`,
+  placeholder = t`Add a ${word(noun)}`,
   onOpen,
   disabled,
   id,
@@ -143,7 +146,7 @@ export function ColumnsSelect({
           {!disabled && (
             <button
               type="button"
-              aria-label={`Remove ${name}`}
+              aria-label={t`Remove ${name}`}
               className="-mr-0.5 opacity-60 hover:opacity-100"
               onClick={() => toggle(name)}
             >
@@ -167,13 +170,15 @@ export function ColumnsSelect({
           </PopoverTrigger>
           <PopoverContent className="w-64 p-0" align="start">
             <Command>
-              <CommandInput placeholder={`Find a ${noun}…`} value={search} onValueChange={setSearch} />
+              <CommandInput placeholder={t`Find a ${word(noun)}…`} value={search} onValueChange={setSearch} />
               <CommandList>
-                <CommandEmpty>No {noun} left</CommandEmpty>
+                <CommandEmpty>
+                  <Trans>No {word(noun)} left</Trans>
+                </CommandEmpty>
                 <CommandGroup>
                   {left.length > 1 && !search && noun !== "tag" && (
                     <CommandItem onSelect={() => onChange([...value, ...left.map((column) => column.name)])}>
-                      Add all {left.length}
+                      <Trans>Add all {left.length}</Trans>
                     </CommandItem>
                   )}
                   {left.map((column) => (
@@ -184,7 +189,9 @@ export function ColumnsSelect({
                   ))}
                   {search && !known.has(search) && (
                     <CommandItem value={search} onSelect={() => toggle(search)}>
-                      Use <span className="font-mono text-[0.8125rem]">{search}</span>
+                      <Trans>
+                        Use <span className="font-mono text-[0.8125rem]">{search}</span>
+                      </Trans>
                     </CommandItem>
                   )}
                 </CommandGroup>
@@ -255,7 +262,7 @@ export function Choice({
   return (
     <Select value={value} onValueChange={onChange} disabled={disabled ?? false}>
       <SelectTrigger id={id} aria-label={label} className={cn("w-full", className)} aria-invalid={invalid}>
-        <SelectValue placeholder="Choose…" />
+        <SelectValue placeholder={t`Choose…`} />
       </SelectTrigger>
       <SelectContent>
         {options.map((option) => {
@@ -292,7 +299,7 @@ export function Rows<T>({ entries, onChange, add, fresh, row, below, disabled }:
             {row(entry, (next) => onChange(entries.map((item, at) => (at === index ? next : item))), index)}
             {!disabled && (
               <IconButton
-                label="Remove"
+                label={t`Remove`}
                 type="button"
                 // As tall as the fields beside it.
                 size="icon"

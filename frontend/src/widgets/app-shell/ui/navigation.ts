@@ -1,3 +1,4 @@
+import { t } from "@lingui/core/macro";
 import {
   BellIcon,
   BookOpenIcon,
@@ -53,7 +54,7 @@ export const PROJECT: Group[] = [
   {
     entries: [
       {
-        title: "Overview",
+        title: t`Overview`,
         to: `${P}/overview`,
         docs: "concepts/projects",
         icon: BookOpenTextIcon,
@@ -62,41 +63,41 @@ export const PROJECT: Group[] = [
     ],
   },
   {
-    title: "Build",
+    title: t`Build`,
     entries: [
-      { title: "Flow", to: P, docs: "build/edit-flows", icon: WorkflowIcon, exact: true },
-      { title: "Files", to: `${P}/files`, docs: "concepts/projects", icon: FileCode2Icon },
-      { title: "Notebooks", to: `${P}/notebooks`, docs: "build/notebooks", icon: BookOpenIcon },
-      { title: "Changes", to: `${P}/changes`, docs: "operate/publish", icon: GitCompareArrowsIcon },
+      { title: t`Flow`, to: P, docs: "build/edit-flows", icon: WorkflowIcon, exact: true },
+      { title: t`Files`, to: `${P}/files`, docs: "concepts/projects", icon: FileCode2Icon },
+      { title: t`Notebooks`, to: `${P}/notebooks`, docs: "build/notebooks", icon: BookOpenIcon },
+      { title: t`Changes`, to: `${P}/changes`, docs: "operate/publish", icon: GitCompareArrowsIcon },
     ],
   },
   {
-    title: "Operate",
+    title: t`Operate`,
     entries: [
-      { title: "Runs", to: `${P}/runs`, docs: "operate/builds", icon: PlayIcon },
-      { title: "Triggers", to: `${P}/triggers`, docs: "operate/triggers", icon: CalendarClockIcon },
-      { title: "Checks", to: `${P}/checks`, docs: "build/checks", icon: CircleCheckBigIcon },
+      { title: t`Runs`, to: `${P}/runs`, docs: "operate/builds", icon: PlayIcon },
+      { title: t`Triggers`, to: `${P}/triggers`, docs: "operate/triggers", icon: CalendarClockIcon },
+      { title: t`Checks`, to: `${P}/checks`, docs: "build/checks", icon: CircleCheckBigIcon },
     ],
   },
   {
-    title: "Data",
+    title: t`Data`,
     entries: [
-      { title: "Datasets", to: `${P}/datasets`, docs: "operate/datasets", icon: Table2Icon },
-      { title: "Query", to: `${P}/query`, docs: "operate/explore-data", icon: DatabaseZapIcon },
+      { title: t`Datasets`, to: `${P}/datasets`, docs: "operate/datasets", icon: Table2Icon },
+      { title: t`Query`, to: `${P}/query`, docs: "operate/explore-data", icon: DatabaseZapIcon },
       {
-        title: "Reports",
+        title: t`Reports`,
         to: `${P}/reports`,
         docs: "operate/reports",
         icon: PresentationIcon,
         keywords: ["dashboard", "chart", "key figure"],
       },
-      { title: "Models", to: `${P}/models`, docs: "models/versions", icon: BrainCircuitIcon },
+      { title: t`Models`, to: `${P}/models`, docs: "models/versions", icon: BrainCircuitIcon },
     ],
   },
   {
     entries: [
       {
-        title: "Settings",
+        title: t`Settings`,
         to: `${P}/settings/general`,
         docs: "concepts/projects",
         area: `${P}/settings`,
@@ -109,15 +110,15 @@ export const PROJECT: Group[] = [
 export const SETTINGS: Group[] = [
   {
     entries: [
-      { title: "General", to: `${P}/settings/general`, docs: "concepts/projects", icon: SettingsIcon },
-      { title: "Parameters", to: `${P}/settings/parameters`, docs: "build/parameters", icon: SlidersHorizontalIcon },
-      { title: "Python environment", to: `${P}/settings/python`, docs: "concepts/projects", icon: PackageIcon },
-      { title: "Connections", to: `${P}/settings/connections`, docs: "manage/connections", icon: PlugIcon },
-      { title: "Assistant", to: `${P}/settings/assistant`, docs: "build/assistant", icon: SparklesIcon },
-      { title: "Notifications", to: `${P}/settings/notifications`, docs: "operate/notifications", icon: BellIcon },
-      { title: "Members", to: `${P}/settings/members`, docs: "manage/members", icon: UsersIcon },
-      { title: "Branches", to: `${P}/settings/branches`, docs: "concepts/environments", icon: GitBranchIcon },
-      { title: "Audit log", to: `${P}/settings/audit`, docs: "manage/audit-log", icon: ScrollTextIcon },
+      { title: t`General`, to: `${P}/settings/general`, docs: "concepts/projects", icon: SettingsIcon },
+      { title: t`Parameters`, to: `${P}/settings/parameters`, docs: "build/parameters", icon: SlidersHorizontalIcon },
+      { title: t`Python environment`, to: `${P}/settings/python`, docs: "concepts/projects", icon: PackageIcon },
+      { title: t`Connections`, to: `${P}/settings/connections`, docs: "manage/connections", icon: PlugIcon },
+      { title: t`Assistant`, to: `${P}/settings/assistant`, docs: "build/assistant", icon: SparklesIcon },
+      { title: t`Notifications`, to: `${P}/settings/notifications`, docs: "operate/notifications", icon: BellIcon },
+      { title: t`Members`, to: `${P}/settings/members`, docs: "manage/members", icon: UsersIcon },
+      { title: t`Branches`, to: `${P}/settings/branches`, docs: "concepts/environments", icon: GitBranchIcon },
+      { title: t`Audit log`, to: `${P}/settings/audit`, docs: "manage/audit-log", icon: ScrollTextIcon },
     ],
   },
 ];
@@ -125,25 +126,25 @@ export const SETTINGS: Group[] = [
 export const INSTANCE: Group[] = [
   {
     entries: [
-      { title: "Projects", to: "/", docs: "quickstart", icon: FolderKanbanIcon, exact: true },
-      { title: "Inbox", to: "/inbox", docs: "operate/approvals", icon: InboxIcon },
+      { title: t`Projects`, to: "/", docs: "quickstart", icon: FolderKanbanIcon, exact: true },
+      { title: t`Inbox`, to: "/inbox", docs: "operate/approvals", icon: InboxIcon },
     ],
   },
   {
-    title: "Instance",
+    title: t`Instance`,
     entries: [
-      { title: "Roles", to: "/roles", docs: "reference/scopes", icon: ShieldIcon },
-      { title: "Access", to: "/access", docs: "self-hosting/access", icon: UsersIcon, scope: "instance:admin" },
+      { title: t`Roles`, to: "/roles", docs: "reference/scopes", icon: ShieldIcon },
+      { title: t`Access`, to: "/access", docs: "self-hosting/access", icon: UsersIcon, scope: "instance:admin" },
       {
-        title: "Shared connections",
+        title: t`Shared connections`,
         to: "/connections",
         docs: "self-hosting/shared-connections",
         icon: WaypointsIcon,
         scope: "instance:admin",
         keywords: ["credentials", "secret", "database"],
       },
-      { title: "Pools", to: "/pools", docs: "self-hosting/pools", icon: BoxesIcon },
-      { title: "System", to: "/system", docs: "self-hosting/architecture", icon: ServerIcon, scope: "instance:admin" },
+      { title: t`Pools`, to: "/pools", docs: "self-hosting/pools", icon: BoxesIcon },
+      { title: t`System`, to: "/system", docs: "self-hosting/architecture", icon: ServerIcon, scope: "instance:admin" },
     ],
   },
 ];
@@ -153,18 +154,18 @@ export const PERSONAL: Group[] = [
   {
     entries: [
       {
-        title: "Account",
+        title: t`Account`,
         to: "/account",
         docs: "manage/account",
         icon: UserIcon,
         keywords: ["profile", "token", "password", "second factor"],
       },
       {
-        title: "Appearance",
+        title: t`Appearance`,
         to: "/appearance",
         docs: "manage/appearance",
         icon: PaletteIcon,
-        keywords: ["theme", "dark mode", "color", "font"],
+        keywords: ["theme", "dark mode", "color", "font", "language", "sprache"],
       },
     ],
   },

@@ -1,3 +1,6 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
+
 import type { Value } from "@/entities/flow";
 
 import { Choice, type Common } from "./inputs";
@@ -19,15 +22,17 @@ export function ToleranceInput({
   return (
     <div className="space-y-2 text-sm">
       <div className="flex items-center gap-2 whitespace-nowrap">
-        <span>Rows that may break it</span>
+        <span>
+          <Trans>Rows that may break it</Trans>
+        </span>
         <Choice
           className="h-8 min-w-0 flex-1"
-          label="Rows that may break it"
+          label={t`Rows that may break it`}
           value={unit}
           options={[
-            { value: "none", label: "none" },
-            { value: "share", label: "a share" },
-            { value: "rows", label: "a number" },
+            { value: "none", label: t`none` },
+            { value: "share", label: t`a share` },
+            { value: "rows", label: t`a number` },
           ]}
           onChange={(next) => onChange(next === "none" ? undefined : next === "share" ? { share: 0.01 } : { rows: 10 })}
           disabled={disabled}
@@ -37,8 +42,8 @@ export function ToleranceInput({
         <LimitInput
           value={value}
           field={unit}
-          word="above"
-          unit={unit === "share" ? "0.01 is 1%" : "rows"}
+          word={t`above`}
+          unit={unit === "share" ? t`0.01 is 1%` : t`rows`}
           warns={warns && !("warn" in value)}
           // Without a number there is no tolerance.
           onChange={(next) => onChange(next[unit] === undefined ? undefined : next)}

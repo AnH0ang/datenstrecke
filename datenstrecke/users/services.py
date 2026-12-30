@@ -5,6 +5,7 @@ from django.contrib.auth.password_validation import validate_password
 from django.db import transaction
 from django.utils import timezone
 from django.utils.text import slugify
+from django.utils.translation import gettext_noop as _
 
 from datenstrecke.common.services import model_update
 from datenstrecke.common.utils import email_normalize
@@ -90,7 +91,7 @@ def service_account_create(*, project: Project, name: str) -> User:
 def service_account_delete(*, user: User) -> None:
     """Runs keep their starter, so the account is switched off and loses its tokens and bindings."""
     if user.built_in:
-        raise ApplicationError("Triggers need this account", code="built_in_account")
+        raise ApplicationError(_("Triggers need this account"), code="built_in_account")
     user.tokens.all().delete()
     user.bindings.all().delete()
     model_update(instance=user, fields=["is_active"], data={"is_active": False})

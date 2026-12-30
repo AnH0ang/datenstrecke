@@ -1,3 +1,4 @@
+import { t } from "@lingui/core/macro";
 import type { QueryClient } from "@tanstack/react-query";
 
 import { changedFiles, type Files, filesShared, useFlowDocument } from "@/entities/flow";
@@ -7,7 +8,7 @@ type Place = { client: QueryClient; project: string; branch: string };
 
 function documentOf({ project, branch }: Place) {
   const found = useFlowDocument.getState();
-  if (found.key !== `${project}@${branch}`) throw new Error("Another branch is open, so nothing was saved");
+  if (found.key !== `${project}@${branch}`) throw new Error(t`Another branch is open, so nothing was saved`);
   return found;
 }
 

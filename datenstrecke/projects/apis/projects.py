@@ -1,3 +1,5 @@
+from django.utils.text import format_lazy
+from django.utils.translation import gettext_lazy as _
 from rest_framework import serializers
 from rest_framework.response import Response
 
@@ -279,7 +281,9 @@ class ProjectDeleteApi(BaseApi):
         serializer.is_valid(raise_exception=True)
 
         if serializer.validated_data["confirm"] != project:
-            raise serializers.ValidationError({"confirm": f"Write {project} to delete the project"})
+            raise serializers.ValidationError(
+                {"confirm": format_lazy(_("Write {project} to delete the project"), project=project)}
+            )
         project_delete(project=project_get(slug=project), despite_readers=serializer.validated_data["despite_readers"])
         data = self.OutputSerializer({"deleted": True}).data
         return Response(data)

@@ -1,6 +1,7 @@
+import { plural } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { CopyIcon } from "lucide-react";
 
-import { plural } from "@/shared/lib/format";
 import { Button } from "@/shared/ui/button";
 
 type Props = {
@@ -16,13 +17,14 @@ export const Selected = ({ size, onCopy }: Props) => (
     {size && (
       <div className="mt-2 flex flex-wrap items-center gap-2 rounded-lg border bg-popover px-3 py-1.5 text-xs shadow-sm">
         <span className="tabular-nums">
-          {plural(size.rows, "row")}, {plural(size.columns, "column")}
+          {plural(size.rows, { one: "# row", other: "# rows" })},{" "}
+          {plural(size.columns, { one: "# column", other: "# columns" })}
         </span>
         <Button size="xs" variant="outline" onClick={() => onCopy(false)}>
-          <CopyIcon /> Copy
+          <CopyIcon /> <Trans>Copy</Trans>
         </Button>
         <Button size="xs" variant="outline" onClick={() => onCopy(true)}>
-          Copy with header
+          <Trans>Copy with header</Trans>
         </Button>
       </div>
     )}

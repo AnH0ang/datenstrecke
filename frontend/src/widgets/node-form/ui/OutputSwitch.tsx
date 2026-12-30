@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useId } from "react";
 
 import { DATA, nameFree } from "@/entities/flow";
@@ -37,20 +39,20 @@ export function OutputSwitch({
         <div className="flex flex-wrap items-center gap-2 pl-12 text-sm text-muted-foreground">
           {!single && (
             <>
-              through the output
+              <Trans>through the output</Trans>
               <TextInput
                 className="w-36"
                 value={port}
                 onCommit={(next) => /^[a-z][a-z0-9_]*$/.test(next) && !taken.includes(next) && onChange(next)}
-                aria-label="Name of the output"
+                aria-label={t`Name of the output`}
                 disabled={disabled}
               />
             </>
           )}
           {outputs[port] && (
-            <>
+            <Trans>
               into the dataset <span className="font-mono text-[0.8125rem] text-foreground">{outputs[port]}</span>
-            </>
+            </Trans>
           )}
         </div>
       )}

@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { WorkflowIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
 
@@ -134,12 +136,12 @@ export function QueryBuilder({ node, locked }: { node: FlowNode; locked: string 
                 ) : (
                   <EmptyState
                     icon={WorkflowIcon}
-                    title={steps.ops.length ? "The input, before any step" : "No steps yet"}
+                    title={steps.ops.length ? t`The input, before any step` : t`No steps yet`}
                     className="border-0 bg-transparent"
                   >
                     {steps.ops.length
-                      ? "Choose a step of the list to edit it."
-                      : "Add a step to the list, or click a value or the button beside a column below."}
+                      ? t`Choose a step of the list to edit it.`
+                      : t`Add a step to the list, or click a value or the button beside a column below.`}
                   </EmptyState>
                 )}
               </div>
@@ -150,10 +152,16 @@ export function QueryBuilder({ node, locked }: { node: FlowNode; locked: string 
             <Tabs defaultValue="data" className="h-full gap-0 bg-card">
               <div className="flex min-h-12 shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b bg-card px-4 max-md:py-2">
                 <TabsList variant="line">
-                  <TabsTrigger value="data">Data</TabsTrigger>
-                  <TabsTrigger value="schema">Schema</TabsTrigger>
+                  <TabsTrigger value="data">
+                    <Trans>Data</Trans>
+                  </TabsTrigger>
+                  <TabsTrigger value="schema">
+                    <Trans>Schema</Trans>
+                  </TabsTrigger>
                   <TabsTrigger value="yaml">YAML</TabsTrigger>
-                  <TabsTrigger value="code">Code</TabsTrigger>
+                  <TabsTrigger value="code">
+                    <Trans>Code</Trans>
+                  </TabsTrigger>
                 </TabsList>
                 {op && (
                   <ToggleGroup
@@ -164,8 +172,12 @@ export function QueryBuilder({ node, locked }: { node: FlowNode; locked: string 
                     onValueChange={(value) => value && setSide(value as "before" | "after")}
                     className="ml-auto"
                   >
-                    <ToggleGroupItem value="before">Before</ToggleGroupItem>
-                    <ToggleGroupItem value="after">After step {at + 1}</ToggleGroupItem>
+                    <ToggleGroupItem value="before">
+                      <Trans>Before</Trans>
+                    </ToggleGroupItem>
+                    <ToggleGroupItem value="after">
+                      <Trans>After step {at + 1}</Trans>
+                    </ToggleGroupItem>
                   </ToggleGroup>
                 )}
               </div>
@@ -197,7 +209,7 @@ export function QueryBuilder({ node, locked }: { node: FlowNode; locked: string 
                   />
                 ) : (
                   <p className="p-6 text-center text-sm text-muted-foreground">
-                    Wire a dataset to the input data first, on the canvas or in the inspector
+                    <Trans>Wire a dataset to the input data first, on the canvas or in the inspector</Trans>
                   </p>
                 )}
               </TabsContent>
@@ -208,7 +220,7 @@ export function QueryBuilder({ node, locked }: { node: FlowNode; locked: string 
                       <span className="truncate font-mono text-[0.8125rem]">{column.name}</span>
                       <span className="shrink-0 text-xs text-muted-foreground">
                         {column.type}
-                        {op && !earlier && added.has(column.name) && " · new"}
+                        {op && !earlier && added.has(column.name) && ` · ${t`new`}`}
                       </span>
                     </li>
                   ))}

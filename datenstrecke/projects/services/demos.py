@@ -3,6 +3,7 @@ from itertools import count
 
 import structlog
 from django.db import IntegrityError, transaction
+from django.utils.translation import gettext_noop as _
 
 from datenstrecke.catalog.selectors.offers import key_awaited
 from datenstrecke.core.exceptions import ApplicationError
@@ -33,10 +34,10 @@ def demo_open(*, actor: User) -> Project:
 
 def demo_create(*, actor: User) -> Project:
     """Two people can choose the same key at once. The second one waits for the first, and then takes the next key."""
-    for _ in range(ATTEMPTS):
+    for _attempt in range(ATTEMPTS):
         with suppress(IntegrityError):
             return project_create(slug=demo_key(), actor=actor, template="churn", demo=True)
-    raise ApplicationError("Many people are opening a demo right now. Try again in a moment", code="busy")
+    raise ApplicationError(_("Many people are opening a demo right now. Try again in a moment"), code="busy")
 
 
 def demo_key() -> str:

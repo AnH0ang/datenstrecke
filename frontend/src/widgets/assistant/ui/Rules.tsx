@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 
@@ -30,14 +32,14 @@ export function Rules({ start }: { /** Nothing was said yet, so there is room to
       !isMain &&
       !allowed("code:write") && (
         <p className="px-1 pb-2 text-xs text-muted-foreground">
-          Are there names or habits that it should keep to? {link("Write rules for this project")}
+          <Trans>Are there names or habits that it should keep to?</Trans> {link(t`Write rules for this project`)}
         </p>
       )
     );
   return (
     <p className="px-1 pb-2 text-xs text-muted-foreground">
-      Follows the rules in {link(AGENTS)}
-      {data.cut && `, up to the first ${count(data.text.length)} of ${count(data.size)} characters`}
+      <Trans>Follows the rules in {link(AGENTS)}</Trans>
+      {data.cut && t`, up to the first ${count(data.text.length)} of ${count(data.size)} characters`}
     </p>
   );
 }

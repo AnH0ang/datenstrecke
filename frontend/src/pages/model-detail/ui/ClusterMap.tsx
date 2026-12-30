@@ -1,3 +1,4 @@
+import { t } from "@lingui/core/macro";
 import { Scatter, ScatterChart, XAxis, YAxis } from "recharts";
 
 import type { Clustering } from "@/shared/api";
@@ -42,7 +43,7 @@ export function ClusterMap({ clusters, picture, picked }: Props) {
       config={config}
       className="aspect-auto h-80 w-full"
       role="img"
-      aria-label={`${points.length} rows of ${clusters.length} clusters on a map`}
+      aria-label={t`${points.length} rows of ${clusters.length} clusters on a map`}
     >
       <ScatterChart margin={{ left: 0, right: 0, top: 0, bottom: 0 }}>
         <XAxis dataKey="x" height={1} padding={{ left: 14, right: 14 }} {...axis} />

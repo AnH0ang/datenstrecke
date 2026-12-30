@@ -1,3 +1,4 @@
+import { Trans } from "@lingui/react/macro";
 import { cn } from "cn";
 
 import type { Cluster } from "@/shared/api";
@@ -62,7 +63,9 @@ export function Silhouettes({ clusters, average, picked }: Props) {
         </span>
         <span />
       </div>
-      <p className="text-muted-foreground">The dashed line is the average over all rows, {metric(average)}</p>
+      <p className="text-muted-foreground">
+        <Trans>The dashed line is the average over all rows, {metric(average)}</Trans>
+      </p>
     </div>
   );
 }

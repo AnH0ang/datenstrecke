@@ -1,37 +1,40 @@
+import { plural, t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { cn } from "cn";
 import { ChevronRightIcon, TrophyIcon } from "lucide-react";
 import { Fragment, useState } from "react";
 
 import type { Candidate, Training } from "@/shared/api";
 import { IconButton, StatusBadge } from "@/shared/kit";
-import { duration, metric, plural, spread } from "@/shared/lib/format";
+import { duration, metric, spread } from "@/shared/lib/format";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
 
 import { short } from "../model/search";
+import { Better } from "./Better";
 import { scaleOf, Strip } from "./Strip";
 
 const NAMES: Record<string, string> = {
-  linear: "Linear model",
+  linear: t`Linear model`,
   lasso: "Lasso",
-  decision_tree: "Decision tree",
-  random_forest: "Random forest",
-  extra_trees: "Extra trees",
+  decision_tree: t`Decision tree`,
+  random_forest: t`Random forest`,
+  extra_trees: t`Extra trees`,
   lightgbm: "LightGBM",
   xgboost: "XGBoost",
   catboost: "CatBoost",
-  svm: "Support vector machine",
-  knn: "Nearest neighbors",
-  neural_net: "Neural network",
-  baseline: "Baseline",
-  naive: "Last value",
-  seasonal_naive: "Last season",
+  svm: t`Support vector machine`,
+  knn: t`Nearest neighbors`,
+  neural_net: t`Neural network`,
+  baseline: t`Baseline`,
+  naive: t`Last value`,
+  seasonal_naive: t`Last season`,
   croston: "Croston",
-  ets: "Exponential smoothing",
+  ets: t`Exponential smoothing`,
   arima: "ARIMA",
   theta: "Theta",
-  blend: "Blend",
-  stack: "Stack",
+  blend: t`Blend`,
+  stack: t`Stack`,
 };
 export const candidateName = (name: string) => NAMES[name] ?? name;
 
@@ -46,19 +49,27 @@ export function Leaderboard({ training, chosen }: { training: Training; chosen: 
   return (
     <Card className="gap-4 overflow-hidden pt-5 pb-0">
       <CardHeader className="px-5">
-        <CardTitle>Leaderboard</CardTitle>
+        <CardTitle>
+          <Trans>Leaderboard</Trans>
+        </CardTitle>
         <CardDescription>
-          {plural(leaderboard.length, "candidate")}, measured on the same rows
-          {parts > 1 ? ` in ${parts} folds` : ""}. {minimize ? "Less" : "More"}{" "}
-          <span className="font-mono text-[0.8125rem]">{main}</span> is better. The version itself was then measured on
-          rows that none of them saw, so its score can differ
+          {plural(leaderboard.length, {
+            one: "# candidate, measured on the same rows.",
+            other: "# candidates, measured on the same rows.",
+          })}{" "}
+          {parts > 1 && t`Each was measured in ${parts} folds.`} <Better metric={main} minimize={minimize} />.{" "}
+          <Trans>The version itself was then measured on rows that none of them saw, so its score can differ</Trans>
         </CardDescription>
       </CardHeader>
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead className="w-12 pl-5">Rank</TableHead>
-            <TableHead>Candidate</TableHead>
+            <TableHead className="w-12 pl-5">
+              <Trans>Rank</Trans>
+            </TableHead>
+            <TableHead>
+              <Trans>Candidate</Trans>
+            </TableHead>
             <TableHead className="text-right font-mono text-[0.8125rem]">{main}</TableHead>
             <TableHead className="hidden w-2/5 sm:table-cell">
               <span className="flex justify-between font-normal text-muted-foreground tabular-nums">
@@ -66,8 +77,12 @@ export function Leaderboard({ training, chosen }: { training: Training; chosen: 
                 <span>{metric(scale.high)}</span>
               </span>
             </TableHead>
-            <TableHead className="text-right">Trials</TableHead>
-            <TableHead className="text-right">Time</TableHead>
+            <TableHead className="text-right">
+              <Trans>Trials</Trans>
+            </TableHead>
+            <TableHead className="text-right">
+              <Trans>Time</Trans>
+            </TableHead>
             <TableHead className="w-10" />
           </TableRow>
         </TableHeader>
@@ -85,7 +100,7 @@ export function Leaderboard({ training, chosen }: { training: Training; chosen: 
                       <span className="font-bold">{candidateName(entry.name)}</span>
                       {index === chosen && (
                         <StatusBadge tone="success">
-                          <TrophyIcon /> Chosen
+                          <TrophyIcon /> <Trans>Chosen</Trans>
                         </StatusBadge>
                       )}
                     </span>
@@ -108,7 +123,11 @@ export function Leaderboard({ training, chosen }: { training: Training; chosen: 
                   </TableCell>
                   <TableCell className="pr-3">
                     <IconButton
-                      label={`${shown ? "Hide" : "Show"} the details of ${candidateName(entry.name)}`}
+                      label={
+                        shown
+                          ? t`Hide the details of ${candidateName(entry.name)}`
+                          : t`Show the details of ${candidateName(entry.name)}`
+                      }
                       aria-expanded={shown}
                     >
                       <ChevronRightIcon className={cn("transition-transform", shown && "rotate-90")} />
@@ -142,7 +161,7 @@ const Details = ({ entry }: { entry: Candidate }) => (
           <span className="block font-mono text-xs text-muted-foreground">
             {Object.entries(member.params)
               .map(([name, value]) => `${name}: ${short(value)}`)
-              .join(", ") || "as it comes"}
+              .join(", ") || t`as it comes`}
           </span>
         </div>
       ))}

@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
 import { HistoryIcon, Trash2Icon } from "lucide-react";
 import type { ReactNode } from "react";
@@ -28,11 +30,17 @@ export function OlderSnapshot({ node, fingerprint, onClose, children }: Props) {
     return (
       <EmptyState
         icon={Trash2Icon}
-        title="This snapshot is gone"
-        action={<Button onClick={onClose}>Show the current one</Button>}
+        title={t`This snapshot is gone`}
+        action={
+          <Button onClick={onClose}>
+            <Trans>Show the current one</Trans>
+          </Button>
+        }
       >
-        <Name>{fingerprint}</Name> was deleted, or it belongs to another environment. Old snapshots are only kept for a
-        while.
+        <Trans>
+          <Name>{fingerprint}</Name> was deleted, or it belongs to another environment. Old snapshots are only kept for
+          a while.
+        </Trans>
       </EmptyState>
     );
   return <Loaded query={found}>{children}</Loaded>;
@@ -42,20 +50,25 @@ export function OlderSnapshot({ node, fingerprint, onClose, children }: Props) {
 export const OlderNote = ({ snapshot, onClose }: { snapshot: SnapshotGetOutput; onClose: () => void }) => (
   <Alert>
     <HistoryIcon />
-    <AlertTitle>You see the snapshot of {moment(snapshot.built_at)}</AlertTitle>
+    <AlertTitle>
+      <Trans>You see the snapshot of {moment(snapshot.built_at)}</Trans>
+    </AlertTitle>
     <AlertDescription>
       <span>
-        It was built in <Name>{snapshot.environment}</Name>
-        {snapshot.commit && (
-          <>
-            {" "}
-            from the commit <Name>{shortHash(snapshot.commit)}</Name>
-          </>
-        )}
-        . What reads this dataset reads the current one.
+        {snapshot.commit ? (
+          <Trans>
+            It was built in <Name>{snapshot.environment}</Name> from the commit{" "}
+            <Name>{shortHash(snapshot.commit)}</Name>.
+          </Trans>
+        ) : (
+          <Trans>
+            It was built in <Name>{snapshot.environment}</Name>.
+          </Trans>
+        )}{" "}
+        <Trans>What reads this dataset reads the current one.</Trans>
       </span>
       <Button size="sm" variant="outline" className="mt-2" onClick={onClose}>
-        Show the current one
+        <Trans>Show the current one</Trans>
       </Button>
     </AlertDescription>
   </Alert>

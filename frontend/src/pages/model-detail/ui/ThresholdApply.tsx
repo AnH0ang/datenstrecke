@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { WorkflowIcon } from "lucide-react";
@@ -37,18 +39,18 @@ export function ThresholdApply({ model, threshold }: { model: string; threshold:
     edit((all) => free.reduce((result, node) => nodeSet(result, node.name, ["threshold"], threshold), all));
     const names = (nodes: FlowNode[]) => nodes.map((node) => node.name).join(", ");
     if (free.length) {
-      toast.success(`Threshold ${threshold} is set in ${names(free)}`, { description: "Save the flow to keep it." });
+      toast.success(t`Threshold ${threshold} is set in ${names(free)}`, { description: t`Save the flow to keep it.` });
       void navigate({ to: "/projects/$project", params: { project }, search: { env, node: free[0]?.name ?? "" } });
     }
     if (bound.length) {
-      toast.info(`${names(bound)} takes its threshold from a parameter`, {
-        description: "Change it under Settings, Parameters.",
+      toast.info(t`${names(bound)} takes its threshold from a parameter`, {
+        description: t`Change it under Settings, Parameters.`,
       });
-    } else if (!free.length) toast.info(`No predict or evaluate transform reads ${model} on ${branch}`);
+    } else if (!free.length) toast.info(t`No predict or evaluate transform reads ${model} on ${branch}`);
   };
   return (
     <ActionButton size="sm" variant="outline" blocked={locked} disabled={!data && !locked} onClick={apply}>
-      <WorkflowIcon /> Use in the flow
+      <WorkflowIcon /> <Trans>Use in the flow</Trans>
     </ActionButton>
   );
 }

@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
 
 import { useEnvironment } from "@/entities/environment";
@@ -30,7 +32,9 @@ export const WatchFields = withForm({
         <form.Field name="subject">
           {(field) => (
             <Field>
-              <FieldLabel>Look at</FieldLabel>
+              <FieldLabel>
+                <Trans>Look at</Trans>
+              </FieldLabel>
               <ToggleGroup
                 type="single"
                 variant="outline"
@@ -38,8 +42,12 @@ export const WatchFields = withForm({
                 value={field.state.value}
                 onValueChange={(subject) => subject && field.handleChange(subject as Draft["subject"])}
               >
-                <ToggleGroupItem value="datasets">Files and tables</ToggleGroupItem>
-                <ToggleGroupItem value="query">A query</ToggleGroupItem>
+                <ToggleGroupItem value="datasets">
+                  <Trans>Files and tables</Trans>
+                </ToggleGroupItem>
+                <ToggleGroupItem value="query">
+                  <Trans>A query</Trans>
+                </ToggleGroupItem>
               </ToggleGroup>
             </Field>
           )}
@@ -50,8 +58,8 @@ export const WatchFields = withForm({
               <form.Field name="datasets">
                 {(field) => (
                   <DatasetsField
-                    label="Datasets to watch"
-                    description="Files, Delta tables and Iceberg tables that the project reads. For a table of a database, use a query."
+                    label={t`Datasets to watch`}
+                    description={t`Files, Delta tables and Iceberg tables that the project reads. For a table of a database, use a query.`}
                     targets={targets.filter((target) => target.read)}
                     value={field.state.value}
                     onChange={field.handleChange}
@@ -63,13 +71,15 @@ export const WatchFields = withForm({
                 <form.Field name="connection">
                   {(field) => (
                     <Field>
-                      <FieldLabel>Database</FieldLabel>
+                      <FieldLabel>
+                        <Trans>Database</Trans>
+                      </FieldLabel>
                       <Combobox
-                        label="Database"
+                        label={t`Database`}
                         value={field.state.value}
                         onChange={field.handleChange}
                         options={databases}
-                        placeholder="Choose a connection"
+                        placeholder={t`Choose a connection`}
                       />
                     </Field>
                   )}
@@ -78,12 +88,12 @@ export const WatchFields = withForm({
                   {(field) => (
                     <field.TextAreaField
                       id="watch-query"
-                      label="Query"
+                      label={t`Query`}
                       description={
-                        <>
+                        <Trans>
                           The trigger starts when the result is another one. The datasets that it reads need{" "}
                           <Code>refresh: always</Code>.
-                        </>
+                        </Trans>
                       }
                       className="font-mono text-xs"
                       placeholder="SELECT MAX(updated_at) FROM orders"
@@ -98,8 +108,8 @@ export const WatchFields = withForm({
           {(field) => (
             <field.SelectField
               id="watch-every"
-              label="How often"
-              description="Files count as changed once they look the same twice, a minute apart. So nobody is still writing."
+              label={t`How often`}
+              description={t`Files count as changed once they look the same twice, a minute apart. So nobody is still writing.`}
               options={[...new Set([...INTERVALS, field.state.value])].map((value) => ({
                 value,
                 label: everyText(value),

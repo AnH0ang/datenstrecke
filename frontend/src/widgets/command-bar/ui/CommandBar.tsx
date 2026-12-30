@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { FolderKanbanIcon, PlayIcon, Table2Icon } from "lucide-react";
@@ -7,6 +9,7 @@ import { labelsText, TrustBadge } from "@/entities/dataset";
 import { useEnvironment } from "@/entities/environment";
 import { NodeTile } from "@/entities/flow";
 import { catalogSearchOptions, nodeListOptions, projectListOptions, runListOptions } from "@/shared/api";
+import { word } from "@/shared/i18n";
 import { ago } from "@/shared/lib/format";
 import {
   type Command as Entry,
@@ -32,7 +35,16 @@ const Keys = ({ shortcut }: { shortcut: string }) => (
 );
 
 /** Actions of the page first, then the ways to go. */
-const ORDER = ["Selection", "Flow", "View", "Branch", "Page", "Go to", "Help"];
+const GROUPS: Record<string, string> = {
+  Selection: t`Selection`,
+  Flow: t`Flow`,
+  View: t({ message: "View", context: "group of commands" }),
+  Branch: t`Branch`,
+  Page: t`Page`,
+  "Go to": t`Go to`,
+  Help: t`Help`,
+};
+const ORDER = Object.keys(GROUPS);
 const grouped = (commands: Entry[]) => {
   const groups = Map.groupBy(commands, (command) => command.group);
   const place = (name: string) => (ORDER.indexOf(name) + 1 || ORDER.length + 1) - 1;
@@ -51,8 +63,8 @@ export function CommandBar() {
   const navigate = useNavigate();
   useShortcuts();
   useCommands([
-    { id: "command-bar", title: "Open the command bar", group: "Help", shortcut: "mod+k", run: () => setOpen(!open) },
-    { id: "shortcuts", title: "Show keyboard shortcuts", group: "Help", shortcut: "?", run: () => setHelp(true) },
+    { id: "command-bar", title: t`Open the command bar`, group: "Help", shortcut: "mod+k", run: () => setOpen(!open) },
+    { id: "shortcuts", title: t`Show keyboard shortcuts`, group: "Help", shortcut: "?", run: () => setHelp(true) },
   ]);
 
   const { data: projects } = useQuery({ ...projectListOptions(), enabled: open });
@@ -97,8 +109,12 @@ export function CommandBar() {
     <>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogHeader className="sr-only">
-          <DialogTitle>Command bar</DialogTitle>
-          <DialogDescription>Find a page, an object or an action</DialogDescription>
+          <DialogTitle>
+            <Trans>Command bar</Trans>
+          </DialogTitle>
+          <DialogDescription>
+            <Trans>Find a page, an object or an action</Trans>
+          </DialogDescription>
         </DialogHeader>
         <DialogContent className="overflow-hidden p-0">
           <Command
@@ -106,14 +122,14 @@ export function CommandBar() {
             className="**:data-[slot=command-input-wrapper]:h-12 **:[[cmdk-group-heading]]:px-2 **:[[cmdk-group-heading]]:font-bold **:[[cmdk-group-heading]]:text-muted-foreground **:[[cmdk-group]]:px-2 [&_[cmdk-group]:not([hidden])_~[cmdk-group]]:pt-0 [&_[cmdk-input-wrapper]_svg]:h-5 [&_[cmdk-input-wrapper]_svg]:w-5 **:[[cmdk-input]]:h-12 **:[[cmdk-item]]:px-2 **:[[cmdk-item]]:py-3 [&_[cmdk-item]_svg]:h-5 [&_[cmdk-item]_svg]:w-5"
           >
             <CommandInput
-              placeholder="Find something in all projects, or run an action…"
+              placeholder={t`Find something in all projects, or run an action…`}
               value={search}
               onValueChange={setSearch}
             />
             <CommandList className="max-h-105">
-              <CommandEmpty>{searching ? "Searching all projects…" : "Nothing found"}</CommandEmpty>
+              <CommandEmpty>{searching ? t`Searching all projects…` : t`Nothing found`}</CommandEmpty>
               {grouped(listed).map(([group, items]) => (
-                <CommandGroup key={group} heading={group}>
+                <CommandGroup key={group} heading={GROUPS[group] ?? group}>
                   {items.map((command) => (
                     <CommandItem
                       key={command.id}
@@ -133,7 +149,7 @@ export function CommandBar() {
                 </CommandGroup>
               ))}
               {project && data.length > 0 && (
-                <CommandGroup heading="Data">
+                <CommandGroup heading={t`Data`}>
                   {data.map((node) => (
                     <CommandItem
                       key={node.node}
@@ -153,13 +169,13 @@ export function CommandBar() {
                       <NodeTile type={node.kind || "table"} className="size-6" />
                       <span className="font-mono text-[0.8125rem]">{node.node}</span>
                       <TrustBadge trust={node.trust} />
-                      <span className="ml-auto text-xs text-muted-foreground">{node.kind}</span>
+                      <span className="ml-auto text-xs text-muted-foreground">{word(node.kind)}</span>
                     </CommandItem>
                   ))}
                 </CommandGroup>
               )}
               {project && transforms.length > 0 && (
-                <CommandGroup heading="Transforms">
+                <CommandGroup heading={t`Transforms`}>
                   {transforms.map((node) => (
                     <CommandItem
                       key={node.node}
@@ -181,7 +197,7 @@ export function CommandBar() {
                 </CommandGroup>
               )}
               {columns.length > 0 && (
-                <CommandGroup heading="Columns">
+                <CommandGroup heading={t`Columns`}>
                   {columns.slice(0, 12).map(({ column, node }) => (
                     <CommandItem
                       key={`${node}.${column}`}
@@ -211,7 +227,7 @@ export function CommandBar() {
                 />
               )}
               {project && (runs?.results.length ?? 0) > 0 && (
-                <CommandGroup heading="Recent runs">
+                <CommandGroup heading={t`Recent runs`}>
                   {runs?.results.slice(0, 5).map((item) => (
                     <CommandItem
                       key={item.id}
@@ -232,7 +248,7 @@ export function CommandBar() {
                   ))}
                 </CommandGroup>
               )}
-              <CommandGroup heading="Projects">
+              <CommandGroup heading={t`Projects`}>
                 {projects?.projects.map(({ slug, description }) => (
                   <CommandItem
                     key={slug}
@@ -253,8 +269,12 @@ export function CommandBar() {
       <Dialog open={help} onOpenChange={setHelp}>
         <DialogContent className="max-h-[80vh] overflow-auto">
           <DialogHeader>
-            <DialogTitle>Keyboard shortcuts</DialogTitle>
-            <DialogDescription>Single letters work while the canvas has the focus.</DialogDescription>
+            <DialogTitle>
+              <Trans>Keyboard shortcuts</Trans>
+            </DialogTitle>
+            <DialogDescription>
+              <Trans>Single letters work while the canvas has the focus.</Trans>
+            </DialogDescription>
           </DialogHeader>
           {grouped(Object.values(commands).filter((command) => command.shortcut)).map(([group, items]) => (
             <div key={group} className="space-y-2">

@@ -1,3 +1,5 @@
+import { plural, t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { cn } from "cn";
 import { ChartColumnIcon, SearchIcon } from "lucide-react";
@@ -8,7 +10,7 @@ import { useSettledOverrides } from "@/entities/flow";
 import { previewCreate, profileRun, type ProfileRunOutput } from "@/shared/api";
 import { Problem } from "@/shared/kit";
 import { type Grid, rowsRead } from "@/shared/lib/arrow";
-import { count, plural } from "@/shared/lib/format";
+import { count } from "@/shared/lib/format";
 import { useStored } from "@/shared/lib/storage";
 import { Input } from "@/shared/ui/input";
 import { Toggle } from "@/shared/ui/toggle";
@@ -88,21 +90,25 @@ function useProfile(request: PreviewRequest, enabled: boolean) {
 function described(about: About, grid: Grid, sample: Sample | undefined, broken: string | undefined): string {
   if (broken) {
     const found = grid.rows.length;
-    const size = `${found < about.limit ? "" : "The first "}${plural(found, "row")}`;
-    return `${size} that ${found === 1 ? "breaks" : "break"} ${broken}`;
+    return found < about.limit
+      ? plural(found, { one: `# row that breaks ${broken}`, other: `# rows that break ${broken}` })
+      : t`The first ${count(found)} rows that break ${broken}`;
   }
-  const size = `${count(grid.rows.length)} rows, ${count(grid.columns.length)} columns`;
-  if (about.total !== null) return `First ${size} · the built snapshot has ${count(about.total)} rows`;
-  if (!about.sampled) return `First ${size}`;
+  const size = [
+    plural(grid.rows.length, { one: "# row", other: "# rows" }),
+    plural(grid.columns.length, { one: "# column", other: "# columns" }),
+  ].join(", ");
+  if (about.total !== null) return t`First ${size} · the built snapshot has ${count(about.total)} rows`;
+  if (!about.sampled) return t`First ${size}`;
   const most = count(about.limit);
   const source = {
-    first: `at most ${most} rows of each input`,
-    last: `the last ${most} rows of each input`,
-    random: `${most} random rows of each input`,
-    key: `whole values of ${sample?.by}, about ${most} rows of each input`,
-    filter: `at most ${most} rows where ${sample?.by}`,
+    first: t`at most ${most} rows of each input`,
+    last: t`the last ${most} rows of each input`,
+    random: t`${most} random rows of each input`,
+    key: t`whole values of ${sample?.by ?? ""}, about ${most} rows of each input`,
+    filter: t`at most ${most} rows where ${sample?.by ?? ""}`,
   }[sample?.kind ?? "first"];
-  return `Sample · ${sample?.kind === "last" ? "last" : "first"} ${size}, from ${source}`;
+  return sample?.kind === "last" ? t`Sample · last ${size}, from ${source}` : t`Sample · first ${size}, from ${source}`;
 }
 
 type Props = {
@@ -141,10 +147,10 @@ export function PreviewPane({
   const setView = (next: View) => setViews({ node: request.node, view: next });
   const shown = useMemo(() => data && gridView(data.grid, view), [data, view]);
   const about = error
-    ? "Last valid preview"
+    ? t`Last valid preview`
     : data
       ? described(data.about, data.grid, request.sample, broken)
-      : "Preview";
+      : t`Preview`;
   return (
     <div className={cn("flex min-h-0 flex-col bg-card", className)}>
       <div className="flex min-h-10 shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b px-4 py-1.5 text-xs text-muted-foreground">
@@ -165,7 +171,7 @@ export function PreviewPane({
         )}
         <span className="min-w-0 flex-1 basis-40 truncate" title={about} role="status">
           {view.text && shown && data
-            ? `${count(shown.rows.length)} of these ${count(data.grid.rows.length)} rows hold “${view.text}”`
+            ? t`${count(shown.rows.length)} of these ${count(data.grid.rows.length)} rows hold “${view.text}”`
             : about}
         </span>
         {isFetching && <Spinner className="size-3.5" />}
@@ -178,8 +184,8 @@ export function PreviewPane({
                   value={view.text}
                   onChange={(event) => setView({ ...view, text: event.target.value })}
                   onKeyDown={(event) => event.key === "Escape" && setView({ ...view, text: "" })}
-                  placeholder="Find in these rows"
-                  aria-label="Find in these rows"
+                  placeholder={t`Find in these rows`}
+                  aria-label={t`Find in these rows`}
                   className="h-6 w-36 pr-1 pl-6 text-xs md:text-xs"
                 />
               </div>
@@ -191,9 +197,9 @@ export function PreviewPane({
               pressed={summaries}
               onPressedChange={setSummaries}
               className="h-6 min-w-0 gap-1 px-1.5 text-xs [&_svg]:size-3!"
-              title="Show what each column holds"
+              title={t`Show what each column holds`}
             >
-              <ChartColumnIcon /> Summary
+              <ChartColumnIcon /> <Trans>Summary</Trans>
             </Toggle>
           )}
           {actions}
@@ -211,7 +217,12 @@ export function PreviewPane({
           {...(header ? { header } : {})}
         />
       ) : (
-        !error && !blocked && <p className="p-6 text-center text-sm text-muted-foreground">Reading the first rows…</p>
+        !error &&
+        !blocked && (
+          <p className="p-6 text-center text-sm text-muted-foreground">
+            <Trans>Reading the first rows…</Trans>
+          </p>
+        )
       )}
     </div>
   );

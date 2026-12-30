@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { MoreHorizontalIcon, PencilIcon, PlugZapIcon, PlusIcon, SparklesIcon, Trash2Icon } from "lucide-react";
 import { useState } from "react";
@@ -45,8 +47,8 @@ export function AssistantSettings() {
   const test = useMutation({
     ...languageModelTestMutation(),
     onSuccess: ({ ok, error }, { path: { name } }) => {
-      if (ok) toast.success(`${name} works`, { description: "It answers and uses tools" });
-      else toast.error(`${name} does not work`, { description: error });
+      if (ok) toast.success(t`${name} works`, { description: t`It answers and uses tools` });
+      else toast.error(t`${name} does not work`, { description: error });
       void refresh();
     },
     onError: failed,
@@ -55,14 +57,14 @@ export function AssistantSettings() {
   const blocked = allowed("connection:write");
   const add = (
     <ActionButton blocked={blocked} onClick={() => setDraft(NEW_MODEL)}>
-      <PlusIcon /> Connect a model
+      <PlusIcon /> <Trans>Connect a model</Trans>
     </ActionButton>
   );
   return (
     <Page>
       <PageHeader
-        title="Assistant"
-        description="The chat beside the flow uses a language model that you connect. It gets the parts of the flow that a question needs."
+        title={t`Assistant`}
+        description={t`The chat beside the flow uses a language model that you connect. It gets the parts of the flow that a question needs.`}
         actions={add}
       />
       <Loaded query={models}>
@@ -72,10 +74,18 @@ export function AssistantSettings() {
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Name</TableHead>
-                    <TableHead>Model</TableHead>
-                    <TableHead>May see rows</TableHead>
-                    <TableHead>Test</TableHead>
+                    <TableHead>
+                      <Trans>Name</Trans>
+                    </TableHead>
+                    <TableHead>
+                      <Trans>Model</Trans>
+                    </TableHead>
+                    <TableHead>
+                      <Trans>May see rows</Trans>
+                    </TableHead>
+                    <TableHead>
+                      <Trans>Test</Trans>
+                    </TableHead>
                     <TableHead className="w-12" />
                   </TableRow>
                 </TableHeader>
@@ -89,46 +99,50 @@ export function AssistantSettings() {
                           {item.config.base_url || TYPES[item.type].label}
                         </div>
                       </TableCell>
-                      <TableCell>{item.sees_rows ? "Yes" : "No"}</TableCell>
+                      <TableCell>{item.sees_rows ? t`Yes` : t`No`}</TableCell>
                       <TableCell>
                         {test.isPending && test.variables.path.name === item.name ? (
-                          <StatusBadge tone="neutral">Testing…</StatusBadge>
+                          <StatusBadge tone="neutral">
+                            <Trans>Testing…</Trans>
+                          </StatusBadge>
                         ) : item.tested_at ? (
                           <div className="space-y-0.5">
                             <StatusBadge tone={item.test_error ? "destructive" : "success"}>
-                              {item.test_error ? "Failed" : "Works"}
+                              {item.test_error ? t`Failed` : t`Works`}
                             </StatusBadge>
                             <div className="max-w-64 truncate text-xs text-muted-foreground" title={item.test_error}>
                               {item.test_error || <Ago at={item.tested_at} />}
                             </div>
                           </div>
                         ) : (
-                          <StatusBadge tone="neutral">Not tested</StatusBadge>
+                          <StatusBadge tone="neutral">
+                            <Trans>Not tested</Trans>
+                          </StatusBadge>
                         )}
                       </TableCell>
                       <TableCell>
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon-sm" aria-label={`Actions for ${item.name}`}>
+                            <Button variant="ghost" size="icon-sm" aria-label={t`Actions for ${item.name}`}>
                               <MoreHorizontalIcon />
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
                             <DropdownMenuItem disabled={Boolean(blocked)} onSelect={() => setDraft(draftOf(item))}>
-                              <PencilIcon /> Edit
+                              <PencilIcon /> <Trans>Edit</Trans>
                             </DropdownMenuItem>
                             <DropdownMenuItem
                               disabled={Boolean(blocked) || test.isPending}
                               onSelect={() => test.mutate({ path: { ...path, name: item.name } })}
                             >
-                              <PlugZapIcon /> Test
+                              <PlugZapIcon /> <Trans>Test</Trans>
                             </DropdownMenuItem>
                             <DropdownMenuItem
                               variant="destructive"
                               disabled={Boolean(blocked)}
                               onSelect={() => setDeleting(item.name)}
                             >
-                              <Trash2Icon /> Delete
+                              <Trash2Icon /> <Trans>Delete</Trans>
                             </DropdownMenuItem>
                           </DropdownMenuContent>
                         </DropdownMenu>
@@ -139,9 +153,11 @@ export function AssistantSettings() {
               </Table>
             </Card>
           ) : (
-            <EmptyState icon={SparklesIcon} title="No model yet" action={add}>
-              Connect OpenAI, Anthropic, or any server that speaks the API of OpenAI, such as Ollama or vLLM on your own
-              machine.
+            <EmptyState icon={SparklesIcon} title={t`No model yet`} action={add}>
+              <Trans>
+                Connect OpenAI, Anthropic, or any server that speaks the API of OpenAI, such as Ollama or vLLM on your
+                own machine.
+              </Trans>
             </EmptyState>
           )
         }
@@ -165,9 +181,9 @@ export function AssistantSettings() {
       <Confirm
         open={deleting !== null}
         onOpenChange={() => setDeleting(null)}
-        title={`Delete the model ${deleting ?? ""}?`}
-        description="The assistant can't use it any more, and its key is deleted. Conversations stay."
-        action="Delete"
+        title={t`Delete the model ${deleting ?? ""}?`}
+        description={t`The assistant can't use it any more, and its key is deleted. Conversations stay.`}
+        action={t`Delete`}
         destructive
         onConfirm={() => deleting && remove.mutate({ path: { ...path, name: deleting } })}
       />

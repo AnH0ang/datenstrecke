@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useMemo, useState } from "react";
 
 import { Button } from "@/shared/ui/button";
@@ -24,7 +26,7 @@ type Props = {
  * A condition in rows of column, operator and value. The flow file holds the expression that they stand for,
  * so one that says more than rows can show is edited as text.
  */
-export function ConditionInput({ value, onChange, lead = "Where", id, invalid }: Props) {
+export function ConditionInput({ value, onChange, lead = t`Where`, id, invalid }: Props) {
   const { columns, variables, disabled } = useStep();
   const read = useMemo(() => conditionRead(value), [value]);
   const [typing, setTyping] = useState(false);
@@ -36,7 +38,7 @@ export function ConditionInput({ value, onChange, lead = "Where", id, invalid }:
       <div className="w-full space-y-2">
         <ExpressionInput
           id={id}
-          label="Condition"
+          label={t`Condition`}
           value={value}
           onChange={(text) => {
             // It stays a text while somebody types, also once rows could show it.
@@ -57,7 +59,7 @@ export function ConditionInput({ value, onChange, lead = "Where", id, invalid }:
           disabled={!read}
           onClick={() => setTyping(false)}
         >
-          {read ? "Edit it in rows instead" : "This says more than rows can show"}
+          {read ? t`Edit it in rows instead` : t`This says more than rows can show`}
         </Button>
       </div>
     );
@@ -78,11 +80,13 @@ export function ConditionInput({ value, onChange, lead = "Where", id, invalid }:
           className="h-auto p-0 text-muted-foreground"
           onClick={() => setTyping(true)}
         >
-          Write an expression instead
+          <Trans>Write an expression instead</Trans>
         </Button>
       </ConditionRows>
       {isRelative(condition) && (
-        <p className="text-sm text-muted-foreground">The time counts back from the date of the run, not from today.</p>
+        <p className="text-sm text-muted-foreground">
+          <Trans>The time counts back from the date of the run, not from today.</Trans>
+        </p>
       )}
     </div>
   );

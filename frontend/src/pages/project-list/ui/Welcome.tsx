@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { cn } from "cn";
 import { FileIcon, GitBranchIcon, type LucideIcon, SparklesIcon } from "lucide-react";
 import type { ReactNode } from "react";
@@ -39,53 +41,65 @@ export function Welcome({ onNew }: { onNew: (way: Way) => void }) {
   return (
     <Page className="max-w-5xl gap-8 md:pt-16">
       <div className="space-y-2 text-center">
-        <h1 className="text-3xl font-extrabold tracking-tight">{name ? `Welcome, ${name}` : "Welcome"}</h1>
+        <h1 className="text-3xl font-extrabold tracking-tight">{name ? t`Welcome, ${name}` : t`Welcome`}</h1>
         <p className="text-muted-foreground">
-          A project holds your flows, from raw data to a report or a model. How would you like to start?
+          <Trans>A project holds your flows, from raw data to a report or a model. How would you like to start?</Trans>
         </p>
       </div>
       <div className="grid gap-4 md:grid-cols-3">
         <WayIn
           icon={SparklesIcon}
-          title="Explore the demo project"
-          badge={<StatusBadge tone="info">Recommended</StatusBadge>}
+          title={t`Explore the demo project`}
+          badge={
+            <StatusBadge tone="info">
+              <Trans>Recommended</Trans>
+            </StatusBadge>
+          }
           action={
             <Button className="w-full" disabled={demo.isPending} onClick={() => demo.mutate({})}>
-              {demo.isPending && <Spinner />} {demo.isPending ? "Creating…" : "Open the demo"}
+              {demo.isPending && <Spinner />} {demo.isPending ? t`Creating…` : t`Open the demo`}
             </Button>
           }
         >
-          Find out which customers are about to leave. It comes with data, a model, a report, and a guide through the
-          features. It is yours, so change whatever you like.
+          <Trans>
+            Find out which customers are about to leave. It comes with data, a model, a report, and a guide through the
+            features. It is yours, so change whatever you like.
+          </Trans>
         </WayIn>
         <WayIn
           icon={FileIcon}
-          title="Use your own data"
+          title={t`Use your own data`}
           action={
             <Button variant="outline" className="w-full" onClick={() => onNew("empty")}>
-              New project
+              <Trans>New project</Trans>
             </Button>
           }
         >
-          Start with an empty project. Drop a file on the canvas, or connect a database, a bucket or a web service.
+          <Trans>
+            Start with an empty project. Drop a file on the canvas, or connect a database, a bucket or a web service.
+          </Trans>
         </WayIn>
         <WayIn
           icon={GitBranchIcon}
-          title="Bring a repository"
+          title={t`Bring a repository`}
           action={
             <Button variant="outline" className="w-full" onClick={() => onNew("git")}>
-              Import from git
+              <Trans>Import from git</Trans>
             </Button>
           }
         >
-          Go on with a project that already exists. It stays in sync with GitHub, GitLab or any other git host.
+          <Trans>
+            Go on with a project that already exists. It stays in sync with GitHub, GitLab or any other git host.
+          </Trans>
         </WayIn>
       </div>
       <p className="text-center text-sm text-muted-foreground">
-        Looking for something else?{" "}
-        <Button variant="link" className="h-auto p-0" onClick={() => onNew("example")}>
-          See all examples
-        </Button>
+        <Trans>
+          Looking for something else?{" "}
+          <Button variant="link" className="h-auto p-0" onClick={() => onNew("example")}>
+            See all examples
+          </Button>
+        </Trans>
       </p>
     </Page>
   );

@@ -1,3 +1,6 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
+
 import { count } from "@/shared/lib/format";
 
 import { type Usage, usageText } from "../model/messages";
@@ -9,10 +12,14 @@ export function Tokens({ usage, whole }: { usage: Usage; whole?: Usage | undefin
   return (
     <p
       className="text-xs text-muted-foreground tabular-nums first-letter:uppercase"
-      title={usage.cached ? `${count(usage.cached)} of the tokens in came from the cache of the model` : undefined}
+      title={usage.cached ? t`${count(usage.cached)} of the tokens in came from the cache of the model` : undefined}
     >
       {text}
-      {whole && <>. This chat: {usageText(whole)}</>}
+      {whole && (
+        <>
+          <Trans>. This chat: {usageText(whole)}</Trans>
+        </>
+      )}
     </p>
   );
 }

@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { PlusIcon, XIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
@@ -42,19 +44,19 @@ export function ConditionRows({ condition, onChange, lead, onRemove, place = "",
   const word = (index: number) =>
     index === 1 ? (
       <Choice
-        label="And, or"
+        label={t`And, or`}
         className="w-20 shrink-0"
         value={condition.join}
         options={[
-          { value: "AND", label: "and" },
-          { value: "OR", label: "or" },
+          { value: "AND", label: t`and` },
+          { value: "OR", label: t`or` },
         ]}
         onChange={join}
         disabled={disabled}
       />
     ) : (
       <span className="flex h-9 w-20 shrink-0 items-center px-3 text-sm text-muted-foreground">
-        {index === 0 ? lead : condition.join.toLowerCase()}
+        {index === 0 ? lead : condition.join === "AND" ? t`and` : t`or`}
       </span>
     );
   return (
@@ -62,18 +64,18 @@ export function ConditionRows({ condition, onChange, lead, onRemove, place = "",
       {lead === undefined && (
         <div className="flex items-center justify-between gap-2">
           <Choice
-            label="How the conditions of the group count"
+            label={t`How the conditions of the group count`}
             className="w-36 min-w-0"
             value={condition.join}
             options={[
-              { value: "AND", label: "all of these" },
-              { value: "OR", label: "any of these" },
+              { value: "AND", label: t`all of these` },
+              { value: "OR", label: t`any of these` },
             ]}
             onChange={join}
             disabled={disabled}
           />
           {!disabled && (
-            <IconButton label="Remove the group" type="button" size="icon" onClick={onRemove}>
+            <IconButton label={t`Remove the group`} type="button" size="icon" onClick={onRemove}>
               <XIcon />
             </IconButton>
           )}
@@ -84,7 +86,7 @@ export function ConditionRows({ condition, onChange, lead, onRemove, place = "",
           <div
             key={index}
             role="group"
-            aria-label={`Group ${place}${index + 1}`}
+            aria-label={t`Group ${place}${index + 1}`}
             className="flex flex-wrap items-start gap-2 @lg:flex-nowrap"
           >
             {lead !== undefined && word(index)}
@@ -103,13 +105,13 @@ export function ConditionRows({ condition, onChange, lead, onRemove, place = "",
           <div
             key={index}
             role="group"
-            aria-label={`Condition ${place}${index + 1}`}
+            aria-label={t`Condition ${place}${index + 1}`}
             className="flex flex-wrap items-start gap-2 @lg:flex-nowrap"
           >
             {lead !== undefined && word(index)}
             <ConditionRow term={row} onChange={(term) => put(index, term)} />
             {!disabled && (
-              <IconButton label="Remove the condition" type="button" size="icon" onClick={() => remove(index)}>
+              <IconButton label={t`Remove the condition`} type="button" size="icon" onClick={() => remove(index)}>
                 <XIcon />
               </IconButton>
             )}
@@ -119,7 +121,7 @@ export function ConditionRows({ condition, onChange, lead, onRemove, place = "",
       {!disabled && (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           <Button type="button" variant="outline" size="sm" onClick={() => save([...rows, EMPTY])}>
-            <PlusIcon /> Add a condition
+            <PlusIcon /> <Trans>Add a condition</Trans>
           </Button>
           {depth < DEEPEST && (
             <Button
@@ -131,7 +133,7 @@ export function ConditionRows({ condition, onChange, lead, onRemove, place = "",
                 save([...rows, { join: condition.join === "AND" ? "OR" : "AND", terms: [EMPTY, EMPTY] }])
               }
             >
-              <PlusIcon /> Add a group
+              <PlusIcon /> <Trans>Add a group</Trans>
             </Button>
           )}
           {children}

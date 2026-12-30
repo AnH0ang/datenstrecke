@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { cn } from "cn";
 import { CheckIcon, ChevronDownIcon } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
@@ -31,7 +33,7 @@ export function Combobox({
   options,
   onChange,
   onOpen,
-  placeholder = "Choose…",
+  placeholder = t`Choose…`,
   free,
   disabled,
   invalid,
@@ -86,9 +88,9 @@ export function Combobox({
       </PopoverTrigger>
       <PopoverContent id={listId} className="w-(--radix-popover-trigger-width) min-w-56 p-0" align="start">
         <Command>
-          <CommandInput placeholder="Search…" value={search} onValueChange={setSearch} />
+          <CommandInput placeholder={t`Search…`} value={search} onValueChange={setSearch} />
           <CommandList>
-            <CommandEmpty>{free && typed ? "Press Enter to use it" : "Nothing found"}</CommandEmpty>
+            <CommandEmpty>{free && typed ? t`Press Enter to use it` : t`Nothing found`}</CommandEmpty>
             <CommandGroup>
               {options.map((option) => (
                 <CommandItem
@@ -111,7 +113,9 @@ export function Combobox({
               ))}
               {free && typed && !options.some((option) => option.value === typed) && (
                 <CommandItem value={typed} onSelect={() => pick(typed)}>
-                  Use <span className="font-mono text-[0.8125rem]">{typed}</span>
+                  <Trans>
+                    Use <span className="font-mono text-[0.8125rem]">{typed}</span>
+                  </Trans>
                 </CommandItem>
               )}
             </CommandGroup>

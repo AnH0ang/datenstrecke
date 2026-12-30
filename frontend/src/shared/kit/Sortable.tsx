@@ -14,6 +14,7 @@ import {
   useSortable,
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
+import { t } from "@lingui/core/macro";
 import { cn } from "cn";
 import { GripVerticalIcon } from "lucide-react";
 import { createContext, type ReactNode, use } from "react";
@@ -41,14 +42,14 @@ export function Sortable<T extends string | number>({
     if (over && over.id !== active.id) onMove(active.id as T, over.id as T);
   };
   // What a screen reader says. The ids of the rows would mean nothing there.
-  const place = (id: string | number | undefined) => `place ${ids.indexOf(id as T) + 1} of ${ids.length}`;
+  const place = (id: string | number | undefined) => t`place ${ids.indexOf(id as T) + 1} of ${ids.length}`;
   const announcements: Announcements = {
-    onDragStart: ({ active }) => `Picked up from ${place(active.id)}`,
+    onDragStart: ({ active }) => t`Picked up from ${place(active.id)}`,
     // A row that is picked up is at once over its own place.
     onDragOver: ({ active, over }) =>
-      over ? `${over.id === active.id ? "Picked up from" : "Moved to"} ${place(over.id)}` : undefined,
-    onDragEnd: ({ over }) => `Dropped at ${place(over?.id)}`,
-    onDragCancel: ({ active }) => `Back at ${place(active.id)}`,
+      over ? (over.id === active.id ? t`Picked up from ${place(over.id)}` : t`Moved to ${place(over.id)}`) : undefined,
+    onDragEnd: ({ over }) => t`Dropped at ${place(over?.id)}`,
+    onDragCancel: ({ active }) => t`Back at ${place(active.id)}`,
   };
   return (
     <DndContext

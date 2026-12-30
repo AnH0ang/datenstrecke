@@ -4,6 +4,8 @@ from django.contrib.auth.models import Group
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models import Q
+from django.utils.translation import gettext
+from django.utils.translation import gettext_lazy as _
 
 from datenstrecke.access.scopes import INSTANCE_SCOPES
 from datenstrecke.common.models import BaseModel
@@ -21,6 +23,11 @@ class Role(BaseModel):
 
     def __str__(self) -> str:
         return self.name
+
+    @property
+    def about(self) -> str:
+        """The description. The ones of the preset roles are in the language of whoever reads them."""
+        return gettext(self.description) if self.preset and self.description else self.description
 
     @property
     def instance(self) -> bool:
@@ -61,7 +68,7 @@ class RoleBinding(BaseModel):
 
     def clean(self) -> None:
         if (self.user is None) == (self.group is None):
-            raise ValidationError("Bind a role to a user or to a group")
+            raise ValidationError(_("Bind a role to a user or to a group"))
 
     @property
     def kind(self) -> str:

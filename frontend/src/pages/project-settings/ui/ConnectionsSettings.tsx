@@ -1,3 +1,5 @@
+import { plural, t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { MoreHorizontalIcon, PencilIcon, PlugIcon, PlugZapIcon, PlusIcon, Trash2Icon, UploadIcon } from "lucide-react";
 import { useRef, useState } from "react";
@@ -53,13 +55,13 @@ export function ConnectionsSettings() {
     ...connectionTestMutation(),
     onSuccess: ({ ok, error, entries }, { path: { name }, body }) => {
       if (ok)
-        toast.success(`${name} works in ${body.kind}`, {
+        toast.success(t`${name} works in ${body.kind}`, {
           // A web service never has a list of what it holds.
           description: entries
-            ? `${entries} ${entries === 1 ? "entry" : "entries"} at its root`
-            : "It answers, and has nothing to list",
+            ? plural(entries, { one: "# entry at its root", other: "# entries at its root" })
+            : t`It answers, and has nothing to list`,
         });
-      else toast.error(`${name} does not work in ${body.kind}`, { description: error });
+      else toast.error(t`${name} does not work in ${body.kind}`, { description: error });
       void refresh();
     },
     onError: failed,
@@ -79,14 +81,14 @@ export function ConnectionsSettings() {
     });
   const add = (
     <ActionButton blocked={blocked} onClick={() => open()}>
-      <PlusIcon /> Add connection
+      <PlusIcon /> <Trans>Add connection</Trans>
     </ActionButton>
   );
   return (
     <Page>
       <PageHeader
-        title="Connections"
-        description="Where data lives. Flows use a connection by name, and each name has one binding for prod and one for branches."
+        title={t`Connections`}
+        description={t`Where data lives. Flows use a connection by name, and each name has one binding for prod and one for branches.`}
         actions={add}
       />
       <Loaded query={connections}>
@@ -96,10 +98,16 @@ export function ConnectionsSettings() {
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Name</TableHead>
+                    <TableHead>
+                      <Trans>Name</Trans>
+                    </TableHead>
                     <TableHead>prod</TableHead>
-                    <TableHead>Branches</TableHead>
-                    <TableHead>Used by</TableHead>
+                    <TableHead>
+                      <Trans>Branches</Trans>
+                    </TableHead>
+                    <TableHead>
+                      <Trans>Used by</Trans>
+                    </TableHead>
                     <TableHead className="w-12" />
                   </TableRow>
                 </TableHeader>
@@ -117,19 +125,21 @@ export function ConnectionsSettings() {
                       ))}
                       <TableCell className="max-w-44 truncate font-mono text-xs" title={connection.used_by.join(", ")}>
                         {connection.used_by.join(", ") || (
-                          <span className="font-sans text-muted-foreground">Nothing on main</span>
+                          <span className="font-sans text-muted-foreground">
+                            <Trans>Nothing on main</Trans>
+                          </span>
                         )}
                       </TableCell>
                       <TableCell>
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon-sm" aria-label={`Actions for ${connection.name}`}>
+                            <Button variant="ghost" size="icon-sm" aria-label={t`Actions for ${connection.name}`}>
                               <MoreHorizontalIcon />
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
                             <DropdownMenuItem disabled={Boolean(blocked)} onSelect={() => open(connection)}>
-                              <PencilIcon /> Edit
+                              <PencilIcon /> <Trans>Edit</Trans>
                             </DropdownMenuItem>
                             {connection.bindings.map((binding) => (
                               <DropdownMenuItem
@@ -142,7 +152,7 @@ export function ConnectionsSettings() {
                                   })
                                 }
                               >
-                                <PlugZapIcon /> Test in {binding.kind}
+                                <PlugZapIcon /> <Trans>Test in {binding.kind}</Trans>
                               </DropdownMenuItem>
                             ))}
                             <DropdownMenuItem
@@ -150,7 +160,7 @@ export function ConnectionsSettings() {
                               disabled={Boolean(blocked)}
                               onSelect={() => setDeleting(connection)}
                             >
-                              <Trash2Icon /> Delete
+                              <Trash2Icon /> <Trans>Delete</Trans>
                             </DropdownMenuItem>
                           </DropdownMenuContent>
                         </DropdownMenu>
@@ -161,8 +171,10 @@ export function ConnectionsSettings() {
               </Table>
             </Card>
           ) : (
-            <EmptyState icon={PlugIcon} title="No connections yet" action={add}>
-              Connect a bucket, a database, a warehouse or a web service. Uploaded files need no connection.
+            <EmptyState icon={PlugIcon} title={t`No connections yet`} action={add}>
+              <Trans>
+                Connect a bucket, a database, a warehouse or a web service. Uploaded files need no connection.
+              </Trans>
             </EmptyState>
           )
         }
@@ -175,7 +187,7 @@ export function ConnectionsSettings() {
               draft={draft}
               shapes={shapes}
               lent={lent?.connections ?? []}
-              about="Stored on the server and used at once. Flow files refer to it by name only."
+              about={t`Stored on the server and used at once. Flow files refer to it by name only.`}
               onSave={async ({ name, description, prod, dev }) => {
                 const body = { description, prod: bindingOf(prod), dev: bindingOf(dev) };
                 const { data } = await connectionSet({ path: { ...path, name }, body, throwOnError: true });
@@ -195,13 +207,13 @@ export function ConnectionsSettings() {
       <Confirm
         open={deleting !== null}
         onOpenChange={() => setDeleting(null)}
-        title={`Delete the connection ${deleting?.name ?? ""}?`}
+        title={t`Delete the connection ${deleting?.name ?? ""}?`}
         description={
           deleting?.used_by.length
-            ? `These datasets on main live in it, and their builds will fail: ${deleting.used_by.join(", ")}. Its secrets are deleted as well.`
-            : "No dataset on main lives in it. Its secrets are deleted as well."
+            ? t`These datasets on main live in it, and their builds will fail: ${deleting.used_by.join(", ")}. Its secrets are deleted as well.`
+            : t`No dataset on main lives in it. Its secrets are deleted as well.`
         }
-        action="Delete"
+        action={t`Delete`}
         destructive
         onConfirm={() => deleting && remove.mutate({ path: { ...path, name: deleting.name } })}
       />
@@ -224,9 +236,13 @@ function Uploads() {
   return (
     <Card className="gap-4 py-5">
       <CardHeader className="px-5">
-        <CardTitle>Uploaded files</CardTitle>
+        <CardTitle>
+          <Trans>Uploaded files</Trans>
+        </CardTitle>
         <CardDescription>
-          The built-in connection <Name>project</Name>, the same on every branch.
+          <Trans>
+            The built-in connection <Name>project</Name>, the same on every branch.
+          </Trans>
         </CardDescription>
         <CardAction>
           <ActionButton
@@ -236,7 +252,7 @@ function Uploads() {
             disabled={upload.isPending}
             onClick={() => field.current?.click()}
           >
-            <UploadIcon /> Upload
+            <UploadIcon /> <Trans>Upload</Trans>
           </ActionButton>
           <input
             ref={field}
@@ -258,7 +274,7 @@ function Uploads() {
                 <span className="flex-1 truncate font-mono text-[0.8125rem]">{file.name}</span>
                 <span className="text-muted-foreground tabular-nums">{bytes(file.size)}</span>
                 <IconButton
-                  label={`Delete ${file.name}`}
+                  label={t`Delete ${file.name}`}
                   blocked={allowed("connection:write")}
                   onClick={() => remove.mutate({ path, body: { name: file.name } })}
                 >
@@ -269,7 +285,9 @@ function Uploads() {
           </ul>
         ) : (
           <p className="text-sm text-muted-foreground">
-            Nothing uploaded. Dropping a file on the canvas puts it here and adds a dataset that reads it.
+            <Trans>
+              Nothing uploaded. Dropping a file on the canvas puts it here and adds a dataset that reads it.
+            </Trans>
           </p>
         )}
       </CardContent>

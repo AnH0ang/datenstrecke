@@ -1,3 +1,4 @@
+import { t } from "@lingui/core/macro";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useCallback, useEffect } from "react";
 
@@ -42,14 +43,14 @@ export function useFull() {
   }, [full, set]);
   useCommands([
     full
-      ? { id: "report:leave", title: "Leave full screen", group: "Report", shortcut: "escape", run: leave }
+      ? { id: "report:leave", title: t`Leave full screen`, group: t`Report`, shortcut: "escape", run: leave }
       : {
           id: "report:full",
-          title: "Full screen",
-          group: "Report",
+          title: t`Full screen`,
+          group: t`Report`,
           shortcut: "f",
           keywords: ["present", "meeting", "wall", "kiosk"],
-          disabled: edit ? "Save or cancel the edits first" : undefined,
+          disabled: edit ? t`Save or cancel the edits first` : undefined,
           run: open,
         },
   ]);

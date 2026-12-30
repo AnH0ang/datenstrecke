@@ -1,3 +1,5 @@
+import { plural, t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { TriangleAlertIcon, XIcon } from "lucide-react";
@@ -18,8 +20,8 @@ import {
   WHOLE,
 } from "@/entities/flow";
 import { graphGetOptions, type NodeGetOutput } from "@/shared/api";
+import { word } from "@/shared/i18n";
 import { Combobox, IconButton, Name, Problem } from "@/shared/kit";
-import { plural } from "@/shared/lib/format";
 import { Badge } from "@/shared/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
 import { Spinner } from "@/shared/ui/spinner";
@@ -57,14 +59,14 @@ export function Lineage({ data, columns, column, onColumn }: Props) {
         <div className="flex min-h-12 flex-wrap items-center gap-3 border-b px-4 py-2">
           <Combobox
             className="h-8 w-64"
-            label="Column to follow"
+            label={t`Column to follow`}
             value={column}
-            placeholder="Follow a column"
+            placeholder={t`Follow a column`}
             options={columns.map(({ name, type }) => ({ value: name, hint: type }))}
             onChange={onColumn}
           />
           {column && (
-            <IconButton label="Show the whole dataset" onClick={() => onColumn("")}>
+            <IconButton label={t`Show the whole dataset`} onClick={() => onColumn("")}>
               <XIcon />
             </IconButton>
           )}
@@ -72,8 +74,10 @@ export function Lineage({ data, columns, column, onColumn }: Props) {
           <span className="text-xs text-muted-foreground">
             {column
               ? found &&
-                `What has nothing to do with the column is faded${open.size ? ". Where that is not known, the state is yellow" : ""}`
-              : "Datasets that this one is made from, and datasets that are made from it"}
+                (open.size
+                  ? t`What has nothing to do with the column is faded. Where that is not known, the state is yellow`
+                  : t`What has nothing to do with the column is faded`)
+              : t`Datasets that this one is made from, and datasets that are made from it`}
           </span>
         </div>
         {column && <Problem error={check.error} blocked={undefined} />}
@@ -82,26 +86,26 @@ export function Lineage({ data, columns, column, onColumn }: Props) {
       {found && (
         <div className="grid items-start gap-6 lg:grid-cols-3">
           <Hops
-            title="Comes from"
+            title={t`Comes from`}
             graph={graph}
             hops={found.before}
             gaps={found.gapsBefore}
             nothing={
               data.state.transform ? (
-                <>
+                <Trans>
                   <Name>{data.state.transform}</Name> makes it without another column, such as a count or a fixed value.
-                </>
+                </Trans>
               ) : (
-                "It is read from its source, so it starts here."
+                t`It is read from its source, so it starts here.`
               )
             }
           />
           <Hops
-            title="Goes into"
+            title={t`Goes into`}
             graph={graph}
             hops={found.after}
             gaps={found.gapsAfter}
-            nothing="No other dataset has it."
+            nothing={t`No other dataset has it.`}
           />
           <Uses found={found} />
         </div>
@@ -143,22 +147,23 @@ function LineageGraph({ data, column, found, open }: GraphProps) {
     const names = node.node === own && column ? [column] : (hops?.map((hop) => hop.column).filter(Boolean) ?? []);
     const guess = Boolean(found) && node.node !== own && !hops && open.has(node.node);
     const place = guess
-      ? "Not known"
+      ? t`Not known`
       : node.node === own
-        ? `This ${data.state.kind || "table"}`
+        ? t`This ${word(data.state.kind || "table")}`
         : data.upstream.includes(node.node)
-          ? "Upstream"
-          : "Downstream";
+          ? t`Upstream`
+          : t`Downstream`;
     return {
       id: node.node,
       role: "dataset",
       title: node.node,
       type: node.kind || "table",
-      detail: `${node.kind || "table"} in ${flowName(node.flow)}`,
-      state: names.length > 2 ? plural(names.length, "column") : names.join(", ") || place,
+      detail: t`${word(node.kind || "table")} in ${flowName(node.flow)}`,
+      state:
+        names.length > 2 ? plural(names.length, { one: "# column", other: "# columns" }) : names.join(", ") || place,
       tone: node.node === own || hops ? "info" : guess ? "warning" : "neutral",
       reason: guess
-        ? "Nobody can tell from here whether it has something of the column"
+        ? t`Nobody can tell from here whether it has something of the column`
         : names.join(", ") || node.description,
       written: written.has(node.node),
       dimmed: Boolean(found) && node.node !== own && !hops && !guess,
@@ -226,7 +231,7 @@ function Hops({ title, graph, hops, gaps, nothing }: HopsProps) {
                   )}
                   {hop.trace === "made" && hop.column !== WHOLE && (
                     <Badge variant="outline" className="ml-auto font-normal">
-                      computed
+                      <Trans>computed</Trans>
                     </Badge>
                   )}
                 </div>
@@ -248,8 +253,12 @@ function Uses({ found }: { found: ColumnLineage }) {
   return (
     <Card className="gap-4 py-5">
       <CardHeader className="px-5">
-        <CardTitle>Used by</CardTitle>
-        <CardDescription>Every transform and every check that names it, or what was made of it</CardDescription>
+        <CardTitle>
+          <Trans>Used by</Trans>
+        </CardTitle>
+        <CardDescription>
+          <Trans>Every transform and every check that names it, or what was made of it</Trans>
+        </CardDescription>
       </CardHeader>
       <CardContent className="px-5 text-sm">
         {uses.size ? (
@@ -261,7 +270,9 @@ function Uses({ found }: { found: ColumnLineage }) {
             ))}
           </ul>
         ) : (
-          <p className="text-muted-foreground">No transform and no check names it.</p>
+          <p className="text-muted-foreground">
+            <Trans>No transform and no check names it.</Trans>
+          </p>
         )}
       </CardContent>
     </Card>
@@ -273,7 +284,7 @@ function Places({ node, places, strong }: { node: string; places: Place[]; stron
   const { project, env } = useEnvironment();
   return (
     <div className="text-xs text-muted-foreground">
-      {!strong && "through "}
+      {!strong && <Trans>through</Trans>}{" "}
       <Link
         to="/projects/$project"
         params={{ project }}
@@ -301,7 +312,9 @@ const Gaps = ({ gaps }: { gaps: Gap[] }) =>
         <li key={`${node} ${message}`} className="flex gap-2 text-xs">
           <TriangleAlertIcon className="mt-0.5 size-3.5 shrink-0 text-warning-ink" />
           <span>
-            Not known past <Name>{node}</Name>. {message}.
+            <Trans>
+              Not known past <Name>{node}</Name>. {message}.
+            </Trans>
           </span>
         </li>
       ))}

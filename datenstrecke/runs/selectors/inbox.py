@@ -1,6 +1,8 @@
 from dataclasses import dataclass
 from datetime import datetime
 
+from django.utils.translation import gettext
+
 from datenstrecke.access.scopes import Scope
 from datenstrecke.access.selectors import project_list_granted, project_list_readable, scope_granted
 from datenstrecke.projects.models import PROD
@@ -48,7 +50,7 @@ def inbox_list(*, user: User) -> list[InboxItem]:
                 text=f"{approval.node} waits for an approval",
                 created_at=approval.created_at,
                 can_decide=granted and not refusal,
-                refusal=refusal,
+                refusal=gettext(refusal) if refusal else "",
             )
         )
     watched = projects & project_list_granted(user=user, scope=Scope.RUN_READ, environment=PROD)

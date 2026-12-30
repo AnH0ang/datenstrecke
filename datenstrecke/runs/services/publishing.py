@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 
 import structlog
+from django.utils.translation import gettext_noop as _
 
 from datenstrecke.catalog.selectors.offers import projects_missing
 from datenstrecke.core.exceptions import ApplicationError
@@ -40,38 +41,49 @@ def branch_publish(*, project: Project, branch: str, build: bool, actor: User, u
     """
     current = next((item for item in repositories.branch_list(project.slug) if item.name == branch), None)
     if current is None or branch == MAIN:
-        raise ApplicationError(f"No branch {branch}", code="unknown_ref")
+        raise ApplicationError(_("No branch {branch}"), code="unknown_ref", values={"branch": branch})
     if current.behind:
-        raise ApplicationError("main has newer commits. Update the branch first", code="behind_main")
+        raise ApplicationError(_("main has newer commits. Update the branch first"), code="behind_main")
     if not current.ahead:
-        raise ApplicationError("The branch changes nothing", code="nothing_to_do")
+        raise ApplicationError(_("The branch changes nothing"), code="nothing_to_do")
     review = branch_review_get(project=project, branch=branch, commit=current.commit.id)
     if not unreviewed and review.missing:
-        message = f"{branch} needs the approval of somebody who has no commit on it"
+        message = _("{branch} needs the approval of somebody who has no commit on it")
         if review.nameless:
-            message = f"Nobody can approve {branch}, because a commit on it does not say which person stands behind it"
-        raise ApplicationError(message, code="review_missing")
+            message = _(
+                "Nobody can approve {branch}, because a commit on it does not say which person stands behind it"
+            )
+        raise ApplicationError(message, code="review_missing", values={"branch": branch})
     answer = task_run(project=project, environment=PROD, commit=current.commit.id, task="inspect")
     wrong = [item for item in answer["diagnostics"] if item["severity"] == "error"]
     if wrong:
         rest = [{"code": item["code"], "detail": item["message"], "attr": item["node"]} for item in wrong[1:20]]
         message = f"{wrong[0]['file']}:{wrong[0]['line']}: {wrong[0]['message']}"
-        raise ApplicationError(f"The check in prod failed. {message}", code="check_failed", extra=rest)
+        raise ApplicationError(
+            _("The check in prod failed. {message}"), code="check_failed", extra=rest, values={"message": message}
+        )
     if not unreviewed and not review.approved:
         contract = contract_check(project=project, branch=branch, commit=current.commit.id, checked=answer)
         texts = contract.texts(branch)
         if texts:
             rest = [{"code": "contract_broken", "detail": text, "attr": None} for text in texts[1:20]]
-            message = f"{texts[0]}. Publishing it needs the approval of somebody who has no commit on {branch}"
-            raise ApplicationError(message, code="contract_broken", extra=rest)
+            message = _("{texts}. Publishing it needs the approval of somebody who has no commit on {branch}")
+            raise ApplicationError(
+                message, code="contract_broken", extra=rest, values={"texts": texts[0], "branch": branch}
+            )
     # They run as on the page of the branch, so what is shown there is what counts here.
     tests = task_run(project=project, environment=branch, commit=current.commit.id, task="test")["tests"]
     broken = [item for item in tests if not item["passed"]]
     if broken:
         rest = [{"code": "test_failed", "detail": item["message"], "attr": item["name"]} for item in broken[1:20]]
         name, reason = broken[0]["name"] or broken[0]["file"], broken[0]["message"].split("\n")[0]
-        message = f"{len(broken)} of {len(tests)} flow tests fail. {name}: {reason}"
-        raise ApplicationError(message, code="tests_failed", extra=rest)
+        message = _("{broken} of {tests} flow tests fail. {name}: {reason}")
+        raise ApplicationError(
+            message,
+            code="tests_failed",
+            extra=rest,
+            values={"broken": len(broken), "tests": len(tests), "name": name, "reason": reason},
+        )
     commit = branch_merge(project=project, branch=branch, commit=current.commit.id, actor=actor)
     logger.info("branch published", project=project.slug, branch=branch, commit=commit, unreviewed=unreviewed)
     trigger_sync(project=project)

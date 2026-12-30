@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useMutation } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
@@ -30,25 +32,31 @@ export function SignUpPage() {
       <LinkSent
         pending={begin.isPending}
         error={error}
-        onAgain={() => begin.mutate({ body: { email: sentTo } }, { onSuccess: () => toast.success("Sent again") })}
+        onAgain={() => begin.mutate({ body: { email: sentTo } }, { onSuccess: () => toast.success(t`Sent again`) })}
         onRestart={() => setSentTo("")}
       >
-        A link is on its way to <b>{sentTo}</b>. Open it to choose a password. It works for one day.
+        <Trans>
+          A link is on its way to <b>{sentTo}</b>. Open it to choose a password. It works for one day.
+        </Trans>
       </LinkSent>
     );
   return (
     <Entrance
-      title="Sign up"
+      title={t`Sign up`}
       description={
         open &&
         (session.sign_up_projects
-          ? "Look around in a demo project, or start with your own data."
-          : "You see a project once somebody gives you a role in it.")
+          ? t`Look around in a demo project, or start with your own data.`
+          : t`You see a project once somebody gives you a role in it.`)
       }
     >
       <FieldGroup>
         {providers.length > 0 && <ProviderButtons providers={providers} to="/" />}
-        {providers.length > 0 && session?.sign_up && <FieldSeparator>or</FieldSeparator>}
+        {providers.length > 0 && session?.sign_up && (
+          <FieldSeparator>
+            <Trans>or</Trans>
+          </FieldSeparator>
+        )}
         {session?.sign_up && (
           <Form form={form}>
             <FieldGroup>
@@ -56,28 +64,32 @@ export function SignUpPage() {
                 {(field) => (
                   <field.TextField
                     id="email"
-                    label="E-mail"
+                    label={t`E-mail`}
                     type="email"
                     autoComplete="username"
                     autoFocus
-                    description="You get a link that shows that the address is yours."
+                    description={t`You get a link that shows that the address is yours.`}
                     error={error}
                   />
                 )}
               </form.AppField>
               <Button type="submit" disabled={begin.isPending}>
-                Go on
+                <Trans>Go on</Trans>
               </Button>
             </FieldGroup>
           </Form>
         )}
         {session && !open && (
           <p className="text-sm">
-            You need an invitation here. Ask an administrator, or somebody who can add members to a project.
+            <Trans>
+              You need an invitation here. Ask an administrator, or somebody who can add members to a project.
+            </Trans>
           </p>
         )}
         <FieldDescription className="text-center">
-          Have an account? <Link to="/sign-in">Sign in</Link>
+          <Trans>
+            Have an account? <Link to="/sign-in">Sign in</Link>
+          </Trans>
         </FieldDescription>
       </FieldGroup>
     </Entrance>

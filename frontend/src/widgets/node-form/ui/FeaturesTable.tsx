@@ -1,11 +1,12 @@
 /** One line per column: whether the model learns from it, and how it becomes a number. */
+import { plural, t } from "@lingui/core/macro";
+import { Plural, Trans } from "@lingui/react/macro";
 import { cn } from "cn";
 import { ChevronDownIcon, RotateCcwIcon, SearchIcon, TableColumnsSplitIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
 
 import { type FlowNode, nodeSet, useCheck, useFlowDocument, type Value } from "@/entities/flow";
 import { EmptyState, IconButton } from "@/shared/kit";
-import { plural } from "@/shared/lib/format";
 import { textOf } from "@/shared/lib/text";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
@@ -60,7 +61,7 @@ type Props = {
   scaled: boolean | undefined;
   disabled?: boolean | undefined;
 };
-const SHOWN = { all: "All", used: "Used", changed: "Changed" };
+const SHOWN = { all: t`All`, used: t`Used`, changed: t`Changed` };
 
 /** What is set, and the way to the table with all of it. */
 export function FeaturesTable({ node, columns, scaled, disabled }: Props) {
@@ -69,15 +70,16 @@ export function FeaturesTable({ node, columns, scaled, disabled }: Props) {
   const changed = features.filter((item) => Object.keys(item.way).length);
   if (!features.length)
     return (
-      <p className="text-sm text-muted-foreground">The columns show up once a dataset is connected and checked.</p>
+      <p className="text-sm text-muted-foreground">
+        <Trans>The columns show up once a dataset is connected and checked.</Trans>
+      </p>
     );
   return (
     <div className="space-y-2">
       <p className="text-sm">
-        {used} of {plural(features.length, "column")} {used === 1 ? "is" : "are"} used,{" "}
         {changed.length
-          ? `${changed.length} with settings of ${changed.length === 1 ? "its" : "their"} own`
-          : "all as usual"}
+          ? t`Used: ${used} of ${plural(features.length, { one: "# column", other: "# columns" })}, ${plural(changed.length, { one: "# with settings of its own", other: "# with settings of their own" })}`
+          : t`Used: ${used} of ${plural(features.length, { one: "# column", other: "# columns" })}, all as usual`}
       </p>
       {changed.length > 0 && (
         <div className="flex flex-wrap gap-1.5">
@@ -86,30 +88,42 @@ export function FeaturesTable({ node, columns, scaled, disabled }: Props) {
               {item.name}
             </Badge>
           ))}
-          {changed.length > 8 && <Badge variant="outline">{changed.length - 8} more</Badge>}
+          {changed.length > 8 && (
+            <Badge variant="outline">
+              <Trans>{changed.length - 8} more</Trans>
+            </Badge>
+          )}
         </div>
       )}
       <Dialog>
         <DialogTrigger asChild>
           <Button type="button" variant="outline" size="sm">
-            <TableColumnsSplitIcon /> {disabled ? "Show every column" : "Set up every column"}
+            <TableColumnsSplitIcon /> {disabled ? t`Show every column` : t`Set up every column`}
           </Button>
         </DialogTrigger>
         <DialogContent className="flex max-h-[85vh] flex-col sm:max-w-6xl">
           <DialogHeader>
-            <DialogTitle>The features of {node.name}</DialogTitle>
+            <DialogTitle>
+              <Trans>The features of {node.name}</Trans>
+            </DialogTitle>
             <DialogDescription>
-              What the model learns from, and how each column becomes a number. What is bold is set here, and everything
-              else happens by itself.
+              <Trans>
+                What the model learns from, and how each column becomes a number. What is bold is set here, and
+                everything else happens by itself.
+              </Trans>
             </DialogDescription>
           </DialogHeader>
           <FeaturesList node={node} features={features} scaled={scaled} disabled={disabled} />
           <DialogFooter className="flex-row items-center">
             <span className="mr-auto text-sm text-muted-foreground tabular-nums">
-              {used} of {plural(features.length, "column")} used
+              <Trans>
+                {used} of <Plural value={features.length} one="# column" other="# columns" /> used
+              </Trans>
             </span>
             <DialogClose asChild>
-              <Button type="button">Done</Button>
+              <Button type="button">
+                <Trans>Done</Trans>
+              </Button>
             </DialogClose>
           </DialogFooter>
         </DialogContent>
@@ -157,8 +171,8 @@ function FeaturesList({ node, features, scaled, disabled }: Omit<Props, "columns
           <InputGroupInput
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder="Find a column"
-            aria-label="Find a column"
+            placeholder={t`Find a column`}
+            aria-label={t`Find a column`}
           />
         </InputGroup>
         <ToggleGroup
@@ -167,7 +181,7 @@ function FeaturesList({ node, features, scaled, disabled }: Omit<Props, "columns
           size="sm"
           value={shown}
           onValueChange={(next) => next && setShown(next)}
-          aria-label="Which columns are shown"
+          aria-label={t`Which columns are shown`}
         >
           {Object.entries(SHOWN).map(([value, label]) => (
             <ToggleGroupItem key={value} value={value}>
@@ -178,8 +192,8 @@ function FeaturesList({ node, features, scaled, disabled }: Omit<Props, "columns
         </ToggleGroup>
       </div>
       {rows.length === 0 ? (
-        <EmptyState icon={TableColumnsSplitIcon} title="No such column">
-          {shown === "changed" && !search ? "Every column is prepared as usual." : "Search for something else."}
+        <EmptyState icon={TableColumnsSplitIcon} title={t`No such column`}>
+          {shown === "changed" && !search ? t`Every column is prepared as usual.` : t`Search for something else.`}
         </EmptyState>
       ) : (
         <div className="min-h-0 flex-1 overflow-auto rounded-lg border">
@@ -197,17 +211,27 @@ function FeaturesList({ node, features, scaled, disabled }: Omit<Props, "columns
                         )
                       }
                       disabled={disabled || !open.length}
-                      aria-label="Use every column that is shown"
+                      aria-label={t`Use every column that is shown`}
                     />
-                    Column
+                    <Trans>Column</Trans>
                   </span>
                 </TableHead>
-                <TableHead>Read as</TableHead>
-                <TableHead>Missing values</TableHead>
-                <TableHead>Becomes</TableHead>
-                <TableHead>Scale</TableHead>
                 <TableHead>
-                  <span className="sr-only">Reset</span>
+                  <Trans>Read as</Trans>
+                </TableHead>
+                <TableHead>
+                  <Trans>Missing values</Trans>
+                </TableHead>
+                <TableHead>
+                  <Trans>Becomes</Trans>
+                </TableHead>
+                <TableHead>
+                  <Trans>Scale</Trans>
+                </TableHead>
+                <TableHead>
+                  <span className="sr-only">
+                    <Trans>Reset</Trans>
+                  </span>
                 </TableHead>
               </TableRow>
             </TableHeader>
@@ -257,7 +281,7 @@ function FeatureRow({ feature, scaled, encodings, error, use, set, disabled }: R
             checked={used}
             onCheckedChange={(next) => use(next === true)}
             disabled={Boolean(disabled) || Boolean(reason)}
-            aria-label={`Use ${name}`}
+            aria-label={t`Use ${name}`}
           />
           <span className="min-w-0">
             <span className="block max-w-32 truncate font-mono text-[0.8125rem] sm:max-w-40" title={name}>
@@ -274,7 +298,7 @@ function FeatureRow({ feature, scaled, encodings, error, use, set, disabled }: R
         {used && kinds.length > 1 && (
           <Pick
             {...cell}
-            label="Read as"
+            label={t`Read as`}
             value={way.kind}
             options={kinds.map((item, index) => ({ value: index ? item : USUAL, label: KINDS[item] }))}
             onChange={(next) => change({ kind: next })}
@@ -293,7 +317,7 @@ function FeatureRow({ feature, scaled, encodings, error, use, set, disabled }: R
         {used && isScaled(kind, way) && (
           <Pick
             {...cell}
-            label="Scale"
+            label={t`Scale`}
             value={way.scale}
             options={scalesOf(scaled)}
             onChange={(next) => change({ scale: next })}
@@ -306,7 +330,7 @@ function FeatureRow({ feature, scaled, encodings, error, use, set, disabled }: R
         <span className={cn("flex", !own && "invisible")}>
           <IconButton
             type="button"
-            label={`Prepare ${name} as usual`}
+            label={t`Prepare ${name} as usual`}
             onClick={() => set(undefined)}
             disabled={disabled || !own}
           >
@@ -367,12 +391,17 @@ function Pick({
 }
 
 function Missing({ kind, way, change, ...cell }: PartProps) {
-  if (kind === "text") return <Plain>No words</Plain>;
+  if (kind === "text")
+    return (
+      <Plain>
+        <Trans>No words</Trans>
+      </Plain>
+    );
   return (
     <span className="flex items-center gap-1.5">
       <Pick
         {...cell}
-        label="Missing values"
+        label={t`Missing values`}
         value={way.missing}
         options={missingOf(kind)}
         onChange={(next) =>
@@ -385,7 +414,7 @@ function Missing({ kind, way, change, ...cell }: PartProps) {
           value={valueShow(way.fill)}
           onCommit={(next) => change({ fill: kind === "number" ? valueParse(next) : next })}
           className={cn("h-8", kind === "number" ? "w-18" : "w-26")}
-          aria-label={`Value for a missing ${cell.name}`}
+          aria-label={t`Value for a missing ${cell.name}`}
           disabled={cell.disabled}
         />
       )}
@@ -396,11 +425,11 @@ function Missing({ kind, way, change, ...cell }: PartProps) {
           pressed={way.flag ?? false}
           onPressedChange={(on) => change({ flag: on })}
           disabled={cell.disabled}
-          aria-label={`Say whether ${cell.name} was missing`}
-          title="Adds a column that says whether the value was missing"
+          aria-label={t`Say whether ${cell.name} was missing`}
+          title={t`Adds a column that says whether the value was missing`}
           className="px-2 text-xs font-normal"
         >
-          Flag
+          <Trans>Flag</Trans>
         </Toggle>
       )}
     </span>
@@ -417,12 +446,17 @@ function Becomes({
   change,
   ...cell
 }: PartProps & { type: string; scaled: boolean | undefined; encodings: Option[] }) {
-  if (kind === "number") return <Plain>The number</Plain>;
+  if (kind === "number")
+    return (
+      <Plain>
+        <Trans>The number</Trans>
+      </Plain>
+    );
   if (kind === "category")
     return (
       <Pick
         {...cell}
-        label="Becomes"
+        label={t`Becomes`}
         value={way.encode}
         options={encodings}
         onChange={(next) => change({ encode: next })}
@@ -437,10 +471,12 @@ function Becomes({
           value={valueShow(way.words ?? WORDS)}
           onCommit={(next) => change({ words: Number(next) === WORDS ? undefined : Number(next) || undefined })}
           className={cn("h-8 w-20", way.words === undefined ? "text-muted-foreground" : "font-bold")}
-          aria-label={`Words of ${cell.name}`}
+          aria-label={t`Words of ${cell.name}`}
           disabled={cell.disabled}
         />
-        <span className="text-muted-foreground">words, a column for each</span>
+        <span className="text-muted-foreground">
+          <Trans>words, a column for each</Trans>
+        </span>
       </span>
     );
   return <Parts type={type} way={way} scaled={scaled} change={change} {...cell} />;
@@ -472,7 +508,7 @@ function Parts({
           variant="outline"
           size="sm"
           disabled={disabled}
-          aria-label={`Parts of ${name}`}
+          aria-label={t`Parts of ${name}`}
           title={partsShow({ parts, cycles })}
           className={cn("w-56 justify-between shadow-none", !own && "font-normal text-muted-foreground")}
         >
@@ -482,9 +518,15 @@ function Parts({
       </PopoverTrigger>
       <PopoverContent align="start" className="w-80 p-0">
         <div className="grid max-h-80 grid-cols-[1fr_auto_auto] items-center gap-x-5 gap-y-2 overflow-auto p-3 text-sm">
-          <span className="text-xs text-muted-foreground">Part</span>
-          <span className="text-xs text-muted-foreground">Number</span>
-          <span className="text-xs text-muted-foreground">Circle</span>
+          <span className="text-xs text-muted-foreground">
+            <Trans>Part</Trans>
+          </span>
+          <span className="text-xs text-muted-foreground">
+            <Trans>Number</Trans>
+          </span>
+          <span className="text-xs text-muted-foreground">
+            <Trans>Circle</Trans>
+          </span>
           {partsOf(type).map((part) => (
             <Part
               key={part}
@@ -496,8 +538,10 @@ function Parts({
           ))}
         </div>
         <p className="border-t border-border/20 p-3 text-xs text-muted-foreground">
-          On a circle, December is next to January (sine and cosine). That helps linear models, neighbors and neural
-          networks. Trees are fine with numbers.
+          <Trans>
+            On a circle, December is next to January (sine and cosine). That helps linear models, neighbors and neural
+            networks. Trees are fine with numbers.
+          </Trans>
         </p>
         {own && (
           <div className="border-t border-border/20 p-2">
@@ -507,7 +551,7 @@ function Parts({
               size="sm"
               onClick={() => change({ parts: undefined, cycles: undefined })}
             >
-              <RotateCcwIcon /> The usual parts
+              <RotateCcwIcon /> <Trans>The usual parts</Trans>
             </Button>
           </div>
         )}
@@ -534,7 +578,7 @@ function Part({
       <Checkbox
         checked={number}
         onCheckedChange={(on) => toggle("parts", on === true)}
-        aria-label={`${label} as a number`}
+        aria-label={t`${label} as a number`}
         className="justify-self-center"
       />
       {circle === undefined ? (
@@ -543,7 +587,7 @@ function Part({
         <Checkbox
           checked={circle}
           onCheckedChange={(on) => toggle("cycles", on === true)}
-          aria-label={`${label} as a circle`}
+          aria-label={t`${label} as a circle`}
           className="justify-self-center"
         />
       )}

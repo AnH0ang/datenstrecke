@@ -1,3 +1,4 @@
+import { Trans } from "@lingui/react/macro";
 import { ClipboardCopyIcon } from "lucide-react";
 
 import type { Value } from "@/entities/flow";
@@ -42,7 +43,7 @@ export function CellMenu({
         <>
           {starts.length > 0 && <DropdownMenuSeparator />}
           <DropdownMenuItem onSelect={() => void navigator.clipboard.writeText(String(cell.value))}>
-            <ClipboardCopyIcon /> Copy the value
+            <ClipboardCopyIcon /> <Trans>Copy the value</Trans>
           </DropdownMenuItem>
         </>
       )}

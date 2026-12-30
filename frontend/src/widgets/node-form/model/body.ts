@@ -1,3 +1,4 @@
+import { t } from "@lingui/core/macro";
 import { parse, stringify } from "yaml";
 
 import type { Value } from "@/entities/flow";
@@ -11,7 +12,7 @@ export function bodyParse(text: string): Parsed {
     const value: unknown = parse(text);
     return typeof value === "object" && value !== null && !Array.isArray(value)
       ? { value: value as Value }
-      : { error: "Give names with values, such as limit: 100" };
+      : { error: t`Give names with values, such as limit: 100` };
   } catch (error) {
     // The first line says what is wrong, and the others draw where.
     return { error: (error as Error).message.split("\n")[0] ?? "" };

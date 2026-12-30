@@ -32,7 +32,9 @@ export function BodyInput({
         spellCheck={false}
         rows={5}
         className="font-mono text-[0.8125rem] md:text-[0.8125rem]"
-        placeholder={"filter:\n  since: ${run.date}\nlimit: 100"}
+        placeholder={`filter:
+  since: \${run.date}
+limit: 100`}
         value={draft ?? bodyShow(value)}
         onChange={(event) => setDraft(event.target.value)}
         onBlur={commit}

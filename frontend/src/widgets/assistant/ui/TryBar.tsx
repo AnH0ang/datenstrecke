@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { FlaskConicalIcon, GitMergeIcon } from "lucide-react";
 
 import { useEnvironment } from "@/entities/environment";
@@ -31,15 +33,19 @@ export function TryBar({
       <p className="text-xs text-muted-foreground">
         {dirty ? (
           <>
-            Saves this on <Name>{branch}</Name>, builds what changed, and compares it with prod.
+            <Trans>
+              Saves this on <Name>{branch}</Name>, builds what changed, and compares it with prod.
+            </Trans>
           </>
         ) : (
-          "Builds what changed, and compares it with prod."
+          t`Builds what changed, and compares it with prod.`
         )}
         {others.length > 0 && (
           <>
-            {" "}
-            Your other unsaved edits go along: <Name>{others.join(", ")}</Name>.
+            <Trans>
+              {" "}
+              Your other unsaved edits go along: <Name>{others.join(", ")}</Name>.
+            </Trans>
           </>
         )}
       </p>
@@ -47,10 +53,10 @@ export function TryBar({
         <div role="alert" className="space-y-1.5 text-sm">
           <p className="wrap-break-word text-destructive-ink">
             {stale
-              ? "Somebody saved a newer version meanwhile, so nothing was saved."
+              ? t`Somebody saved a newer version meanwhile, so nothing was saved.`
               : dirty
                 ? errorText(error)
-                : `It is saved, but not built: ${errorText(error)}`}
+                : t`It is saved, but not built: ${errorText(error)}`}
           </p>
           {!stale &&
             errorDetails(error)
@@ -62,13 +68,13 @@ export function TryBar({
               ))}
           {stale && (
             <Button size="xs" variant="outline" disabled={merging} onClick={merge}>
-              <GitMergeIcon /> Merge it into my edit
+              <GitMergeIcon /> <Trans>Merge it into my edit</Trans>
             </Button>
           )}
         </div>
       )}
       <ActionButton size="sm" blocked={blocked} disabled={pending || merging} onClick={onTry}>
-        {pending ? <Spinner /> : <FlaskConicalIcon />} {again ? "Try it again" : "Try it on this branch"}
+        {pending ? <Spinner /> : <FlaskConicalIcon />} {again ? t`Try it again` : t`Try it on this branch`}
       </ActionButton>
     </div>
   );

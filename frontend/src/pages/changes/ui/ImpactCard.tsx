@@ -1,3 +1,5 @@
+import { plural, t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { Link } from "@tanstack/react-router";
 import { ArrowRightIcon, PresentationIcon } from "lucide-react";
 
@@ -5,7 +7,6 @@ import { useEnvironment } from "@/entities/environment";
 import { type Impact, isTraining, type Loss, NodeIcon, type Place, type Reader } from "@/entities/flow";
 import type { ContractGetOutput } from "@/shared/api";
 import { Hint, Name, StatusBadge, type Tone } from "@/shared/kit";
-import { plural } from "@/shared/lib/format";
 import { Badge } from "@/shared/ui/badge";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
 
@@ -13,13 +14,17 @@ import { promisedIn } from "../model/contract";
 import type { ReportUse } from "../model/reports";
 
 const NOW: Record<Reader["now"], { tone: Tone; text: string; hint: string }> = {
-  reads: { tone: "warning", text: "Still uses it", hint: "It names the column on this branch as well" },
-  changed: { tone: "success", text: "Adapted", hint: "It no longer uses the column on this branch" },
-  gone: { tone: "neutral", text: "Gone", hint: "It is gone itself on this branch" },
-  unknown: { tone: "warning", text: "Look at its code", hint: "It runs Python code, which is not followed" },
+  reads: { tone: "warning", text: t`Still uses it`, hint: t`It names the column on this branch as well` },
+  changed: { tone: "success", text: t`Adapted`, hint: t`It no longer uses the column on this branch` },
+  gone: { tone: "neutral", text: t`Gone`, hint: t`It is gone itself on this branch` },
+  unknown: { tone: "warning", text: t`Look at its code`, hint: t`It runs Python code, which is not followed` },
 };
 
-const WITHOUT = { tone: "success", text: "Learns without it", hint: "The next training has one column less" } as const;
+const WITHOUT = {
+  tone: "success",
+  text: t`Learns without it`,
+  hint: t`The next training has one column less`,
+} as const;
 
 /** Columns that the branch takes away or gives another type, and who counts on them today. */
 export function ImpactCard({
@@ -40,18 +45,20 @@ export function ImpactCard({
     <Card className="gap-4 overflow-hidden pt-5 pb-0">
       <CardHeader className="px-5">
         <CardTitle>
-          {losses.length ? "Columns that go away or change their type" : "Columns that are not known"}
+          {losses.length ? t`Columns that go away or change their type` : t`Columns that are not known`}
         </CardTitle>
         <CardDescription>
           {losses.length > 0 && (
-            <>
-              And what uses them in <Name>prod</Name> today.{" "}
-            </>
-          )}
+            <Trans>
+              And what uses them in <Name>prod</Name> today.
+            </Trans>
+          )}{" "}
           {unknown.length > 0 && (
             <>
-              Nothing is known about {plural(unknown.length, "dataset")} until{" "}
-              {unknown.length === 1 ? "it is" : "they are"} built or checked without an error:{" "}
+              {plural(unknown.length, {
+                one: "Nothing is known about # dataset until it is built or checked without an error:",
+                other: "Nothing is known about # datasets until they are built or checked without an error:",
+              })}{" "}
               <Name>{unknown.join(", ")}</Name>.
             </>
           )}
@@ -100,56 +107,71 @@ function Lost({
           )}
         </span>
         {whole ? (
-          <StatusBadge tone="destructive">The dataset is gone</StatusBadge>
+          <StatusBadge tone="destructive">
+            <Trans>The dataset is gone</Trans>
+          </StatusBadge>
         ) : after ? (
           <span className="flex items-center gap-1.5">
             <Badge variant="outline" className="font-normal">
               {before}
             </Badge>
-            <ArrowRightIcon className="size-3" aria-label="becomes" />
+            <ArrowRightIcon className="size-3" aria-label={t`becomes`} />
             <Badge variant="outline" className="font-normal">
               {after}
             </Badge>
           </span>
         ) : (
-          <StatusBadge tone="destructive">Gone</StatusBadge>
+          <StatusBadge tone="destructive">
+            <Trans>Gone</Trans>
+          </StatusBadge>
         )}
         {promised.length > 0 && (
           <StatusBadge tone={approved ? "success" : "warning"}>
-            {approved ? "Approved" : "Needs an approval"}
+            {approved ? t`Approved` : t`Needs an approval`}
           </StatusBadge>
         )}
       </div>
       {promised.length > 0 && (
         <p>
-          <Name>{promised.join(", ")}</Name> {promised.length === 1 ? "is" : "are"} certified or shared, so others count
-          on {whole ? "it" : "the column"}.{" "}
+          {whole ? (
+            <Trans>
+              Certified or shared, so others count on it: <Name>{promised.join(", ")}</Name>.
+            </Trans>
+          ) : (
+            <Trans>
+              Certified or shared, so others count on the column: <Name>{promised.join(", ")}</Name>.
+            </Trans>
+          )}{" "}
           {approved
-            ? "Somebody else has approved that."
-            : "Somebody without a commit on this branch has to approve that."}
+            ? t`Somebody else has approved that.`
+            : t`Somebody without a commit on this branch has to approve that.`}
         </p>
       )}
       {readers.length || reports.length ? (
         <ul className="space-y-2">
           {readers.map((reader) => (
-            <ReaderLine key={reader.node} reader={reader} expected={after ? "the old type" : "the column"} />
+            <ReaderLine key={reader.node} reader={reader} expected={after ? t`the old type` : t`the column`} />
           ))}
           {reports.map((use) => (
             <ReportLine key={use.name} use={use} />
           ))}
         </ul>
       ) : (
-        <p className="text-muted-foreground">No transform, no check and no report uses it.</p>
+        <p className="text-muted-foreground">
+          <Trans>No transform, no check and no report uses it.</Trans>
+        </p>
       )}
       {inside.length > 0 && (
         <p className="text-muted-foreground">
-          {after ? "Changes along with it" : "Goes away with it"}:{" "}
+          {after ? t`Changes along with it:` : t`Goes away with it:`}{" "}
           <Name>{inside.map((spot) => `${spot.dataset}.${spot.column}`).join(", ")}</Name>
         </p>
       )}
       {outside.map((spot) => (
         <p key={`${spot.dataset} ${spot.column}`} className="text-warning-ink">
-          <Name>{spot.dataset}</Name> is written to a connection. Who reads it there is not known here.
+          <Trans>
+            <Name>{spot.dataset}</Name> is written to a connection. Who reads it there is not known here.
+          </Trans>
         </p>
       ))}
     </li>
@@ -212,8 +234,8 @@ function ReaderLine({ reader, expected }: { reader: Reader; expected: string }) 
           {reader.kept && reader.now !== "gone" && (
             <li>
               {learns
-                ? `It only learns again on request. Until then, the model of prod goes on expecting ${expected}.`
-                : `Its model expects ${expected} until it learns again.`}
+                ? t`It only learns again on request. Until then, the model of prod goes on expecting ${expected}.`
+                : t`Its model expects ${expected} until it learns again.`}
             </li>
           )}
         </ul>

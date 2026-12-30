@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { PlusIcon, Trash2Icon } from "lucide-react";
 
 import { checkKey, type Value } from "@/entities/flow";
@@ -41,7 +43,7 @@ export function CheckEditor({ node, checks, onChange, columns, kind, errors, var
     <div className="space-y-4">
       {checks.length === 0 && (
         <p className="text-sm text-muted-foreground">
-          No checks yet. A check must pass before a new snapshot becomes current.
+          <Trans>No checks yet. A check must pass before a new snapshot becomes current.</Trans>
         </p>
       )}
       {checks.map((check, index) => {
@@ -57,8 +59,8 @@ export function CheckEditor({ node, checks, onChange, columns, kind, errors, var
                 className="ml-auto h-8 w-32"
                 value={textOf(check.severity, "error")}
                 options={[
-                  { value: "error", label: "blocks" },
-                  { value: "warn", label: "only warns" },
+                  { value: "error", label: t`blocks` },
+                  { value: "warn", label: t`only warns` },
                 ]}
                 onChange={(severity) =>
                   replace(index, { ...check, severity: severity === "warn" ? severity : undefined })
@@ -67,7 +69,7 @@ export function CheckEditor({ node, checks, onChange, columns, kind, errors, var
               />
               {!disabled && (
                 <IconButton
-                  label="Remove the check"
+                  label={t`Remove the check`}
                   type="button"
                   onClick={() => onChange(checks.filter((_, at) => at !== index))}
                 >
@@ -105,7 +107,7 @@ export function CheckEditor({ node, checks, onChange, columns, kind, errors, var
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button type="button" variant="outline" size="sm">
-                <PlusIcon /> Add check
+                <PlusIcon /> <Trans>Add check</Trans>
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="w-72">

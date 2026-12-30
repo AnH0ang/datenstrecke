@@ -1,3 +1,4 @@
+import { t } from "@lingui/core/macro";
 import { cn } from "cn";
 
 import type { Column } from "@/shared/api";
@@ -17,13 +18,13 @@ export function Histogram({ column, total, className, plain }: Props) {
   const highest = Math.max(...column.histogram.map((bin) => bin.count), 1);
   if (!column.histogram.length)
     return (
-      <span className="text-xs text-muted-foreground">{column.distinct === total && total > 0 ? "unique" : ""}</span>
+      <span className="text-xs text-muted-foreground">{column.distinct === total && total > 0 ? t`unique` : ""}</span>
     );
   return (
     <div
       className={cn("flex h-7 w-36 items-end gap-px", className)}
       role="img"
-      aria-label={`Distribution of ${column.name}`}
+      aria-label={t`Distribution of ${column.name}`}
     >
       {column.histogram.map((bin, index) => {
         const text = `${bin.label}: ${count(bin.count)}`;

@@ -36,7 +36,7 @@ class RoleListApi(BaseApi):
             fields={
                 "id": serializers.UUIDField(),
                 "name": serializers.CharField(),
-                "description": serializers.CharField(),
+                "description": serializers.CharField(source="about"),
                 "scopes": serializers.ListField(child=serializers.CharField()),
                 "preset": serializers.BooleanField(),
                 "instance": serializers.BooleanField(),
@@ -70,7 +70,7 @@ class RoleCreateApi(BaseApi):
     class OutputSerializer(serializers.Serializer):
         id = serializers.UUIDField()
         name = serializers.CharField()
-        description = serializers.CharField()
+        description = serializers.CharField(source="about")
         scopes = serializers.ListField(child=serializers.CharField())
         preset = serializers.BooleanField()
         instance = serializers.BooleanField()
@@ -97,7 +97,7 @@ class RoleUpdateApi(BaseApi):
     class OutputSerializer(serializers.Serializer):
         id = serializers.UUIDField()
         name = serializers.CharField()
-        description = serializers.CharField()
+        description = serializers.CharField(source="about")
         scopes = serializers.ListField(child=serializers.CharField())
         preset = serializers.BooleanField()
         instance = serializers.BooleanField()
@@ -162,7 +162,7 @@ class MemberListApi(BaseApi):
             fields={
                 "id": serializers.UUIDField(),
                 "name": serializers.CharField(),
-                "description": serializers.CharField(),
+                "description": serializers.CharField(source="about"),
                 "scopes": serializers.ListField(child=serializers.CharField()),
                 "preset": serializers.BooleanField(),
                 "instance": serializers.BooleanField(),
@@ -293,7 +293,7 @@ class InstanceMemberListApi(BaseApi):
             fields={
                 "id": serializers.UUIDField(),
                 "name": serializers.CharField(),
-                "description": serializers.CharField(),
+                "description": serializers.CharField(source="about"),
                 "scopes": serializers.ListField(child=serializers.CharField()),
                 "preset": serializers.BooleanField(),
                 "instance": serializers.BooleanField(),

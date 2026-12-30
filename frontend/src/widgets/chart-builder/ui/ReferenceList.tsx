@@ -1,3 +1,4 @@
+import { t } from "@lingui/core/macro";
 import { PlusIcon, XIcon } from "lucide-react";
 import { useState } from "react";
 
@@ -33,7 +34,7 @@ export function ReferenceList({ references, onChange, goal = false }: Props) {
   return (
     <div className="min-w-0 space-y-1.5">
       <Label asChild>
-        <span>{goal ? "Goal" : "Lines"}</span>
+        <span>{goal ? t`Goal` : t`Lines`}</span>
       </Label>
       {drafts.map((draft, index) => (
         // A line has no name of its own.
@@ -41,20 +42,20 @@ export function ReferenceList({ references, onChange, goal = false }: Props) {
           <Input
             value={draft.value}
             inputMode="decimal"
-            placeholder="Value"
-            aria-label={goal ? "Value of the goal" : `Value of line ${index + 1}`}
+            placeholder={t`Value`}
+            aria-label={goal ? t`Value of the goal` : t`Value of line ${index + 1}`}
             aria-invalid={draft.value !== "" && !isNumber(draft.value)}
             className="w-20 shrink-0"
             onChange={(event) => set(drafts.with(index, { ...draft, value: event.target.value }))}
           />
           <Input
             value={draft.label}
-            placeholder="Name, such as Goal"
-            aria-label={goal ? "Name of the goal" : `Name of line ${index + 1}`}
+            placeholder={t`Name, such as Goal`}
+            aria-label={goal ? t`Name of the goal` : t`Name of line ${index + 1}`}
             onChange={(event) => set(drafts.with(index, { ...draft, label: event.target.value }))}
           />
           <IconButton
-            label={goal ? "Remove the goal" : "Remove the line"}
+            label={goal ? t`Remove the goal` : t`Remove the line`}
             onClick={() => set(drafts.toSpliced(index, 1))}
           >
             <XIcon />
@@ -63,7 +64,7 @@ export function ReferenceList({ references, onChange, goal = false }: Props) {
       ))}
       {!(goal && drafts.length) && (
         <Button variant="outline" size="sm" onClick={() => setDrafts([...drafts, { value: "", label: "" }])}>
-          <PlusIcon /> {goal ? "Add a goal" : "Add a line"}
+          <PlusIcon /> {goal ? t`Add a goal` : t`Add a line`}
         </Button>
       )}
     </div>

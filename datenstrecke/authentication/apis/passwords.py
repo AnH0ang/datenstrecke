@@ -1,4 +1,5 @@
 from django.contrib.auth import update_session_auth_hash
+from django.utils.translation import gettext_noop as _
 from rest_framework import serializers
 from rest_framework.response import Response
 
@@ -23,7 +24,7 @@ class PasswordChangeApi(BaseApi):
 
     def post(self, request: Request) -> Response:
         if request.auth:
-            raise ApplicationError("A token cannot change the password", code="needs_session")
+            raise ApplicationError(_("A token cannot change the password"), code="needs_session")
         serializer = self.InputSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 

@@ -1,10 +1,10 @@
+import { plural, t } from "@lingui/core/macro";
 import { cn } from "cn";
 import { CheckIcon, EllipsisIcon, PowerIcon, PowerOffIcon } from "lucide-react";
 import { useState } from "react";
 
 import { NOTE_COLORS } from "@/entities/flow";
 import { IconButton, SortableGrip, SortableRow } from "@/shared/kit";
-import { plural } from "@/shared/lib/format";
 import { textOf } from "@/shared/lib/text";
 import { badgeVariants } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
@@ -38,7 +38,13 @@ export function StepCard({
   const off = op.enabled === false;
   const picked = steps.picked.includes(index);
   const color = NOTE_COLORS.find((name) => name === op.color);
-  const state = off ? "disabled" : broken ? "error" : columns ? plural(columns, "column") : "";
+  const state = off
+    ? t`disabled`
+    : broken
+      ? t`error`
+      : columns
+        ? plural(columns, { one: "# column", other: "# columns" })
+        : "";
   const actions = <StepActions steps={steps} indexes={steps.meant(index)} locked={locked} onGroup={onGroup} />;
   return (
     <SortableRow id={steps.ids[index] ?? index} disabled={locked} className="group/step">
@@ -59,14 +65,14 @@ export function StepCard({
           style={paint(color ?? "")}
           className={cn("flex w-5 shrink-0 justify-center rounded-l-sm pt-3", color && "on-bright border-r")}
         >
-          {!locked && <SortableGrip label={`Move step ${index + 1}`} className="h-5 w-4" />}
+          {!locked && <SortableGrip label={t`Move step ${index + 1}`} className="h-5 w-4" />}
         </span>
         <button
           type="button"
           role="checkbox"
           aria-checked={picked}
-          aria-label={`Pick step ${index + 1}`}
-          title="Pick it, to change several steps at once"
+          aria-label={t`Pick step ${index + 1}`}
+          title={t`Pick it, to change several steps at once`}
           onClick={() => steps.open(index, { metaKey: true, ctrlKey: false, shiftKey: false })}
           className={cn(
             badgeVariants({ variant: picked ? "default" : broken && !off ? "destructive" : "secondary" }),
@@ -102,7 +108,7 @@ export function StepCard({
           {!locked && (
             <IconButton
               size="icon-xs"
-              label={off ? "Enable the step" : "Disable the step"}
+              label={off ? t`Enable the step` : t`Disable the step`}
               onClick={() => steps.set([index], { enabled: off ? undefined : false })}
             >
               {off ? <PowerIcon /> : <PowerOffIcon />}
@@ -110,7 +116,7 @@ export function StepCard({
           )}
           <DropdownMenu open={menu} onOpenChange={setMenu}>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon-xs" aria-label={`More for step ${index + 1}`}>
+              <Button variant="ghost" size="icon-xs" aria-label={t`More for step ${index + 1}`}>
                 <EllipsisIcon />
               </Button>
             </DropdownMenuTrigger>

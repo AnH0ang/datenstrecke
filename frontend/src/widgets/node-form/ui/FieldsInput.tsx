@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { SparklesIcon } from "lucide-react";
 
 import { Button } from "@/shared/ui/button";
@@ -20,14 +22,16 @@ export function FieldsInput({ column, value, onChange }: Props) {
   const open = Object.entries(fieldsInfer(values.map((item) => item.value))).filter(([field]) => !(field in value));
   if (!text && column && entries.length === 0)
     return (
-      <p className="text-sm text-muted-foreground">This column has fields of its own. All of them become columns.</p>
+      <p className="text-sm text-muted-foreground">
+        <Trans>This column has fields of its own. All of them become columns.</Trans>
+      </p>
     );
   return (
     <div className="space-y-2">
       <Rows
         entries={entries}
         onChange={(next) => onChange(toMapping(next) as Record<string, string>)}
-        add="Add a field"
+        add={t`Add a field`}
         fresh={() => open[0] ?? ["", "String"]}
         disabled={disabled}
         row={([field, type], update) => (
@@ -36,7 +40,7 @@ export function FieldsInput({ column, value, onChange }: Props) {
               value={field}
               onCommit={(next) => update([next, type])}
               placeholder="address.city"
-              aria-label="Field"
+              aria-label={t`Field`}
               disabled={disabled}
             />
             <Combobox
@@ -56,7 +60,10 @@ export function FieldsInput({ column, value, onChange }: Props) {
           size="sm"
           onClick={() => onChange({ ...value, ...Object.fromEntries(open) })}
         >
-          <SparklesIcon /> Take all {open.length} {entries.length ? "other fields" : "fields"} that were found
+          <SparklesIcon />{" "}
+          {entries.length
+            ? t`Take all ${open.length} other fields that were found`
+            : t`Take all ${open.length} fields that were found`}
         </Button>
       )}
     </div>

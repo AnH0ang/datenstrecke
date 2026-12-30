@@ -1,3 +1,6 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
+
 import { useEnvironment } from "@/entities/environment";
 import { Form, useAppForm } from "@/shared/form";
 import { StatusBadge } from "@/shared/kit";
@@ -28,15 +31,17 @@ export function RuleForm({ rule, fresh, channels, saving, onSave, onClose }: Pro
   return (
     <Form form={form} className="flex h-full min-h-0 flex-col">
       <SheetHeader>
-        <SheetTitle>{fresh ? "New rule" : "Edit the rule"}</SheetTitle>
-        <SheetDescription>One commit on {branch}. prod follows it after you publish.</SheetDescription>
+        <SheetTitle>{fresh ? t`New rule` : t`Edit the rule`}</SheetTitle>
+        <SheetDescription>
+          <Trans>One commit on {branch}. prod follows it after you publish.</Trans>
+        </SheetDescription>
       </SheetHeader>
       <FieldGroup className="min-h-0 flex-1 overflow-auto p-5">
         <form.Field name="when">
           {(field) => (
             <FieldSet className="gap-3">
               <FieldLegend variant="label" className="font-bold">
-                When this happens in prod
+                <Trans>When this happens in prod</Trans>
               </FieldLegend>
               {EVENTS.map(({ key, title, hint }) => (
                 <Label key={key} className="items-start font-normal">
@@ -57,7 +62,7 @@ export function RuleForm({ rule, fresh, channels, saving, onSave, onClose }: Pro
           {(field) => (
             <FieldSet className="gap-3">
               <FieldLegend variant="label" className="font-bold">
-                Send a message to
+                <Trans>Send a message to</Trans>
               </FieldLegend>
               {names.map((name) => (
                 <Label key={name} className="font-normal">
@@ -66,22 +71,30 @@ export function RuleForm({ rule, fresh, channels, saving, onSave, onClose }: Pro
                     onCheckedChange={(on) => field.handleChange((chosen) => flip(chosen, name, on === true))}
                   />
                   <span className="font-mono text-[0.8125rem]">{name}</span>
-                  {!channels.includes(name) && <StatusBadge tone="warning">No such channel yet</StatusBadge>}
+                  {!channels.includes(name) && (
+                    <StatusBadge tone="warning">
+                      <Trans>No such channel yet</Trans>
+                    </StatusBadge>
+                  )}
                 </Label>
               ))}
-              {!names.length && <p className="text-sm text-muted-foreground">Add a channel first.</p>}
+              {!names.length && (
+                <p className="text-sm text-muted-foreground">
+                  <Trans>Add a channel first.</Trans>
+                </p>
+              )}
             </FieldSet>
           )}
         </form.Field>
       </FieldGroup>
       <SheetFooter className="flex-row justify-end">
         <Button type="button" variant="outline" onClick={onClose}>
-          Cancel
+          <Trans>Cancel</Trans>
         </Button>
         <form.Subscribe selector={({ values: { when, to } }) => when.length > 0 && to.length > 0}>
           {(ready) => (
             <Button type="submit" disabled={!ready || saving}>
-              Save to the branch
+              <Trans>Save to the branch</Trans>
             </Button>
           )}
         </form.Subscribe>

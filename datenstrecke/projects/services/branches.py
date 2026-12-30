@@ -1,4 +1,5 @@
 from django.db import transaction
+from django.utils.translation import gettext_noop as _
 
 from datenstrecke.common.services import model_update
 from datenstrecke.core.exceptions import ApplicationError
@@ -23,7 +24,7 @@ def branch_create(*, project: Project, name: str, start: str = MAIN) -> str:
 @transaction.atomic
 def branch_delete(*, project: Project, name: str) -> None:
     if name == MAIN:
-        raise ApplicationError("main cannot be deleted", code="protected_branch")
+        raise ApplicationError(_("main cannot be deleted"), code="protected_branch")
     repositories.branch_delete(project.slug, name)
     project.pointers.filter(environment=name).delete()
     MergeRequest.objects.filter(project=project, branch=name, status=MergeRequest.Status.OPEN).update(
@@ -37,9 +38,9 @@ def branch_delete(*, project: Project, name: str) -> None:
 def branch_update(*, project: Project, branch: str, resolutions: dict[str, str], actor: User) -> str:
     """Bring the newest `main` into a branch."""
     if branch == MAIN:
-        raise ApplicationError("main is always up to date with itself", code="protected_branch")
+        raise ApplicationError(_("main is always up to date with itself"), code="protected_branch")
     if any("<<<<<<<" in text or ">>>>>>>" in text for text in resolutions.values()):
-        raise ApplicationError("Conflict markers are left in the text", code="conflict")
+        raise ApplicationError(_("Conflict markers are left in the text"), code="conflict")
     cleaned = {path: str(file_format(path=path_check(path), content=text)) for path, text in resolutions.items()}
     merged = repositories.merge(
         project.slug,
@@ -53,14 +54,14 @@ def branch_update(*, project: Project, branch: str, resolutions: dict[str, str],
     )
     if merged.commit is None:
         paths = [{"code": "conflict", "detail": path, "attr": "resolutions"} for path in merged.conflicts]
-        raise ApplicationError("Both sides changed the same lines", code="conflict", extra=paths)
+        raise ApplicationError(_("Both sides changed the same lines"), code="conflict", extra=paths)
     return merged.commit
 
 
 def branch_merge(*, project: Project, branch: str, commit: str, actor: User) -> str:
     """Merge a commit of a branch into `main`: the one that the caller has checked, also if there is a newer one now."""
     if branch == MAIN:
-        raise ApplicationError("Publish a branch, not main", code="protected_branch")
+        raise ApplicationError(_("Publish a branch, not main"), code="protected_branch")
     request = MergeRequest.objects.filter(project=project, branch=branch, status=MergeRequest.Status.OPEN).first()
     title = request.title if request else f"Publish {branch}"
     message = f"{title}\n\n{request.description}".strip() if request else title
@@ -75,7 +76,9 @@ def branch_merge(*, project: Project, branch: str, commit: str, actor: User) -> 
     )
     if merged.commit is None:
         paths = [{"code": "conflict", "detail": path, "attr": None} for path in merged.conflicts]
-        raise ApplicationError("main has changed the same lines. Update the branch first", code="conflict", extra=paths)
+        raise ApplicationError(
+            _("main has changed the same lines. Update the branch first"), code="conflict", extra=paths
+        )
     if request:
         data = {"status": MergeRequest.Status.MERGED, "merged_by": actor, "merged_commit": merged.commit}
         model_update(instance=request, fields=["status", "merged_by", "merged_commit"], data=data)

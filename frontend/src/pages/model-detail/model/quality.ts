@@ -1,6 +1,10 @@
 /** The metrics of a model over the builds of its evaluations. */
+
+import { t } from "@lingui/core/macro";
+
 import type { Judged } from "@/entities/run";
 import type { ModelQualityListOutput } from "@/shared/api";
+import { count } from "@/shared/lib/format";
 
 export type QualityBuild = ModelQualityListOutput["evaluations"][number]["builds"][number];
 
@@ -34,7 +38,7 @@ export const qualityLine = (builds: QualityBuild[], name: string): Judged[] =>
         value,
         status: broken ? "failed" : "passed",
         severity: broken?.severity ?? "error",
-        detail: `${version ? `Version ${version}, on ` : "On "}${rows.toLocaleString("en")} rows`,
+        detail: version ? t`Version ${version}, on ${count(rows)} rows` : t`On ${count(rows)} rows`,
         bounds: {
           min: closest("min"),
           max: closest("max"),

@@ -1,3 +1,5 @@
+import { plural, t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { cn } from "cn";
 import { ArrowDownIcon, ArrowUpIcon } from "lucide-react";
@@ -17,7 +19,6 @@ import { toast } from "sonner";
 import type { ProfileRunOutput } from "@/shared/api";
 import { useSpacing } from "@/shared/lib/appearance";
 import type { Cell, Grid } from "@/shared/lib/arrow";
-import { plural } from "@/shared/lib/format";
 
 import { boxOf, boxSize, cellsCopy, type Place, type Range, rowsRange } from "../model/range";
 import { ColumnName } from "./ColumnName";
@@ -210,10 +211,10 @@ export function DataTable(props: Props) {
     if (!box) return;
     try {
       await put(cellsCopy(grid.columns, rows, box, named));
-      toast.success(`${plural(size.rows * size.columns, "cell")} copied`);
+      toast.success(t`${plural(size.rows * size.columns, { one: "# cell", other: "# cells" })} copied`);
     } catch {
       // A browser can refuse, and over plain HTTP it has no clipboard for a button.
-      toast.error("The browser did not allow the copy. Use the keyboard instead");
+      toast.error(t`The browser did not allow the copy. Use the keyboard instead`);
     }
   };
   const onCopy = useRef<(event: ClipboardEvent) => void>(undefined);
@@ -237,7 +238,7 @@ export function DataTable(props: Props) {
         // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-to-interactive-role
         role="grid"
         tabIndex={0}
-        aria-label="Rows"
+        aria-label={t`Rows`}
         aria-rowcount={height}
         aria-multiselectable
         aria-activedescendant={active ? cellId(id, ...active) : undefined}
@@ -255,7 +256,7 @@ export function DataTable(props: Props) {
         <thead ref={head} className="sticky top-0 z-10 bg-secondary text-secondary-foreground">
           <tr>
             <td className="sticky left-0 z-1 w-px border-r-1 border-b bg-secondary">
-              <span className="sr-only">Row</span>
+              <span className="sr-only">{t`Row`}</span>
             </td>
             {grid.columns.map((column) => {
               const order = sort?.column === column.name ? (sort.down ? "descending" : "ascending") : "none";
@@ -265,7 +266,7 @@ export function DataTable(props: Props) {
                   type="button"
                   className="flex w-full items-center gap-1.5 text-left"
                   onClick={() => toggle(column.name)}
-                  title={sorted ? "Sort all rows" : "Sort the rows shown"}
+                  title={sorted ? t`Sort all rows` : t`Sort the rows shown`}
                 >
                   <span className="min-w-0">
                     <span className={cn("block font-bold", marked?.has(column.name) && "text-info-ink")}>
@@ -273,7 +274,7 @@ export function DataTable(props: Props) {
                     </span>
                     <span className="block font-sans text-[0.6875rem] font-normal text-muted-foreground">
                       {column.type}
-                      {marked?.has(column.name) && " · new"}
+                      {marked?.has(column.name) && ` · ${t`new`}`}
                     </span>
                   </span>
                   {order === "descending" && <ArrowDownIcon className="size-3 shrink-0" />}
@@ -323,7 +324,11 @@ export function DataTable(props: Props) {
           {last && last.end < virtual.getTotalSize() && <tr style={{ height: virtual.getTotalSize() - last.end }} />}
         </tbody>
       </table>
-      {height === 0 && <p className="p-6 text-center text-sm text-muted-foreground">No rows</p>}
+      {height === 0 && (
+        <p className="p-6 text-center text-sm text-muted-foreground">
+          <Trans>No rows</Trans>
+        </p>
+      )}
       <Selected
         size={many ? size : undefined}
         onCopy={(named) => void copy((text) => navigator.clipboard.writeText(text), named)}

@@ -1,7 +1,8 @@
 /** What the pictures of a forecast are made of. */
-import { format, parseISO } from "date-fns";
+import { t } from "@lingui/core/macro";
+import { parseISO } from "date-fns";
 
-import { plural } from "@/shared/lib/format";
+import { dated, units } from "@/shared/lib/format";
 
 import type { Forecast, Line } from "./report";
 
@@ -14,7 +15,7 @@ const stepOf = (every: string): [number, string] => {
 /** So many steps in words: `7 days`, or `45 minutes` for three steps of a quarter of an hour. */
 export const stepsSay = (count: number, every: string): string => {
   const [number, word] = stepOf(every);
-  return plural(count * number, word);
+  return units(count * number, word);
 };
 
 const SHORT: Record<string, string> = { month: "MMM yyyy", quarter: "QQQ yyyy", year: "yyyy" };
@@ -23,11 +24,11 @@ const SHORT: Record<string, string> = { month: "MMM yyyy", quarter: "QQQ yyyy", 
 export const timeShow = (time: string, every: string, full = false): string => {
   const [, word] = stepOf(every);
   const clock = word === "minute" || word === "hour";
-  return format(parseISO(time), clock ? "d MMM, HH:mm" : (SHORT[word] ?? (full ? "EEE, d MMM yyyy" : "d MMM")));
+  return dated(parseISO(time), clock ? "{day}, HH:mm" : (SHORT[word] ?? (full ? "EEE, {day} yyyy" : "{day}")));
 };
 
 /** What a series is called. A single one has no name. */
-export const keyShow = (key: string[]): string => key.map((value) => value || "(empty)").join(" · ");
+export const keyShow = (key: string[]): string => key.map((value) => value || t`(empty)`).join(" · ");
 
 export const sameKey = (one: string[], other: string[]): boolean =>
   one.length === other.length && one.every((value, index) => value === other[index]);

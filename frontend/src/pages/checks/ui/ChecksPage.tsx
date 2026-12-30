@@ -1,3 +1,5 @@
+import { plural, t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { CircleCheckBigIcon } from "lucide-react";
@@ -6,8 +8,9 @@ import { useState } from "react";
 import { useEnvironment } from "@/entities/environment";
 import { CheckBadge, CheckChart, isMeasured, valueText } from "@/entities/run";
 import { checkListOptions, type CheckMeasure, type CheckResult } from "@/shared/api";
+import { word } from "@/shared/i18n";
 import { Ago, Combobox, EmptyState, Hint, Loaded, Name, Page, PageHeader } from "@/shared/kit";
-import { moment, plural } from "@/shared/lib/format";
+import { moment } from "@/shared/lib/format";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
@@ -28,20 +31,20 @@ export function ChecksPage() {
   return (
     <Page>
       <PageHeader
-        title="Checks"
+        title={t`Checks`}
         description={
-          <>
+          <Trans>
             Every check in <Name>{env}</Name> with its current result. Failing checks come first. A check belongs to a
             dataset and is edited there.
-          </>
+          </Trans>
         }
       />
       <Loaded query={checks}>
         {({ current, history }) => {
           if (!current.length && !history.length) {
             return (
-              <EmptyState icon={CircleCheckBigIcon} title="No check has run yet">
-                Add checks to datasets in the flow. They must pass before a new snapshot becomes current.
+              <EmptyState icon={CircleCheckBigIcon} title={t`No check has run yet`}>
+                <Trans>Add checks to datasets in the flow. They must pass before a new snapshot becomes current.</Trans>
               </EmptyState>
             );
           }
@@ -65,25 +68,37 @@ export function ChecksPage() {
                   value={state}
                   onValueChange={(value) => value && setState(value)}
                 >
-                  <ToggleGroupItem value="all">All {current.length}</ToggleGroupItem>
-                  <ToggleGroupItem value="failing">Failing {failing}</ToggleGroupItem>
-                  <ToggleGroupItem value="passed">Passed {passed}</ToggleGroupItem>
+                  <ToggleGroupItem value="all">
+                    <Trans>All {current.length}</Trans>
+                  </ToggleGroupItem>
+                  <ToggleGroupItem value="failing">
+                    <Trans>Failing {failing}</Trans>
+                  </ToggleGroupItem>
+                  <ToggleGroupItem value="passed">
+                    <Trans>Passed {passed}</Trans>
+                  </ToggleGroupItem>
                 </ToggleGroup>
                 <Combobox
                   className="w-52"
                   value={node}
                   onChange={setNode}
                   options={[...new Set(current.map((check) => check.node))].map((name) => ({ value: name }))}
-                  placeholder="Any dataset"
+                  placeholder={t`Any dataset`}
                 />
                 <Select value={days} onValueChange={setDays}>
-                  <SelectTrigger className="ml-auto w-36" aria-label="Time range">
+                  <SelectTrigger className="ml-auto w-40" aria-label={t`Time range`}>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="7">Last 7 days</SelectItem>
-                    <SelectItem value="30">Last 30 days</SelectItem>
-                    <SelectItem value="90">Last 90 days</SelectItem>
+                    <SelectItem value="7">
+                      <Trans>Last 7 days</Trans>
+                    </SelectItem>
+                    <SelectItem value="30">
+                      <Trans>Last 30 days</Trans>
+                    </SelectItem>
+                    <SelectItem value="90">
+                      <Trans>Last 90 days</Trans>
+                    </SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -91,11 +106,21 @@ export function ChecksPage() {
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Check</TableHead>
-                      <TableHead>Dataset</TableHead>
-                      <TableHead>Result</TableHead>
-                      <TableHead>History</TableHead>
-                      <TableHead>Last run</TableHead>
+                      <TableHead>
+                        <Trans>Check</Trans>
+                      </TableHead>
+                      <TableHead>
+                        <Trans>Dataset</Trans>
+                      </TableHead>
+                      <TableHead>
+                        <Trans>Result</Trans>
+                      </TableHead>
+                      <TableHead>
+                        <Trans>History</Trans>
+                      </TableHead>
+                      <TableHead>
+                        <Trans>Last run</Trans>
+                      </TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -123,7 +148,7 @@ export function ChecksPage() {
                             {(past.get(idOf(check)) ?? []).slice(-20).map((item) => (
                               <Hint
                                 key={`${item.created_at}-${item.run ?? ""}`}
-                                text={`${moment(item.created_at)}: ${item.status}${item.detail ? `, ${item.detail}` : ""}`}
+                                text={`${moment(item.created_at)}: ${word(item.status)}${item.detail ? `, ${item.detail}` : ""}`}
                               >
                                 <span
                                   className={`h-5 w-2 rounded-xs border-[1.5px] ${item.status === "failed" && item.severity === "warn" ? "bg-warning" : (TONE[item.status] ?? "")}`}
@@ -150,11 +175,17 @@ export function ChecksPage() {
                     ))}
                   </TableBody>
                 </Table>
-                {!shown.length && <p className="py-12 text-center text-sm text-muted-foreground">Nothing matches</p>}
+                {!shown.length && (
+                  <p className="py-12 text-center text-sm text-muted-foreground">
+                    <Trans>Nothing matches</Trans>
+                  </p>
+                )}
               </Card>
               {series.length > 0 && (
                 <section className="space-y-4">
-                  <h2 className="text-lg font-extrabold tracking-tight">Measured over time</h2>
+                  <h2 className="text-lg font-extrabold tracking-tight">
+                    <Trans>Measured over time</Trans>
+                  </h2>
                   <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
                     {series.map(([id, items]) => (
                       <Series key={id} items={items} />
@@ -181,7 +212,9 @@ function Series({ items }: { items: CheckMeasure[] }) {
       <CardContent className="px-5">
         <div className="mb-2 text-2xl font-bold tabular-nums">{valueText(last)}</div>
         <CheckChart results={items} />
-        <p className="pt-1 text-xs text-muted-foreground">{plural(items.length, "result")}</p>
+        <p className="pt-1 text-xs text-muted-foreground">
+          {plural(items.length, { one: "# result", other: "# results" })}
+        </p>
       </CardContent>
     </Card>
   );

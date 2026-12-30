@@ -1,4 +1,5 @@
 /** A question about the rows, as a query. All that a person sees of its result comes from the API, and not from a model. */
+import { t } from "@lingui/core/macro";
 import type { QueryClient } from "@tanstack/react-query";
 
 import { branchOf } from "@/entities/environment";
@@ -23,11 +24,13 @@ const ROWS = 20;
 /** What the API says against the rows of a dataset. */
 export function warningsOf({ outdated, max_age, checks, trust, instead }: NodeState): string[] {
   return [
-    ...(outdated ? [`Older than ${max_age}, the age that it promises`] : []),
+    ...(outdated ? [t`Older than ${max_age ?? ""}, the age that it promises`] : []),
     ...checks
       .filter((check) => check.status === "failed")
-      .map((check) => `A check ${check.severity === "warn" ? "warns" : "fails"}: ${check.label}`),
-    ...(trust === "deprecated" ? [`Deprecated${instead ? `, use ${instead} instead` : ""}`] : []),
+      .map((check) =>
+        check.severity === "warn" ? t`A check warns: ${check.label}` : t`A check fails: ${check.label}`,
+      ),
+    ...(trust === "deprecated" ? [instead ? t`Deprecated, use ${instead} instead` : t`Deprecated`] : []),
   ];
 }
 

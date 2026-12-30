@@ -1,3 +1,4 @@
+import { Trans } from "@lingui/react/macro";
 import { Link } from "@tanstack/react-router";
 
 import { useEnvironment } from "@/entities/environment";
@@ -13,8 +14,12 @@ export function CertifiedCard({ graph }: { graph: FlowGraph }) {
   return (
     <Card className="gap-4 py-5">
       <CardHeader className="px-5">
-        <CardTitle>Certified datasets</CardTitle>
-        <CardDescription>What others can build on</CardDescription>
+        <CardTitle>
+          <Trans>Certified datasets</Trans>
+        </CardTitle>
+        <CardDescription>
+          <Trans>What others can build on</Trans>
+        </CardDescription>
       </CardHeader>
       <CardContent className="px-5">
         <ul className="space-y-3">

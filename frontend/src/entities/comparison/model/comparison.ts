@@ -1,6 +1,8 @@
+import { t } from "@lingui/core/macro";
 import { queryOptions } from "@tanstack/react-query";
 
 import { comparisonCreate, type ComparisonCreateOutput } from "@/shared/api";
+import { word } from "@/shared/i18n";
 import { count } from "@/shared/lib/format";
 
 /** One of the two snapshots, with what is known about it before anything is compared. */
@@ -56,7 +58,7 @@ export function columnsRanked(columns: Column[]): Column[] {
 
 /** Which rows are different: "12 changed, 3 added", or none. */
 export function summary({ rows }: ComparisonCreateOutput): string {
-  if (!rows) return "Nothing names a row";
+  if (!rows) return t`Nothing names a row`;
   const parts = (["changed", "added", "removed"] as const).filter((kind) => rows[kind]);
-  return parts.map((kind) => `${count(rows[kind])} ${kind}`).join(", ") || "None";
+  return parts.map((kind) => `${count(rows[kind])} ${word(kind)}`).join(", ") || t`None`;
 }

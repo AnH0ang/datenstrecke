@@ -1,3 +1,4 @@
+import { t } from "@lingui/core/macro";
 import { SheetIcon } from "lucide-react";
 
 import { useEnvironment } from "@/entities/environment";
@@ -16,8 +17,8 @@ export function NumbersButton({ title, answer }: { title: string; answer: Answer
     <Button
       variant="ghost"
       size="icon-sm"
-      aria-label={`Save the numbers of ${title} as CSV`}
-      title="Save the numbers as CSV"
+      aria-label={t`Save the numbers of ${title} as CSV`}
+      title={t`Save the numbers as CSV`}
       onClick={() => download(`${name}.csv`, new Blob([csvOf(answer)], { type: "text/csv" }))}
     >
       <SheetIcon />

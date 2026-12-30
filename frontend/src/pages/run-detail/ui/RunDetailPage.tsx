@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useParams } from "@tanstack/react-router";
 import { cn } from "cn";
@@ -13,6 +15,7 @@ import {
   executionTone,
   isActive,
   isRead,
+  reasonText,
   RunBadge,
   runFetching,
   stepEffect,
@@ -29,6 +32,7 @@ import {
   runGetOptions,
   type RunGetOutput,
 } from "@/shared/api";
+import { word } from "@/shared/i18n";
 import { ActionButton, Ago, Facts, Loaded, Page, PageHeader } from "@/shared/kit";
 import { bytes, count, duration, moment, rows, shortHash } from "@/shared/lib/format";
 import { capital } from "@/shared/lib/text";
@@ -62,15 +66,15 @@ const tileOf = (step: Execution) => (isRead(step) ? "table" : step.type);
 const did = (step: Execution) =>
   step.action === "build"
     ? isRead(step)
-      ? "Read"
-      : "Built"
+      ? t`Read`
+      : t`Built`
     : step.action === "reuse"
-      ? "Reused"
+      ? t`Reused`
       : step.action === "keep"
-        ? "Kept"
+        ? t`Kept`
         : isRead(step)
-          ? "Read in place"
-          : "Read through";
+          ? t`Read in place`
+          : t`Read through`;
 
 function Detail({ run }: { run: RunGetOutput }) {
   const { project, env, path, query, allowed } = useEnvironment();
@@ -92,7 +96,7 @@ function Detail({ run }: { run: RunGetOutput }) {
   const cancel = useMutation({
     ...runCancelMutation(),
     onSuccess: () => {
-      toast.success("The run is being cancelled");
+      toast.success(t`The run is being cancelled`);
       void client.invalidateQueries({ queryKey: runGetOptions({ path: { project, run: run.id }, query }).queryKey });
     },
     onError: (error) => toast.error(errorText(error)),
@@ -123,16 +127,16 @@ function Detail({ run }: { run: RunGetOutput }) {
         badges={<RunBadge status={run.status} waiting={waiting.length > 0} />}
         description={
           active
-            ? `${done} of ${work.length} steps done`
+            ? t`${done} of ${work.length} steps done`
             : run.finished_at
-              ? `Finished after ${duration(run.duration)}`
+              ? t`Finished after ${duration(run.duration)}`
               : ""
         }
         actions={
           <>
             <Button variant="outline" asChild>
               <Link to="/projects/$project" params={{ project }} search={{ env }}>
-                <WorkflowIcon /> Open flow
+                <WorkflowIcon /> <Trans>Open flow</Trans>
               </Link>
             </Button>
             {active ? (
@@ -142,21 +146,23 @@ function Detail({ run }: { run: RunGetOutput }) {
                 disabled={cancel.isPending}
                 onClick={() => cancel.mutate({ path: { ...path, run: run.id }, query })}
               >
-                <CircleStopIcon /> Cancel run
+                <CircleStopIcon /> <Trans>Cancel run</Trans>
               </ActionButton>
             ) : (
               <ActionButton blocked={allowed("run:read")} onClick={() => setAgain(requestAgain(run))}>
-                <PlayIcon /> Build again
+                <PlayIcon /> <Trans>Build again</Trans>
               </ActionButton>
             )}
           </>
         }
       />
-      {active && <Progress value={work.length ? (done / work.length) * 100 : 5} aria-label="Steps done" />}
+      {active && <Progress value={work.length ? (done / work.length) * 100 : 5} aria-label={t`Steps done`} />}
       {run.error && (
         <Alert variant="destructive">
           <TriangleAlertIcon />
-          <AlertTitle>The run could not be planned</AlertTitle>
+          <AlertTitle>
+            <Trans>The run could not be planned</Trans>
+          </AlertTitle>
           <AlertDescription>
             {run.error}
             <div className="pt-2">
@@ -168,9 +174,11 @@ function Detail({ run }: { run: RunGetOutput }) {
       {failed.length > 0 && !active && (
         <Alert variant="destructive">
           <TriangleAlertIcon />
-          <AlertTitle>{failed.map((item) => item.node).join(", ")} failed</AlertTitle>
+          <AlertTitle>
+            <Trans>{failed.map((item) => item.node).join(", ")} failed</Trans>
+          </AlertTitle>
           <AlertDescription>
-            Fix it and build again. Finished steps are reused, so the run goes on where it stopped.
+            <Trans>Fix it and build again. Finished steps are reused, so the run goes on where it stopped.</Trans>
             <div className="pt-2">
               <ExplainButton run={run.id} step={failed[0]?.node ?? ""} />
             </div>
@@ -197,11 +205,17 @@ function Detail({ run }: { run: RunGetOutput }) {
           <Card className="py-5">
             <Tabs defaultValue="timeline" className="gap-4">
               <CardHeader className="px-5">
-                <CardTitle>Steps</CardTitle>
+                <CardTitle>
+                  <Trans>Steps</Trans>
+                </CardTitle>
                 <CardAction>
                   <TabsList>
-                    <TabsTrigger value="timeline">Timeline</TabsTrigger>
-                    <TabsTrigger value="graph">Graph</TabsTrigger>
+                    <TabsTrigger value="timeline">
+                      <Trans>Timeline</Trans>
+                    </TabsTrigger>
+                    <TabsTrigger value="graph">
+                      <Trans>Graph</Trans>
+                    </TabsTrigger>
                   </TabsList>
                 </CardAction>
               </CardHeader>
@@ -225,17 +239,17 @@ function Detail({ run }: { run: RunGetOutput }) {
                 </CardTitle>
                 <CardAction>
                   <Button variant="outline" size="sm" onClick={() => void download()}>
-                    <DownloadIcon /> Log
+                    <DownloadIcon /> <Trans>Log</Trans>
                   </Button>
                 </CardAction>
               </CardHeader>
               <CardContent className="space-y-4 px-5">
                 <p className="text-sm text-muted-foreground">
-                  {did(step)}: {step.reason}
+                  {did(step)}: {reasonText(step.reason)}
                 </p>
                 <p className="text-sm">
                   <span className="text-muted-foreground">
-                    {isRead(step) ? "A dataset that is read from its connection" : "Writes "}
+                    {isRead(step) ? t`A dataset that is read from its connection` : t`Writes`}{" "}
                   </span>
                   {!isRead(step) &&
                     step.outputs.map((name, index) => (
@@ -257,7 +271,9 @@ function Detail({ run }: { run: RunGetOutput }) {
                   <div key={name} className="space-y-3">
                     {name !== step.node && (
                       <h3 className="text-sm">
-                        <span className="text-muted-foreground">Checks of </span>
+                        <span className="text-muted-foreground">
+                          <Trans>Checks of</Trans>{" "}
+                        </span>
                         <DataName project={project} env={env} name={name} kind={kinds.get(name)} />
                       </h3>
                     )}
@@ -274,19 +290,23 @@ function Detail({ run }: { run: RunGetOutput }) {
         <div className="space-y-6">
           <Card className="gap-4 py-5">
             <CardHeader className="px-5">
-              <CardTitle>Run</CardTitle>
+              <CardTitle>
+                <Trans>Run</Trans>
+              </CardTitle>
             </CardHeader>
             <CardContent className="px-5">
               <Facts
                 items={{
-                  "Started by": run.trigger ? `trigger ${run.trigger}` : run.starter,
-                  Environment: <span className="font-mono text-[0.8125rem]">{env}</span>,
-                  Commit: <span className="font-mono text-[0.8125rem]">{shortHash(run.commit)}</span>,
-                  Targets: <span title={run.targets.join(", ")}>{run.targets.join(", ") || "everything stale"}</span>,
-                  "Date of the run": run.run_date,
-                  Started: <Ago at={run.started_at ?? run.created_at} />,
+                  [t`Started by`]: run.trigger ? t`trigger ${run.trigger}` : run.starter,
+                  [t`Environment`]: <span className="font-mono text-[0.8125rem]">{env}</span>,
+                  [t`Commit`]: <span className="font-mono text-[0.8125rem]">{shortHash(run.commit)}</span>,
+                  [t`Targets`]: (
+                    <span title={run.targets.join(", ")}>{run.targets.join(", ") || t`everything stale`}</span>
+                  ),
+                  [t`Date of the run`]: run.run_date,
+                  [t`Started`]: <Ago at={run.started_at ?? run.created_at} />,
                   ...Object.fromEntries(Object.entries(run.params).map(([name, value]) => [name, String(value)])),
-                  ...(run.force ? { Forced: "yes" } : {}),
+                  ...(run.force ? { [t`Forced`]: t`yes` } : {}),
                 }}
               />
             </CardContent>
@@ -299,13 +319,13 @@ function Detail({ run }: { run: RunGetOutput }) {
               <CardContent className="px-5">
                 <Facts
                   items={{
-                    Rows: step.rows === null ? "–" : count(step.rows),
-                    Duration: duration(step.duration),
-                    Usually: duration(run.usual_durations[step.node]),
-                    "Peak memory": bytes(step.peak_memory),
-                    Attempts: String(step.attempts || "–"),
-                    Fingerprint: <span className="font-mono text-[0.8125rem]">{step.fingerprint}</span>,
-                    Finished: step.finished_at ? moment(step.finished_at) : "–",
+                    [t`Rows`]: step.rows === null ? "–" : count(step.rows),
+                    [t`Duration`]: duration(step.duration),
+                    [t`Usually`]: duration(run.usual_durations[step.node]),
+                    [t`Peak memory`]: bytes(step.peak_memory),
+                    [t`Attempts`]: String(step.attempts || "–"),
+                    [t`Fingerprint`]: <span className="font-mono text-[0.8125rem]">{step.fingerprint}</span>,
+                    [t`Finished`]: step.finished_at ? moment(step.finished_at) : "–",
                   }}
                 />
               </CardContent>
@@ -317,7 +337,9 @@ function Detail({ run }: { run: RunGetOutput }) {
               <Card key={item.node} className="gap-2 px-5 py-5 text-sm">
                 <CardTitle className="font-mono text-[0.9375rem]">{item.node}</CardTitle>
                 <p className="text-muted-foreground">
-                  {capital(item.status)} by {item.decided_by} <Ago at={item.decided_at} />
+                  <Trans>
+                    {capital(word(item.status))} by {item.decided_by} <Ago at={item.decided_at} />
+                  </Trans>
                   {item.comment && `: “${item.comment}”`}
                 </p>
               </Card>
@@ -398,7 +420,7 @@ function StepTimeline({
               <span
                 className={cn("text-xs", step.status === "failed" ? "text-destructive-ink" : "text-muted-foreground")}
               >
-                {capital(step.status)}
+                {capital(word(step.status))}
               </span>
               <span className="relative h-3 rounded-full bg-muted">
                 {from !== null && (
@@ -437,15 +459,15 @@ function RunGraph({
       run.nodes
         .filter((step) => step.status !== "inlined")
         .map((step) => {
-          const about = { id: step.node, title: step.node, state: step.status, tone: executionTone(step.status) };
+          const about = { id: step.node, title: step.node, state: word(step.status), tone: executionTone(step.status) };
           const counted = step.rows !== null ? rows(step.rows) : "";
           return isRead(step)
             ? {
                 ...about,
                 role: "dataset",
                 type: "table",
-                detail: ["read from its connection", counted].filter(Boolean).join(" · "),
-                reason: step.error || step.reason,
+                detail: [t`read from its connection`, counted].filter(Boolean).join(" · "),
+                reason: step.error || reasonText(step.reason),
               }
             : {
                 ...about,
@@ -453,7 +475,7 @@ function RunGraph({
                 type: step.type,
                 ...PLAIN_PORTS,
                 detail: [step.outputs.join(", "), counted].filter(Boolean).join(" · "),
-                reason: step.error || step.reason,
+                reason: step.error || reasonText(step.reason),
               };
         }),
     [run.nodes],

@@ -1,7 +1,7 @@
+import { plural, t } from "@lingui/core/macro";
 import { stringify } from "yaml";
 
 import { MarkdownLine } from "@/shared/kit";
-import { plural } from "@/shared/lib/format";
 
 import type { CheckDraft } from "../model/checks";
 import { DraftList } from "./DraftList";
@@ -15,11 +15,11 @@ export const CheckDrafts = ({
   onAnswer: (taken: CheckDraft[]) => void;
 }) => (
   <DraftList
-    title="Proposed checks"
-    hint="They come from the last build. New data has to pass them too, so untick what may change."
+    title={t`Proposed checks`}
+    hint={t`They come from the last build. New data has to pass them too, so untick what may change.`}
     items={drafts}
     nameOf={(draft) => draft.title}
-    actionOf={(count) => `Add ${plural(count, "check")}`}
+    actionOf={(count) => plural(count, { one: "Add # check", other: "Add # checks" })}
     onAnswer={onAnswer}
   >
     {({ title, found, reason, check, changed }) => (
@@ -34,8 +34,8 @@ export const CheckDrafts = ({
           {stringify(check, { lineWidth: 0 }).trimEnd()}
         </pre>
         <p className="text-xs text-muted-foreground">
-          In the rows today: {found}.
-          {changed && " The assistant set another bound, and nobody has tried it on the rows yet."}
+          {t`In the rows today: ${found}.`}
+          {changed && ` ${t`The assistant set another bound, and nobody has tried it on the rows yet.`}`}
         </p>
       </>
     )}

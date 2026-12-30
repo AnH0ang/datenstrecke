@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+
 import type { FilterOp } from "@/shared/api";
 
 import { columnKind } from "./column";
@@ -6,16 +8,16 @@ import { columnKind } from "./column";
 export type Filter = { column: string; op: FilterOp; value: string };
 
 export const OPS: Record<FilterOp, string> = {
-  eq: "is",
-  ne: "is not",
-  lt: "less than",
-  le: "at most",
-  gt: "more than",
-  ge: "at least",
-  contains: "contains",
-  starts_with: "starts with",
-  null: "is null",
-  not_null: "is not null",
+  eq: t`is`,
+  ne: t`is not`,
+  lt: t`less than`,
+  le: t`at most`,
+  gt: t`more than`,
+  ge: t`at least`,
+  contains: t`contains`,
+  starts_with: t`starts with`,
+  null: t`is null`,
+  not_null: t`is not null`,
 };
 const NULLS: FilterOp[] = ["null", "not_null"];
 const ORDER: FilterOp[] = ["gt", "ge", "lt", "le"];

@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useNavigate } from "@tanstack/react-router";
 import { GitBranchIcon, PlusIcon } from "lucide-react";
 import { useState } from "react";
@@ -24,26 +26,26 @@ export function FixOnBranch({ step, branches }: { step: string; branches: string
   /** The chat is that of the project, so it goes on there. */
   const goOn = (branch: string) => {
     const env = environmentOf(branch);
-    hand({ project, env, text: `This is the branch \`${branch}\`. Fix it here.`, goesOn: true });
+    hand({ project, env, text: t`This is the branch \`${branch}\`. Fix it here.`, goesOn: true });
     void navigate({ to: "/projects/$project", params: { project }, search: { env, ...(step && { node: step }) } });
   };
   return (
     <div className="flex items-center justify-between gap-3 rounded-lg border bg-card p-3 text-sm shadow-xs">
-      main is read-only.
+      <Trans>main is read-only.</Trans>
       {blocked ? (
         <ActionButton size="xs" blocked={blocked}>
-          <GitBranchIcon /> Fix it on a branch
+          <GitBranchIcon /> <Trans>Fix it on a branch</Trans>
         </ActionButton>
       ) : (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <ActionButton size="xs">
-              <GitBranchIcon /> Fix it on a branch
+              <GitBranchIcon /> <Trans>Fix it on a branch</Trans>
             </ActionButton>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="max-h-72 w-64">
             <DropdownMenuItem onSelect={() => setCreating(true)}>
-              <PlusIcon /> New branch
+              <PlusIcon /> <Trans>New branch</Trans>
             </DropdownMenuItem>
             {branches.length > 0 && <DropdownMenuSeparator />}
             {branches.map((branch) => (

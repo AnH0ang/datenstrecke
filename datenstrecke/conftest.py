@@ -13,6 +13,7 @@ from unittest.mock import patch
 
 import polars as pl
 import pytest
+from django.utils import translation
 
 from datenstrecke.learning.tracking import Tracker
 from datenstrecke.projects.templates.bakery_data import bakery_seed
@@ -25,6 +26,13 @@ if TYPE_CHECKING:
 
     from datenstrecke.projects.models import Project
     from datenstrecke.users.models import User
+
+
+@pytest.fixture(autouse=True)
+def language() -> Iterator[None]:
+    """A request in another language leaves its thread in that one. The next request sets its own, a test does not."""
+    yield
+    translation.deactivate()
 
 
 @pytest.fixture(scope="session")

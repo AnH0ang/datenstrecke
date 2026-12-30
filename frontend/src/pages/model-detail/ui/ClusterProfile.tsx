@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { cn } from "cn";
 import { useState } from "react";
 
@@ -26,7 +28,7 @@ export function ClusterProfile({ clusters, traits, picked }: Props) {
         <table className="w-full border-separate border-spacing-1 text-center text-sm">
           <thead>
             <tr>
-              <th className="sticky left-0 z-10 bg-card" aria-label="Feature" />
+              <th className="sticky left-0 z-10 bg-card" aria-label={t`Feature`} />
               {clusters.map((cluster, place) => (
                 <th
                   key={cluster.name}
@@ -75,16 +77,18 @@ export function ClusterProfile({ clusters, traits, picked }: Props) {
       </div>
       <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-muted-foreground">
         <span className="flex items-center gap-2">
-          less than the others
-          <span
-            className="h-3 w-32 rounded-full border"
-            style={{ background: `linear-gradient(to right, ${tint(-2)}, var(--card), ${tint(2)})` }}
-          />
-          more
+          <Trans>
+            less than the others
+            <span
+              className="h-3 w-32 rounded-full border"
+              style={{ background: `linear-gradient(to right, ${tint(-2)}, var(--card), ${tint(2)})` }}
+            />
+            more
+          </Trans>
         </span>
         {traits.length > FIRST && (
           <Button size="sm" variant="outline" onClick={() => setAll(!all)}>
-            {all ? "Show the strongest" : `Show all ${traits.length}`}
+            {all ? t`Show the strongest` : t`Show all ${traits.length}`}
           </Button>
         )}
       </div>

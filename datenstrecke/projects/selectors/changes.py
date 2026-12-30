@@ -1,5 +1,7 @@
 from dataclasses import dataclass, field
 
+from django.utils.translation import gettext_noop as _
+
 from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.flows.loading import project_load
 from datenstrecke.flows.project import Project as Definition
@@ -73,7 +75,7 @@ def node_role(*, definition: Definition, name: str) -> tuple[str, str]:
 def change_get(*, project: Project, branch: str) -> Change:
     slug = project.slug
     if not repositories.branch_exists(slug, branch):
-        raise ApplicationError(f"No branch {branch}", code="unknown_ref")
+        raise ApplicationError(_("No branch {branch}"), code="unknown_ref", values={"branch": branch})
     base, head = repositories.merge_base(slug, MAIN, branch), repositories.commit_get(slug, branch).id
     current = next(item for item in repositories.branch_list(slug) if item.name == branch)
     old, new = repositories.files_read(slug, base), repositories.files_read(slug, head)

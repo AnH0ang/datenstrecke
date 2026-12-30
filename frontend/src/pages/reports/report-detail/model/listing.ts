@@ -1,8 +1,11 @@
 /** What a table of a report shows: its numbers in words, its totals and the colors of its cells. */
+
+import { t } from "@lingui/core/macro";
+
 import { columnKind } from "@/entities/dataset";
 import { type CellColor, type Color, listingRead, type ReportItem, type Total } from "@/entities/report";
 import { type Cell, nestedText } from "@/shared/lib/arrow";
-import { count, figure } from "@/shared/lib/format";
+import { count, figure, listed, percent as percented, rows as rowsOf } from "@/shared/lib/format";
 import { textOf } from "@/shared/lib/text";
 
 import type { Answer } from "./use-report";
@@ -13,10 +16,13 @@ type TotalAnswer = TableAnswer["totals"][number];
 
 export const isNumeric = (column: { type: string }) => columnKind(column.type) === "number";
 
-const percents = new Intl.NumberFormat("en", { style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 });
 /** A share, also one of more than the whole or below 0, which numbers of both signs have. */
 const percent = (part: number) =>
-  part === 0 || Math.abs(part) >= 0.001 ? percents.format(part) : part > 0 ? "< 0.1%" : "> -0.1%";
+  part === 0 || Math.abs(part) >= 0.001
+    ? percented(part, 1)
+    : part > 0
+      ? `< ${percented(0.001, 1)}`
+      : `> ${percented(-0.001, 1)}`;
 
 /** The number in a cell, as a share where the column shows shares. A decimal comes as a text. */
 export function numberOf(cell: unknown, whole: number | null = null): number | null {
@@ -39,21 +45,25 @@ export function cellText(cell: unknown, column: Column): string {
     : textOf(cell).replace(/^(\d{4}-\d\d-\d\d)T/, "$1 ");
 }
 
-const WORDS: Record<string, [string, string]> = {
-  mean: ["mean ", ""],
-  median: ["median ", ""],
-  min: ["min ", ""],
-  max: ["max ", ""],
-  count: ["", " rows"],
-  distinct: ["", " different"],
+const WORDS: Record<string, (value: string) => string> = {
+  mean: (value) => t`mean ${value}`,
+  median: (value) => t`median ${value}`,
+  min: (value) => t`min ${value}`,
+  max: (value) => t`max ${value}`,
+};
+/** A number of rows is no part of the values. */
+const NUMBERS: Record<string, (value: string) => string> = {
+  count: (value) => t`${value} rows`,
+  distinct: (value) => t`${value} different`,
 };
 
 /** A total in words. What is no sum says so, because it stands where people expect one. */
 export function totalText({ measure, value }: TotalAnswer, column: Column): string {
   if (value === null) return "–";
-  const [before, after] = WORDS[measure] ?? ["", ""];
-  // A number of rows is no part of the values.
-  return `${before}${after ? figure(value) : cellText(value, column)}${after}`;
+  const counted = NUMBERS[measure];
+  if (counted) return counted(figure(value));
+  const text = cellText(value, column);
+  return WORDS[measure]?.(text) ?? text;
 }
 
 /** Where the word for a row of totals stands: below the first column that has none. */
@@ -90,10 +100,13 @@ export function answerFit(item: ReportItem, answer: TableAnswer): { table: Table
 
 /** How many rows there are, and that the numbers below the table are about all of them. */
 export function tableNote({ rows, total, totals, columns }: TableAnswer): string {
-  if (rows.length >= total) return `${count(total)} rows`;
-  const names = [totals.length && "totals", columns.some((column) => column.whole !== null) && "shares"];
-  const counting = names.filter(Boolean).join(" and ");
-  return `${count(rows.length)} of ${count(total)} rows${counting ? ` · ${counting} count all of them` : ""}`;
+  if (rows.length >= total) return rowsOf(total);
+  const names = [
+    ...(totals.length ? [t`totals`] : []),
+    ...(columns.some((column) => column.whole !== null) ? [t`shares`] : []),
+  ];
+  const part = t`${count(rows.length)} of ${count(total)} rows`;
+  return names.length ? `${part} · ${t`${listed(names)} count all of them`}` : part;
 }
 
 /** The color of a cell: a rule that fits it, or its place between the lowest and the highest number as `part`. */

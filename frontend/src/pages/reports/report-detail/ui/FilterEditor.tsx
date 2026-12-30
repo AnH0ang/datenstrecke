@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { ListFilterIcon } from "lucide-react";
 import { useId } from "react";
 
@@ -23,7 +25,7 @@ type Props = {
 export function FilterEditor({ filters, items, open, onOpen, onChange }: Props) {
   if (!filters.length) return null;
   return (
-    <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filters for readers">
+    <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t`Filters for readers`}>
       {filters.map((filter, at) => (
         <Popover
           // A filter has no name of its own, and only its place tells it from the others.
@@ -37,7 +39,7 @@ export function FilterEditor({ filters, items, open, onOpen, onChange }: Props) 
         >
           <PopoverTrigger asChild>
             <Button variant="outline" size="sm" className="border-dashed">
-              <ListFilterIcon /> {filter.label || filter.column || "New filter"}
+              <ListFilterIcon /> {filter.label || filter.column || t`New filter`}
             </Button>
           </PopoverTrigger>
           <PopoverContent
@@ -78,29 +80,35 @@ function FilterForm({ filter, items, taken, onChange, onRemove }: FormProps) {
   return (
     <div className="space-y-4">
       <div className="space-y-1.5">
-        <Label htmlFor={`${id}-column`}>Column</Label>
+        <Label htmlFor={`${id}-column`}>
+          <Trans>Column</Trans>
+        </Label>
         <Combobox
           id={`${id}-column`}
           value={filter.column}
-          placeholder={pending ? "Reading the columns…" : "Choose a column"}
+          placeholder={pending ? t`Reading the columns…` : t`Choose a column`}
           options={free.map(({ name, type }) => ({ value: name, hint: type }))}
           onChange={(column) => onChange({ column }, "")}
         />
         <p className="text-xs text-muted-foreground">
-          It counts for every chart and table that has this column. The others say that they are not filtered.
+          <Trans>
+            It counts for every chart and table that has this column. The others say that they are not filtered.
+          </Trans>
         </p>
       </div>
       <div className="space-y-1.5">
-        <Label htmlFor={`${id}-label`}>Name</Label>
+        <Label htmlFor={`${id}-label`}>
+          <Trans>Name</Trans>
+        </Label>
         <Input
           id={`${id}-label`}
           value={filter.label ?? ""}
-          placeholder={filter.column || "As the column"}
+          placeholder={filter.column || t`As the column`}
           onChange={(event) => onChange({ label: event.target.value }, `filter ${filter.column}`)}
         />
       </div>
       <Button variant="outline" size="sm" onClick={onRemove}>
-        Remove the filter
+        <Trans>Remove the filter</Trans>
       </Button>
     </div>
   );

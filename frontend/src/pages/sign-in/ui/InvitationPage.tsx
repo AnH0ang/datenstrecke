@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Link, useLocation } from "@tanstack/react-router";
 
@@ -22,16 +24,18 @@ export function InvitationPage() {
   });
   if (invitation.data) return <Acceptance secret={secret} invitation={invitation.data} />;
   return (
-    <Entrance title="Invitation">
+    <Entrance title={t`Invitation`}>
       {invitation.isLoading ? (
         <Loading rows={3} />
       ) : (
         <FieldGroup>
           <FieldError>
-            {secret ? errorText(invitation.error) : "This link is not complete. Copy all of it from the message."}
+            {secret ? errorText(invitation.error) : t`This link is not complete. Copy all of it from the message.`}
           </FieldError>
           <FieldDescription className="text-center">
-            Have an account? <Link to="/sign-in">Sign in</Link>
+            <Trans>
+              Have an account? <Link to="/sign-in">Sign in</Link>
+            </Trans>
           </FieldDescription>
         </FieldGroup>
       )}
@@ -53,14 +57,16 @@ function Acceptance({ secret, invitation }: { secret: string; invitation: Invita
   });
   return (
     <Entrance
-      title={`Join ${project || "datenstrecke"}`}
-      description={`${invited_by || "Somebody"} gave you the role ${role}. Choose a password to make your account.`}
+      title={t`Join ${project || "datenstrecke"}`}
+      description={t`${invited_by || t`Somebody`} gave you the role ${role}. Choose a password to make your account.`}
     >
       <FieldGroup>
         {session && session.providers.length > 0 && (
           <>
             <ProviderButtons providers={session.providers} to={home} />
-            <FieldSeparator>or</FieldSeparator>
+            <FieldSeparator>
+              <Trans>or</Trans>
+            </FieldSeparator>
           </>
         )}
         <AccountForm

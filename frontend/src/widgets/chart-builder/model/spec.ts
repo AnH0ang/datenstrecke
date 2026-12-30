@@ -1,5 +1,8 @@
+import { t } from "@lingui/core/macro";
+
 import { columnKind } from "@/entities/dataset";
 import type { ChartEvery, ChartKind, ChartMeasure } from "@/shared/api";
+import { word } from "@/shared/i18n";
 
 /** A line across a chart, such as a target. */
 export type Reference = { value: number; label?: string };
@@ -29,22 +32,22 @@ export type ChartSpec = {
 export type ColumnType = { name: string; type: string };
 
 export const MEASURES: Record<ChartMeasure, string> = {
-  count: "Number of rows",
-  sum: "Sum",
-  mean: "Mean",
-  median: "Median",
-  min: "Smallest",
-  max: "Largest",
-  distinct: "Different values",
+  count: t`Number of rows`,
+  sum: t`Sum`,
+  mean: t`Mean`,
+  median: t`Median`,
+  min: t`Smallest`,
+  max: t`Largest`,
+  distinct: t`Different values`,
 };
 export const EVERY: Record<ChartEvery, string> = {
-  auto: "Automatic",
-  hour: "Hour",
-  day: "Day",
-  week: "Week",
-  month: "Month",
-  quarter: "Quarter",
-  year: "Year",
+  auto: t`Automatic`,
+  hour: t`Hour`,
+  day: t`Day`,
+  week: t`Week`,
+  month: t`Month`,
+  quarter: t`Quarter`,
+  year: t`Year`,
 };
 const KINDS: ChartKind[] = ["bar", "line", "area", "histogram", "scatter", "box", "heatmap", "figure"];
 
@@ -137,23 +140,23 @@ export function specRead(value: unknown): ChartSpec | undefined {
 
 /** What is still missing before the chart can be drawn. */
 export function specMissing(spec: ChartSpec): string | null {
-  if (!spec.x && spec.kind !== "figure") return "Choose a column for the axis";
-  if (spec.kind === "heatmap" && !spec.row) return "Choose a column for the vertical axis";
-  if ((spec.kind === "scatter" || spec.kind === "box") && !spec.y) return "Choose the column to compare it with";
+  if (!spec.x && spec.kind !== "figure") return t`Choose a column for the axis`;
+  if (spec.kind === "heatmap" && !spec.row) return t`Choose a column for the vertical axis`;
+  if ((spec.kind === "scatter" || spec.kind === "box") && !spec.y) return t`Choose the column to compare it with`;
   if (isMeasured(spec.kind) && (spec.measure ?? "count") !== "count" && !spec.y)
-    return `Choose the column for: ${MEASURES[spec.measure ?? "count"].toLowerCase()}`;
+    return t`Choose the column for: ${MEASURES[spec.measure ?? "count"]}`;
   return null;
 }
 
 /** The chart in words, as its title. `every` is how long each place of a time is. */
 export function specTitle({ kind, x, y, measure = "count", color, row, share }: ChartSpec, every = ""): string {
-  const each = every ? `${every} of ${x}` : x;
-  const by = color && kind !== "box" ? `, by ${color}` : "";
-  if (kind === "scatter") return `${y} against ${x}${by}`;
-  if (kind === "box") return `Spread of ${y} for each ${each}`;
-  if (kind === "histogram") return `Distribution of ${x}${by}`;
-  const value = measure === "count" ? MEASURES.count : `${MEASURES[measure]} of ${y}`;
+  const each = every ? t`${word(every)} of ${x ?? ""}` : (x ?? "");
+  const colored = (title: string) => (color && kind !== "box" ? t`${title}, by ${color}` : title);
+  if (kind === "scatter") return colored(t`${y ?? ""} against ${x ?? ""}`);
+  if (kind === "box") return t`Spread of ${y ?? ""} for each ${each}`;
+  if (kind === "histogram") return colored(t`Distribution of ${x ?? ""}`);
+  const value = measure === "count" ? MEASURES.count : t`${MEASURES[measure]} of ${y ?? ""}`;
   if (kind === "figure") return value;
-  if (kind === "heatmap") return `${value} for each ${each} and ${row}`;
-  return `${share ? `Share of the ${value.toLowerCase()}` : value} for each ${each}${by}`;
+  if (kind === "heatmap") return t`${value} for each ${each} and ${row ?? ""}`;
+  return colored(share ? t`${value} for each ${each}, as a share` : t`${value} for each ${each}`);
 }

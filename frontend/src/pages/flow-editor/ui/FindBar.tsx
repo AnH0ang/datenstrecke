@@ -1,8 +1,9 @@
+import { plural, t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { ChevronDownIcon, ChevronUpIcon, XIcon } from "lucide-react";
 import type { Ref } from "react";
 
 import { IconButton } from "@/shared/kit";
-import { plural } from "@/shared/lib/format";
 import { Button } from "@/shared/ui/button";
 import { Separator } from "@/shared/ui/separator";
 import { ToggleGroup, ToggleGroupItem } from "@/shared/ui/toggle-group";
@@ -34,7 +35,7 @@ export function FindBar({ wanted, found, counts, at, ...props }: Props) {
     <div
       className="flex max-w-full flex-wrap items-center justify-center gap-2 rounded-xl border bg-popover p-2 shadow-md"
       role="search"
-      aria-label="Find on the canvas"
+      aria-label={t`Find on the canvas`}
     >
       {/* A wider canvas has the field in the toolbar. */}
       <div className="@3xl:hidden">
@@ -54,7 +55,7 @@ export function FindBar({ wanted, found, counts, at, ...props }: Props) {
         className="flex-wrap justify-center"
         value={wanted.filters}
         onValueChange={(next: string[]) => props.onFilters(next as Filter[])}
-        aria-label="Only nodes that are"
+        aria-label={t`Only nodes that are`}
       >
         {(Object.keys(FILTERS) as Filter[]).map((filter) => (
           <ToggleGroupItem
@@ -71,36 +72,40 @@ export function FindBar({ wanted, found, counts, at, ...props }: Props) {
       <span className="flex items-center gap-1">
         <span className="min-w-24 text-center text-sm" aria-live="polite">
           {!found ? (
-            <span className="text-muted-foreground">Type or choose</span>
+            <span className="text-muted-foreground">
+              <Trans>Type or choose</Trans>
+            </span>
           ) : hit ? (
-            <span title={hit.where ? `${hit.node}, in ${hit.where}` : hit.node}>
+            <span title={hit.where ? t`${hit.node}, in ${hit.where}` : hit.node}>
               <span className="tabular-nums">
-                {at + 1} of {hits.length}
+                <Trans>
+                  {at + 1} of {hits.length}
+                </Trans>
               </span>
               {hit.where && (
                 <span className="ml-1.5 inline-block max-w-48 truncate align-bottom text-muted-foreground">
-                  in {hit.where}
+                  <Trans>in {hit.where}</Trans>
                 </span>
               )}
             </span>
           ) : hits.length ? (
-            plural(hits.length, "hit")
+            plural(hits.length, { one: "# hit", other: "# hits" })
           ) : (
-            "Nothing found"
+            t`Nothing found`
           )}
         </span>
-        <IconButton label="The one before (Shift+Enter)" disabled={!hits.length} onClick={() => props.onStep(-1)}>
+        <IconButton label={t`The one before (Shift+Enter)`} disabled={!hits.length} onClick={() => props.onStep(-1)}>
           <ChevronUpIcon />
         </IconButton>
-        <IconButton label="The next one (Enter)" disabled={!hits.length} onClick={() => props.onStep(1)}>
+        <IconButton label={t`The next one (Enter)`} disabled={!hits.length} onClick={() => props.onStep(1)}>
           <ChevronDownIcon />
         </IconButton>
         {found && found.elsewhere > 0 && (
           <Button size="xs" variant="outline" onClick={props.onEverywhere}>
-            {found.elsewhere} more in other flows
+            <Trans>{found.elsewhere} more in other flows</Trans>
           </Button>
         )}
-        <IconButton label="Close the search" onClick={props.onClose}>
+        <IconButton label={t`Close the search`} onClick={props.onClose}>
           <XIcon />
         </IconButton>
       </span>

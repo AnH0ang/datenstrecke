@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+
 /** These events go to these channels. */
 export type Rule = { when: string[]; to: string[] };
 
@@ -5,18 +7,18 @@ type Event = { key: string; title: string; hint: string };
 
 /** The events that a rule can name. */
 export const EVENTS: Event[] = [
-  { key: "run_failed", title: "A run fails", hint: "Told once, also when the same build goes on failing" },
-  { key: "run_recovered", title: "A run succeeds again", hint: "The first one after a failure" },
-  { key: "run_slow", title: "A run is slow", hint: "It is still going after more than twice its usual time" },
-  { key: "run_succeeded", title: "A run succeeds", hint: "Every one of them" },
-  { key: "check_failed", title: "A check fails", hint: "One that blocks the build. Told once, like a failed run" },
-  { key: "check_warned", title: "A check warns", hint: "Told once, until the check passes" },
-  { key: "approval_waiting", title: "An approval waits", hint: "A snapshot needs somebody to decide about it" },
-  { key: "trigger_missed", title: "A trigger is late", hint: "It did not run ten minutes after it should have" },
+  { key: "run_failed", title: t`A run fails`, hint: t`Told once, also when the same build goes on failing` },
+  { key: "run_recovered", title: t`A run succeeds again`, hint: t`The first one after a failure` },
+  { key: "run_slow", title: t`A run is slow`, hint: t`It is still going after more than twice its usual time` },
+  { key: "run_succeeded", title: t`A run succeeds`, hint: t`Every one of them` },
+  { key: "check_failed", title: t`A check fails`, hint: t`One that blocks the build. Told once, like a failed run` },
+  { key: "check_warned", title: t`A check warns`, hint: t`Told once, until the check passes` },
+  { key: "approval_waiting", title: t`An approval waits`, hint: t`A snapshot needs somebody to decide about it` },
+  { key: "trigger_missed", title: t`A trigger is late`, hint: t`It did not run ten minutes after it should have` },
   {
     key: "dataset_outdated",
-    title: "A dataset is too old",
-    hint: "Older than its highest age. Told once, and once more when it is fresh",
+    title: t`A dataset is too old`,
+    hint: t`Older than its highest age. Told once, and once more when it is fresh`,
   },
 ];
 

@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
 import { ChartColumnIcon, LockIcon, Maximize2Icon, SquareArrowOutUpRightIcon } from "lucide-react";
@@ -37,7 +39,7 @@ type Props = {
 /** What a tile is called: its title, or what it shows. */
 export function titleOf(item: ReportItem, answer?: Answer): string {
   const spec = item.type === "chart" ? specRead(item) : undefined;
-  return item.title || (spec ? specTitle(spec, answer?.chart?.every) : item.type === "table" ? "Table" : "");
+  return item.title || (spec ? specTitle(spec, answer?.chart?.every) : item.type === "table" ? t`Table` : "");
 }
 
 /** One part of a report. It fills its place on the page, and on a phone it is as high as it needs to be. */
@@ -53,10 +55,10 @@ function TextTile({ item, edit }: Props) {
       <TileTitle item={item} auto={item.title ?? ""} edit={edit} className="text-lg font-extrabold" />
       {written ? (
         <Textarea
-          aria-label="Text"
+          aria-label={t`Text`}
           className="min-h-9 flex-1 resize-none bg-card"
           value={text}
-          placeholder="Write in Markdown"
+          placeholder={t`Write in Markdown`}
           onChange={(event) => edit.onChange({ text: event.target.value }, "text")}
         />
       ) : (
@@ -71,20 +73,25 @@ function DataTile({ item, answer, hidden, pending, aged, edit }: Props) {
   const [large, setLarge] = useState(false);
   const { chart, listing, spec, single, unfinished } = shownOf(item, answer);
   const title = titleOf(item, answer);
-  const age = aged && answer?.built_at ? `built ${ago(answer.built_at)}` : "";
+  const age = aged && answer?.built_at ? t`built ${ago(answer.built_at)}` : "";
   // A number of rows says itself how many there are, and a trend is about a part of them.
   const counted = single && ((spec?.measure ?? "count") === "count" || Boolean(spec?.trend));
   const about = chart && !counted ? chartNote(chart) : listing ? tableNote(listing.table) : "";
-  const unfiltered = answer?.unfiltered?.length ? `not filtered by ${answer.unfiltered.join(", ")}` : "";
-  const notes = [about, age, listing?.missing ? "counting…" : "", unfiltered].filter(Boolean).join(" · ");
+  const unfiltered = answer?.unfiltered?.length ? t`not filtered by ${answer.unfiltered.join(", ")}` : "";
+  const notes = [about, age, listing?.missing ? t`counting…` : "", unfiltered].filter(Boolean).join(" · ");
   const drawn = <Shown item={item} answer={answer} title={title} fill />;
   let content: ReactNode;
-  if (hidden) content = <LockIcon className="size-4 text-muted-foreground" aria-label="Not shown" />;
+  if (hidden) content = <LockIcon className="size-4 text-muted-foreground" aria-label={t`Not shown`} />;
   else if (unfinished) content = <Empty>{unfinished}</Empty>;
   else if (answer?.error) content = <p className="py-2 text-sm text-destructive-ink">{answer.error}</p>;
   else if (chart || listing) content = drawn;
   else if (pending) content = <Skeleton className={single ? "h-10 w-28" : "h-64 @2xl:h-full"} aria-busy="true" />;
-  else content = <Empty>No numbers</Empty>;
+  else
+    content = (
+      <Empty>
+        <Trans>No numbers</Trans>
+      </Empty>
+    );
   const ready = !edit && !hidden && !answer?.error && Boolean(chart || listing);
   return (
     <Card className="group/card relative h-full min-w-0 gap-2 p-4 print:break-inside-avoid print:shadow-none">
@@ -106,8 +113,8 @@ function DataTile({ item, answer, hidden, pending, aged, edit }: Props) {
                 <Button
                   variant="ghost"
                   size="icon-sm"
-                  aria-label={`Enlarge ${title}`}
-                  title="Enlarge"
+                  aria-label={t`Enlarge ${title}`}
+                  title={t`Enlarge`}
                   onClick={() => setLarge(true)}
                 >
                   <Maximize2Icon />
@@ -168,7 +175,7 @@ function shownOf(item: ReportItem, answer: Answer | undefined) {
     single: spec?.kind === "figure",
     chart: spec ? answer?.chart : undefined,
     listing: item.type === "table" && answer?.table ? answerFit(item, answer.table) : undefined,
-    unfinished: sourced ? spec && specMissing(spec) : "Choose what it shows",
+    unfinished: sourced ? spec && specMissing(spec) : t`Choose what it shows`,
   };
 }
 
@@ -188,7 +195,11 @@ export function Shown({
   if (listing) return <ReportTable table={listing.table} title={title} colors={listingRead(item).colors} />;
   if (!chart || !spec) return null;
   if (!chart.points.length && !single)
-    return <p className="py-10 text-center text-sm text-muted-foreground">No rows to draw</p>;
+    return (
+      <p className="py-10 text-center text-sm text-muted-foreground">
+        <Trans>No rows to draw</Trans>
+      </p>
+    );
   return <ChartPlot spec={spec} answer={chart} height="h-64" fill={fill} />;
 }
 
@@ -206,8 +217,8 @@ function Source({ item }: { item: ReportItem }) {
           params={{ project }}
           search={{ env, query: item.query, ...(spec ? { chart: spec } : {}) }}
           state={{ run: true }}
-          aria-label="Open the query"
-          title="Open the query"
+          aria-label={t`Open the query`}
+          title={t`Open the query`}
         >
           <SquareArrowOutUpRightIcon />
         </Link>
@@ -221,8 +232,8 @@ function Source({ item }: { item: ReportItem }) {
             ...(filters.length ? { filters } : {}),
             ...(spec ? { chart: spec } : {}),
           }}
-          aria-label="Open the dataset"
-          title="Open the dataset"
+          aria-label={t`Open the dataset`}
+          title={t`Open the dataset`}
         >
           <SquareArrowOutUpRightIcon />
         </Link>

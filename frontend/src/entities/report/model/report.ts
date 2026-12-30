@@ -1,12 +1,13 @@
+import { t } from "@lingui/core/macro";
 import { parseDocument } from "yaml";
 
 export type Width = "quarter" | "third" | "half" | "two_thirds" | "full";
 export const WIDTHS: Record<Width, string> = {
-  quarter: "A quarter",
-  third: "A third",
-  half: "Half",
-  two_thirds: "Two thirds",
-  full: "Whole row",
+  quarter: t`A quarter`,
+  third: t`A third`,
+  half: t`Half`,
+  two_thirds: t`Two thirds`,
+  full: t`Whole row`,
 };
 
 /** A column by which readers narrow down a report. */

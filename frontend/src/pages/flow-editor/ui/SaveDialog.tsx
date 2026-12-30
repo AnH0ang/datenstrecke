@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { TriangleAlertIcon } from "lucide-react";
 import { toast } from "sonner";
@@ -25,7 +27,7 @@ export function SaveDialog({ open, onOpenChange }: { open: boolean; onOpenChange
     mutationFn: (message: string) => flowSave({ client, project, branch }, message),
     onSuccess: () => {
       onOpenChange(false);
-      toast.success(`Saved to ${branch}`);
+      toast.success(t`Saved to ${branch}`);
     },
   });
   const form = useAppForm({
@@ -43,27 +45,33 @@ export function SaveDialog({ open, onOpenChange }: { open: boolean; onOpenChange
         <Form form={form} className="grid gap-6">
           <DialogHeader>
             <DialogTitle>
-              Save to <Name>{branch}</Name>
+              <Trans>
+                Save to <Name>{branch}</Name>
+              </Trans>
             </DialogTitle>
-            <DialogDescription>One commit with these files. prod does not change before you publish.</DialogDescription>
+            <DialogDescription>
+              <Trans>One commit with these files. prod does not change before you publish.</Trans>
+            </DialogDescription>
           </DialogHeader>
           <ul className="space-y-1.5 text-sm">
             {changes.map((file) => (
               <li key={file.path} className="flex items-center justify-between">
                 <span className="font-mono text-[0.8125rem]">{file.path}</span>
                 <Badge variant="outline" className="font-normal">
-                  {file.content === null ? "Deleted" : file.base_hash === null ? "New" : "Changed"}
+                  {file.content === null ? t`Deleted` : file.base_hash === null ? t`New` : t`Changed`}
                 </Badge>
               </li>
             ))}
           </ul>
           <form.AppField name="message">
-            {(field) => <field.TextField id="message" label="Message" autoFocus placeholder="What changes, and why" />}
+            {(field) => (
+              <field.TextField id="message" label={t`Message`} autoFocus placeholder={t`What changes, and why`} />
+            )}
           </form.AppField>
           {save.isError && (
             <Alert variant={stale ? "default" : "destructive"}>
               <TriangleAlertIcon />
-              <AlertTitle>{stale ? "Somebody saved a newer version" : "This cannot be saved yet"}</AlertTitle>
+              <AlertTitle>{stale ? t`Somebody saved a newer version` : t`This cannot be saved yet`}</AlertTitle>
               <AlertDescription>
                 <p>{errorText(save.error)}</p>
                 {!stale && errorDetails(save.error).map((text) => <p key={text}>{text}</p>)}
@@ -83,7 +91,7 @@ export function SaveDialog({ open, onOpenChange }: { open: boolean; onOpenChange
                     }
                     disabled={merge.isPending}
                   >
-                    Merge it into my edit
+                    <Trans>Merge it into my edit</Trans>
                   </Button>
                 )}
               </AlertDescription>
@@ -91,10 +99,10 @@ export function SaveDialog({ open, onOpenChange }: { open: boolean; onOpenChange
           )}
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-              Cancel
+              <Trans>Cancel</Trans>
             </Button>
             <Button type="submit" disabled={!changes.length || save.isPending}>
-              Save
+              <Trans>Save</Trans>
             </Button>
           </DialogFooter>
         </Form>

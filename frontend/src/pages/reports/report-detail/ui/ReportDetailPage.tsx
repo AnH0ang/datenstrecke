@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { Link, useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import { PresentationIcon } from "lucide-react";
 
@@ -50,11 +52,11 @@ function Detail({ name }: { name: string }) {
       <Page>
         <EmptyState
           icon={PresentationIcon}
-          title={`No report ${name} on ${branch}`}
+          title={t`No report ${name} on ${branch}`}
           action={
             <Button variant="outline" asChild>
               <Link to="/projects/$project/reports" params={{ project }} search={{ env }}>
-                All reports
+                <Trans>All reports</Trans>
               </Link>
             </Button>
           }

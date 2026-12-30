@@ -7,6 +7,7 @@ from typing import Any
 import structlog
 from django.db import transaction
 from django.utils import timezone
+from django.utils.translation import gettext_noop as _
 
 from datenstrecke.common.services import model_update
 from datenstrecke.core.exceptions import ApplicationError
@@ -40,7 +41,7 @@ def package_set(
     """Add a package, or change its version and its extras. Without a version, it is the newest one that fits."""
     wanted = requirement_build(name=name, extras=extras, version=version)
     if wanted.key == ENGINE and wanted.version:
-        raise ApplicationError("The version of datenstrecke comes from the server", code="engine_package")
+        raise ApplicationError(_("The version of datenstrecke comes from the server"), code="engine_package")
     return package_change_start(
         project=project, branch=branch, action=PackageChange.Action.SET, requirement=wanted, actor=actor
     )
@@ -49,7 +50,7 @@ def package_set(
 def package_remove(*, project: Project, branch: str, name: str, actor: User) -> PackageChange:
     """Remove a package that pyproject.toml names, with everything that only this package needs."""
     if key_of(name) == ENGINE:
-        raise ApplicationError("The project runs on datenstrecke, so it can't be removed", code="engine_package")
+        raise ApplicationError(_("The project runs on datenstrecke, so it can't be removed"), code="engine_package")
     return package_change_start(
         project=project,
         branch=branch,
@@ -63,17 +64,22 @@ def package_change_start(
     *, project: Project, branch: str, action: str, requirement: Requirement, actor: User
 ) -> PackageChange:
     if branch == MAIN:
-        raise ApplicationError("main changes only through a publish. Edit on a branch", code="protected_branch")
+        raise ApplicationError(_("main changes only through a publish. Edit on a branch"), code="protected_branch")
     asked = {item.key for item in requirements_read(repositories.file_read(project.slug, branch, MANIFEST)[0])}
     if action == PackageChange.Action.REMOVE and requirement.key not in asked:
-        raise ApplicationError(f"{MANIFEST} on {branch} does not name {requirement.name}", code="unknown_package")
+        raise ApplicationError(
+            _("{manifest} on {branch} does not name {name}"),
+            code="unknown_package",
+            values={"manifest": MANIFEST, "branch": branch, "name": requirement.name},
+        )
     if PackageChange.objects.filter(project=project, branch=branch, status__in=PackageChange.ACTIVE).exists():
         raise ApplicationError(
-            f"Another change of the packages is still running on {branch}. Wait until it has ended",
+            _("Another change of the packages is still running on {branch}. Wait until it has ended"),
             code="packages_busy",
+            values={"branch": branch},
         )
     if not temporal.pool_workers(temporal.INTERACTIVE):
-        raise ApplicationError("The interactive pool is offline, so packages can't be changed", code="pool_offline")
+        raise ApplicationError(_("The interactive pool is offline, so packages can't be changed"), code="pool_offline")
     change = PackageChange(
         project=project,
         branch=branch,

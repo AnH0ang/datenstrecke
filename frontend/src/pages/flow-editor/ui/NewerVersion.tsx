@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
 import { GitCommitHorizontalIcon, XIcon } from "lucide-react";
 import { Suspense, useState } from "react";
@@ -38,10 +40,11 @@ export function NewerVersion({ newest }: { newest: FlowFileListOutput }) {
   const [last] = since;
   const files = filesNewer(base, newest.files);
   const shown = files.find((item) => item.path === file) ?? files[0];
-  const who = !last ? "Somebody" : last.email === session?.user?.email ? "You" : last.author;
+  const mine = last !== undefined && last.email === session?.user?.email;
+  const who = last?.author ?? t`Somebody`;
   const takeOver = (
     <Button size="sm" disabled={take.isPending} onClick={() => take.mutate()}>
-      Take it into my edit
+      <Trans>Take it into my edit</Trans>
     </Button>
   );
   return (
@@ -52,31 +55,42 @@ export function NewerVersion({ newest }: { newest: FlowFileListOutput }) {
       <GitCommitHorizontalIcon className="size-4 shrink-0" />
       <span className="min-w-0 flex-1 basis-60">
         <b>
-          {who} saved a newer version of <Name>{branch}</Name>
+          {mine ? (
+            <Trans>
+              You saved a newer version of <Name>{branch}</Name>.
+            </Trans>
+          ) : (
+            <Trans>
+              {who} saved a newer version of <Name>{branch}</Name>.
+            </Trans>
+          )}
           {last && (
             <>
               {" "}
-              <Ago at={last.created_at} />
+              (<Ago at={last.created_at} />)
             </>
           )}
-          .
         </b>{" "}
-        Your own edits are not saved yet, and stay as they are.
+        <Trans>Your own edits are not saved yet, and stay as they are.</Trans>
       </span>
       <Button size="sm" variant="outline" onClick={() => setLooking(true)}>
-        See the change
+        <Trans>See the change</Trans>
       </Button>
       {takeOver}
-      <IconButton label="Later. Saving asks again if both sides changed a file" onClick={() => setClosed(true)}>
+      <IconButton label={t`Later. Saving asks again if both sides changed a file`} onClick={() => setClosed(true)}>
         <XIcon />
       </IconButton>
       <Dialog open={looking && shown !== undefined} onOpenChange={setLooking}>
         <DialogContent className="flex max-h-[85vh] flex-col sm:max-w-4xl">
           <DialogHeader>
             <DialogTitle>
-              Newer version of <Name>{branch}</Name>
+              <Trans>
+                Newer version of <Name>{branch}</Name>
+              </Trans>
             </DialogTitle>
-            <DialogDescription>What changed since the version that you are editing.</DialogDescription>
+            <DialogDescription>
+              <Trans>What changed since the version that you are editing.</Trans>
+            </DialogDescription>
           </DialogHeader>
           <ul className="space-y-1 text-sm">
             {since.slice(0, 5).map((item) => (
@@ -87,7 +101,11 @@ export function NewerVersion({ newest }: { newest: FlowFileListOutput }) {
                 </span>
               </li>
             ))}
-            {since.length > 5 && <li className="text-xs text-muted-foreground">And {since.length - 5} before them</li>}
+            {since.length > 5 && (
+              <li className="text-xs text-muted-foreground">
+                <Trans>And {since.length - 5} before them</Trans>
+              </li>
+            )}
           </ul>
           {files.length > 1 && (
             <ToggleGroup
@@ -97,7 +115,7 @@ export function NewerVersion({ newest }: { newest: FlowFileListOutput }) {
               className="max-w-full flex-wrap"
               value={shown?.path ?? ""}
               onValueChange={(value) => value && setFile(value)}
-              aria-label="File"
+              aria-label={t`File`}
             >
               {files.map((item) => (
                 <ToggleGroupItem key={item.path} value={item.path} className="font-mono text-xs">
@@ -119,7 +137,7 @@ export function NewerVersion({ newest }: { newest: FlowFileListOutput }) {
           )}
           <DialogFooter>
             <Button variant="outline" size="sm" onClick={() => setLooking(false)}>
-              Close
+              <Trans>Close</Trans>
             </Button>
             {takeOver}
           </DialogFooter>

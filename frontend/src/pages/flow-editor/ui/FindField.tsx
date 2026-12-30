@@ -1,3 +1,4 @@
+import { t } from "@lingui/core/macro";
 import { cn } from "cn";
 import { SearchIcon } from "lucide-react";
 import type { Ref } from "react";
@@ -32,8 +33,8 @@ export const FindField = ({ fieldRef, text, className, onText, onFocus, onStep, 
         onClose();
         event.currentTarget.blur();
       }}
-      placeholder="Name, column or code"
-      aria-label="Search on the canvas"
+      placeholder={t`Name, column or code`}
+      aria-label={t`Search on the canvas`}
       className="h-8 pl-8 text-ellipsis"
     />
   </div>

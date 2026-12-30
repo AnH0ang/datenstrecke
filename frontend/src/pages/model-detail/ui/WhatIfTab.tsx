@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { ArrowRightIcon, FlaskConicalIcon, LockIcon, LockOpenIcon, RotateCcwIcon, ShuffleIcon } from "lucide-react";
 import { useState } from "react";
@@ -15,7 +17,7 @@ import {
 } from "@/shared/api";
 import { Form, useAppForm } from "@/shared/form";
 import { ActionButton, Combobox, IconButton, Name } from "@/shared/kit";
-import { brief, metric } from "@/shared/lib/format";
+import { brief, metric, percent } from "@/shared/lib/format";
 import { textOf } from "@/shared/lib/text";
 import { Button } from "@/shared/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/shared/ui/card";
@@ -23,7 +25,7 @@ import { Field, FieldDescription, FieldLabel } from "@/shared/ui/field";
 import { Input as TextBox } from "@/shared/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
 import { Spinner } from "@/shared/ui/spinner";
-import { percent, Reasons, reportRead, type RowValues, short } from "@/widgets/evaluation-report";
+import { Reasons, reportRead, type RowValues, short } from "@/widgets/evaluation-report";
 
 import {
   type Input,
@@ -64,7 +66,7 @@ function Control({ id, input, value, onChange }: ControlProps) {
         id={id}
         value={value}
         onChange={onChange}
-        placeholder="empty"
+        placeholder={t`empty`}
         options={input.choices.map((item) => ({ value: item }))}
       />
     );
@@ -75,7 +77,7 @@ function Control({ id, input, value, onChange }: ControlProps) {
       type={isDay(input) ? "date" : isMoment(input) ? "datetime-local" : "text"}
       inputMode={isNumeric(input) ? "decimal" : "text"}
       className="font-mono text-[0.8125rem] md:text-[0.8125rem]"
-      placeholder="empty"
+      placeholder={t`empty`}
       value={value}
       onChange={(event) => onChange(event.target.value)}
     />
@@ -102,20 +104,23 @@ function Prediction({ answer, task, limit }: PredictionProps) {
   return (
     <div className="space-y-5">
       <div className="on-bright rounded-lg border bg-main p-4">
-        <div className="text-sm">The model says</div>
+        <div className="text-sm">
+          <Trans>The model says</Trans>
+        </div>
         <div className="truncate font-mono text-3xl font-extrabold tracking-tight">
           {task === "anomalies"
             ? answer.prediction === true
-              ? "An anomaly"
-              : "Nothing odd"
+              ? t`An anomaly`
+              : t`Nothing odd`
             : typeof answer.prediction === "number" && !chance
               ? metric(answer.prediction)
               : said}
         </div>
         {task === "anomalies" && output && (
           <div className="mt-1 text-xs">
-            Its score is {show(output.value)}
-            {limit !== undefined && `. Above ${show(limit)}, a row is an anomaly`}
+            {limit === undefined
+              ? t`Its score is ${show(output.value)}`
+              : t`Its score is ${show(output.value)}. Above ${show(limit)}, a row is an anomaly`}
           </div>
         )}
         {graded && (
@@ -137,30 +142,31 @@ function Prediction({ answer, task, limit }: PredictionProps) {
       </div>
       {answer.reasons.length > 0 && output?.usual !== null && output?.usual !== undefined ? (
         <div className="space-y-2">
-          <h4 className="text-sm font-bold">Why</h4>
+          <h4 className="text-sm font-bold">
+            <Trans>Why</Trans>
+          </h4>
           <p className="text-xs text-muted-foreground">
             {task === "clustering" ? (
-              <>
+              <Trans>
                 <Name>{output.outcome}</Name> gets {show(output.usual)} of the usual rows. These values move that to{" "}
                 {show(output.value)}, in percentage points.
-              </>
+              </Trans>
             ) : chance ? (
-              <>
+              <Trans>
                 <Name>{output.outcome}</Name> has a probability of {show(output.usual)} on average. These values move it
                 to {show(output.value)}, in percentage points.
-              </>
+              </Trans>
+            ) : task === "anomalies" ? (
+              t`The average score is ${show(output.usual)}. These values move it to ${show(output.value)}.`
             ) : (
-              <>
-                The average {task === "anomalies" ? "score" : "prediction"} is {show(output.usual)}. These values move
-                it to {show(output.value)}.
-              </>
+              t`The average prediction is ${show(output.usual)}. These values move it to ${show(output.value)}.`
             )}
           </p>
           <Reasons reasons={answer.reasons} chance={chance} />
         </div>
       ) : (
         <p className="text-xs text-muted-foreground">
-          This version was trained before reasons could be given. Train the model again to see them.
+          <Trans>This version was trained before reasons could be given. Train the model again to see them.</Trans>
         </p>
       )}
     </div>
@@ -179,9 +185,9 @@ const Way = ({ found, chance, noun, onTry }: { found: Found; chance: boolean; no
       {found.changes.map((change) => (
         <li key={change.feature} className="flex flex-wrap items-center gap-1.5 font-mono text-xs">
           <span className="font-bold">{change.feature}</span>
-          <span className="text-muted-foreground line-through">{brief(textOf(change.before, "empty"))}</span>
-          <ArrowRightIcon className="size-3" aria-label="to" />
-          <span>{brief(textOf(change.after, "empty"))}</span>
+          <span className="text-muted-foreground line-through">{brief(textOf(change.before, t`empty`))}</span>
+          <ArrowRightIcon className="size-3" aria-label={t`to`} />
+          <span>{brief(textOf(change.after, t`empty`))}</span>
         </li>
       ))}
     </ul>
@@ -190,7 +196,7 @@ const Way = ({ found, chance, noun, onTry }: { found: Found; chance: boolean; no
       <span className="font-bold tabular-nums">{chance ? percent(found.value, 1) : short(found.value)}</span>
     </span>
     <Button type="button" size="xs" variant="outline" onClick={onTry}>
-      Try it
+      <Trans>Try it</Trans>
     </Button>
   </li>
 );
@@ -269,13 +275,18 @@ export function WhatIfTab({ node, version, start }: Props) {
     <Form form={form} className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
       <Card className="gap-5 py-5">
         <CardHeader className="px-5">
-          <CardTitle>What if…</CardTitle>
+          <CardTitle>
+            <Trans>What if…</Trans>
+          </CardTitle>
           <CardDescription>
-            {start ? "The row that you picked." : "The usual value of each feature."} Change the values and ask version{" "}
-            {version.version} what it says. A lock keeps a value while changes are searched.
+            {start ? t`The row that you picked.` : t`The usual value of each feature.`}{" "}
+            <Trans>
+              Change the values and ask version {version.version} what it says. A lock keeps a value while changes are
+              searched.
+            </Trans>{" "}
             {threshold !== null &&
               threshold !== 0.5 &&
-              ` The threshold is ${short(threshold)}, as in ${evaluation?.node}.`}
+              t`The threshold is ${short(threshold)}, as in ${evaluation?.node ?? ""}.`}
           </CardDescription>
         </CardHeader>
         <CardContent className="grid grid-cols-1 gap-4 px-5 sm:grid-cols-2">
@@ -293,7 +304,7 @@ export function WhatIfTab({ node, version, start }: Props) {
                       <Control id={id} input={input} value={field.state.value ?? ""} onChange={field.handleChange} />
                       <IconButton
                         type="button"
-                        label={held ? `Let ${input.name} change` : `Keep ${input.name} as it is`}
+                        label={held ? t`Let ${input.name} change` : t`Keep ${input.name} as it is`}
                         aria-pressed={held}
                         onClick={() =>
                           setFixed(held ? fixed.filter((name) => name !== input.name) : [...fixed, input.name])
@@ -304,7 +315,9 @@ export function WhatIfTab({ node, version, start }: Props) {
                     </div>
                     {input.min !== null && input.max !== null && (
                       <FieldDescription className="text-xs">
-                        {short(input.min)} to {short(input.max)} in the training data
+                        <Trans>
+                          {short(input.min)} to {short(input.max)} in the training data
+                        </Trans>
                       </FieldDescription>
                     )}
                   </Field>
@@ -315,7 +328,7 @@ export function WhatIfTab({ node, version, start }: Props) {
         </CardContent>
         <CardFooter className="gap-2 px-5">
           <Button type="submit" disabled={score.isPending}>
-            {score.isPending ? <Spinner /> : <FlaskConicalIcon />} Predict
+            {score.isPending ? <Spinner /> : <FlaskConicalIcon />} <Trans>Predict</Trans>
           </Button>
           <Button
             type="button"
@@ -325,14 +338,16 @@ export function WhatIfTab({ node, version, start }: Props) {
               form.reset();
             }}
           >
-            <RotateCcwIcon /> Start over
+            <RotateCcwIcon /> <Trans>Start over</Trans>
           </Button>
         </CardFooter>
       </Card>
       <div className="space-y-6 lg:sticky lg:top-6">
         <Card className="gap-4 py-5">
           <CardHeader className="px-5">
-            <CardTitle>Prediction</CardTitle>
+            <CardTitle>
+              <Trans>Prediction</Trans>
+            </CardTitle>
           </CardHeader>
           <CardContent className="px-5" aria-live="polite">
             {score.error ? (
@@ -344,8 +359,8 @@ export function WhatIfTab({ node, version, start }: Props) {
             ) : (
               <p className="text-sm text-muted-foreground">
                 {score.isPending
-                  ? "The model is being loaded, which takes a few seconds."
-                  : "Click Predict to see what the model says about this row."}
+                  ? t`The model is being loaded, which takes a few seconds.`
+                  : t`Click Predict to see what the model says about this row.`}
               </p>
             )}
           </CardContent>
@@ -353,15 +368,19 @@ export function WhatIfTab({ node, version, start }: Props) {
         {score.data && (
           <Card className="gap-4 py-5">
             <CardHeader className="px-5">
-              <CardTitle>What would change it?</CardTitle>
-              <CardDescription>The smallest changes that lead to another result</CardDescription>
+              <CardTitle>
+                <Trans>What would change it?</Trans>
+              </CardTitle>
+              <CardDescription>
+                <Trans>The smallest changes that lead to another result</Trans>
+              </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4 px-5">
               <div className="flex items-center gap-2">
                 {chance ? (
                   <Select value={wanted} onValueChange={setWish}>
                     <SelectTrigger
-                      aria-label={task === "clustering" ? "Wanted cluster" : "Wanted class"}
+                      aria-label={task === "clustering" ? t`Wanted cluster` : t`Wanted class`}
                       className="w-full font-mono text-[0.8125rem]"
                     >
                       <SelectValue />
@@ -377,17 +396,21 @@ export function WhatIfTab({ node, version, start }: Props) {
                 ) : (
                   <>
                     <Select value={bound} onValueChange={(next) => setBound(next as "min" | "max")}>
-                      <SelectTrigger aria-label="Direction" className="w-32 shrink-0">
+                      <SelectTrigger aria-label={t`Direction`} className="w-32 shrink-0">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="min">at least</SelectItem>
-                        <SelectItem value="max">at most</SelectItem>
+                        <SelectItem value="min">
+                          <Trans>at least</Trans>
+                        </SelectItem>
+                        <SelectItem value="max">
+                          <Trans>at most</Trans>
+                        </SelectItem>
                       </SelectContent>
                     </Select>
                     <TextBox
                       inputMode="decimal"
-                      aria-label="Wanted value"
+                      aria-label={t`Wanted value`}
                       value={wanted}
                       onChange={(event) => setWish(event.target.value)}
                     />
@@ -400,7 +423,7 @@ export function WhatIfTab({ node, version, start }: Props) {
                   disabled={ways.isPending || wanted.trim() === "" || (!chance && !Number.isFinite(Number(wanted)))}
                   onClick={search}
                 >
-                  {ways.isPending ? <Spinner /> : <ShuffleIcon />} Search
+                  {ways.isPending ? <Spinner /> : <ShuffleIcon />} <Trans context="verb">Search</Trans>
                 </ActionButton>
               </div>
               {ways.error && (
@@ -416,7 +439,7 @@ export function WhatIfTab({ node, version, start }: Props) {
                         key={index}
                         found={found}
                         chance={chance}
-                        noun={task === "anomalies" ? "score" : "prediction"}
+                        noun={task === "anomalies" ? t`score` : t`prediction`}
                         onTry={() => fill(found.changes)}
                       />
                     ))}
@@ -424,8 +447,10 @@ export function WhatIfTab({ node, version, start }: Props) {
                 ) : (
                   <p className="text-sm text-muted-foreground">
                     {ways.data.already
-                      ? "The model says so already."
-                      : `No row like those of the training data gets there${fixed.length ? " while these values are locked" : ""}.`}
+                      ? t`The model says so already.`
+                      : fixed.length
+                        ? t`No row like those of the training data gets there while these values are locked.`
+                        : t`No row like those of the training data gets there.`}
                   </p>
                 ))}
             </CardContent>

@@ -1,3 +1,4 @@
+import { t } from "@lingui/core/macro";
 import {
   CloudIcon,
   DatabaseIcon,
@@ -15,36 +16,36 @@ type ConnectionType = { type: string; label: string; icon: LucideIcon };
 
 const GROUPS: { title: string; types: ConnectionType[] }[] = [
   {
-    title: "Files",
+    title: t`Files`,
     types: [
-      { type: "local", label: "Folder on the server", icon: FolderIcon },
-      { type: "s3", label: "Amazon S3 or compatible", icon: CloudIcon },
+      { type: "local", label: t`Folder on the server`, icon: FolderIcon },
+      { type: "s3", label: t`Amazon S3 or compatible`, icon: CloudIcon },
       { type: "gcs", label: "Google Cloud Storage", icon: CloudIcon },
       { type: "azure", label: "Azure Blob Storage", icon: CloudIcon },
-      { type: "webdav", label: "Nextcloud or WebDAV", icon: CloudIcon },
-      { type: "sftp", label: "SFTP server", icon: ServerIcon },
+      { type: "webdav", label: t`Nextcloud or WebDAV`, icon: CloudIcon },
+      { type: "sftp", label: t`SFTP server`, icon: ServerIcon },
     ],
   },
   {
-    title: "Web",
-    types: [{ type: "rest", label: "REST API or files on the web", icon: GlobeIcon }],
+    title: t`Web`,
+    types: [{ type: "rest", label: t`REST API or files on the web`, icon: GlobeIcon }],
   },
   {
-    title: "Databases",
+    title: t`Databases`,
     types: [
-      { type: "mysql", label: "MySQL or MariaDB", icon: DatabaseIcon },
+      { type: "mysql", label: t`MySQL or MariaDB`, icon: DatabaseIcon },
       { type: "sqlserver", label: "Microsoft SQL Server", icon: DatabaseIcon },
       { type: "oracle", label: "Oracle Database", icon: DatabaseIcon },
-      { type: "database", label: "PostgreSQL, SQLite or another", icon: DatabaseIcon },
+      { type: "database", label: t`PostgreSQL, SQLite or another`, icon: DatabaseIcon },
     ],
   },
   {
-    title: "Warehouses and catalogs",
+    title: t`Warehouses and catalogs`,
     types: [
       { type: "snowflake", label: "Snowflake", icon: SnowflakeIcon },
       { type: "bigquery", label: "Google BigQuery", icon: WarehouseIcon },
       { type: "databricks", label: "Databricks", icon: WarehouseIcon },
-      { type: "iceberg", label: "Apache Iceberg catalog", icon: LayersIcon },
+      { type: "iceberg", label: t`Apache Iceberg catalog`, icon: LayersIcon },
     ],
   },
 ];
@@ -55,7 +56,7 @@ export function typeGroups(known: string[]) {
   const others = known.filter((type) => !listed.has(type)).map((type) => ({ type, label: type, icon: PlugIcon }));
   return [
     ...GROUPS.map(({ title, types }) => ({ title, types: types.filter(({ type }) => known.includes(type)) })),
-    { title: "Others", types: others },
+    { title: t`Others`, types: others },
   ].filter(({ types }) => types.length > 0);
 }
 
@@ -98,20 +99,20 @@ export function fieldNeed(type: string, name: string, values: Values): "hidden" 
 /** What the values of a setting do, where their names do not say it. */
 const VALUE_LABELS: Record<string, Record<string, string>> = {
   sign_in: {
-    none: "None",
-    header: "A key in a header",
-    query: "A key in the address",
-    bearer: "A bearer token",
-    basic: "A user and a password",
-    oauth: "OAuth 2.0 with client credentials",
+    none: t`None`,
+    header: t`A key in a header`,
+    query: t`A key in the address`,
+    bearer: t`A bearer token`,
+    basic: t`A user and a password`,
+    oauth: t`OAuth 2.0 with client credentials`,
   },
 };
 export const valueLabel = (name: string, value: string) => VALUE_LABELS[name]?.[value] ?? fieldLabel(value);
 
 /** `access_key_id` as it is read: Access key ID. */
 export function fieldLabel(name: string) {
-  if (name === "sign_in") return "Sign-in";
-  if (name === "ssh_host") return "SSH server";
+  if (name === "sign_in") return t`Sign-in`;
+  if (name === "ssh_host") return t`SSH server`;
   const words = name.replaceAll("_", " ").replaceAll(/\b(http|id|post|ssh|uri|url)\b/g, (word) => word.toUpperCase());
   return words.charAt(0).toUpperCase() + words.slice(1);
 }

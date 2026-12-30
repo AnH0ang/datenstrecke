@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
 import { ArrowRightIcon, CircleCheckIcon, FolderPlusIcon, type LucideIcon } from "lucide-react";
@@ -14,7 +16,7 @@ type Row = { icon: LucideIcon; title: string; hint: string; done: boolean };
 const Line = ({ icon: Icon, title, hint, done }: Row) => (
   <>
     {done ? (
-      <CircleCheckIcon className="size-5 shrink-0 fill-success text-main-foreground" aria-label="Done" />
+      <CircleCheckIcon className="size-5 shrink-0 fill-success text-main-foreground" aria-label={t`Done`} />
     ) : (
       <Icon className="size-5 shrink-0 p-0.5 text-muted-foreground" />
     )}
@@ -33,9 +35,11 @@ const ROW = cn(
 
 export const GuideProgress = ({ seen, total }: Progress) => (
   <div className="flex items-center gap-3 text-xs text-muted-foreground">
-    <Bar value={(100 * seen) / total} aria-label="Progress of the guide" className="h-2.5" />
+    <Bar value={(100 * seen) / total} aria-label={t`Progress of the guide`} className="h-2.5" />
     <span className="shrink-0 tabular-nums">
-      {seen} of {total}
+      <Trans>
+        {seen} of {total}
+      </Trans>
     </span>
   </div>
 );
@@ -51,8 +55,8 @@ export function GuideList({ progress, onPick }: { progress: Progress; onPick?: (
           {building && <Spinner className="mt-px size-3.5 shrink-0" />}
           <span>
             {building
-              ? "The first build is running, for about a minute. The parts in grey open when it has ended. "
-              : "The parts in grey open after the first build. "}
+              ? t`The first build is running, for about a minute. The parts in grey open when it has ended.`
+              : t`The parts in grey open after the first build.`}{" "}
             {building && run && (
               <Link
                 to="/projects/$project/runs/$run"
@@ -61,7 +65,7 @@ export function GuideList({ progress, onPick }: { progress: Progress; onPick?: (
                 className="text-info-ink hover:underline"
                 onClick={onPick}
               >
-                Watch it
+                <Trans>Watch it</Trans>
               </Link>
             )}
           </span>
@@ -88,8 +92,8 @@ export function GuideList({ progress, onPick }: { progress: Progress; onPick?: (
             <Link to="/" search={{ new: true }} className={ROW} onClick={onPick}>
               <Line
                 icon={FolderPlusIcon}
-                title="Start a project of your own"
-                hint="With your files, a database or a repository"
+                title={t`Start a project of your own`}
+                hint={t`With your files, a database or a repository`}
                 done={own.done}
               />
             </Link>

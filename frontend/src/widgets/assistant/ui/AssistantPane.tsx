@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { Link } from "@tanstack/react-router";
 import { ArrowDownIcon, HistoryIcon, PlugIcon, RotateCcwIcon, SparklesIcon, SquarePenIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -27,12 +29,12 @@ const hostOf = ({ config }: LanguageModel) =>
 function ideasOf(graph: FlowGraph, selected: string[], building: boolean, failed: boolean): string[] {
   const [node] = selected;
   const data = graph.nodes.find((item) => item.role === "dataset" && !item.writer);
-  if (!graph.nodes.length) return building ? ["Which files and tables can I start from?"] : [];
+  if (!graph.nodes.length) return building ? [t`Which files and tables can I start from?`] : [];
   return [
-    ...(failed ? ["Why did the last build fail?"] : []),
-    node ? `Explain what ${node} does` : "Explain this flow",
-    ...(building && data ? [`Clean up ${node ?? data.name}`, `Add checks to ${node ?? data.name}`] : []),
-    "What could go wrong in this flow?",
+    ...(failed ? [t`Why did the last build fail?`] : []),
+    node ? t`Explain what ${node} does` : t`Explain this flow`,
+    ...(building && data ? [t`Clean up ${node ?? data.name}`, t`Add checks to ${node ?? data.name}`] : []),
+    t`What could go wrong in this flow?`,
   ];
 }
 
@@ -81,27 +83,27 @@ export function AssistantPane({
     return (
       <EmptyState
         icon={SparklesIcon}
-        title="Build with a language model"
+        title={t`Build with a language model`}
         className="h-full"
         action={
           !blocked && (
             <Button size="sm" asChild>
               <Link to="/projects/$project/settings/assistant" params={{ project }} search={{ env }}>
-                <PlugIcon /> Connect a model
+                <PlugIcon /> <Trans>Connect a model</Trans>
               </Link>
             </Button>
           )
         }
       >
         {blocked
-          ? "It explains the flow and changes it for you. Somebody who manages the connections of this project has to connect a model first."
-          : "It explains the flow and changes it for you. Connect the model that you want to use, also one on your own server."}
+          ? t`It explains the flow and changes it for you. Somebody who manages the connections of this project has to connect a model first.`
+          : t`It explains the flow and changes it for you. Connect the model that you want to use, also one on your own server.`}
       </EmptyState>
     );
   }
   if (assistant.listing) return <ChatList assistant={assistant} />;
   return (
-    <section className="flex h-full min-h-0 flex-col" aria-label="Assistant">
+    <section className="flex h-full min-h-0 flex-col" aria-label={t`Assistant`}>
       <div
         ref={scroller}
         className="relative min-h-0 flex-1 space-y-5 overflow-auto p-4"
@@ -113,7 +115,9 @@ export function AssistantPane({
         {exchanges.length === 0 && (
           <div className="space-y-4">
             <p className="text-sm">
-              Describe what the flow should do. Changes appear on the canvas, unsaved, and you can undo them.
+              <Trans>
+                Describe what the flow should do. Changes appear on the canvas, unsaved, and you can undo them.
+              </Trans>
             </p>
             <div className="flex flex-col items-start gap-2">
               {ideasOf(graph, selected, assistant.building, failed).map((idea) => (
@@ -129,9 +133,11 @@ export function AssistantPane({
               ))}
             </div>
             <p className="text-xs text-muted-foreground">
-              Your messages and the names, columns and settings of this flow go to{" "}
-              <span className="font-mono">{hostOf(model)}</span>.{" "}
-              {model.sees_rows ? "Rows can be sent as well." : "Rows and values are not sent."}
+              <Trans>
+                Your messages and the names, columns and settings of this flow go to{" "}
+                <span className="font-mono">{hostOf(model)}</span>.
+              </Trans>{" "}
+              {model.sees_rows ? t`Rows can be sent as well.` : t`Rows and values are not sent.`}
             </p>
           </div>
         )}
@@ -156,9 +162,13 @@ export function AssistantPane({
         ))}
         {assistant.asked && (
           <div role="alert" className="space-y-2 rounded-lg border bg-card p-3 text-sm shadow-xs">
-            <p className="font-bold">Run this Python code?</p>
+            <p className="font-bold">
+              <Trans>Run this Python code?</Trans>
+            </p>
             <p className="text-muted-foreground">
-              It runs on a worker with every check and preview from now on, with your permissions. Read it first.
+              <Trans>
+                It runs on a worker with every check and preview from now on, with your permissions. Read it first.
+              </Trans>
             </p>
             {assistant.asked.codes.map(({ name, code }) => (
               <div key={name}>
@@ -170,10 +180,10 @@ export function AssistantPane({
             ))}
             <div className="flex gap-2">
               <Button size="xs" onClick={() => assistant.asked?.answer(true)}>
-                Allow
+                <Trans>Allow</Trans>
               </Button>
               <Button size="xs" variant="outline" onClick={() => assistant.asked?.answer(false)}>
-                Don't allow
+                <Trans>Don't allow</Trans>
               </Button>
             </div>
           </div>
@@ -204,16 +214,18 @@ export function AssistantPane({
           <div role="alert" className="space-y-2 rounded-lg border bg-card p-3 text-sm shadow-xs">
             <p className="wrap-break-word text-destructive-ink">{assistant.problem}</p>
             <Button size="xs" variant="outline" onClick={assistant.retry}>
-              <RotateCcwIcon /> Try again
+              <RotateCcwIcon /> <Trans>Try again</Trans>
             </Button>
           </div>
         )}
         {assistant.capped && (
           <div className="flex items-center justify-between gap-3 rounded-lg border bg-card p-3 text-sm shadow-xs">
-            It took many steps and is not done yet.
-            <Button size="xs" onClick={assistant.goOn}>
-              Go on
-            </Button>
+            <Trans>
+              It took many steps and is not done yet.
+              <Button size="xs" onClick={assistant.goOn}>
+                Go on
+              </Button>
+            </Trans>
           </div>
         )}
       </div>
@@ -225,7 +237,7 @@ export function AssistantPane({
             className="absolute bottom-2 left-1/2 -translate-x-1/2"
             onClick={() => setFollowing(true)}
           >
-            <ArrowDownIcon /> Newest
+            <ArrowDownIcon /> <Trans>Newest</Trans>
           </Button>
         </div>
       )}
@@ -241,13 +253,17 @@ export const AssistantActions = ({ assistant }: { assistant: Assistant }) =>
   assistant.model && (
     <>
       <IconButton
-        label={assistant.listing ? "Back to the chat" : "Chats"}
+        label={assistant.listing ? t`Back to the chat` : t`Chats`}
         variant={assistant.listing ? "default" : "ghost"}
         onClick={() => assistant.setListing(!assistant.listing)}
       >
         <HistoryIcon />
       </IconButton>
-      <IconButton label="New chat" disabled={!assistant.exchanges.length || assistant.busy} onClick={assistant.begin}>
+      <IconButton
+        label={t`New chat`}
+        disabled={!assistant.exchanges.length || assistant.busy}
+        onClick={assistant.begin}
+      >
         <SquarePenIcon />
       </IconButton>
     </>

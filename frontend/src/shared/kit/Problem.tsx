@@ -1,3 +1,4 @@
+import { t } from "@lingui/core/macro";
 import { cn } from "cn";
 
 import { errorCode, errorText } from "@/shared/api";
@@ -11,7 +12,7 @@ export function Problem({ error, blocked }: { error: unknown; blocked: string | 
       className={cn("shrink-0 border-b px-4 py-2 text-sm", offline ? "text-warning-ink" : "text-destructive-ink")}
       role="alert"
     >
-      {blocked ?? (offline ? `${errorText(error)}. Editing and building still work.` : errorText(error))}
+      {blocked ?? (offline ? t`${errorText(error)}. Editing and building still work.` : errorText(error))}
     </p>
   );
 }

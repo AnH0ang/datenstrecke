@@ -1,3 +1,5 @@
+import { Trans } from "@lingui/react/macro";
+
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
 
 import { useProgress } from "../model/use-progress";
@@ -10,8 +12,12 @@ export function GuideCard({ project }: { project: string }) {
   return (
     <Card className="gap-4 py-5">
       <CardHeader className="px-5">
-        <CardTitle>Getting started</CardTitle>
-        <CardDescription>A minute for each part. Start with the one that you came for.</CardDescription>
+        <CardTitle>
+          <Trans>Getting started</Trans>
+        </CardTitle>
+        <CardDescription>
+          <Trans>A minute for each part. Start with the one that you came for.</Trans>
+        </CardDescription>
       </CardHeader>
       <CardContent className="space-y-3 px-5">
         <GuideProgress {...progress} />

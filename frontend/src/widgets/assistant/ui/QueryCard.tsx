@@ -1,3 +1,5 @@
+import { plural, t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { PlayIcon, TriangleAlertIcon } from "lucide-react";
@@ -7,7 +9,7 @@ import { environmentOf, useEnvironment } from "@/entities/environment";
 import { useAllowed } from "@/entities/session";
 import { errorText } from "@/shared/api";
 import { ActionButton, Ago, Name } from "@/shared/kit";
-import { count, plural } from "@/shared/lib/format";
+import { count } from "@/shared/lib/format";
 import { Spinner } from "@/shared/ui/spinner";
 
 import { type Queried, queryRead, type Result } from "../model/queries";
@@ -18,11 +20,13 @@ const Rows = ({ result: { columns, rows, total, datasets } }: { result: Result }
   <>
     <div className="space-y-2 border-t px-3 py-2.5">
       <p className="text-xs text-muted-foreground">
-        {rows.length < total ? `First ${count(rows.length)} of ${plural(total, "row")}` : plural(total, "row")}
+        {rows.length < total
+          ? t`First ${count(rows.length)} of ${plural(total, { one: "# row", other: "# rows" })}`
+          : plural(total, { one: "# row", other: "# rows" })}
       </p>
       {rows.length > 0 && <CellTable columns={columns} rows={rows} />}
     </div>
-    <ul className="space-y-1.5 border-t px-3 py-2.5 text-xs" aria-label="Datasets of the query">
+    <ul className="space-y-1.5 border-t px-3 py-2.5 text-xs" aria-label={t`Datasets of the query`}>
       {datasets.map(({ dataset, built_at, warnings }) => (
         <li key={dataset}>
           <div className="flex flex-wrap items-baseline justify-between gap-x-3">
@@ -30,10 +34,10 @@ const Rows = ({ result: { columns, rows, total, datasets } }: { result: Result }
             <span className="text-muted-foreground">
               {built_at ? (
                 <>
-                  built <Ago at={built_at} />
+                  <Trans>built</Trans> <Ago at={built_at} />
                 </>
               ) : (
-                "keeps no snapshot, read by the query"
+                t`keeps no snapshot, read by the query`
               )}
             </span>
           </div>
@@ -66,10 +70,12 @@ export function QueryCard({ query, answer }: { query: string; answer: Queried })
   const blocked = useAllowed(project, env)("dataset:preview");
   const result = "result" in answer ? answer.result : own.data;
   return (
-    <section className="overflow-hidden rounded-lg border bg-card text-sm shadow-xs" aria-label="Query">
+    <section className="overflow-hidden rounded-lg border bg-card text-sm shadow-xs" aria-label={t`Query`}>
       <div className="flex min-h-10 items-center justify-between gap-2 border-b px-3 py-1.5">
         <h2 className="min-w-0 truncate font-bold">
-          Query on <Name>{answer.branch}</Name>
+          <Trans>
+            Query on <Name>{answer.branch}</Name>
+          </Trans>
         </h2>
         <Link
           to="/projects/$project/query"
@@ -79,7 +85,7 @@ export function QueryCard({ query, answer }: { query: string; answer: Queried })
           state={{ run: result !== undefined }}
           className="shrink-0 text-xs text-info-ink hover:underline"
         >
-          Open on the Query page
+          <Trans>Open on the Query page</Trans>
         </Link>
       </div>
       <pre className="max-h-48 overflow-auto px-3 py-2 font-mono text-xs whitespace-pre-wrap">{query.trim()}</pre>
@@ -87,8 +93,10 @@ export function QueryCard({ query, answer }: { query: string; answer: Queried })
       {!result && (
         <div className="space-y-2 border-t px-3 py-2.5">
           <p className="text-xs text-muted-foreground">
-            The model may not see rows, so it doesn't know the result. It won't get to know it when you run the query
-            either.
+            <Trans>
+              The model may not see rows, so it doesn't know the result. It won't get to know it when you run the query
+              either.
+            </Trans>
           </p>
           {own.error && <p className="text-xs wrap-break-word text-destructive-ink">{errorText(own.error)}</p>}
           <ActionButton
@@ -97,7 +105,7 @@ export function QueryCard({ query, answer }: { query: string; answer: Queried })
             disabled={own.isFetching}
             onClick={() => (asked ? void own.refetch() : setAsked(true))}
           >
-            {own.isFetching ? <Spinner /> : <PlayIcon />} Run it
+            {own.isFetching ? <Spinner /> : <PlayIcon />} <Trans>Run it</Trans>
           </ActionButton>
         </div>
       )}

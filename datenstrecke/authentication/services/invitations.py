@@ -9,6 +9,7 @@ import structlog
 from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
+from django.utils.translation import gettext_noop as _
 
 from datenstrecke.access.models import Role, RoleBinding
 from datenstrecke.access.selectors import account_exceeds, instance_admin
@@ -73,23 +74,28 @@ def member_add(
         )
         if token and binding.pending and strangers_welcome():
             # The account would outlive the token, and could do more than it.
-            raise ApplicationError("A token cannot invite anybody. Add this person in the Studio", code="needs_session")
+            raise ApplicationError(
+                _("A token cannot invite anybody. Add this person in the Studio"), code="needs_session"
+            )
     return member_tell(binding=binding, actor=actor)
 
 
 def member_invite(*, binding: RoleBinding, actor: User, token: Token | None = None) -> Welcome:
     """Invite a member once more, with a new link."""
     if token:
-        raise ApplicationError("A token cannot invite anybody", code="needs_session")
+        raise ApplicationError(_("A token cannot invite anybody"), code="needs_session")
     if not binding.pending:
-        raise ApplicationError("This member has an account already", code="has_account")
+        raise ApplicationError(_("This member has an account already"), code="has_account")
     welcome = member_tell(binding=binding, actor=actor)
     if welcome.mail == "sent" or welcome.link:
         return welcome
-    reason = "The e-mail could not be sent" if mail_ready() else "No mail server is set up"
     if settings.DATENSTRECKE_PASSWORD_SIGN_IN:
-        raise ApplicationError(f"{reason}. Ask an administrator of the instance to invite them", code="needs_admin")
-    raise ApplicationError(f"{reason}. Ask them to sign in with this address", code="no_mail")
+        failed = _("The e-mail could not be sent. Ask an administrator of the instance to invite them")
+        missing = _("No mail server is set up. Ask an administrator of the instance to invite them")
+        raise ApplicationError(failed if mail_ready() else missing, code="needs_admin")
+    failed = _("The e-mail could not be sent. Ask them to sign in with this address")
+    missing = _("No mail server is set up. Ask them to sign in with this address")
+    raise ApplicationError(failed if mail_ready() else missing, code="no_mail")
 
 
 def member_tell(*, binding: RoleBinding, actor: User) -> Welcome:
@@ -166,7 +172,7 @@ def invitation_open(*, secret: str) -> Invitation:
         trusted = giver and instance_admin(user=giver) and not account_exceeds(user=person, actor=giver)
         if trusted or not found.shown:
             return found
-    raise ApplicationError("This link does not work any more. Ask for a new invitation", code="dead_link")
+    raise ApplicationError(_("This link does not work any more. Ask for a new invitation"), code="dead_link")
 
 
 @transaction.atomic
@@ -176,7 +182,7 @@ def invitation_accept(*, secret: str, name: str, password: str) -> User:
     # Two requests can come with the same link at once. The second one waits here, and then finds an account.
     user = user_lock(user=binding.user)
     if not user.pending:
-        raise ApplicationError("This link does not work any more. Ask for a new invitation", code="dead_link")
+        raise ApplicationError(_("This link does not work any more. Ask for a new invitation"), code="dead_link")
     user_name_set(user=user, name=name)
     user.save(update_fields=["first_name", "last_name"])
     user_password_choose(user=user, password=password)

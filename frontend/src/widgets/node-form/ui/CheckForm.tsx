@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { ChevronRightIcon, SparklesIcon } from "lucide-react";
 
 import { checkKey, useFlowGraph, type Value } from "@/entities/flow";
@@ -25,13 +27,13 @@ import {
 import { amount, cleaned, LimitInput } from "./LimitInput";
 
 const STATISTICS = [
-  { value: "min", label: "smallest value" },
-  { value: "max", label: "largest value" },
-  { value: "mean", label: "mean" },
-  { value: "median", label: "median" },
-  { value: "sum", label: "sum" },
-  { value: "std", label: "standard deviation" },
-  { value: "distinct", label: "distinct values" },
+  { value: "min", label: t`smallest value` },
+  { value: "max", label: t`largest value` },
+  { value: "mean", label: t`mean` },
+  { value: "median", label: t`median` },
+  { value: "sum", label: t`sum` },
+  { value: "std", label: t`standard deviation` },
+  { value: "distinct", label: t`distinct values` },
 ];
 const list = (value: unknown): string[] => (Array.isArray(value) ? value.map(String) : []);
 
@@ -91,9 +93,13 @@ export function CheckForm({ check, onChange: set, node, columns, kind, variables
       return (
         <div className="space-y-3">
           <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2 text-sm">
-            <span>Of the rows with</span>
-            {expression("where", "plan = 'free' (empty is every row)")}
-            <span>expect that</span>
+            <span>
+              <Trans>Of the rows with</Trans>
+            </span>
+            {expression("where", t`plan = 'free' (empty is every row)`)}
+            <span>
+              <Trans>expect that</Trans>
+            </span>
             {expression("expr", "prediction = 'urgent'")}
           </div>
           <BoundsInput value={inner} onChange={set} warns={warns} {...shared} />
@@ -105,7 +111,7 @@ export function CheckForm({ check, onChange: set, node, columns, kind, variables
         <Rows
           entries={Object.entries(inner)}
           onChange={(entries) => set(toMapping(entries))}
-          add="Add a column"
+          add={t`Add a column`}
           fresh={() => ["", []]}
           disabled={disabled}
           row={([column, values], update) => (
@@ -143,7 +149,7 @@ export function CheckForm({ check, onChange: set, node, columns, kind, variables
           <Rows
             entries={Object.entries((inner.columns ?? {}) as Record<string, string>)}
             onChange={(entries) => set({ ...inner, columns: toMapping(entries) })}
-            add="Add a column"
+            add={t`Add a column`}
             fresh={() => ["", ""]}
             disabled={disabled}
             row={([column, there], update) => (
@@ -157,7 +163,9 @@ export function CheckForm({ check, onChange: set, node, columns, kind, variables
                   columns={columns}
                   {...shared}
                 />
-                <span className="self-center text-sm">in</span>
+                <span className="self-center text-sm">
+                  <Trans>in</Trans>
+                </span>
                 <ColumnSelect
                   value={there}
                   onChange={(next) => update([column, next])}
@@ -176,9 +184,9 @@ export function CheckForm({ check, onChange: set, node, columns, kind, variables
         <div className="space-y-3">
           <div className="flex items-center gap-2 text-sm whitespace-nowrap">
             <Choice
-              label="Statistic"
+              label={t`Statistic`}
               value={name}
-              options={[...STATISTICS, { value: "quantile", label: "quantile" }]}
+              options={[...STATISTICS, { value: "quantile", label: t`quantile` }]}
               onChange={(next) => {
                 const { quantile, ...rest } = inner;
                 set({ ...rest, name: next, ...(next === "quantile" ? { quantile: quantile ?? 0.95 } : {}) });
@@ -191,11 +199,11 @@ export function CheckForm({ check, onChange: set, node, columns, kind, variables
                 className="w-20"
                 value={valueShow(inner.quantile)}
                 onCommit={(next) => set({ ...inner, quantile: amount(next) ?? 0.95 })}
-                aria-label="Quantile, from 0 to 1"
+                aria-label={t`Quantile, from 0 to 1`}
                 {...shared}
               />
             )}
-            of
+            <Trans>of</Trans>
             <ColumnSelect
               value={textOf(inner.column)}
               onChange={(column) => set({ ...inner, column })}
@@ -228,9 +236,9 @@ export function CheckForm({ check, onChange: set, node, columns, kind, variables
         <div className="space-y-3 text-sm">
           <div className="flex items-center gap-2 whitespace-nowrap">
             <Choice
-              label="Statistic"
+              label={t`Statistic`}
               value={name}
-              options={[{ value: "rows", label: "number of rows" }, ...STATISTICS]}
+              options={[{ value: "rows", label: t`number of rows` }, ...STATISTICS]}
               onChange={(next) => {
                 const { column, ...rest } = inner;
                 set({ ...rest, name: next, ...(next === "rows" ? {} : { column: column ?? "" }) });
@@ -239,7 +247,7 @@ export function CheckForm({ check, onChange: set, node, columns, kind, variables
             />
             {name !== "rows" && (
               <>
-                of
+                <Trans>of</Trans>
                 <ColumnSelect
                   value={textOf(inner.column)}
                   onChange={(column) => set({ ...inner, column })}
@@ -252,16 +260,18 @@ export function CheckForm({ check, onChange: set, node, columns, kind, variables
           <LimitInput
             value={inner}
             field="spread"
-            word="beyond"
-            unit="usual distances"
+            word={t`beyond`}
+            unit={t`usual distances`}
             placeholder="6"
             warns={warns}
             onChange={set}
             {...shared}
           />
           <p className="text-xs text-muted-foreground">
-            From the median of the last builds. The usual distance is the median of how far they lie from it. Passes
-            until there are 8 builds.
+            <Trans>
+              From the median of the last builds. The usual distance is the median of how far they lie from it. Passes
+              until there are 8 builds.
+            </Trans>
           </p>
           <Collapsible>
             <CollapsibleTrigger asChild>
@@ -271,12 +281,12 @@ export function CheckForm({ check, onChange: set, node, columns, kind, variables
                 size="sm"
                 className="-ml-2 text-muted-foreground [&[data-state=open]>svg]:rotate-90"
               >
-                <ChevronRightIcon className="transition-transform" /> What it learns from
+                <ChevronRightIcon className="transition-transform" /> <Trans>What it learns from</Trans>
               </Button>
             </CollapsibleTrigger>
             <CollapsibleContent className="grid grid-cols-[minmax(0,1fr)_6rem] items-center gap-x-2 gap-y-1.5 pt-1">
-              {number("builds", "The last builds, at most", 30)}
-              {number("min_change", "Always allowed, as a share of the median", 0.01)}
+              {number("builds", t`The last builds, at most`, 30)}
+              {number("min_change", t`Always allowed, as a share of the median`, 0.01)}
             </CollapsibleContent>
           </Collapsible>
         </div>
@@ -294,8 +304,8 @@ export function CheckForm({ check, onChange: set, node, columns, kind, variables
           <LimitInput
             value={inner}
             field="max_age"
-            word="after"
-            unit="such as 2d"
+            word={t`after`}
+            unit={t`such as 2d`}
             text
             warns={warns}
             onChange={set}
@@ -309,7 +319,7 @@ export function CheckForm({ check, onChange: set, node, columns, kind, variables
           <Rows
             entries={Object.entries(inner)}
             onChange={(entries) => set(toMapping(entries))}
-            add="Add a column"
+            add={t`Add a column`}
             fresh={() => ["", "String"]}
             disabled={disabled}
             row={([column, name], update) => (
@@ -331,7 +341,7 @@ export function CheckForm({ check, onChange: set, node, columns, kind, variables
               size="sm"
               onClick={() => set(Object.fromEntries(columns.map((column) => [column.name, column.type])))}
             >
-              <SparklesIcon /> Pin the current schema
+              <SparklesIcon /> <Trans>Pin the current schema</Trans>
             </Button>
           )}
         </div>
@@ -351,7 +361,7 @@ export function CheckForm({ check, onChange: set, node, columns, kind, variables
             value={inner}
             onChange={set}
             warns={warns}
-            sides={{ min: "at least", max: "at most", min_delta: "least change" }}
+            sides={{ min: t`at least`, max: t`at most`, min_delta: t`least change` }}
             {...shared}
           />
         </div>
@@ -360,13 +370,13 @@ export function CheckForm({ check, onChange: set, node, columns, kind, variables
       return (
         <div className="space-y-3">
           <Choice
-            label="Reference"
+            label={t`Reference`}
             value={textOf(inner.against, "previous")}
             options={[
-              { value: "previous", label: "previous snapshot" },
+              { value: "previous", label: t`previous snapshot` },
               ...graph.nodes
                 .filter((node) => node.kind === "model")
-                .map((node) => ({ value: node.name, label: `training data of ${node.name}` })),
+                .map((node) => ({ value: node.name, label: t`training data of ${node.name}` })),
             ]}
             onChange={(against) => set({ ...inner, against })}
             {...shared}
@@ -377,6 +387,10 @@ export function CheckForm({ check, onChange: set, node, columns, kind, variables
     case "approval":
       return <TextInput value={String(value)} onCommit={set} placeholder="prod" {...shared} />;
     default:
-      return <p className="text-sm text-muted-foreground">Edit this check as YAML.</p>;
+      return (
+        <p className="text-sm text-muted-foreground">
+          <Trans>Edit this check as YAML.</Trans>
+        </p>
+      );
   }
 }

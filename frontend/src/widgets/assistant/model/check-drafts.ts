@@ -1,7 +1,7 @@
 /** Checks for a dataset: what the engine suggests for a model to choose from, and its choice for a person to take. */
+
 import { type Files, type FlowNode, graphDerive, nodesCopy, nodeSet, proposalsLeft, type Value } from "@/entities/flow";
 import { checkProposalList } from "@/shared/api";
-import { plural } from "@/shared/lib/format";
 import { textOf } from "@/shared/lib/text";
 
 import { type CheckDraft, checksDrafted, suggestionFacts } from "./checks";
@@ -62,7 +62,7 @@ export async function checksPropose(
   documentOf(desk);
   if (taken.length) desk.edit((now) => add(now, taken));
   return {
-    taken: `${taken.length} of ${plural(drafts.length, "check")}`,
+    taken: `${taken.length} of ${drafts.length} ${drafts.length === 1 ? "check" : "checks"}`,
     now_checked: taken.map((item) => item.reason),
   };
 }

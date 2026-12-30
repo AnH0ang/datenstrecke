@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import { Button } from "@/shared/ui/button";
@@ -42,7 +44,7 @@ export function DraftList<Item>({
           <li key={nameOf(item)} className="flex items-start gap-2 border-t px-3 py-3">
             <Checkbox
               className="mt-0.5"
-              aria-label={`Take ${nameOf(item)}`}
+              aria-label={t`Take ${nameOf(item)}`}
               checked={taken[index] ?? false}
               onCheckedChange={(checked) => setTaken(taken.with(index, checked === true))}
             />
@@ -55,7 +57,7 @@ export function DraftList<Item>({
           {actionOf(chosen.length)}
         </Button>
         <Button size="sm" variant="outline" onClick={() => onAnswer([])}>
-          Take none
+          <Trans>Take none</Trans>
         </Button>
       </div>
     </section>

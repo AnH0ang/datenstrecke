@@ -1,4 +1,7 @@
 /** The checks that the engine suggests for a dataset, and which of them are still missing. */
+
+import { t } from "@lingui/core/macro";
+
 import type { CheckProposal } from "@/shared/api";
 
 import { checkKey, type Value } from "./graph";
@@ -29,6 +32,6 @@ export function proposalsLeft(proposals: CheckProposal[], checks: Value[]): Chec
     if (!left.length) return [];
     if (left.length === aspectsOf(proposal.check).length || checkKey(proposal.check) !== "not_null") return [proposal];
     const columns = names(proposal.check.not_null).filter((column) => left.includes(`not_null ${column}`));
-    return [{ ...proposal, title: `No nulls in ${columns.join(", ")}`, check: { not_null: columns } }];
+    return [{ ...proposal, title: t`No nulls in ${columns.join(", ")}`, check: { not_null: columns } }];
   });
 }

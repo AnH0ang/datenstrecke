@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { PlusIcon, Trash2Icon } from "lucide-react";
 
 import type { Value } from "@/entities/flow";
@@ -20,8 +22,8 @@ type Props = {
 
 /** What the model adds, so that a rule can look at it. */
 const ADDED: ColumnInfo[] = [
-  { name: "prediction", type: "from the model" },
-  { name: "probability", type: "from the model" },
+  { name: "prediction", type: t`from the model` },
+  { name: "probability", type: t`from the model` },
 ];
 
 /** Rules that count more than the model. The first one that is true for a row decides. */
@@ -33,11 +35,11 @@ export function OverridesField({ value, set, columns, variables, disabled, id }:
       {rules.map((rule, index) => (
         <div key={index} className="space-y-2 rounded-lg border bg-secondary-background p-3">
           <div className="flex items-center justify-between text-sm font-bold">
-            Rule {index + 1}
+            <Trans>Rule {index + 1}</Trans>
             {!disabled && (
               <IconButton
                 type="button"
-                label={`Remove rule ${index + 1}`}
+                label={t`Remove rule ${index + 1}`}
                 onClick={() => set(rules.length > 1 ? rules.filter((_, at) => at !== index) : undefined)}
               >
                 <Trash2Icon />
@@ -53,11 +55,13 @@ export function OverridesField({ value, set, columns, variables, disabled, id }:
             disabled={disabled}
           />
           <div className="flex items-center gap-2 text-sm">
-            <span className="shrink-0">say</span>
+            <span className="shrink-0">
+              <Trans>say</Trans>
+            </span>
             <TextInput
               value={valueShow(rule.prediction)}
               onCommit={(next) => change(index, { ...rule, prediction: valueParse(next) })}
-              aria-label="Prediction"
+              aria-label={t`Prediction`}
               placeholder="false"
               disabled={disabled}
             />
@@ -67,8 +71,8 @@ export function OverridesField({ value, set, columns, variables, disabled, id }:
                 const { name: _, ...rest } = rule;
                 change(index, name ? { ...rest, name } : rest);
               }}
-              aria-label="Name of the rule"
-              placeholder="name, such as minors"
+              aria-label={t`Name of the rule`}
+              placeholder={t`name, such as minors`}
               disabled={disabled}
             />
           </div>
@@ -82,7 +86,7 @@ export function OverridesField({ value, set, columns, variables, disabled, id }:
           size="sm"
           onClick={() => set([...rules, { when: "", prediction: false }])}
         >
-          <PlusIcon /> Add a rule
+          <PlusIcon /> <Trans>Add a rule</Trans>
         </Button>
       )}
     </div>

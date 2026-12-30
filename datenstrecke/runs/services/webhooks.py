@@ -6,6 +6,7 @@ from typing import Any
 import structlog
 from django.db import transaction
 from django.utils import timezone
+from django.utils.translation import gettext_noop as _
 
 from datenstrecke.access.models import AuditEntry
 from datenstrecke.access.services import audit_record
@@ -25,7 +26,9 @@ logger = structlog.get_logger(__name__)
 def trigger_webhook_create(*, project: Project, name: str, actor: User) -> tuple[TriggerWebhook, str]:
     """The address of a trigger and its secret, which is shown once. An address that it had before stops to work."""
     if not trigger_get(project=project, name=name).webhook:
-        raise ApplicationError(f"The trigger {name} has no `webhook: true` on main", code="no_webhook")
+        raise ApplicationError(
+            _("The trigger {name} has no `webhook: true` on main"), code="no_webhook", values={"name": name}
+        )
     TriggerWebhook.objects.filter(project=project, name=name).delete()
     secret = secrets.token_urlsafe(32)
     webhook = TriggerWebhook(project=project, name=name, digest=token_digest(secret), created_by=actor)

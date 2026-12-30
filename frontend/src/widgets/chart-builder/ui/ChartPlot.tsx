@@ -1,3 +1,4 @@
+import { t } from "@lingui/core/macro";
 import { cn } from "cn";
 import { type CSSProperties, useMemo } from "react";
 import {
@@ -375,11 +376,11 @@ function Boxes({ spec, boxes, className }: { spec: ChartSpec; boxes: Box[]; clas
               <PlotCard
                 title={box.label}
                 lines={[
-                  ["Largest without outliers", figure(box.high)],
-                  ["Upper quarter from", figure(box.q75)],
-                  ["Median", figure(box.median)],
-                  ["Lower quarter up to", figure(box.q25)],
-                  ["Smallest without outliers", figure(box.low)],
+                  [t`Largest without outliers`, figure(box.high)],
+                  [t`Upper quarter from`, figure(box.q75)],
+                  [t`Median`, figure(box.median)],
+                  [t`Lower quarter up to`, figure(box.q25)],
+                  [t`Smallest without outliers`, figure(box.low)],
                 ]}
               />
             ) : null;
@@ -394,12 +395,12 @@ function Boxes({ spec, boxes, className }: { spec: ChartSpec; boxes: Box[]; clas
 
 /** What the chart leaves out. A part of the rows is never mistaken for all of them. */
 export function chartNote(answer: ChartCreateOutput): string {
-  const notes = [`${count(answer.rows)} rows`];
-  if (answer.drawn !== null && answer.drawn < answer.rows) notes.push(`${count(answer.drawn)} of them drawn`);
+  const notes = [t`${count(answer.rows)} rows`];
+  if (answer.drawn !== null && answer.drawn < answer.rows) notes.push(t`${count(answer.drawn)} of them drawn`);
   if (answer.left_out > 0)
-    notes.push(`the first ${count(answer.places.length)} of ${count(answer.places.length + answer.left_out)} values`);
+    notes.push(t`the first ${count(answer.places.length)} of ${count(answer.places.length + answer.left_out)} values`);
   const down = answer.row_axis;
   if (down && down.left_out > 0)
-    notes.push(`the first ${count(down.places.length)} of ${count(down.places.length + down.left_out)} rows of cells`);
+    notes.push(t`the first ${count(down.places.length)} of ${count(down.places.length + down.left_out)} rows of cells`);
   return notes.join(" · ");
 }

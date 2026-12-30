@@ -1,4 +1,7 @@
 /** How the rows that a model scores have moved away from the ones that it learned from. */
+
+import { t } from "@lingui/core/macro";
+
 import type { Judged } from "@/entities/run";
 import type { ModelDriftGetOutput, ModelDriftListOutput } from "@/shared/api";
 import { figure } from "@/shared/lib/format";
@@ -12,23 +15,23 @@ export type DriftBuild = Scored["builds"][number];
 type Measured = Pick<DriftColumn, "measure" | "value" | "max" | "warn" | "status">;
 
 export const MEASURES: Record<DriftColumn["measure"], { title: string; hint: string }> = {
-  psi: { title: "PSI", hint: "The population stability index. It has no upper end, and from 0.2 on a change counts" },
-  jensen_shannon: { title: "Jensen-Shannon distance", hint: "From 0 for the same to 1 for nothing in common" },
+  psi: { title: "PSI", hint: t`The population stability index. It has no upper end, and from 0.2 on a change counts` },
+  jensen_shannon: { title: t`Jensen-Shannon distance`, hint: t`From 0 for the same to 1 for nothing in common` },
   kolmogorov_smirnov: {
-    title: "Kolmogorov-Smirnov distance",
-    hint: "The largest difference between the shares of the rows below any value, from 0 to 1",
+    title: t`Kolmogorov-Smirnov distance`,
+    hint: t`The largest difference between the shares of the rows below any value, from 0 to 1`,
   },
-  total_variation: { title: "Total variation", hint: "The share of the rows that would have to change their value" },
+  total_variation: { title: t`Total variation`, hint: t`The share of the rows that would have to change their value` },
 };
 
 export const STATES: Record<DriftColumn["status"], { title: string; tone: Tone }> = {
-  failed: { title: "Drifted", tone: "destructive" },
-  warned: { title: "Slight drift", tone: "warning" },
-  passed: { title: "Stable", tone: "success" },
+  failed: { title: t`Drifted`, tone: "destructive" },
+  warned: { title: t`Slight drift`, tone: "warning" },
+  passed: { title: t`Stable`, tone: "success" },
 };
 
 /** Of a column that the check leaves out. It is no reason to worry, whatever its value. */
-const LEFT_OUT = { title: "Not checked", tone: "neutral" as Tone };
+const LEFT_OUT = { title: t`Not checked`, tone: "neutral" as Tone };
 
 /** How a column stands, for a badge. */
 export const stateOf = ({ judged, status }: Pick<DriftColumn, "judged" | "status">) =>
@@ -61,7 +64,9 @@ export function summaryOf(columns: (Measured & { name: string })[]) {
 /** A value with its measure and its bounds, as a sentence. */
 export function measureText({ measure, value, max, warn }: Measured): string {
   const { title } = MEASURES[measure];
-  return `${title} ${figure(value)}, drifted from ${figure(max)} on${warn === null ? "" : `, slightly from ${figure(warn)} on`}`;
+  return warn === null
+    ? t`${title} ${figure(value)}, drifted from ${figure(max)} on`
+    : t`${title} ${figure(value)}, drifted from ${figure(max)} on, slightly from ${figure(warn)} on`;
 }
 
 const NONE = { min: null, max: null, warn_min: null, warn_max: null };
@@ -77,7 +82,7 @@ export const driftLine = (builds: DriftBuild[], name: string): Judged[] =>
         value: found.value,
         status: found.status === "passed" ? "passed" : "failed",
         severity: found.status === "warned" ? "warn" : "error",
-        detail: version && `Scored by version ${version}`,
+        detail: version && t`Scored by version ${version}`,
         bounds: { ...NONE, max: found.max, warn_max: found.warn },
         created_at: built_at,
       },
@@ -96,7 +101,7 @@ export const averageLine = (builds: DriftBuild[], name: string): Judged[] =>
             value,
             status: "passed",
             severity: "error",
-            detail: version && `Scored by version ${version}`,
+            detail: version && t`Scored by version ${version}`,
             bounds: NONE,
             created_at: built_at,
           },

@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useMutation } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
@@ -26,14 +28,16 @@ export function ForgotPasswordPage() {
       <LinkSent
         pending={forget.isPending}
         error={error}
-        onAgain={() => forget.mutate({ body: { email: sentTo } }, { onSuccess: () => toast.success("Sent again") })}
+        onAgain={() => forget.mutate({ body: { email: sentTo } }, { onSuccess: () => toast.success(t`Sent again`) })}
         onRestart={() => setSentTo("")}
       >
-        If <b>{sentTo}</b> has an account with a password, a link is on its way there. It works for one hour.
+        <Trans>
+          If <b>{sentTo}</b> has an account with a password, a link is on its way there. It works for one hour.
+        </Trans>
       </LinkSent>
     );
   return (
-    <Entrance title="Forgot your password?">
+    <Entrance title={t`Forgot your password?`}>
       <FieldGroup>
         {session?.password_reset && (
           <Form form={form}>
@@ -42,17 +46,17 @@ export function ForgotPasswordPage() {
                 {(field) => (
                   <field.TextField
                     id="email"
-                    label="E-mail"
+                    label={t`E-mail`}
                     type="email"
                     autoComplete="username"
                     autoFocus
-                    description="You get a link with which you choose a new one."
+                    description={t`You get a link with which you choose a new one.`}
                     error={error}
                   />
                 )}
               </form.AppField>
               <Button type="submit" disabled={forget.isPending}>
-                Send the link
+                <Trans>Send the link</Trans>
               </Button>
             </FieldGroup>
           </Form>
@@ -60,12 +64,14 @@ export function ForgotPasswordPage() {
         {session && !session.password_reset && (
           <p className="text-sm">
             {session.password_sign_in
-              ? "This installation sends no e-mail. Ask an administrator for a new password."
-              : "Nobody has a password here. If you forgot the one of the provider that you sign in with, choose a new one there."}
+              ? t`This installation sends no e-mail. Ask an administrator for a new password.`
+              : t`Nobody has a password here. If you forgot the one of the provider that you sign in with, choose a new one there.`}
           </p>
         )}
         <FieldDescription className="text-center">
-          <Link to="/sign-in">Back to the sign-in</Link>
+          <Link to="/sign-in">
+            <Trans>Back to the sign-in</Trans>
+          </Link>
         </FieldDescription>
       </FieldGroup>
     </Entrance>

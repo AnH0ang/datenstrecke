@@ -1,7 +1,6 @@
+import { plural } from "@lingui/core/macro";
 import { cn } from "cn";
 import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, ChevronUpIcon } from "lucide-react";
-
-import { plural } from "@/shared/lib/format";
 
 import type { Side } from "../model/types";
 
@@ -12,7 +11,9 @@ export function Folded({ id, count, side, vertical, onUnfold }: Props) {
   if (!count) return null;
   const before = side === "before";
   const Icon = vertical ? (before ? ChevronUpIcon : ChevronDownIcon) : before ? ChevronLeftIcon : ChevronRightIcon;
-  const text = `Show the ${plural(count, "node")} ${side} ${id}`;
+  const text = before
+    ? plural(count, { one: `Show the # node before ${id}`, other: `Show the # nodes before ${id}` })
+    : plural(count, { one: `Show the # node after ${id}`, other: `Show the # nodes after ${id}` });
   return (
     <button
       type="button"

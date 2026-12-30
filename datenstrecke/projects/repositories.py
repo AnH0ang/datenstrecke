@@ -11,6 +11,7 @@ from pathlib import Path
 
 import pygit2
 from django.conf import settings
+from django.utils.translation import gettext_noop as _
 from pygit2.enums import FileMode, SortMode
 
 from datenstrecke.core.exceptions import ApplicationError
@@ -82,9 +83,11 @@ def repository_clone(slug: str, url: str, token: str | None) -> None:
     try:
         repo = pygit2.clone_repository(url, str(repository_path(slug)), bare=True, callbacks=callbacks(token))
     except pygit2.GitError as error:
-        raise ApplicationError(f"Cannot clone {url}: {error}", code="clone_failed") from error
+        raise ApplicationError(
+            _("Cannot clone {url}: {error}"), code="clone_failed", values={"url": url, "error": error}
+        ) from error
     if repo.head_is_unborn:
-        raise ApplicationError(f"{url} has no commits yet", code="empty_remote")
+        raise ApplicationError(_("{url} has no commits yet"), code="empty_remote", values={"url": url})
     # `main` is the branch that prod follows, whatever the remote calls its default.
     repo.references.create(f"refs/heads/{MAIN}", repo.head.target, force=True)
     repo.set_head(f"refs/heads/{MAIN}")
@@ -107,7 +110,7 @@ def repository_push(slug: str, url: str, token: str | None) -> None:
 def branch_check(name: str) -> None:
     allowed = r"(?!.*(\.\.|//|@\{|\.lock$|/$|\.$))[A-Za-z0-9][A-Za-z0-9._/-]{0,99}"
     if not re.fullmatch(allowed, name) or name in ("prod", "HEAD"):
-        raise ApplicationError(f"{name} is not a valid branch name", code="branch_name")
+        raise ApplicationError(_("{name} is not a valid branch name"), code="branch_name", values={"name": name})
 
 
 def resolve(repo: pygit2.Repository, ref: str) -> pygit2.Commit:
@@ -116,7 +119,7 @@ def resolve(repo: pygit2.Repository, ref: str) -> pygit2.Commit:
     try:
         found = branch.peel(pygit2.Commit) if branch else repo.revparse_single(ref).peel(pygit2.Commit)
     except (KeyError, ValueError, pygit2.GitError) as error:
-        raise ApplicationError(f"No branch or commit {ref}", code="unknown_ref") from error
+        raise ApplicationError(_("No branch or commit {ref}"), code="unknown_ref", values={"ref": ref}) from error
     return found
 
 
@@ -166,9 +169,11 @@ def file_read(slug: str, ref: str, path: str) -> tuple[str, str]:
     try:
         blob = resolve(repo, ref).tree[path]
     except KeyError as error:
-        raise ApplicationError(f"No file {path} on {ref}", code="unknown_file") from error
+        raise ApplicationError(
+            _("No file {path} on {ref}"), code="unknown_file", values={"path": path, "ref": ref}
+        ) from error
     if not isinstance(blob, pygit2.Blob) or blob.is_binary:
-        raise ApplicationError(f"{path} is not a text file", code="binary_file")
+        raise ApplicationError(_("{path} is not a text file"), code="binary_file", values={"path": path})
     return blob.data.decode("utf-8", errors="replace"), str(blob.id)
 
 
@@ -217,7 +222,7 @@ def reference_move(repo: pygit2.Repository, branch: str, commit: pygit2.Oid, bef
     name = f"refs/heads/{branch}"
     now = repo.references.get(name)
     if (now.target if now else None) != before:
-        raise ApplicationError("The branch has a newer commit. Load it and try again", code="stale_branch")
+        raise ApplicationError(_("The branch has a newer commit. Load it and try again"), code="stale_branch")
     repo.references.create(name, commit, force=True)
 
 
@@ -239,19 +244,21 @@ def branch_exists(slug: str, name: str) -> bool:
 def branch_create(slug: str, name: str, start: str) -> str:
     repo = repository_open(slug)
     if name in repo.branches.local:
-        raise ApplicationError(f"The branch {name} exists already", code="branch_exists")
+        raise ApplicationError(_("The branch {name} exists already"), code="branch_exists", values={"name": name})
     try:
         commit = resolve(repo, start)
         repo.branches.local.create(name, commit)
     except (ValueError, pygit2.GitError) as error:
-        raise ApplicationError(f"Cannot create {name}: {error}", code="branch_name") from error
+        raise ApplicationError(
+            _("Cannot create {name}: {error}"), code="branch_name", values={"name": name, "error": error}
+        ) from error
     return str(commit.id)
 
 
 def branch_delete(slug: str, name: str) -> None:
     repo = repository_open(slug)
     if name not in repo.branches.local:
-        raise ApplicationError(f"No branch {name}", code="unknown_ref")
+        raise ApplicationError(_("No branch {name}"), code="unknown_ref", values={"name": name})
     repo.branches.local.delete(name)
 
 
@@ -283,7 +290,9 @@ def merge_base(slug: str, one: str, other: str) -> str:
     repo = repository_open(slug)
     base = repo.merge_base(resolve(repo, one).id, resolve(repo, other).id)
     if base is None:
-        raise ApplicationError(f"{one} and {other} have no common history", code="unrelated")
+        raise ApplicationError(
+            _("{one} and {other} have no common history"), code="unrelated", values={"one": one, "other": other}
+        )
     return str(base)
 
 
@@ -352,15 +361,15 @@ def commit_revert(slug: str, branch: str, commit: str, author: str, email: str, 
     head, wrong = resolve(repo, branch), resolve(repo, commit)
     if not wrong.parent_ids:
         raise ApplicationError(
-            "The first commit cannot be reverted, because nothing came before it", code="first_commit"
+            _("The first commit cannot be reverted, because nothing came before it"), code="first_commit"
         )
     options = {"mainline": 1} if len(wrong.parent_ids) > 1 else {}
     index = repo.revert_commit(wrong, head, **options)
     if index.conflicts:
-        raise ApplicationError("Later commits changed the same lines. Edit the files instead", code="conflict")
+        raise ApplicationError(_("Later commits changed the same lines. Edit the files instead"), code="conflict")
     tree = index.write_tree(repo)
     if tree == head.tree.id:
-        raise ApplicationError("Nothing is left to revert", code="nothing_to_do")
+        raise ApplicationError(_("Nothing is left to revert"), code="nothing_to_do")
     title = wrong.message.strip().split("\n")[0]
     who = signatures(author, email, person)
     created = repo.create_commit(None, *who, f"Revert “{title}”", tree, [head.id])

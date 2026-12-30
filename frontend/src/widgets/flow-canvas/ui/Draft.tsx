@@ -1,3 +1,4 @@
+import { t } from "@lingui/core/macro";
 import { Handle, type Node, type NodeProps, Position } from "@xyflow/react";
 import { cn } from "cn";
 import { PlusIcon } from "lucide-react";
@@ -40,7 +41,7 @@ export function Draft({ data }: NodeProps<DraftNode>) {
             />
           )}
           <PlusIcon className="size-4" strokeWidth={3} aria-hidden />
-          {!data.small && "New transform"}
+          {!data.small && t`New transform`}
         </div>
       </PopoverAnchor>
       {/* The card moves on the screen with the canvas, which no scroll or resize event tells. */}
@@ -50,7 +51,7 @@ export function Draft({ data }: NodeProps<DraftNode>) {
         collisionPadding={12}
         updatePositionStrategy="always"
         className="w-96 p-0"
-        aria-label="Add a transform"
+        aria-label={t`Add a transform`}
       >
         {data.picker}
       </PopoverContent>

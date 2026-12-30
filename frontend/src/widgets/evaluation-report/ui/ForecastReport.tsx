@@ -1,14 +1,16 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { cn } from "cn";
 import { ArrowDownIcon, ArrowUpIcon, CheckIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
 
 import { Combobox } from "@/shared/kit";
-import { count, metric, plural } from "@/shared/lib/format";
+import { count, metric, percent } from "@/shared/lib/format";
 import { Button } from "@/shared/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
 
 import { keyShow, pointsOf, sameKey, scoresSort, stepsSay, timeShow } from "../model/forecast";
-import { type Forecast, percent } from "../model/report";
+import { type Forecast } from "../model/report";
 import { ForecastChart } from "./ForecastChart";
 import { Lines } from "./Lines";
 import { Plot } from "./Plot";
@@ -24,7 +26,7 @@ export const SeriesPicker = ({
   onChange: (key: string[]) => void;
 }) => (
   <Combobox
-    label="Series"
+    label={t`Series`}
     value={keyShow(value)}
     options={keys.map((key) => ({ value: keyShow(key) }))}
     onChange={(name) => {
@@ -43,12 +45,12 @@ export function ForecastReport({ forecast, main }: { forecast: Forecast; main: s
     <>
       {line && (
         <Plot
-          title="Forecast and truth"
+          title={t`Forecast and truth`}
           hint={
             <>
-              Each stretch between two thin lines was forecast from what was known before it
+              <Trans>Each stretch between two thin lines was forecast from what was known before it</Trans>
               {forecast.lines.length < forecast.count &&
-                `. The ${forecast.lines.length} largest of ${plural(forecast.count, "series", "series")} are drawn`}
+                `. ${t`The ${forecast.lines.length} largest of ${count(forecast.count)} series are drawn`}`}
             </>
           }
           action={
@@ -90,14 +92,14 @@ export function ForecastScores({ forecast, main, picked, onPick, anySeries }: Sc
       <div className="grid gap-4 lg:grid-cols-2">
         {distances.length > 1 && (
           <Plot
-            title="By distance"
+            title={t`By distance`}
             hint={
-              <>
+              <Trans>
                 How <Metric name={apart} /> changes with the number of steps ahead
-              </>
+              </Trans>
             }
           >
-            <Lines curves={{ [apart]: distances }} x="Steps ahead" y={apart} dots={distances.length < 32} />
+            <Lines curves={{ [apart]: distances }} x={t`Steps ahead`} y={apart} dots={distances.length < 32} />
           </Plot>
         )}
         <Windows forecast={forecast} main={main} />
@@ -119,23 +121,29 @@ function Windows({ forecast, main }: { forecast: Forecast; main: string }) {
   const choosing = windows.some((window) => window.choosing);
   return (
     <Plot
-      title={windows.length === 1 ? "Backtest" : "Backtests"}
+      title={windows.length === 1 ? t`Backtest` : t`Backtests`}
       hint={
         choosing
-          ? "The algorithms were compared in some of them. The others, which chose nothing, measure the version"
-          : `Each forecasts ${stepsSay(forecast.horizon, every)} from what was known before`
+          ? t`The algorithms were compared in some of them. The others, which chose nothing, measure the version`
+          : t`Each forecasts ${stepsSay(forecast.horizon, every)} from what was known before`
       }
     >
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>Time</TableHead>
+            <TableHead>
+              <Trans>Time</Trans>
+            </TableHead>
             {names.map((name) => (
               <TableHead key={name} className="text-right font-mono text-[0.8125rem]">
                 {name}
               </TableHead>
             ))}
-            {choosing && <TableHead>Used to</TableHead>}
+            {choosing && (
+              <TableHead>
+                <Trans>Used to</Trans>
+              </TableHead>
+            )}
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -151,7 +159,7 @@ function Windows({ forecast, main }: { forecast: Forecast; main: string }) {
               ))}
               {choosing && (
                 <TableCell className={cn(!window.choosing && "font-bold")}>
-                  {window.choosing ? "choose" : "measure"}
+                  {window.choosing ? t`choose` : t`measure`}
                 </TableCell>
               )}
             </TableRow>
@@ -182,18 +190,20 @@ function SeriesTable({ forecast, main, picked, onPick, anySeries }: ScoresProps)
   };
   return (
     <Plot
-      title="By series"
+      title={t`By series`}
       hint={
         scores.length < forecast.count
-          ? `The ${scores.length} largest of ${count(forecast.count)} series. Click one to see it`
-          : "Click a series to see it, or a metric to sort by it"
+          ? t`The ${scores.length} largest of ${count(forecast.count)} series. Click one to see it`
+          : t`Click a series to see it, or a metric to sort by it`
       }
     >
       <Table>
         <TableHeader>
           <TableRow>
             <TableHead className="font-mono text-[0.8125rem]">{series.join(" · ")}</TableHead>
-            <TableHead className="text-right">Measured</TableHead>
+            <TableHead className="text-right">
+              <Trans>Measured</Trans>
+            </TableHead>
             {names.map((name) => (
               <TableHead key={name} className="text-right" aria-sort={ariaSort(by === name, worst)}>
                 <SortButton name={name} on={by === name} worst={worst} onClick={() => sort(name)} />
@@ -239,7 +249,7 @@ function SeriesTable({ forecast, main, picked, onPick, anySeries }: ScoresProps)
       </Table>
       {sorted.length > SHOWN && (
         <Button variant="outline" size="sm" className="mt-3" onClick={() => setAll(!all)}>
-          {all ? "Show fewer" : `Show all ${sorted.length}`}
+          {all ? t`Show fewer` : t`Show all ${sorted.length}`}
         </Button>
       )}
     </Plot>

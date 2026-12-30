@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
 import { cn } from "cn";
 import { ChartColumnIcon } from "lucide-react";
@@ -6,18 +8,18 @@ import { columnKind } from "@/entities/dataset";
 import { useEnvironment } from "@/entities/environment";
 import { type RelationListOutput, relationListOptions, type RelationMeasure } from "@/shared/api";
 import { Combobox, Hint, IconButton, Loading, Problem } from "@/shared/kit";
-import { count } from "@/shared/lib/format";
+import { count, fixed } from "@/shared/lib/format";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
 
 type Relation = RelationListOutput["relations"][number];
 const MEASURES: Record<RelationMeasure, string> = {
-  pearson: "Pearson correlation: a line through both columns, from -1 to 1",
-  correlation_ratio: "Correlation ratio: how much of the number the groups explain, from 0 to 1",
-  cramers_v: "Cramér's V: how far one value tells the other, from 0 to 1",
+  pearson: t`Pearson correlation: a line through both columns, from -1 to 1`,
+  correlation_ratio: t`Correlation ratio: how much of the number the groups explain, from 0 to 1`,
+  cramers_v: t`Cramér's V: how far one value tells the other, from 0 to 1`,
 };
 const strength = (item: Relation) => Math.abs(item.value ?? 0);
 /** Two digits, and never a minus in front of nothing. */
-const written = (value: number | null) => (value === null ? "–" : (Math.round(value * 100) / 100 || 0).toFixed(2));
+const written = (value: number | null) => (value === null ? "–" : fixed(Math.round(value * 100) / 100 || 0, 2));
 const tint = (value: number | null) =>
   value === null
     ? "transparent"
@@ -25,7 +27,9 @@ const tint = (value: number | null) =>
 
 /** From all rows, or evenly from many of them. */
 const basis = ({ rows, total }: RelationListOutput) =>
-  rows < total ? `Measured on ${count(rows)} of ${count(total)} rows, taken evenly.` : `From all ${count(total)} rows.`;
+  rows < total
+    ? t`Measured on ${count(rows)} of ${count(total)} rows, taken evenly.`
+    : t`From all ${count(total)} rows.`;
 
 type Props = {
   node: string;
@@ -54,12 +58,16 @@ export function Correlations({ node, snapshot, columns, target, onTarget, onPair
     <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,360px)_minmax(0,1fr)]">
       <Card className="gap-4 py-5">
         <CardHeader className="px-5">
-          <CardTitle>Relation to a target</CardTitle>
-          <CardDescription>Which columns tell something about the one that you want to predict.</CardDescription>
+          <CardTitle>
+            <Trans>Relation to a target</Trans>
+          </CardTitle>
+          <CardDescription>
+            <Trans>Which columns tell something about the one that you want to predict.</Trans>
+          </CardDescription>
           <Combobox
             className="mt-2"
             value={target}
-            placeholder="Choose a target"
+            placeholder={t`Choose a target`}
             options={columns
               .filter((column) => columnKind(column.type) !== "nested")
               .map((column) => ({ value: column.name, hint: column.type }))}
@@ -83,17 +91,19 @@ export function Correlations({ node, snapshot, columns, target, onTarget, onPair
       </Card>
       <Card className="gap-4 py-5">
         <CardHeader className="px-5">
-          <CardTitle>Every pair of columns</CardTitle>
+          <CardTitle>
+            <Trans>Every pair of columns</Trans>
+          </CardTitle>
           <CardDescription>
             {all.data && (
               <>
-                {basis(all.data)}
+                {basis(all.data)}{" "}
                 {all.data.columns.length + all.data.skipped.length < columns.length &&
-                  ` These are the first ${all.data.columns.length} columns. A target is compared with every one.`}
-                {all.data.skipped.length > 0 && ` Left out: ${all.data.skipped.join(", ")}.`}
+                  t`These are the first ${all.data.columns.length} columns. A target is compared with every one.`}{" "}
+                {all.data.skipped.length > 0 && t`Left out: ${all.data.skipped.join(", ")}.`}
               </>
             )}{" "}
-            Click a pair to see it in a chart.
+            <Trans>Click a pair to see it in a chart.</Trans>
           </CardDescription>
         </CardHeader>
         <Problem error={all.error} blocked={undefined} />
@@ -126,7 +136,7 @@ function Ranked({ item, onPair }: { item: Relation; onPair: () => void }) {
           <span className="w-10 text-right text-xs tabular-nums">{written(item.value)}</span>
         </span>
       </Hint>
-      <IconButton label={`Chart of ${item.b}`} size="icon-xs" onClick={onPair}>
+      <IconButton label={t`Chart of ${item.b}`} size="icon-xs" onClick={onPair}>
         <ChartColumnIcon />
       </IconButton>
     </li>
@@ -136,7 +146,11 @@ function Ranked({ item, onPair }: { item: Relation; onPair: () => void }) {
 function Matrix({ found, onPair }: { found: RelationListOutput; onPair: (a: string, b: string) => void }) {
   const { columns } = found;
   if (columns.length < 2)
-    return <p className="py-6 text-center text-sm text-muted-foreground">There are no two columns to compare</p>;
+    return (
+      <p className="py-6 text-center text-sm text-muted-foreground">
+        <Trans>There are no two columns to compare</Trans>
+      </p>
+    );
   const pairs = new Map(
     found.relations.flatMap((item) => [[`${item.a} ${item.b}`, item] as const, [`${item.b} ${item.a}`, item] as const]),
   );
@@ -145,7 +159,7 @@ function Matrix({ found, onPair }: { found: RelationListOutput; onPair: (a: stri
     <table className="border-separate border-spacing-0.5 text-xs">
       <thead>
         <tr>
-          <th aria-label="Column" />
+          <th aria-label={t`Column`} />
           {columns.map((name) => (
             <th key={name} className="h-28 text-center align-bottom font-normal">
               <span
@@ -166,16 +180,17 @@ function Matrix({ found, onPair }: { found: RelationListOutput; onPair: (a: stri
             </th>
             {columns.map((column) => {
               const item = pairs.get(`${row} ${column}`);
-              if (!item) return <td key={column} className="size-9 rounded-xs bg-muted" aria-label="The same column" />;
+              if (!item)
+                return <td key={column} className="size-9 rounded-xs bg-muted" aria-label={t`The same column`} />;
               return (
                 <td key={column} className="p-0">
                   <Hint
                     text={
-                      <>
+                      <Trans>
                         {row} and {column}: {written(item.value)}
                         <br />
                         {MEASURES[item.measure]}
-                      </>
+                      </Trans>
                     }
                   >
                     <button
@@ -186,7 +201,7 @@ function Matrix({ found, onPair }: { found: RelationListOutput; onPair: (a: stri
                       )}
                       style={{ background: tint(item.value) }}
                       onClick={() => onPair(row, column)}
-                      aria-label={`${row} and ${column}: ${written(item.value)}`}
+                      aria-label={t`${row} and ${column}: ${written(item.value)}`}
                     >
                       {numbered && written(item.value).replace("0.", ".")}
                     </button>

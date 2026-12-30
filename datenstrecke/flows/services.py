@@ -9,6 +9,7 @@ from datetime import date
 from typing import Any
 
 import structlog
+from django.utils.translation import gettext_noop as _
 
 from datenstrecke.common.utils import get_object
 from datenstrecke.core.exceptions import ApplicationError
@@ -31,7 +32,7 @@ def task_run(*, project: Project, environment: str, task: str, commit: str = "",
     if not temporal.pool_workers(temporal.INTERACTIVE):
         logger.warning("interactive pool is offline", project=project.slug, task=task)
         raise ApplicationError(
-            "The interactive pool is offline, so previews and checks do not work", code="pool_offline"
+            _("The interactive pool is offline, so previews and checks do not work"), code="pool_offline"
         )
     request = {
         "project": project.slug,

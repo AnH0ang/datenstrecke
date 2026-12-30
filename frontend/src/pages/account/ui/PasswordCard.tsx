@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -14,11 +16,15 @@ export function PasswordCard() {
   return (
     <Card className="py-5">
       <CardHeader className="px-5">
-        <CardTitle>Password</CardTitle>
-        <CardDescription>A new one signs you out everywhere else. Your tokens go on working.</CardDescription>
+        <CardTitle>
+          <Trans>Password</Trans>
+        </CardTitle>
+        <CardDescription>
+          <Trans>A new one signs you out everywhere else. Your tokens go on working.</Trans>
+        </CardDescription>
         <CardAction>
           <Button size="sm" variant="outline" onClick={() => setOpen(true)}>
-            Change password
+            <Trans>Change password</Trans>
           </Button>
         </CardAction>
       </CardHeader>
@@ -36,7 +42,7 @@ function PasswordForm({ onClose }: { onClose: () => void }) {
   const change = useMutation({
     ...passwordChangeMutation(),
     onSuccess: () => {
-      toast.success("Your password is changed", { description: "Every other session has ended." });
+      toast.success(t`Your password is changed`, { description: t`Every other session has ended.` });
       onClose();
     },
   });
@@ -49,15 +55,19 @@ function PasswordForm({ onClose }: { onClose: () => void }) {
   return (
     <Form form={form} className="grid gap-6">
       <DialogHeader>
-        <DialogTitle>Change password</DialogTitle>
-        <DialogDescription>This signs you out in every other browser.</DialogDescription>
+        <DialogTitle>
+          <Trans>Change password</Trans>
+        </DialogTitle>
+        <DialogDescription>
+          <Trans>This signs you out in every other browser.</Trans>
+        </DialogDescription>
       </DialogHeader>
       <FieldGroup>
         <form.AppField name="current" validators={{ onSubmit: required }}>
           {(field) => (
             <field.TextField
               id="current-password"
-              label="Current password"
+              label={t`Current password`}
               type="password"
               autoComplete="current-password"
               error={wrong ? problem : undefined}
@@ -68,10 +78,10 @@ function PasswordForm({ onClose }: { onClose: () => void }) {
           {(field) => (
             <field.TextField
               id="new-password"
-              label="New password"
+              label={t`New password`}
               type="password"
               autoComplete="new-password"
-              description="At least 8 characters"
+              description={t`At least 8 characters`}
               error={wrong ? undefined : problem}
             />
           )}
@@ -79,10 +89,10 @@ function PasswordForm({ onClose }: { onClose: () => void }) {
       </FieldGroup>
       <DialogFooter>
         <Button type="button" variant="outline" onClick={onClose}>
-          Cancel
+          <Trans>Cancel</Trans>
         </Button>
         <Button type="submit" disabled={change.isPending}>
-          Change password
+          <Trans>Change password</Trans>
         </Button>
       </DialogFooter>
     </Form>

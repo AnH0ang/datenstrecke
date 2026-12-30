@@ -1,3 +1,4 @@
+import { t } from "@lingui/core/macro";
 import { useEffect, useRef } from "react";
 import { toast } from "sonner";
 
@@ -10,7 +11,7 @@ const isElsewhere = (target: EventTarget | null) =>
   document.querySelector("[role=dialog]") !== null;
 
 const told = () =>
-  toast.success("Copied", { description: `Paste it into any report with ${shortcutKeys("mod+v").join("")}` });
+  toast.success(t`Copied`, { description: t`Paste it into any report with ${shortcutKeys("mod+v").join("")}` });
 
 /** Takes tiles to another report. They travel as the text that stands in the file, so an editor can take them too. */
 export function useTileClipboard(selected: ReportItem | undefined, onPaste: (items: ReportItem[]) => void) {
@@ -43,7 +44,7 @@ export function useTileClipboard(selected: ReportItem | undefined, onPaste: (ite
       navigator.clipboard
         .writeText(itemCopy(item))
         .then(told, () =>
-          toast.error(`The browser did not allow it. Choose the tile and press ${shortcutKeys("mod+c").join("")}`),
+          toast.error(t`The browser did not allow it. Choose the tile and press ${shortcutKeys("mod+c").join("")}`),
         ),
   };
 }

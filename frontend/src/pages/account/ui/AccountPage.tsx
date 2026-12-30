@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { KeyRoundIcon, PlusIcon } from "lucide-react";
 import { useState } from "react";
@@ -43,7 +45,7 @@ export function AccountPage() {
   const revoke = useMutation({
     ...tokenRevokeMutation(),
     onSuccess: () => {
-      toast.success("The token is revoked");
+      toast.success(t`The token is revoked`);
       void refresh();
     },
     onError: (error) => toast.error(errorText(error)),
@@ -58,22 +60,24 @@ export function AccountPage() {
         setOpen(true);
       }}
     >
-      <PlusIcon /> New token
+      <PlusIcon /> <Trans>New token</Trans>
     </Button>
   );
   return (
     <Page>
-      <PageHeader title="Account" description="Your profile, how you sign in, and your tokens." />
+      <PageHeader title={t`Account`} description={t`Your profile, how you sign in, and your tokens.`} />
       <Card className="gap-4 py-5">
         <CardHeader className="px-5">
-          <CardTitle>Profile</CardTitle>
+          <CardTitle>
+            <Trans>Profile</Trans>
+          </CardTitle>
         </CardHeader>
         <CardContent className="px-5">
           <Facts
             items={{
-              Name: user?.name ?? "",
-              "E-mail": user?.email ?? "",
-              Groups: user?.groups.join(", ") || "None",
+              [t`Name`]: user?.name ?? "",
+              [t`E-mail`]: user?.email ?? "",
+              [t`Groups`]: user?.groups.join(", ") || t`None`,
             }}
           />
         </CardContent>
@@ -86,9 +90,13 @@ export function AccountPage() {
       )}
       <Card className="gap-4 overflow-hidden pt-5 pb-0">
         <CardHeader className="px-5">
-          <CardTitle>Personal tokens</CardTitle>
+          <CardTitle>
+            <Trans>Personal tokens</Trans>
+          </CardTitle>
           <CardDescription>
-            For the command line and for scripts. Each works in one project and never has more scopes than you.
+            <Trans>
+              For the command line and for scripts. Each works in one project and never has more scopes than you.
+            </Trans>
           </CardDescription>
           <CardAction>{add}</CardAction>
         </CardHeader>
@@ -97,8 +105,10 @@ export function AccountPage() {
             all.length ? (
               <TokenTable tokens={all} onRevoke={setRevoking} />
             ) : (
-              <EmptyState icon={KeyRoundIcon} title="No tokens" className="border-0 pb-8">
-                Create one to use <Code>datenstrecke push</Code> and <Code>build --remote</Code>.
+              <EmptyState icon={KeyRoundIcon} title={t`No tokens`} className="border-0 pb-8">
+                <Trans>
+                  Create one to use <Code>datenstrecke push</Code> and <Code>build --remote</Code>.
+                </Trans>
               </EmptyState>
             )
           }
@@ -107,16 +117,18 @@ export function AccountPage() {
       <TokenSheet
         open={open}
         onOpenChange={setOpen}
-        title="New personal token"
+        title={t`New personal token`}
         offered={[...new Set([...(held?.prod ?? []), ...(held?.dev ?? [])])]}
         extra={
           <Field>
-            <FieldLabel>Project</FieldLabel>
+            <FieldLabel>
+              <Trans>Project</Trans>
+            </FieldLabel>
             <Combobox
               value={project}
               onChange={setProject}
               options={(projects?.projects ?? []).map((item) => ({ value: item.slug }))}
-              placeholder="Choose a project"
+              placeholder={t`Choose a project`}
             />
           </Field>
         }
@@ -129,9 +141,9 @@ export function AccountPage() {
       <Confirm
         open={revoking !== null}
         onOpenChange={() => setRevoking(null)}
-        title={`Revoke ${revoking?.name ?? ""}?`}
-        description="Everything that uses it stops working at once."
-        action="Revoke"
+        title={t`Revoke ${revoking?.name ?? ""}?`}
+        description={t`Everything that uses it stops working at once.`}
+        action={t`Revoke`}
         destructive
         onConfirm={() => revoking && revoke.mutate({ path: { token: revoking.id } })}
       />

@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import {
   ClipboardCopyIcon,
   CopyIcon,
@@ -36,11 +38,11 @@ export type TileActions = {
 };
 
 const WIDTHS: [string, number][] = [
-  ["A quarter", 3],
-  ["A third", 4],
-  ["Half", 6],
-  ["Two thirds", 8],
-  ["Whole row", COLUMNS],
+  [t`A quarter`, 3],
+  [t`A third`, 4],
+  [t`Half`, 6],
+  [t`Two thirds`, 8],
+  [t`Whole row`, COLUMNS],
 ];
 
 type Props = {
@@ -58,7 +60,7 @@ export function TileTools({ item, place, name, movable, actions, onKey }: Props)
   return (
     <div
       role="toolbar"
-      aria-label={`Tools of ${name}`}
+      aria-label={t`Tools of ${name}`}
       className="flex items-center gap-0.5 rounded-lg border bg-popover p-0.5 shadow-xs"
     >
       {movable && (
@@ -67,40 +69,45 @@ export function TileTools({ item, place, name, movable, actions, onKey }: Props)
           size="icon-xs"
           // The whole tile can be dragged with a mouse. A finger scrolls the page, and takes a tile by this.
           className="tile-grip cursor-grab touch-none active:cursor-grabbing"
-          aria-label={`Move ${name}`}
-          title="Drag to move. With the arrow keys it moves too, and with Shift they change its size"
+          aria-label={t`Move ${name}`}
+          title={t`Drag to move. With the arrow keys it moves too, and with Shift they change its size`}
           onKeyDown={onKey}
         >
           <MoveIcon />
         </Button>
       )}
       {item.type !== "text" && (
-        <IconButton size="icon-xs" label={`Edit ${name}`} onClick={actions.edit}>
+        <IconButton size="icon-xs" label={t`Edit ${name}`} onClick={actions.edit}>
           <PencilIcon />
         </IconButton>
       )}
-      <IconButton size="icon-xs" label={`Duplicate ${name}`} onClick={actions.duplicate}>
+      <IconButton size="icon-xs" label={t`Duplicate ${name}`} onClick={actions.duplicate}>
         <CopyIcon />
       </IconButton>
-      <IconButton size="icon-xs" label={`Remove ${name}`} onClick={actions.remove}>
+      <IconButton size="icon-xs" label={t`Remove ${name}`} onClick={actions.remove}>
         <Trash2Icon />
       </IconButton>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon-xs" aria-label={`More for ${name}`}>
+          <Button variant="ghost" size="icon-xs" aria-label={t`More for ${name}`}>
             <EllipsisIcon />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           <DropdownMenuItem onSelect={() => actions.change({ hide_title: !item.hide_title })}>
-            {item.hide_title ? <EyeIcon /> : <EyeOffIcon />} {item.hide_title ? "Show the title" : "Hide the title"}
+            {item.hide_title ? <EyeIcon /> : <EyeOffIcon />} {item.hide_title ? t`Show the title` : t`Hide the title`}
           </DropdownMenuItem>
           <DropdownMenuItem onSelect={actions.copy}>
-            <ClipboardCopyIcon /> Copy for another report
-            <DropdownMenuShortcut>{shortcutKeys("mod+c").join("")}</DropdownMenuShortcut>
+            <ClipboardCopyIcon />{" "}
+            <Trans>
+              Copy for another report
+              <DropdownMenuShortcut>{shortcutKeys("mod+c").join("")}</DropdownMenuShortcut>
+            </Trans>
           </DropdownMenuItem>
           <DropdownMenuSeparator />
-          <DropdownMenuLabel className="text-xs text-muted-foreground">Width</DropdownMenuLabel>
+          <DropdownMenuLabel className="text-xs text-muted-foreground">
+            <Trans>Width</Trans>
+          </DropdownMenuLabel>
           {WIDTHS.map(([label, width]) => (
             <DropdownMenuItem key={width} disabled={place.width === width} onSelect={() => actions.widen(width)}>
               {label}

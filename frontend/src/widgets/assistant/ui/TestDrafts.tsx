@@ -1,6 +1,8 @@
+import { plural, t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
+
 import { useEnvironment } from "@/entities/environment";
 import { MarkdownLine, StatusBadge } from "@/shared/kit";
-import { plural } from "@/shared/lib/format";
 
 import type { Fixture, TestDraft } from "../model/flow-tests";
 import { CellTable } from "./CellTable";
@@ -10,7 +12,7 @@ import { DraftList } from "./DraftList";
 const FixtureTable = ({ fixture: { port, expected, columns, rows }, alone }: { fixture: Fixture; alone: boolean }) => (
   <figure className="space-y-1">
     <figcaption className="text-xs text-muted-foreground">
-      {expected ? "Has to give" : "Given"}
+      {expected ? t`Has to give` : t`Given`}
       {!alone && <span className="font-mono"> {port}</span>}
     </figcaption>
     <CellTable columns={columns.map((name) => ({ name }))} rows={rows} />
@@ -34,18 +36,18 @@ export function TestDrafts({
   const { branch } = useEnvironment();
   return (
     <DraftList
-      title="Proposed flow tests"
+      title={t`Proposed flow tests`}
       hint={
         <>
-          Are the expected rows right? The assistant worked them out, and the engine compared them.
-          {seesRows && " This model can see rows of your data, so check that none of them stand here."}
-          {unsaved && " The tests ran on your unsaved flow. Save it as well, or they can fail."}
+          <Trans>Are the expected rows right? The assistant worked them out, and the engine compared them.</Trans>
+          {seesRows && ` ${t`This model can see rows of your data, so check that none of them stand here.`}`}
+          {unsaved && ` ${t`The tests ran on your unsaved flow. Save it as well, or they can fail.`}`}
         </>
       }
       items={drafts}
       nameOf={(draft) => draft.test.name}
       isGood={(draft) => draft.passed}
-      actionOf={(count) => `Save ${plural(count, "test")} on ${branch}`}
+      actionOf={(count) => plural(count, { one: `Save # test on ${branch}`, other: `Save # tests on ${branch}` })}
       onAnswer={onAnswer}
     >
       {({ test, protects, fixtures, passed, message }) => {
@@ -54,7 +56,7 @@ export function TestDrafts({
           <>
             <div className="flex items-start justify-between gap-2">
               <p className="min-w-0 font-mono text-[0.8125rem] font-bold wrap-break-word">{test.name}</p>
-              <StatusBadge tone={passed ? "success" : "destructive"}>{passed ? "Passes" : "Fails"}</StatusBadge>
+              <StatusBadge tone={passed ? "success" : "destructive"}>{passed ? t`Passes` : t`Fails`}</StatusBadge>
             </div>
             <p className="wrap-break-word">
               <MarkdownLine text={protects} />
@@ -68,8 +70,10 @@ export function TestDrafts({
             {!passed && (
               <div className="space-y-1 text-xs">
                 <p>
-                  Either the expected rows are wrong, or the transform is. Left is what it gives, and right is what the
-                  test expects.
+                  <Trans>
+                    Either the expected rows are wrong, or the transform is. Left is what it gives, and right is what
+                    the test expects.
+                  </Trans>
                 </p>
                 <pre className="max-h-40 overflow-auto rounded-md border bg-secondary-background p-2 font-mono whitespace-pre-wrap">
                   {message}

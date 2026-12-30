@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { DicesIcon } from "lucide-react";
 import { useId, useState } from "react";
 
@@ -18,11 +20,11 @@ export type SampleSetting = { kind: Kind; by: string; limit: number };
 
 const FIRST: SampleSetting = { kind: "first", by: "", limit: 100_000 };
 const KINDS: Record<Kind, { title: string; hint: string }> = {
-  first: { title: "First rows", hint: "The fastest, and enough when the order means nothing" },
-  last: { title: "Last rows", hint: "Such as the newest ones of a log" },
-  random: { title: "Random rows", hint: "From everywhere, and the same ones each time" },
-  key: { title: "Whole keys", hint: "All rows of some values of a column, so that joins and groups are complete" },
-  filter: { title: "Rows that fit", hint: "Only rows for which an expression is true, to look at rare ones" },
+  first: { title: t`First rows`, hint: t`The fastest, and enough when the order means nothing` },
+  last: { title: t`Last rows`, hint: t`Such as the newest ones of a log` },
+  random: { title: t`Random rows`, hint: t`From everywhere, and the same ones each time` },
+  key: { title: t`Whole keys`, hint: t`All rows of some values of a column, so that joins and groups are complete` },
+  filter: { title: t`Rows that fit`, hint: t`Only rows for which an expression is true, to look at rare ones` },
 };
 
 /** The sample that a person looks at a transform with. It is kept in the browser and changes no build. */
@@ -64,7 +66,7 @@ export function SamplePicker({
     >
       <PopoverTrigger asChild>
         <Button variant="ghost" size="xs">
-          <DicesIcon /> Sample: {KINDS[value.kind].title.toLowerCase()}
+          <DicesIcon /> <Trans>Sample: {KINDS[value.kind].title}</Trans>
         </Button>
       </PopoverTrigger>
       <PopoverContent
@@ -75,7 +77,7 @@ export function SamplePicker({
         <RadioGroup
           value={draft.kind}
           onValueChange={(kind) => choose({ ...draft, kind: kind as Kind, by: kind === value.kind ? value.by : "" })}
-          aria-label="Which rows to read"
+          aria-label={t`Which rows to read`}
           className="gap-2"
         >
           {(Object.keys(KINDS) as Kind[]).map((kind) => (
@@ -89,7 +91,7 @@ export function SamplePicker({
           ))}
         </RadioGroup>
         {draft.kind === "key" && (
-          <FieldRow id={`${id}-by`} label="Column">
+          <FieldRow id={`${id}-by`} label={t`Column`}>
             <ColumnSelect
               id={`${id}-by`}
               value={draft.by}
@@ -99,7 +101,7 @@ export function SamplePicker({
           </FieldRow>
         )}
         {draft.kind === "filter" && (
-          <FieldRow id={`${id}-by`} label="Condition">
+          <FieldRow id={`${id}-by`} label={t`Condition`}>
             <ExpressionInput
               id={`${id}-by`}
               value={draft.by}
@@ -112,7 +114,7 @@ export function SamplePicker({
         )}
         <div className="flex items-center gap-3">
           <Label htmlFor={`${id}-limit`} className="shrink-0">
-            Rows of each input
+            <Trans>Rows of each input</Trans>
           </Label>
           <Choice
             id={`${id}-limit`}
@@ -122,7 +124,9 @@ export function SamplePicker({
           />
         </div>
         {draft.kind !== "first" && (
-          <p className="text-xs text-muted-foreground">Finding these rows reads the whole input.</p>
+          <p className="text-xs text-muted-foreground">
+            <Trans>Finding these rows reads the whole input.</Trans>
+          </p>
         )}
         {draft.kind === "filter" && (
           <Button
@@ -133,7 +137,7 @@ export function SamplePicker({
               setOpen(false);
             }}
           >
-            Use this sample
+            <Trans>Use this sample</Trans>
           </Button>
         )}
       </PopoverContent>

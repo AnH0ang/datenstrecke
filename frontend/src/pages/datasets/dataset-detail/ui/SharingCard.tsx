@@ -1,3 +1,6 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
+
 import type { NodeGetOutput } from "@/shared/api";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
 
@@ -9,15 +12,21 @@ export function SharingCard({ state: { shared_with: shared }, readers }: Props) 
   return (
     <Card className="gap-4 py-5">
       <CardHeader className="px-5">
-        <CardTitle>Shared</CardTitle>
+        <CardTitle>
+          <Trans>Shared</Trans>
+        </CardTitle>
         <CardDescription>
-          {shared.includes("*") ? "Every project on this server" : shared.join(", ")} may read what prod holds.
+          {shared.includes("*")
+            ? t`Every project on this server may read what prod holds.`
+            : t`These projects may read what prod holds: ${shared.join(", ")}`}
         </CardDescription>
       </CardHeader>
       <CardContent className="px-5 text-sm">
         {readers.length ? (
           <>
-            <p>These datasets read it. A column that goes away needs the approval of a second person.</p>
+            <p>
+              <Trans>These datasets read it. A column that goes away needs the approval of a second person.</Trans>
+            </p>
             <ul className="mt-2 divide-y divide-border/20">
               {readers.map(({ project, name }) => (
                 <li key={`${project}/${name}`} className="truncate py-1.5 font-mono text-[0.8125rem]">
@@ -27,7 +36,9 @@ export function SharingCard({ state: { shared_with: shared }, readers }: Props) 
             </ul>
           </>
         ) : (
-          <p className="text-muted-foreground">No project reads it yet.</p>
+          <p className="text-muted-foreground">
+            <Trans>No project reads it yet.</Trans>
+          </p>
         )}
       </CardContent>
     </Card>

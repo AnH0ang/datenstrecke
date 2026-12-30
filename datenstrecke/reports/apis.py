@@ -1,5 +1,6 @@
 import json
 
+from django.utils.translation import gettext
 from rest_framework import serializers
 from rest_framework.response import Response
 
@@ -73,7 +74,7 @@ class ReportGetApi(BaseApi):
             try:
                 data = json.loads(value)
             except ValueError as error:
-                raise serializers.ValidationError("This is no JSON") from error
+                raise serializers.ValidationError(gettext("This is no JSON")) from error
             serializer = inline_serializer(
                 many=True,
                 data=data,

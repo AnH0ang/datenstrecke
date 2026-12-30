@@ -1,3 +1,4 @@
+import { t } from "@lingui/core/macro";
 import { type QueryClient, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo } from "react";
 
@@ -92,7 +93,7 @@ export function useProof(key: string, tried: Try | undefined): Progress {
   );
   const blocked = {
     tests: here("flow:run"),
-    changes: here("dataset:read") ?? (prod("dataset:read") ? `${prod("dataset:read")} in prod` : undefined),
+    changes: here("dataset:read") ?? (prod("dataset:read") ? t`${prod("dataset:read") ?? ""} in prod` : undefined),
   };
   const findings = useQuery({
     // A build that went on after an approval has more to compare.

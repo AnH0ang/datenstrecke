@@ -1,9 +1,10 @@
+import { plural } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { Link } from "@tanstack/react-router";
 
 import { useEnvironment } from "@/entities/environment";
 import { type FlowGraph, flowName } from "@/entities/flow";
 import { MarkdownLine } from "@/shared/kit";
-import { plural } from "@/shared/lib/format";
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/card";
 
 /** The flows of the project, each with what it is for. */
@@ -12,7 +13,9 @@ export function FlowsCard({ graph }: { graph: FlowGraph }) {
   return (
     <Card className="gap-4 py-5">
       <CardHeader className="px-5">
-        <CardTitle>Flows</CardTitle>
+        <CardTitle>
+          <Trans>Flows</Trans>
+        </CardTitle>
       </CardHeader>
       <CardContent className="px-5">
         {graph.flows.length ? (
@@ -31,17 +34,19 @@ export function FlowsCard({ graph }: { graph: FlowGraph }) {
                   {description ? (
                     <MarkdownLine text={description} />
                   ) : (
-                    plural(
-                      graph.nodes.filter((node) => node.file === file && node.role === "dataset").length,
-                      "dataset",
-                    )
+                    plural(graph.nodes.filter((node) => node.file === file && node.role === "dataset").length, {
+                      one: "# dataset",
+                      other: "# datasets",
+                    })
                   )}
                 </p>
               </li>
             ))}
           </ul>
         ) : (
-          <p className="text-sm text-muted-foreground">No flows yet. Open the canvas to add the first one.</p>
+          <p className="text-sm text-muted-foreground">
+            <Trans>No flows yet. Open the canvas to add the first one.</Trans>
+          </p>
         )}
       </CardContent>
     </Card>

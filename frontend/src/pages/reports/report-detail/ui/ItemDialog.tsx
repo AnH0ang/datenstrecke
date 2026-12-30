@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
 import { cn } from "cn";
 import { DatabaseIcon, PlayIcon, TerminalIcon } from "lucide-react";
@@ -53,7 +55,12 @@ export function ItemDialog({ item: start, isNew, onDone, onClose }: Props) {
   // The bar forgets what is half typed when it gets other filters.
   const conditions = useMemo(() => filtersRead(item.filters), [item.filters]);
   const spec = item.type === "chart" && columns.length ? specOf(item, columns) : null;
-  const what = item.type === "table" ? "table" : item.kind === "figure" ? "key figure" : "chart";
+  const heading =
+    item.type === "table"
+      ? { add: t`Add a table`, edit: t`Edit the table` }
+      : item.kind === "figure"
+        ? { add: t`Add a key figure`, edit: t`Edit the key figure` }
+        : { add: t`Add a chart`, edit: t`Edit the chart` };
 
   const read = (from: Partial<ReportItem>) => {
     setItem({ ...item, dataset: undefined, query: undefined, ...from } as ReportItem);
@@ -73,37 +80,39 @@ export function ItemDialog({ item: start, isNew, onDone, onClose }: Props) {
         onInteractOutside={(event) => event.preventDefault()}
       >
         <DialogHeader className="border-b px-4 py-3">
-          <DialogTitle>{isNew ? `Add a ${what}` : `Edit the ${what}`}</DialogTitle>
-          <DialogDescription className="sr-only">Choose what it reads and what it shows</DialogDescription>
+          <DialogTitle>{isNew ? heading.add : heading.edit}</DialogTitle>
+          <DialogDescription className="sr-only">
+            <Trans>Choose what it reads and what it shows</Trans>
+          </DialogDescription>
         </DialogHeader>
         <div className="flex flex-wrap items-center gap-2 border-b px-4 py-2">
           <ToggleGroup
             type="single"
             size="sm"
             variant="outline"
-            aria-label="What it reads"
+            aria-label={t`What it reads`}
             value={source}
             onValueChange={(value) => value && setSource(value)}
           >
             <ToggleGroupItem value="dataset">
-              <DatabaseIcon /> Dataset
+              <DatabaseIcon /> <Trans>Dataset</Trans>
             </ToggleGroupItem>
             <ToggleGroupItem value="query">
-              <TerminalIcon /> Query
+              <TerminalIcon /> <Trans>Query</Trans>
             </ToggleGroupItem>
           </ToggleGroup>
           {source === "dataset" ? (
             <Combobox
-              label="Dataset"
+              label={t`Dataset`}
               className="h-8 w-72 max-w-full"
-              placeholder="Choose a dataset"
+              placeholder={t`Choose a dataset`}
               value={item.dataset ?? ""}
               options={tables.map((node) => ({ value: node.node }))}
               onChange={(dataset) => read({ dataset })}
             />
           ) : (
             <Button size="sm" variant={typed ? "default" : "outline"} disabled={!text.trim()} onClick={run}>
-              <PlayIcon /> Run
+              <PlayIcon /> <Trans>Run</Trans>
             </Button>
           )}
           {sourced && pending && !blocked && <Spinner className="size-3.5" />}
@@ -134,10 +143,10 @@ export function ItemDialog({ item: start, isNew, onDone, onClose }: Props) {
           ) : !columns.length ? (
             <p className="p-10 text-center text-sm text-muted-foreground">
               {sourced && pending
-                ? "Reading the columns…"
+                ? t`Reading the columns…`
                 : source === "query"
-                  ? "Write a query over your datasets, and run it to see its result."
-                  : "Choose the dataset to show."}
+                  ? t`Write a query over your datasets, and run it to see its result.`
+                  : t`Choose the dataset to show.`}
             </p>
           ) : item.type === "table" ? (
             <TablePart item={item} columns={columns} onChange={(change) => setItem({ ...item, ...change })} />
@@ -156,10 +165,10 @@ export function ItemDialog({ item: start, isNew, onDone, onClose }: Props) {
         </div>
         <DialogFooter className="border-t px-4 py-3">
           <Button variant="outline" onClick={onClose}>
-            Cancel
+            <Trans>Cancel</Trans>
           </Button>
           <Button disabled={!ready} onClick={() => onDone(spec ? ({ ...base, ...spec } as ReportItem) : item)}>
-            {isNew ? "Add to the report" : "Apply"}
+            {isNew ? t`Add to the report` : t`Apply`}
           </Button>
         </DialogFooter>
       </DialogContent>

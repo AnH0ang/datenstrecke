@@ -1,10 +1,11 @@
+import { t } from "@lingui/core/macro";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 
 import { type LabelSearch, labelSearchRead } from "@/entities/dataset";
 import { useSettled } from "@/shared/lib/hooks/use-settled";
 
-export const STATES = { stale: "Stale", failing: "Failing checks" } as const;
+export const STATES = { stale: t`Stale`, failing: t`Failing checks` } as const;
 export type State = keyof typeof STATES;
 
 /** What the address of the list holds: which datasets to show. */

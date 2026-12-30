@@ -1,3 +1,5 @@
+import { plural, t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { PlusIcon } from "lucide-react";
@@ -9,7 +11,7 @@ import { useFlowDocument } from "@/entities/flow";
 import { BranchCreate } from "@/features/branch-switch";
 import { type Branch, branchDeleteMutation, branchListOptions, errorText } from "@/shared/api";
 import { ActionButton, Ago, Confirm, Loaded, Page, PageHeader, StatusBadge } from "@/shared/kit";
-import { bytes, plural } from "@/shared/lib/format";
+import { bytes } from "@/shared/lib/format";
 import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
@@ -28,7 +30,7 @@ export function BranchesSettings() {
   const remove = useMutation({
     ...branchDeleteMutation(),
     onSuccess: async (_, { body }) => {
-      toast.success(`${body.name} is deleted`);
+      toast.success(t`${body.name} is deleted`);
       if (body.name === here) {
         useFlowDocument.getState().discard();
         await navigate({ to: ".", search: { env: "prod" }, ignoreBlocker: true });
@@ -40,11 +42,11 @@ export function BranchesSettings() {
   return (
     <Page>
       <PageHeader
-        title="Branches"
-        description="Every branch has its own environment. It shares each snapshot that has the same fingerprint, so a branch costs only what it changes."
+        title={t`Branches`}
+        description={t`Every branch has its own environment. It shares each snapshot that has the same fingerprint, so a branch costs only what it changes.`}
         actions={
           <ActionButton blocked={blocked} onClick={() => setCreating(true)}>
-            <PlusIcon /> Create branch
+            <PlusIcon /> <Trans>Create branch</Trans>
           </ActionButton>
         }
       />
@@ -54,11 +56,21 @@ export function BranchesSettings() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Branch</TableHead>
-                  <TableHead>Last commit</TableHead>
-                  <TableHead>Against main</TableHead>
-                  <TableHead>Last build</TableHead>
-                  <TableHead className="text-right">Storage</TableHead>
+                  <TableHead>
+                    <Trans>Branch</Trans>
+                  </TableHead>
+                  <TableHead>
+                    <Trans>Last commit</Trans>
+                  </TableHead>
+                  <TableHead>
+                    <Trans>Against main</Trans>
+                  </TableHead>
+                  <TableHead>
+                    <Trans>Last build</Trans>
+                  </TableHead>
+                  <TableHead className="text-right">
+                    <Trans>Storage</Trans>
+                  </TableHead>
                   <TableHead className="w-24" />
                 </TableRow>
               </TableHeader>
@@ -80,9 +92,12 @@ export function BranchesSettings() {
                     <TableCell className="text-muted-foreground">
                       {branch.protected
                         ? "–"
-                        : [branch.ahead ? `${branch.ahead} ahead` : "", branch.behind ? `${branch.behind} behind` : ""]
+                        : [
+                            branch.ahead ? t`${branch.ahead} ahead` : "",
+                            branch.behind ? t`${branch.behind} behind` : "",
+                          ]
                             .filter(Boolean)
-                            .join(", ") || "the same"}
+                            .join(", ") || t`the same`}
                     </TableCell>
                     <TableCell className="text-muted-foreground">
                       <Ago at={branch.last_built_at} />
@@ -97,7 +112,7 @@ export function BranchesSettings() {
                           title={blocked}
                           onClick={() => setDeleting(branch)}
                         >
-                          Delete
+                          <Trans>Delete</Trans>
                         </Button>
                       )}
                     </TableCell>
@@ -113,13 +128,13 @@ export function BranchesSettings() {
       <Confirm
         open={deleting !== null}
         onOpenChange={() => setDeleting(null)}
-        title={`Delete ${deleting?.name ?? ""} and its environment?`}
+        title={t`Delete ${deleting?.name ?? ""} and its environment?`}
         description={
           deleting?.ahead
-            ? `${plural(deleting.ahead, "commit")} on it are not published and are gone for good.`
-            : "Everything on it is published. Snapshots that nothing else uses are collected later."
+            ? t`${plural(deleting.ahead, { one: "# commit", other: "# commits" })} on it are not published and are gone for good.`
+            : t`Everything on it is published. Snapshots that nothing else uses are collected later.`
         }
-        action="Delete branch"
+        action={t`Delete branch`}
         destructive
         onConfirm={() => deleting && remove.mutate({ path: { project }, body: { name: deleting.name } })}
       />

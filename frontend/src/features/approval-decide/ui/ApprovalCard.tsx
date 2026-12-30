@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { toast } from "sonner";
@@ -27,8 +29,8 @@ export function ApprovalCard({ project, env, run, node, blocked, description, ch
     onSuccess: async (_, { body }) => {
       toast.success(
         body.approve
-          ? `${node} is approved and becomes current`
-          : `${node} is rejected. The previous snapshot stays current`,
+          ? t`${node} is approved and becomes current`
+          : t`${node} is rejected. The previous snapshot stays current`,
       );
       await Promise.all([
         client.invalidateQueries({ queryKey: inboxListQueryKey() }),
@@ -48,10 +50,12 @@ export function ApprovalCard({ project, env, run, node, blocked, description, ch
     <Card className="gap-4 py-5 shadow-[4px_4px_0_0_var(--warning)]">
       <CardHeader className="px-5">
         <CardTitle>
-          <span className="font-mono">{node}</span> waits for an approval
+          <Trans>
+            <span className="font-mono">{node}</span> waits for an approval
+          </Trans>
         </CardTitle>
         <CardDescription>
-          {description ?? "The checks have passed. Approve it to make the new snapshot current."}
+          {description ?? t`The checks have passed. Approve it to make the new snapshot current.`}
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-3 px-5">
@@ -62,8 +66,8 @@ export function ApprovalCard({ project, env, run, node, blocked, description, ch
               value={field.state.value}
               onChange={(event) => field.handleChange(event.target.value)}
               onBlur={field.handleBlur}
-              placeholder="Comment (optional)"
-              aria-label="Comment"
+              placeholder={t`Comment (optional)`}
+              aria-label={t`Comment`}
               rows={2}
             />
           )}
@@ -76,7 +80,7 @@ export function ApprovalCard({ project, env, run, node, blocked, description, ch
           disabled={decide.isPending}
           onClick={() => void form.handleSubmit({ approve: true })}
         >
-          Approve
+          <Trans>Approve</Trans>
         </ActionButton>
         <ActionButton
           size="sm"
@@ -85,7 +89,7 @@ export function ApprovalCard({ project, env, run, node, blocked, description, ch
           disabled={decide.isPending}
           onClick={() => void form.handleSubmit({ approve: false })}
         >
-          Reject
+          <Trans>Reject</Trans>
         </ActionButton>
       </CardFooter>
     </Card>

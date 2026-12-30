@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { cn } from "cn";
 import { type ReactNode, useId } from "react";
 
@@ -13,6 +15,7 @@ import { type ColumnInfo, isNumber, useColumnsOf } from "../model/context";
 import { OPS } from "../model/ops";
 import { type Definitions, resolved, type Schema, useFlowSchema } from "../model/schema";
 import { useStep } from "../model/step";
+import { labelled } from "../model/words";
 import { type Chosen, columnsChosen, ColumnsPick } from "./ColumnsPick";
 import { ConditionInput } from "./ConditionInput";
 import { DateFormats } from "./DateFormats";
@@ -25,87 +28,86 @@ import { ParamsInput } from "./ParamsInput";
 import { ValuesInput } from "./ValueInput";
 
 const list = (value: unknown): string[] => (Array.isArray(value) ? value.map((item) => textOf(item)) : []);
-const words = (name: string) => (name.charAt(0).toUpperCase() + name.slice(1)).replaceAll("_", " ");
 
 /** Better words than the name of the field. The hints are the descriptions in the engine. */
 const LABELS: Record<string, string> = {
-  into: "New column",
-  by: "Within each",
-  with: "Join with",
-  suffix: "Suffix",
-  how: "Rows without a match",
-  within: "Largest distance",
-  "across.name": "Names of the results",
-  "compare_rows.keep": "Keep",
-  "compare_rows.with": "Compare with",
-  "date_diff.to": "To",
-  "date_shift.by": "How far",
-  "distance.from": "From",
-  "from_list.descending": "Largest first",
-  "from_list.separator": "Between the items",
-  "from_list.take": "Take",
-  "from_list.value": "The item",
-  "distance.to": "To",
-  "join_area.area": "Column with the areas",
-  "join_area.at": "Place here",
-  "join_fuzzy.by": "Must be equal",
-  "join_fuzzy.on": "Text here",
-  "join_fuzzy.to": "Text there",
-  "join_fuzzy.keep": "Keep",
-  "join_near.at": "Place here",
-  "join_near.keep": "Keep",
-  "join_near.to": "Place there",
-  "mask.first": "Readable at the start",
-  "mask.last": "Readable at the end",
-  "outliers.action": "What to do with them",
-  "parse_dates.to": "Read them as",
-  "replace.match": "Find it",
-  "replace.to": "Replace by",
-  "split_column.by": "Split at",
-  "split_column.into": "New columns",
-  "top.order": "What comes first",
-  "transpose.columns": "Those values",
-  "transpose.names": "Column with the new names",
-  "url_parts.params": "Parameters",
+  into: t`New column`,
+  by: t`Within each`,
+  with: t`Join with`,
+  suffix: t`Suffix`,
+  how: t`Rows without a match`,
+  within: t`Largest distance`,
+  "across.name": t`Names of the results`,
+  "compare_rows.keep": t`Keep`,
+  "compare_rows.with": t`Compare with`,
+  "date_diff.to": t`To`,
+  "date_shift.by": t`How far`,
+  "distance.from": t`From`,
+  "from_list.descending": t`Largest first`,
+  "from_list.separator": t`Between the items`,
+  "from_list.take": t`Take`,
+  "from_list.value": t`The item`,
+  "distance.to": t`To`,
+  "join_area.area": t`Column with the areas`,
+  "join_area.at": t`Place here`,
+  "join_fuzzy.by": t`Must be equal`,
+  "join_fuzzy.on": t`Text here`,
+  "join_fuzzy.to": t`Text there`,
+  "join_fuzzy.keep": t`Keep`,
+  "join_near.at": t`Place here`,
+  "join_near.keep": t`Keep`,
+  "join_near.to": t`Place there`,
+  "mask.first": t`Readable at the start`,
+  "mask.last": t`Readable at the end`,
+  "outliers.action": t`What to do with them`,
+  "parse_dates.to": t`Read them as`,
+  "replace.match": t`Find it`,
+  "replace.to": t`Replace by`,
+  "split_column.by": t`Split at`,
+  "split_column.into": t`New columns`,
+  "top.order": t`What comes first`,
+  "transpose.columns": t`Those values`,
+  "transpose.names": t`Column with the new names`,
+  "url_parts.params": t`Parameters`,
 };
 const OPTIONS: Record<string, string> = {
-  all: "All that match",
-  best: "The most similar one",
-  clip: "Set to the bound",
-  datetime: "Date and time",
-  deviation: "Standard deviations from the mean",
-  drop: "Drop the row",
-  inner: "Leave them out",
-  iqr: "Distance from the quartiles",
-  km: "Kilometres",
-  left: "Keep them",
-  m: "Metres",
-  mark: "Mark in a new column",
-  mi: "Miles",
-  min_max: "Between 0 and 1",
-  nearest: "The nearest one",
-  null: "Make it null",
-  part: "Anywhere in a value",
-  pattern: "As a regular expression",
-  robust: "By median and quartiles",
-  standard: "Mean 0, deviation 1",
-  whole: "As the whole value",
+  all: t`All that match`,
+  best: t`The most similar one`,
+  clip: t`Set to the bound`,
+  datetime: t`Date and time`,
+  deviation: t`Standard deviations from the mean`,
+  drop: t`Drop the row`,
+  inner: t`Leave them out`,
+  iqr: t`Distance from the quartiles`,
+  km: t`Kilometres`,
+  left: t`Keep them`,
+  m: t`Metres`,
+  mark: t`Mark in a new column`,
+  mi: t`Miles`,
+  min_max: t`Between 0 and 1`,
+  nearest: t`The nearest one`,
+  null: t`Make it null`,
+  part: t`Anywhere in a value`,
+  pattern: t`As a regular expression`,
+  robust: t`By median and quartiles`,
+  standard: t`Mean 0, deviation 1`,
+  whole: t`As the whole value`,
 };
 /** Options that mean something else in one op than in the others. */
 const IN_OP: Record<string, Record<string, string>> = {
-  "compare_rows.keep": { both: "Rows that both have", only_here: "Rows that only this one has" },
-  "date_diff.unit": { working_day: "Working day, from Monday to Friday" },
-  "date_shift.unit": { working_day: "Working day, from Monday to Friday" },
+  "compare_rows.keep": { both: t`Rows that both have`, only_here: t`Rows that only this one has` },
+  "date_diff.unit": { working_day: t`Working day, from Monday to Friday` },
+  "date_shift.unit": { working_day: t`Working day, from Monday to Friday` },
   "from_list.take": {
-    length: "How many items there are",
-    text: "One text with all items",
-    first: "The first item",
-    last: "The last item",
-    contains: "Whether an item is there",
-    sorted: "The items in order",
+    length: t`How many items there are`,
+    text: t`One text with all items`,
+    first: t`The first item`,
+    last: t`The last item`,
+    contains: t`Whether an item is there`,
+    sorted: t`The items in order`,
   },
 };
-const optionLabel = (path: string, option: string) => IN_OP[path]?.[option] ?? OPTIONS[option] ?? words(option);
+const optionLabel = (path: string, option: string) => IN_OP[path]?.[option] ?? OPTIONS[option] ?? labelled(option);
 
 /** Fields that only mean something with one choice in another field. */
 const ONLY_WITH: Record<string, { field: string; value: string }> = {
@@ -124,18 +126,18 @@ const CLEAR = new Set(["columns", "with", "compare_rows.keep", "join_fuzzy.on", 
 /** Fields of which only one is given. They are one choice with its value. */
 const ONE_OF: Record<string, { label: string; fields: Record<string, { label: string; start: unknown }> }> = {
   bin: {
-    label: "Bins",
+    label: t`Bins`,
     fields: {
-      edges: { label: "Between edges that I give", start: [10, 100] },
-      equal: { label: "Equally wide", start: 4 },
-      quantiles: { label: "With equally many rows", start: 4 },
+      edges: { label: t`Between edges that I give`, start: [10, 100] },
+      equal: { label: t`Equally wide`, start: 4 },
+      quantiles: { label: t`With equally many rows`, start: 4 },
     },
   },
   sample: {
-    label: "Size",
+    label: t`Size`,
     fields: {
-      rows: { label: "A number of rows", start: 1000 },
-      fraction: { label: "A share of the rows", start: 0.1 },
+      rows: { label: t`A number of rows`, start: 1000 },
+      fraction: { label: t`A share of the rows`, start: 0.1 },
     },
   },
 };
@@ -223,7 +225,7 @@ function PlaceInput({
             onChange([0, 1].map((other) => (other === at ? (number ? Number(next) : next) : (parts[other] ?? ""))));
           }}
           options={columns.map((column) => ({ value: column.name, hint: column.type }))}
-          placeholder={fixed ? `${label}: a column or a number` : label}
+          placeholder={fixed ? t`${label}: a column or a number` : label}
           disabled={disabled}
         />
       ))}
@@ -281,7 +283,7 @@ function StepsInput({ value, set, id, invalid }: InputProps) {
       options={columns
         .filter((column) => isNumber(column.type))
         .map((column) => ({ value: column.name, hint: column.type }))}
-      placeholder="A number or a column"
+      placeholder={t`A number or a column`}
       disabled={disabled}
     />
   );
@@ -357,7 +359,7 @@ function Control(props: FieldProps) {
         >
           {items.enum.map((option) => (
             <ToggleGroupItem key={option} value={option}>
-              {words(option)}
+              {labelled(option)}
             </ToggleGroupItem>
           ))}
         </ToggleGroup>
@@ -378,7 +380,7 @@ function Control(props: FieldProps) {
         value={value}
         onChange={set}
         numeric={items.type === "number"}
-        placeholder={items.type === "number" ? "10, 100" : "first, second"}
+        placeholder={items.type === "number" ? "10, 100" : t`first, second`}
         {...common}
       />
     );
@@ -436,7 +438,12 @@ export function SchemaForm({ op, inner, patch, errors }: Props) {
   if (!root) return <Skeleton className="h-40" />;
   const definitions = root.$defs ?? {};
   const schema = opSchema(op, definitions);
-  if (!schema?.properties) return <p className="text-sm text-muted-foreground">Edit the step {op} as YAML.</p>;
+  if (!schema?.properties)
+    return (
+      <p className="text-sm text-muted-foreground">
+        <Trans>Edit the step {op} as YAML.</Trans>
+      </p>
+    );
   const required = new Set(schema.required ?? []);
   const choice = ONE_OF[op];
   const chosen = choice && Object.keys(choice.fields).find((name) => inner[name] !== undefined && inner[name] !== null);
@@ -486,7 +493,7 @@ export function SchemaForm({ op, inner, patch, errors }: Props) {
           <div key={name} className="contents">
             <FieldRow
               id={`${base}-${name}`}
-              label={LABELS[`${op}.${name}`] ?? LABELS[name] ?? words(name)}
+              label={LABELS[`${op}.${name}`] ?? LABELS[name] ?? labelled(name)}
               hint={CLEAR.has(name) || CLEAR.has(`${op}.${name}`) ? undefined : (raw.description ?? known.description)}
               errors={own(name)}
             >

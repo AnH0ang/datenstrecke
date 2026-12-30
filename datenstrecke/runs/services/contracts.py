@@ -4,6 +4,8 @@ person agrees that it does not."""
 from dataclasses import dataclass, field
 from typing import Any
 
+from django.utils.translation import gettext_noop as _
+
 from datenstrecke.catalog.selectors.sharing import reader_list
 from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.flows.project import Project as Definition
@@ -102,14 +104,13 @@ def contract_get(*, project: Project, branch: str) -> Contract:
     """What publishing a branch would do to the datasets that others count on."""
     found = next((item for item in repositories.branch_list(project.slug) if item.name == branch), None)
     if found is None or branch == MAIN:
-        raise ApplicationError(f"No branch {branch}", code="unknown_ref")
+        raise ApplicationError(_("No branch {branch}"), code="unknown_ref", values={"branch": branch})
     if found.behind:
         # What is new on `main` would look like something that the branch takes away.
-        raise ApplicationError("main has newer commits. Update the branch first", code="behind_main")
+        raise ApplicationError(_("main has newer commits. Update the branch first"), code="behind_main")
     if errors := definition_get(project=project, ref=found.commit.id).errors:
         # A broken transform writes nothing, so everything behind it would look as if it were gone.
-        message = f"{errors[0].file}:{errors[0].line}: {errors[0].message}"
-        raise ApplicationError(message, code="invalid_definition")
+        raise ApplicationError(f"{errors[0].file}:{errors[0].line}: {errors[0].message}", code="invalid_definition")
     return contract_check(project=project, branch=branch, commit=found.commit.id)
 
 

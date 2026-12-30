@@ -1,5 +1,6 @@
 import re
 
+from django.utils.translation import gettext as _
 from pydantic_ai.exceptions import ModelAPIError, ModelHTTPError
 
 
@@ -8,12 +9,17 @@ def problem_of(error: Exception) -> str:
     match error:
         case ModelHTTPError(status_code=status, body=body):
             said = message_in(body) or str(body or "")
-            hint = {401: "The key is wrong", 403: "The key may not do this", 404: "No such model or address"}
-            return ". ".join(filter(None, [f"The language model answered {status}", hint.get(status), said]))
+            hint = {
+                401: _("The key is wrong"),
+                403: _("The key may not do this"),
+                404: _("No such model or address"),
+            }
+            answered = _("The language model answered {status}").format(status=status)
+            return ". ".join(filter(None, [answered, hint.get(status), said]))
         case ModelAPIError():
-            return f"The language model gave no answer: {error}"
-        case _:
-            return re.sub(r"\s+", " ", str(error))
+            return _("The language model gave no answer: {error}").format(error=error)
+        case other:
+            return re.sub(r"\s+", " ", str(other))
 
 
 def message_in(body: object) -> str:

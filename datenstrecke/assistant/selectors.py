@@ -2,6 +2,7 @@ from dataclasses import asdict
 from typing import Any
 
 from django.db.models import QuerySet
+from django.utils.translation import gettext_noop as _
 from pydantic import ValidationError
 
 from datenstrecke.assistant.models import Conversation, LanguageModel
@@ -24,7 +25,7 @@ def language_model_get(*, project: Project, name: str) -> LanguageModel:
 def provider_get(*, type: str, config: dict[str, Any], secrets: dict[str, Any]) -> BaseProvider:
     """What talks to a language model, or an error that names the field that is wrong."""
     if type not in BaseProvider.registry:
-        raise ApplicationError(f"Unknown type {type}", code="unknown_type")
+        raise ApplicationError(_("Unknown type {type}"), code="unknown_type", values={"type": type})
     try:
         return BaseProvider.parse({"type": type, **config, **secrets})
     except ValidationError as error:

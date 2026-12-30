@@ -1,4 +1,5 @@
 import { Chat, useChat } from "@ai-sdk/react";
+import { t } from "@lingui/core/macro";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { DefaultChatTransport, lastAssistantMessageIsCompleteWithToolCalls, type UIMessage } from "ai";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -321,7 +322,7 @@ export function useAssistant({ open, flow, file, selected, problems }: Looking &
       setPicked(id);
       setListing(false);
     },
-    onError: (failure) => toast.error("The chat could not be opened", { description: errorText(failure) }),
+    onError: (failure) => toast.error(t`The chat could not be opened`, { description: errorText(failure) }),
   });
   const removing = useMutation({
     mutationFn: (id: string) => conversationDelete({ path: { project, conversation: id }, throwOnError: true }),
@@ -330,7 +331,7 @@ export function useAssistant({ open, flow, file, selected, problems }: Looking &
       talks.delete(id);
       void client.invalidateQueries({ queryKey: conversationListQueryKey({ path }) });
     },
-    onError: (failure) => toast.error("The chat could not be deleted", { description: errorText(failure) }),
+    onError: (failure) => toast.error(t`The chat could not be deleted`, { description: errorText(failure) }),
   });
 
   /** Reads everything about a failed step, and asks for the cause in a conversation of its own. */
@@ -346,11 +347,11 @@ export function useAssistant({ open, flow, file, selected, problems }: Looking &
       return { run, step, failure };
     },
     onSuccess: ({ run, step, failure }) => {
-      const subject = step ? `\`${step}\` failed in run ${shownAs(run)}` : `Run ${shownAs(run)} could not be planned`;
-      const wish = live.current.editing ? "Fix it in the flow if you can." : "What would fix it?";
-      void send(`${subject}. What is the cause? ${wish}`, { talk: begin(), failure });
+      const subject = step ? t`\`${step}\` failed in run ${shownAs(run)}` : t`Run ${shownAs(run)} could not be planned`;
+      const wish = live.current.editing ? t`Fix it in the flow if you can.` : t`What would fix it?`;
+      void send(t`${subject}. What is the cause? ${wish}`, { talk: begin(), failure });
     },
-    onError: (failure) => toast.error("The run could not be read", { description: errorText(failure) }),
+    onError: (failure) => toast.error(t`The run could not be read`, { description: errorText(failure) }),
   });
   const loading = enabled && (listed.isPending || (model !== undefined && known.isPending));
   const { waiting, taken } = useHandover();
@@ -374,10 +375,10 @@ export function useAssistant({ open, flow, file, selected, problems }: Looking &
       const changes = turn.after ? changesOf(turn.before, turn.after) : [];
       if (!changes.length) continue;
       const blocked = turn.mixed
-        ? "You edited the flow at the same time. Use undo on the canvas"
+        ? t`You edited the flow at the same time. Use undo on the canvas`
         : turn.after === files
           ? locked
-          : "The flow was edited or saved after this. Use undo on the canvas";
+          : t`The flow was edited or saved after this. Use undo on the canvas`;
       // Undo on the canvas can bring back what was undone here.
       found[id] = { changes, undone: turn.undone && turn.after !== files, blocked };
     }
@@ -398,8 +399,8 @@ export function useAssistant({ open, flow, file, selected, problems }: Looking &
     mutationFn: () => flowMerge({ client, project, branch }),
     onSuccess: (conflict) => {
       trying.reset();
-      if (conflict) toast.warning("Both sides changed the same lines. Resolve the marked places in the YAML view");
-      else toast.success("Merged with the newer version. Nothing is saved yet, so look at it and try it again");
+      if (conflict) toast.warning(t`Both sides changed the same lines. Resolve the marked places in the YAML view`);
+      else toast.success(t`Merged with the newer version. Nothing is saved yet, so look at it and try it again`);
     },
     onError: (failure) => toast.error(errorText(failure)),
   });

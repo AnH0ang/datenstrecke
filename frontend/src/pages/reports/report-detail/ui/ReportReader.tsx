@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { cn } from "cn";
 import {
@@ -111,11 +113,17 @@ export function ReportReader({ found, file, read, choices, onChoose, onEdit }: P
         badges={
           !full && (
             <span className="flex flex-wrap gap-2 empty:hidden print:hidden">
-              {report?.viewers && <StatusBadge tone="neutral">For viewers too</StatusBadge>}
+              {report?.viewers && (
+                <StatusBadge tone="neutral">
+                  <Trans>For viewers too</Trans>
+                </StatusBadge>
+              )}
               {Boolean(report?.send_to.length) && (
-                <Hint text={`Goes to ${report?.send_to.join(", ")} when a build in prod has renewed its data`}>
+                <Hint text={t`Goes to ${(report?.send_to ?? []).join(", ")} when a build in prod has renewed its data`}>
                   <span tabIndex={0}>
-                    <StatusBadge tone="neutral">Sent by e-mail</StatusBadge>
+                    <StatusBadge tone="neutral">
+                      <Trans>Sent by e-mail</Trans>
+                    </StatusBadge>
                   </span>
                 </Hint>
               )}
@@ -126,33 +134,33 @@ export function ReportReader({ found, file, read, choices, onChoose, onEdit }: P
         actions={
           <div className="flex flex-wrap items-center gap-2 print:hidden">
             {full ? (
-              <IconButton label={`Leave full screen (${shortcutKeys("escape").join("")})`} onClick={leave}>
+              <IconButton label={t`Leave full screen (${shortcutKeys("escape").join("")})`} onClick={leave}>
                 <Minimize2Icon />
               </IconButton>
             ) : (
               <>
                 <ActionButton variant="outline" blocked={locked} disabled={!report} onClick={onEdit}>
-                  <PencilIcon /> Edit
+                  <PencilIcon /> <Trans>Edit</Trans>
                 </ActionButton>
                 <Button variant="outline" title={`Shortcut: ${shortcutKeys("f").join("")}`} onClick={open}>
-                  <Maximize2Icon /> Full screen
+                  <Maximize2Icon /> <Trans>Full screen</Trans>
                 </Button>
                 <Button variant="outline" onClick={print}>
-                  <PrinterIcon /> Print
+                  <PrinterIcon /> <Trans>Print</Trans>
                 </Button>
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <Button variant="outline" size="icon" aria-label="More">
+                    <Button variant="outline" size="icon" aria-label={t`More`}>
                       <EllipsisIcon />
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end">
                     <DropdownMenuItem disabled={Boolean(locked) || !report || save.isPending} onSelect={copy}>
-                      <CopyIcon /> Duplicate the report
+                      <CopyIcon /> <Trans>Duplicate the report</Trans>
                     </DropdownMenuItem>
                     <DropdownMenuItem asChild>
                       <Link to="/projects/$project/files" params={{ project }} search={{ env, path: found.file }}>
-                        <FileCode2Icon /> Open as text
+                        <FileCode2Icon /> <Trans>Open as text</Trans>
                       </Link>
                     </DropdownMenuItem>
                     <DropdownMenuSeparator />
@@ -161,7 +169,7 @@ export function ReportReader({ found, file, read, choices, onChoose, onEdit }: P
                       disabled={Boolean(locked)}
                       onSelect={() => setDeleting(true)}
                     >
-                      <Trash2Icon /> Delete the report
+                      <Trash2Icon /> <Trans>Delete the report</Trans>
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
@@ -173,18 +181,17 @@ export function ReportReader({ found, file, read, choices, onChoose, onEdit }: P
       {oldest && (
         <p className="-mt-3 flex items-center gap-1.5 text-xs text-muted-foreground">
           <span>
-            Data of {moment(oldest)}
+            {aged ? t`Data of ${moment(oldest)} or newer` : t`Data of ${moment(oldest)}`}
             <span className="print:hidden">
               {" "}
               (<Ago at={oldest} />)
             </span>
-            {aged && " or newer"}
           </span>
           <span className="print:hidden">
             {numbers.isFetching ? (
               <Spinner className="size-3.5" />
             ) : (
-              <IconButton label="Read the numbers again" size="icon-xs" onClick={() => void numbers.refetch()}>
+              <IconButton label={t`Read the numbers again`} size="icon-xs" onClick={() => void numbers.refetch()}>
                 <RefreshCwIcon />
               </IconButton>
             )}
@@ -196,10 +203,14 @@ export function ReportReader({ found, file, read, choices, onChoose, onEdit }: P
       {hidden && (
         <Alert className="print:hidden">
           <LockIcon />
-          <AlertTitle>You see this report without its numbers</AlertTitle>
+          <AlertTitle>
+            <Trans>You see this report without its numbers</Trans>
+          </AlertTitle>
           <AlertDescription>
-            They can show values of rows, which your role does not include. Whoever edits the report can open it for
-            viewers.
+            <Trans>
+              They can show values of rows, which your role does not include. Whoever edits the report can open it for
+              viewers.
+            </Trans>
           </AlertDescription>
         </Alert>
       )}
@@ -227,23 +238,23 @@ export function ReportReader({ found, file, read, choices, onChoose, onEdit }: P
         !found.problem && (
           <EmptyState
             icon={PresentationIcon}
-            title="Nothing on this report yet"
+            title={t`Nothing on this report yet`}
             action={
               <ActionButton variant="outline" blocked={locked} onClick={onEdit}>
-                <PencilIcon /> Edit
+                <PencilIcon /> <Trans>Edit</Trans>
               </ActionButton>
             }
           >
-            Charts, key figures, tables and texts are added while you edit it.
+            <Trans>Charts, key figures, tables and texts are added while you edit it.</Trans>
           </EmptyState>
         )
       )}
       <Confirm
         open={deleting}
         onOpenChange={setDeleting}
-        title={`Delete ${found.title}?`}
-        description="It is one commit on the branch, so the history keeps the report. Its datasets stay as they are."
-        action="Delete"
+        title={t`Delete ${found.title}?`}
+        description={t`It is one commit on the branch, so the history keeps the report. Its datasets stay as they are.`}
+        action={t`Delete`}
         destructive
         onConfirm={() =>
           save.mutate(

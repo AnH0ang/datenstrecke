@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useMutation } from "@tanstack/react-query";
 import { TriangleAlertIcon } from "lucide-react";
 
@@ -26,13 +28,19 @@ export function CodeForm({ onSignedIn, onRestart }: Props) {
       <div className="flex flex-col gap-7">
         <Alert variant="destructive">
           <TriangleAlertIcon />
-          <AlertTitle>Was that you?</AlertTitle>
+          <AlertTitle>
+            <Trans>Was that you?</Trans>
+          </AlertTitle>
           <AlertDescription>
-            Since you signed in last, somebody has entered your password and then {confirm.data.wrong_codes} wrong
-            codes. If it wasn't you, change your password now, on the Account page.
+            <Trans>
+              Since you signed in last, somebody has entered your password and then {confirm.data.wrong_codes} wrong
+              codes. If it wasn't you, change your password now, on the Account page.
+            </Trans>
           </AlertDescription>
         </Alert>
-        <Button onClick={onSignedIn}>Go on</Button>
+        <Button onClick={onSignedIn}>
+          <Trans>Go on</Trans>
+        </Button>
       </div>
     );
   const over = errorCode(confirm.error) === "start_again";
@@ -43,24 +51,24 @@ export function CodeForm({ onSignedIn, onRestart }: Props) {
           {(field) => (
             <field.TextField
               id="code"
-              label="Code"
+              label={t`Code`}
               autoComplete="one-time-code"
               autoCapitalize="none"
               spellCheck={false}
               autoFocus
               className="font-mono"
-              description="From your authenticator app, or one of your recovery codes"
+              description={t`From your authenticator app, or one of your recovery codes`}
               error={confirm.isError ? errorText(confirm.error) : undefined}
             />
           )}
         </form.AppField>
         {!over && (
           <Button type="submit" disabled={confirm.isPending}>
-            Sign in
+            <Trans>Sign in</Trans>
           </Button>
         )}
         <Button type="button" variant={over ? "default" : "outline"} onClick={onRestart}>
-          Start again
+          <Trans>Start again</Trans>
         </Button>
       </FieldGroup>
     </Form>

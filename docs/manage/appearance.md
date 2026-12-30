@@ -1,6 +1,6 @@
 ---
 title: "Appearance"
-description: "Choose the colors, fonts, text size, and shapes of the Studio."
+description: "Choose the language, colors, fonts, text size, and shapes of the Studio."
 ---
 
 You can change how the Studio looks.
@@ -17,6 +17,7 @@ To switch only between light and dark, click your name and choose a **Mode** fro
 
 | Setting | What it changes |
 | --- | --- |
+| **Interface language** | English or German. Without a choice, the Studio follows the language of your browser. |
 | **Mode** | Light, dark, or the one that your operating system uses at the time. |
 | **Theme** | The color of the surfaces, the lines, and the text. Each theme has a light and a dark half. **High contrast** has no tint, and white lines on black in the dark mode. |
 | **Accent** | The color of buttons and of what is selected. Pick one of the six, or enter the code of your own, such as `#7a5cff`. |
@@ -33,6 +34,20 @@ The text on the accent is always dark. If your own color is too dark for it, the
 
 The cards on the canvas and the charts keep the size of their text. To make a flow larger, zoom in.
 
+## Language
+
+The language counts for the texts, dates, and numbers of the Studio, and for the errors that the server answers with. The links that you ask for by e-mail, to sign up or to choose a new password, come in it as well. A change loads the page again, so the browser asks you first if a flow has unsaved changes.
+
+These stay in English:
+
+- What the engine reports about a flow or a run, such as an error of the check, the result of a data check, and logs.
+- What a project shares with everybody, such as the names of nodes, commit messages, and [notifications](../operate/notifications.md).
+- E-mails to somebody else, such as an invitation or a report, and those that tell you about a change to your account.
+
+In a condition, an expression, or a field for a number, write a point for the decimals in every language, such as `0.5`.
+
+The assistant answers in the language that you write in.
+
 ## Go back
 
-To undo all changes, click **Reset to default**.
+To undo all changes but the language, click **Reset to default**.

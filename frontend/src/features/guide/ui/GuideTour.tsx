@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import { XIcon } from "lucide-react";
@@ -128,9 +130,11 @@ function Tour({ chapter, at, progress }: { chapter: Chapter; at: number; progres
         >
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs text-muted-foreground">
-              {chapter.title} · {at + 1} of {chapter.steps.length}
+              <Trans>
+                {chapter.title} · {at + 1} of {chapter.steps.length}
+              </Trans>
             </span>
-            <IconButton label="Close the guide" size="icon-xs" className="-my-1 -mr-1" onClick={tourEnd}>
+            <IconButton label={t`Close the guide`} size="icon-xs" className="-my-1 -mr-1" onClick={tourEnd}>
               <XIcon />
             </IconButton>
           </div>
@@ -144,18 +148,18 @@ function Tour({ chapter, at, progress }: { chapter: Chapter; at: number; progres
           </div>
           {(next || own) && (
             <p className="text-xs text-muted-foreground">
-              {next ? `Next part: ${next.title}` : "That was all of it. Your own data comes next."}
+              {next ? t`Next part: ${next.title}` : t`That was all of it. Your own data comes next.`}
             </p>
           )}
           <div className="flex items-center justify-end gap-2">
             {at > 0 && (
               <Button size="sm" variant="ghost" className="mr-auto" onClick={() => tourMove(at - 1)}>
-                Back
+                <Trans>Back</Trans>
               </Button>
             )}
             {(next || own) && (
               <Button size="sm" variant="outline" onClick={tourEnd}>
-                Done
+                <Trans>Done</Trans>
               </Button>
             )}
             <Button
@@ -168,7 +172,7 @@ function Tour({ chapter, at, progress }: { chapter: Chapter; at: number; progres
                 if (own) void navigate({ to: "/", search: { new: true } });
               }}
             >
-              {next ? "Next part" : own ? "New project" : last ? "Done" : "Next"}
+              {next ? t`Next part` : own ? t`New project` : last ? t`Done` : t`Next`}
             </Button>
           </div>
         </PopoverContent>

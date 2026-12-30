@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useId, useState } from "react";
 
 import { opKey, type Value } from "@/entities/flow";
@@ -33,14 +35,14 @@ export function StepHead({
         <div>
           <h1 className="text-lg font-extrabold">{opTitle(op)}</h1>
           <p className="text-sm text-muted-foreground">
-            {[`Step ${number}`, OPS[opKey(op)]?.hint].filter(Boolean).join(" · ")}
+            {[t`Step ${number}`, OPS[opKey(op)]?.hint].filter(Boolean).join(" · ")}
           </p>
         </div>
         <div className="flex items-center gap-2 pt-1">
-          <Label htmlFor={`${id}-on`}>{off ? "Disabled" : "Enabled"}</Label>
+          <Label htmlFor={`${id}-on`}>{off ? t`Disabled` : t`Enabled`}</Label>
           <Switch
             id={`${id}-on`}
-            aria-label="Use this step"
+            aria-label={t`Use this step`}
             checked={!off}
             disabled={disabled}
             onCheckedChange={(on) => set("enabled", on ? undefined : false)}
@@ -50,8 +52,8 @@ export function StepHead({
       {(!disabled || textOf(op.comment)) && (
         <Textarea
           rows={1}
-          aria-label="Comment"
-          placeholder="Add a comment: what is this step for?"
+          aria-label={t`Comment`}
+          placeholder={t`Add a comment: what is this step for?`}
           value={draft ?? textOf(op.comment)}
           disabled={disabled}
           onChange={(event) => setDraft(event.target.value)}
@@ -64,7 +66,7 @@ export function StepHead({
       )}
       {off && (
         <p className="text-sm text-muted-foreground" role="status">
-          This step is left out. The data goes through it unchanged, and builds skip it.
+          <Trans>This step is left out. The data goes through it unchanged, and builds skip it.</Trans>
         </p>
       )}
     </div>

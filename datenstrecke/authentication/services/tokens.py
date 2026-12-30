@@ -7,6 +7,7 @@ from functools import partial
 
 from django.db import transaction
 from django.utils import timezone
+from django.utils.translation import gettext_noop as _
 
 from datenstrecke.access.scopes import ENVIRONMENT_SCOPES
 from datenstrecke.access.selectors import scope_missing
@@ -40,10 +41,18 @@ def token_create(
         check = partial(scope_missing, scopes=[scope], project=project)
         kinds = [kind for kind in ("prod", "dev") if not check(actor=owner, token=None, environments=kind)]
         if not kinds:
-            where = "in any environment" if scope in ENVIRONMENT_SCOPES else "here"
-            raise ApplicationError(f"{owner.label} does not hold {scope} {where}", code="grant_ceiling")
+            message = (
+                _("{label} does not hold {scope} in any environment")
+                if scope in ENVIRONMENT_SCOPES
+                else _("{label} does not hold {scope} here")
+            )
+            raise ApplicationError(message, code="grant_ceiling", values={"label": owner.label, "scope": scope})
         if actor and any(check(actor=actor, token=token, environments=kind) for kind in kinds):
-            raise ApplicationError(f"You do not hold {scope} wherever {owner.label} does", code="grant_ceiling")
+            raise ApplicationError(
+                _("You do not hold {scope} wherever {label} does"),
+                code="grant_ceiling",
+                values={"scope": scope, "label": owner.label},
+            )
     secret = f"dst_{secrets.token_urlsafe(32)}"
     maker = actor or owner
     made = Token(

@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { PencilIcon } from "lucide-react";
 import { useState } from "react";
@@ -43,11 +45,13 @@ export function NoteCard({ node, version }: { node: string; version: Version }) 
   return (
     <Card className="gap-4 py-5">
       <CardHeader className="px-5">
-        <CardTitle>Notes</CardTitle>
+        <CardTitle>
+          <Trans>Notes</Trans>
+        </CardTitle>
         {!editing && (
           <CardAction>
             <ActionButton size="sm" variant="outline" blocked={allowed("model:write")} onClick={() => setEditing(true)}>
-              <PencilIcon /> {empty ? "Add" : "Edit"}
+              <PencilIcon /> {empty ? t`Add` : t`Edit`}
             </ActionButton>
           </CardAction>
         )}
@@ -57,31 +61,35 @@ export function NoteCard({ node, version }: { node: string; version: Version }) 
           <Form form={form}>
             <FieldGroup className="gap-4">
               <form.AppField name="text">
-                {(field) => <field.TextAreaField id="note-text" label="Note" rows={4} maxLength={10_000} autoFocus />}
+                {(field) => (
+                  <field.TextAreaField id="note-text" label={t`Note`} rows={4} maxLength={10_000} autoFocus />
+                )}
               </form.AppField>
               <form.AppField name="tags">
                 {(field) => (
                   <field.TextField
                     id="note-tags"
-                    label="Tags"
-                    description="Separated by commas"
-                    placeholder="candidate, spring campaign"
+                    label={t`Tags`}
+                    description={t`Separated by commas`}
+                    placeholder={t`candidate, spring campaign`}
                   />
                 )}
               </form.AppField>
               <div className="flex justify-end gap-2">
                 <Button type="button" size="sm" variant="outline" onClick={() => setEditing(false)}>
-                  Cancel
+                  <Trans>Cancel</Trans>
                 </Button>
                 <Button type="submit" size="sm" disabled={save.isPending}>
-                  Save
+                  <Trans>Save</Trans>
                 </Button>
               </div>
             </FieldGroup>
           </Form>
         ) : empty ? (
           <p className="text-sm text-muted-foreground">
-            Nothing yet. Say what is special about this version, so that others know when they compare it.
+            <Trans>
+              Nothing yet. Say what is special about this version, so that others know when they compare it.
+            </Trans>
           </p>
         ) : (
           <div className="space-y-3">

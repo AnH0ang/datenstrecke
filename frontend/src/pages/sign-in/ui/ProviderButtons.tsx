@@ -1,3 +1,5 @@
+import { Trans } from "@lingui/react/macro";
+
 import type { SessionGetOutput } from "@/shared/api";
 import { Button } from "@/shared/ui/button";
 
@@ -14,7 +16,7 @@ export const ProviderButtons = ({ providers, to }: { providers: SessionGetOutput
         <input type="hidden" name="csrfmiddlewaretoken" value={csrf()} />
         <Button type="submit" variant={id === "oidc" ? "default" : "outline"} className="w-full">
           <ProviderIcon id={id} />
-          Continue with {name}
+          <Trans>Continue with {name}</Trans>
         </Button>
       </form>
     ))}

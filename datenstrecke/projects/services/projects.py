@@ -6,6 +6,7 @@ import structlog
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.utils.translation import gettext_noop as _
 
 from datenstrecke.access.models import Role, RoleBinding
 from datenstrecke.access.selectors import instance_admin
@@ -123,11 +124,12 @@ def project_update(*, project: Project, data: Mapping[str, Any]) -> Project:
     moved = data.get("remote_url", project.remote_url) != project.remote_url
     if moved and project.remote_token and not data.get("remote_token"):
         if data["remote_url"]:
-            raise ApplicationError("The address has changed, so the token has to be given again", code="secrets_needed")
+            raise ApplicationError(
+                _("The address has changed, so the token has to be given again"), code="secrets_needed"
+            )
         data = {**data, "remote_token": ""}
     fields = ["remote_url", "remote_token", "keep_snapshots", "keep_days"]
-    project, _ = model_update(instance=project, fields=fields, data=data)
-    return project
+    return model_update(instance=project, fields=fields, data=data)[0]
 
 
 @transaction.atomic
@@ -135,8 +137,10 @@ def project_delete(*, project: Project, despite_readers: bool = False) -> None:
     """Delete everything of a project. `despite_readers` says that the projects that read its datasets may break."""
     readers = [*dict.fromkeys(reader.project for reader in reader_list(project=project))]
     if readers and not despite_readers:
-        message = f"{' and '.join(readers)} read datasets that {project.slug} shares, and could no longer build them"
-        raise ApplicationError(message, code="has_readers")
+        message = _("{readers} read datasets that {slug} shares, and could no longer build them")
+        raise ApplicationError(
+            message, code="has_readers", values={"readers": ", ".join(readers), "slug": project.slug}
+        )
     slug, folder, store = project.slug, project.data_folder, store_open(project.slug)
 
     def files_delete() -> None:

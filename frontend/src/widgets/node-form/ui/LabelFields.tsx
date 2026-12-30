@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
 
 import { labelsKnown, TRUST } from "@/entities/dataset";
@@ -39,13 +41,13 @@ export function LabelFields({ node, set, own, disabled }: Props) {
       <AccordionItem value="labels" className="border-b-0">
         <AccordionTrigger className="py-0 text-muted-foreground">
           <span>
-            Owner, tags, label and age
+            <Trans>Owner, tags, label and age</Trans>
             <SetCount count={count} />
           </span>
         </AccordionTrigger>
         <AccordionContent className="pb-0">
           <FieldGroup className="gap-5 pt-4">
-            <FieldRow id={id("owner")} label="Owner" hint="Who answers for it" errors={own("owner")}>
+            <FieldRow id={id("owner")} label={t`Owner`} hint={t`Who answers for it`} errors={own("owner")}>
               <Combobox
                 free
                 mono={false}
@@ -53,11 +55,11 @@ export function LabelFields({ node, set, own, disabled }: Props) {
                 value={textOf(value.owner)}
                 onChange={(next) => set("owner")(next === value.owner ? undefined : next)}
                 options={known.owners.map((owner) => ({ value: owner }))}
-                placeholder="A person, a team or an address"
+                placeholder={t`A person, a team or an address`}
                 disabled={disabled}
               />
             </FieldRow>
-            <FieldRow label="Tags" errors={own("tags")}>
+            <FieldRow label={t`Tags`} errors={own("tags")}>
               <ColumnsSelect
                 value={tags}
                 onChange={(next) => set("tags")(next.length ? next : undefined)}
@@ -66,7 +68,12 @@ export function LabelFields({ node, set, own, disabled }: Props) {
                 disabled={disabled}
               />
             </FieldRow>
-            <FieldRow id={id("trust")} label="Label" hint="Whether others should build on it" errors={own("trust")}>
+            <FieldRow
+              id={id("trust")}
+              label={t`Label`}
+              hint={t`Whether others should build on it`}
+              errors={own("trust")}
+            >
               <Choice
                 id={id("trust")}
                 value={textOf(value.trust, NONE)}
@@ -81,8 +88,8 @@ export function LabelFields({ node, set, own, disabled }: Props) {
             {value.trust === "deprecated" && (
               <FieldRow
                 id={id("instead")}
-                label="Use instead"
-                hint="What reads this dataset is told to use it"
+                label={t`Use instead`}
+                hint={t`What reads this dataset is told to use it`}
                 errors={own("instead")}
               >
                 <DataSelect
@@ -96,8 +103,8 @@ export function LabelFields({ node, set, own, disabled }: Props) {
             )}
             <FieldRow
               id={id("max_age")}
-              label="Highest age"
-              hint="How old its snapshot in prod may get. A notification can tell when it is older"
+              label={t`Highest age`}
+              hint={t`How old its snapshot in prod may get. A notification can tell when it is older`}
               errors={own("max_age")}
             >
               <Input

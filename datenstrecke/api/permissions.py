@@ -1,5 +1,7 @@
 from typing import TYPE_CHECKING
 
+from django.utils.text import format_lazy
+from django.utils.translation import gettext_lazy as _
 from rest_framework.permissions import BasePermission
 
 from datenstrecke.access.selectors import scope_granted
@@ -21,7 +23,7 @@ class HasScope(BasePermission):
         if not isinstance(user, User) or not (token is None or isinstance(token, Token)):
             return False
         for scope in view.scopes_needed(request):
-            self.message = f"Missing scope {scope}"
+            self.message = format_lazy(_("Missing scope {scope}"), scope=scope)
             if not scope_granted(
                 user=user,
                 scope=scope,

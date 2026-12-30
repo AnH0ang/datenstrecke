@@ -6,6 +6,7 @@ from difflib import unified_diff
 from pathlib import PurePosixPath
 
 import structlog
+from django.utils.translation import gettext_noop as _
 from pydantic import BaseModel, Field
 
 from datenstrecke.assistant.instructions import RULES
@@ -75,13 +76,15 @@ def change_draft_create(
     """
     change = change_get(project=project, branch=branch)
     if not change.files:
-        raise ApplicationError(f"{branch} changes nothing yet", code="nothing_changed")
+        raise ApplicationError(_("{branch} changes nothing yet"), code="nothing_changed", values={"branch": branch})
     messages = [commit.message for commit in commit_list(project=project, ref=branch)[: change.ahead]]
     sent = change_text(change=change, messages=messages, about=about, sees_rows=sees_rows)
     rules = agents_file_get(project=project, ref=branch).text
     provider = provider_get(type=language_model.type, config=language_model.config, secrets=language_model.secrets)
     if not SEATS.acquire(blocking=False):
-        raise ApplicationError("The assistant is busy with other people. Try again in a moment", code="assistant_busy")
+        raise ApplicationError(
+            _("The assistant is busy with other people. Try again in a moment"), code="assistant_busy"
+        )
     try:
         draft, usage = asyncio.run(draft_ask(provider=provider, sent=sent, rules=rules))
     finally:
@@ -107,10 +110,12 @@ async def draft_ask(*, provider: BaseProvider, sent: str, rules: str) -> tuple[D
             agent.run_stream(sent, model=model) as answer,
         ):
             draft = await answer.get_output()
-            *_, (_, usage) = usages_read(answer.all_messages())
+            *_earlier, (_answer, usage) = usages_read(answer.all_messages())
             return draft, usage
     except TimeoutError as error:
-        raise ApplicationError(f"No answer within {PATIENCE} seconds", code="language_model") from error
+        raise ApplicationError(
+            _("No answer within {patience} seconds"), code="language_model", values={"patience": PATIENCE}
+        ) from error
     except AgentRunError as error:
         raise ApplicationError(problem_of(error), code="language_model") from error
 

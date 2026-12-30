@@ -1,4 +1,7 @@
 /** One column up and down the graph, across transforms and flows. */
+
+import { t } from "@lingui/core/macro";
+
 import type { Known } from "./carry";
 import { checksNaming, type Followed, type Place, type Spot, transformFollow, WHOLE } from "./follow";
 import type { FlowGraph, FlowNode } from "./graph";
@@ -54,7 +57,7 @@ function parentsOf(graph: FlowGraph, node: FlowNode, known: Known): Parents {
     if (!dataset) continue;
     const schema = known.schemas[slot.data];
     if (dataset.kind === "table" && !schema)
-      found.gaps.push(`The columns of ${slot.data} are only known after a build`);
+      found.gaps.push(t`The columns of ${slot.data} are only known after a build`);
     for (const column of dataset.kind === "table" ? Object.keys(schema ?? {}) : [WHOLE]) {
       const followed = transformFollow(graph, node, slot.port, column, known);
       if (followed.unknown && !found.gaps.includes(followed.unknown)) found.gaps.push(followed.unknown);

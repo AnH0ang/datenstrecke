@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { HistoryIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
 
@@ -23,7 +25,9 @@ import { DriftBars } from "./DriftBars";
 /** A line over the builds, or the reason why there is none. */
 const OverTime = ({ line, builds, children }: { line: Judged[]; builds: DriftBuild[]; children: ReactNode }) => (
   <div className="space-y-2 border-t border-border/20 pt-4">
-    <h4 className="text-sm font-bold">Over the last builds</h4>
+    <h4 className="text-sm font-bold">
+      <Trans>Over the last builds</Trans>
+    </h4>
     {line.length > 1 ? (
       <CheckChart results={line} marks={versionMarks(builds)} className="h-28" />
     ) : (
@@ -42,18 +46,18 @@ export function ColumnCard({ column, scored }: { column: DriftColumn; scored: Sc
       hint={
         <span title={MEASURES[column.measure].hint}>
           {measureText(column)}
-          {column.kind === "text" && ". Free text is compared by its length"}
+          {column.kind === "text" && `. ${t`Free text is compared by its length`}`}
         </span>
       }
     >
       <div className="space-y-4">
-        <DriftBars bars={column.bars} kind={column.kind} names={{ before: "Training data", after: scored.node }} />
+        <DriftBars bars={column.bars} kind={column.kind} names={{ before: t`Training data`, after: scored.node }} />
         <OverTime line={driftLine(scored.builds, column.name)} builds={scored.builds}>
           {!scored.checked
-            ? "Add a drift check to the dataset. It then measures every build, and can warn."
+            ? t`Add a drift check to the dataset. It then measures every build, and can warn.`
             : column.judged
-              ? "The drift check has measured this column in fewer than two builds."
-              : "The drift check leaves this column out. Add it to its columns to follow it."}
+              ? t`The drift check has measured this column in fewer than two builds.`
+              : t`The drift check leaves this column out. Add it to its columns to follow it.`}
         </OverTime>
       </div>
     </Plot>
@@ -68,16 +72,16 @@ export function PredictionCard({ drift, scored }: { drift: Drift; scored: Scored
   if (!column) return null;
   return (
     <Plot
-      title="Predictions"
+      title={t`Predictions`}
       hint={
         predictions.learned
-          ? "What the model says now, and what it says about rows that it learned from. It is surer about those"
-          : `What the model says now, and what it says about ${count(predictions.rows)} rows of ${predictions.source}`
+          ? t`What the model says now, and what it says about rows that it learned from. It is surer about those`
+          : t`What the model says now, and what it says about ${count(predictions.rows)} rows of ${predictions.source}`
       }
       action={
         predictions.columns.length > 1 && (
           <Select value={column.name} onValueChange={setPicked}>
-            <SelectTrigger size="sm" aria-label="Predicted column" className="font-mono text-[0.8125rem]">
+            <SelectTrigger size="sm" aria-label={t`Predicted column`} className="font-mono text-[0.8125rem]">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -93,14 +97,14 @@ export function PredictionCard({ drift, scored }: { drift: Drift; scored: Scored
     >
       <div className="space-y-4">
         <p className="text-sm">
-          <Name>{column.name}</Name> has {MEASURES[column.measure].title} {figure(column.value)}
+          <Name>{column.name}</Name>: {MEASURES[column.measure].title} {figure(column.value)}.{" "}
           {column.status === "passed"
-            ? ", so it says about the same as before."
-            : ", so it says something else than before."}
+            ? t`The model says about the same as before.`
+            : t`The model says something else than before.`}
         </p>
         <DriftBars bars={column.bars} kind={column.kind} names={{ before: predictions.source, after: scored.node }} />
         <OverTime line={averageLine(scored.builds, column.name)} builds={scored.builds}>
-          The average prediction of each build shows up here from the second build on.
+          <Trans>The average prediction of each build shows up here from the second build on.</Trans>
         </OverTime>
       </div>
     </Plot>

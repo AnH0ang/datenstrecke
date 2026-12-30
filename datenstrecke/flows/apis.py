@@ -1,6 +1,8 @@
 import json
 
+from django.conf import settings
 from django.http import HttpResponse
+from django.utils.translation import get_language
 from drf_spectacular.types import OpenApiTypes
 from rest_framework import serializers
 from rest_framework.response import Response
@@ -10,8 +12,8 @@ from datenstrecke.access.selectors import scope_granted
 from datenstrecke.api.base import ROLES, BaseApi
 from datenstrecke.api.request import Request
 from datenstrecke.api.utils import inline_serializer
-from datenstrecke.flows.schemas import Subject, schema_of
-from datenstrecke.flows.selectors import code_get, graph_get
+from datenstrecke.flows.schemas import Subject
+from datenstrecke.flows.selectors import code_get, graph_get, schema_get
 from datenstrecke.flows.services import check_run, flow_tests_run, plan_create, preview_start, profile_run
 from datenstrecke.projects.models import MAIN, branch_of
 from datenstrecke.projects.selectors.files import code_is_new
@@ -474,14 +476,16 @@ class TestRunApi(BaseApi):
 
 
 class BaseSchemaApi(BaseApi):
-    """The JSON Schema of a part of the file format. It is the same for everybody."""
+    """The JSON Schema of a part of the file format, with its descriptions in the language of the reader."""
 
     public = True
     subject: Subject
     responses = OpenApiTypes.OBJECT
 
     def get(self, request: Request) -> Response:
-        return Response(schema_of(self.subject), headers={"Cache-Control": "public, max-age=300"})
+        schema = schema_get(subject=self.subject, language=get_language() or settings.LANGUAGE_CODE)
+        # The language comes from a cookie or from the browser. The middleware adds the header of the browser itself.
+        return Response(schema, headers={"Cache-Control": "public, max-age=300", "Vary": "Cookie"})
 
 
 class FlowSchemaGetApi(BaseSchemaApi):

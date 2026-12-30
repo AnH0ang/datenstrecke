@@ -1,8 +1,11 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { PlayIcon, PlusIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
 
 import { useEnvironment } from "@/entities/environment";
 import { edgeAdd, type FlowNode, useFlowDocument, useFlowGraph, useOverrides } from "@/entities/flow";
+import { word } from "@/shared/i18n";
 import { shortcutKeys, useCommands } from "@/shared/lib/commands";
 import { Button } from "@/shared/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/shared/ui/dropdown-menu";
@@ -32,10 +35,17 @@ function TrialPane({
   const run = (
     <>
       {picker}
-      {trial && edited && <span className="text-xs text-muted-foreground">Edited since the last run</span>}
+      {trial && edited && (
+        <span className="text-xs text-muted-foreground">
+          <Trans>Edited since the last run</Trans>
+        </span>
+      )}
       <Button size="xs" onClick={onRun}>
-        <PlayIcon /> Run
-        <Kbd className="bg-transparent text-inherit">{shortcutKeys("mod+enter").join("")}</Kbd>
+        <PlayIcon />{" "}
+        <Trans>
+          Run
+          <Kbd className="bg-transparent text-inherit">{shortcutKeys("mod+enter").join("")}</Kbd>
+        </Trans>
       </Button>
     </>
   );
@@ -52,7 +62,7 @@ function TrialPane({
     <div className="flex h-full flex-col bg-card">
       <div className="flex min-h-10 shrink-0 items-center justify-end gap-2 border-b px-4 py-1.5">{run}</div>
       <p className="p-6 text-center text-sm text-muted-foreground">
-        Run the code to see its first rows. It reads a sample of the inputs and writes nothing.
+        <Trans>Run the code to see its first rows. It reads a sample of the inputs and writes nothing.</Trans>
       </p>
     </div>
   );
@@ -83,11 +93,11 @@ export function TextEditor({ node, locked }: { node: FlowNode; locked: string | 
   useCommands([
     {
       id: "code:run",
-      title: "Run the code on the first rows",
+      title: t`Run the code on the first rows`,
       group: "Page",
       shortcut: "mod+enter",
       run,
-      disabled: python ? allowed("dataset:preview") : "Only a python transform runs on request",
+      disabled: python ? allowed("dataset:preview") : t`Only a python transform runs on request`,
     },
   ]);
   const used = [...node.inputs, ...node.outputs].map((slot) => slot.data);
@@ -112,7 +122,11 @@ export function TextEditor({ node, locked }: { node: FlowNode; locked: string | 
             {other.name}
           </DropdownMenuItem>
         ))}
-        {others(kind).length === 0 && <DropdownMenuItem disabled>No other dataset fits</DropdownMenuItem>}
+        {others(kind).length === 0 && (
+          <DropdownMenuItem disabled>
+            <Trans>No other dataset fits</Trans>
+          </DropdownMenuItem>
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   );
@@ -134,7 +148,7 @@ export function TextEditor({ node, locked }: { node: FlowNode; locked: string | 
                   <span className="font-normal text-muted-foreground">= {slot.data}</span>
                 )}
               </div>
-              {!slot.data && !locked && choice(`Choose a ${slot.kind ?? "dataset"}`, slot.port, slot.kind)}
+              {!slot.data && !locked && choice(t`Choose a ${word(slot.kind ?? "dataset")}`, slot.port, slot.kind)}
               <ul>
                 {columnsOf(slot.data).map((column) => (
                   <li key={column.name} className="flex justify-between gap-2 py-0.5 font-mono text-xs">
@@ -147,7 +161,7 @@ export function TextEditor({ node, locked }: { node: FlowNode; locked: string | 
               </ul>
             </div>
           ))}
-          {!fixed && node.more && choice(python ? "Add an input" : "Add a table", "+", node.more.kind)}
+          {!fixed && node.more && choice(python ? t`Add an input` : t`Add a table`, "+", node.more.kind)}
         </div>
       </ResizablePanel>
       <ResizableHandle />

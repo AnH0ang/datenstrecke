@@ -2,6 +2,7 @@ from typing import TYPE_CHECKING, Any
 
 from django.core.validators import RegexValidator
 from django.db import models
+from django.utils.translation import gettext
 from encrypted_fields.fields import EncryptedJSONField
 
 from datenstrecke.common.models import BaseModel
@@ -123,8 +124,10 @@ class Binding(BaseBinding):
         if self.source or self.shared is None:
             return ""
         if not self.shared.lent_to(self.connection.project):
-            return f"This project may no longer use the shared connection {self.shared.name}"
-        return f"The shared connection {self.shared.name} has nothing for {self.kind}"
+            return gettext("This project may no longer use the shared connection {name}").format(name=self.shared.name)
+        return gettext("The shared connection {name} has nothing for {kind}").format(
+            name=self.shared.name, kind=self.kind
+        )
 
     @property
     def shared_name(self) -> str:

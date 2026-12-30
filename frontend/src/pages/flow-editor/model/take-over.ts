@@ -1,3 +1,4 @@
+import { t } from "@lingui/core/macro";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
@@ -13,8 +14,8 @@ export function useTakeOver() {
     mutationFn: async () => ({ conflict: await flowMerge({ client, project, branch }) }),
     onSuccess: ({ conflict }) => {
       if (conflict)
-        toast.warning("Both sides changed the same lines. Resolve the marked places in the YAML view, then save");
-      else toast.success("Merged with the newer version. Save to keep it");
+        toast.warning(t`Both sides changed the same lines. Resolve the marked places in the YAML view, then save`);
+      else toast.success(t`Merged with the newer version. Save to keep it`);
     },
     onError: (error) => toast.error(errorText(error)),
   });

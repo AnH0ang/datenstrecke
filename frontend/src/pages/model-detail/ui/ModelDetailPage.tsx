@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Plural, Trans } from "@lingui/react/macro";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useParams } from "@tanstack/react-router";
 import { cn } from "cn";
@@ -19,7 +21,7 @@ import {
   type Version,
 } from "@/shared/api";
 import { Confirm, EmptyState, Loaded, Name, Page, PageHeader, popAt, StatusBadge } from "@/shared/kit";
-import { count, metric, moment, plural } from "@/shared/lib/format";
+import { count, metric, moment } from "@/shared/lib/format";
 import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/tabs";
@@ -59,10 +61,10 @@ export function ModelDetailPage() {
               <PageHeader title={<span className="font-mono">{node}</span>} />
               <EmptyState
                 icon={BrainCircuitIcon}
-                title="Not trained yet"
-                action={<BuildButton targets={[node]} label="Train" />}
+                title={t`Not trained yet`}
+                action={<BuildButton targets={[node]} label={t`Train`} />}
               >
-                The first build trains version 1 and registers it in MLflow.
+                <Trans>The first build trains version 1 and registers it in MLflow.</Trans>
               </EmptyState>
             </>
           )
@@ -91,8 +93,8 @@ function Detail({ node, versions, card }: DetailProps) {
   const move = useMutation({
     ...modelPointerMoveMutation(),
     onSuccess: async () => {
-      toast.success(`Version ${moving?.version ?? ""} is now current in ${env}`, {
-        description: "Scoring uses it from its next build on.",
+      toast.success(t`Version ${moving?.version ?? ""} is now current in ${env}`, {
+        description: t`Scoring uses it from its next build on.`,
       });
       setMoving(null);
       await Promise.all([
@@ -127,9 +129,9 @@ function Detail({ node, versions, card }: DetailProps) {
         badges={
           <>
             {current ? (
-              <StatusBadge tone="success">{`${env}: version ${current.version}`}</StatusBadge>
+              <StatusBadge tone="success">{t`${env}: version ${current.version}`}</StatusBadge>
             ) : (
-              <StatusBadge tone="neutral">{`No version in ${env}`}</StatusBadge>
+              <StatusBadge tone="neutral">{t`No version in ${env}`}</StatusBadge>
             )}
             <TrustBadge trust={state?.trust ?? ""} />
             {state && <AgeBadge state={state} />}
@@ -139,14 +141,23 @@ function Detail({ node, versions, card }: DetailProps) {
           !shown.target ? (
             purposeOf(shown)
           ) : shown.task === "forecasting" ? (
-            <>
-              Forecasts <Name>{shown.target}</Name> from its past
-              {shown.features.length > 1 && ` and ${plural(shown.features.length - 1, "other column")}`}.
-            </>
+            shown.features.length > 1 ? (
+              <Trans>
+                Forecasts <Name>{shown.target}</Name> from its past and{" "}
+                <Plural value={shown.features.length - 1} one="# other column" other="# other columns" />.
+              </Trans>
+            ) : (
+              <Trans>
+                Forecasts <Name>{shown.target}</Name> from its past.
+              </Trans>
+            )
           ) : (
             <>
-              Predicts <Name>{shown.target}</Name> from {count(shown.features.length)} features.{" "}
-              {shown.task === "classification" ? "A classifier." : "A regressor."}
+              <Trans>
+                Predicts <Name>{shown.target}</Name> from{" "}
+                <Plural value={shown.features.length} one="# feature" other="# features" />.
+              </Trans>{" "}
+              {shown.task === "classification" ? t`A classifier.` : t`A regressor.`}
             </>
           )
         }
@@ -155,16 +166,16 @@ function Detail({ node, versions, card }: DetailProps) {
             {!instance("model:read") && (
               <Button variant="outline" asChild>
                 <a href={`/mlflow/#/experiments?workspace=${project}`} target="_blank" rel="noreferrer">
-                  <ExternalLinkIcon /> Open in MLflow
+                  <ExternalLinkIcon /> <Trans>Open in MLflow</Trans>
                 </a>
               </Button>
             )}
             <Button variant="outline" asChild>
               <Link to="/projects/$project" params={{ project }} search={{ env, node }}>
-                <WorkflowIcon /> Open in flow
+                <WorkflowIcon /> <Trans>Open in flow</Trans>
               </Link>
             </Button>
-            <BuildButton targets={[node]} label="Retrain" />
+            <BuildButton targets={[node]} label={t`Retrain`} />
           </>
         }
       />
@@ -174,29 +185,29 @@ function Detail({ node, versions, card }: DetailProps) {
           ...(!shown.target
             ? figuresOf(shown)
             : [
-                [`${main}, validation`, metric(shown.metrics[main]), validationHint(main, shown)],
+                [t`${main}, validation`, metric(shown.metrics[main]), validationHint(main, shown)],
                 evaluation
                   ? [
                       `${main}, ${evaluation.node}`,
                       metric(evaluation.metrics[main]),
                       evaluation.recorded
-                        ? "On predictions from before the truth was known"
-                        : "On the held-out rows of the flow",
+                        ? t`On predictions from before the truth was known`
+                        : t`On the held-out rows of the flow`,
                     ]
-                  : ["Evaluation", "–", "Add an evaluate transform to measure it"],
+                  : [t`Evaluation`, "–", t`Add an evaluate transform to measure it`],
               ]),
           [
-            "Checks",
+            t`Checks`,
             shown.checks.length
-              ? `${shown.checks.filter((check) => check.status === "passed").length} of ${shown.checks.length}`
-              : "None",
+              ? t`${shown.checks.filter((check) => check.status === "passed").length} of ${shown.checks.length}`
+              : t`None`,
             broken(shown)
-              ? "This version cannot be promoted"
+              ? t`This version cannot be promoted`
               : shown.checks.length
-                ? "passed"
-                : "Add one to guard a promotion",
+                ? t`passed`
+                : t`Add one to guard a promotion`,
           ],
-          ["Versions", count(versions.length), `Last trained ${moment(versions[0]?.snapshot.built_at ?? "")}`],
+          [t`Versions`, count(versions.length), t`Last trained ${moment(versions[0]?.snapshot.built_at ?? "")}`],
         ].map(([title, value, hint], index) => (
           <Card key={title} className={cn("on-bright gap-1 px-5 py-4", popAt(index))}>
             <span className="text-sm wrap-anywhere text-muted-foreground">{title}</span>
@@ -212,19 +223,52 @@ function Detail({ node, versions, card }: DetailProps) {
           className="max-w-full justify-start overflow-x-auto overflow-y-hidden"
         >
           {found && <TabsTrigger value="found">{found}</TabsTrigger>}
-          <TabsTrigger value="versions">Versions</TabsTrigger>
-          {has("training") && <TabsTrigger value="training">Training</TabsTrigger>}
-          {has("evaluation") && <TabsTrigger value="evaluation">Evaluation</TabsTrigger>}
-          {has("explanations") && <TabsTrigger value="explanations">Explanations</TabsTrigger>}
-          {has("what-if") && <TabsTrigger value="what-if">What if</TabsTrigger>}
-          {shown.trees > 0 && <TabsTrigger value="trees">Trees</TabsTrigger>}
+          <TabsTrigger value="versions">
+            <Trans>Versions</Trans>
+          </TabsTrigger>
+          {has("training") && (
+            <TabsTrigger value="training">
+              <Trans>Training</Trans>
+            </TabsTrigger>
+          )}
+          {has("evaluation") && (
+            <TabsTrigger value="evaluation">
+              <Trans>Evaluation</Trans>
+            </TabsTrigger>
+          )}
+          {has("explanations") && (
+            <TabsTrigger value="explanations">
+              <Trans>Explanations</Trans>
+            </TabsTrigger>
+          )}
+          {has("what-if") && (
+            <TabsTrigger value="what-if">
+              <Trans>What if</Trans>
+            </TabsTrigger>
+          )}
+          {shown.trees > 0 && (
+            <TabsTrigger value="trees">
+              <Trans>Trees</Trans>
+            </TabsTrigger>
+          )}
           <TabsTrigger value="compare">
-            Compare {picks.length > 1 && <span className="text-xs text-muted-foreground">{picks.length}</span>}
+            <Trans>Compare</Trans>{" "}
+            {picks.length > 1 && <span className="text-xs text-muted-foreground">{picks.length}</span>}
           </TabsTrigger>
           {/* Without a target, nothing says later whether the model was right. */}
-          {has("quality") && <TabsTrigger value="quality">Quality</TabsTrigger>}
-          {has("drift") && <TabsTrigger value="drift">Drift</TabsTrigger>}
-          <TabsTrigger value="card">Card</TabsTrigger>
+          {has("quality") && (
+            <TabsTrigger value="quality">
+              <Trans>Quality</Trans>
+            </TabsTrigger>
+          )}
+          {has("drift") && (
+            <TabsTrigger value="drift">
+              <Trans>Drift</Trans>
+            </TabsTrigger>
+          )}
+          <TabsTrigger value="card">
+            <Trans>Card</Trans>
+          </TabsTrigger>
         </TabsList>
         <TabsContent value="found">
           {shown.task === "forecasting" ? (
@@ -289,9 +333,13 @@ function Detail({ node, versions, card }: DetailProps) {
       <Confirm
         open={moving !== null}
         onOpenChange={() => setMoving(null)}
-        title={`${moving && forward(moving) ? "Promote" : "Roll back to"} version ${moving?.version ?? ""} in ${env}?`}
-        description={`It replaces version ${current?.version ?? "–"}. What is scored with ${node} becomes stale and uses it from its next build on. Nothing is trained again.`}
-        action={moving && forward(moving) ? "Promote" : "Roll back"}
+        title={
+          moving && forward(moving)
+            ? t`Promote version ${moving.version} in ${env}?`
+            : t`Roll back to version ${moving?.version ?? ""} in ${env}?`
+        }
+        description={t`It replaces version ${current?.version ?? "–"}. What is scored with ${node} becomes stale and uses it from its next build on. Nothing is trained again.`}
+        action={moving && forward(moving) ? t`Promote` : t`Roll back`}
         disabled={move.isPending}
         onConfirm={() =>
           moving && move.mutate({ path: { project, node }, query, body: { fingerprint: moving.snapshot.fingerprint } })

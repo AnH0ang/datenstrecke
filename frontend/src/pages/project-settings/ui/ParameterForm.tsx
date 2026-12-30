@@ -1,3 +1,6 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
+
 import { useEnvironment } from "@/entities/environment";
 import { type Files, isNumber, manifestSet, paramProblem, paramTyped, type Value } from "@/entities/flow";
 import { useManifest } from "@/features/file-save";
@@ -19,9 +22,9 @@ export type ParameterDraft = {
 
 const TYPES = ["string", "int", "float", "bool", "date", "datetime"];
 const VALUES = [
-  ["value", "Default"],
-  ["prod", "In prod"],
-  ["dev", "On branches"],
+  ["value", t`Default`],
+  ["prod", t`In prod`],
+  ["dev", t`On branches`],
 ] as const;
 
 const suits =
@@ -68,15 +71,17 @@ export function ParameterForm({
   return (
     <Form form={form} className="flex h-full min-h-0 flex-col">
       <SheetHeader>
-        <SheetTitle>{known ? `Edit ${parameter.name}` : "Add a parameter"}</SheetTitle>
-        <SheetDescription>One commit on {branch}. prod uses it after you publish.</SheetDescription>
+        <SheetTitle>{known ? t`Edit ${parameter.name}` : t`Add a parameter`}</SheetTitle>
+        <SheetDescription>
+          <Trans>One commit on {branch}. prod uses it after you publish.</Trans>
+        </SheetDescription>
       </SheetHeader>
       <FieldGroup className="min-h-0 flex-1 overflow-auto p-5">
         <form.AppField name="name" validators={{ onSubmit: every(required, identifier) }}>
           {(field) => (
             <field.TextField
               id="param-name"
-              label="Name"
+              label={t`Name`}
               disabled={known}
               className="font-mono"
               placeholder="train_start"
@@ -87,9 +92,11 @@ export function ParameterForm({
           {({ state: { value: type }, handleChange }) => (
             <>
               <Field>
-                <FieldLabel>Type</FieldLabel>
+                <FieldLabel>
+                  <Trans>Type</Trans>
+                </FieldLabel>
                 <Select value={type} onValueChange={handleChange}>
-                  <SelectTrigger aria-label="Type">
+                  <SelectTrigger aria-label={t`Type`}>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -111,10 +118,10 @@ export function ParameterForm({
                     <field.TextField
                       id={`param-${name}`}
                       label={label}
-                      description={name === "value" ? undefined : "Empty uses the default."}
+                      description={name === "value" ? undefined : t`Empty uses the default.`}
                       type={type === "date" ? "date" : isNumber(type) ? "number" : "text"}
                       step="any"
-                      placeholder={type === "bool" ? "true or false" : ""}
+                      placeholder={type === "bool" ? t`true or false` : ""}
                     />
                   )}
                 </form.AppField>
@@ -123,17 +130,17 @@ export function ParameterForm({
           )}
         </form.Field>
         <form.AppField name="description">
-          {(field) => <field.TextField id="param-about" label="Description" />}
+          {(field) => <field.TextField id="param-about" label={t`Description`} />}
         </form.AppField>
       </FieldGroup>
       <SheetFooter className="flex-row justify-end">
         <Button type="button" variant="outline" onClick={onClose}>
-          Cancel
+          <Trans>Cancel</Trans>
         </Button>
         <form.Subscribe selector={(state) => !state.values.name}>
           {(empty) => (
             <Button type="submit" disabled={empty || manifest.saving}>
-              Save to the branch
+              <Trans>Save to the branch</Trans>
             </Button>
           )}
         </form.Subscribe>

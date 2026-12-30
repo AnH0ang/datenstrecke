@@ -1,4 +1,5 @@
 import type { Trial } from "@/shared/api";
+import { language } from "@/shared/i18n";
 
 export type Point = { x: number; y: number; params: Record<string, unknown> };
 
@@ -29,13 +30,15 @@ export function isWide(values: number[]): boolean {
 
 /** A number in as few digits as it takes to tell it from its neighbours. */
 export const short = (value: unknown): string =>
-  typeof value === "number" && !Number.isInteger(value) ? String(Number(value.toPrecision(3))) : String(value);
+  typeof value === "number" && !Number.isInteger(value)
+    ? value.toLocaleString(language, { maximumSignificantDigits: 3, useGrouping: false })
+    : String(value);
 
 /** Writes the ticks of an axis with as many digits as it takes to tell them apart. */
 export function tickFormat(values: number[]): (value: number) => string {
   const step = (Math.max(...values) - Math.min(...values)) / 4;
   const digits = step > 0 ? Math.min(Math.max(Math.ceil(-Math.log10(step)), 0), 6) : 3;
-  return (value) => value.toLocaleString("en", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+  return (value) => value.toLocaleString(language, { minimumFractionDigits: digits, maximumFractionDigits: digits });
 }
 
 /** The powers of ten around some values, for a logarithmic axis. */

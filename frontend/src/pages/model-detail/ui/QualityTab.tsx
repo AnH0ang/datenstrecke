@@ -1,3 +1,5 @@
+import { plural, t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
 import { cn } from "cn";
 import { ChartLineIcon } from "lucide-react";
@@ -7,7 +9,7 @@ import { useEnvironment } from "@/entities/environment";
 import { CheckBadge, CheckChart } from "@/entities/run";
 import { modelQualityListOptions, type ModelQualityListOutput } from "@/shared/api";
 import { EmptyState, Loaded, Name, StatusBadge } from "@/shared/kit";
-import { count, metric, moment, plural } from "@/shared/lib/format";
+import { count, metric, moment } from "@/shared/lib/format";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
@@ -27,19 +29,23 @@ function TrendLine({ builds, name }: { builds: QualityBuild[]; name: string }) {
   if (!trend) {
     return (
       <p className="text-sm text-muted-foreground">
-        <Name>{name}</Name> is {metric(last?.metrics[name])}. The next build shows whether version {last?.version} gets
-        better or worse.
+        <Trans>
+          <Name>{name}</Name> is {metric(last?.metrics[name])}. The next build shows whether version {last?.version}{" "}
+          gets better or worse.
+        </Trans>
       </p>
     );
   }
   return (
     <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
       <StatusBadge tone={trend.same ? "neutral" : trend.worse ? "warning" : "success"}>
-        {trend.same ? "About the same" : trend.worse ? "Worse" : "Better"}
+        {trend.same ? t`About the same` : trend.worse ? t`Worse` : t`Better`}
       </StatusBadge>
       <span>
-        <Name>{name}</Name> is {metric(trend.now)}. It was {metric(trend.before)} when version {last?.version} was
-        measured first, on {moment(trend.since)}.
+        <Trans>
+          <Name>{name}</Name> is {metric(trend.now)}. It was {metric(trend.before)} when version {last?.version} was
+          measured first, on {moment(trend.since)}.
+        </Trans>
       </span>
     </p>
   );
@@ -52,15 +58,23 @@ function Builds({ builds, shown }: { builds: QualityBuild[]; shown: string }) {
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>Built</TableHead>
-            <TableHead>Version</TableHead>
-            <TableHead className="text-right">Rows</TableHead>
+            <TableHead>
+              <Trans>Built</Trans>
+            </TableHead>
+            <TableHead>
+              <Trans>Version</Trans>
+            </TableHead>
+            <TableHead className="text-right">
+              <Trans>Rows</Trans>
+            </TableHead>
             {names.map((name) => (
               <TableHead key={name} className="text-right font-mono text-[0.8125rem]">
                 {name}
               </TableHead>
             ))}
-            <TableHead>Checks</TableHead>
+            <TableHead>
+              <Trans>Checks</Trans>
+            </TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -78,7 +92,9 @@ function Builds({ builds, shown }: { builds: QualityBuild[]; shown: string }) {
                 {build.bounds.length || build.status !== "passed" ? (
                   <CheckBadge status={build.status} />
                 ) : (
-                  <span className="text-muted-foreground">none</span>
+                  <span className="text-muted-foreground">
+                    <Trans>none</Trans>
+                  </span>
                 )}
               </TableCell>
             </TableRow>
@@ -112,14 +128,15 @@ function OneEvaluation({
           <CardTitle className="font-mono text-[0.9375rem]">{node}</CardTitle>
           <CardDescription>
             {recorded
-              ? "What was predicted before the truth was known, measured now that it is"
-              : "What each version says about the rows that this evaluation reads"}
-            . {plural(builds.length, "build")}
+              ? t`What was predicted before the truth was known, measured now that it is`
+              : t`What each version says about the rows that this evaluation reads`}
+            {". "}
+            {plural(builds.length, { one: "# build", other: "# builds" })}
           </CardDescription>
           {evaluations.length > 1 && (
             <CardAction className={BELOW}>
               <Select value={node} onValueChange={onPick}>
-                <SelectTrigger size="sm" aria-label="Evaluation" className="font-mono text-[0.8125rem]">
+                <SelectTrigger size="sm" aria-label={t`Evaluation`} className="font-mono text-[0.8125rem]">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -141,7 +158,7 @@ function OneEvaluation({
               size="sm"
               spacing={1}
               className="flex-wrap"
-              aria-label="Metric"
+              aria-label={t`Metric`}
               value={shown}
               onValueChange={(next) => next && setPicked(next)}
             >
@@ -155,8 +172,10 @@ function OneEvaluation({
             {line.length > 1 && <CheckChart axes results={line} marks={versionMarks(builds)} className="h-72" />}
             {!recorded && (
               <p className="border-t border-border/20 pt-4 text-xs text-muted-foreground">
-                To see how good the predictions turned out to be, keep them, join the truth once it is known, and
-                evaluate the result with <Name>recorded: true</Name>.
+                <Trans>
+                  To see how good the predictions turned out to be, keep them, join the truth once it is known, and
+                  evaluate the result with <Name>recorded: true</Name>.
+                </Trans>
               </p>
             )}
           </CardContent>
@@ -188,8 +207,8 @@ export function QualityTab({ node, main }: { node: string; main: string }) {
             onPick={setPicked}
           />
         ) : (
-          <EmptyState icon={ChartLineIcon} title="Nothing measures this model yet">
-            Add an evaluate transform that reads it. Each build of the evaluation then adds a point here.
+          <EmptyState icon={ChartLineIcon} title={t`Nothing measures this model yet`}>
+            <Trans>Add an evaluate transform that reads it. Each build of the evaluation then adds a point here.</Trans>
           </EmptyState>
         );
       }}

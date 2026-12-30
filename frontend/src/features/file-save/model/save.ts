@@ -1,3 +1,4 @@
+import { t } from "@lingui/core/macro";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
@@ -30,7 +31,7 @@ export function useFileSave({ quiet = false } = {}) {
         client.invalidateQueries({ queryKey: [{ _id: "branchList" }] }),
         client.invalidateQueries({ queryKey: [{ _id: "reportList" }] }),
       ]);
-      if (!quiet) toast.success(`Saved to ${branch}`);
+      if (!quiet) toast.success(t`Saved to ${branch}`);
     },
     onError: (error) => toast.error(errorText(error)),
   });

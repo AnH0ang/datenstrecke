@@ -7,6 +7,7 @@ from typing import Any
 
 import polars as pl
 from django.core.files.uploadedfile import UploadedFile
+from django.utils.translation import gettext_noop as _
 
 from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.flows.services import task_run
@@ -41,7 +42,7 @@ def counterfactuals_search(
     """The smallest changes of a row that lead to an outcome, or into a range."""
     wish = {"outcome": outcome, "min": min, "max": max}
     if all(value is None for value in wish.values()):
-        raise ApplicationError("Say what is wanted: an outcome, or min or max", code="no_wish")
+        raise ApplicationError(_("Say what is wanted: an outcome, or min or max"), code="no_wish")
     values = {**wish, **values}
     return snapshot_ask(project=project, environment=environment, snapshot=snapshot, type="counterfactual", **values)
 
@@ -78,10 +79,12 @@ def file_score(
     name = Path(file.name or "rows")
     ending = name.suffix.lower().removeprefix(".")
     if ending not in ("csv", "xlsx", "parquet"):
-        raise ApplicationError("Upload a CSV, Excel (.xlsx) or Parquet file", code="unknown_file_type")
+        raise ApplicationError(_("Upload a CSV, Excel (.xlsx) or Parquet file"), code="unknown_file_type")
     if (file.size or 0) > LARGEST:
         raise ApplicationError(
-            f"The file is larger than {LARGEST // 1024**2} MB. Score it with a predict transform", code="too_large"
+            _("The file is larger than {value} MB. Score it with a predict transform"),
+            code="too_large",
+            values={"value": LARGEST // 1024**2},
         )
     store, token = store_open(project.slug), uuid.uuid4().hex
     place, into = upload_path(store, f"{token}.{ending}"), upload_path(store, f"{token}-scored.parquet")

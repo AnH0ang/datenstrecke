@@ -1,11 +1,13 @@
-import type { ReactNode } from "react";
+import { i18n } from "@lingui/core";
+import { I18nProvider } from "@lingui/react";
+import { createElement, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 
 function rendered<T>(element: ReactNode, read: (holder: HTMLElement) => T): T {
   const holder = document.createElement("div");
   const root = createRoot(holder);
-  flushSync(() => root.render(element));
+  flushSync(() => root.render(createElement(I18nProvider, { i18n }, element)));
   const result = read(holder);
   // Not at once: React may still be at work on the page that asked for it.
   setTimeout(() => root.unmount());

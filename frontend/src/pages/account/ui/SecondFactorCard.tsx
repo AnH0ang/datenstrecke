@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
@@ -27,23 +29,30 @@ export function SecondFactorCard() {
   return (
     <Card className="gap-4 py-5">
       <CardHeader className="px-5">
-        <CardTitle>Second factor</CardTitle>
+        <CardTitle>
+          <Trans>Second factor</Trans>
+        </CardTitle>
         <CardDescription>
-          The sign-in then also asks for a code of an authenticator app on your phone. Your tokens go on working without
-          one.
+          <Trans>
+            The sign-in then also asks for a code of an authenticator app on your phone. Your tokens go on working
+            without one.
+          </Trans>
         </CardDescription>
         <CardAction>
           {data && (
             <Button size="sm" variant="outline" onClick={() => (data.since ? setOpen("removal") : setUp())}>
-              {data.since ? "Turn off" : "Set up"}
+              {data.since ? t`Turn off` : t`Set up`}
             </Button>
           )}
         </CardAction>
       </CardHeader>
       {data?.since && (
         <CardContent className="px-5 text-sm">
-          On since <Ago at={data.since} />. {data.recovery_codes} of 10 recovery codes are left.
-          {data.recovery_codes < 3 && " For new ones, turn it off and set it up again."}
+          <Trans>
+            On since <Ago at={data.since} />.
+          </Trans>{" "}
+          {t`${data.recovery_codes} of 10 recovery codes are left.`}
+          {data.recovery_codes < 3 && ` ${t`For new ones, turn it off and set it up again.`}`}
         </CardContent>
       )}
       <Dialog open={open !== null} onOpenChange={(next) => !next && close()}>

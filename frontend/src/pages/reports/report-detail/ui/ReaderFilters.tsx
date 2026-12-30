@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { cn } from "cn";
 import { CheckIcon, ChevronDownIcon, TriangleAlertIcon, XIcon } from "lucide-react";
 import { useState } from "react";
@@ -25,7 +27,7 @@ export function ReaderFilters({ filters, choices, onChange }: Props) {
   return (
     <div
       role="group"
-      aria-label="Filters"
+      aria-label={t`Filters`}
       className="sticky top-0 z-30 -mx-6 -my-3 flex flex-wrap items-center gap-2 bg-background px-6 py-3 print:static print:my-0"
     >
       {filters.map((filter) => {
@@ -67,7 +69,7 @@ export function ReaderFilters({ filters, choices, onChange }: Props) {
       })}
       {choices.length > 0 && (
         <Button variant="ghost" size="sm" className="print:hidden" onClick={() => onChange([])}>
-          <XIcon /> Clear
+          <XIcon /> <Trans>Clear</Trans>
         </Button>
       )}
     </div>
@@ -91,26 +93,28 @@ function Values({
     onChange(chosen.includes(value) ? chosen.filter((other) => other !== value) : [...chosen, value]);
   return (
     <Command>
-      <CommandInput placeholder="Search…" value={typed} onValueChange={setTyped} />
+      <CommandInput placeholder={t`Search…`} value={typed} onValueChange={setTyped} />
       <CommandList>
-        <CommandEmpty>Nothing found</CommandEmpty>
+        <CommandEmpty>
+          <Trans>Nothing found</Trans>
+        </CommandEmpty>
         <CommandGroup>
           {values.map((value) => (
             <CommandItem key={value} value={value} aria-checked={chosen.includes(value)} onSelect={() => toggle(value)}>
               <CheckIcon className={chosen.includes(value) ? "opacity-100" : "opacity-0"} />
-              <span className="truncate">{value || "(empty)"}</span>
+              <span className="truncate">{value || t`(empty)`}</span>
             </CommandItem>
           ))}
           {free && (
             <CommandItem value={typed} onSelect={() => toggle(typed.trim())}>
-              <CheckIcon className="opacity-0" /> Use “{typed.trim()}”
+              <CheckIcon className="opacity-0" /> <Trans>Use “{typed.trim()}”</Trans>
             </CommandItem>
           )}
         </CommandGroup>
       </CommandList>
       {filter.more && (
         <p className="border-t px-3 py-2 text-xs text-muted-foreground">
-          The first {filter.values.length} values. Type another one in full to use it.
+          <Trans>The first {filter.values.length} values. Type another one in full to use it.</Trans>
         </p>
       )}
     </Command>
@@ -147,14 +151,14 @@ function Span({
       )}
       <div className="grid grid-cols-2 gap-2">
         <End
-          title="From"
+          title={t`From`}
           value={low}
           filter={filter}
           other={filter.low}
           onChange={(next) => onChange({ low: next, high })}
         />
         <End
-          title="To"
+          title={t`To`}
           value={high}
           filter={filter}
           other={filter.high}

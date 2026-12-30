@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { MoreHorizontalIcon, PencilIcon, PlugZapIcon, PlusIcon, Trash2Icon, WaypointsIcon } from "lucide-react";
 import { useState } from "react";
@@ -50,8 +52,8 @@ export function SharedConnectionsPage() {
   const test = useMutation({
     ...sharedConnectionTestMutation(),
     onSuccess: ({ ok, error }, { path: { name }, body }) => {
-      if (ok) toast.success(`${name} works in ${body.kind}`);
-      else toast.error(`${name} does not work in ${body.kind}`, { description: error });
+      if (ok) toast.success(t`${name} works in ${body.kind}`);
+      else toast.error(t`${name} does not work in ${body.kind}`, { description: error });
       void refresh();
     },
     onError: failed,
@@ -76,14 +78,14 @@ export function SharedConnectionsPage() {
     });
   const add = (
     <ActionButton blocked={blocked} onClick={() => open()}>
-      <PlusIcon /> Add shared connection
+      <PlusIcon /> <Trans>Add shared connection</Trans>
     </ActionButton>
   );
   return (
     <Page>
       <PageHeader
-        title="Shared connections"
-        description="Kept here once for several projects, with their secrets. A project names one in its settings instead of holding credentials of its own."
+        title={t`Shared connections`}
+        description={t`Kept here once for several projects, with their secrets. A project names one in its settings instead of holding credentials of its own.`}
         actions={add}
       />
       <Loaded query={connections}>
@@ -93,11 +95,19 @@ export function SharedConnectionsPage() {
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Name</TableHead>
+                    <TableHead>
+                      <Trans>Name</Trans>
+                    </TableHead>
                     <TableHead>prod</TableHead>
-                    <TableHead>Branches</TableHead>
-                    <TableHead>May use it</TableHead>
-                    <TableHead>Used by</TableHead>
+                    <TableHead>
+                      <Trans>Branches</Trans>
+                    </TableHead>
+                    <TableHead>
+                      <Trans>May use it</Trans>
+                    </TableHead>
+                    <TableHead>
+                      <Trans>Used by</Trans>
+                    </TableHead>
                     <TableHead className="w-12" />
                   </TableRow>
                 </TableHeader>
@@ -115,28 +125,32 @@ export function SharedConnectionsPage() {
                       ))}
                       <TableCell className="max-w-44 truncate text-xs" title={connection.projects.join(", ")}>
                         {connection.everywhere ? (
-                          "Every project"
+                          t`Every project`
                         ) : connection.projects.length ? (
                           <span className="font-mono">{connection.projects.join(", ")}</span>
                         ) : (
-                          <span className="text-muted-foreground">No project yet</span>
+                          <span className="text-muted-foreground">
+                            <Trans>No project yet</Trans>
+                          </span>
                         )}
                       </TableCell>
                       <TableCell className="max-w-44 truncate font-mono text-xs" title={usersOf(connection).join(", ")}>
                         {usersOf(connection).join(", ") || (
-                          <span className="font-sans text-muted-foreground">Nobody</span>
+                          <span className="font-sans text-muted-foreground">
+                            <Trans>Nobody</Trans>
+                          </span>
                         )}
                       </TableCell>
                       <TableCell>
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon-sm" aria-label={`Actions for ${connection.name}`}>
+                            <Button variant="ghost" size="icon-sm" aria-label={t`Actions for ${connection.name}`}>
                               <MoreHorizontalIcon />
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
                             <DropdownMenuItem onSelect={() => open(connection)}>
-                              <PencilIcon /> Edit
+                              <PencilIcon /> <Trans>Edit</Trans>
                             </DropdownMenuItem>
                             {connection.bindings.map(({ kind }) => (
                               <DropdownMenuItem
@@ -146,11 +160,11 @@ export function SharedConnectionsPage() {
                                   test.mutate({ path: { name: connection.name }, body: { kind: kind as Kind } })
                                 }
                               >
-                                <PlugZapIcon /> Test in {kind}
+                                <PlugZapIcon /> <Trans>Test in {kind}</Trans>
                               </DropdownMenuItem>
                             ))}
                             <DropdownMenuItem variant="destructive" onSelect={() => setDeleting(connection)}>
-                              <Trash2Icon /> Delete
+                              <Trash2Icon /> <Trans>Delete</Trans>
                             </DropdownMenuItem>
                           </DropdownMenuContent>
                         </DropdownMenu>
@@ -161,8 +175,11 @@ export function SharedConnectionsPage() {
               </Table>
             </Card>
           ) : (
-            <EmptyState icon={WaypointsIcon} title="No shared connections yet" action={add}>
-              Add one when several projects read from the same database or bucket. A new password is then entered once.
+            <EmptyState icon={WaypointsIcon} title={t`No shared connections yet`} action={add}>
+              <Trans>
+                Add one when several projects read from the same database or bucket. A new password is then entered
+                once.
+              </Trans>
             </EmptyState>
           )
         }
@@ -174,7 +191,7 @@ export function SharedConnectionsPage() {
               draft={draft}
               shapes={Object.fromEntries(Object.entries(shapes).filter(([type]) => type !== "local"))}
               projects={projects?.projects.map((project) => project.slug) ?? []}
-              about="The projects see where it leads, and never its secrets. What it has for prod is only used in prod."
+              about={t`The projects see where it leads, and never its secrets. What it has for prod is only used in prod.`}
               onSave={async ({ name, description, everywhere, projects: lent, prod, dev }, anyway) => {
                 const { data } = await sharedConnectionSet({
                   path: { name },
@@ -204,13 +221,13 @@ export function SharedConnectionsPage() {
       <Confirm
         open={deleting !== null}
         onOpenChange={() => setDeleting(null)}
-        title={`Delete the shared connection ${deleting?.name ?? ""}?`}
+        title={t`Delete the shared connection ${deleting?.name ?? ""}?`}
         description={
           usersOf(deleting).length
-            ? `${usersOf(deleting).join(" and ")} ${usersOf(deleting).length === 1 ? "uses" : "use"} it, and builds that need it will fail. Its secrets are deleted as well.`
-            : "No project uses it. Its secrets are deleted as well."
+            ? t`These projects use it, and builds that need it will fail: ${usersOf(deleting).join(", ")}. Its secrets are deleted as well.`
+            : t`No project uses it. Its secrets are deleted as well.`
         }
-        action="Delete"
+        action={t`Delete`}
         destructive
         onConfirm={() =>
           deleting &&

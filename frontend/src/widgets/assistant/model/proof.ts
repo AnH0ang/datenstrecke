@@ -2,9 +2,12 @@
  * What is known after a try, and what is not. Every number in it comes from the API: from the build, from the flow tests
  * and from the comparison with `prod`. The model has no part in it.
  */
+
+import { t } from "@lingui/core/macro";
+
 import { summary } from "@/entities/comparison";
 import type { FlowGraph, FlowNode } from "@/entities/flow";
-import { isActive } from "@/entities/run";
+import { isActive, reasonText } from "@/entities/run";
 import type {
   CheckResult,
   ComparisonCreateOutput,
@@ -12,7 +15,7 @@ import type {
   RunGetOutput,
   TestRunOutput,
 } from "@/shared/api";
-import { count, plural } from "@/shared/lib/format";
+import { count, rows as rowsOf } from "@/shared/lib/format";
 
 /** An answer of the API, or why there is none. */
 export type Answer<Data> = { data: Data } | { problem: string };
@@ -135,7 +138,7 @@ export function proofOf(
       rows: compared?.rows
         ? { added: compared.rows.added, removed: compared.rows.removed, changed: compared.rows.changed }
         : null,
-      text: !before ? "New" : compared?.rows ? sentence(compared) : "Rows not compared",
+      text: !before ? t`New` : compared?.rows ? sentence(compared) : t`Rows not compared`,
       columns,
     };
   });
@@ -149,24 +152,24 @@ export function proofOf(
 
   const names = (nodes: FlowNode[]) => nodes.map((node) => node.name);
   const gaps: Gap[] = [
-    ...gap("Waits for an approval, so it is not compared, and what comes after it is not built", waiting),
-    ...gap("Not compared, because the step failed", within("failed")),
-    ...gap("Not built, because something before it failed", within("skipped")),
-    ...[...left].flatMap(([reason, kept]) => gap(`Left as it was (${reason})`, names(kept))),
-    ...gap("No check looks at it", names(unchecked)),
+    ...gap(t`Waits for an approval, so it is not compared, and what comes after it is not built`, waiting),
+    ...gap(t`Not compared, because the step failed`, within("failed")),
+    ...gap(t`Not built, because something before it failed`, within("skipped")),
+    ...[...left].flatMap(([reason, kept]) => gap(t`Left as it was (${reasonText(reason)})`, names(kept))),
+    ...gap(t`No check looks at it`, names(unchecked)),
     ...("problem" in tests
-      ? [{ text: "The flow tests did not run.", problem: tests.problem }]
+      ? [{ text: t`The flow tests did not run.`, problem: tests.problem }]
       : tested.length
-        ? gap("No flow test covers it", untested)
-        : [{ text: "This branch has no flow tests." }]),
-    ...("problem" in changes ? [{ text: "Nothing was compared with prod.", problem: changes.problem }] : []),
-    ...gap("Not in prod yet, so there is nothing to compare with", names(tables).filter(isNew)),
-    ...gap("Rows not compared, because nothing names one", keyless, " A `unique` check would help."),
+        ? gap(t`No flow test covers it`, untested)
+        : [{ text: t`This branch has no flow tests.` }]),
+    ...("problem" in changes ? [{ text: t`Nothing was compared with prod.`, problem: changes.problem }] : []),
+    ...gap(t`Not in prod yet, so there is nothing to compare with`, names(tables).filter(isNew)),
+    ...gap(t`Rows not compared, because nothing names one`, keyless, ` ${t`A \`unique\` check would help.`}`),
     ...Object.entries(comparisons).flatMap(([name, found]) =>
-      "problem" in found ? [{ text: `The rows of \`${name}\` were not compared.`, problem: found.problem }] : [],
+      "problem" in found ? [{ text: t`The rows of \`${name}\` were not compared.`, problem: found.problem }] : [],
     ),
-    ...gap("Keeps no snapshot, so only what reads it was checked and compared", within("inlined")),
-    ...gap("Holds no rows to compare. Its page has the metrics", names(built.filter((node) => node.kind !== "table"))),
+    ...gap(t`Keeps no snapshot, so only what reads it was checked and compared`, within("inlined")),
+    ...gap(t`Holds no rows to compare. Its page has the metrics`, names(built.filter((node) => node.kind !== "table"))),
   ];
   const failed = broken.length > 0 || testsFailed.length > 0 || run?.status === "failed" || run?.status === "cancelled";
   const listed = new Set(changed.map((item) => item.node));
@@ -175,7 +178,7 @@ export function proofOf(
     built: (run?.nodes ?? []).filter((item) => item.status === "built").length,
     reused: (run?.nodes ?? []).filter((item) => item.status === "reused").length,
     broken,
-    error: run?.status === "cancelled" ? "The build was cancelled" : (run?.error ?? ""),
+    error: run?.status === "cancelled" ? t`The build was cancelled` : (run?.error ?? ""),
     passed: (run?.checks.length ?? 0) - checks.length,
     checks: checks.filter((check) => check.status !== "waiting"),
     testsPassed: tested.length - testsFailed.length,
@@ -188,7 +191,7 @@ export function proofOf(
 
 const sentence = (compared: ComparisonCreateOutput) => {
   const text = summary(compared);
-  return text === "None" ? "The same rows" : text;
+  return text === t`None` ? t`The same rows` : text;
 };
 
 /** The rows of a dataset in both, such as "5,000 → 4,870 rows". */
@@ -196,8 +199,8 @@ export const rowsText = ({ before, after }: Difference) =>
   before === null || after === null || before === after
     ? after === null
       ? ""
-      : plural(after, "row")
-    : `${count(before)} → ${plural(after, "row")}`;
+      : rowsOf(after)
+    : `${count(before)} → ${rowsOf(after)}`;
 
 /** What a model gets to know about it. It holds no value of a row, unless the model may see rows. */
 export function proofFacts(proof: Proof, clean: (text: string) => string, foundOf: (check: CheckResult) => object) {

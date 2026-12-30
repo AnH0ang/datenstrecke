@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import {
   ChartColumnIcon,
   HashIcon,
@@ -52,10 +54,10 @@ type Props = {
 };
 
 const KINDS: { label: string; icon: LucideIcon; item: ReportItem }[] = [
-  { label: "Chart", icon: ChartColumnIcon, item: { type: "chart" } },
-  { label: "Key figure", icon: HashIcon, item: { type: "chart", kind: "figure", width: "quarter" } },
-  { label: "Table", icon: Table2Icon, item: { type: "table", rows: 10 } },
-  { label: "Text", icon: TypeIcon, item: { type: "text", text: "" } },
+  { label: t`Chart`, icon: ChartColumnIcon, item: { type: "chart" } },
+  { label: t`Key figure`, icon: HashIcon, item: { type: "chart", kind: "figure", width: "quarter" } },
+  { label: t`Table`, icon: Table2Icon, item: { type: "table", rows: 10 } },
+  { label: t`Text`, icon: TypeIcon, item: { type: "text", text: "" } },
 ];
 
 /** A report while it is edited: the page itself. Its tools stand in the bar at the top, and on each tile. */
@@ -110,36 +112,36 @@ export function ReportEditor(props: Props) {
     setFilter(draft.filters.length);
   };
 
-  const group = "Report";
-  const none = chosen ? undefined : "Choose a tile first";
+  const group = t`Report`;
+  const none = chosen ? undefined : t`Choose a tile first`;
   useCommands([
     {
       id: "report:save",
-      title: "Save the report",
+      title: t`Save the report`,
       group,
       shortcut: "mod+s",
       run: store,
-      disabled: titled ? undefined : "Give the report a title first",
+      disabled: titled ? undefined : t`Give the report a title first`,
     },
     {
       id: "report:undo",
-      title: "Undo",
+      title: t`Undo`,
       group,
       shortcut: "mod+z",
       run: edit.undo,
-      disabled: edit.canUndo ? undefined : "Nothing to undo",
+      disabled: edit.canUndo ? undefined : t`Nothing to undo`,
     },
     {
       id: "report:redo",
-      title: "Redo",
+      title: t`Redo`,
       group,
       shortcut: "mod+shift+z",
       run: edit.redo,
-      disabled: edit.canRedo ? undefined : "Nothing to redo",
+      disabled: edit.canRedo ? undefined : t`Nothing to redo`,
     },
     {
       id: "report:duplicate",
-      title: "Duplicate the tile",
+      title: t`Duplicate the tile`,
       group,
       shortcut: "mod+d",
       run: () => chosen && add(chosen.item, chosen.id),
@@ -147,7 +149,7 @@ export function ReportEditor(props: Props) {
     },
     {
       id: "report:remove",
-      title: "Remove the tile",
+      title: t`Remove the tile`,
       group,
       shortcut: "delete",
       run: () => chosen && remove(chosen.id),
@@ -155,7 +157,7 @@ export function ReportEditor(props: Props) {
     },
     {
       id: "report:deselect",
-      title: "Choose no tile",
+      title: t`Choose no tile`,
       group,
       shortcut: "escape",
       run: () => setSelected(null),
@@ -163,7 +165,7 @@ export function ReportEditor(props: Props) {
     },
     ...KINDS.map(({ label, item }) => ({
       id: `report:add-${label}`,
-      title: `Add a ${label.toLowerCase()}`,
+      title: t`Add a ${label.toLowerCase()}`,
       group,
       run: () => begin(item),
     })),
@@ -175,7 +177,7 @@ export function ReportEditor(props: Props) {
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button size="sm" variant="outline">
-              <PlusIcon /> Add
+              <PlusIcon /> <Trans>Add</Trans>
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent
@@ -190,17 +192,17 @@ export function ReportEditor(props: Props) {
             ))}
             <DropdownMenuSeparator />
             <DropdownMenuItem disabled={!draft.tiles.some(({ item }) => item.type !== "text")} onSelect={filterAdd}>
-              <ListFilterIcon /> Filter for readers
+              <ListFilterIcon /> <Trans>Filter for readers</Trans>
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
-        <IconButton label={`Undo (${shortcutKeys("mod+z").join("")})`} disabled={!edit.canUndo} onClick={edit.undo}>
+        <IconButton label={t`Undo (${shortcutKeys("mod+z").join("")})`} disabled={!edit.canUndo} onClick={edit.undo}>
           <Undo2Icon />
         </IconButton>
         {/* A phone has no room for it. */}
         <span className="max-sm:hidden">
           <IconButton
-            label={`Redo (${shortcutKeys("mod+shift+z").join("")})`}
+            label={t`Redo (${shortcutKeys("mod+shift+z").join("")})`}
             disabled={!edit.canRedo}
             onClick={edit.redo}
           >
@@ -209,27 +211,27 @@ export function ReportEditor(props: Props) {
         </span>
         <ReportSettings draft={draft} onChange={edit.set} />
         <Button size="sm" variant="outline" onClick={() => (changed ? setLeaving(true) : onClose())}>
-          Cancel
+          <Trans>Cancel</Trans>
         </Button>
         <Button size="sm" disabled={save.isPending || !titled} onClick={store}>
-          <SaveIcon /> Save
+          <SaveIcon /> <Trans>Save</Trans>
         </Button>
       </HeaderActions>
       <div className="min-w-0 space-y-1">
         <input
-          aria-label="Title of the report"
+          aria-label={t`Title of the report`}
           aria-invalid={!titled}
           className="-mx-2 block w-[calc(100%+1rem)] rounded-md bg-transparent px-2 text-2xl font-extrabold tracking-tight outline-none hover:bg-muted focus:bg-muted focus-visible:ring-2 focus-visible:ring-ring aria-invalid:ring-2 aria-invalid:ring-destructive"
           value={draft.title}
-          placeholder="Title of the report"
+          placeholder={t`Title of the report`}
           onChange={(event) => edit.set({ title: event.target.value }, "title")}
         />
         <textarea
-          aria-label="Description of the report"
+          aria-label={t`Description of the report`}
           rows={1}
           className="-mx-2 block field-sizing-content w-[min(42rem,100%)] resize-none rounded-md bg-transparent px-2 text-sm text-muted-foreground outline-none hover:bg-muted focus:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
           value={draft.description}
-          placeholder="Add a description"
+          placeholder={t`Add a description`}
           onChange={(event) => edit.set({ description: event.target.value }, "description")}
         />
       </div>
@@ -280,7 +282,7 @@ export function ReportEditor(props: Props) {
       ) : (
         <EmptyState
           icon={PresentationIcon}
-          title="Nothing on this report yet"
+          title={t`Nothing on this report yet`}
           action={
             <div className="flex flex-wrap justify-center gap-2">
               {KINDS.map(({ label, icon: Icon, item }) => (
@@ -291,8 +293,10 @@ export function ReportEditor(props: Props) {
             </div>
           }
         >
-          Start with a chart, a number, a table, or a text. Afterwards, drag it where it belongs, and pull at its edges
-          to change its size.
+          <Trans>
+            Start with a chart, a number, a table, or a text. Afterwards, drag it where it belongs, and pull at its
+            edges to change its size.
+          </Trans>
         </EmptyState>
       )}
       {opened && (
@@ -310,9 +314,9 @@ export function ReportEditor(props: Props) {
       <Confirm
         open={leaving}
         onOpenChange={setLeaving}
-        title="Discard your changes?"
-        description="The report stays as it was before you began to edit it."
-        action="Discard"
+        title={t`Discard your changes?`}
+        description={t`The report stays as it was before you began to edit it.`}
+        action={t`Discard`}
         destructive
         onConfirm={onClose}
       />
@@ -320,7 +324,7 @@ export function ReportEditor(props: Props) {
         unsaved={changed}
         warning={(next, current) =>
           (next.pathname !== current.pathname || branchKey(next) !== branchKey(current) || !next.search.edit) &&
-          "The edits of this report are not saved. Leaving it discards them."
+          t`The edits of this report are not saved. Leaving it discards them.`
         }
       />
     </Page>

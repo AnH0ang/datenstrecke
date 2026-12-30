@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { DownloadIcon, SearchIcon } from "lucide-react";
 import { useDeferredValue, useState } from "react";
@@ -23,15 +25,15 @@ export function AuditSettings() {
   return (
     <Page>
       <PageHeader
-        title="Audit log"
-        description="Every change, every preview and export, every approval and every pointer that moved. Entries are never changed."
+        title={t`Audit log`}
+        description={t`Every change, every preview and export, every approval and every pointer that moved. Entries are never changed.`}
         actions={
           <ActionButton variant="outline" blocked={blocked} asChild={!blocked}>
             {blocked ? (
-              "Export"
+              t`Export`
             ) : (
               <a href={`/api/v1/projects/${project}/audit/export`} download>
-                <DownloadIcon /> Export as JSON lines
+                <DownloadIcon /> <Trans>Export as JSON lines</Trans>
               </a>
             )}
           </ActionButton>
@@ -48,8 +50,8 @@ export function AuditSettings() {
             <InputGroupInput
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              placeholder="Person, operation or target"
-              aria-label="Search the log"
+              placeholder={t`Person, operation or target`}
+              aria-label={t`Search the log`}
             />
           </InputGroup>
           <Loaded query={log}>{(entries) => <AuditTable entries={entries} />}</Loaded>
@@ -60,7 +62,7 @@ export function AuditSettings() {
               disabled={log.isFetchingNextPage}
               onClick={() => void log.fetchNextPage()}
             >
-              Show older entries
+              <Trans>Show older entries</Trans>
             </Button>
           )}
         </>

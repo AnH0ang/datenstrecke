@@ -1,6 +1,6 @@
-<!doctype html>
+{% load i18n %}{% get_current_language as language %}<!doctype html>
 {# Mail programs know little CSS and leave out what stands in a <style>, so everything stands at its element. #}
-<html lang="en">
+<html lang="{{ language }}">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -18,7 +18,7 @@
                 <p style="margin: 0;">{{ text|linebreaksbr }}</p>
                 {% if link %}
                 <p style="margin: 20px 0;"><a href="{{ link }}" style="display: inline-block; padding: 8px 14px; background: #4da2ff; border: 2px solid #0b1030; color: #0b1030; font-weight: bold; text-decoration: none;">{{ button }}</a></p>
-                <p style="margin: 0; color: #565a70; font-size: 13px;">If the button does nothing, copy this address into your browser:<br /><a href="{{ link }}" style="color: #565a70; word-break: break-all;">{{ link }}</a></p>
+                <p style="margin: 0; color: #565a70; font-size: 13px;">{% translate "If the button does nothing, copy this address into your browser:" %}<br /><a href="{{ link }}" style="color: #565a70; word-break: break-all;">{{ link }}</a></p>
                 {% endif %}
                 {% if note %}<p style="margin: 20px 0 0; padding-top: 12px; border-top: 1px solid #d9d6ca; color: #565a70; font-size: 13px;">{{ note|linebreaksbr }}</p>{% endif %}
               </td>

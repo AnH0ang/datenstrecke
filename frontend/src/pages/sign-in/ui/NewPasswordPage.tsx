@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useMutation } from "@tanstack/react-query";
 import { Link, useLocation } from "@tanstack/react-router";
 
@@ -22,14 +24,16 @@ export function NewPasswordPage() {
   });
   const dead = !secret || errorCode(reset.error) === "dead_link";
   return (
-    <Entrance title="Choose a new password">
+    <Entrance title={t`Choose a new password`}>
       {dead ? (
         <FieldGroup>
           <FieldError>
-            {secret ? errorText(reset.error) : "This link is not complete. Copy all of it from the message."}
+            {secret ? errorText(reset.error) : t`This link is not complete. Copy all of it from the message.`}
           </FieldError>
           <FieldDescription className="text-center">
-            <Link to="/forgot-password">Ask for a new link</Link>
+            <Link to="/forgot-password">
+              <Trans>Ask for a new link</Trans>
+            </Link>
           </FieldDescription>
         </FieldGroup>
       ) : (
@@ -39,11 +43,11 @@ export function NewPasswordPage() {
               {(field) => (
                 <field.TextField
                   id="password"
-                  label="New password"
+                  label={t`New password`}
                   type="password"
                   autoComplete="new-password"
                   autoFocus
-                  description="At least 8 characters. It signs you out everywhere."
+                  description={t`At least 8 characters. It signs you out everywhere.`}
                   error={reset.isError ? errorText(reset.error) : undefined}
                 />
               )}
@@ -51,13 +55,13 @@ export function NewPasswordPage() {
             <form.AppField name="revoke_tokens">
               {(field) => (
                 <field.CheckField
-                  label="Also revoke all of my API tokens"
-                  description="They work without the password. Do this if somebody else may have one."
+                  label={t`Also revoke all of my API tokens`}
+                  description={t`They work without the password. Do this if somebody else may have one.`}
                 />
               )}
             </form.AppField>
             <Button type="submit" disabled={reset.isPending}>
-              Change password
+              <Trans>Change password</Trans>
             </Button>
           </FieldGroup>
         </Form>

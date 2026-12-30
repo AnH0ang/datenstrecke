@@ -1,3 +1,4 @@
+import { t } from "@lingui/core/macro";
 import { useParams, useSearch } from "@tanstack/react-router";
 
 import { useAllowed } from "@/entities/session/@x/environment";
@@ -16,6 +17,6 @@ export function useEnvironment() {
   const allowed = useAllowed(project, env);
   const branch = branchOf(env);
   const isMain = branch === "main";
-  const locked = isMain ? "main is read-only. Edit on a branch" : allowed("flow:write");
+  const locked = isMain ? t`main is read-only. Edit on a branch` : allowed("flow:write");
   return { project, env, branch, isMain, allowed, locked, path: { project }, query: { env } };
 }

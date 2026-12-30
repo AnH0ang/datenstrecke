@@ -4,6 +4,7 @@ from urllib.parse import urlsplit
 import pygit2
 import structlog
 from django.utils import timezone
+from django.utils.translation import gettext_noop as _
 
 from datenstrecke.common.services import model_update
 from datenstrecke.core.exceptions import ApplicationError
@@ -17,7 +18,7 @@ def remote_check(url: str) -> None:
     """Only addresses on the network. A path or file:// would read the server's own disk."""
     parts = urlsplit(url)
     if parts.scheme != "https" or not parts.hostname or parts.username or parts.password:
-        raise ApplicationError("Give an https address without a user name or password", code="remote_url")
+        raise ApplicationError(_("Give an https address without a user name or password"), code="remote_url")
 
 
 def remote_push(*, project: Project) -> None:

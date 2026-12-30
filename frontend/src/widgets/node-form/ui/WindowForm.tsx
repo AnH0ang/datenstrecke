@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+
 import type { Value } from "@/entities/flow";
 import type { Diagnostic } from "@/shared/api";
 import { textOf } from "@/shared/lib/text";
@@ -13,26 +15,26 @@ type Props = { inner: Value; patch: (changes: Value) => void; errors: Diagnostic
 
 /** What a window can compute: whether it reads a column, and what a number of rows means for it. */
 const FUNCTIONS: Record<string, { label: string; column?: boolean; rows?: string }> = {
-  row_number: { label: "Number of the row" },
-  rank: { label: "Rank" },
-  dense_rank: { label: "Rank without gaps" },
-  lag: { label: "Value of an earlier row", column: true, rows: "rows back" },
-  lead: { label: "Value of a later row", column: true, rows: "rows ahead" },
-  difference: { label: "Difference to an earlier row", column: true, rows: "rows back" },
-  running_sum: { label: "Running total", column: true },
-  running_mean: { label: "Running mean", column: true },
-  running_min: { label: "Smallest so far", column: true },
-  running_max: { label: "Largest so far", column: true },
-  moving_sum: { label: "Moving total", column: true, rows: "rows" },
-  moving_mean: { label: "Moving mean", column: true, rows: "rows" },
-  moving_min: { label: "Moving minimum", column: true, rows: "rows" },
-  moving_max: { label: "Moving maximum", column: true, rows: "rows" },
-  sum: { label: "Total of the group", column: true },
-  mean: { label: "Mean of the group", column: true },
-  min: { label: "Minimum of the group", column: true },
-  max: { label: "Maximum of the group", column: true },
-  count: { label: "Number of rows in the group" },
-  share: { label: "Share of the group's total", column: true },
+  row_number: { label: t`Number of the row` },
+  rank: { label: t`Rank` },
+  dense_rank: { label: t`Rank without gaps` },
+  lag: { label: t`Value of an earlier row`, column: true, rows: t`rows back` },
+  lead: { label: t`Value of a later row`, column: true, rows: t`rows ahead` },
+  difference: { label: t`Difference to an earlier row`, column: true, rows: t`rows back` },
+  running_sum: { label: t`Running total`, column: true },
+  running_mean: { label: t`Running mean`, column: true },
+  running_min: { label: t`Smallest so far`, column: true },
+  running_max: { label: t`Largest so far`, column: true },
+  moving_sum: { label: t`Moving total`, column: true, rows: "rows" },
+  moving_mean: { label: t`Moving mean`, column: true, rows: "rows" },
+  moving_min: { label: t`Moving minimum`, column: true, rows: "rows" },
+  moving_max: { label: t`Moving maximum`, column: true, rows: "rows" },
+  sum: { label: t`Total of the group`, column: true },
+  mean: { label: t`Mean of the group`, column: true },
+  min: { label: t`Minimum of the group`, column: true },
+  max: { label: t`Maximum of the group`, column: true },
+  count: { label: t`Number of rows in the group` },
+  share: { label: t`Share of the group's total`, column: true },
 };
 const ANY_TYPE = new Set(["lag", "lead"]);
 const list = (value: unknown): string[] => (Array.isArray(value) ? value.map(String) : []);
@@ -43,7 +45,7 @@ export function WindowForm({ inner, patch, errors }: Props) {
   const entries = Object.entries((inner.add ?? {}) as Record<string, Term>);
   return (
     <>
-      <FieldRow label="Within each" hint="Empty takes all rows as one group">
+      <FieldRow label={t`Within each`} hint={t`Empty takes all rows as one group`}>
         <ColumnsSelect
           value={list(inner.by)}
           onChange={(by) => patch({ by: by.length ? by : undefined })}
@@ -51,7 +53,7 @@ export function WindowForm({ inner, patch, errors }: Props) {
           disabled={disabled}
         />
       </FieldRow>
-      <FieldRow label="In the order of" hint="What is earlier and later. Empty takes the rows as they are">
+      <FieldRow label={t`In the order of`} hint={t`What is earlier and later. Empty takes the rows as they are`}>
         <OrderInput
           value={list(typeof inner.order === "string" ? [inner.order] : inner.order)}
           onChange={(order) => patch({ order: order.length ? order : undefined })}
@@ -59,12 +61,12 @@ export function WindowForm({ inner, patch, errors }: Props) {
           disabled={disabled}
         />
       </FieldRow>
-      <FieldRow label="New columns" errors={errors}>
+      <FieldRow label={t`New columns`} errors={errors}>
         <div className="@container">
           <Rows<Term>
             entries={entries}
             onChange={(next) => patch({ add: toMapping(next) })}
-            add="Add a column"
+            add={t`Add a column`}
             fresh={() => [`column_${entries.length + 1}`, { function: "row_number" }]}
             disabled={disabled}
             row={([name, term], update) => {
@@ -74,7 +76,7 @@ export function WindowForm({ inner, patch, errors }: Props) {
                   <TextInput
                     value={name}
                     onCommit={(next) => update([next, term])}
-                    aria-label="Name of the new column"
+                    aria-label={t`Name of the new column`}
                     disabled={disabled}
                   />
                   <Choice

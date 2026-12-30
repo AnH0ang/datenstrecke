@@ -1,14 +1,15 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { cn } from "cn";
 
 import { StatusBadge } from "@/shared/kit";
-import { figure } from "@/shared/lib/format";
+import { figure, percent } from "@/shared/lib/format";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
-import { percent } from "@/widgets/evaluation-report";
 
 import { type DriftColumn, MEASURES, reachOf, stateOf } from "../model/drift";
 
 const FILLS = { failed: "bg-destructive", warned: "bg-warning", passed: "bg-success" };
-const KINDS = { number: "numbers", time: "times", category: "categories", text: "free text" };
+const KINDS = { number: "numbers", time: "times", category: "categories", text: t`free text` };
 /** The bound stands in the middle of the bar, so that there is room for what lies beyond it. */
 const wide = (column: DriftColumn) => `${Math.min(reachOf(column) / 2, 1) * 100}%`;
 
@@ -21,9 +22,15 @@ export function DriftColumns({ columns, picked, onPick }: Props) {
     <Table>
       <TableHeader>
         <TableRow>
-          <TableHead>Column</TableHead>
-          <TableHead className="w-2/5">Drift</TableHead>
-          <TableHead>Importance</TableHead>
+          <TableHead>
+            <Trans>Column</Trans>
+          </TableHead>
+          <TableHead className="w-2/5">
+            <Trans>Drift</Trans>
+          </TableHead>
+          <TableHead>
+            <Trans>Importance</Trans>
+          </TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -49,14 +56,14 @@ export function DriftColumns({ columns, picked, onPick }: Props) {
                 </button>
                 <span className={cn("text-xs", !chosen && "text-muted-foreground")}>
                   {KINDS[kind]}
-                  {!feature && ", no feature"}
+                  {!feature && `, ${t`no feature`}`}
                 </span>
               </TableCell>
               <TableCell>
                 <div className="flex items-center gap-3">
                   <span
                     className="relative h-3 min-w-12 flex-1 overflow-hidden rounded-full border bg-secondary-background"
-                    title={`The line is the bound, ${MEASURES[measure].title} ${figure(column.max)}`}
+                    title={t`The line is the bound, ${MEASURES[measure].title} ${figure(column.max)}`}
                   >
                     <span
                       className={cn("block h-full border-r", judged ? FILLS[status] : "bg-muted-foreground/50")}

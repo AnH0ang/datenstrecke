@@ -1,10 +1,11 @@
+import { t } from "@lingui/core/macro";
 import { useQuery } from "@tanstack/react-query";
 
 import { useEnvironment } from "@/entities/environment";
 import type { FlowNode } from "@/entities/flow";
 import { type Diagnostic, projectListOptions, sharedListOptions } from "@/shared/api";
 import { Combobox } from "@/shared/kit";
-import { ago, count } from "@/shared/lib/format";
+import { ago, rows } from "@/shared/lib/format";
 import { textOf } from "@/shared/lib/text";
 
 import { FieldRow } from "./FieldRow";
@@ -25,20 +26,20 @@ export function ForeignField({ node, set, own, disabled }: Props) {
   const chosen = known.find((item) => `${item.project}/${item.dataset}` === node.value.dataset);
   const facts = chosen && [
     chosen.description,
-    chosen.rows !== null ? `${count(chosen.rows)} rows` : "Not built there yet",
-    chosen.built_at && `built ${ago(chosen.built_at)}`,
+    chosen.rows !== null ? rows(chosen.rows) : t`Not built there yet`,
+    chosen.built_at && t`built ${ago(chosen.built_at)}`,
   ];
   return (
     <FieldRow
       id={`${node.name}-dataset`}
-      label="Dataset"
+      label={t`Dataset`}
       required
       hint={
         facts
           ? facts.filter(Boolean).join(" · ")
           : data && !known.length
-            ? "No project shares a dataset with this one. It has to name this project under Shared with, and publish that"
-            : "What prod of the other project holds. It is read there, without a copy"
+            ? t`No project shares a dataset with this one. It has to name this project under Shared with, and publish that`
+            : t`What prod of the other project holds. It is read there, without a copy`
       }
       errors={own("dataset")}
     >
@@ -69,11 +70,11 @@ export function SharedField({ node, set, own, disabled }: Props) {
   return (
     <FieldRow
       id={`${node.name}-shared`}
-      label="Shared with"
+      label={t`Shared with`}
       hint={
         shared
-          ? "Whoever can build in such a project gets to see all rows that prod holds. It counts once it is published"
-          : "Other projects can read what prod holds, without a copy"
+          ? t`Whoever can build in such a project gets to see all rows that prod holds. It counts once it is published`
+          : t`Other projects can read what prod holds, without a copy`
       }
       errors={errors}
     >
@@ -81,9 +82,9 @@ export function SharedField({ node, set, own, disabled }: Props) {
         id={`${node.name}-shared`}
         value={shared === true ? EVERY : names ? SOME : NOBODY}
         options={[
-          { value: NOBODY, label: "No other project" },
-          { value: SOME, label: "Some projects" },
-          { value: EVERY, label: "Every project on this server" },
+          { value: NOBODY, label: t`No other project` },
+          { value: SOME, label: t`Some projects` },
+          { value: EVERY, label: t`Every project on this server` },
         ]}
         onChange={(next) => set("shared")(next === EVERY ? true : next === SOME ? [] : undefined)}
         disabled={disabled}

@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { FolderIcon, FolderOpenIcon, Table2Icon, XIcon } from "lucide-react";
@@ -32,6 +34,7 @@ import {
   errorText,
   poolListOptions,
 } from "@/shared/api";
+import { word } from "@/shared/i18n";
 import { Combobox, EmptyState, IconButton } from "@/shared/kit";
 import { bytes } from "@/shared/lib/format";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/shared/ui/accordion";
@@ -47,7 +50,7 @@ import { type FieldProps, TRAINING, UNLABELED, useSteps } from "../model/field";
 import { formatOption, isSeveral, type PlaceKind, placeKind, placeKindOf, placeMove } from "../model/place";
 import { nodeSchema, optionsOf, resolved, useFlowSchema } from "../model/schema";
 import { useVariables } from "../model/variables";
-import { UNSET, VALUES } from "../model/words";
+import { labelled, UNSET, VALUES } from "../model/words";
 import { FairnessField } from "./FairnessField";
 import { FieldRow } from "./FieldRow";
 import { LabelFields } from "./LabelFields";
@@ -90,47 +93,47 @@ const NAME = /^[a-z][a-z0-9_]*$/;
 const NOTHING = "-";
 
 const LABELS: Record<string, string> = {
-  aggregate: "Several rows in one step",
-  blend: "Best three together",
-  every: "One step is",
-  gap: "Skipped steps",
-  history: "Keep the past",
-  horizon: "Steps to look ahead",
-  known: "Known in advance",
-  lags: "Last values",
-  missing: "Steps without a value",
-  observed: "Only known afterwards",
-  series: "One series for each",
-  time: "Date or time",
-  windows: "Moving windows",
-  balance: "Rare classes",
-  calibrate: "Probabilities",
-  clusters: "Number of clusters",
-  ensemble: "Best ones together",
-  interval: "Prediction interval",
-  metrics: "More metrics",
-  monotonic: "Monotonic features",
-  names: "Names of the clusters",
-  order: "Order by time",
-  preset: "What to compare",
-  prepare: "How they become numbers",
-  select: "Prepared columns",
-  share: "Expected share",
-  early_stopping: "Stop early",
-  weight: "Weight of a row",
-  by: "Key columns",
-  into: "Parts",
-  keys: "Key columns",
-  tune: "Hyperparameter search",
-  rebuild: "Rebuild",
-  reasons: "Reasons for each row",
-  overrides: "Rules that override the model",
-  groups: "Metrics by group",
-  explain: "Explain the model",
-  recorded: "Measure recorded predictions",
-  learning_curve: "Learning curve",
+  aggregate: t`Several rows in one step`,
+  blend: t`Best three together`,
+  every: t`One step is`,
+  gap: t`Skipped steps`,
+  history: t`Keep the past`,
+  horizon: t`Steps to look ahead`,
+  known: t`Known in advance`,
+  lags: t`Last values`,
+  missing: t`Steps without a value`,
+  observed: t`Only known afterwards`,
+  series: t`One series for each`,
+  time: t`Date or time`,
+  windows: t`Moving windows`,
+  balance: t`Rare classes`,
+  calibrate: t`Probabilities`,
+  clusters: t`Number of clusters`,
+  ensemble: t`Best ones together`,
+  interval: t`Prediction interval`,
+  metrics: t`More metrics`,
+  monotonic: t`Monotonic features`,
+  names: t`Names of the clusters`,
+  order: t`Order by time`,
+  preset: t`What to compare`,
+  prepare: t`How they become numbers`,
+  select: t`Prepared columns`,
+  share: t`Expected share`,
+  early_stopping: t`Stop early`,
+  weight: t`Weight of a row`,
+  by: t`Key columns`,
+  into: t`Parts`,
+  keys: t`Key columns`,
+  tune: t`Hyperparameter search`,
+  rebuild: t`Rebuild`,
+  reasons: t`Reasons for each row`,
+  overrides: t`Rules that override the model`,
+  groups: t`Metrics by group`,
+  explain: t`Explain the model`,
+  recorded: t`Measure recorded predictions`,
+  learning_curve: t`Learning curve`,
 };
-const labelOf = (name: string) => LABELS[name] ?? (name.charAt(0).toUpperCase() + name.slice(1)).replaceAll("_", " ");
+const labelOf = (name: string) => LABELS[name] ?? labelled(name);
 const list = (value: unknown): string[] => (Array.isArray(value) ? value.map(String) : []);
 
 function PathField({ node, value, set, disabled, invalid, id }: FieldProps) {
@@ -157,7 +160,7 @@ function PathField({ node, value, set, disabled, invalid, id }: FieldProps) {
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
           <Button type="button" variant="outline" disabled={disabled || !connection}>
-            <FolderOpenIcon /> Browse
+            <FolderOpenIcon /> <Trans>Browse</Trans>
           </Button>
         </PopoverTrigger>
         <PopoverContent align="end" className="max-h-80 w-80 overflow-auto p-1">
@@ -199,7 +202,7 @@ function PathField({ node, value, set, disabled, invalid, id }: FieldProps) {
           ))}
           {data?.entries.length === 0 && (
             <p className="p-2 text-sm text-muted-foreground">
-              {connection === "project" ? "No file uploaded yet. Drop one on the canvas." : `Nothing here in ${env}`}
+              {connection === "project" ? t`No file uploaded yet. Drop one on the canvas.` : t`Nothing here in ${env}`}
             </p>
           )}
         </PopoverContent>
@@ -231,9 +234,9 @@ function ConnectionField({ node, value, set, disabled, invalid, id }: FieldProps
   const options = [
     ...(data?.connections ?? []).map((item) => ({
       value: item.name,
-      hint: item.bindings.map((binding) => binding.kind).join(", ") || "not bound",
+      hint: item.bindings.map((binding) => binding.kind).join(", ") || t`not bound`,
     })),
-    { value: "project", hint: "uploaded files" },
+    { value: "project", hint: t`uploaded files` },
   ];
   return (
     <Combobox
@@ -242,7 +245,7 @@ function ConnectionField({ node, value, set, disabled, invalid, id }: FieldProps
       value={textOf(value)}
       onChange={choose}
       options={options}
-      placeholder="Choose a connection"
+      placeholder={t`Choose a connection`}
       disabled={disabled}
       invalid={invalid}
     />
@@ -274,16 +277,16 @@ function FunctionField({ node, value, set, disabled, invalid, id }: FieldProps) 
             search={{ path: step.file, line: step.line }}
             className="text-info-ink hover:underline"
           >
-            Open {step.file}
+            <Trans>Open {step.file}</Trans>
           </Link>
-          {!trains && Object.keys(step.inputs).length > 0 && ` · reads ${Object.keys(step.inputs).join(", ")}`}
+          {!trains && Object.keys(step.inputs).length > 0 && ` · ${t`reads ${Object.keys(step.inputs).join(", ")}`}`}
         </p>
       )}
       {steps?.length === 0 && (
         <p className="text-sm text-muted-foreground">
           {trains
-            ? "Add a function to the steps folder first. It takes the features as pl.DataFrame and the labels as pl.Series, and returns a fitted BaseEstimator."
-            : "Add a function with type hints to the steps folder first."}
+            ? t`Add a function to the steps folder first. It takes the features as pl.DataFrame and the labels as pl.Series, and returns a fitted BaseEstimator.`
+            : t`Add a function with type hints to the steps folder first.`}
         </p>
       )}
     </>
@@ -293,7 +296,7 @@ function FunctionField({ node, value, set, disabled, invalid, id }: FieldProps) 
 const PortName = ({ slot }: { slot: Slot }) => (
   <span
     className="flex h-9 w-28 shrink-0 items-center truncate font-mono text-[0.8125rem]"
-    title={slot.kind ? `Takes a ${slot.kind}` : undefined}
+    title={slot.kind ? t`Takes a ${word(slot.kind)}` : undefined}
   >
     {slot.port}
     {slot.required && !slot.data && <span className="text-destructive-ink">*</span>}
@@ -326,12 +329,12 @@ function Wiring({ node, errors, disabled }: { node: FlowNode; errors: Diagnostic
   return (
     <>
       <FieldRow
-        label="Inputs"
+        label={t`Inputs`}
         hint={
           node.type === "python"
-            ? "Each input is an argument of the function"
+            ? t`Each input is an argument of the function`
             : node.more
-              ? "Each input has a port. Joins and SQL read an input by the name of its port"
+              ? t`Each input has a port. Joins and SQL read an input by the name of its port`
               : undefined
         }
         errors={own("inputs")}
@@ -349,7 +352,7 @@ function Wiring({ node, errors, disabled }: { node: FlowNode; errors: Diagnostic
                     edit((files) => portRename(files, node.name, slot.port, next), `${node.name}.inputs`)
                   }
                   className="w-28 shrink-0"
-                  aria-label="Port"
+                  aria-label={t`Port`}
                   disabled={disabled}
                 />
               )}
@@ -358,12 +361,12 @@ function Wiring({ node, errors, disabled }: { node: FlowNode; errors: Diagnostic
                 onChange={(data) => wire(slot.port, data)}
                 kind={slot.kind}
                 except={written}
-                placeholder={slot.required ? `Choose a ${slot.kind ?? "dataset"}` : "None"}
+                placeholder={slot.required ? t`Choose a ${slot.kind ?? "dataset"}` : t`None`}
                 invalid={slot.required && !slot.data}
                 disabled={disabled}
               />
               {!disabled && slot.data && !(slot.fixed && slot.required) && (
-                <IconButton label={`Remove the input ${slot.port}`} type="button" onClick={() => unwire(slot.port)}>
+                <IconButton label={t`Remove the input ${slot.port}`} type="button" onClick={() => unwire(slot.port)}>
                   <XIcon />
                 </IconButton>
               )}
@@ -375,15 +378,19 @@ function Wiring({ node, errors, disabled }: { node: FlowNode; errors: Diagnostic
               onChange={(data) => data && wire("+", data)}
               kind={node.more.kind}
               except={written}
-              placeholder="Add an input…"
+              placeholder={t`Add an input…`}
             />
           )}
-          {node.inputs.length === 0 && !node.more && <p className="text-sm text-muted-foreground">It reads nothing.</p>}
+          {node.inputs.length === 0 && !node.more && (
+            <p className="text-sm text-muted-foreground">
+              <Trans>It reads nothing.</Trans>
+            </p>
+          )}
         </div>
       </FieldRow>
       <FieldRow
-        label="Outputs"
-        hint="The datasets it writes. A name that is new here is a new dataset"
+        label={t`Outputs`}
+        hint={t`The datasets it writes. A name that is new here is a new dataset`}
         errors={own("outputs")}
       >
         <div className="space-y-2">
@@ -393,8 +400,8 @@ function Wiring({ node, errors, disabled }: { node: FlowNode; errors: Diagnostic
               <TextInput
                 value={slot.data}
                 onCommit={(next) => write(slot, next)}
-                placeholder="Name of the dataset"
-                aria-label={`Dataset of the output ${slot.port}`}
+                placeholder={t`Name of the dataset`}
+                aria-label={t`Dataset of the output ${slot.port}`}
                 invalid={!slot.data}
                 disabled={disabled}
               />
@@ -402,7 +409,9 @@ function Wiring({ node, errors, disabled }: { node: FlowNode; errors: Diagnostic
           ))}
           {node.outputs.length === 0 && (
             <p className="text-sm text-muted-foreground">
-              {node.type === "python" ? "The type hints of its function say what it gives." : "It writes nothing yet."}
+              {node.type === "python"
+                ? t`The type hints of its function say what it gives.`
+                : t`It writes nothing yet.`}
             </p>
           )}
         </div>
@@ -433,7 +442,7 @@ function MappingField({ node, name, schema, value, set, disabled }: FieldProps) 
     <Rows
       entries={entries}
       onChange={(next) => set(next.length ? toMapping(next) : undefined)}
-      add="Add"
+      add={t`Add`}
       fresh={() => [open[0] ?? "", ""]}
       disabled={disabled}
       row={([key, inner], update) => (
@@ -445,13 +454,13 @@ function MappingField({ node, name, schema, value, set, disabled }: FieldProps) 
             options={[...new Set([...known, key])]
               .filter(Boolean)
               .map((item) => ({ value: item, hint: step?.params.find((param) => param.name === item)?.type ?? "" }))}
-            placeholder="Name"
+            placeholder={t`Name`}
             disabled={disabled}
           />
           <TextInput
             value={valueShow(inner)}
             onCommit={(next) => update([key, valueParse(next)])}
-            aria-label={`Value of ${key}`}
+            aria-label={t`Value of ${key}`}
             disabled={disabled}
           />
         </>
@@ -489,7 +498,7 @@ function PartsField({ node, value, disabled }: FieldProps) {
     <Rows
       entries={entries}
       onChange={save}
-      add="Add a part"
+      add={t`Add a part`}
       fresh={() => [`part_${entries.length + 1}`, 0]}
       disabled={disabled}
       row={([part, fraction], update) => (
@@ -497,14 +506,14 @@ function PartsField({ node, value, disabled }: FieldProps) {
           <TextInput
             value={part}
             onCommit={(next) => NAME.test(next) && update([next, fraction])}
-            aria-label="Part name"
+            aria-label={t`Part name`}
             disabled={disabled}
           />
           <TextInput
             type="number"
             value={String(fraction)}
             onCommit={(next) => update([part, Number(next)])}
-            aria-label="Fraction"
+            aria-label={t`Fraction`}
             className="w-24 shrink-0"
             disabled={disabled}
           />
@@ -532,7 +541,7 @@ const SPECIAL: Record<string, (props: FieldProps) => ReactNode> = {
       value={textOf(value)}
       onChange={(next) => set(next || undefined)}
       columns={columns.filter((column) => isTime(column.type) || isNumber(column.type))}
-      placeholder="Rows are assigned by their keys or their position"
+      placeholder={t`Rows are assigned by their keys or their position`}
       disabled={disabled}
       invalid={invalid}
     />
@@ -669,7 +678,7 @@ function Description({
   disabled?: boolean | undefined;
 }) {
   return (
-    <FieldRow id={`${node.name}-description`} label="Description">
+    <FieldRow id={`${node.name}-description`} label={t`Description`}>
       <Textarea
         id={`${node.name}-description`}
         rows={1}
@@ -677,7 +686,7 @@ function Description({
         onChange={(event) => set(event.target.value || undefined)}
         onBlur={(event) => event.target.value !== event.target.value.trim() && set(event.target.value.trim())}
         placeholder={
-          node.role === "dataset" ? "What these rows are, as Markdown" : "What this transform does, as Markdown"
+          node.role === "dataset" ? t`What these rows are, as Markdown` : t`What this transform does, as Markdown`
         }
         className="min-h-9 py-1.5"
         disabled={disabled}
@@ -700,8 +709,8 @@ function Group({
   return (
     <FieldRow
       id={`${node.name}-group`}
-      label="Group"
-      hint="Draws a frame around the nodes that share it"
+      label={t`Group`}
+      hint={t`Draws a frame around the nodes that share it`}
       errors={errors}
     >
       <TextInput
@@ -729,8 +738,8 @@ function TransformForm({ node, errors, disabled, children }: Props) {
   if (isPending) return <Skeleton className="h-64" />;
   if (!schema?.properties)
     return (
-      <EmptyState icon={Table2Icon} title="Unknown type">
-        Set `type` in the YAML.
+      <EmptyState icon={Table2Icon} title={t`Unknown type`}>
+        <Trans>Set `type` in the YAML.</Trans>
       </EmptyState>
     );
 
@@ -811,7 +820,7 @@ function TransformForm({ node, errors, disabled, children }: Props) {
           className="h-auto justify-start p-0 text-muted-foreground"
           onClick={() => edit((files) => codeSwitch(files, node.name, !inline))}
         >
-          {inline ? "Use a function of the project instead" : "Write the code here instead"}
+          {inline ? t`Use a function of the project instead` : t`Write the code here instead`}
         </Button>
       )}
       <Accordion type="multiple" defaultValue={more.some((name) => own(name).length) ? ["fine"] : []}>
@@ -819,7 +828,7 @@ function TransformForm({ node, errors, disabled, children }: Props) {
           <AccordionItem value="fine" className="border-b-0">
             <AccordionTrigger className="py-2 text-muted-foreground">
               <span>
-                Weights, limits and certainty
+                <Trans>Weights, limits and certainty</Trans>
                 <SetCount count={more.filter((name) => node.value[name] !== undefined).length} />
               </span>
             </AccordionTrigger>
@@ -829,13 +838,15 @@ function TransformForm({ node, errors, disabled, children }: Props) {
           </AccordionItem>
         )}
         <AccordionItem value="more" className="border-b-0">
-          <AccordionTrigger className="py-2 text-muted-foreground">How it runs</AccordionTrigger>
+          <AccordionTrigger className="py-2 text-muted-foreground">
+            <Trans>How it runs</Trans>
+          </AccordionTrigger>
           <AccordionContent>
             <FieldGroup className="gap-5 pt-2">
               <FieldRow
                 id={`${node.name}-enabled`}
-                label="Part of a build"
-                hint="Off leaves it out of every build. What it wrote before stays, and what reads that goes on"
+                label={t`Part of a build`}
+                hint={t`Off leaves it out of every build. What it wrote before stays, and what reads that goes on`}
                 errors={own("enabled")}
               >
                 <Switch
@@ -846,7 +857,7 @@ function TransformForm({ node, errors, disabled, children }: Props) {
                 />
               </FieldRow>
               <Group node={node} set={set("group")} errors={own("group")} disabled={disabled} />
-              <FieldRow label="Pool" hint="The workers that run this transform" errors={own("pool")}>
+              <FieldRow label={t`Pool`} hint={t`The workers that run this transform`} errors={own("pool")}>
                 <Combobox
                   free
                   value={pool}
@@ -857,19 +868,19 @@ function TransformForm({ node, errors, disabled, children }: Props) {
                   disabled={disabled}
                 />
               </FieldRow>
-              <FieldRow label="Rebuild" errors={own("rebuild")}>
+              <FieldRow label={t`Rebuild`} errors={own("rebuild")}>
                 <Choice
                   value={textOf(node.value.rebuild ?? usual)}
                   options={[
-                    { value: "auto", label: "Whenever what it writes is stale" },
-                    { value: "explicit", label: "Only on request" },
+                    { value: "auto", label: t`Whenever what it writes is stale` },
+                    { value: "explicit", label: t`Only on request` },
                   ]}
                   onChange={(next) => set("rebuild")(next === usual ? undefined : next)}
                   disabled={disabled}
                 />
               </FieldRow>
               <div className="grid grid-cols-2 gap-4">
-                <FieldRow label="Timeout" errors={own("timeout")}>
+                <FieldRow label={t`Timeout`} errors={own("timeout")}>
                   <TextInput
                     value={textOf(node.value.timeout)}
                     onCommit={(next) => set("timeout")(next || undefined)}
@@ -877,7 +888,7 @@ function TransformForm({ node, errors, disabled, children }: Props) {
                     disabled={disabled}
                   />
                 </FieldRow>
-                <FieldRow label="Extra attempts" errors={own("retries")}>
+                <FieldRow label={t`Extra attempts`} errors={own("retries")}>
                   <TextInput
                     type="number"
                     value={valueShow(node.value.retries ?? 2)}
@@ -912,9 +923,9 @@ const PLACE = [
 
 /** What the link to another kind of place says. */
 const MOVES: Record<PlaceKind, string> = {
-  path: "Use a file instead",
-  table: "Use a database table instead",
-  request: "Ask a web service instead",
+  path: t`Use a file instead`,
+  table: t`Use a database table instead`,
+  request: t`Ask a web service instead`,
 };
 
 /**
@@ -969,24 +980,24 @@ function DatasetForm({ node, errors, disabled }: Props) {
       <Description node={node} set={set("description")} disabled={disabled} />
       <LabelFields node={node} set={set} own={own} disabled={disabled} />
       <FieldRow
-        label="Where it lives"
+        label={t`Where it lives`}
         hint={
           written
-            ? `${node.writer?.name} writes it. In a connection it is written there once its checks have passed`
-            : "No transform writes it, so it is read from somewhere, or its rows stand in the flow"
+            ? t`${node.writer?.name ?? ""} writes it. In a connection it is written there once its checks have passed`
+            : t`No transform writes it, so it is read from somewhere, or its rows stand in the flow`
         }
         errors={own("")}
       >
         <Choice
           value={node.typed ? "flow" : node.foreign ? "project" : node.external ? "connection" : "store"}
           options={[
-            ...(written ? [{ value: "store", label: "In the store, as a snapshot" }] : []),
-            { value: "connection", label: "In a connection" },
+            ...(written ? [{ value: "store", label: t`In the store, as a snapshot` }] : []),
+            { value: "connection", label: t`In a connection` },
             ...(written
               ? []
               : [
-                  { value: "project", label: "In another project" },
-                  { value: "flow", label: "In the flow, typed in" },
+                  { value: "project", label: t`In another project` },
+                  { value: "flow", label: t`In the flow, typed in` },
                 ]),
           ]}
           onChange={(next) =>
@@ -1006,7 +1017,7 @@ function DatasetForm({ node, errors, disabled }: Props) {
         />
       </FieldRow>
       {node.typed && (
-        <FieldRow label="Rows" errors={own("values")}>
+        <FieldRow label={t`Rows`} errors={own("values")}>
           <TableEditor
             className="max-h-96"
             table={tableOf(node.value.values)}
@@ -1018,10 +1029,10 @@ function DatasetForm({ node, errors, disabled }: Props) {
       {node.foreign && <ForeignField node={node} set={set} own={own} disabled={disabled} />}
       {node.external && !node.foreign && (
         <>
-          {control("connection", "Connection", true)}
-          {kind === "table" && control("table", "Table", !node.value.query)}
+          {control("connection", t`Connection`, true)}
+          {kind === "table" && control("table", t`Table`, !node.value.query)}
           {kind === "table" && !written && node.value.query !== undefined && control("query")}
-          {kind === "path" && control("path", "Path", true)}
+          {kind === "path" && control("path", t`Path`, true)}
           {kind === "request" && (
             <RequestField key={node.name} node={node} errors={errors} definitions={definitions} disabled={disabled} />
           )}
@@ -1068,10 +1079,10 @@ function DatasetForm({ node, errors, disabled }: Props) {
           {kind === "path" &&
             !written &&
             (isSeveral(textOf(node.value.path)) || node.value.file_column !== undefined) &&
-            control("file_column", "Column with the file")}
-          {written ? control("mode", "When it is written") : kind !== "path" && control("refresh", "Read again")}
-          {written && node.value.mode === "merge" && control("keys", "Key columns", true)}
-          <FieldRow label="Other options" hint={schema.options?.description} errors={own("options")}>
+            control("file_column", t`Column with the file`)}
+          {written ? control("mode", t`When it is written`) : kind !== "path" && control("refresh", t`Read again`)}
+          {written && node.value.mode === "merge" && control("keys", t`Key columns`, true)}
+          <FieldRow label={t`Other options`} hint={schema.options?.description} errors={own("options")}>
             <MappingField
               node={node}
               name="options"
@@ -1093,8 +1104,8 @@ function DatasetForm({ node, errors, disabled }: Props) {
       )}
       {(!written || (isLazy(node.type) && !node.external)) && (
         <FieldRow
-          label="Keep a snapshot"
-          hint={written ? "Off keeps no rows: what reads it reads through it" : "Off reads it where it is, each time"}
+          label={t`Keep a snapshot`}
+          hint={written ? t`Off keeps no rows: what reads it reads through it` : t`Off reads it where it is, each time`}
           errors={own("stored")}
         >
           <Switch

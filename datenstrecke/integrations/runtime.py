@@ -15,6 +15,7 @@ from typing import Any
 
 import structlog
 from django.conf import settings
+from django.utils.translation import gettext_noop as _
 
 from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.integrations.uv import problem_of
@@ -86,7 +87,7 @@ def environment_ensure(
     """The Python of the project's environment, which is installed first if it is not there."""
     lock = checkout / "uv.lock"
     if not lock.exists():
-        raise ApplicationError("The project has no uv.lock. Lock its dependencies first", code="no_lock")
+        raise ApplicationError(_("The project has no uv.lock. Lock its dependencies first"), code="no_lock")
     folder = settings.ENVIRONMENTS_DIR / environment_name(lock.read_bytes())
     if not environment_use(folder):
         with file_lock(folder.with_suffix(".lock"), beat):
@@ -96,7 +97,11 @@ def environment_ensure(
                 code, printed = process_wait(command, checkout, uv_environment(folder), beat, output)
                 if code:
                     reason = problem_of(printed)
-                    raise ApplicationError(f"The Python environment cannot be installed: {reason}", code="environment")
+                    raise ApplicationError(
+                        _("The Python environment cannot be installed: {reason}"),
+                        code="environment",
+                        values={"reason": reason},
+                    )
                 (folder / READY).touch()
     return folder / "bin" / "python"
 

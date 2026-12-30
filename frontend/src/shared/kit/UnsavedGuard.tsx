@@ -1,3 +1,4 @@
+import { t } from "@lingui/core/macro";
 import { useBlocker } from "@tanstack/react-router";
 import { useState } from "react";
 
@@ -18,7 +19,7 @@ type Props = {
  * Asks before a navigation that loses unsaved edits. The browser asks when the tab is closed or loaded again.
  * A navigation right after a save or a deletion needs `ignoreBlocker`, because this does not know of it yet.
  */
-export function UnsavedGuard({ unsaved, warning, action = "Discard and leave", onDiscard }: Props) {
+export function UnsavedGuard({ unsaved, warning, action = t`Discard and leave`, onDiscard }: Props) {
   const [text, setText] = useState("");
   const { status, proceed, reset } = useBlocker({
     disabled: !unsaved,
@@ -33,7 +34,7 @@ export function UnsavedGuard({ unsaved, warning, action = "Discard and leave", o
     <Confirm
       open={status === "blocked"}
       onOpenChange={() => reset?.()}
-      title="Leave the unsaved changes behind?"
+      title={t`Leave the unsaved changes behind?`}
       description={text}
       action={action}
       destructive

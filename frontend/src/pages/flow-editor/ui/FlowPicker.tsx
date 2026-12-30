@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { CheckIcon, ChevronsUpDownIcon, PlusIcon } from "lucide-react";
 import { useState } from "react";
 
@@ -23,7 +25,7 @@ type Props = {
   onNew: () => void;
 };
 
-const nameOf = (file: string) => (file ? flowName(file) : "All flows");
+const nameOf = (file: string) => (file ? flowName(file) : t`All flows`);
 
 /** Says which flow the canvas shows, and goes to another one. It looks like the switch of the branch beside it. */
 export function FlowPicker({ files, value, locked, onChange, onNew }: Props) {
@@ -38,7 +40,7 @@ export function FlowPicker({ files, value, locked, onChange, onNew }: Props) {
         <Button
           variant="outline"
           size="sm"
-          aria-label={value ? `Flow ${nameOf(value)}` : nameOf(value)}
+          aria-label={value ? t`Flow ${nameOf(value)}` : nameOf(value)}
           className="max-w-56 min-w-20 shrink"
         >
           <span className="truncate">{nameOf(value)}</span>
@@ -47,9 +49,11 @@ export function FlowPicker({ files, value, locked, onChange, onNew }: Props) {
       </PopoverTrigger>
       <PopoverContent className="w-64 p-0" align="start">
         <Command>
-          <CommandInput placeholder="Find a flow…" />
+          <CommandInput placeholder={t`Find a flow…`} />
           <CommandList>
-            <CommandEmpty>No flow found</CommandEmpty>
+            <CommandEmpty>
+              <Trans>No flow found</Trans>
+            </CommandEmpty>
             <CommandGroup>
               {["", ...files].map((file) => (
                 <CommandItem key={file} value={file || nameOf(file)} onSelect={pick(() => onChange(file))}>
@@ -61,7 +65,7 @@ export function FlowPicker({ files, value, locked, onChange, onNew }: Props) {
             <CommandSeparator />
             <CommandGroup>
               <CommandItem disabled={Boolean(locked)} title={locked} onSelect={pick(onNew)}>
-                <PlusIcon /> New flow
+                <PlusIcon /> <Trans>New flow</Trans>
               </CommandItem>
             </CommandGroup>
           </CommandList>

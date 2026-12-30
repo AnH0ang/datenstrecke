@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { EyeIcon, GitCompareArrowsIcon, Table2Icon } from "lucide-react";
 import { useState } from "react";
 
@@ -25,7 +27,7 @@ export function SnapshotsTab({ data, opened, onOpen }: Props) {
   const [compared, setCompared] = useState<Compared | null>(null);
   const { history, state } = data;
   const current = state.snapshot?.fingerprint;
-  if (!history.length) return <EmptyState icon={Table2Icon} title="No snapshots yet" />;
+  if (!history.length) return <EmptyState icon={Table2Icon} title={t`No snapshots yet`} />;
   const sideOf = ({ fingerprint, rows, built_at }: Snapshot) => ({ fingerprint, environment: env, rows, built_at });
   /** An older one goes against the current one, and the current one against the one before it. */
   const compare = (index: number) => {
@@ -40,11 +42,21 @@ export function SnapshotsTab({ data, opened, onOpen }: Props) {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Fingerprint</TableHead>
-              <TableHead>Built</TableHead>
-              <TableHead>In</TableHead>
-              <TableHead className="text-right">Rows</TableHead>
-              <TableHead className="text-right">Size</TableHead>
+              <TableHead>
+                <Trans>Fingerprint</Trans>
+              </TableHead>
+              <TableHead>
+                <Trans>Built</Trans>
+              </TableHead>
+              <TableHead>
+                <Trans>In</Trans>
+              </TableHead>
+              <TableHead className="text-right">
+                <Trans>Rows</Trans>
+              </TableHead>
+              <TableHead className="text-right">
+                <Trans>Size</Trans>
+              </TableHead>
               <TableHead />
               <TableHead />
             </TableRow>
@@ -60,8 +72,16 @@ export function SnapshotsTab({ data, opened, onOpen }: Props) {
                 </TableCell>
                 <TableCell className="text-right tabular-nums">{bytes(snapshot.size)}</TableCell>
                 <TableCell className="text-right">
-                  {snapshot.fingerprint === current && <StatusBadge tone="success">Current</StatusBadge>}
-                  {snapshot.fingerprint === opened && opened !== current && <StatusBadge tone="info">Open</StatusBadge>}
+                  {snapshot.fingerprint === current && (
+                    <StatusBadge tone="success">
+                      <Trans>Current</Trans>
+                    </StatusBadge>
+                  )}
+                  {snapshot.fingerprint === opened && opened !== current && (
+                    <StatusBadge tone="info">
+                      <Trans>Open</Trans>
+                    </StatusBadge>
+                  )}
                 </TableCell>
                 <TableCell className="text-right whitespace-nowrap">
                   {snapshot.kind === "table" && (
@@ -72,10 +92,10 @@ export function SnapshotsTab({ data, opened, onOpen }: Props) {
                         disabled={snapshot.fingerprint === opened}
                         onClick={() => onOpen(snapshot.fingerprint)}
                       >
-                        <EyeIcon /> Open
+                        <EyeIcon /> <Trans>Open</Trans>
                       </Button>
                       <Button size="xs" variant="ghost" disabled={history.length < 2} onClick={() => compare(index)}>
-                        <GitCompareArrowsIcon /> Compare
+                        <GitCompareArrowsIcon /> <Trans>Compare</Trans>
                       </Button>
                     </>
                   )}
@@ -87,8 +107,10 @@ export function SnapshotsTab({ data, opened, onOpen }: Props) {
       </Card>
       {state.kind === "table" && history.length > 1 && (
         <p className="text-sm text-muted-foreground">
-          To go back to an older snapshot, revert the change in the flow. The next build then takes it again, as long as
-          its sources are the same.
+          <Trans>
+            To go back to an older snapshot, revert the change in the flow. The next build then takes it again, as long
+            as its sources are the same.
+          </Trans>
         </p>
       )}
       <ComparisonSheet

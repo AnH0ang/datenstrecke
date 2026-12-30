@@ -1,3 +1,5 @@
+import { plural, t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { Link } from "@tanstack/react-router";
 import { CircleCheckIcon, CircleXIcon, MinusCircleIcon, TriangleAlertIcon } from "lucide-react";
 import type { ReactNode } from "react";
@@ -7,7 +9,7 @@ import type { FlowGraph } from "@/entities/flow";
 import { CheckList } from "@/entities/run";
 import { errorText } from "@/shared/api";
 import { Name, StatusBadge, type Tone } from "@/shared/kit";
-import { plural } from "@/shared/lib/format";
+
 import { Spinner } from "@/shared/ui/spinner";
 
 import { type Proof, rowsText } from "../model/proof";
@@ -16,10 +18,10 @@ import { useProof } from "../model/use-proof";
 import { type Pick, Prose } from "./Prose";
 
 const VERDICTS: Record<Proof["verdict"], { tone: Tone; text: string }> = {
-  good: { tone: "success", text: "Nothing failed" },
-  warned: { tone: "warning", text: "Warning" },
-  held: { tone: "warning", text: "Waits for approval" },
-  failed: { tone: "destructive", text: "Failed" },
+  good: { tone: "success", text: t`Nothing failed` },
+  warned: { tone: "warning", text: t`Warning` },
+  held: { tone: "warning", text: t`Waits for approval` },
+  failed: { tone: "destructive", text: t`Failed` },
 };
 const ICONS = {
   good: <CircleCheckIcon className="mt-0.5 size-4 shrink-0 text-success-ink" />,
@@ -73,16 +75,18 @@ export function TryCard({
   return (
     <section
       className="overflow-hidden rounded-lg border bg-card text-sm shadow-xs"
-      aria-label={`Tried on ${branchOf(env)}`}
+      aria-label={t`Tried on ${branchOf(env)}`}
     >
       <div className="flex min-h-10 flex-wrap items-center justify-between gap-2 border-b px-3 py-1.5">
         <h2 className="min-w-0 truncate font-bold">
-          Tried on <Name>{branchOf(env)}</Name>
+          <Trans>
+            Tried on <Name>{branchOf(env)}</Name>
+          </Trans>
         </h2>
         {verdict ? (
           <StatusBadge tone={verdict.tone}>{verdict.text}</StatusBadge>
         ) : (
-          !error && <StatusBadge tone="info">{building ? "Building" : "Comparing"}</StatusBadge>
+          !error && <StatusBadge tone="info">{building ? t`Building` : t`Comparing`}</StatusBadge>
         )}
       </div>
       <div aria-live="polite">
@@ -94,10 +98,10 @@ export function TryCard({
           <p className="flex items-center gap-2 px-3 py-2.5 text-muted-foreground">
             <Spinner className="size-3.5" />
             {!building
-              ? "Running the flow tests, and comparing the rows with prod"
+              ? t`Running the flow tests, and comparing the rows with prod`
               : steps
-                ? `${done} of ${plural(steps, "step")} done`
-                : "Planning the build"}
+                ? t`${done} of ${plural(steps, { one: "# step", other: "# steps" })} done`
+                : t`Planning the build`}
           </p>
         )}
       </div>
@@ -109,7 +113,7 @@ export function TryCard({
             search={{ env }}
             className="text-info-ink hover:underline"
           >
-            Open the run
+            <Trans>Open the run</Trans>
           </Link>
         )}
         <Link
@@ -118,7 +122,7 @@ export function TryCard({
           search={{ env }}
           className="text-info-ink hover:underline"
         >
-          See the rows that differ
+          <Trans>See the rows that differ</Trans>
         </Link>
       </p>
       {children}
@@ -136,14 +140,16 @@ function Result({ proof, graph, onPick }: { proof: Proof; graph: FlowGraph; onPi
           state={broken.length || error ? "bad" : "good"}
           title={
             broken.length
-              ? `${plural(broken.length, "step")} failed`
+              ? t`${plural(broken.length, { one: "# step", other: "# steps" })} failed`
               : error
-                ? "The build ended early"
+                ? t`The build ended early`
                 : built
-                  ? `${plural(built, "step")} built${reused ? `, ${reused} reused` : ""}`
+                  ? reused
+                    ? t`${plural(built, { one: "# step", other: "# steps" })} built, ${reused} reused`
+                    : t`${plural(built, { one: "# step", other: "# steps" })} built`
                   : reused
-                    ? `${plural(reused, "step")} reused from an earlier build`
-                    : "Saved. There was nothing to build"
+                    ? t`${plural(reused, { one: "# step", other: "# steps" })} reused from an earlier build`
+                    : t`Saved. There was nothing to build`
           }
         >
           {error && <Said>{error}</Said>}
@@ -159,8 +165,8 @@ function Result({ proof, graph, onPick }: { proof: Proof; graph: FlowGraph; onPi
             state={blocking.length ? "bad" : checks.length ? "warn" : "good"}
             title={
               checks.length
-                ? `${checks.length} of ${plural(passed + checks.length, "check")} did not pass`
-                : `${plural(passed, "check")} passed`
+                ? t`${checks.length} of ${plural(passed + checks.length, { one: "# check", other: "# checks" })} did not pass`
+                : t`${plural(passed, { one: "# check", other: "# checks" })} passed`
             }
           >
             {checks.length > 0 && <CheckList checks={checks} />}
@@ -171,8 +177,8 @@ function Result({ proof, graph, onPick }: { proof: Proof; graph: FlowGraph; onPi
             state={testsFailed.length ? "bad" : "good"}
             title={
               testsFailed.length
-                ? `${testsFailed.length} of ${plural(testsPassed + testsFailed.length, "flow test")} failed`
-                : `${plural(testsPassed, "flow test")} passed`
+                ? t`${testsFailed.length} of ${plural(testsPassed + testsFailed.length, { one: "# flow test", other: "# flow tests" })} failed`
+                : t`${plural(testsPassed, { one: "# flow test", other: "# flow tests" })} passed`
             }
           >
             {testsFailed.map((test) => (
@@ -185,7 +191,7 @@ function Result({ proof, graph, onPick }: { proof: Proof; graph: FlowGraph; onPi
         )}
       </ul>
       {(differences.length > 0 || same.length > 0) && (
-        <Part title="Against prod">
+        <Part title={t`Against prod`}>
           {differences.length > 0 && (
             <ul className="space-y-1.5">
               {differences.map((item) => (
@@ -196,7 +202,11 @@ function Result({ proof, graph, onPick }: { proof: Proof; graph: FlowGraph; onPi
                     {[
                       rowsText(item),
                       ...item.columns.map(({ name, before, after }) =>
-                        !before ? `new column ${name}` : after ? `${name} is now ${after}` : `column ${name} is gone`,
+                        !before
+                          ? t`new column ${name}`
+                          : after
+                            ? t`${name} is now ${after}`
+                            : t`column ${name} is gone`,
                       ),
                     ]
                       .filter(Boolean)
@@ -208,20 +218,22 @@ function Result({ proof, graph, onPick }: { proof: Proof; graph: FlowGraph; onPi
           )}
           {same.length > 0 && (
             <Prose
-              text={`The same as in prod: ${same.map((name) => `\`${name}\``).join(", ")}`}
+              text={t`The same as in prod: ${same.map((name) => `\`${name}\``).join(", ")}`}
               graph={graph}
               onPick={onPick}
             />
           )}
           {differences.some((item) => item.before !== null) && (
             <p className="text-xs text-muted-foreground">
-              A branch can have other parameters and connections than prod. That shows up as a difference, too.
+              <Trans>
+                A branch can have other parameters and connections than prod. That shows up as a difference, too.
+              </Trans>
             </p>
           )}
         </Part>
       )}
       {gaps.length > 0 && (
-        <Part title="Not checked">
+        <Part title={t`Not checked`}>
           <ul className="space-y-1.5">
             {gaps.map(({ text, problem }) => (
               <Line key={text} state="open" title={<Prose text={text} graph={graph} onPick={onPick} />}>

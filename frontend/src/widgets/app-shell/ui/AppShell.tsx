@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
 import { Link, Outlet, useLocation, useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import { cn } from "cn";
@@ -65,16 +67,20 @@ function ProjectSwitch({ project }: { project: string }) {
           <img src={`${import.meta.env.BASE_URL}icon.svg`} alt="" className="size-8 rounded-lg" />
           <span className="grid flex-1 text-left leading-tight">
             <span className="truncate font-extrabold">{project || "datenstrecke"}</span>
-            <span className="truncate text-xs text-sidebar-foreground/75">{project ? "Project" : "All projects"}</span>
+            <span className="truncate text-xs text-sidebar-foreground/75">
+              {project ? t`Project` : t`All projects`}
+            </span>
           </span>
           <ChevronsUpDownIcon className="ml-auto opacity-50" />
         </SidebarMenuButton>
       </PopoverTrigger>
       <PopoverContent className="w-64 p-0" align="start">
         <Command>
-          <CommandInput placeholder="Find a project…" />
+          <CommandInput placeholder={t`Find a project…`} />
           <CommandList>
-            <CommandEmpty>No project found</CommandEmpty>
+            <CommandEmpty>
+              <Trans>No project found</Trans>
+            </CommandEmpty>
             <CommandGroup>
               {data?.projects.map(({ slug, description }) => (
                 <CommandItem
@@ -91,7 +97,7 @@ function ProjectSwitch({ project }: { project: string }) {
             <CommandSeparator />
             <CommandGroup>
               <CommandItem onSelect={() => void navigate({ to: "/" })}>
-                <FolderKanbanIcon /> All projects
+                <FolderKanbanIcon /> <Trans>All projects</Trans>
               </CommandItem>
             </CommandGroup>
           </CommandList>
@@ -183,12 +189,14 @@ export function AppShell({ children }: { children: ReactNode }) {
             <SidebarMenuItem>
               <SidebarMenuButton
                 variant="outline"
-                tooltip="Find"
+                tooltip={t`Find`}
                 className="text-muted-foreground"
                 onClick={() => useCommandRegistry.getState().setOpen(true)}
               >
                 <SearchIcon />
-                <span className="flex-1">Find…</span>
+                <span className="flex-1">
+                  <Trans>Find…</Trans>
+                </span>
                 <Kbd className="group-data-[collapsible=icon]:hidden">⌘K</Kbd>
               </SidebarMenuButton>
             </SidebarMenuItem>
@@ -199,10 +207,12 @@ export function AppShell({ children }: { children: ReactNode }) {
             <SidebarGroup className="pb-0">
               <SidebarMenu>
                 <SidebarMenuItem>
-                  <SidebarMenuButton asChild tooltip="Back to the project">
+                  <SidebarMenuButton asChild tooltip={t`Back to the project`}>
                     <Link to="/projects/$project" params={{ project }} search={{ env }}>
                       <ChevronLeftIcon />
-                      <span className="font-bold">Settings</span>
+                      <span className="font-bold">
+                        <Trans>Settings</Trans>
+                      </span>
                     </Link>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
@@ -215,10 +225,12 @@ export function AppShell({ children }: { children: ReactNode }) {
           <SidebarMenu className="gap-2">
             {project && (
               <SidebarMenuItem>
-                <SidebarMenuButton asChild tooltip="Inbox">
+                <SidebarMenuButton asChild tooltip={t`Inbox`}>
                   <Link to="/inbox">
                     <InboxIcon />
-                    <span>Inbox</span>
+                    <span>
+                      <Trans>Inbox</Trans>
+                    </span>
                   </Link>
                 </SidebarMenuButton>
                 {(inbox?.items.length ?? 0) > 0 && <SidebarMenuBadge>{inbox?.items.length}</SidebarMenuBadge>}

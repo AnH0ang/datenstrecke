@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { isToday, isYesterday } from "date-fns";
 import { MessagesSquareIcon, PencilIcon, PlusIcon, Trash2Icon } from "lucide-react";
@@ -20,8 +22,8 @@ import { Button } from "@/shared/ui/button";
 import type { Assistant } from "../model/use-assistant";
 
 const dayOf = ({ updated_at: at }: ConversationListOutput) =>
-  isToday(at) ? "Today" : isYesterday(at) ? "Yesterday" : "Earlier";
-const titleOf = ({ title }: ConversationListOutput) => title || "Chat without a name";
+  isToday(at) ? t`Today` : isYesterday(at) ? t`Yesterday` : t`Earlier`;
+const titleOf = ({ title }: ConversationListOutput) => title || t`Chat without a name`;
 
 /** Every chat of the person about this project, in the place of the one that is open. */
 export function ChatList({ assistant }: { assistant: Assistant }) {
@@ -37,20 +39,22 @@ export function ChatList({ assistant }: { assistant: Assistant }) {
   const rename = useMutation({
     ...conversationUpdateMutation(),
     onSuccess: () => void client.invalidateQueries({ queryKey: conversationListQueryKey({ path }) }),
-    onError: (error) => toast.error("The chat could not be renamed", { description: errorText(error) }),
+    onError: (error) => toast.error(t`The chat could not be renamed`, { description: errorText(error) }),
   });
   return (
-    <section className="flex h-full min-h-0 flex-col" aria-label="Chats">
+    <section className="flex h-full min-h-0 flex-col" aria-label={t`Chats`}>
       <div className="min-h-0 flex-1 space-y-4 overflow-auto p-4">
         <div className="flex items-center justify-between">
-          <h2 className="font-bold">Chats</h2>
+          <h2 className="font-bold">
+            <Trans>Chats</Trans>
+          </h2>
           <Button size="sm" variant="outline" disabled={assistant.busy} onClick={assistant.begin}>
-            <PlusIcon /> New chat
+            <PlusIcon /> <Trans>New chat</Trans>
           </Button>
         </div>
         {assistant.busy && (
           <p className="text-xs text-muted-foreground">
-            The assistant still answers. Stop it, or wait until it is done, to open another chat.
+            <Trans>The assistant still answers. Stop it, or wait until it is done, to open another chat.</Trans>
           </p>
         )}
         <Loaded query={chats} rows={4}>
@@ -77,11 +81,11 @@ export function ChatList({ assistant }: { assistant: Assistant }) {
                           </span>
                           <Ago at={item.updated_at} className="text-xs text-muted-foreground" />
                         </button>
-                        <IconButton label="Rename" onClick={() => setNaming(item)}>
+                        <IconButton label={t`Rename`} onClick={() => setNaming(item)}>
                           <PencilIcon />
                         </IconButton>
                         <IconButton
-                          label="Delete"
+                          label={t`Delete`}
                           disabled={assistant.busy && item.id === assistant.id}
                           onClick={() => setDeleting(item)}
                         >
@@ -93,8 +97,8 @@ export function ChatList({ assistant }: { assistant: Assistant }) {
                 </div>
               ))
             ) : (
-              <EmptyState icon={MessagesSquareIcon} title="No chats yet" className="border-0">
-                Every question starts one, or goes on with the one that is open.
+              <EmptyState icon={MessagesSquareIcon} title={t`No chats yet`} className="border-0">
+                <Trans>Every question starts one, or goes on with the one that is open.</Trans>
               </EmptyState>
             )
           }
@@ -106,27 +110,29 @@ export function ChatList({ assistant }: { assistant: Assistant }) {
             disabled={chats.isFetchingNextPage}
             onClick={() => void chats.fetchNextPage()}
           >
-            Show older chats
+            <Trans>Show older chats</Trans>
           </Button>
         )}
       </div>
-      <p className="border-t px-4 py-2 text-xs text-muted-foreground">Only you can read your chats.</p>
+      <p className="border-t px-4 py-2 text-xs text-muted-foreground">
+        <Trans>Only you can read your chats.</Trans>
+      </p>
       <NameDialog
         open={naming !== null}
         onClose={() => setNaming(null)}
-        title="Rename this chat"
+        title={t`Rename this chat`}
         initial={naming?.title ?? ""}
         taken={[]}
         free
-        action="Rename"
+        action={t`Rename`}
         onSubmit={(title) => naming && rename.mutate({ path: { ...path, conversation: naming.id }, body: { title } })}
       />
       <Confirm
         open={deleting !== null}
         onOpenChange={() => setDeleting(null)}
-        title="Delete this chat?"
-        description={`“${deleting ? titleOf(deleting) : ""}” and its answers are gone for good. What it changed in the flow stays.`}
-        action="Delete"
+        title={t`Delete this chat?`}
+        description={t`“${deleting ? titleOf(deleting) : ""}” and its answers are gone for good. What it changed in the flow stays.`}
+        action={t`Delete`}
         destructive
         onConfirm={() => deleting && assistant.remove(deleting.id)}
       />

@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+
 import { type Files, nodeSet, type Value } from "@/entities/flow";
 import { textOf } from "@/shared/lib/text";
 
@@ -54,12 +56,12 @@ type Choices = {
   options: { value: string; label: string }[];
 };
 
-const SHEET = { label: "Sheet", hint: "The name of the sheet. Empty is the first one" };
+const SHEET = { label: t`Sheet`, hint: t`The name of the sheet. Empty is the first one` };
 const DELIMITERS = [
-  { value: ",", label: "Comma" },
-  { value: ";", label: "Semicolon" },
-  { value: "\t", label: "Tab" },
-  { value: "|", label: "Pipe" },
+  { value: ",", label: t`Comma` },
+  { value: ";", label: t`Semicolon` },
+  { value: "\t", label: t`Tab` },
+  { value: "|", label: t`Pipe` },
 ];
 
 /** The option of the reader or writer that most files of a format need. It gets a field of its own. */
@@ -72,8 +74,8 @@ export function formatOption(value: Value, written: boolean): FormatOption | und
     const other = typeof set === "string" && !DELIMITERS.some((item) => item.value === set);
     return {
       name: "separator",
-      label: "Delimiter",
-      hint: "What stands between two values",
+      label: t`Delimiter`,
+      hint: t`What stands between two values`,
       choices: {
         unset: suffix === "tsv" ? "\t" : ",",
         options: other ? [...DELIMITERS, { value: set, label: set }] : DELIMITERS,

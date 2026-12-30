@@ -1,4 +1,5 @@
 from django.db import transaction
+from django.utils.translation import gettext_noop as _
 
 from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.integrations import temporal
@@ -23,5 +24,5 @@ def pool_set(*, name: str, description: str) -> Pool:
 
 def pool_delete(*, pool: Pool) -> None:
     if pool.name in BUILT_IN_POOLS:
-        raise ApplicationError("Every installation needs this pool", code="built_in_pool")
+        raise ApplicationError(_("Every installation needs this pool"), code="built_in_pool")
     pool.delete()

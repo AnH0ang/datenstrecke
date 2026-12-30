@@ -1,3 +1,6 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
+
 import { CopyField } from "@/shared/kit";
 import { Alert, AlertDescription, AlertTitle } from "@/shared/ui/alert";
 import { Button } from "@/shared/ui/button";
@@ -8,20 +11,30 @@ export const InvitationDialog = ({ link, onClose }: { link: string; onClose: () 
   <Dialog open={link !== ""} onOpenChange={(open) => !open && onClose()}>
     <DialogContent className="sm:max-w-140">
       <DialogHeader>
-        <DialogTitle>Pass on this invitation</DialogTitle>
+        <DialogTitle>
+          <Trans>Pass on this invitation</Trans>
+        </DialogTitle>
         <DialogDescription>
-          No e-mail went out. With this link, the person chooses a password and makes their account. It works once, for
-          7 days. Give it to nobody else, because whoever opens it gets the account.
+          <Trans>
+            No e-mail went out. With this link, the person chooses a password and makes their account. It works once,
+            for 7 days. Give it to nobody else, because whoever opens it gets the account.
+          </Trans>
         </DialogDescription>
       </DialogHeader>
       <Alert>
-        <AlertTitle>Copy it now</AlertTitle>
-        <AlertDescription>It cannot be shown again. If you lose it, invite the person again.</AlertDescription>
+        <AlertTitle>
+          <Trans>Copy it now</Trans>
+        </AlertTitle>
+        <AlertDescription>
+          <Trans>It cannot be shown again. If you lose it, invite the person again.</Trans>
+        </AlertDescription>
       </Alert>
       {/* A server that does not know its own address leaves it out. */}
-      <CopyField id="invitation" label="Invitation" text={link && new URL(link, window.location.origin).href} />
+      <CopyField id="invitation" label={t`Invitation`} text={link && new URL(link, window.location.origin).href} />
       <DialogFooter>
-        <Button onClick={onClose}>Done</Button>
+        <Button onClick={onClose}>
+          <Trans>Done</Trans>
+        </Button>
       </DialogFooter>
     </DialogContent>
   </Dialog>

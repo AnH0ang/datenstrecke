@@ -1,7 +1,11 @@
 /** What a version of a clustering found, as the page shows it. */
+
+import { t } from "@lingui/core/macro";
+
 import type { Cluster, Trait, Trial } from "@/shared/api";
+import { percent } from "@/shared/lib/format";
 import { textOf } from "@/shared/lib/text";
-import { LINES, percent, short } from "@/widgets/evaluation-report";
+import { LINES, short } from "@/widgets/evaluation-report";
 
 /** The colour of the clusters that come after the ones with a colour of their own. */
 const REST = "var(--muted-foreground)";
@@ -14,13 +18,13 @@ const FAR = 0.2;
 const DAY = 86_400_000;
 /** A value of a trait: an average, the share of the rows with a value, or a date that is counted in days. */
 export function traitShow(trait: Pick<Trait, "kind">, value: number | null | undefined): string {
-  if (value === null || value === undefined) return "empty";
+  if (value === null || value === undefined) return t`empty`;
   if (trait.kind === "date") return new Date(value * DAY).toISOString().slice(0, 10);
   return trait.kind === "share" ? percent(value) : short(value);
 }
 
 export const traitName = ({ feature, value, kind }: Pick<Trait, "feature" | "value" | "kind">): string =>
-  kind === "share" ? `${feature} is ${value}` : feature;
+  kind === "share" ? t`${feature} is ${value}` : feature;
 
 /** The traits that set one cluster apart the most. */
 export const traitsOf = (traits: Trait[], place: number, count = 3): Trait[] =>
@@ -35,9 +39,10 @@ export const strengthOf = (apart: number): number => Math.min(Math.abs(apart) / 
 /** How a cluster lies to the others, in a sentence. */
 export function apartTell(trait: Trait, place: number, name: string): string {
   const apart = trait.apart[place] ?? 0;
-  const own = `${traitName(trait)}: ${traitShow(trait, trait.inside[place])} in ${name}`;
-  const others = `${traitShow(trait, trait.outside[place])} in the others`;
-  return `${own}, ${others}. ${short(Math.abs(apart))} standard deviations ${apart < 0 ? "less" : "more"}`;
+  const own = t`${traitName(trait)}: ${traitShow(trait, trait.inside[place])} in ${name}`;
+  const others = t`${traitShow(trait, trait.outside[place])} in the others`;
+  const far = short(Math.abs(apart));
+  return `${own}, ${others}. ${apart < 0 ? t`${far} standard deviations less` : t`${far} standard deviations more`}`;
 }
 
 /** The silhouette for each number of clusters that was tried, in the order of the numbers. */
@@ -67,7 +72,7 @@ export const namesOf = (names: string[]): Record<string, string> | undefined => 
   });
   return given.length ? Object.fromEntries(given) : undefined;
 };
-export const usualName = (place: number) => `Cluster ${place + 1}`;
+export const usualName = (place: number) => t`Cluster ${place + 1}`;
 
 /**
  * The name of each cluster, empty for one that nobody named. What the flow says counts, because it can be newer than
@@ -86,7 +91,7 @@ export const namesNow = (clusters: Pick<Cluster, "name">[], flow: unknown): stri
 export function namesProblem(names: string[]): string | undefined {
   const full = names.map((name, place) => name.trim() || usualName(place));
   const twice = full.find((name, place) => full.indexOf(name) !== place);
-  return twice === undefined ? undefined : `Two clusters are called ${twice}`;
+  return twice === undefined ? undefined : t`Two clusters are called ${twice}`;
 }
 
 /** The points of a silhouette as a shape: along the lower edge from the best row to the worst, and back on zero. */

@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { labelsKnown, tagsRead, TRUST } from "@/entities/dataset";
@@ -71,7 +73,9 @@ export function LabelsForm({ state, onClose }: { state: Labels; onClose: () => v
         <form.Field name="owner">
           {(field) => (
             <Field>
-              <FieldLabel htmlFor="label-owner">Owner</FieldLabel>
+              <FieldLabel htmlFor="label-owner">
+                <Trans>Owner</Trans>
+              </FieldLabel>
               <Combobox
                 free
                 mono={false}
@@ -79,7 +83,7 @@ export function LabelsForm({ state, onClose }: { state: Labels; onClose: () => v
                 value={field.state.value}
                 onChange={field.handleChange}
                 options={labelsKnown(datasets).owners.map((owner) => ({ value: owner }))}
-                placeholder="A person, a team or an address"
+                placeholder={t`A person, a team or an address`}
               />
             </Field>
           )}
@@ -88,9 +92,9 @@ export function LabelsForm({ state, onClose }: { state: Labels; onClose: () => v
           {(field) => (
             <field.TextField
               id="label-tags"
-              label="Tags"
-              description="Separated by commas"
-              placeholder="finance, daily"
+              label={t`Tags`}
+              description={t`Separated by commas`}
+              placeholder={t`finance, daily`}
             />
           )}
         </form.AppField>
@@ -98,7 +102,7 @@ export function LabelsForm({ state, onClose }: { state: Labels; onClose: () => v
           {(field) => (
             <field.SelectField
               id="label-trust"
-              label="Label"
+              label={t`Label`}
               options={Object.entries(TRUST).map(([value, label]) => ({ value: value || NONE, label }))}
             />
           )}
@@ -109,7 +113,9 @@ export function LabelsForm({ state, onClose }: { state: Labels; onClose: () => v
               <form.Field name="instead">
                 {(field) => (
                   <Field>
-                    <FieldLabel htmlFor="label-instead">Use instead</FieldLabel>
+                    <FieldLabel htmlFor="label-instead">
+                      <Trans>Use instead</Trans>
+                    </FieldLabel>
                     <Combobox
                       id="label-instead"
                       value={field.state.value}
@@ -117,9 +123,11 @@ export function LabelsForm({ state, onClose }: { state: Labels; onClose: () => v
                       options={datasets
                         .filter((node) => node.node !== state.node)
                         .map((node) => ({ value: node.node, hint: node.kind }))}
-                      placeholder="Choose a dataset"
+                      placeholder={t`Choose a dataset`}
                     />
-                    <FieldDescription>What reads this one is told to use it</FieldDescription>
+                    <FieldDescription>
+                      <Trans>What reads this one is told to use it</Trans>
+                    </FieldDescription>
                   </Field>
                 )}
               </form.Field>
@@ -130,18 +138,18 @@ export function LabelsForm({ state, onClose }: { state: Labels; onClose: () => v
           {(field) => (
             <field.TextField
               id="label-max-age"
-              label="Highest age"
-              description="How old its snapshot in prod may get. A notification can tell when it is older"
+              label={t`Highest age`}
+              description={t`How old its snapshot in prod may get. A notification can tell when it is older`}
               placeholder="26h"
             />
           )}
         </form.AppField>
         <div className="flex justify-end gap-2">
           <Button type="button" size="sm" variant="outline" onClick={onClose}>
-            Cancel
+            <Trans>Cancel</Trans>
           </Button>
           <Button type="submit" size="sm" disabled={save.isPending || !flows.data}>
-            Save
+            <Trans>Save</Trans>
           </Button>
         </div>
       </FieldGroup>

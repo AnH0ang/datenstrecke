@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { WaypointsIcon } from "lucide-react";
 
 import type { BindingView } from "@/shared/api";
@@ -11,21 +13,28 @@ type Binding = Pick<BindingView, "type" | "config" | "tested_at" | "test_error">
 
 /** Where a binding leads, in a cell of a list, and how its last test ended. */
 export function BindingCell({ binding }: { binding: Binding | undefined }) {
-  if (!binding) return <StatusBadge tone="neutral">Not bound</StatusBadge>;
+  if (!binding)
+    return (
+      <StatusBadge tone="neutral">
+        <Trans>Not bound</Trans>
+      </StatusBadge>
+    );
   return (
     <>
       <span className="flex items-center gap-2">
         {binding.shared && (
-          <Hint text={`Through the shared connection ${binding.shared}, which an administrator keeps`}>
+          <Hint text={t`Through the shared connection ${binding.shared}, which an administrator keeps`}>
             <span tabIndex={0} className="relative shrink-0">
-              <WaypointsIcon className="size-3.5" aria-label={`Shared connection ${binding.shared}`} />
+              <WaypointsIcon className="size-3.5" aria-label={t`Shared connection ${binding.shared}`} />
             </span>
           </Hint>
         )}
         {binding.refusal ? (
           <Hint text={binding.refusal}>
             <span tabIndex={0} className="relative">
-              <StatusBadge tone="destructive">Not allowed any more</StatusBadge>
+              <StatusBadge tone="destructive">
+                <Trans>Not allowed any more</Trans>
+              </StatusBadge>
             </span>
           </Hint>
         ) : (
@@ -42,7 +51,7 @@ export function BindingCell({ binding }: { binding: Binding | undefined }) {
           className={`text-xs ${binding.test_error ? "text-destructive-ink" : "text-muted-foreground"}`}
           title={binding.test_error}
         >
-          {binding.test_error ? "Test failed" : "Tested"} <Ago at={binding.tested_at} />
+          {binding.test_error ? t`Test failed` : t`Tested`} <Ago at={binding.tested_at} />
         </span>
       )}
     </>

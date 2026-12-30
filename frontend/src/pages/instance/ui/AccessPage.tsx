@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { PlusIcon } from "lucide-react";
 import { useState } from "react";
@@ -31,11 +33,11 @@ export function AccessPage() {
   return (
     <Page>
       <PageHeader
-        title="Access"
-        description="Who may create projects, manage roles and pools, and administer the instance. A role given here counts in every project."
+        title={t`Access`}
+        description={t`Who may create projects, manage roles and pools, and administer the instance. A role given here counts in every project.`}
         actions={
           <ActionButton blocked={allowed("instance:admin")} onClick={() => setAdding(true)}>
-            <PlusIcon /> Add access
+            <PlusIcon /> <Trans>Add access</Trans>
           </ActionButton>
         }
       />

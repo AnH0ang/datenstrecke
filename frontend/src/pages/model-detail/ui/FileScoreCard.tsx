@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useMutation } from "@tanstack/react-query";
 import { cn } from "cn";
 import { FileUpIcon } from "lucide-react";
@@ -37,9 +39,14 @@ export function FileScoreCard({ node, version }: { node: string; version: Versio
   return (
     <Card className="gap-4 py-5">
       <CardHeader className="px-5">
-        <CardTitle>Score a file</CardTitle>
+        <CardTitle>
+          <Trans>Score a file</Trans>
+        </CardTitle>
         <CardDescription>
-          Version {version.version} adds its predictions to the rows, and you get the file back. Nothing of it is kept.
+          <Trans>
+            Version {version.version} adds its predictions to the rows, and you get the file back. Nothing of it is
+            kept.
+          </Trans>
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-3 px-5">
@@ -60,17 +67,19 @@ export function FileScoreCard({ node, version }: { node: string; version: Versio
           }}
         >
           <p className="text-sm">
-            Drop a CSV, Excel or Parquet file here, with up to 20 MB and 100,000 rows. It needs the columns{" "}
-            <span className="font-mono text-[0.8125rem] wrap-anywhere">{version.features.join(", ")}</span>.
+            <Trans>
+              Drop a CSV, Excel or Parquet file here, with up to 20 MB and 100,000 rows. It needs the columns{" "}
+              <span className="font-mono text-[0.8125rem] wrap-anywhere">{version.features.join(", ")}</span>.
+            </Trans>
           </p>
           <Button variant="outline" disabled={score.isPending} onClick={() => field.current?.click()}>
-            {score.isPending ? <Spinner /> : <FileUpIcon />} {score.isPending ? "Scoring…" : "Choose a file"}
+            {score.isPending ? <Spinner /> : <FileUpIcon />} {score.isPending ? t`Scoring…` : t`Choose a file`}
           </Button>
           <input
             ref={field}
             type="file"
             hidden
-            aria-label="File to score"
+            aria-label={t`File to score`}
             accept=".csv,.xlsx,.parquet"
             onChange={(event) => {
               take(event.target.files);
@@ -83,9 +92,9 @@ export function FileScoreCard({ node, version }: { node: string; version: Versio
             <span className="text-destructive-ink">{errorText(score.error)}</span>
           ) : (
             score.data && (
-              <>
+              <Trans>
                 Saved as <span className="font-mono text-[0.8125rem]">{score.data}</span>
-              </>
+              </Trans>
             )
           )}
         </p>

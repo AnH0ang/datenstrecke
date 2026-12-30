@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { WorkflowIcon } from "lucide-react";
@@ -30,7 +32,7 @@ export function FlowAdd({ query, sources }: Props) {
   const inputs = readBy(query, sources);
   const start = () => {
     if (inputs.length) setOpen(true);
-    else toast.info("The query names no dataset, so it has nothing to read in a flow");
+    else toast.info(t`The query names no dataset, so it has nothing to read in a flow`);
   };
   const add = (edit: (files: Files) => Files) => {
     if (!data) return;
@@ -46,7 +48,7 @@ export function FlowAdd({ query, sources }: Props) {
   return (
     <>
       <ActionButton variant="outline" blocked={locked} disabled={!query.trim()} onClick={start}>
-        <WorkflowIcon /> Add to the flow
+        <WorkflowIcon /> <Trans>Add to the flow</Trans>
       </ActionButton>
       <Dialog open={open && data !== undefined} onOpenChange={setOpen}>
         <DialogContent>
@@ -86,18 +88,22 @@ function AddForm({ query, inputs, files, onAdd, onClose }: FormProps) {
       };
       onAdd((before) => transformAdd(before, value.flow, name, transform));
       onClose();
-      toast.success(`${value.dataset} is in the flow`, { description: "Save the flow to keep it." });
+      toast.success(t`${value.dataset} is in the flow`, { description: t`Save the flow to keep it.` });
       void navigate({ to: "/projects/$project", params: { project }, search: { env, flow: value.flow, node: name } });
     },
   });
-  const free = ({ value }: { value: string }) => (taken.includes(value) ? `${value} is already used` : undefined);
+  const free = ({ value }: { value: string }) => (taken.includes(value) ? t`${value} is already used` : undefined);
   return (
     <Form form={form} className="grid gap-6">
       <DialogHeader>
-        <DialogTitle>Add to the flow</DialogTitle>
+        <DialogTitle>
+          <Trans>Add to the flow</Trans>
+        </DialogTitle>
         <DialogDescription>
-          An sql transform with this query, and the dataset that it writes. It is built again whenever its inputs
-          change.
+          <Trans>
+            An sql transform with this query, and the dataset that it writes. It is built again whenever its inputs
+            change.
+          </Trans>
         </DialogDescription>
       </DialogHeader>
       <FieldGroup className="gap-4">
@@ -105,7 +111,7 @@ function AddForm({ query, inputs, files, onAdd, onClose }: FormProps) {
           {(field) => (
             <field.TextField
               id="flow-dataset"
-              label="Name of the dataset"
+              label={t`Name of the dataset`}
               autoFocus
               className="font-mono"
               onFocus={(event) => event.target.select()}
@@ -116,7 +122,7 @@ function AddForm({ query, inputs, files, onAdd, onClose }: FormProps) {
           {(field) => (
             <field.SelectField
               id="flow-file"
-              label="Flow"
+              label={t`Flow`}
               options={flows.map((file) => ({ value: file, label: flowName(file) }))}
             />
           )}
@@ -124,12 +130,12 @@ function AddForm({ query, inputs, files, onAdd, onClose }: FormProps) {
       </FieldGroup>
       <DialogFooter>
         <Button type="button" variant="outline" onClick={onClose}>
-          Cancel
+          <Trans>Cancel</Trans>
         </Button>
         <form.Subscribe selector={(state) => state.canSubmit}>
           {(ready) => (
             <Button type="submit" disabled={!ready}>
-              Add
+              <Trans>Add</Trans>
             </Button>
           )}
         </form.Subscribe>

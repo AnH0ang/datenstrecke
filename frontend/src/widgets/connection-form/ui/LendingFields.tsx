@@ -1,3 +1,5 @@
+import { Trans } from "@lingui/react/macro";
+
 import { withForm } from "@/shared/form";
 import { Checkbox } from "@/shared/ui/checkbox";
 import { Field, FieldContent, FieldDescription, FieldLabel, FieldLegend, FieldSet } from "@/shared/ui/field";
@@ -11,7 +13,7 @@ export const LendingFields = withForm({
   render: ({ form, projects }) => (
     <FieldSet className="gap-3">
       <FieldLegend variant="label" className="font-bold">
-        Who may use it
+        <Trans>Who may use it</Trans>
       </FieldLegend>
       <form.Field name="everywhere">
         {(field) => (
@@ -22,8 +24,12 @@ export const LendingFields = withForm({
               onCheckedChange={(on) => field.handleChange(on === true)}
             />
             <FieldContent>
-              <FieldLabel htmlFor="lent-everywhere">Every project</FieldLabel>
-              <FieldDescription>Also the ones that somebody creates later.</FieldDescription>
+              <FieldLabel htmlFor="lent-everywhere">
+                <Trans>Every project</Trans>
+              </FieldLabel>
+              <FieldDescription>
+                <Trans>Also the ones that somebody creates later.</Trans>
+              </FieldDescription>
             </FieldContent>
           </Field>
         )}
@@ -52,7 +58,11 @@ export const LendingFields = withForm({
                       </FieldLabel>
                     </Field>
                   ))}
-                  {projects.length === 0 && <p className="text-sm text-muted-foreground">There is no project yet.</p>}
+                  {projects.length === 0 && (
+                    <p className="text-sm text-muted-foreground">
+                      <Trans>There is no project yet.</Trans>
+                    </p>
+                  )}
                 </div>
               )}
             </form.Field>

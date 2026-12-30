@@ -1,7 +1,8 @@
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
 
+import { percent } from "@/shared/lib/format";
 import { type ChartConfig, ChartContainer, ChartTooltip, ChartTooltipContent } from "@/shared/ui/chart";
-import { percent, short } from "@/widgets/evaluation-report";
+import { short } from "@/widgets/evaluation-report";
 
 import type { DriftColumn } from "../model/drift";
 

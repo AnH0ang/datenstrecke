@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import type { ReactNode } from "react";
 
 import { Button } from "@/shared/ui/button";
@@ -16,19 +18,21 @@ type Props = {
 
 /** What to do after asking for a link by e-mail. The text says whether it went out only as far as anybody may know. */
 export const LinkSent = ({ children, pending, error, onAgain, onRestart }: Props) => (
-  <Entrance title="Check your inbox">
+  <Entrance title={t`Check your inbox`}>
     <FieldGroup>
       <p role="status" className="text-sm">
         {children}
       </p>
-      <FieldDescription>Nothing there? Look in your spam folder too, or send it again.</FieldDescription>
+      <FieldDescription>
+        <Trans>Nothing there? Look in your spam folder too, or send it again.</Trans>
+      </FieldDescription>
       {error && <FieldError>{error}</FieldError>}
       <div className="flex flex-col gap-3">
         <Button variant="outline" disabled={pending} onClick={onAgain}>
-          Send it again
+          <Trans>Send it again</Trans>
         </Button>
         <Button variant="ghost" onClick={onRestart}>
-          Use another address
+          <Trans>Use another address</Trans>
         </Button>
       </div>
     </FieldGroup>

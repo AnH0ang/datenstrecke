@@ -5,6 +5,7 @@ import structlog
 from allauth.socialaccount.models import SocialAccount
 from django.contrib.auth.models import Group
 from django.db import transaction
+from django.utils.translation import gettext_noop as _
 
 from datenstrecke.access.models import AuditEntry, Role, RoleBinding
 from datenstrecke.access.scopes import PRESET_ROLES, Scope
@@ -61,7 +62,9 @@ def grant_check(
 ) -> None:
     """Nobody can grant more than they hold themselves. Whoever comes with a token holds what the token does."""
     if missing := scope_missing(actor=actor, token=token, scopes=scopes, project=project, environments=environments):
-        raise ApplicationError(f"You do not hold {missing}, so you cannot grant it", code="grant_ceiling")
+        raise ApplicationError(
+            _("You do not hold {scope}, so you cannot grant it"), code="grant_ceiling", values={"scope": missing}
+        )
 
 
 @transaction.atomic
@@ -90,11 +93,11 @@ def binding_set(
     group: Group | None = None,
 ) -> RoleBinding:
     if project and role.instance:
-        raise ApplicationError(f"{role.name} is a role of the instance", code="instance_role")
+        raise ApplicationError(_("{name} is a role of the instance"), code="instance_role", values={"name": role.name})
     if actor:
         grant_check(actor=actor, token=token, scopes=role.scopes, project=project, environments=environments)
     if user and user.project_id and (project is None or user.project_id != project.id):
-        raise ApplicationError("A service account belongs to one project")
+        raise ApplicationError(_("A service account belongs to one project"))
     existing = RoleBinding.objects.filter(
         role=role, user=user, group=group, project=project, environments=environments
     ).first()
@@ -139,7 +142,7 @@ def binding_delete(*, binding: RoleBinding) -> None:
             if scope_matches(scope=Scope.INSTANCE_ADMIN, patterns=other.role.scopes)
         ]
         if not others:
-            raise ApplicationError("This is the last instance administrator", code="last_admin")
+            raise ApplicationError(_("This is the last instance administrator"), code="last_admin")
     binding.delete()
     logger.info(
         "role revoked",
@@ -157,7 +160,7 @@ def binding_delete(*, binding: RoleBinding) -> None:
 def scopes_check(scopes: list[str]) -> None:
     unknown = [scope for scope in scopes if not any(scope_matches(scope=known, patterns=[scope]) for known in Scope)]
     if unknown:
-        raise ApplicationError(f"Unknown scope {unknown[0]}", code="unknown_scope")
+        raise ApplicationError(_("Unknown scope {value}"), code="unknown_scope", values={"value": unknown[0]})
 
 
 @transaction.atomic
@@ -173,7 +176,7 @@ def role_set(
     scopes_check(scopes)
     grant_check(actor=actor, token=token, scopes=scopes, project=None, environments=RoleBinding.Environments.ALL)
     if role and role.preset:
-        raise ApplicationError("Preset roles cannot be edited", code="preset_role")
+        raise ApplicationError(_("Preset roles cannot be edited"), code="preset_role")
     role = role or Role()
     role.name, role.description, role.scopes = name, description, scopes
     role.full_clean()
@@ -184,9 +187,9 @@ def role_set(
 @transaction.atomic
 def role_delete(*, role: Role) -> None:
     if role.preset:
-        raise ApplicationError("Preset roles cannot be deleted", code="preset_role")
+        raise ApplicationError(_("Preset roles cannot be deleted"), code="preset_role")
     if role.bindings.exists():
-        raise ApplicationError("The role is still in use. Remove its bindings first", code="role_in_use")
+        raise ApplicationError(_("The role is still in use. Remove its bindings first"), code="role_in_use")
     role.delete()
 
 

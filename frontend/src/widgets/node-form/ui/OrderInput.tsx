@@ -1,3 +1,4 @@
+import { t } from "@lingui/core/macro";
 import { ArrowDownIcon, ArrowUpIcon } from "lucide-react";
 
 import { Button } from "@/shared/ui/button";
@@ -26,7 +27,7 @@ export function OrderInput({
         return [column, down?.toUpperCase() === "DESC"];
       })}
       onChange={(entries) => onChange(entries.map(([column, down]) => (down ? `${column} DESC NULLS LAST` : column)))}
-      add="Add a column"
+      add={t`Add a column`}
       fresh={() => [columns[0]?.name ?? "", false]}
       disabled={disabled}
       row={([column, down], update) => (
@@ -44,7 +45,7 @@ export function OrderInput({
             disabled={disabled ?? false}
             onClick={() => update([column, !down])}
           >
-            {down ? <ArrowDownIcon /> : <ArrowUpIcon />} {down ? "Descending" : "Ascending"}
+            {down ? <ArrowDownIcon /> : <ArrowUpIcon />} {down ? t`Descending` : t`Ascending`}
           </Button>
         </>
       )}

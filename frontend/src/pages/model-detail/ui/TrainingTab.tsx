@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
 import { BrainCircuitIcon } from "lucide-react";
 
@@ -32,8 +34,10 @@ export function TrainingTab({ node, version }: { node: string; version: Version 
         const chosen = leaderboard.length > 1;
         if (!chosen && !trials.length && folds.length < 2 && !classes.length)
           return (
-            <EmptyState icon={BrainCircuitIcon} title={`Version ${version.version} had nothing to choose from`}>
-              Compare algorithms with a train_auto transform, search for parameters, or measure the model in folds.
+            <EmptyState icon={BrainCircuitIcon} title={t`Version ${version.version} had nothing to choose from`}>
+              <Trans>
+                Compare algorithms with a train_auto transform, search for parameters, or measure the model in folds.
+              </Trans>
             </EmptyState>
           );
         return (

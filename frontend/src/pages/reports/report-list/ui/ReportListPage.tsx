@@ -1,3 +1,5 @@
+import { plural, t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ChevronRightIcon, PlusIcon, PresentationIcon } from "lucide-react";
@@ -6,7 +8,6 @@ import { useState } from "react";
 import { useEnvironment } from "@/entities/environment";
 import { reportListOptions } from "@/shared/api";
 import { ActionButton, EmptyState, Loaded, MarkdownLine, Name, Page, PageHeader, StatusBadge } from "@/shared/kit";
-import { plural } from "@/shared/lib/format";
 import { Button } from "@/shared/ui/button";
 import { Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@/shared/ui/item";
 
@@ -19,17 +20,17 @@ export function ReportListPage() {
   const [creating, setCreating] = useState(false);
   const add = (
     <ActionButton blocked={locked} onClick={() => setCreating(true)}>
-      <PlusIcon /> New report
+      <PlusIcon /> <Trans>New report</Trans>
     </ActionButton>
   );
   return (
     <Page>
       <PageHeader
-        title="Reports"
+        title={t`Reports`}
         description={
-          <>
+          <Trans>
             Charts, tables and texts to read, with the data of <Name>{env}</Name>. Each one is a file of the project.
-          </>
+          </Trans>
         }
         actions={add}
       />
@@ -56,9 +57,13 @@ export function ReportListPage() {
                       )}
                     </ItemContent>
                     <ItemActions>
-                      {report.problem && <StatusBadge tone="destructive">Has an error</StatusBadge>}
+                      {report.problem && (
+                        <StatusBadge tone="destructive">
+                          <Trans>Has an error</Trans>
+                        </StatusBadge>
+                      )}
                       <span className="text-xs whitespace-nowrap text-muted-foreground">
-                        {plural(report.items, "item")}
+                        {plural(report.items, { one: "# item", other: "# items" })}
                       </span>
                       <ChevronRightIcon className="size-4 text-muted-foreground" />
                     </ItemActions>
@@ -69,24 +74,26 @@ export function ReportListPage() {
           ) : (
             <EmptyState
               icon={PresentationIcon}
-              title={isMain ? "No reports are published yet" : `No reports on ${branch}`}
+              title={isMain ? t`No reports are published yet` : t`No reports on ${branch}`}
               action={
                 <div className="flex flex-wrap justify-center gap-2">
                   <Button variant="outline" asChild>
                     <Link to="/projects/$project/datasets" params={{ project }} search={{ env }}>
-                      Draw a chart of a dataset
+                      <Trans>Draw a chart of a dataset</Trans>
                     </Link>
                   </Button>
                   <Button variant="outline" asChild>
                     <Link to="/projects/$project/query" params={{ project }} search={{ env }}>
-                      Write a query
+                      <Trans>Write a query</Trans>
                     </Link>
                   </Button>
                 </div>
               }
             >
-              A report keeps what is worth looking at again, for people who don't build flows. Start with an empty one,
-              or draw a chart or run a query, and click <strong>Add to report</strong> above it.
+              <Trans>
+                A report keeps what is worth looking at again, for people who don't build flows. Start with an empty
+                one, or draw a chart or run a query, and click <strong>Add to report</strong> above it.
+              </Trans>
             </EmptyState>
           )
         }

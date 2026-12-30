@@ -1,3 +1,5 @@
+import { plural, t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useState } from "react";
 import {
   CartesianGrid,
@@ -12,15 +14,16 @@ import {
 } from "recharts";
 
 import type { Training, Trial } from "@/shared/api";
-import { metric, plural } from "@/shared/lib/format";
+import { metric } from "@/shared/lib/format";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
 import { type ChartConfig, ChartContainer, ChartTooltip } from "@/shared/ui/chart";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
 
 import { bestAt, bestSoFar, isWide, paramsOf, powersAround, short, tickFormat } from "../model/search";
+import { Better } from "./Better";
 import { candidateName } from "./Leaderboard";
 
-const config = { value: { label: "Value", color: "var(--chart-2)" } } satisfies ChartConfig;
+const config = { value: { label: t`Value`, color: "var(--chart-2)" } } satisfies ChartConfig;
 /** Trials can lie on top of each other, so the dots let each other show through. */
 const Dot = ({ cx, cy }: { cx?: number; cy?: number }) => (
   <circle cx={cx} cy={cy} r={5} fill="var(--chart-2)" fillOpacity={0.55} stroke="var(--card)" />
@@ -42,7 +45,9 @@ function TrialTip({ active, payload, main }: { active?: boolean; payload?: { pay
   if (!active || !trial) return null;
   return (
     <div className="grid gap-1 rounded-lg border bg-secondary-background px-2.5 py-1.5 text-xs shadow-xs">
-      <span className="font-bold">Trial {trial.number}</span>
+      <span className="font-bold">
+        <Trans>Trial {trial.number}</Trans>
+      </span>
       {[[main, metric(trial.value)], ...Object.entries(trial.params).map(([name, value]) => [name, short(value)])].map(
         ([name, value]) => (
           <span key={name} className="flex justify-between gap-6">
@@ -91,19 +96,22 @@ export function Search({ training }: { training: Training }) {
   );
   const trials = all.filter((trial) => trial.candidate === candidate);
   return (
-    <section className="space-y-4" aria-label="Parameter search">
+    <section className="space-y-4" aria-label={t`Parameter search`}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-extrabold tracking-tight">Parameter search</h2>
+          <h2 className="text-lg font-extrabold tracking-tight">
+            <Trans>Parameter search</Trans>
+          </h2>
           <p className="text-sm text-muted-foreground">
-            {plural(all.length, "trial")}
-            {candidates.length > 1 && ` for ${plural(candidates.length, "algorithm")}`}. {minimize ? "Less" : "More"}{" "}
-            <span className="font-mono text-[0.8125rem]">{main}</span> is better
+            {candidates.length > 1
+              ? t`${plural(all.length, { one: "# trial", other: "# trials" })} for ${plural(candidates.length, { one: "# algorithm", other: "# algorithms" })}.`
+              : plural(all.length, { one: "# trial.", other: "# trials." })}{" "}
+            <Better metric={main} minimize={minimize} />
           </p>
         </div>
         {candidates.length > 1 && (
           <Pick
-            label="Algorithm"
+            label={t`Algorithm`}
             value={candidate}
             onChange={setCandidate}
             options={candidates.map((name) => [name, candidateName(name)])}
@@ -129,8 +137,12 @@ function Progress({ trials, main, minimize }: PlotProps) {
   return (
     <Card className="gap-4 py-5">
       <CardHeader className="px-5">
-        <CardTitle>Progress</CardTitle>
-        <CardDescription>Each dot is a trial, and the line is the best one so far</CardDescription>
+        <CardTitle>
+          <Trans>Progress</Trans>
+        </CardTitle>
+        <CardDescription>
+          <Trans>Each dot is a trial, and the line is the best one so far</Trans>
+        </CardDescription>
       </CardHeader>
       <CardContent className="px-5">
         <ChartContainer config={config} className="aspect-auto h-64 w-full">
@@ -141,7 +153,7 @@ function Progress({ trials, main, minimize }: PlotProps) {
               type="number"
               domain={[1, Math.max(trials.length, 2)]}
               allowDecimals={false}
-              label={{ value: "Trial", position: "insideBottom", offset: -8, fontSize: 11 }}
+              label={{ value: t`Trial`, position: "insideBottom", offset: -8, fontSize: 11 }}
             />
             <YAxis {...axisOf(values)} />
             <ChartTooltip content={<TrialTip main={main} />} />
@@ -183,11 +195,15 @@ function ByParameter({ trials, main, minimize }: PlotProps) {
   return (
     <Card className="gap-4 py-5">
       <CardHeader className="px-5">
-        <CardTitle>By parameter</CardTitle>
-        <CardDescription>Where the best trials lie. At an edge, try a wider range</CardDescription>
+        <CardTitle>
+          <Trans>By parameter</Trans>
+        </CardTitle>
+        <CardDescription>
+          <Trans>Where the best trials lie. At an edge, try a wider range</Trans>
+        </CardDescription>
         <CardAction>
           <Pick
-            label="Parameter"
+            label={t`Parameter`}
             value={name}
             onChange={setName}
             options={params.map((item) => [item.name, item.name])}
@@ -208,7 +224,7 @@ function ByParameter({ trials, main, minimize }: PlotProps) {
               padding={{ left: 12, right: 12 }}
               tickFormatter={short}
               label={{
-                value: wide ? `${name}, logarithmic` : name,
+                value: wide ? t`${name}, logarithmic` : name,
                 position: "insideBottom",
                 offset: -8,
                 fontSize: 11,

@@ -21,6 +21,7 @@ from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 from django.utils.crypto import constant_time_compare, salted_hmac
+from django.utils.translation import gettext_noop as _
 
 from datenstrecke.access.services import audit_record
 from datenstrecke.authentication.models import SecondFactor
@@ -73,9 +74,9 @@ def second_factor_begin(*, user: User) -> SecondFactor:
     """Make a key for an authenticator app. It counts once `second_factor_confirm` has seen a code."""
     user = user_lock(user=user)
     if not settings.DATENSTRECKE_PASSWORD_SIGN_IN or not user.has_usable_password():
-        raise ApplicationError("You sign in without a password", code="no_password")
+        raise ApplicationError(_("You sign in without a password"), code="no_password")
     if second_factor_get(user=user):
-        raise ApplicationError("You have a second factor already. Turn it off first", code="second_factor_on")
+        raise ApplicationError(_("You have a second factor already. Turn it off first"), code="second_factor_on")
     values = {"key": b32encode(secrets.token_bytes(20)).decode()}
     return SecondFactor.objects.update_or_create(user=user, defaults=values)[0]
 
@@ -88,11 +89,11 @@ def second_factor_confirm(
     the recovery codes, which nobody can see again. Tokens go on working without a code, unless they are revoked."""
     user = user_lock(user=user)
     if not user.check_password(password):
-        raise ApplicationError("The password is wrong", code="wrong_credentials")
+        raise ApplicationError(_("The password is wrong"), code="wrong_credentials")
     factor = SecondFactor.objects.filter(user=user, confirmed_at=None).first()
     step = factor and step_find(factor=factor, code=re.sub(r"\s", "", code))
     if not factor or not step:
-        raise ApplicationError("This code is wrong. Check the clock of your phone", code="wrong_code")
+        raise ApplicationError(_("This code is wrong. Check the clock of your phone"), code="wrong_code")
     codes = [secrets.token_hex(6) for _ in range(RECOVERY_CODES)]
     factor.confirmed_at, factor.last_step = timezone.now(), step
     factor.recovery_codes = [recovery_digest(code) for code in codes]
@@ -186,13 +187,15 @@ def second_factor_check(*, user: User, code: str) -> int:
     if not verdict.problem:
         return verdict.wrong_before
     minutes = ceil((verdict.until - timezone.now()).total_seconds() / 60) if verdict.until else 0
-    wait = f"{minutes} minutes" if minutes < 120 else f"{ceil(minutes / 60)} hours"
     texts = {
-        "wrong_code": "This code is wrong, or it was used before",
-        "too_many_codes": f"Too many wrong codes. Wait {wait}, or enter a recovery code",
-        "second_factor_off": "Your account has no second factor",
+        "wrong_code": _("This code is wrong, or it was used before"),
+        "too_many_codes": _("Too many wrong codes. Wait {minutes} minutes, or enter a recovery code")
+        if minutes < 120
+        else _("Too many wrong codes. Wait {hours} hours, or enter a recovery code"),
+        "second_factor_off": _("Your account has no second factor"),
     }
-    raise ApplicationError(texts[verdict.problem], code=verdict.problem)
+    values = {"minutes": minutes, "hours": ceil(minutes / 60)}
+    raise ApplicationError(texts[verdict.problem], code=verdict.problem, values=values)
 
 
 def second_factor_remove(*, user: User) -> None:
@@ -214,7 +217,7 @@ def sign_in_complete(*, session: MutableMapping[str, Any], code: str) -> tuple[U
     # The password can have changed since then.
     known = user and constant_time_compare(half["hash"], user.get_session_auth_hash())
     if not user or not known or half["at"] < time.time() - HALF_LASTS or not second_factor_get(user=user):
-        raise ApplicationError("This took too long. Start again with your password", code="start_again")
+        raise ApplicationError(_("This took too long. Start again with your password"), code="start_again")
     wrong_before = second_factor_check(user=user, code=code)
     del session[HALF]
     return user, wrong_before

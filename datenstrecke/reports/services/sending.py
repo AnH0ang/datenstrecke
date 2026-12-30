@@ -7,6 +7,7 @@ until everybody has the report, so that nobody gets it twice and nobody misses i
 from collections.abc import Iterator
 
 import structlog
+from django.utils.translation import gettext_noop as _
 
 from datenstrecke.access.services import audit_record
 from datenstrecke.connections.models import Channel
@@ -104,5 +105,9 @@ def report_send(*, alert_id: str) -> None:
     missing = [channel.name for channel in channels if channel.name not in alert.told]
     logger.info("report sent", project=project.slug, report=name, run=run_id, missing=len(missing))
     if missing:
-        raise ApplicationError(f"The report {name} did not reach {', '.join(missing)}", code="channel_failed")
+        raise ApplicationError(
+            _("The report {name} did not reach {missing}"),
+            code="channel_failed",
+            values={"name": name, "missing": ", ".join(missing)},
+        )
     alert.delete()

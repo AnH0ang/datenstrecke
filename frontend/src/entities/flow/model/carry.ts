@@ -1,4 +1,7 @@
 /** What a renamed column means for everything that comes after it. */
+
+import { t } from "@lingui/core/macro";
+
 import { textOf } from "@/shared/lib/text";
 
 import { type ColumnEdit, editsIn } from "./columns";
@@ -91,7 +94,7 @@ function transformCarry(
         (name) => features?.has(name) && main.get(name) !== learned.get(name),
       );
       if (apart.length)
-        note(`its model has to learn from the same columns, and only one side has a new name for ${apart.join(", ")}`);
+        note(t`its model has to learn from the same columns, and only one side has a new name for ${apart.join(", ")}`);
       return node.type === "evaluate" ? NONE : main;
     }
     case "split":
@@ -105,7 +108,7 @@ function transformCarry(
     case "train_forecast":
       own(main);
       if (node.inputs.some((slot) => slot.port === "validation" && slot.data) && ports.size === 1)
-        note("its inputs data and validation no longer have the same columns");
+        note(t`its inputs data and validation no longer have the same columns`);
       // What reads the model has to give it the columns that it learned from.
       return main;
     default: {
@@ -122,9 +125,9 @@ function transformCarry(
       }
       const { length } = found.edits;
       own(clear);
-      const where = typeof node.value.function === "string" ? node.value.function : "its code";
+      const where = typeof node.value.function === "string" ? node.value.function : t`its code`;
       if (found.edits.length === length || clear.size < all.length)
-        note(`see whether ${where} uses ${all.join(", ")}, because it is not changed from here`);
+        note(t`see whether ${where} uses ${all.join(", ")}, because it is not changed from here`);
       return clear;
     }
   }
@@ -256,7 +259,7 @@ function opCarry(step: Step, value: unknown, aside: Map<string, Names>): Names {
       if (kind === "transpose" ? name !== inner.names : list(inner.on).includes(name))
         found.notes.push({
           node: node.name,
-          message: `${labelOf(step)} turns the name of the column into a value, so ${name} becomes ${to} in the rows`,
+          message: t`${labelOf(step)} turns the name of the column into a value, so ${name} becomes ${to} in the rows`,
         });
   return new Map([...left(kind, value, inner, names), ...derived(kind, inner, names)]);
 }
@@ -302,7 +305,7 @@ type Step = {
   behind: (port: string) => Schema | undefined;
 };
 
-const labelOf = (step: Step) => (step.path.length ? `Step ${Number(step.path[1]) + 1} · ${step.kind}` : step.kind);
+const labelOf = (step: Step) => (step.path.length ? t`Step ${Number(step.path[1]) + 1} · ${step.kind}` : step.kind);
 const placeOf = (step: Step) => ({ node: step.node.name, file: step.node.file, label: labelOf(step) });
 const keyEdit = (step: Step, name: string, to: string): ColumnEdit => ({
   ...placeOf(step),
@@ -351,7 +354,7 @@ function joinCarry(step: Step): Names {
   if (changed && split && how === "full")
     found.notes.push({
       node: step.node.name,
-      message: `${labelOf(step)}: a full join needs the same key on both sides. Rename it in ${port} too`,
+      message: t`${labelOf(step)}: a full join needs the same key on both sides. Rename it in ${port} too`,
     });
   else if (changed) {
     const rest = Object.entries(inner).filter(([name]) => !["with", "on", "left_on", "right_on"].includes(name));
@@ -405,7 +408,7 @@ function alikeCarry(step: Step): Names {
     if (names.get(name) !== other.get(name))
       found.notes.push({
         node: node.name,
-        message: `${labelOf(step)}: ${name} has another name on one side only. Rename it in ${port} too`,
+        message: t`${labelOf(step)}: ${name} has another name on one side only. Rename it in ${port} too`,
       });
   const here = only(names, (name) => !needed.has(name) || other.get(name) === names.get(name));
   found.edits.push(...editsIn(node, inner, path, { names: here, made: false, side: "here" }));
@@ -426,7 +429,7 @@ function sidesCarry(step: Step): Names {
       if (matters && names.get(name) !== other.get(name))
         found.notes.push({
           node: step.node.name,
-          message: `${labelOf(step)}: ${name} has another name on one side only. Rename it in ${port} too`,
+          message: t`${labelOf(step)}: ${name} has another name on one side only. Rename it in ${port} too`,
         });
     }
   }
@@ -454,5 +457,5 @@ export function columnRename(graph: FlowGraph, dataset: string, from: string, to
   const index = last ? ops.length - 1 : ops.length;
   const path = ["transforms", writer.name, "ops", index, ...(last ? ["rename"] : [])];
   const value = last ? { ...last, [source]: to } : { rename: { [from]: to } };
-  return [{ ...base, node: writer.name, file: writer.file, label: `Step ${index + 1} · rename`, path, value }];
+  return [{ ...base, node: writer.name, file: writer.file, label: t`Step ${index + 1} · rename`, path, value }];
 }

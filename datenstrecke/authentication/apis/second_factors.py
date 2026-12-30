@@ -3,6 +3,7 @@ from urllib.parse import quote, urlsplit
 import segno
 from django.conf import settings
 from django.contrib.auth import update_session_auth_hash
+from django.utils.translation import gettext_noop as _
 from rest_framework import serializers
 from rest_framework.response import Response
 
@@ -49,7 +50,7 @@ class SecondFactorBeginApi(BaseApi):
 
     def post(self, request: Request) -> Response:
         if request.auth:
-            raise ApplicationError("A token cannot change how you sign in", code="needs_session")
+            raise ApplicationError(_("A token cannot change how you sign in"), code="needs_session")
         factor = second_factor_begin(user=request.user)
         # An app shows the name of the installation next to the codes. Somebody can have accounts at two of them.
         host = urlsplit(settings.STUDIO_URL).hostname
@@ -76,7 +77,7 @@ class SecondFactorConfirmApi(BaseApi):
 
     def post(self, request: Request) -> Response:
         if request.auth:
-            raise ApplicationError("A token cannot change how you sign in", code="needs_session")
+            raise ApplicationError(_("A token cannot change how you sign in"), code="needs_session")
         serializer = self.InputSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
@@ -99,7 +100,7 @@ class SecondFactorRemoveApi(BaseApi):
 
     def post(self, request: Request) -> Response:
         if request.auth:
-            raise ApplicationError("A token cannot change how you sign in", code="needs_session")
+            raise ApplicationError(_("A token cannot change how you sign in"), code="needs_session")
         serializer = self.InputSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
@@ -143,7 +144,9 @@ class SecondFactorTakeApi(BaseApi):
         self.audit_target = user.email
         if user == request.user:
             # Otherwise a session that somebody has left open would be enough.
-            raise ApplicationError("Turn your own one off on the Account page, with a code", code="own_second_factor")
+            raise ApplicationError(
+                _("Turn your own one off on the Account page, with a code"), code="own_second_factor"
+            )
         second_factor_remove(user=user)
         data = self.OutputSerializer({"removed": True}).data
         return Response(data)

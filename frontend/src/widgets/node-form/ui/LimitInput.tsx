@@ -1,3 +1,4 @@
+import { t } from "@lingui/core/macro";
 import { cn } from "cn";
 import { Fragment } from "react";
 
@@ -47,12 +48,12 @@ export function LimitInput({
   const parse = (next: string) => (text ? next.trim() || undefined : amount(next));
   const rows = [
     { name: field, hint: placeholder ?? "", isWarning: warns },
-    ...(warns ? [] : [{ name: "warn", hint: "optional", isWarning: true }]),
+    ...(warns ? [] : [{ name: "warn", hint: t`optional`, isWarning: true }]),
   ];
   return (
     <div className="grid grid-cols-[auto_7rem_minmax(0,1fr)] items-center gap-x-2 gap-y-1.5 text-sm">
       {rows.map(({ name, hint, isWarning }) => {
-        const title = `${isWarning ? "Warns" : "Fails"} ${word}`;
+        const title = isWarning ? t`Warns ${word}` : t`Fails ${word}`;
         return (
           <Fragment key={name}>
             <Verdict warns={isWarning}>{title}</Verdict>

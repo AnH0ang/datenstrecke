@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -22,7 +24,7 @@ export function SecondFactorsCard() {
   const take = useMutation({
     ...secondFactorTakeMutation(),
     onSuccess: () => {
-      toast.success("The second factor is gone");
+      toast.success(t`The second factor is gone`);
       void client.invalidateQueries({ queryKey: secondFactorListOptions().queryKey });
     },
     onError: (error) => toast.error(errorText(error)),
@@ -31,16 +33,22 @@ export function SecondFactorsCard() {
   return (
     <Card className="gap-4 overflow-hidden pt-5 pb-0">
       <CardHeader className="px-5">
-        <CardTitle>Second factors</CardTitle>
+        <CardTitle>
+          <Trans>Second factors</Trans>
+        </CardTitle>
         <CardDescription>
-          These people sign in with a password and a code. Take it away from somebody who has lost it.
+          <Trans>These people sign in with a password and a code. Take it away from somebody who has lost it.</Trans>
         </CardDescription>
       </CardHeader>
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>Person</TableHead>
-            <TableHead>Since</TableHead>
+            <TableHead>
+              <Trans>Person</Trans>
+            </TableHead>
+            <TableHead>
+              <Trans>Since</Trans>
+            </TableHead>
             <TableHead className="w-32" />
           </TableRow>
         </TableHeader>
@@ -60,12 +68,12 @@ export function SecondFactorsCard() {
                   variant="ghost"
                   blocked={
                     account.id === session?.user?.id
-                      ? "Turn yours off on the Account page, which asks for a code"
+                      ? t`Turn yours off on the Account page, which asks for a code`
                       : undefined
                   }
                   onClick={() => setTaking(account)}
                 >
-                  Take away
+                  <Trans>Take away</Trans>
                 </ActionButton>
               </TableCell>
             </TableRow>
@@ -75,9 +83,9 @@ export function SecondFactorsCard() {
       <Confirm
         open={taking !== null}
         onOpenChange={() => setTaking(null)}
-        title={`Take the second factor away from ${taking?.name ?? ""}?`}
-        description="Their password alone is then enough to sign in. Make sure that it is really them who asks. The audit log records it."
-        action="Take away"
+        title={t`Take the second factor away from ${taking?.name ?? ""}?`}
+        description={t`Their password alone is then enough to sign in. Make sure that it is really them who asks. The audit log records it.`}
+        action={t`Take away`}
         destructive
         onConfirm={() => taking && take.mutate({ path: { account: taking.id } })}
       />

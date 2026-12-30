@@ -1,3 +1,5 @@
+from django.utils.translation import gettext_noop as _
+
 from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.projects.models import Project
 from datenstrecke.runs.models import CheckResult, Pointer, Snapshot
@@ -13,6 +15,8 @@ def model_pointer_move(*, project: Project, environment: str, snapshot: Snapshot
     blocking = [check for check in failed.distinct("key") if check.blocks]
     if blocking:
         raise ApplicationError(
-            f"This version failed a check in {environment}: {blocking[0].label}", code="checks_failed"
+            _("This version failed a check in {environment}: {label}"),
+            code="checks_failed",
+            values={"environment": environment, "label": blocking[0].label},
         )
     return pointer_move(project=project, environment=environment, snapshot=snapshot, actor=actor)

@@ -1,4 +1,6 @@
-import { brief } from "@/shared/lib/format";
+import { t } from "@lingui/core/macro";
+
+import { brief, fixed } from "@/shared/lib/format";
 
 import { short, signed } from "../model/report";
 
@@ -17,9 +19,9 @@ export function Reasons({ reasons, chance }: Props) {
     <ul className="space-y-1.5">
       {reasons.map(({ feature, value, effect }) => (
         <li key={feature} className="grid grid-cols-[minmax(0,1fr)_7rem_3.5rem] items-center gap-3 text-xs">
-          <span className="truncate" title={`${feature} is ${value ?? "empty"}`}>
+          <span className="truncate" title={value === null ? t`${feature} is empty` : t`${feature} is ${value}`}>
             <span className="font-mono">{feature}</span>{" "}
-            <span className="text-muted-foreground">{value === null ? "is empty" : `= ${brief(value)}`}</span>
+            <span className="text-muted-foreground">{value === null ? t`is empty` : `= ${brief(value)}`}</span>
           </span>
           <span className="relative h-3.5" aria-hidden>
             <span className="absolute inset-y-0 left-1/2 w-px bg-foreground" />
@@ -33,7 +35,7 @@ export function Reasons({ reasons, chance }: Props) {
             />
           </span>
           <span className="text-right tabular-nums">
-            {signed(effect, (size) => (chance ? `${(size * 100).toFixed(1)}` : short(size)))}
+            {signed(effect, (size) => (chance ? fixed(size * 100, 1) : short(size)))}
           </span>
         </li>
       ))}

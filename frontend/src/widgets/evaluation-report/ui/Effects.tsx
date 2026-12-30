@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useMemo } from "react";
 
 import { type Effect, type Report, short } from "../model/report";
@@ -32,16 +34,22 @@ export function Effects({ report }: { report: Report }) {
   const single = shown.some((item) => item.points.length > 0);
   return (
     <Plot
-      title="Effects on single predictions"
+      title={t`Effects on single predictions`}
       hint={
         single ? (
           <>
-            Each dot is a row. Right of the line, its value makes{" "}
-            {outcome ? <span className="font-mono text-[0.93em]">{outcome}</span> : "the prediction"}{" "}
-            {outcome ? "more likely" : "higher"}. Shapley values of {shown[0]?.points.length} rows
+            {outcome ? (
+              <Trans>
+                Each dot is a row. Right of the line, its value makes{" "}
+                <span className="font-mono text-[0.93em]">{outcome}</span> more likely.
+              </Trans>
+            ) : (
+              <Trans>Each dot is a row. Right of the line, its value makes the prediction higher.</Trans>
+            )}{" "}
+            <Trans>Shapley values of {shown[0]?.points.length ?? 0} rows</Trans>
           </>
         ) : (
-          "The average size of the Shapley values, over all classes"
+          t`The average size of the Shapley values, over all classes`
         )
       }
     >
@@ -56,7 +64,7 @@ export function Effects({ report }: { report: Report }) {
                 height={ROW}
                 className="w-full"
                 role="img"
-                aria-label={`${item.feature} moves a prediction by ${short(item.average)} on average`}
+                aria-label={t`${item.feature} moves a prediction by ${short(item.average)} on average`}
               >
                 <line x1="0" x2="100%" y1={ROW / 2} y2={ROW / 2} stroke="var(--muted-foreground)" opacity="0.25" />
                 <line x1="50%" x2="50%" y1="0" y2={ROW} stroke="var(--foreground)" strokeWidth="1.5" />
@@ -80,7 +88,10 @@ export function Effects({ report }: { report: Report }) {
                 style={{ width: `${(item.average / (shown[0]?.average || 1)) * 100}%` }}
               />
             )}
-            <span className="text-right text-xs text-muted-foreground tabular-nums" title="Average size of the effect">
+            <span
+              className="text-right text-xs text-muted-foreground tabular-nums"
+              title={t`Average size of the effect`}
+            >
               {short(item.average)}
             </span>
           </div>
@@ -89,15 +100,17 @@ export function Effects({ report }: { report: Report }) {
       {single && (
         <div className="mt-4 flex flex-wrap items-center justify-end gap-x-4 gap-y-1 text-xs text-muted-foreground">
           <span className="flex items-center gap-2">
-            low value
-            <span
-              className="h-2.5 w-24 rounded-full border"
-              style={{ background: "linear-gradient(to right in oklab, var(--chart-2), var(--chart-1))" }}
-            />
-            high value
+            <Trans>
+              low value
+              <span
+                className="h-2.5 w-24 rounded-full border"
+                style={{ background: "linear-gradient(to right in oklab, var(--chart-2), var(--chart-1))" }}
+              />
+              high value
+            </Trans>
           </span>
           <span className="flex items-center gap-1.5">
-            <span className="size-2.5 rounded-full bg-muted-foreground" /> text
+            <span className="size-2.5 rounded-full bg-muted-foreground" /> <Trans>text</Trans>
           </span>
         </div>
       )}

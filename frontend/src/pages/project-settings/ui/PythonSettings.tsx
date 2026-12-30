@@ -1,3 +1,5 @@
+import { plural, t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useMutation } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { FileCode2Icon, PackageIcon, PlusIcon, SearchIcon } from "lucide-react";
@@ -7,7 +9,6 @@ import { toast } from "sonner";
 import { useEnvironment } from "@/entities/environment";
 import { errorText, packageRemoveMutation } from "@/shared/api";
 import { ActionButton, Confirm, EmptyState, Loaded, Name, Page, PageHeader, StatusBadge } from "@/shared/kit";
-import { plural } from "@/shared/lib/format";
 import { useStored } from "@/shared/lib/storage";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
@@ -35,18 +36,18 @@ export function PythonSettings() {
     onError: (error) => toast.error(errorText(error)),
   });
   const blocked = isMain
-    ? "main is read-only. Edit on a branch"
-    : (allowed("code:write") ?? (change?.active ? "Wait until the change of the packages has ended" : undefined));
+    ? t`main is read-only. Edit on a branch`
+    : (allowed("code:write") ?? (change?.active ? t`Wait until the change of the packages has ended` : undefined));
   const add = (
     <ActionButton blocked={blocked} onClick={() => setDraft(EMPTY)}>
-      <PlusIcon /> Add package
+      <PlusIcon /> <Trans>Add package</Trans>
     </ActionButton>
   );
   return (
     <Page>
       <PageHeader
-        title="Python environment"
-        description="Every transform of the project runs in this environment, on every worker and on a laptop."
+        title={t`Python environment`}
+        description={t`Every transform of the project runs in this environment, on every worker and on a laptop.`}
         actions={
           <>
             <Button variant="outline" asChild>
@@ -74,27 +75,40 @@ export function PythonSettings() {
               {direct.length ? (
                 <Card className="gap-4 overflow-hidden pt-5 pb-0">
                   <CardHeader className="px-5">
-                    <CardTitle>Packages</CardTitle>
+                    <CardTitle>
+                      <Trans>Packages</Trans>
+                    </CardTitle>
                     <CardDescription>
-                      What the project asks for on <Name>{branch}</Name>
-                      {python && (
-                        <>
-                          , with Python <Name>{python}</Name>
-                        </>
+                      {python ? (
+                        <Trans>
+                          What the project asks for on <Name>{branch}</Name>, with Python <Name>{python}</Name>
+                        </Trans>
+                      ) : (
+                        <Trans>
+                          What the project asks for on <Name>{branch}</Name>
+                        </Trans>
                       )}
                     </CardDescription>
                     {!locked && (
                       <CardAction>
-                        <StatusBadge tone="destructive">No lockfile</StatusBadge>
+                        <StatusBadge tone="destructive">
+                          <Trans>No lockfile</Trans>
+                        </StatusBadge>
                       </CardAction>
                     )}
                   </CardHeader>
                   <Table>
                     <TableHeader>
                       <TableRow>
-                        <TableHead>Package</TableHead>
-                        <TableHead className="max-sm:hidden">Allowed</TableHead>
-                        <TableHead>Locked</TableHead>
+                        <TableHead>
+                          <Trans>Package</Trans>
+                        </TableHead>
+                        <TableHead className="max-sm:hidden">
+                          <Trans>Allowed</Trans>
+                        </TableHead>
+                        <TableHead>
+                          <Trans>Locked</Trans>
+                        </TableHead>
                         <TableHead className="w-24" />
                       </TableRow>
                     </TableHeader>
@@ -110,15 +124,25 @@ export function PythonSettings() {
                                 </Badge>
                               ))}
                             </span>
-                            {item.engine && <div className="text-xs text-muted-foreground">Runs the project</div>}
+                            {item.engine && (
+                              <div className="text-xs text-muted-foreground">
+                                <Trans>Runs the project</Trans>
+                              </div>
+                            )}
                           </TableCell>
                           <TableCell className="font-mono text-[0.8125rem] max-sm:hidden">
                             {item.version || (
-                              <span className="font-sans text-sm text-muted-foreground">Any version</span>
+                              <span className="font-sans text-sm text-muted-foreground">
+                                <Trans>Any version</Trans>
+                              </span>
                             )}
                           </TableCell>
                           <TableCell className="font-mono text-[0.8125rem]">
-                            {item.locked || <span className="font-sans text-sm text-muted-foreground">Not locked</span>}
+                            {item.locked || (
+                              <span className="font-sans text-sm text-muted-foreground">
+                                <Trans>Not locked</Trans>
+                              </span>
+                            )}
                           </TableCell>
                           <TableCell className="text-right max-sm:w-0 max-sm:whitespace-normal sm:space-x-1">
                             <ActionButton
@@ -135,15 +159,15 @@ export function PythonSettings() {
                                 })
                               }
                             >
-                              Change
+                              <Trans context="verb">Change</Trans>
                             </ActionButton>
                             <ActionButton
                               size="sm"
                               variant="ghost"
-                              blocked={blocked ?? (item.engine ? "The project runs on it" : undefined)}
+                              blocked={blocked ?? (item.engine ? t`The project runs on it` : undefined)}
                               onClick={() => setRemoving(item.name)}
                             >
-                              Remove
+                              <Trans>Remove</Trans>
                             </ActionButton>
                           </TableCell>
                         </TableRow>
@@ -152,8 +176,8 @@ export function PythonSettings() {
                   </Table>
                 </Card>
               ) : (
-                <EmptyState icon={PackageIcon} title="No packages yet" action={add}>
-                  A package can be imported by every Python transform, step and notebook of the project.
+                <EmptyState icon={PackageIcon} title={t`No packages yet`} action={add}>
+                  <Trans>A package can be imported by every Python transform, step and notebook of the project.</Trans>
                 </EmptyState>
               )}
               {others.length > 0 && <Others packages={others} />}
@@ -169,14 +193,14 @@ export function PythonSettings() {
       <Confirm
         open={removing !== null}
         onOpenChange={() => setRemoving(null)}
-        title={`Remove ${removing ?? ""}?`}
+        title={t`Remove ${removing ?? ""}?`}
         description={
-          <>
+          <Trans>
             What only this package needs goes as well. Code that imports it fails with the next build on{" "}
             <Name>{branch}</Name>.
-          </>
+          </Trans>
         }
-        action="Remove"
+        action={t`Remove`}
         destructive
         onConfirm={() => removing && remove.mutate({ path, body: { branch, name: removing } })}
       />
@@ -192,8 +216,10 @@ function Others({ packages }: { packages: Package[] }) {
   return (
     <Card className="gap-4 overflow-hidden pt-5 pb-0">
       <CardHeader className="px-5">
-        <CardTitle>{plural(packages.length, "more package")}</CardTitle>
-        <CardDescription>What the packages above need. They change along with them.</CardDescription>
+        <CardTitle>{plural(packages.length, { one: "# more package", other: "# more packages" })}</CardTitle>
+        <CardDescription>
+          <Trans>What the packages above need. They change along with them.</Trans>
+        </CardDescription>
         <CardAction>
           <InputGroup className="h-8 w-52 max-sm:w-36">
             <InputGroupAddon>
@@ -202,8 +228,8 @@ function Others({ packages }: { packages: Package[] }) {
             <InputGroupInput
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              placeholder="Find a package"
-              aria-label="Find a package"
+              placeholder={t`Find a package`}
+              aria-label={t`Find a package`}
             />
           </InputGroup>
         </CardAction>
@@ -220,7 +246,7 @@ function Others({ packages }: { packages: Package[] }) {
                   className="w-full max-w-0 truncate text-xs text-muted-foreground max-sm:hidden"
                   title={item.needed_by.join(", ")}
                 >
-                  {item.needed_by.length > 0 && `Needed by ${item.needed_by.join(", ")}`}
+                  {item.needed_by.length > 0 && t`Needed by ${item.needed_by.join(", ")}`}
                 </TableCell>
                 <TableCell className="text-right font-mono text-[0.8125rem] text-muted-foreground">
                   {item.locked}
@@ -230,7 +256,9 @@ function Others({ packages }: { packages: Package[] }) {
           </TableBody>
         </Table>
         {!shown.length && (
-          <p className="p-6 text-center text-sm text-muted-foreground">No package matches “{search}”</p>
+          <p className="p-6 text-center text-sm text-muted-foreground">
+            <Trans>No package matches “{search}”</Trans>
+          </p>
         )}
       </div>
     </Card>

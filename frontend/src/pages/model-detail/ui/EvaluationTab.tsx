@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
 import { BrainCircuitIcon } from "lucide-react";
 import { useState } from "react";
@@ -60,8 +62,8 @@ export function EvaluationTab({ node, version, part, onTry }: Props) {
   if (!chosen) {
     return (
       <div className="space-y-4">
-        <EmptyState icon={BrainCircuitIcon} title={`Version ${version.version} has no evaluation`}>
-          Add an evaluate transform that reads this model, and build the evaluation that it writes.
+        <EmptyState icon={BrainCircuitIcon} title={t`Version ${version.version} has no evaluation`}>
+          <Trans>Add an evaluate transform that reads this model, and build the evaluation that it writes.</Trans>
         </EmptyState>
         {part === "explained" && version.importance.length > 0 && (
           <Importance items={version.importance as [string, number][]} />
@@ -75,12 +77,12 @@ export function EvaluationTab({ node, version, part, onTry }: Props) {
         <CardHeader className="px-5">
           <CardTitle className="font-mono text-[0.9375rem]">{chosen.node}</CardTitle>
           <CardDescription>
-            Version {version.version}, measured <Ago at={chosen.built_at} />
+            <Trans>Version {version.version}, measured</Trans> <Ago at={chosen.built_at} />
           </CardDescription>
           {version.evaluations.length > 1 && (
             <CardAction>
               <Select value={chosen.fingerprint} onValueChange={setPicked}>
-                <SelectTrigger size="sm" aria-label="Evaluation" className="font-mono text-[0.8125rem]">
+                <SelectTrigger size="sm" aria-label={t`Evaluation`} className="font-mono text-[0.8125rem]">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -124,9 +126,11 @@ export function EvaluationTab({ node, version, part, onTry }: Props) {
           return report.losses.length || version.importance.length ? (
             <Explained key={chosen.fingerprint} report={report} version={version} />
           ) : (
-            <EmptyState icon={BrainCircuitIcon} title="Not explained yet">
-              This evaluation was built without explanations. Set `explain` on the evaluate transform to true, and build
-              it again.
+            <EmptyState icon={BrainCircuitIcon} title={t`Not explained yet`}>
+              <Trans>
+                This evaluation was built without explanations. Set `explain` on the evaluate transform to true, and
+                build it again.
+              </Trans>
             </EmptyState>
           );
         }}

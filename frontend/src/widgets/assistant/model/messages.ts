@@ -1,3 +1,4 @@
+import { t } from "@lingui/core/macro";
 import { isToolUIPart, type UIMessage } from "ai";
 
 import { count } from "@/shared/lib/format";
@@ -104,7 +105,9 @@ export const usageSum = (usages: (Usage | undefined)[]): Usage =>
 /** Tokens in words, or nothing for a model that does not say how many it took. */
 export function usageText({ input, output, unreported }: Usage): string {
   if (!input && !output) return "";
-  return `${unreported ? "at least " : ""}${count(input)} tokens in, ${count(output)} out`;
+  return unreported
+    ? t`at least ${count(input)} tokens in, ${count(output)} out`
+    : t`${count(input)} tokens in, ${count(output)} out`;
 }
 
 const settled = (state: string) => state === "output-available" || state === "output-error";

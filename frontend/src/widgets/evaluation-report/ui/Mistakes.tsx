@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+
 import type { Report } from "../model/report";
 import { Plot } from "./Plot";
 import { TreeView } from "./TreeView";
@@ -10,11 +12,11 @@ export function Mistakes({ report }: { report: Report }) {
   const most = Math.max(...tree.nodes.map((node) => node.value ?? 0), 1e-9);
   return (
     <Plot
-      title="Where the model is wrong"
+      title={t`Where the model is wrong`}
       hint={
         share
-          ? "Each branch is a part of the rows, with the share of wrong predictions in it. The darkest one deserves a look"
-          : "Each branch is a part of the rows, with the average size of the error in it. The darkest one deserves a look"
+          ? t`Each branch is a part of the rows, with the share of wrong predictions in it. The darkest one deserves a look`
+          : t`Each branch is a part of the rows, with the average size of the error in it. The darkest one deserves a look`
       }
     >
       <TreeView

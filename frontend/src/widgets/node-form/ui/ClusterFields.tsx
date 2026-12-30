@@ -1,4 +1,8 @@
 /** The controls of a `train_clusters` transform: how many clusters there are, and what they are called. */
+
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
+
 import { textOf } from "@/shared/lib/text";
 
 import type { FieldProps } from "../model/field";
@@ -29,7 +33,7 @@ export function ClustersField({ node, value, set, disabled, id }: FieldProps) {
   if (!searched)
     return (
       <div className="flex items-center gap-2 text-sm">
-        It finds the number itself, up to {number(high, "Most clusters", set)}
+        <Trans>It finds the number itself, up to</Trans> {number(high, t`Most clusters`, set)}
       </div>
     );
   const fixed = typeof value === "number";
@@ -39,20 +43,20 @@ export function ClustersField({ node, value, set, disabled, id }: FieldProps) {
         id={id}
         value={fixed ? "fixed" : "best"}
         options={[
-          { value: "best", label: "The best number of a range" },
-          { value: "fixed", label: "This number" },
+          { value: "best", label: t`The best number of a range` },
+          { value: "fixed", label: t`This number` },
         ]}
         onChange={(next) => set(next === "fixed" ? FIXED : USUAL)}
         className="min-w-56 flex-1"
         disabled={disabled}
       />
       {fixed ? (
-        number(value, "Clusters", set)
+        number(value, t`Clusters`, set)
       ) : (
         <span className="flex items-center gap-2">
-          {number(low, "Fewest clusters", (next) => set([next, high]))}
-          to
-          {number(high, "Most clusters", (next) => set([low, next]))}
+          {number(low, t`Fewest clusters`, (next) => set([next, high]))}
+          <Trans context="from one number to another">to</Trans>
+          {number(high, t`Most clusters`, (next) => set([low, next]))}
         </span>
       )}
     </div>
@@ -69,7 +73,7 @@ export function NamesField({ value, set, disabled }: FieldProps) {
     <Rows
       entries={entries}
       onChange={(next) => set(next.length ? toMapping(next) : undefined)}
-      add="Name a cluster"
+      add={t`Name a cluster`}
       fresh={() => [free ?? "", ""]}
       disabled={disabled}
       row={([number, name], update) => (
@@ -78,15 +82,15 @@ export function NamesField({ value, set, disabled }: FieldProps) {
             type="number"
             value={number}
             onCommit={(next) => next && update([next, name])}
-            aria-label="Number of the cluster"
+            aria-label={t`Number of the cluster`}
             className="w-20 shrink-0"
             disabled={disabled}
           />
           <TextInput
             value={textOf(name)}
             onCommit={(next) => update([number, next])}
-            aria-label={`Name of cluster ${number}`}
-            placeholder={`Cluster ${number}`}
+            aria-label={t`Name of cluster ${number}`}
+            placeholder={t`Cluster ${number}`}
             disabled={disabled}
           />
         </>

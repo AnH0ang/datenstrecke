@@ -1,17 +1,19 @@
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { Area, CartesianGrid, ComposedChart, Line, ReferenceLine, XAxis, YAxis } from "recharts";
 
-import { figure } from "@/shared/lib/format";
+import { figure, percent } from "@/shared/lib/format";
 import { type ChartConfig, ChartContainer, ChartTooltip, ChartTooltipContent } from "@/shared/ui/chart";
 
 import { type ForecastPoint, timeShow } from "../model/forecast";
-import { LINES, percent, short } from "../model/report";
+import { LINES, short } from "../model/report";
 
 const [ACTUAL, FORECAST, PLANNED] = LINES as [(typeof LINES)[0], (typeof LINES)[0], (typeof LINES)[0]];
 const CONFIG = {
-  actual: { label: "Actual", color: ACTUAL.color },
-  predicted: { label: "Forecast", color: FORECAST.color },
-  range: { label: "Range", color: FORECAST.color },
-  planned: { label: "With your plans", color: PLANNED.color },
+  actual: { label: t`Actual`, color: ACTUAL.color },
+  predicted: { label: t`Forecast`, color: FORECAST.color },
+  range: { label: t`Range`, color: FORECAST.color },
+  planned: { label: t`With your plans`, color: PLANNED.color },
 } satisfies ChartConfig;
 
 type Props = {
@@ -40,20 +42,20 @@ export function ForecastChart({ points, ahead, every, starts = [], level }: Prop
     <div className="space-y-3">
       <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs">
         <li className="flex items-center gap-1.5">
-          <Sample {...ACTUAL} /> Actual
+          <Sample {...ACTUAL} /> <Trans>Actual</Trans>
         </li>
         <li className="flex items-center gap-1.5">
-          <Sample {...FORECAST} /> Forecast
+          <Sample {...FORECAST} /> <Trans>Forecast</Trans>
         </li>
         {ranged && (
           <li className="flex items-center gap-1.5">
             <span className="size-3 border bg-chart-1/25" aria-hidden />
-            {level === undefined ? "Range" : `Holds ${percent(level)} of the cases`}
+            {level === undefined ? t`Range` : t`Holds ${percent(level)} of the cases`}
           </li>
         )}
         {planned && (
           <li className="flex items-center gap-1.5">
-            <Sample {...PLANNED} /> With your plans
+            <Sample {...PLANNED} /> <Trans>With your plans</Trans>
           </li>
         )}
       </ul>
@@ -70,7 +72,7 @@ export function ForecastChart({ points, ahead, every, starts = [], level }: Prop
               x={now}
               stroke="var(--foreground)"
               strokeWidth={2}
-              label={{ value: "from here on", position: "top", fontSize: 11, fill: "var(--foreground)" }}
+              label={{ value: t`from here on`, position: "top", fontSize: 11, fill: "var(--foreground)" }}
             />
           )}
           <ChartTooltip
@@ -82,7 +84,7 @@ export function ForecastChart({ points, ahead, every, starts = [], level }: Prop
                     <span className="text-muted-foreground">{CONFIG[name as keyof typeof CONFIG]?.label ?? name}</span>
                     <span className="ml-auto pl-4 font-mono font-medium tabular-nums">
                       {Array.isArray(value)
-                        ? value.map((end) => figure(Number(end))).join(" to ")
+                        ? t`${figure(Number(value[0]))} to ${figure(Number(value[1]))}`
                         : figure(Number(value))}
                     </span>
                   </>

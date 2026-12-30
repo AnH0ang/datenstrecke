@@ -1,4 +1,9 @@
-import { percent, type Report, short } from "../model/report";
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
+
+import { percent } from "@/shared/lib/format";
+
+import { type Report, short } from "../model/report";
 import { Plot } from "./Plot";
 
 type Row = { name: string; value: number; spread?: number };
@@ -39,8 +44,8 @@ function Bars({ rows, shown }: { rows: Row[]; shown: (value: number) => string }
 /** What the estimator says itself. Not every one does, and each counts in its own way. */
 export const Importance = ({ items }: { items: [string, number][] }) => (
   <Plot
-    title="Importance inside the estimator"
-    hint="The share of each prepared column in its decisions, as the estimator counts it"
+    title={t`Importance inside the estimator`}
+    hint={t`The share of each prepared column in its decisions, as the estimator counts it`}
   >
     <Bars rows={items.slice(0, 12).map(([name, value]) => ({ name, value }))} shown={(value) => percent(value, 1)} />
   </Plot>
@@ -49,12 +54,21 @@ export const Importance = ({ items }: { items: [string, number][] }) => (
 /** What the model loses without each feature. This can be compared between all kinds of models. */
 export const Losses = ({ report }: { report: Report }) => (
   <Plot
-    title="Permutation importance"
+    title={t`Permutation importance`}
     hint={
       <>
-        How much <span className="font-mono text-[0.93em]">{report.metric}</span>{" "}
-        {report.minimized.includes(report.metric) ? "grows" : "falls"} when the values of a feature are shuffled. The
-        thin line is the spread over five tries
+        {report.minimized.includes(report.metric) ? (
+          <Trans>
+            How much <span className="font-mono text-[0.93em]">{report.metric}</span> grows when the values of a feature
+            are shuffled.
+          </Trans>
+        ) : (
+          <Trans>
+            How much <span className="font-mono text-[0.93em]">{report.metric}</span> falls when the values of a feature
+            are shuffled.
+          </Trans>
+        )}{" "}
+        <Trans>The thin line is the spread over five tries</Trans>
       </>
     }
   >
