@@ -1,6 +1,7 @@
 name: Images
 # Every commit on main becomes an image. The Release workflow starts it once more on the tag of a new release, and only that
-# run gives the image a version and latest. A pull request only shows that the image still builds.
+# run gives the image a version and latest. A pull request builds it only when it changes how the image is made or what is
+# installed in it, because the build takes longer than all other checks. It pushes nothing.
 on:
   push:
     branches: [main]
@@ -9,13 +10,7 @@ on:
       - .dockerignore
       - .github/workflows/images.yaml
       - Dockerfile
-      - README.md
-      - config/**
-      - datenstrecke/**
-      - examples/**
-      - frontend/**
-      - manage.py
-      - pyproject.toml
+      - frontend/pnpm-lock.yaml
       - uv.lock
   workflow_dispatch:
 

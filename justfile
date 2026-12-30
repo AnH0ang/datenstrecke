@@ -134,10 +134,11 @@ typecheck *args:
 imports *args:
     uv run --no-sync lint-imports "$@"
 
-# Check lint, types, imports and formatting, and that no function or class is private, as CI does
+# Check lint, types, imports and formatting, that the Studio builds, and that no function or class is private, as CI does
 [group('lint')]
 verify: lint typecheck imports verify-chart verify-workflows
     uv run --no-sync ruff format --check
+    pnpm --dir frontend build
     ! grep -rnE '^\s*(def|class) _[a-z]' datenstrecke --include='*.py'
 
 # Check the Helm chart against the schemas of Kubernetes, with the default values and with every option
