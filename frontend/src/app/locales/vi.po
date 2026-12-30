@@ -2716,6 +2716,7 @@ msgstr "Tất cả hàng khớp"
 msgid "all with true or false"
 msgstr "tất cả các cột true hoặc false"
 
+#: src/features/usage-consent/ui/UsageNotice.tsx
 #: src/widgets/assistant/ui/AssistantPane.tsx
 msgid "Allow"
 msgstr "Cho phép"
@@ -5521,6 +5522,7 @@ msgstr "Tài liệu"
 msgid "does not contain"
 msgstr "không chứa"
 
+#: src/features/usage-consent/ui/UsageNotice.tsx
 #: src/widgets/assistant/ui/AssistantPane.tsx
 msgid "Don't allow"
 msgstr "Không cho phép"
@@ -7298,6 +7300,10 @@ msgstr "Mở lại từ mục Trợ giúp, cùng với những gì bạn đã l�
 msgid "Help for {0}"
 msgstr "Trợ giúp cho {0}"
 
+#: src/features/usage-consent/ui/UsageNotice.tsx
+msgid "Help to improve the Studio?"
+msgstr "Bạn giúp cải thiện Studio nhé?"
+
 #: src/widgets/node-form/ui/OpForm.tsx
 msgid "Here"
 msgstr "Bên này"
@@ -7535,6 +7541,10 @@ msgstr "Nếu <0>{sentTo}</0> có tài khoản dùng mật khẩu, một liên k
 #: src/widgets/node-form/ui/OpForm.tsx
 msgid "If several"
 msgstr "Nếu có nhiều"
+
+#: src/features/usage-consent/ui/UsageNotice.tsx
+msgid "If you agree, PostHog gets the pages you open, your clicks and errors, together with your name and e-mail address. It also gets recordings of the screen, in which every text is masked. Nothing from your data is sent. You can change your answer under Account."
+msgstr "Nếu bạn đồng ý, PostHog sẽ nhận các trang bạn mở, các lần nhấp chuột và lỗi, cùng với tên và địa chỉ email của bạn. PostHog cũng nhận bản ghi màn hình, trong đó mọi văn bản đều được che. Không có gì từ dữ liệu của bạn được gửi đi. Bạn có thể đổi câu trả lời trong mục Tài khoản."
 
 #: src/widgets/node-form/model/ops.ts
 msgid "If, then, else"
@@ -11821,6 +11831,10 @@ msgstr "Mô tả được đề xuất"
 msgid "Proposed flow tests"
 msgstr "Kiểm thử luồng được đề xuất"
 
+#: src/pages/project-settings/ui/AssistantSettings.tsx
+msgid "Provided by the installation"
+msgstr "Do bản cài đặt cung cấp"
+
 #: src/pages/changes/ui/ChangesPage.tsx
 #: src/pages/flow-editor/ui/FlowEditorPage.tsx
 msgid "Publish"
@@ -14622,8 +14636,8 @@ msgid "the change"
 msgstr "thay đổi"
 
 #: src/pages/project-settings/ui/AssistantSettings.tsx
-msgid "The chat beside the flow uses a language model that you connect. It gets the parts of the flow that a question needs."
-msgstr "Khung trò chuyện bên cạnh luồng dùng một mô hình ngôn ngữ do bạn kết nối. Mô hình nhận những phần của luồng mà câu hỏi cần đến."
+msgid "The chat beside the flow uses one of these language models. It gets the parts of the flow that a question needs."
+msgstr "Khung trò chuyện bên cạnh luồng dùng một trong các mô hình ngôn ngữ này. Mô hình nhận những phần của luồng mà câu hỏi cần đến."
 
 #: src/widgets/assistant/model/use-assistant.ts
 msgid "The chat could not be deleted"
@@ -16411,6 +16425,10 @@ msgstr "phía trước đã thay đổi: {names}"
 msgid "upstream rebuilt: {names}"
 msgstr "phía trước đã được dựng lại: {names}"
 
+#: src/features/usage-consent/ui/UsageCard.tsx
+msgid "Usage data"
+msgstr "Dữ liệu sử dụng"
+
 #. placeholder {0}: typed.trim()
 #: src/pages/reports/report-detail/ui/ReaderFilters.tsx
 msgid "Use “{0}”"
@@ -16929,6 +16947,11 @@ msgstr "Bạn muốn tính gì?"
 #: src/pages/model-detail/ui/QualityTab.tsx
 msgid "What each version says about the rows that this evaluation reads"
 msgstr "Kết quả của mỗi phiên bản cho các hàng mà đánh giá này đọc"
+
+#: src/features/usage-consent/ui/UsageCard.tsx
+#: src/features/usage-consent/ui/UsageNotice.tsx
+msgid "What exactly is sent"
+msgstr "Chính xác những gì được gửi"
 
 #: src/features/guide/model/chapters.ts
 msgid "What fails comes first. The history tells whether a value has crept up for weeks or jumped last night."
@@ -17710,6 +17733,10 @@ msgstr "Địa chỉ của bạn đã được xác nhận. Hãy đặt mật kh
 #: src/pages/notebook-detail/ui/NotebookDetailPage.tsx
 msgid "Your changes are committed to the branch."
 msgstr "Các thay đổi của bạn đã được commit vào nhánh."
+
+#: src/features/usage-consent/ui/UsageCard.tsx
+msgid "Your clicks, errors and masked recordings of the screen go to PostHog, with your name and e-mail address."
+msgstr "Các lần nhấp chuột, lỗi và bản ghi màn hình đã che văn bản được gửi đến PostHog, kèm tên và địa chỉ email của bạn."
 
 #. placeholder {0}: hostOf(model)
 #: src/widgets/assistant/ui/AssistantPane.tsx

@@ -2716,6 +2716,7 @@ msgstr "Todas las que coinciden"
 msgid "all with true or false"
 msgstr "todas las de true o false"
 
+#: src/features/usage-consent/ui/UsageNotice.tsx
 #: src/widgets/assistant/ui/AssistantPane.tsx
 msgid "Allow"
 msgstr "Permitir"
@@ -5521,6 +5522,7 @@ msgstr "Documentación"
 msgid "does not contain"
 msgstr "no contiene"
 
+#: src/features/usage-consent/ui/UsageNotice.tsx
 #: src/widgets/assistant/ui/AssistantPane.tsx
 msgid "Don't allow"
 msgstr "No permitir"
@@ -7298,6 +7300,10 @@ msgstr "Ayuda la trae de vuelta, con lo que ya has hecho."
 msgid "Help for {0}"
 msgstr "Ayuda sobre {0}"
 
+#: src/features/usage-consent/ui/UsageNotice.tsx
+msgid "Help to improve the Studio?"
+msgstr "¿Ayudas a mejorar el Studio?"
+
 #: src/widgets/node-form/ui/OpForm.tsx
 msgid "Here"
 msgstr "Aquí"
@@ -7535,6 +7541,10 @@ msgstr "Si <0>{sentTo}</0> tiene una cuenta con contraseña, hay un enlace en ca
 #: src/widgets/node-form/ui/OpForm.tsx
 msgid "If several"
 msgstr "Si hay varias"
+
+#: src/features/usage-consent/ui/UsageNotice.tsx
+msgid "If you agree, PostHog gets the pages you open, your clicks and errors, together with your name and e-mail address. It also gets recordings of the screen, in which every text is masked. Nothing from your data is sent. You can change your answer under Account."
+msgstr "Si aceptas, PostHog recibe las páginas que abres, tus clics y los errores, junto con tu nombre y tu dirección de correo. También recibe grabaciones de la pantalla en las que todos los textos están ocultos. No se envía nada de tus datos. Puedes cambiar tu respuesta en Cuenta."
 
 #: src/widgets/node-form/model/ops.ts
 msgid "If, then, else"
@@ -11821,6 +11831,10 @@ msgstr "Descripciones propuestas"
 msgid "Proposed flow tests"
 msgstr "Pruebas de flujo propuestas"
 
+#: src/pages/project-settings/ui/AssistantSettings.tsx
+msgid "Provided by the installation"
+msgstr "Proporcionado por la instalación"
+
 #: src/pages/changes/ui/ChangesPage.tsx
 #: src/pages/flow-editor/ui/FlowEditorPage.tsx
 msgid "Publish"
@@ -14622,8 +14636,8 @@ msgid "the change"
 msgstr "el cambio"
 
 #: src/pages/project-settings/ui/AssistantSettings.tsx
-msgid "The chat beside the flow uses a language model that you connect. It gets the parts of the flow that a question needs."
-msgstr "El chat que hay junto al flujo usa un modelo de lenguaje que tú conectas. Recibe las partes del flujo que necesita una pregunta."
+msgid "The chat beside the flow uses one of these language models. It gets the parts of the flow that a question needs."
+msgstr "El chat que hay junto al flujo usa uno de estos modelos de lenguaje. Recibe las partes del flujo que necesita una pregunta."
 
 #: src/widgets/assistant/model/use-assistant.ts
 msgid "The chat could not be deleted"
@@ -16411,6 +16425,10 @@ msgstr "cambio aguas arriba: {names}"
 msgid "upstream rebuilt: {names}"
 msgstr "reconstruido aguas arriba: {names}"
 
+#: src/features/usage-consent/ui/UsageCard.tsx
+msgid "Usage data"
+msgstr "Datos de uso"
+
 #. placeholder {0}: typed.trim()
 #: src/pages/reports/report-detail/ui/ReaderFilters.tsx
 msgid "Use “{0}”"
@@ -16929,6 +16947,11 @@ msgstr "¿Qué quieres calcular?"
 #: src/pages/model-detail/ui/QualityTab.tsx
 msgid "What each version says about the rows that this evaluation reads"
 msgstr "Lo que dice cada versión sobre las filas que lee esta evaluación"
+
+#: src/features/usage-consent/ui/UsageCard.tsx
+#: src/features/usage-consent/ui/UsageNotice.tsx
+msgid "What exactly is sent"
+msgstr "Qué se envía exactamente"
 
 #: src/features/guide/model/chapters.ts
 msgid "What fails comes first. The history tells whether a value has crept up for weeks or jumped last night."
@@ -17710,6 +17733,10 @@ msgstr "Tu dirección está confirmada. Elige una contraseña para crear tu cuen
 #: src/pages/notebook-detail/ui/NotebookDetailPage.tsx
 msgid "Your changes are committed to the branch."
 msgstr "Tus cambios se han guardado en la rama con un commit."
+
+#: src/features/usage-consent/ui/UsageCard.tsx
+msgid "Your clicks, errors and masked recordings of the screen go to PostHog, with your name and e-mail address."
+msgstr "Tus clics, los errores y grabaciones de la pantalla con los textos ocultos se envían a PostHog, con tu nombre y tu dirección de correo."
 
 #. placeholder {0}: hostOf(model)
 #: src/widgets/assistant/ui/AssistantPane.tsx
