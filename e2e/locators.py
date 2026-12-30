@@ -30,6 +30,12 @@ def check_passed(page: Page) -> Locator:
     return page.get_by_role("button", name="Check passed")
 
 
+def assistant(page: Page) -> Locator:
+    """The assistant, brought to the front of the pane beside the canvas."""
+    page.get_by_role("radio", name="Assistant").click()
+    return page.get_by_role("region", name="Assistant")
+
+
 def choose(field: Locator, option: str | Pattern[str]) -> None:
     """Picks an option of a list that opens on a click."""
     field.click()

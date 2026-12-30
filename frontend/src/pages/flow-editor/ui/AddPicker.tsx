@@ -146,7 +146,7 @@ export function AddButton({
 }) {
   const [open, setOpen] = useState(false);
   const button = (
-    <ActionButton size="sm" blocked={locked}>
+    <ActionButton size="sm" variant="outline" blocked={locked}>
       <PlusIcon /> Add
     </ActionButton>
   );

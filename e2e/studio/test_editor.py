@@ -345,7 +345,7 @@ def test_a_filter_sends_the_other_rows_to_a_dataset_of_their_own(page: Page, bra
 
 def test_the_graph_and_the_text_stay_in_step(page: Page, branch: str) -> None:
     open_flow(page, branch)
-    page.get_by_role("radio", name="YAML").click()
+    page.get_by_role("button", name="YAML", exact=True).click()
     page.locator(".monaco-editor").first.click()
     # To the end of the file. The device of the tests is a Windows one, so the editor waits for Ctrl on a Mac too.
     page.keyboard.press("Control+a")
