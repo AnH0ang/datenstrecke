@@ -37,7 +37,7 @@ A project can have several models. You choose one below the message field.
 ## Ask for a change
 
 1. Switch to a branch, and open the flow.
-1. Click the **Assistant** button in the header, or press <kbd>I</kbd> while the canvas has the focus.
+1. In the pane on the right, click **Assistant**, or press <kbd>I</kbd> while the canvas has the focus. If the pane is closed, the **Assistant** button is at the top right of the canvas.
 1. Describe what you want, and press <kbd>Enter</kbd>. To name a dataset or a transform, type `@` and choose it. What you select on the canvas goes along with the message.
 
 The assistant looks at the flow and at the columns, edits, and checks the result. If the check finds a problem, it tries to repair it.

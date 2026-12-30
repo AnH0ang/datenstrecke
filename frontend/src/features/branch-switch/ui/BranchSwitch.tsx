@@ -61,7 +61,7 @@ export function BranchSwitch() {
             size="sm"
             data-guide="branch"
             aria-label={`Branch ${branch}, environment ${env}`}
-            className="ml-2 max-w-64"
+            className="max-w-64 min-w-20 shrink"
           >
             <GitBranchIcon />
             <span className="truncate font-mono text-[0.8125rem]">{branch}</span>

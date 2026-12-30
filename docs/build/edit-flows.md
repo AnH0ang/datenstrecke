@@ -18,14 +18,15 @@ To create one, click the branch switcher in the header, and then click **Create 
 
 The page has four areas:
 
-- **The header.** It holds the branch switcher, the flow selector, the result of the check, the switch between **Graph** and **YAML**, and the **Save**, **Publish**, and **Build** buttons.
+- **The header.** It says where you are: the branch, the page, and the flow. Click the branch or the flow to switch to another one. On a branch, the **Save** and **Publish** buttons are on the right.
 - **The canvas.** It shows the datasets and the transforms of the project, and a line for each input and output of a transform. A frame groups the nodes of one flow.
-- **The toolbar.** It floats at the bottom of the canvas and holds the **Add** button, a button for a note, undo and redo, **Tidy up**, the colors, the **More** menu, and the search field.
+- **The toolbar.** It floats at the bottom of the canvas and holds the **Add** button, a button for a note, undo and redo, **Tidy up**, the colors, the **More** menu, the search field, and the **Build** button.
 - **The inspector.** It opens on the right when you select a node, and shows the node as a form. The same pane has a tab for the [assistant](assistant.md).
 
-The top left corner of the canvas shows the state of the last run and, when something has to be built again, how many steps are stale.
+The top left corner of the canvas shows the state of the last run, how many steps are stale when something has to be built again, and the result of the check.
+The top right corner opens the text of the flow, and the assistant while the pane on the right is closed.
 
-The Studio checks the project after every edit, without reading data. The badge in the header reads **Check passed** or shows the number of problems. To see the problems with their file and line, click the badge.
+The Studio checks the project after every edit, without reading data. The badge on the canvas reads **Check passed** or shows the number of problems. To see the problems with their file and line, click the badge.
 
 ## Read the canvas
 
@@ -252,7 +253,7 @@ An export holds what the canvas shows: one flow or all of them, without what is 
 
 ## Edit as YAML
 
-To see the text behind the graph, click **YAML** in the header.
+To see the text behind the graph, click **YAML** at the top right of the canvas.
 The editor completes field names, validates the file against the schema of the file format, and marks problems on the line where they occur.
 
 To edit any file of the project, including Python files and tests, click **Files** in the sidebar.

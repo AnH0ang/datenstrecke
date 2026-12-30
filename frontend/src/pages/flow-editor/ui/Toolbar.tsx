@@ -7,6 +7,7 @@ import {
   ImageDownIcon,
   MoreHorizontalIcon,
   PaletteIcon,
+  PlayIcon,
   Redo2Icon,
   ReplaceIcon,
   SearchIcon,
@@ -18,7 +19,7 @@ import {
 import type { Ref } from "react";
 
 import type { FlowNode } from "@/entities/flow";
-import { IconButton } from "@/shared/kit";
+import { ActionButton, IconButton } from "@/shared/kit";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -59,6 +60,8 @@ type Props = {
   groups: boolean;
   collapsed: boolean;
   hidden: number;
+  /** Why this person may not start a build. */
+  buildBlocked: string | undefined;
   onAdd: (choice: Addition) => void;
   onNote: () => void;
   onReplace: () => void;
@@ -71,6 +74,7 @@ type Props = {
   onTidy: () => void;
   onColor: (color: Color) => void;
   onDirection: () => void;
+  onBuild: () => void;
 };
 
 const Line = ({ className = "" }) => <Separator orientation="vertical" className={`mx-1.5 h-5! ${className}`} />;
@@ -101,9 +105,11 @@ export function Toolbar(props: Props) {
         <Redo2Icon />
       </IconButton>
       <Line />
-      <IconButton label="Tidy up" onClick={props.onTidy}>
-        <WandSparklesIcon />
-      </IconButton>
+      <span className="hidden @md:contents">
+        <IconButton label="Tidy up" onClick={props.onTidy}>
+          <WandSparklesIcon />
+        </IconButton>
+      </span>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <span>
@@ -175,6 +181,20 @@ export function Toolbar(props: Props) {
           <SearchIcon />
         </IconButton>
       </span>
+      <Line />
+      <ActionButton
+        size="sm"
+        data-guide="build"
+        aria-label="Build"
+        className="ml-0.5"
+        blocked={props.buildBlocked}
+        onClick={props.onBuild}
+      >
+        <PlayIcon />
+        <span className="hidden @md:inline">Build</span>
+      </ActionButton>
+      {/* The shadow of the button takes some of the space. */}
+      <span className="w-1 shrink-0" />
     </div>
   );
 }

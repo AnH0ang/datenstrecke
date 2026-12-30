@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import {
   BoxSelectIcon,
+  CodeIcon,
   CopyIcon,
   DatabaseIcon,
   ExternalLinkIcon,
@@ -19,7 +20,6 @@ import {
   PanelRightCloseIcon,
   PencilIcon,
   PlayIcon,
-  PlusIcon,
   PowerIcon,
   PowerOffIcon,
   SaveIcon,
@@ -45,7 +45,7 @@ import { BuildDialog, type BuildRequest } from "@/features/build-start";
 import { useHandover } from "@/features/run-explain";
 import { errorCode, errorText, uploadCreateMutation, uploadListQueryKey } from "@/shared/api";
 import { NameDialog } from "@/shared/form";
-import { ActionButton, Combobox, Confirm, EmptyState, ErrorState, IconButton, Page, StatusBadge } from "@/shared/kit";
+import { ActionButton, Confirm, EmptyState, ErrorState, IconButton, Page, StatusBadge } from "@/shared/kit";
 import { type Command, useCommands } from "@/shared/lib/commands";
 import { ago, plural } from "@/shared/lib/format";
 import { useMedia } from "@/shared/lib/media";
@@ -63,7 +63,7 @@ import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/shared/u
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/shared/ui/sheet";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { ToggleGroup, ToggleGroupItem } from "@/shared/ui/toggle-group";
-import { HeaderActions } from "@/widgets/app-shell";
+import { HeaderActions, HeaderPath } from "@/widgets/app-shell";
 import { AssistantActions, AssistantPane, useAssistant } from "@/widgets/assistant";
 import { CodeEditor } from "@/widgets/code-editor";
 import { PreviewPane } from "@/widgets/data-table";
@@ -79,8 +79,10 @@ import { useRenames } from "../model/renames";
 import { useFlowSearch } from "../model/search";
 import { useFind } from "../model/use-find";
 import { AddPicker } from "./AddPicker";
+import { CanvasTop } from "./CanvasTop";
 import { documentOf } from "./FlowDocument";
 import { FindBar } from "./FindBar";
+import { FlowPicker } from "./FlowPicker";
 import { Inspector } from "./Inspector";
 import { NewerVersion } from "./NewerVersion";
 import { ReplaceDialog, type Replacing } from "./ReplaceDialog";
@@ -865,8 +867,123 @@ function Editor() {
     </DropdownMenu>
   );
 
+  const offline = ["pool_offline", "temporal_offline"].includes(errorCode(check.error));
+  const checkBadge = (
+    <button type="button" onClick={() => setDrawer(drawer === "problems" ? null : "problems")}>
+      {check.error ? (
+        <StatusBadge tone="warning">{offline ? "Checks are offline" : "Not checked"}</StatusBadge>
+      ) : !check.data && check.isFetching ? (
+        <StatusBadge tone="neutral">Checking…</StatusBadge>
+      ) : errors.length ? (
+        <StatusBadge tone="destructive">{plural(errors.length, "problem")}</StatusBadge>
+      ) : (
+        <StatusBadge tone={problems.length ? "warning" : "success"}>
+          {problems.length ? plural(problems.length, "warning") : "Check passed"}
+        </StatusBadge>
+      )}
+    </button>
+  );
+  const statusView = (
+    <>
+      {/* A narrow canvas has room for the check alone. */}
+      <div className="hidden gap-1.5 @2xl:flex">
+        {newest && (
+          <Link
+            to="/projects/$project/runs/$run"
+            params={{ project, run: newest.id }}
+            search={{ env }}
+            title={`Started ${ago(newest.created_at)}`}
+          >
+            <RunBadge status={newest.status} />
+          </Link>
+        )}
+        {stale > 0 && (
+          <button type="button" title="Find what is stale" onClick={() => find(["stale"])}>
+            <StatusBadge tone="warning">{stale} stale</StatusBadge>
+          </button>
+        )}
+        {folded.hidden.size > 0 && (
+          <button type="button" title="Show everything that is hidden" onClick={() => setFolds([])}>
+            <StatusBadge tone="neutral">{folded.hidden.size} hidden</StatusBadge>
+          </button>
+        )}
+      </div>
+      {checkBadge}
+    </>
+  );
+  const noticeView = broken ? (
+    <button
+      type="button"
+      className="flex items-center gap-2 rounded-lg border bg-popover px-3 py-1.5 text-sm shadow-xs hover:bg-accent"
+      onClick={() => set({ flow: broken[0], yaml: true })}
+    >
+      <TriangleAlertIcon className="size-4 shrink-0 text-destructive-ink" />
+      <span title={`${broken[0]}: ${broken[1].message}`}>
+        Syntax error on line {broken[1].line}
+        {graph.nodes.length > 0 && ". This is the last valid state"}
+      </span>
+    </button>
+  ) : due && !locked ? (
+    <div className="flex items-center gap-3 rounded-lg border bg-popover px-3 py-1.5 text-sm shadow-xs">
+      <span>
+        In <span className="font-mono text-[0.8125rem]">{due.dataset}</span>,{" "}
+        <span className="font-mono text-[0.8125rem]">{due.from}</span> is now{" "}
+        <span className="font-mono text-[0.8125rem]">{due.to}</span>. {plural(due.edits.length, "place")} after it{" "}
+        {due.edits.length === 1 ? "has" : "have"} the old name
+      </span>
+      <Button
+        size="xs"
+        onClick={() =>
+          setReplacing({
+            kind: "carry",
+            dataset: due.dataset,
+            column: due.from,
+            to: due.to,
+            known: due.known,
+          })
+        }
+      >
+        Update
+      </Button>
+      <IconButton label="Leave them as they are" size="icon-xs" onClick={() => dismiss(due)}>
+        <XIcon />
+      </IconButton>
+    </div>
+  ) : (
+    // An empty flow says so itself.
+    locked &&
+    graph.nodes.length > 0 && (
+      <div className="flex items-center gap-3 rounded-lg border bg-popover px-3 py-1.5 text-sm shadow-xs">
+        <LockIcon className="size-4 text-muted-foreground" />
+        <span>{isMain ? "main is read-only" : locked}</span>
+        {!allowed("flow:write") && (
+          <Button size="xs" variant="outline" onClick={() => setBranching(true)}>
+            Edit on a branch
+          </Button>
+        )}
+      </div>
+    )
+  );
+  /** On a small screen, the pane opens only for a node or for the assistant. */
+  const paneOpen = inspector && (!narrow || asking || node !== undefined);
+  /** Each of them opens a pane, which has a button of its own to close it. */
+  const panesView = (
+    <>
+      {!assistant.denied && !paneOpen && (
+        <Button size="sm" variant="outline" onClick={assist}>
+          <SparklesIcon /> Assistant
+        </Button>
+      )}
+      {!search.yaml && (
+        <Button size="sm" variant="outline" className="max-md:hidden" onClick={() => set({ yaml: true })}>
+          <CodeIcon /> YAML
+        </Button>
+      )}
+    </>
+  );
   const canvasView = (
-    <div className="relative h-full min-h-0" onDragOver={(event) => event.preventDefault()} onDrop={drop}>
+    <div className="@container relative h-full min-h-0" onDragOver={(event) => event.preventDefault()} onDrop={drop}>
+      <CanvasTop status={statusView} notice={noticeView} panes={panesView} />
       {graph.nodes.length === 0 ? (
         <EmptyFlow
           locked={locked}
@@ -937,82 +1054,6 @@ function Editor() {
           onEdgesDelete={(edge) => setCutting(edge)}
           connectionProblem={(source, target, port) => flows.connectionProblem(graph, source, target, port)}
           onRefused={(reason) => toast.error(reason)}
-          notice={
-            broken ? (
-              <button
-                type="button"
-                className="flex items-center gap-2 rounded-lg border bg-popover px-3 py-1.5 text-sm shadow-xs hover:bg-accent"
-                onClick={() => set({ flow: broken[0], yaml: true })}
-              >
-                <TriangleAlertIcon className="size-4 shrink-0 text-destructive-ink" />
-                <span title={`${broken[0]}: ${broken[1].message}`}>
-                  Syntax error on line {broken[1].line}. This is the last valid state
-                </span>
-              </button>
-            ) : due && !locked ? (
-              <div className="flex items-center gap-3 rounded-lg border bg-popover px-3 py-1.5 text-sm shadow-xs">
-                <span>
-                  In <span className="font-mono text-[0.8125rem]">{due.dataset}</span>,{" "}
-                  <span className="font-mono text-[0.8125rem]">{due.from}</span> is now{" "}
-                  <span className="font-mono text-[0.8125rem]">{due.to}</span>. {plural(due.edits.length, "place")}{" "}
-                  after it {due.edits.length === 1 ? "has" : "have"} the old name
-                </span>
-                <Button
-                  size="xs"
-                  onClick={() =>
-                    setReplacing({
-                      kind: "carry",
-                      dataset: due.dataset,
-                      column: due.from,
-                      to: due.to,
-                      known: due.known,
-                    })
-                  }
-                >
-                  Update
-                </Button>
-                <IconButton label="Leave them as they are" size="icon-xs" onClick={() => dismiss(due)}>
-                  <XIcon />
-                </IconButton>
-              </div>
-            ) : (
-              locked && (
-                <div className="flex items-center gap-3 rounded-lg border bg-popover px-3 py-1.5 text-sm shadow-xs">
-                  <LockIcon className="size-4 text-muted-foreground" />
-                  <span>{isMain ? "main is read-only" : locked}</span>
-                  {!allowed("flow:write") && (
-                    <Button size="xs" variant="outline" onClick={() => setBranching(true)}>
-                      Edit on a branch
-                    </Button>
-                  )}
-                </div>
-              )
-            )
-          }
-          status={
-            <div className="flex gap-1.5">
-              {newest && (
-                <Link
-                  to="/projects/$project/runs/$run"
-                  params={{ project, run: newest.id }}
-                  search={{ env }}
-                  title={`Started ${ago(newest.created_at)}`}
-                >
-                  <RunBadge status={newest.status} />
-                </Link>
-              )}
-              {stale > 0 && (
-                <button type="button" title="Find what is stale" onClick={() => find(["stale"])}>
-                  <StatusBadge tone="warning">{stale} stale</StatusBadge>
-                </button>
-              )}
-              {folded.hidden.size > 0 && (
-                <button type="button" title="Show everything that is hidden" onClick={() => setFolds([])}>
-                  <StatusBadge tone="neutral">{folded.hidden.size} hidden</StatusBadge>
-                </button>
-              )}
-            </div>
-          }
           above={
             (legend.length > 0 || searching || found) && (
               <div className="flex flex-col items-center gap-2">
@@ -1061,6 +1102,7 @@ function Editor() {
               groups={groups.length > closed.length}
               collapsed={closed.length > 0}
               hidden={folded.hidden.size}
+              buildBlocked={allowed("run:read")}
               onAdd={(type) => add(type)}
               onNote={() => note(primary)}
               onReplace={() => setReplacing({ kind: "find", column: "" })}
@@ -1073,6 +1115,7 @@ function Editor() {
               onTidy={() => canvas.current?.tidy()}
               onColor={(next) => set({ color: next === "status" ? undefined : next })}
               onDirection={() => setVertical(!vertical)}
+              onBuild={() => buildTargets(flow ? [flow] : [], flow ? `The flow ${flows.flowName(flow)}` : undefined)}
             />
           }
         />
@@ -1082,7 +1125,16 @@ function Editor() {
   const yamlFile = flow || node?.file || graph.flows[0]?.file;
   const yamlView = yamlFile && (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="flex h-12 shrink-0 items-center border-b bg-card px-4 font-mono text-[0.8125rem]">{yamlFile}</div>
+      <div className="flex h-12 shrink-0 items-center gap-2 border-b bg-card px-4">
+        <span className="truncate font-mono text-[0.8125rem]">{yamlFile}</span>
+        {/* On a small screen, the text takes the place of the canvas and of its badges. */}
+        {narrow && checkBadge}
+        <div className="ml-auto flex">
+          <IconButton label="Close the YAML" onClick={() => set({ yaml: false })}>
+            <PanelRightCloseIcon />
+          </IconButton>
+        </div>
+      </div>
       <Suspense fallback={<Skeleton className="m-4 h-40" />}>
         <CodeEditor
           key={yamlFile}
@@ -1166,64 +1218,20 @@ function Editor() {
       <div className="min-h-0 flex-1">{asking ? assistantView : inspectorView}</div>
     </div>
   );
-  const offline = ["pool_offline", "temporal_offline"].includes(errorCode(check.error));
 
   return (
     <>
-      <HeaderActions>
-        <Combobox
-          mono={false}
-          className="h-8 w-32 xl:w-44"
+      <HeaderPath>
+        <FlowPicker
+          files={graph.flows.map((item) => item.file)}
           value={flow}
-          onChange={(value) => set({ flow: value || undefined, node: undefined })}
-          options={[
-            { value: "", label: "All flows" },
-            ...graph.flows.map((item) => ({ value: item.file, label: flows.flowName(item.file) })),
-            ...(locked ? [] : [{ value: "+", label: "New flow…" }]),
-          ].filter((item) => item.value !== "+")}
-          placeholder="All flows"
+          locked={locked}
+          onChange={(file) => set({ flow: file || undefined, node: undefined })}
+          onNew={() => setNaming({ kind: "flow" })}
         />
-        <IconButton label="New flow" blocked={locked} onClick={() => setNaming({ kind: "flow" })}>
-          <PlusIcon />
-        </IconButton>
-        <button
-          type="button"
-          onClick={() => setDrawer(drawer === "problems" ? null : "problems")}
-          className="hidden md:block"
-        >
-          {check.error ? (
-            <StatusBadge tone="warning">{offline ? "Checks are offline" : "Not checked"}</StatusBadge>
-          ) : !check.data && check.isFetching ? (
-            <StatusBadge tone="neutral">Checking…</StatusBadge>
-          ) : errors.length ? (
-            <StatusBadge tone="destructive">{plural(errors.length, "problem")}</StatusBadge>
-          ) : (
-            <StatusBadge tone={problems.length ? "warning" : "success"}>
-              {problems.length ? plural(problems.length, "warning") : "Check passed"}
-            </StatusBadge>
-          )}
-        </button>
-        <ToggleGroup
-          type="single"
-          size="sm"
-          variant="outline"
-          value={search.yaml ? "yaml" : "graph"}
-          onValueChange={(value) => value && set({ yaml: value === "yaml" })}
-          className="hidden md:flex"
-        >
-          <ToggleGroupItem value="graph">Graph</ToggleGroupItem>
-          <ToggleGroupItem value="yaml">YAML</ToggleGroupItem>
-        </ToggleGroup>
-        {!assistant.denied && (
-          <IconButton
-            label={inspector && asking ? "Hide the assistant" : "Assistant"}
-            variant={inspector && asking ? "default" : "outline"}
-            onClick={assist}
-          >
-            <SparklesIcon />
-          </IconButton>
-        )}
-        {!isMain && (
+      </HeaderPath>
+      {!isMain && (
+        <HeaderActions>
           <ActionButton
             size="sm"
             variant="outline"
@@ -1236,24 +1244,13 @@ function Editor() {
               <span className="size-2.5 rounded-full border-[1.5px] bg-warning" title="Unsaved changes" />
             )}
           </ActionButton>
-        )}
-        {!isMain && (
-          <Button size="sm" variant="outline" asChild className="hidden lg:inline-flex">
+          <Button size="sm" variant="outline" asChild>
             <Link to="/projects/$project/changes" params={{ project }} search={{ env }}>
-              {/* A narrower header needs the space for the name of the flow. */}
-              <GitMergeIcon className="hidden xl:block" /> Publish
+              <GitMergeIcon /> Publish
             </Link>
           </Button>
-        )}
-        <ActionButton
-          size="sm"
-          data-guide="build"
-          blocked={allowed("run:read")}
-          onClick={() => buildTargets(flow ? [flow] : [], flow ? `The flow ${flows.flowName(flow)}` : undefined)}
-        >
-          <PlayIcon /> Build
-        </ActionButton>
-      </HeaderActions>
+        </HeaderActions>
+      )}
 
       <ResizablePanelGroup orientation="horizontal" className="h-full">
         <ResizablePanel id="main" minSize={320}>

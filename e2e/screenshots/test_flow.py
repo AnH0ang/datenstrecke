@@ -63,7 +63,7 @@ def test_web_service(page: Page, api: Api, bikeshare: str) -> None:
     open_page(page, "", BRANCH, bikeshare)
     expect(check_passed(page)).to_be_visible()
     # In a flow of its own, the dataset is large enough to read.
-    page.get_by_role("button", name="New flow").click()
+    choose(page.get_by_role("button", name="All flows"), "New flow")
     page.get_by_role("dialog").get_by_label("Name").fill("live")
     page.get_by_role("button", name="Create").click()
     add_button(page).click()
