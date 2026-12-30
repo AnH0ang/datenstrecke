@@ -1,6 +1,9 @@
+from uuid import uuid4
+
+import pytest
 from playwright.sync_api import Browser, Dialog, Page, StorageState, expect
 
-from e2e.api import PROJECT
+from e2e.api import EMAIL, PROJECT, mail_text
 from e2e.locators import card
 
 
@@ -51,3 +54,22 @@ def test_another_language_asks_before_unsaved_edits_are_lost(page: Page, branch:
     page.get_by_role("option", name="Deutsch").click()
     expect(page.get_by_role("heading", name="Appearance")).to_be_visible()
     assert asked == ["beforeunload"]
+
+
+@pytest.mark.parametrize(
+    ("path", "email", "button", "subject", "text"),
+    [
+        ("/sign-up", "", "Weiter", "Bestätigen Sie Ihre E-Mail-Adresse", "Ohne den Link entsteht kein Konto."),
+        ("/forgot-password", EMAIL, "Link senden", "Wählen Sie ein neues Passwort", "Ihr Passwort bleibt, wie es ist."),
+    ],
+)
+def test_a_link_comes_in_the_language_of_whoever_asks(
+    browser: Browser, base_url: str, path: str, email: str, button: str, subject: str, text: str
+) -> None:
+    email = email or f"{uuid4().hex}@example.com"
+    with browser.new_context(base_url=base_url, locale="de-DE") as context:
+        page = context.new_page()
+        page.goto(path)
+        page.get_by_label("E-Mail").fill(email)
+        page.get_by_role("button", name=button).click()
+        assert text in mail_text(email, subject)

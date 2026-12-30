@@ -41,8 +41,9 @@ def later(monkeypatch):
     return work
 
 
-def post(operation, client=None, **body):
-    return (client or APIClient()).post(reverse(f"api:authentication:{operation}"), body, format="json")
+def post(operation, client=None, language="en", **body):
+    address = reverse(f"api:authentication:{operation}")
+    return (client or APIClient()).post(address, body, format="json", headers={"accept-language": language})
 
 
 def session_of(client):
@@ -255,3 +256,21 @@ def test_an_address_gets_a_few_mails_an_hour():
 def test_attempts_are_limited():
     assert {post("sign-up-begin", email=f"no address {number}").status_code for number in range(100)} == {400}
     assert post("sign-up-begin", email="pat@example.com").status_code == 429
+
+
+@pytest.mark.parametrize("known", [False, True])
+def test_the_mail_is_in_the_language_of_whoever_signs_up(later, mailoutbox, known):
+    if known:
+        user_create(email="pat@example.com", password=PASSWORD)
+    assert post("sign-up-begin", language="de", email="pat@example.com").json() == {"asked": True}
+    later()
+    [mail] = mailoutbox
+    page = mail.alternatives[0].content
+    if known:
+        assert mail.subject == "Sie haben schon ein Konto bei datenstrecke"
+        assert "wählen Sie unter https://studio.test/forgot-password ein neues" in mail.body
+    else:
+        assert mail.subject == "Bestätigen Sie Ihre E-Mail-Adresse für datenstrecke"
+        assert "Der Link funktioniert einmal, 24 Stunden lang." in mail.body
+    assert '<html lang="de">' in page
+    assert "kopieren Sie diese Adresse in Ihren Browser" in page

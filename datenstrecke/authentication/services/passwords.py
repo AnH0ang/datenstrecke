@@ -5,7 +5,8 @@ from uuid import UUID
 from django.conf import settings
 from django.contrib.auth.tokens import default_token_generator
 from django.db import transaction
-from django.utils import timezone
+from django.utils import timezone, translation
+from django.utils.translation import gettext
 from django.utils.translation import gettext_noop as _
 
 from datenstrecke.access.services import audit_record
@@ -40,7 +41,8 @@ def password_forget(*, email: str) -> None:
         raise ApplicationError(_("Sign in through the identity provider"), code="password_disabled")
     if not mail_ready():
         raise ApplicationError(_("This installation sends no e-mail. Ask an administrator"), code="no_mail")
-    mail_later(password_link_send, email=email)
+    language = translation.get_language() or settings.LANGUAGE_CODE
+    mail_later(password_link_send, email=email, language=language)
 
 
 def link_owner(user: User) -> User:
@@ -52,21 +54,26 @@ def link_owner(user: User) -> User:
     return User(id=user.id, email=user.email, password=f"reset {user.password_reset_at}")
 
 
-def password_link_send(*, email: str) -> None:
+def password_link_send(*, email: str, language: str) -> None:
+    """In the language of whoever has asked for the link, which most likely is the reader."""
     user = User.objects.filter(email=email_normalize(email), kind=User.Kind.PERSON, is_active=True).first()
     if user is None or not user.has_usable_password():
         return
-    # What is behind a # stays in the browser, so no log and no other site ever gets the secret.
-    link = f"{settings.STUDIO_URL}/new-password#{user.id}.{default_token_generator.make_token(link_owner(user))}"
-    mail_send(
-        to=user.email,
-        subject="Choose a new password for datenstrecke",
-        text=f"Somebody asked for a new password for your account at {settings.STUDIO_URL}.",
-        button="Choose a new password",
-        link=link,
-        note=f"The link works once, for {settings.PASSWORD_RESET_TIMEOUT // 60} minutes. "
-        "If you did not ask for it, ignore this message. Your password stays as it is.",
-    )
+    studio = settings.STUDIO_URL
+    with translation.override(language):
+        mail_send(
+            to=user.email,
+            subject=gettext("Choose a new password for datenstrecke"),
+            text=gettext("Somebody asked for a new password for your account at {studio}.").format(studio=studio),
+            button=gettext("Choose a new password"),
+            # What is behind a # stays in the browser, so no log and no other site ever gets the secret.
+            link=f"{studio}/new-password#{user.id}.{default_token_generator.make_token(link_owner(user))}",
+            note=gettext(
+                "The link works once, for {minutes} minutes. "
+                "If you did not ask for it, ignore this message. Your password stays as it is."
+            ).format(minutes=settings.PASSWORD_RESET_TIMEOUT // 60),
+            language=language,
+        )
 
 
 @transaction.atomic

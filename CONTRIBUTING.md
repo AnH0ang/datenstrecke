@@ -147,7 +147,8 @@ After a change to a text, run `just gen-messages` and fill in what is empty in t
 - **A word of the API,** such as the status of a run, goes through `word(…)` from `shared/i18n`. Numbers and dates go through `shared/lib/format.ts`.
 - **A field of a transform or an op** is called in its form as in the flow file. Add a new name to `NAMES` in `widgets/node-form/model/words.ts`, or a better label to the `LABELS` of the form, else it stays in English.
 - **On the server,** mark the text of an `ApplicationError` with `_("…")`, and give what stands in it as `values`: `ApplicationError(_("No branch {name}"), values={"name": name})`. The message itself stays in English, for logs and for what is stored, because other people read it too. Only the API translates it, for whoever asked.
-- **In English everywhere** are commit messages, logs, notifications and e-mails, what the engine says about a flow or a run, and what is written only for the language model of the assistant. In `widgets/assistant/model`, look at who reads a text before you mark it.
+- **An e-mail** is in English, because most of them go to somebody else, whose language nobody knows. Only the links to sign up and to choose a new password are in the language of the request. For such a mail, hand the language to the thread that sends it, and to `mail_send`.
+- **In English everywhere** are commit messages, logs, notifications, what the engine says about a flow or a run, and what is written only for the language model of the assistant. In `widgets/assistant/model`, look at who reads a text before you mark it.
 
 For another language, add it to `LANGUAGES` in `config/django/base.py` and in `frontend/src/shared/i18n/language.ts`, to `lingui.config.ts`, and to the recipe `gen-messages`.
 

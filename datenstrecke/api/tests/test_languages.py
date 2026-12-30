@@ -133,7 +133,11 @@ def test_every_message_of_the_server_has_a_german_text():
         if "tests" in path.parts:
             continue
         for node in ast.walk(ast.parse(path.read_text())):
-            if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id in ("_", "gettext_noop"):
+            if (
+                isinstance(node, ast.Call)
+                and isinstance(node.func, ast.Name)
+                and node.func.id in ("_", "gettext", "gettext_noop")
+            ):
                 text = node.args[0]
                 if isinstance(text, ast.Constant) and german.gettext(text.value) == text.value:
                     missing.add(text.value)

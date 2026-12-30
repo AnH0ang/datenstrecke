@@ -9,6 +9,8 @@ from django.conf import settings
 from django.contrib.auth.password_validation import validate_password
 from django.core import signing
 from django.db import transaction
+from django.utils import translation
+from django.utils.translation import gettext
 from django.utils.translation import gettext_noop as _
 
 from datenstrecke.authentication.selectors import sign_up_open
@@ -32,34 +34,46 @@ def sign_up_begin(*, email: str) -> None:
         raise ApplicationError(
             _("Nobody can sign up here. Ask an administrator for an invitation"), code="sign_up_closed"
         )
-    mail_later(sign_up_link_send, email=email_normalize(email))
+    language = translation.get_language() or settings.LANGUAGE_CODE
+    mail_later(sign_up_link_send, email=email_normalize(email), language=language)
 
 
-def sign_up_link_send(*, email: str) -> None:
+def sign_up_link_send(*, email: str, language: str) -> None:
+    """In the language of whoever has asked for the link, which most likely is the reader."""
     known = User.objects.filter(email=email, kind=User.Kind.PERSON).first()
     if known and not known.is_active:
         return
-    if known and not known.pending:
+    studio = settings.STUDIO_URL
+    with translation.override(language):
+        if known and not known.pending:
+            mail_send(
+                to=email,
+                subject=gettext("You have an account at datenstrecke already"),
+                text=gettext("Somebody wanted to sign up with this address at {studio}, but it has an account.").format(
+                    studio=studio
+                ),
+                button=gettext("Sign in"),
+                link=f"{studio}/sign-in",
+                note=gettext(
+                    "If you forgot your password, choose a new one at {address}. "
+                    "If that was not you, ignore this message."
+                ).format(address=f"{studio}/forgot-password"),
+                language=language,
+            )
+            return
         mail_send(
             to=email,
-            subject="You have an account at datenstrecke already",
-            text=f"Somebody wanted to sign up with this address at {settings.STUDIO_URL}, but it has an account.",
-            button="Sign in",
-            link=f"{settings.STUDIO_URL}/sign-in",
-            note=f"If you forgot your password, choose a new one at {settings.STUDIO_URL}/forgot-password. "
-            "If that was not you, ignore this message.",
+            subject=gettext("Confirm your e-mail address for datenstrecke"),
+            text=gettext("Somebody wants to sign up with this address at {studio}.").format(studio=studio),
+            button=gettext("Confirm and go on"),
+            # What is behind a # stays in the browser, so no log and no other site ever gets the secret.
+            link=f"{studio}/sign-up/confirm#{signing.dumps(email, salt=SALT)}",
+            note=gettext(
+                "The link works once, for {hours} hours. "
+                "If that was not you, ignore this message. There is no account without the link."
+            ).format(hours=settings.SIGN_UP_TIMEOUT // 3600),
+            language=language,
         )
-        return
-    mail_send(
-        to=email,
-        subject="Confirm your e-mail address for datenstrecke",
-        text=f"Somebody wants to sign up with this address at {settings.STUDIO_URL}.",
-        button="Confirm and go on",
-        # What is behind a # stays in the browser, so no log and no other site ever gets the secret.
-        link=f"{settings.STUDIO_URL}/sign-up/confirm#{signing.dumps(email, salt=SALT)}",
-        note=f"The link works once, for {settings.SIGN_UP_TIMEOUT // 3600} hours. "
-        "If that was not you, ignore this message. There is no account without the link.",
-    )
 
 
 def sign_up_read(*, secret: str) -> str:

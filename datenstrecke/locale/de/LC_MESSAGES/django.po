@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 13:36+0000\n"
+"POT-Creation-Date: 2026-12-30 14:01+0000\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -347,6 +347,24 @@ msgid "This installation sends no e-mail. Ask an administrator"
 msgstr "Diese Installation verschickt keine E-Mails. Fragen Sie einen Administrator"
 
 #: datenstrecke/authentication/services/passwords.py
+msgid "Choose a new password for datenstrecke"
+msgstr "Wählen Sie ein neues Passwort für datenstrecke"
+
+#: datenstrecke/authentication/services/passwords.py
+#, python-brace-format
+msgid "Somebody asked for a new password for your account at {studio}."
+msgstr "Jemand hat ein neues Passwort für Ihr Konto unter {studio} angefordert."
+
+#: datenstrecke/authentication/services/passwords.py
+msgid "Choose a new password"
+msgstr "Neues Passwort wählen"
+
+#: datenstrecke/authentication/services/passwords.py
+#, python-brace-format
+msgid "The link works once, for {minutes} minutes. If you did not ask for it, ignore this message. Your password stays as it is."
+msgstr "Der Link funktioniert einmal, {minutes} Minuten lang. Wenn Sie ihn nicht angefordert haben, ignorieren Sie diese Nachricht. Ihr Passwort bleibt, wie es ist."
+
+#: datenstrecke/authentication/services/passwords.py
 msgid "This link does not work any more. Ask for a new one"
 msgstr "Dieser Link funktioniert nicht mehr. Fordern Sie einen neuen an"
 
@@ -387,6 +405,42 @@ msgstr "Das hat zu lange gedauert. Beginnen Sie noch einmal mit Ihrem Passwort"
 #: datenstrecke/authentication/services/sign_ups.py
 msgid "Nobody can sign up here. Ask an administrator for an invitation"
 msgstr "Hier kann sich niemand registrieren. Bitten Sie einen Administrator um eine Einladung"
+
+#: datenstrecke/authentication/services/sign_ups.py
+msgid "You have an account at datenstrecke already"
+msgstr "Sie haben schon ein Konto bei datenstrecke"
+
+#: datenstrecke/authentication/services/sign_ups.py
+#, python-brace-format
+msgid "Somebody wanted to sign up with this address at {studio}, but it has an account."
+msgstr "Jemand wollte sich mit dieser Adresse unter {studio} registrieren, aber sie hat schon ein Konto."
+
+#: datenstrecke/authentication/services/sign_ups.py
+msgid "Sign in"
+msgstr "Anmelden"
+
+#: datenstrecke/authentication/services/sign_ups.py
+#, python-brace-format
+msgid "If you forgot your password, choose a new one at {address}. If that was not you, ignore this message."
+msgstr "Wenn Sie Ihr Passwort vergessen haben, wählen Sie unter {address} ein neues. Wenn Sie das nicht waren, ignorieren Sie diese Nachricht."
+
+#: datenstrecke/authentication/services/sign_ups.py
+msgid "Confirm your e-mail address for datenstrecke"
+msgstr "Bestätigen Sie Ihre E-Mail-Adresse für datenstrecke"
+
+#: datenstrecke/authentication/services/sign_ups.py
+#, python-brace-format
+msgid "Somebody wants to sign up with this address at {studio}."
+msgstr "Jemand möchte sich mit dieser Adresse unter {studio} registrieren."
+
+#: datenstrecke/authentication/services/sign_ups.py
+msgid "Confirm and go on"
+msgstr "Bestätigen und weiter"
+
+#: datenstrecke/authentication/services/sign_ups.py
+#, python-brace-format
+msgid "The link works once, for {hours} hours. If that was not you, ignore this message. There is no account without the link."
+msgstr "Der Link funktioniert einmal, {hours} Stunden lang. Wenn Sie das nicht waren, ignorieren Sie diese Nachricht. Ohne den Link entsteht kein Konto."
 
 #: datenstrecke/authentication/services/sign_ups.py
 msgid "This link does not work any more. Sign in, or ask for a new one"
@@ -507,6 +561,10 @@ msgstr "Das Projekt hat keine uv.lock. Legen Sie zuerst seine Abhängigkeiten fe
 #, python-brace-format
 msgid "The Python environment cannot be installed: {reason}"
 msgstr "Die Python-Umgebung lässt sich nicht installieren: {reason}"
+
+#: datenstrecke/integrations/templates/integrations/mail.html
+msgid "If the button does nothing, copy this address into your browser:"
+msgstr "Wenn die Schaltfläche nichts bewirkt, kopieren Sie diese Adresse in Ihren Browser:"
 
 #: datenstrecke/integrations/temporal.py
 msgid "The workflow service cannot be reached"
