@@ -21,7 +21,7 @@ export const LinkSent = ({ children, pending, error, onAgain, onRestart }: Props
       <p role="status" className="text-sm">
         {children}
       </p>
-      <FieldDescription>Nothing there? Look among the unwanted messages, or send it again.</FieldDescription>
+      <FieldDescription>Nothing there? Look in your spam folder too, or send it again.</FieldDescription>
       {error && <FieldError>{error}</FieldError>}
       <div className="flex flex-col gap-3">
         <Button variant="outline" disabled={pending} onClick={onAgain}>
