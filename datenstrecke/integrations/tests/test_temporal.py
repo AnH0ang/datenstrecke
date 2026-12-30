@@ -17,6 +17,8 @@ def test_a_worker_accepts_every_workflow(monkeypatch):
         for definition in map(workflow._Definition.must_from_class, workflows):
             runner.prepare_workflow(definition)
             accepted.append(definition.name)
+        # The error of a workflow is reported from inside of the sandbox, where the SDK cannot be loaded again.
+        assert "sentry_sdk" in runner.restrictions.passthrough_modules
         return AsyncMock()
 
     monkeypatch.setattr(temporal.Client, "connect", AsyncMock())

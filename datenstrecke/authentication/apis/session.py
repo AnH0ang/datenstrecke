@@ -36,7 +36,16 @@ class SessionGetApi(BaseApi):
                 "name": serializers.CharField(source="label"),
                 "groups": serializers.ListField(child=serializers.CharField(), source="group_names"),
                 "has_password": serializers.BooleanField(source="has_usable_password"),
+                "usage_allowed": serializers.BooleanField(
+                    allow_null=True,
+                    help_text="Whether usage data may go to PostHog. Null until the person has answered",
+                ),
             },
+        )
+        posthog = inline_serializer(
+            allow_null=True,
+            help_text="Where usage data goes of people who agree. Null when the installation collects none",
+            fields={"token": serializers.CharField(), "host": serializers.CharField()},
         )
         instance_scopes = serializers.ListField(child=serializers.CharField())
         password_sign_in = serializers.BooleanField()
@@ -60,6 +69,9 @@ class SessionGetApi(BaseApi):
         data = self.OutputSerializer(
             {
                 "user": user,
+                "posthog": {"token": settings.POSTHOG_TOKEN, "host": settings.POSTHOG_HOST}
+                if settings.POSTHOG_TOKEN
+                else None,
                 "instance_scopes": scopes_effective(user=user, project="", environment="") if user else [],
                 "password_sign_in": settings.DATENSTRECKE_PASSWORD_SIGN_IN,
                 "password_reset": password_reset_open(),

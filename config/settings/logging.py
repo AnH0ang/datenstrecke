@@ -10,6 +10,7 @@ import structlog
 from structlog.typing import EventDict, WrappedLogger
 
 from config.env import env
+from config.settings.sentry import SENTRY_DSN
 from config.settings.tracing import OPENTELEMETRY
 
 
@@ -42,6 +43,12 @@ SHARED = [
     structlog.processors.TimeStamper(fmt="iso", utc=True),
     structlog.processors.StackInfoRenderer(),
 ]
+REPORT = []
+if SENTRY_DSN:
+    # Here and not in a processor, because workflows log too, and their sandbox would load the module once more.
+    from datenstrecke.integrations.reporting import error_report
+
+    REPORT = [error_report]
 # Tracebacks never show local variables, which can hold the secrets of a connection.
 RENDER = (
     [structlog.dev.ConsoleRenderer(exception_formatter=structlog.dev.plain_traceback)]
@@ -55,6 +62,7 @@ structlog.configure(
     processors=[
         structlog.stdlib.filter_by_level,
         *SHARED,
+        *REPORT,
         structlog.stdlib.ProcessorFormatter.wrap_for_formatter,
     ],
     logger_factory=structlog.stdlib.LoggerFactory(),
@@ -68,7 +76,7 @@ LOGGING = {
     "formatters": {
         "structlog": {
             "()": structlog.stdlib.ProcessorFormatter,
-            "foreign_pre_chain": [*SHARED, structlog.stdlib.ExtraAdder(), request_drop, webhook_hide],
+            "foreign_pre_chain": [*SHARED, structlog.stdlib.ExtraAdder(), request_drop, webhook_hide, *REPORT],
             "processors": [structlog.stdlib.ProcessorFormatter.remove_processors_meta, *RENDER],
         }
     },

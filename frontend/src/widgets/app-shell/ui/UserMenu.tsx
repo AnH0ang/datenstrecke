@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { useSession } from "@/entities/session";
 import { errorText, sessionDeleteMutation } from "@/shared/api";
 import { type Appearance, setAppearance, useAppearance } from "@/shared/lib/appearance";
+import { usageStop } from "@/shared/usage";
 import { Avatar, AvatarFallback } from "@/shared/ui/avatar";
 import {
   DropdownMenu,
@@ -34,6 +35,7 @@ export function UserMenu() {
   const signOut = useMutation({
     ...sessionDeleteMutation(),
     onSuccess: () => {
+      if (data?.posthog) usageStop(data.posthog);
       client.clear();
       window.location.assign("/sign-in");
     },

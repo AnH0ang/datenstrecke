@@ -7,6 +7,7 @@ import { toast } from "sonner";
 
 import { useSession } from "@/entities/session";
 import { TokenSheet, TokenTable } from "@/features/token-create";
+import { UsageCard } from "@/features/usage-consent";
 import {
   errorText,
   projectListOptions,
@@ -88,6 +89,7 @@ export function AccountPage() {
           <SecondFactorCard />
         </>
       )}
+      {session?.posthog && <UsageCard allowed={user?.usage_allowed ?? false} />}
       <Card className="gap-4 overflow-hidden pt-5 pb-0">
         <CardHeader className="px-5">
           <CardTitle>

@@ -221,6 +221,29 @@ paths:
               schema:
                 $ref: '#/components/schemas/SignUpBeginOutput'
           description: ''
+  /account/usage/answer:
+    post:
+      operationId: usage_answer
+      description: Say whether usage data of the caller may go to PostHog. The audit
+        log keeps every answer.
+      tags:
+      - authentication
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UsageAnswerInputRequest'
+        required: true
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UsageAnswerOutput'
+          description: ''
   /catalog/search:
     get:
       operationId: catalog_search
@@ -14558,6 +14581,12 @@ components:
           allOf:
           - $ref: '#/components/schemas/SessionGetOutputUser'
           nullable: true
+        posthog:
+          allOf:
+          - $ref: '#/components/schemas/SessionGetOutputPosthog'
+          nullable: true
+          description: Where usage data goes of people who agree. Null when the installation
+            collects none
         instance_scopes:
           type: array
           items:
@@ -14582,10 +14611,21 @@ components:
       - instance_scopes
       - password_reset
       - password_sign_in
+      - posthog
       - providers
       - sign_up
       - sign_up_projects
       - user
+    SessionGetOutputPosthog:
+      type: object
+      properties:
+        token:
+          type: string
+        host:
+          type: string
+      required:
+      - host
+      - token
     SessionGetOutputProviders:
       type: object
       properties:
@@ -14620,12 +14660,18 @@ components:
             type: string
         has_password:
           type: boolean
+        usage_allowed:
+          type: boolean
+          nullable: true
+          description: Whether usage data may go to PostHog. Null until the person
+            has answered
       required:
       - email
       - groups
       - has_password
       - id
       - name
+      - usage_allowed
     SessionStatus:
       enum:
       - starting
@@ -15625,6 +15671,20 @@ components:
       required:
       - name
       - size
+    UsageAnswerInputRequest:
+      type: object
+      properties:
+        allowed:
+          type: boolean
+      required:
+      - allowed
+    UsageAnswerOutput:
+      type: object
+      properties:
+        usage_allowed:
+          type: boolean
+      required:
+      - usage_allowed
   securitySchemes:
     session:
       type: apiKey

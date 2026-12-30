@@ -34,6 +34,11 @@ class User(AbstractUser):
     password_reset_at = models.DateTimeField(null=True, blank=True)
     """When a link from a mail has replaced the password last. It ends every link from before."""
 
+    usage_allowed = models.BooleanField(null=True, blank=True)
+    """Whether the person lets usage data go to the operator's project at PostHog. Empty until they have answered."""
+    usage_answered_at = models.DateTimeField(null=True, blank=True)
+    """When they have answered last, because a consent has to be proven."""
+
     token_maker: "User | None" = None
     """For a service account: the person who made the token that a request came with. Only `token_use` sets it, and a
     worker that finishes what the request has started, from a field with the same name."""

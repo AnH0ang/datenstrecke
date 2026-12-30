@@ -2716,6 +2716,7 @@ msgstr "All that match"
 msgid "all with true or false"
 msgstr "all with true or false"
 
+#: src/features/usage-consent/ui/UsageNotice.tsx
 #: src/widgets/assistant/ui/AssistantPane.tsx
 msgid "Allow"
 msgstr "Allow"
@@ -5509,6 +5510,7 @@ msgstr "Documentation"
 msgid "does not contain"
 msgstr "does not contain"
 
+#: src/features/usage-consent/ui/UsageNotice.tsx
 #: src/widgets/assistant/ui/AssistantPane.tsx
 msgid "Don't allow"
 msgstr "Don't allow"
@@ -7285,6 +7287,10 @@ msgstr "Help brings it back, with what you have done."
 msgid "Help for {0}"
 msgstr "Help for {0}"
 
+#: src/features/usage-consent/ui/UsageNotice.tsx
+msgid "Help to improve the Studio?"
+msgstr "Help to improve the Studio?"
+
 #: src/widgets/node-form/ui/OpForm.tsx
 msgid "Here"
 msgstr "Here"
@@ -7518,6 +7524,10 @@ msgstr "If <0>{sentTo}</0> has an account with a password, a link is on its way 
 #: src/widgets/node-form/ui/OpForm.tsx
 msgid "If several"
 msgstr "If several"
+
+#: src/features/usage-consent/ui/UsageNotice.tsx
+msgid "If you agree, PostHog gets the pages you open, your clicks and errors, together with your name and e-mail address. It also gets recordings of the screen, in which every text is masked. Nothing from your data is sent. You can change your answer under Account."
+msgstr "If you agree, PostHog gets the pages you open, your clicks and errors, together with your name and e-mail address. It also gets recordings of the screen, in which every text is masked. Nothing from your data is sent. You can change your answer under Account."
 
 #: src/widgets/node-form/model/ops.ts
 msgid "If, then, else"
@@ -16388,6 +16398,10 @@ msgstr "upstream changed: {names}"
 msgid "upstream rebuilt: {names}"
 msgstr "upstream rebuilt: {names}"
 
+#: src/features/usage-consent/ui/UsageCard.tsx
+msgid "Usage data"
+msgstr "Usage data"
+
 #. placeholder {0}: typed.trim()
 #: src/pages/reports/report-detail/ui/ReaderFilters.tsx
 msgid "Use “{0}”"
@@ -16902,6 +16916,11 @@ msgstr "What do you want to compute?"
 #: src/pages/model-detail/ui/QualityTab.tsx
 msgid "What each version says about the rows that this evaluation reads"
 msgstr "What each version says about the rows that this evaluation reads"
+
+#: src/features/usage-consent/ui/UsageCard.tsx
+#: src/features/usage-consent/ui/UsageNotice.tsx
+msgid "What exactly is sent"
+msgstr "What exactly is sent"
 
 #: src/features/guide/model/chapters.ts
 msgid "What fails comes first. The history tells whether a value has crept up for weeks or jumped last night."
@@ -17683,6 +17702,10 @@ msgstr "Your address is confirmed. Choose a password to make your account."
 #: src/pages/notebook-detail/ui/NotebookDetailPage.tsx
 msgid "Your changes are committed to the branch."
 msgstr "Your changes are committed to the branch."
+
+#: src/features/usage-consent/ui/UsageCard.tsx
+msgid "Your clicks, errors and masked recordings of the screen go to PostHog, with your name and e-mail address."
+msgstr "Your clicks, errors and masked recordings of the screen go to PostHog, with your name and e-mail address."
 
 #. placeholder {0}: hostOf(model)
 #: src/widgets/assistant/ui/AssistantPane.tsx

@@ -61,12 +61,16 @@ server = [
   "numpy>=2.3",
   "opentelemetry-exporter-otlp-proto-http>=1.46",
   "opentelemetry-sdk>=1.46",
+  # sends usage data and errors, where the operator has set a project of PostHog
+  "posthog>=8.20",
   "prometheus-client>=0.24",
   "psycopg[binary,pool]>=3.3",
   "pydantic-ai-slim[anthropic,openai,ui]>=2.84",
   "pygit2>=1.21",
   # draws the QR code of a second factor
   "segno>=1.6",
+  # sends errors, where the operator has set a project of Sentry
+  "sentry-sdk>=3.1",
   "structlog>=26.1",
   "temporalio>=1.38",
   "whitenoise>=6.11",
@@ -157,7 +161,7 @@ source_modules = [
   "datenstrecke.steps",
   "datenstrecke.transforms",
 ]
-forbidden_modules = ["django", "opentelemetry", "rest_framework", "structlog", "temporalio"]
+forbidden_modules = ["django", "opentelemetry", "rest_framework", "sentry_sdk", "structlog", "temporalio"]
 # Django runs the commands of the command line, and a test may use anything.
 ignored_imports = ["datenstrecke.cli.** -> django", "datenstrecke.**.tests.** -> **"]
 

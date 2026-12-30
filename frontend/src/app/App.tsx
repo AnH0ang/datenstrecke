@@ -3,10 +3,11 @@ import { I18nProvider } from "@lingui/react";
 import { QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createRouter, RouterProvider } from "@tanstack/react-router";
 import { StrictMode } from "react";
-import { createRoot } from "react-dom/client";
+import { createRoot, type RootOptions } from "react-dom/client";
 
 import { isMissing, isSignedOut, sessionGetQueryKey } from "@/shared/api";
 import { Loading, Page } from "@/shared/kit";
+import { errorReport } from "@/shared/usage";
 import { TooltipProvider } from "@/shared/ui/tooltip";
 
 import "./messages";
@@ -27,6 +28,7 @@ const queryClient: QueryClient = new QueryClient({
 const router = createRouter({
   routeTree,
   context: { queryClient },
+  defaultOnCatch: errorReport,
   defaultPreload: "intent",
   defaultPendingMs: 300,
   defaultPendingComponent: () => (
@@ -42,9 +44,10 @@ declare module "@tanstack/react-router" {
   }
 }
 
-const root = document.getElementById("root");
-if (root) {
-  createRoot(root).render(
+export function start(options: RootOptions) {
+  const root = document.getElementById("root");
+  if (!root) return;
+  createRoot(root, options).render(
     <StrictMode>
       <I18nProvider i18n={i18n}>
         <QueryClientProvider client={queryClient}>
