@@ -83,7 +83,7 @@ def test_web_service(page: Page, api: Api, bikeshare: str) -> None:
     form.get_by_role("button", name="Try it").click()
     form.get_by_role("button", name=re.compile(r"^data\.items")).click()
     # High enough for the answer below the form.
-    resize(page, 1180)
+    resize(page, 1290)
     scroll_to(page, "Connection")
     shot(page, "web-service", form.get_by_text("100 rows with 5 columns"))
     api.post(f"/projects/{bikeshare}/connections/city/delete")
@@ -96,7 +96,7 @@ def test_selected_dataset(page: Page) -> None:
 
     inspector(page).get_by_role("tab", name="Checks").click()
     # Higher than the other pictures, so that the last results are on it.
-    resize(page, 1130)
+    resize(page, 1230)
     shot(page, "node-checks", inspector(page).get_by_role("button", name="Add check"))
     resize(page)
 
