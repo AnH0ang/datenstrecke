@@ -4,12 +4,10 @@ import { Link, useLocation } from "@tanstack/react-router";
 import { useSession } from "@/entities/session";
 import { guideOffer } from "@/features/guide";
 import { errorText, invitationAcceptMutation, invitationGet, type InvitationGetOutput } from "@/shared/api";
-import { Form, required, useAppForm } from "@/shared/form";
 import { Loading } from "@/shared/kit";
-import { Button } from "@/shared/ui/button";
-import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel, FieldSeparator } from "@/shared/ui/field";
-import { Input } from "@/shared/ui/input";
+import { FieldDescription, FieldError, FieldGroup, FieldSeparator } from "@/shared/ui/field";
 
+import { AccountForm } from "./AccountForm";
 import { Entrance } from "./Entrance";
 import { ProviderButtons } from "./ProviderButtons";
 
@@ -53,10 +51,6 @@ function Acceptance({ secret, invitation }: { secret: string; invitation: Invita
       window.location.assign(home);
     },
   });
-  const form = useAppForm({
-    defaultValues: { name: "", password: "" },
-    onSubmit: ({ value }) => accept.mutate({ body: { ...value, secret } }),
-  });
   return (
     <Entrance
       title={`Join ${project || "datenstrecke"}`}
@@ -69,37 +63,12 @@ function Acceptance({ secret, invitation }: { secret: string; invitation: Invita
             <FieldSeparator>or</FieldSeparator>
           </>
         )}
-        <Form form={form}>
-          <FieldGroup>
-            <Field>
-              <FieldLabel htmlFor="email">E-mail</FieldLabel>
-              <Input id="email" readOnly value={email} autoComplete="username" className="text-muted-foreground" />
-            </Field>
-            <form.AppField name="name" validators={{ onSubmit: required }}>
-              {(field) => <field.TextField id="name" label="Name" autoComplete="name" maxLength={150} />}
-            </form.AppField>
-            <form.AppField name="password" validators={{ onSubmit: required }}>
-              {(field) => (
-                <field.TextField
-                  id="password"
-                  label="Password"
-                  type="password"
-                  autoComplete="new-password"
-                  description="At least 8 characters"
-                  error={accept.isError ? errorText(accept.error) : undefined}
-                />
-              )}
-            </form.AppField>
-            <Button type="submit" disabled={accept.isPending}>
-              Create account
-            </Button>
-            {session?.user && (
-              <FieldDescription className="text-center">
-                You are signed in as {session.user.name}. This ends that session in this browser.
-              </FieldDescription>
-            )}
-          </FieldGroup>
-        </Form>
+        <AccountForm
+          email={email}
+          pending={accept.isPending}
+          error={accept.isError ? errorText(accept.error) : undefined}
+          onSubmit={(value) => accept.mutate({ body: { ...value, secret } })}
+        />
       </FieldGroup>
     </Entrance>
   );

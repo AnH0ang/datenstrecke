@@ -4,7 +4,7 @@ from collections.abc import Iterator
 import pytest
 from playwright.sync_api import Page, expect
 
-from e2e.api import Api
+from e2e.api import Api, person
 from e2e.screenshots.pictures import resize, shot
 
 ACCOUNT = {"email": "pat@example.com", "password": "also-only-for-e2e"}
@@ -15,8 +15,7 @@ pytestmark = pytest.mark.browser_context_args(storage_state=None)
 @pytest.fixture
 def newcomer(page: Page, api: Api) -> Iterator[Page]:
     """Somebody who has just signed up, and has no project yet."""
-    # The account may be there from an earlier run.
-    api.post("/account/create", {"name": "Pat Doe", **ACCOUNT}, check=False)
+    person("Pat Doe", **ACCOUNT)
     page.goto("/sign-in")
     page.get_by_label("E-mail").fill(ACCOUNT["email"])
     page.get_by_label("Password").fill(ACCOUNT["password"])

@@ -71,10 +71,10 @@ def test_the_django_admin_has_the_same_limit(pat):
 def test_the_providers_are_the_buttons_of_the_sign_in_page(providers):
     found = APIClient().get(reverse("api:authentication:session-get")).json()["providers"]
     assert found == [
-        {"id": "oidc", "name": "Single sign-on", "url": "/accounts/oidc/oidc/login/"},
-        {"id": "google", "name": "Google", "url": "/accounts/oidc/google/login/"},
-        {"id": "gitlab", "name": "GitLab", "url": "/accounts/oidc/gitlab/login/"},
-        {"id": "github", "name": "GitHub", "url": "/accounts/github/login/"},
+        {"id": "oidc", "name": "Single sign-on", "url": "/accounts/oidc/oidc/login/", "sign_up": True},
+        {"id": "google", "name": "Google", "url": "/accounts/oidc/google/login/", "sign_up": True},
+        {"id": "gitlab", "name": "GitLab", "url": "/accounts/oidc/gitlab/login/", "sign_up": True},
+        {"id": "github", "name": "GitHub", "url": "/accounts/github/login/", "sign_up": True},
     ]
 
 

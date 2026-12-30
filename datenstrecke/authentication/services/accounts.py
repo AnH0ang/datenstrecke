@@ -3,7 +3,6 @@
 from allauth.account.models import EmailAddress
 from allauth.socialaccount.models import SocialAccount, SocialLogin
 from django.conf import settings
-from django.contrib.auth.password_validation import validate_password
 from django.db import transaction
 
 from datenstrecke.access.selectors import instance_admin_known
@@ -14,24 +13,10 @@ from datenstrecke.access.services import (
     project_creator_ensure,
 )
 from datenstrecke.authentication.models import SecondFactor
-from datenstrecke.authentication.selectors import address_denied, newcomers_create, sign_up_open
+from datenstrecke.authentication.selectors import address_denied, newcomers_create
 from datenstrecke.common.utils import email_normalize
-from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.users.models import User
-from datenstrecke.users.services import group_sync, user_create, user_name_set, user_password_unset
-
-
-@transaction.atomic
-def account_create(*, name: str, email: str, password: str) -> User:
-    """Sign up. The account sees no project of others until somebody gives it a role."""
-    if not sign_up_open():
-        raise ApplicationError("Nobody can sign up here. Ask an administrator for an invitation", code="sign_up_closed")
-    person = User(username=email, email=email)
-    user_name_set(user=person, name=name)
-    validate_password(password, user=person)
-    user = user_create(name=name, email=email, password=password)
-    account_welcome(user=user)
-    return user
+from datenstrecke.users.services import group_sync, user_password_unset
 
 
 def account_welcome(*, user: User) -> None:

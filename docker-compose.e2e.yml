@@ -19,6 +19,9 @@ x-server: &server
     DATENSTRECKE_PASSWORD_SIGN_IN: "true"
     DATENSTRECKE_ADMIN_EMAIL: admin@example.com   # as in e2e/api.py
     DATENSTRECKE_ADMIN_PASSWORD: only-for-e2e
+    SMTP_HOST: mail
+    SMTP_PORT: "1025"
+    SMTP_SECURITY: none
 
 services:
   proxy:
@@ -31,6 +34,12 @@ services:
     image: ${COMPOSE_PROJECT_NAME}-server
     build: .
     environment: *environment
+
+  # Where e2e/api.py reads the mails that people get.
+  mail:
+    image: axllent/mailpit:v1.35.1
+    ports:
+      - "127.0.0.1:${E2E_MAIL_PORT:-8091}:8025"
 
   worker: *server
   worker-interactive: *server

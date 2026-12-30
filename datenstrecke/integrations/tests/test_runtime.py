@@ -71,7 +71,8 @@ def checkout(tmp_path):
 
 def test_the_build_of_a_package_sees_nothing_of_the_server(checkout, settings, tmp_path, monkeypatch):
     settings.ENVIRONMENTS_DIR = tmp_path / "environments"
-    for name in ("DATABASE_URL", "DJANGO_SECRET_KEY", "SMTP_PASSWORD"):
+    secrets = ("DATABASE_URL", "DJANGO_SECRET_KEY", "MAIL_OPTIONS", "SMTP_PASSWORD")
+    for name in secrets:
         monkeypatch.setenv(name, "secret")
     monkeypatch.setenv("https_proxy", "http://proxy.test:3128")
     monkeypatch.setenv("UV_OFFLINE", "1")
@@ -79,7 +80,7 @@ def test_the_build_of_a_package_sees_nothing_of_the_server(checkout, settings, t
     seen = (checkout / "spy/seen.json").read_text()
     assert python.exists()
     assert "https_proxy" in seen
-    assert not [name for name in ("DATABASE_URL", "DJANGO_SECRET_KEY", "SMTP_PASSWORD") if name in seen]
+    assert not [name for name in secrets if name in seen]
 
 
 def test_mlflow_sends_usage_data_only_if_the_operator_wants_it(server, monkeypatch):

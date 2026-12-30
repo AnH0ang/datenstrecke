@@ -38,7 +38,7 @@ The chart reads every secret value from a Kubernetes Secret that you create. It 
       --from-literal=POSTGRES_PASSWORD="$(openssl rand -hex 24)"
     ```
 
-    Every key of the Secret becomes an environment variable of the API and the workers. Add other secret values, such as `OIDC_CLIENT_SECRET` and `SMTP_PASSWORD`, in the same way.
+    Every key of the Secret becomes an environment variable of the API and the workers. Add other secret values, such as `OIDC_CLIENT_SECRET`, `MAIL_OPTIONS`, and `SMTP_PASSWORD`, in the same way.
 
 !!! warning
 
@@ -75,6 +75,8 @@ The chart reads every secret value from a Kubernetes Secret that you create. It 
     With these values, nobody can sign up. Other people come in when a member [invites them](../manage/members.md#invite-somebody-without-an-account).
 
     For an identity provider, set the `OIDC_` variables and turn password sign-in off. See [Sign-in](sign-in.md).
+
+    To send invitations and links for a new password, set `MAIL_PROVIDER` and `MAIL_FROM` here, and `MAIL_OPTIONS` with the key in the Secret. See [Email](configuration.md#email).
 
     For a cluster with the Gateway API, set `httpRoute` instead of `ingress`:
 

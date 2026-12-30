@@ -7,6 +7,7 @@ from urllib.parse import urlsplit
 
 import httpx
 import structlog
+from anymail.exceptions import AnymailError
 from django.db import transaction
 from django.utils import timezone
 from pydantic import ValidationError
@@ -283,7 +284,7 @@ def channel_send(
     try:
         kind = BaseChannelKind.registry[channel.kind]
         kind.send(target=channel.target, url=channel.secrets.get("url", ""), message=message)
-    except (OSError, ValueError, httpx.HTTPError, httpx.InvalidURL) as error:
+    except (AnymailError, OSError, ValueError, httpx.HTTPError, httpx.InvalidURL) as error:
         # The errors of `smtplib` are an `OSError` too, and an address that no mail can go to is a `ValueError`.
         failure = str(error)
     channel_record(channel=channel, failure=failure)

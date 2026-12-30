@@ -7,18 +7,25 @@ from uuid import uuid4
 import pytest
 from playwright.sync_api import Browser, Locator, Page, expect
 
-from e2e.api import Api
+from e2e.api import Api, mail_link
 
 
 @pytest.fixture
 def newcomer(browser: Browser, base_url: str) -> Iterator[Page]:
     with browser.new_context(base_url=base_url) as context:
         page = context.new_page()
-        page.goto("/sign-up")
+        email = f"{uuid4().hex}@example.com"
+        page.goto("/sign-in")
+        page.get_by_role("link", name="Sign up").click()
+        expect(page.get_by_role("heading", name="Sign up")).to_be_visible()
+        page.get_by_label("E-mail").fill(email)
+        page.get_by_role("button", name="Go on").click()
+        expect(page.get_by_text(f"A link is on its way to {email}")).to_be_visible()
+        page.goto(mail_link(email, "Confirm your e-mail address"))
+        expect(page.get_by_label("E-mail")).to_have_value(email)
         page.get_by_label("Name").fill("Pat Doe")
-        page.get_by_label("E-mail").fill(f"{uuid4().hex}@example.com")
         page.get_by_label("Password").fill("correct-horse-battery")
-        page.get_by_role("button", name="Sign up").click()
+        page.get_by_role("button", name="Create account").click()
         expect(page.get_by_role("heading", name="Welcome, Pat")).to_be_visible()
         yield page
 

@@ -62,7 +62,7 @@ DATENSTRECKE_ENCRYPTION_KEYS=new-key,datenstrecke
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | | The keys of your application at Google. An empty client ID turns the button off. |
 | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | | The same for GitHub. |
 | `GITLAB_CLIENT_ID`, `GITLAB_CLIENT_SECRET` | | The same for gitlab.com. |
-| `DATENSTRECKE_PASSWORD_SIGN_IN` | `false` | Whether people can sign in with an email address and a password. |
+| `DATENSTRECKE_PASSWORD_SIGN_IN` | `false` | Whether people can sign in with an email address and a password. To let them sign up or choose a new password by themselves, also set up [email](#email). |
 | `DATENSTRECKE_SIGN_UP` | `true` | Whether somebody whom nobody added can make an account: on the sign-up form, or by signing in with Google, GitHub, or GitLab. Set it to `false` on a server that other people can reach. |
 | `DATENSTRECKE_SIGN_UP_PROJECTS` | `true` | Whether an account that somebody made that way can create projects. Their code runs on the workers. See [Decide who can create projects](sign-in.md#decide-who-can-create-projects). |
 | `DATENSTRECKE_ADMIN_EMAIL` | | The email address of the first administrator. The person with this address gets the `instance-admin` role. |
@@ -72,16 +72,62 @@ See [Sign-in](sign-in.md) for how these values work together.
 
 ## Email
 
-[Notifications](../operate/notifications.md) and [reports](../operate/reports.md#send-a-report-by-email) by email, [invitations](../manage/members.md#invite-somebody-without-an-account), and [links for a new password](../manage/account.md#choose-a-new-password-if-you-forgot-yours) need a mail server. The API and the workers connect to it.
+[Notifications](../operate/notifications.md) and [reports](../operate/reports.md#send-a-report-by-email) by email, [links to sign up](sign-in.md#use-password-sign-in), [invitations](../manage/members.md#invite-somebody-without-an-account), and [links for a new password](../manage/account.md#choose-a-new-password-if-you-forgot-yours) need a way to send mail. That's either the API of a provider, such as Resend, or a mail server. The API and the workers connect to it.
+
+### Through the API of a provider
 
 | Variable | Default | Description |
 | --- | --- | --- |
-| `SMTP_HOST` | | The address of the mail server. An empty value turns email off. |
+| `MAIL_PROVIDER` | | The provider, such as `resend`. An empty value uses the [mail server](#through-a-mail-server) instead. |
+| `MAIL_OPTIONS` | | The settings of the provider, such as `api_key=re_...`. Separate several with a comma and without a space. |
+| `MAIL_FROM` | `datenstrecke@` and `DATENSTRECKE_HOST` | The address that messages come from, also through a mail server. Providers accept only a domain that you verified with them. |
+
+For Resend, do the following:
+
+1. In Resend, [add your domain](https://resend.com/domains) and verify it. Leave the tracking of clicks off, as it is by default. It would replace the links in the messages.
+1. [Create an API key](https://resend.com/api-keys) with the permission **Sending access**.
+1. Set these values:
+
+    ```bash title=".env"
+    MAIL_PROVIDER=resend
+    MAIL_OPTIONS=api_key=re_...
+    MAIL_FROM=datenstrecke@example.com
+    ```
+
+1. Apply the change, and send a message to yourself:
+
+    ```bash
+    docker compose up -d
+    docker compose exec api python manage.py sendtestemail you@example.com
+    ```
+
+datenstrecke sends through [Anymail](https://anymail.dev/en/stable/esps/), so other providers work in the same way:
+
+| Provider | `MAIL_PROVIDER` | `MAIL_OPTIONS` |
+| --- | --- | --- |
+| Brevo | `brevo` | `api_key=...` |
+| MailerSend | `mailersend` | `api_token=...` |
+| Mailgun | `mailgun` | `api_key=...,sender_domain=mg.example.com`, and for the EU also `api_url=https://api.eu.mailgun.net/v3` |
+| Mailjet | `mailjet` | `api_key=...,secret_key=...` |
+| Mailtrap | `mailtrap` | `api_token=...` |
+| Postmark | `postmark` | `server_token=...` |
+| Resend | `resend` | `api_key=...` |
+| Scaleway | `scaleway` | `secret_key=...,project_id=...` |
+| SendGrid | `sendgrid` | `api_key=...` |
+| SparkPost | `sparkpost` | `api_key=...` |
+
+The options of a provider are its settings in Anymail, in small letters and without the name of the provider: `RESEND_API_KEY` there is `api_key` here. If a name is wrong or a key is missing, the `migrate` service stops with a message that says so. For a provider that isn't in the list, such as Amazon SES, use its mail server.
+
+### Through a mail server
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `SMTP_HOST` | | The address of the mail server. If this and `MAIL_PROVIDER` are empty, no mail goes out. |
 | `SMTP_PORT` | `587` | The port of the mail server. |
 | `SMTP_SECURITY` | `starttls` | How the connection is encrypted: `starttls`, `tls` for a server that expects encryption from the start, usually on port 465, or `none`. |
 | `SMTP_USER` | | The user name. Leave it empty for a server without a sign-in. |
 | `SMTP_PASSWORD` | | The password of that user. |
-| `SMTP_FROM` | `datenstrecke@` and `DATENSTRECKE_HOST` | The address that messages come from. Many servers accept only addresses of their own domain. |
+| `SMTP_FROM` | | The address that messages come from, if `MAIL_FROM` is empty. Many servers accept only addresses of their own domain. |
 
 To check the values, add a channel of the kind **E-mail** to a project and click **Test**.
 

@@ -1,4 +1,5 @@
 import os
+import re
 import time
 from typing import Any
 
@@ -9,6 +10,8 @@ PROJECT = "churn"
 
 # The stack of docker-compose.e2e.yml and its administrator.
 STACK = f"http://localhost:{os.environ.get('E2E_PORT', '8090')}"
+# Mailpit, which gets every mail of the stack.
+MAILBOX = f"http://localhost:{os.environ.get('E2E_MAIL_PORT', '8091')}"
 EMAIL = "admin@example.com"
 PASSWORD = "only-for-e2e"
 
@@ -18,6 +21,37 @@ def administrator() -> httpx.Client:
     # Every page sets the cookie against forged requests.
     client.get("/sign-in")
     Api(client).post("/session/create", {"email": EMAIL, "password": PASSWORD})
+    return client
+
+
+def mail_text(email: str, subject: str) -> str:
+    """The newest mail about something. It can still be on its way."""
+    deadline = time.monotonic() + 30
+    while time.monotonic() < deadline:
+        query = {"query": f'to:"{email}" subject:"{subject}"', "limit": "1"}
+        if found := httpx.get(f"{MAILBOX}/api/v1/search", params=query).json()["messages"]:
+            return httpx.get(f"{MAILBOX}/api/v1/message/{found[0]['ID']}").json()["Text"]
+        time.sleep(0.2)
+    raise AssertionError(f"No mail about {subject!r} came to {email}")
+
+
+def mail_link(email: str, subject: str) -> str:
+    """The link with a secret in such a mail."""
+    [link] = re.findall(r"http\S+#\S+", mail_text(email, subject))
+    return link
+
+
+def person(name: str, email: str, password: str) -> httpx.Client:
+    """Somebody who has signed up, maybe in an earlier run."""
+    client = httpx.Client(base_url=STACK, timeout=200)
+    client.get("/sign-in")
+    api, account = Api(client), {"email": email, "password": password}
+    if "user" not in api.post("/session/create", account, check=False):
+        api.post("/account/sign-up/begin", {"email": email})
+        secret = mail_link(email, "Confirm your e-mail address").partition("#")[2]
+        # Another test can have been faster.
+        api.post("/account/create", {"secret": secret, "name": name, "password": password}, check=False)
+        api.post("/session/create", account)
     return client
 
 

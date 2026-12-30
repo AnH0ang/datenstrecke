@@ -31,7 +31,7 @@ Whoever has the address of a webhook can post to it. The Studio stores the addre
 
 !!! note
 
-    Email channels need a mail server, which an administrator sets up with the [`SMTP_` variables](../self-hosting/configuration.md#email). Without one, the test of the channel shows an error.
+    Email channels need a mail server or a provider, which an administrator [sets up](../self-hosting/configuration.md#email). Without one, the test of the channel shows an error.
 
 ### Microsoft Teams
 

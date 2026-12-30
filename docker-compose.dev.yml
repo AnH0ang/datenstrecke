@@ -48,6 +48,12 @@ services:
       DATENSTRECKE_HOST: ":80"
       DATENSTRECKE_RELEASE_CHECK: "false"
       DJANGO_DEBUG: "true"
+      # Every mail ends in the mailbox below, unless .env names a MAIL_PROVIDER.
+      SMTP_HOST: mail
+      SMTP_PORT: "1025"
+      SMTP_SECURITY: none
+      SMTP_USER: ""
+      SMTP_PASSWORD: ""
     command: ["python", "manage.py", "runserver", "0.0.0.0:8000"]
     develop:
       watch:
@@ -70,6 +76,15 @@ services:
   migrate:
     <<: *server
     environment: *development
+
+  # Keeps every mail and shows it in the browser. None leaves this computer.
+  mail:
+    image: axllent/mailpit:v1.35.1
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${DATENSTRECKE_MAIL_PORT:-8025}:8025"
+    labels:
+      portless.name: mail                           # http://mail.<project>.localhost:1355
 
   temporal:
     environment:

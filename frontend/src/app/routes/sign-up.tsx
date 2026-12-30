@@ -6,7 +6,7 @@ import { sessionGetOptions } from "@/shared/api";
 export const Route = createFileRoute("/sign-up")({
   beforeLoad: async ({ context }) => {
     const session = await context.queryClient.ensureQueryData(sessionGetOptions());
-    if (session.user || !session.sign_up) throw redirect({ to: "/" });
+    if (session.user) throw redirect({ to: "/" });
   },
   component: SignUpPage,
 });

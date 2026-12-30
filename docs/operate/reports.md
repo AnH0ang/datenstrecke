@@ -78,7 +78,7 @@ A report can go out by email each time a build in `prod` has renewed its data.
 
     Whoever gets the email sees the numbers of the report, also without an account, and can forward them. The rules above don't apply to it.
 
-You need an [email channel](notifications.md#add-a-channel) for each address, and a mail server, which an administrator sets up with the [`SMTP_` variables](../self-hosting/configuration.md#email).
+You need an [email channel](notifications.md#add-a-channel) for each address, and a mail server or a provider, which an administrator [sets up](../self-hosting/configuration.md#email).
 
 1. Open the report on a branch, and click **Edit**.
 1. Under **Send by e-mail**, select the channels.

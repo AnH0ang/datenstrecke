@@ -6,10 +6,9 @@ from pathlib import Path
 from tempfile import gettempdir
 from typing import NamedTuple
 
-import httpx
 from filelock import FileLock
 
-from e2e.api import STACK, Api
+from e2e.api import Api, person
 
 # The branch that a new project opens on. Each sample has one.
 BRANCH = "first-steps"
@@ -90,14 +89,10 @@ def playground(api: Api) -> None:
 def colleague(api: Api) -> Api:
     """Another person, who may edit the flows of the project. What a service account commits would count as a commit of
     the administrator, who makes its token."""
-    account = {"email": "colleague@example.com", "password": "also-only-for-e2e"}
-    client = httpx.Client(base_url=STACK, timeout=200)
-    client.get("/sign-in")
-    # The account outlives a project that could not be completed.
-    Api(client).post("/account/create", {"name": "Kim Colleague", **account}, check=False)
-    Api(client).post("/session/create", account)
+    email = "colleague@example.com"
+    client = person("Kim Colleague", email, "also-only-for-e2e")
     roles = {role["name"]: role["id"] for role in api.get(f"{api.project}/members")["roles"]}
-    member = {"kind": "person", "principal": account["email"], "role": roles["developer"]}
+    member = {"kind": "person", "principal": email, "role": roles["developer"]}
     api.post(f"{api.project}/members/create", member)
     return Api(client, api.project.removeprefix("/projects/"))
 
