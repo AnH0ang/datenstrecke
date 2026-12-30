@@ -39,6 +39,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/shared/ui/toggle-group";
 import type { RunSearch } from "../model/search";
 
 const STATUSES = { running: "queued,running", succeeded: "succeeded", failed: "failed", cancelled: "cancelled" };
+const STATUS_TITLES = { running: t`Running`, succeeded: t`Succeeded`, failed: t`Failed`, cancelled: t`Cancelled` };
 
 export function RunListPage() {
   const { path, query, project, env, allowed } = useEnvironment();
@@ -98,9 +99,9 @@ export function RunListPage() {
             <SelectItem value="all">
               <Trans>Any status</Trans>
             </SelectItem>
-            {Object.keys(STATUSES).map((name) => (
-              <SelectItem key={name} value={name} className="capitalize">
-                {name}
+            {Object.entries(STATUS_TITLES).map(([name, title]) => (
+              <SelectItem key={name} value={name}>
+                {title}
               </SelectItem>
             ))}
           </SelectContent>

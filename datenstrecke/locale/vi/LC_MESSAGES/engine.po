@@ -1,0 +1,1947 @@
+# What the engine says in the JSON Schemas of the flow files: the hints in the forms and in the editor.
+# A test names what is missing here. `just gen-messages` compiles it.
+msgid ""
+msgstr ""
+"Language: vi\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "A Gaussian mixture that finds the number of groups by itself"
+msgstr "Hỗn hợp Gauss tự tìm ra số nhóm"
+
+msgid "A Polars SQL expression, such as the name of a column"
+msgstr "Một biểu thức Polars SQL, chẳng hạn tên của một cột"
+
+msgid "A bearer token, in the place of a credential"
+msgstr "Một bearer token, thay cho thông tin xác thực"
+
+msgid "A branch is published only after somebody without a commit on it has approved it"
+msgstr "Nhánh chỉ được xuất bản sau khi người không có commit trên đó đã phê duyệt"
+
+msgid "A chart, or one key figure."
+msgstr "Một biểu đồ, hoặc một số liệu chính."
+
+msgid "A column holds only listed values"
+msgstr "Cột chỉ chứa các giá trị trong danh sách"
+
+msgid "A column that says how much each row counts. It is no feature"
+msgstr "Một cột cho biết trọng số của mỗi hàng. Nó không phải là đặc trưng"
+
+msgid "A column to the one in the other dataset"
+msgstr "Cột ứng với cột trong tập dữ liệu kia"
+
+msgid "A column with a color for each of its values"
+msgstr "Một cột có một màu cho mỗi giá trị của nó"
+
+msgid "A column with the time. The first part gets the oldest rows"
+msgstr "Một cột chứa thời gian. Phần đầu tiên nhận các hàng cũ nhất"
+
+msgid "A column with the time. The model is measured on later rows"
+msgstr "Một cột chứa thời gian. Mô hình được đo trên các hàng về sau"
+
+msgid "A condition for one row"
+msgstr "Một điều kiện cho một hàng"
+
+msgid "A directory visible to the workers."
+msgstr "Một thư mục mà các worker truy cập được."
+
+msgid "A distribution stays close to a reference"
+msgstr "Phân bố vẫn gần với một mốc tham chiếu"
+
+msgid "A false alarm, such as a call that was not needed"
+msgstr "Một báo động giả, chẳng hạn một cuộc gọi không cần thiết"
+
+msgid "A file, or to read a pattern such as events/*.parquet"
+msgstr "Một tệp, hoặc khi đọc là một mẫu như events/*.parquet"
+
+msgid "A forest with random cuts"
+msgstr "Rừng với các điểm cắt ngẫu nhiên"
+
+msgid "A forest with random cuts, classification"
+msgstr "Rừng với các điểm cắt ngẫu nhiên, phân loại"
+
+msgid "A forest with random cuts, learned from all series"
+msgstr "Rừng với các điểm cắt ngẫu nhiên, học từ mọi chuỗi"
+
+msgid "A forest with random cuts, regression"
+msgstr "Rừng với các điểm cắt ngẫu nhiên, hồi quy"
+
+msgid "A line across a chart, such as a target."
+msgstr "Một đường ngang qua biểu đồ, chẳng hạn một mục tiêu."
+
+msgid "A list for each row, with one value or null per column"
+msgstr "Một danh sách cho mỗi hàng, với một giá trị hoặc null cho mỗi cột"
+
+msgid "A mark in the answer that leads to the next page, or the address of that page."
+msgstr "Một điểm đánh dấu trong phản hồi dẫn đến trang tiếp theo, hoặc địa chỉ của trang đó."
+
+msgid "A model metric meets a bound"
+msgstr "Chỉ số của mô hình đạt một giới hạn"
+
+msgid "A model, for its training data, a dataset, or `previous`"
+msgstr "Một mô hình, để lấy dữ liệu huấn luyện của nó, một tập dữ liệu, hoặc `previous`"
+
+msgid "A name for each bin, from the lowest one on"
+msgstr "Tên cho mỗi khoảng, bắt đầu từ khoảng thấp nhất"
+
+msgid "A new column for each"
+msgstr "Một cột mới cho mỗi mục"
+
+msgid "A new column for each pair of brackets"
+msgstr "Một cột mới cho mỗi cặp ngoặc"
+
+msgid "A new column for each part"
+msgstr "Một cột mới cho mỗi phần"
+
+msgid "A new column for each. Weekdays count from Monday, 1"
+msgstr "Một cột mới cho mỗi phần. Thứ trong tuần được đếm từ thứ Hai là 1"
+
+msgid "A new column for the result. Without it, column changes"
+msgstr "Một cột mới cho kết quả. Nếu không có, chính cột đó thay đổi"
+
+msgid "A new column in the place of the old"
+msgstr "Một cột mới thay cho cột cũ"
+
+msgid "A new column with the number of rows that had the key"
+msgstr "Một cột mới chứa số hàng có khóa đó"
+
+msgid "A number of bins that are equally wide"
+msgstr "Số khoảng rộng bằng nhau"
+
+msgid "A number of bins that hold equally many rows, such as 4 for quartiles"
+msgstr "Số khoảng có số hàng bằng nhau, chẳng hạn 4 cho tứ phân vị"
+
+msgid "A number, or a column that holds one. A negative one goes back"
+msgstr "Một số, hoặc một cột chứa số. Số âm thì đi lùi"
+
+msgid "A parameter with the number of rows to skip. An empty page is the end."
+msgstr "Một tham số chứa số hàng cần bỏ qua. Trang trống là kết thúc."
+
+msgid "A parameter with the number of the page. An empty page is the end."
+msgstr "Một tham số chứa số trang. Trang trống là kết thúc."
+
+msgid "A password, or a programmatic access token"
+msgstr "Một mật khẩu, hoặc một token truy cập lập trình"
+
+msgid "A pattern that is found in the name, such as ^price_"
+msgstr "Một mẫu cần tìm trong tên, chẳng hạn ^price_"
+
+msgid "A regular expression. What its brackets find goes into the new columns"
+msgstr "Một biểu thức chính quy. Những gì các cặp ngoặc tìm thấy sẽ vào các cột mới"
+
+msgid "A remark on the canvas. It changes nothing in a build."
+msgstr "Một ghi chú trên khung vẽ. Nó không thay đổi gì trong lượt dựng."
+
+msgid "A rule of the business that counts more than the model."
+msgstr "Một quy tắc nghiệp vụ được ưu tiên hơn mô hình."
+
+msgid "A smaller age, from which it only warns"
+msgstr "Một mức tuổi nhỏ hơn, từ đó chỉ cảnh báo"
+
+msgid "A smaller change, as a share of the median, is usual"
+msgstr "Thay đổi nhỏ hơn mức này, tính theo tỷ lệ của trung vị, là bình thường"
+
+msgid "A smaller multiple, from which it only warns"
+msgstr "Một bội số nhỏ hơn, từ đó chỉ cảnh báo"
+
+msgid "A smaller value, from which it only warns"
+msgstr "Một giá trị nhỏ hơn, từ đó chỉ cảnh báo"
+
+msgid "A statistic of a column is within bounds"
+msgstr "Thống kê của một cột nằm trong giới hạn"
+
+msgid "A struct, or a text that holds JSON objects"
+msgstr "Một struct, hoặc văn bản chứa các đối tượng JSON"
+
+msgid "A table of a database, or of an Iceberg catalog"
+msgstr "Một bảng của cơ sở dữ liệu, hoặc của danh mục Iceberg"
+
+msgid "A text between the charts."
+msgstr "Một văn bản giữa các biểu đồ."
+
+msgid "A text in front of every value, so that nobody can look the hash up"
+msgstr "Một văn bản đặt trước mọi giá trị, để không ai tra ngược được mã băm"
+
+msgid "A web service that answers with JSON or CSV, or files that have an address."
+msgstr "Một dịch vụ web trả về JSON hoặc CSV, hoặc các tệp có địa chỉ."
+
+msgid "ARIMA"
+msgstr "ARIMA"
+
+msgid "Address of the catalog, such as https://catalog.example.com/api/catalog"
+msgstr "Địa chỉ của danh mục, chẳng hạn https://catalog.example.com/api/catalog"
+
+msgid "Adds a column that says whether the value was missing"
+msgstr "Thêm một cột cho biết giá trị có bị thiếu không"
+
+msgid "Adds the column reasons: this many features that moved the prediction the most"
+msgstr "Thêm cột reasons: số đặc trưng ảnh hưởng nhiều nhất đến dự đoán"
+
+msgid "Adds the columns of another input"
+msgstr "Thêm các cột của một đầu vào khác"
+
+msgid "Adds the columns of another table. Rows without a match can go to outputs of their own."
+msgstr "Thêm các cột của bảng khác. Các hàng không có hàng khớp có thể vào đầu ra riêng."
+
+msgid "Adds the range that holds the truth in this share of the cases"
+msgstr "Thêm khoảng chứa giá trị thực trong tỷ lệ số trường hợp này"
+
+msgid "Adds the range that holds the truth in this share of the cases, such as 0.9"
+msgstr "Thêm khoảng chứa giá trị thực trong tỷ lệ số trường hợp này, chẳng hạn 0.9"
+
+msgid "After how many steps values are alike. Empty is the usual one, such as 7 days"
+msgstr "Sau bao nhiêu bước thì các giá trị giống nhau. Để trống là mức thông thường, chẳng hạn 7 ngày"
+
+msgid "Also keeps the steps before, with their true values"
+msgstr "Giữ cả các bước trước đó, với giá trị thực của chúng"
+
+msgid "Also learn from smaller parts of the rows, to see whether more would help"
+msgstr "Học cả từ những phần nhỏ hơn của các hàng, để xem thêm hàng có giúp ích không"
+
+msgid "Also shows its numbers in prod to people who may not see rows, such as viewers"
+msgstr "Hiện các con số trong prod cho cả những người không được xem các hàng, chẳng hạn người xem"
+
+msgid "Amazon S3, or any store that speaks its protocol."
+msgstr "Amazon S3, hoặc bất kỳ kho lưu trữ nào dùng giao thức của nó."
+
+msgid "An access token of a user or a service principal"
+msgstr "Token truy cập của một người dùng hoặc một service principal"
+
+msgid "An expression in which {column} stands for the column"
+msgstr "Một biểu thức trong đó {column} đại diện cho cột"
+
+msgid "An expression is true for a share of the rows of a segment"
+msgstr "Biểu thức đúng với một tỷ lệ các hàng của một phân khúc"
+
+msgid "An output of the transform, which gets the other rows"
+msgstr "Một đầu ra của phép biến đổi, nhận các hàng còn lại"
+
+msgid "An output that gets the rows from here without a match"
+msgstr "Một đầu ra nhận các hàng bên này không có hàng khớp"
+
+msgid "An output that gets the rows of the other input without a match"
+msgstr "Một đầu ra nhận các hàng của đầu vào kia không có hàng khớp"
+
+msgid "Another number gives another sample"
+msgstr "Số khác cho ra mẫu khác"
+
+msgid "Appends the rows of all other inputs, in their order."
+msgstr "Nối thêm các hàng của mọi đầu vào khác, theo thứ tự của chúng."
+
+msgid "Appends the rows of other inputs"
+msgstr "Nối thêm các hàng của những đầu vào khác"
+
+msgid "Arguments for the Polars reader or writer"
+msgstr "Đối số cho trình đọc hoặc trình ghi của Polars"
+
+msgid "Arguments for the algorithm"
+msgstr "Đối số cho thuật toán"
+
+msgid "Arguments for the estimator"
+msgstr "Đối số cho bộ ước lượng"
+
+msgid "Arguments for the function"
+msgstr "Đối số cho hàm"
+
+msgid "Arguments for the isolation forest"
+msgstr "Đối số cho isolation forest"
+
+msgid "Assertions on a new snapshot"
+msgstr "Các điều cần đúng với một bản chụp mới"
+
+msgid "At most so many pages. More are an error, so no row gets lost"
+msgstr "Số trang tối đa. Nhiều hơn là lỗi, để không mất hàng nào"
+
+msgid "Azure Blob Storage and Data Lake Storage."
+msgstr "Azure Blob Storage và Data Lake Storage."
+
+msgid "Baseline"
+msgstr "Mốc so sánh"
+
+msgid "Bayesian mixture"
+msgstr "Hỗn hợp Bayes"
+
+msgid "Best"
+msgstr "Tốt nhất"
+
+msgid "Boosted trees"
+msgstr "Cây tăng cường"
+
+msgid "Boosted trees stop to grow when so many more of them do no better on rows that are held out"
+msgstr "Cây tăng cường ngừng phát triển khi thêm ngần này cây mà không tốt hơn trên các hàng để riêng"
+
+msgid "Boosted trees, classification"
+msgstr "Cây tăng cường, phân loại"
+
+msgid "Boosted trees, learned from all series"
+msgstr "Cây tăng cường, học từ mọi chuỗi"
+
+msgid "Boosted trees, regression"
+msgstr "Cây tăng cường, hồi quy"
+
+msgid "Brings numbers to a common scale"
+msgstr "Đưa các số về cùng một thang đo"
+
+msgid "Brings numbers to the same size. Empty is standard for the algorithms that need it"
+msgstr "Đưa các số về cùng độ lớn. Để trống thì chuẩn hóa cho các thuật toán cần đến"
+
+msgid "Bucket, with an optional prefix"
+msgstr "Bucket, có thể kèm tiền tố"
+
+msgid "Bucket, with an optional prefix such as lake/raw"
+msgstr "Bucket, có thể kèm tiền tố, chẳng hạn lake/raw"
+
+msgid "Capital and small letters are the same"
+msgstr "Không phân biệt chữ hoa và chữ thường"
+
+msgid "Capital or small letters"
+msgstr "Chữ hoa hoặc chữ thường"
+
+msgid "CatBoost"
+msgstr "CatBoost"
+
+msgid "Changes the assignment"
+msgstr "Thay đổi cách phân chia"
+
+msgid "Client ID and secret, as ID:SECRET"
+msgstr "Client ID và secret, theo dạng ID:SECRET"
+
+msgid "Closer bounds, from which it only warns"
+msgstr "Giới hạn chặt hơn, từ đó chỉ cảnh báo"
+
+msgid "Column to Polars type"
+msgstr "Từ cột đến kiểu Polars"
+
+msgid "Column to type, in the order of the columns"
+msgstr "Từ cột đến kiểu, theo thứ tự các cột"
+
+msgid "Column to what becomes of it"
+msgstr "Từ cột đến những gì nó trở thành"
+
+msgid "Columns and types match a pinned contract"
+msgstr "Các cột và kiểu khớp với một hợp đồng đã cố định"
+
+msgid "Columns by what they are, so that an op also reaches the ones that are added later."
+msgstr "Chọn cột theo tính chất của chúng, để thao tác cũng áp dụng cho các cột được thêm sau này."
+
+msgid "Columns that become rows"
+msgstr "Các cột trở thành hàng"
+
+msgid "Columns that form a group"
+msgstr "Các cột tạo thành nhóm"
+
+msgid "Columns that form a group. Each one gets steps of its own"
+msgstr "Các cột tạo thành nhóm. Mỗi nhóm có các bước riêng"
+
+msgid "Columns that form a group. Empty takes all rows as one"
+msgstr "Các cột tạo thành nhóm. Để trống thì coi mọi hàng là một nhóm"
+
+msgid "Columns that form a group. The value comes from the same group"
+msgstr "Các cột tạo thành nhóm. Giá trị được lấy từ cùng nhóm"
+
+msgid "Columns that must be equal on both sides"
+msgstr "Các cột phải bằng nhau ở cả hai bên"
+
+msgid "Columns that nobody knows in advance, such as the visitors. Their last values count"
+msgstr "Các cột không ai biết trước, chẳng hạn số khách ghé thăm. Các giá trị cuối của chúng được dùng"
+
+msgid "Columns that tell the series apart, such as the shop and the product. Empty is a single series"
+msgstr "Các cột phân biệt các chuỗi, chẳng hạn cửa hàng và sản phẩm. Để trống là một chuỗi duy nhất"
+
+msgid "Columns to keep, in order"
+msgstr "Các cột cần giữ, theo thứ tự"
+
+msgid "Columns to leave out"
+msgstr "Các cột cần bỏ ra"
+
+msgid "Columns to leave out all the same"
+msgstr "Các cột vẫn phải bỏ ra"
+
+msgid "Columns to leave out, such as ids"
+msgstr "Các cột cần bỏ ra, chẳng hạn id"
+
+msgid "Columns to remove"
+msgstr "Các cột cần gỡ"
+
+msgid "Columns to test. Empty means all columns"
+msgstr "Các cột cần xét. Để trống thì xét mọi cột"
+
+msgid "Columns whose values are known for the steps to come, such as a planned promotion"
+msgstr "Các cột đã biết giá trị cho những bước sắp tới, chẳng hạn một đợt khuyến mãi đã lên kế hoạch"
+
+msgid "Columns whose values get metrics of their own, such as country"
+msgstr "Các cột mà mỗi giá trị có chỉ số riêng, chẳng hạn quốc gia"
+
+msgid "Columns with a measure or with bounds of their own"
+msgstr "Các cột có thước đo hoặc giới hạn riêng"
+
+msgid "Compare these instead of the ones of the preset"
+msgstr "So sánh những thuật toán này thay cho những thuật toán của thiết lập sẵn"
+
+msgid "Compares each value with its own group only"
+msgstr "Chỉ so sánh mỗi giá trị với nhóm của chính nó"
+
+msgid "Compares how groups of rows are treated"
+msgstr "So sánh cách các nhóm hàng được đối xử"
+
+msgid "Compares several algorithms on the same rows, and fits the best one."
+msgstr "So sánh nhiều thuật toán trên cùng các hàng và huấn luyện thuật toán tốt nhất."
+
+msgid "Computes from other rows of the group, and keeps every row"
+msgstr "Tính từ các hàng khác của nhóm, và giữ mọi hàng"
+
+msgid "Computes from other rows of the group, and keeps every row."
+msgstr "Tính từ các hàng khác của nhóm, và giữ mọi hàng."
+
+msgid "Computes the same expression for many columns"
+msgstr "Tính cùng một biểu thức cho nhiều cột"
+
+msgid "Conditions with their values, tried in order"
+msgstr "Các điều kiện cùng giá trị của chúng, được thử theo thứ tự"
+
+msgid "Container, with an optional prefix"
+msgstr "Container, có thể kèm tiền tố"
+
+msgid "Copies a table unchanged, to give it another place."
+msgstr "Sao chép nguyên vẹn một bảng để đặt ở nơi khác."
+
+msgid "Corrects probabilities, so that 30% happens in 30% of the cases"
+msgstr "Hiệu chỉnh xác suất, để 30% xảy ra trong 30% trường hợp"
+
+msgid "Countries whose holidays count, such as DE, or DE-BY for a part of one"
+msgstr "Các quốc gia có ngày lễ được tính, chẳng hạn DE, hoặc DE-BY cho một phần của quốc gia"
+
+msgid "Counts the days, or other units, from one time to another"
+msgstr "Đếm số ngày, hoặc đơn vị khác, từ thời điểm này đến thời điểm khác"
+
+msgid "Croston"
+msgstr "Croston"
+
+msgid "Data that a trigger looks at in an interval. It starts when the data is different from the last time."
+msgstr "Dữ liệu mà trình kích hoạt dò theo chu kỳ. Nó bắt đầu khi dữ liệu khác với lần trước."
+
+msgid "Decision tree"
+msgstr "Cây quyết định"
+
+msgid "Descriptions of columns"
+msgstr "Mô tả của các cột"
+
+msgid "Digits after the point"
+msgstr "Số chữ số sau dấu thập phân"
+
+msgid "Divides a text into columns. The last one gets all that is left"
+msgstr "Chia một văn bản thành các cột. Cột cuối nhận toàn bộ phần còn lại"
+
+msgid "Divides an e-mail address into its name and its domain"
+msgstr "Chia địa chỉ email thành tên và tên miền"
+
+msgid "Divides rows into named parts. Every part is an output port."
+msgstr "Chia các hàng thành những phần có tên. Mỗi phần là một cổng đầu ra."
+
+msgid "Empty means every column both sides have, without times and free text"
+msgstr "Để trống là mọi cột có ở cả hai bên, không gồm thời gian và văn bản tự do"
+
+msgid "Empty means the usual values for the estimator"
+msgstr "Để trống là các giá trị thông thường của bộ ước lượng"
+
+msgid "Empty uses the credentials of the machine"
+msgstr "Để trống thì dùng thông tin xác thực của máy"
+
+msgid "Empty uses the default of the user"
+msgstr "Để trống thì dùng mặc định của người dùng"
+
+msgid "Every algorithm with a search, and the best three together. This can take hours"
+msgstr "Mọi thuật toán kèm việc tìm tham số, và kết hợp ba thuật toán tốt nhất. Có thể mất nhiều giờ"
+
+msgid "Every algorithm with a search, and the best three together. This can take long"
+msgstr "Mọi thuật toán kèm việc tìm tham số, và kết hợp ba thuật toán tốt nhất. Có thể mất nhiều thời gian"
+
+msgid "Every value exists in another dataset"
+msgstr "Mọi giá trị tồn tại trong tập dữ liệu khác"
+
+msgid "Exponential smoothing"
+msgstr "San bằng hàm mũ"
+
+msgid "Extra attempts after an infrastructure failure"
+msgstr "Số lần thử thêm sau một lỗi hạ tầng"
+
+msgid "Extra trees"
+msgstr "Extra trees"
+
+msgid "Feature columns. Empty means every column"
+msgstr "Các cột đặc trưng. Để trống là mọi cột"
+
+msgid "Feature columns. Empty means every column but the target"
+msgstr "Các cột đặc trưng. Để trống là mọi cột trừ biến mục tiêu"
+
+msgid "Features with which the prediction may only rise (increasing) or only fall (decreasing)"
+msgstr "Các đặc trưng mà theo đó dự đoán chỉ được tăng (increasing) hoặc chỉ được giảm (decreasing)"
+
+msgid "Field to Polars type, such as address.city: String. A struct needs none"
+msgstr "Từ trường đến kiểu Polars, chẳng hạn address.city: String. Một struct không cần"
+
+msgid "Files on a server that is reached over SSH."
+msgstr "Các tệp trên máy chủ được truy cập qua SSH."
+
+msgid "Find it anywhere in a value, only as a whole value, or as a regular expression"
+msgstr "Tìm ở bất kỳ đâu trong giá trị, chỉ khớp cả giá trị, hoặc dưới dạng biểu thức chính quy"
+
+msgid "Finds a text and puts another one in its place"
+msgstr "Tìm một văn bản và thay bằng văn bản khác"
+
+msgid "Finds groups of similar rows. `predict` then says to which one a row belongs."
+msgstr "Tìm các nhóm hàng giống nhau. Sau đó `predict` cho biết một hàng thuộc nhóm nào."
+
+msgid "Finds values far away from the others"
+msgstr "Tìm các giá trị nằm xa những giá trị khác"
+
+msgid "Fits a model with a Python function of the project, which gets the features and the labels."
+msgstr "Huấn luyện mô hình bằng một hàm Python của dự án, hàm nhận các đặc trưng và các nhãn."
+
+msgid "Fits an estimator by its import path, and prepares each column for it."
+msgstr "Huấn luyện một bộ ước lượng theo đường dẫn import, và chuẩn bị từng cột cho nó."
+
+msgid "Five fields, such as 0 5 * * 1"
+msgstr "Năm trường, chẳng hạn 0 5 * * 1"
+
+msgid "For a heatmap: the column on the vertical axis"
+msgstr "Với bản đồ nhiệt: cột trên trục dọc"
+
+msgid "For a time: how long each place on the axis is"
+msgstr "Với thời gian: mỗi vị trí trên trục dài bao lâu"
+
+msgid "For every name but rows"
+msgstr "Cho mọi tên trừ rows"
+
+msgid "For numbers: about how many places the axis has"
+msgstr "Với số: trục có khoảng bao nhiêu vị trí"
+
+msgid "For quantile: such as 0.95"
+msgstr "Với quantile: chẳng hạn 0.95"
+
+msgid "For series that are mostly zero, such as spare parts"
+msgstr "Cho các chuỗi phần lớn là số 0, chẳng hạn phụ tùng"
+
+msgid "For text: how many values, the highest first"
+msgstr "Với văn bản: bao nhiêu giá trị, cao nhất đứng đầu"
+
+msgid "For the schedule, and for the date of the run"
+msgstr "Cho lịch, và cho ngày của lượt chạy"
+
+msgid "For within: how far apart the two may be, such as 2d or 1h for times, or a number"
+msgstr "Với within: hai giá trị được cách nhau bao xa, chẳng hạn 2d hoặc 1h cho thời gian, hoặc một số"
+
+msgid "Formats such as %d.%m.%Y, tried in order. What fits none becomes null"
+msgstr "Các định dạng như %d.%m.%Y, được thử theo thứ tự. Giá trị không khớp định dạng nào sẽ thành null"
+
+msgid "Found, such as a customer who is called and stays"
+msgstr "Tìm thấy, chẳng hạn một khách hàng được gọi và ở lại"
+
+msgid "From how many of the last builds it learns"
+msgstr "Học từ bao nhiêu lượt dựng gần nhất"
+
+msgid "From this probability on, the second of two classes is predicted. A number or ${params.name}"
+msgstr "Từ xác suất này trở lên, lớp thứ hai trong hai lớp được dự đoán. Một số hoặc ${params.name}"
+
+msgid "Functions of the project that measure the model as well, such as steps.metrics:profit"
+msgstr "Các hàm của dự án cũng đo mô hình, chẳng hạn steps.metrics:profit"
+
+msgid "Gaussian mixture"
+msgstr "Hỗn hợp Gauss"
+
+msgid "Gives each row the value of the first condition that is true"
+msgstr "Gán cho mỗi hàng giá trị của điều kiện đúng đầu tiên"
+
+msgid "Gives one row for each hour, day or month, without gaps"
+msgstr "Cho ra một hàng cho mỗi giờ, ngày hoặc tháng, không có khoảng trống"
+
+msgid "Gives one row for each hour, day or month, without gaps."
+msgstr "Cho ra một hàng cho mỗi giờ, ngày hoặc tháng, không có khoảng trống."
+
+msgid "Gives one row per group."
+msgstr "Cho ra một hàng cho mỗi nhóm."
+
+msgid "Gives rare classes the weight of frequent ones, or more rows. Metrics stay as they are"
+msgstr "Cho các lớp hiếm trọng số của lớp thường gặp, hoặc nhiều hàng hơn. Các chỉ số giữ nguyên"
+
+msgid "Gives the next steps of each series after its last value, with their range."
+msgstr "Cho ra các bước tiếp theo của mỗi chuỗi sau giá trị cuối, kèm khoảng của chúng."
+
+msgid "Google BigQuery."
+msgstr "Google BigQuery."
+
+msgid "Google Cloud Storage."
+msgstr "Google Cloud Storage."
+
+msgid "Groups of any size and stretch, and how sure it is of each row"
+msgstr "Các nhóm có kích thước và hình dạng bất kỳ, và mức chắc chắn cho từng hàng"
+
+msgid "Halfway between the trend and the last values"
+msgstr "Ở giữa xu hướng và các giá trị cuối"
+
+msgid "Hides the characters of a text"
+msgstr "Che các ký tự của một văn bản"
+
+msgid "How a category becomes a number. Empty is one column per frequent value (one_hot)"
+msgstr "Cách một hạng mục trở thành số. Để trống là một cột cho mỗi giá trị thường gặp (one_hot)"
+
+msgid "How a transform writes it"
+msgstr "Cách một phép biến đổi ghi nó"
+
+msgid "How far from their median a value may lie, as a multiple of their usual distance"
+msgstr "Một giá trị được cách trung vị bao xa, tính theo bội số của khoảng cách thông thường"
+
+msgid "How far is too far: from the quartiles, or from the mean in standard deviations"
+msgstr "Bao xa là quá xa: tính từ tứ phân vị, hoặc từ trung bình theo số độ lệch chuẩn"
+
+msgid "How far the steps are apart. Empty finds it out from the rows"
+msgstr "Các bước cách nhau bao xa. Để trống thì tự tìm từ các hàng"
+
+msgid "How groups are found"
+msgstr "Cách tìm các nhóm"
+
+msgid "How it compares with the other side"
+msgstr "Cách so sánh với bên kia"
+
+msgid "How many characters stay readable at the end"
+msgstr "Bao nhiêu ký tự ở cuối vẫn đọc được"
+
+msgid "How many characters stay readable at the start"
+msgstr "Bao nhiêu ký tự ở đầu vẫn đọc được"
+
+msgid "How many clusters: a number, or the smallest and the largest one to try. The number with the best silhouette is kept. A Bayesian mixture finds it by itself, up to the largest one"
+msgstr "Bao nhiêu cụm: một số, hoặc số nhỏ nhất và số lớn nhất cần thử. Số có silhouette tốt nhất được giữ. Hỗn hợp Bayes tự tìm ra, tối đa đến số lớn nhất"
+
+msgid "How many quartile distances or deviations are allowed. For deviations, 3 is usual"
+msgstr "Cho phép bao nhiêu lần khoảng tứ phân vị hoặc độ lệch chuẩn. Với độ lệch chuẩn, thông thường là 3"
+
+msgid "How many rows back or ahead, or how many rows a moving value covers"
+msgstr "Lùi hoặc tiến bao nhiêu hàng, hoặc một giá trị trượt bao gồm bao nhiêu hàng"
+
+msgid "How many rows it shows at most"
+msgstr "Hiện nhiều nhất bao nhiêu hàng"
+
+msgid "How many rows may break a rule: a number of them, or a share."
+msgstr "Bao nhiêu hàng được phép vi phạm quy tắc: một số lượng, hoặc một tỷ lệ."
+
+msgid "How many rows may break the rule"
+msgstr "Bao nhiêu hàng được phép vi phạm quy tắc"
+
+msgid "How many rows of each group to keep"
+msgstr "Giữ bao nhiêu hàng của mỗi nhóm"
+
+msgid "How many rows to keep, of each group if there are some"
+msgstr "Giữ bao nhiêu hàng, tính cho mỗi nhóm nếu có nhóm"
+
+msgid "How many steps to look ahead, such as 14 days"
+msgstr "Dự báo tới bao nhiêu bước, chẳng hạn 14 ngày"
+
+msgid "How many steps to look ahead. Empty is as far as the model learned to"
+msgstr "Dự báo tới bao nhiêu bước. Để trống là đến mức mô hình đã học"
+
+msgid "How many times in the past are forecast to compare and to measure, each one horizon long. The last one only measures. Empty is 3, or fewer when the history is short"
+msgstr "Dự báo lại quá khứ bao nhiêu lần để so sánh và đo, mỗi lần dài bằng một tầm dự báo. Lần cuối chỉ để đo. Để trống là 3, hoặc ít hơn khi lịch sử ngắn"
+
+msgid "How many words of a text get a column. Empty is 100"
+msgstr "Bao nhiêu từ của một văn bản có cột riêng. Để trống là 100"
+
+msgid "How metrics are measured. Without it, a fifth of the rows is held out"
+msgstr "Cách đo các chỉ số. Nếu không có, một phần năm số hàng được để riêng"
+
+msgid "How much of the page it takes. On a phone it takes all of it"
+msgstr "Chiếm bao nhiêu phần của trang. Trên điện thoại thì chiếm cả trang"
+
+msgid "How often to look, such as 10m or 1h"
+msgstr "Dò thường xuyên đến mức nào, chẳng hạn 10m hoặc 1h"
+
+msgid "How one feature column becomes numbers. What is left out stays as it is usual for the column."
+msgstr "Cách một cột đặc trưng trở thành số. Những gì bỏ trống giữ nguyên như thông thường với cột đó."
+
+msgid "How several rows of a step become one"
+msgstr "Cách nhiều hàng của một bước trở thành một hàng"
+
+msgid "How several rows of a step become one. Without it, they are an error"
+msgstr "Cách nhiều hàng của một bước trở thành một hàng. Nếu không có, chúng bị coi là lỗi"
+
+msgid "How single features become numbers. A feature that is not named here is prepared by its type"
+msgstr "Cách từng đặc trưng trở thành số. Đặc trưng không được nêu ở đây sẽ được chuẩn bị theo kiểu của nó"
+
+msgid "How the distance is measured. kolmogorov_smirnov is for numbers, and texts get total_variation"
+msgstr "Cách đo khoảng cách. kolmogorov_smirnov dành cho số, còn văn bản dùng total_variation"
+
+msgid "How the metrics of a version are measured, when no dataset is wired to the input `validation`."
+msgstr "Cách đo các chỉ số của một phiên bản khi không có tập dữ liệu nào nối vào đầu vào `validation`."
+
+msgid "How the names of the new columns start"
+msgstr "Phần đầu tên của các cột mới"
+
+msgid "How the new names start. Without it, with the old name and _"
+msgstr "Phần đầu của các tên mới. Nếu không có, bắt đầu bằng tên cũ và _"
+
+msgid "How to get at the next page. Empty: one answer holds everything"
+msgstr "Cách lấy trang tiếp theo. Để trống: một phản hồi chứa tất cả"
+
+msgid "Ignores the features"
+msgstr "Bỏ qua các đặc trưng"
+
+msgid "Ignores the features, classification"
+msgstr "Bỏ qua các đặc trưng, phân loại"
+
+msgid "Ignores the features, regression"
+msgstr "Bỏ qua các đặc trưng, hồi quy"
+
+msgid "Import path of a scikit-learn compatible class"
+msgstr "Đường dẫn import của một lớp tương thích với scikit-learn"
+
+msgid "Importance, effects and dependence. They take thousands of predictions"
+msgstr "Độ quan trọng, tác động và sự phụ thuộc. Chúng cần hàng nghìn dự đoán"
+
+msgid "In the place of a password: a key in PEM format"
+msgstr "Thay cho mật khẩu: một khóa ở định dạng PEM"
+
+msgid "In the place of code: a function of the project, such as steps.features:bin_recency"
+msgstr "Thay cho mã: một hàm của dự án, chẳng hạn steps.features:bin_recency"
+
+msgid "In the place of rows: the share to keep, such as 0.1"
+msgstr "Thay cho số hàng: tỷ lệ cần giữ, chẳng hạn 0.1"
+
+msgid "Inferred from the file extension when omitted"
+msgstr "Nếu bỏ trống thì suy ra từ phần mở rộng của tệp"
+
+msgid "Interpretable"
+msgstr "Dễ diễn giải"
+
+msgid "It starts by one of `cron`, `watch`, `after` and `webhook`."
+msgstr "Bắt đầu bằng một trong các cách `cron`, `watch`, `after` và `webhook`."
+
+msgid "Its heading. A chart without one says what it shows"
+msgstr "Tiêu đề của mục. Biểu đồ không có tiêu đề sẽ cho biết nó hiện gì"
+
+msgid "Its result is compared, such as SELECT MAX(updated_at) FROM orders"
+msgstr "Kết quả của nó được so sánh, chẳng hạn SELECT MAX(updated_at) FROM orders"
+
+msgid "Joins each place to the areas that it lies in"
+msgstr "Nối mỗi địa điểm với các khu vực chứa nó"
+
+msgid "Joins each place to the areas that it lies in."
+msgstr "Nối mỗi địa điểm với các khu vực chứa nó."
+
+msgid "Joins places that are close to each other"
+msgstr "Nối các địa điểm gần nhau"
+
+msgid "Joins places that are close to each other."
+msgstr "Nối các địa điểm gần nhau."
+
+msgid "Joins texts that are written alike, such as names with typing errors"
+msgstr "Nối các văn bản viết gần giống nhau, chẳng hạn tên có lỗi gõ"
+
+msgid "Joins texts that are written alike, such as names with typing errors."
+msgstr "Nối các văn bản viết gần giống nhau, chẳng hạn tên có lỗi gõ."
+
+msgid "Joins the nearest earlier or later row"
+msgstr "Nối hàng sớm hơn hoặc muộn hơn gần nhất"
+
+msgid "Joins the nearest earlier or later row of another table."
+msgstr "Nối hàng sớm hơn hoặc muộn hơn gần nhất của bảng khác."
+
+msgid "K-means"
+msgstr "K-means"
+
+msgid "Keeps numbers within bounds"
+msgstr "Giữ các số trong giới hạn"
+
+msgid "Keeps one row per key"
+msgstr "Giữ một hàng cho mỗi khóa"
+
+msgid "Keeps one row per key."
+msgstr "Giữ một hàng cho mỗi khóa."
+
+msgid "Keeps some rows, chosen at random. Every build chooses the same ones"
+msgstr "Giữ một số hàng được chọn ngẫu nhiên. Mọi lượt dựng đều chọn cùng những hàng đó"
+
+msgid "Keeps some rows, chosen at random. Every build chooses the same ones."
+msgstr "Giữ một số hàng được chọn ngẫu nhiên. Mọi lượt dựng đều chọn cùng những hàng đó."
+
+msgid "Keeps the columns and adds new ones, whose names end with this"
+msgstr "Giữ các cột và thêm cột mới, có tên kết thúc bằng phần này"
+
+msgid "Keeps the first rows of each group"
+msgstr "Giữ các hàng đầu tiên của mỗi nhóm"
+
+msgid "Keeps the first rows of each group."
+msgstr "Giữ các hàng đầu tiên của mỗi nhóm."
+
+msgid "Keeps the first rows, in the order that they have in the input."
+msgstr "Giữ các hàng đầu tiên, theo thứ tự của chúng trong đầu vào."
+
+msgid "Keeps the rows for which it is true. The value is text, and the type of the column says how to read it."
+msgstr "Giữ các hàng mà điều này đúng. Giá trị là văn bản, và kiểu của cột cho biết cách đọc nó."
+
+msgid "Keeps the rows for which this is true"
+msgstr "Giữ các hàng mà điều này đúng"
+
+msgid "Keeps the rows that another input has too, or that it lacks"
+msgstr "Giữ các hàng mà đầu vào khác cũng có, hoặc không có"
+
+msgid "Keeps the rows that another table has too, or the ones that it lacks."
+msgstr "Giữ các hàng mà bảng khác cũng có, hoặc các hàng mà bảng đó không có."
+
+msgid "Keeps the rows that fit all of them"
+msgstr "Giữ các hàng khớp với tất cả"
+
+msgid "Keeps the rows that meet a condition. The others can go to an output of their own."
+msgstr "Giữ các hàng thỏa một điều kiện. Các hàng còn lại có thể vào đầu ra riêng."
+
+msgid "Key columns for merge"
+msgstr "Các cột khóa cho merge"
+
+msgid "Key columns with the same name on both sides"
+msgstr "Các cột khóa cùng tên ở cả hai bên"
+
+msgid "Key columns. Empty means all columns"
+msgstr "Các cột khóa. Để trống là mọi cột"
+
+msgid "Keyword arguments of the function"
+msgstr "Các đối số từ khóa của hàm"
+
+msgid "Larger values become this one"
+msgstr "Các giá trị lớn hơn sẽ thành giá trị này"
+
+msgid "Lasso"
+msgstr "Lasso"
+
+msgid "Last season"
+msgstr "Mùa trước"
+
+msgid "Last value"
+msgstr "Giá trị cuối"
+
+msgid "Latitude and longitude of the other place"
+msgstr "Vĩ độ và kinh độ của địa điểm kia"
+
+msgid "Latitude and longitude: two columns, or two numbers"
+msgstr "Vĩ độ và kinh độ: hai cột, hoặc hai số"
+
+msgid "Learns from the best columns only: from so many, or from those that say more than chance (useful)"
+msgstr "Chỉ học từ các cột tốt nhất: từ bấy nhiêu cột, hoặc từ những cột có ích hơn ngẫu nhiên (useful)"
+
+msgid "Learns how one or many series go on. `forecast` then gives their next steps."
+msgstr "Học cách một hoặc nhiều chuỗi tiếp diễn. Sau đó `forecast` cho ra các bước tiếp theo."
+
+msgid "Learns what is usual. `predict` then gives each row a score, and marks the ones that are unlike the others."
+msgstr "Học điều gì là bình thường. Sau đó `predict` cho mỗi hàng một điểm và đánh dấu những hàng khác với phần còn lại."
+
+msgid "Level and trend of each series, after its season (ETS)"
+msgstr "Mức và xu hướng của mỗi chuỗi, sau khi tách mùa (ETS)"
+
+msgid "LightGBM"
+msgstr "LightGBM"
+
+msgid "Linear regression"
+msgstr "Hồi quy tuyến tính"
+
+msgid "List columns to turn into rows"
+msgstr "Các cột danh sách cần chuyển thành hàng"
+
+msgid "Logistic regression"
+msgstr "Hồi quy logistic"
+
+msgid "Markdown"
+msgstr "Markdown"
+
+msgid "Markdown, shown on the canvas and in search"
+msgstr "Markdown, được hiện trên khung vẽ và trong tìm kiếm"
+
+msgid "Marks the step in the query builder"
+msgstr "Đánh dấu bước trong trình tạo truy vấn"
+
+msgid "Maximum run time, such as 30m"
+msgstr "Thời gian chạy tối đa, chẳng hạn 30m"
+
+msgid "Measures a model on labelled rows, and explains what it does there."
+msgstr "Đo một mô hình trên các hàng đã có nhãn và giải thích nó làm gì ở đó."
+
+msgid "Measures the distance of two places in a straight line"
+msgstr "Đo khoảng cách theo đường thẳng giữa hai địa điểm"
+
+msgid "Measures the predictions that stand in the rows already, and asks the model for none"
+msgstr "Đo các dự đoán đã có sẵn trong các hàng, và không yêu cầu mô hình dự đoán"
+
+msgid "Microsoft SQL Server, or Azure SQL."
+msgstr "Microsoft SQL Server, hoặc Azure SQL."
+
+msgid "Missed, such as a customer who leaves without a call"
+msgstr "Bỏ sót, chẳng hạn một khách hàng rời đi mà không được gọi"
+
+msgid "More conditions for a match, such as a time within a period"
+msgstr "Các điều kiện khác để khớp, chẳng hạn một thời điểm nằm trong một khoảng"
+
+msgid "More than this many, or than this share, only warns"
+msgstr "Nhiều hơn số này, hoặc hơn tỷ lệ này, thì chỉ cảnh báo"
+
+msgid "Moves a date forward or back by days, working days or months"
+msgstr "Dịch chuyển ngày tới hoặc lui theo ngày, ngày làm việc hoặc tháng"
+
+msgid "MySQL, MariaDB, or a service that speaks their protocol."
+msgstr "MySQL, MariaDB, hoặc một dịch vụ dùng giao thức của chúng."
+
+msgid "Name to aggregate expression"
+msgstr "Từ tên đến biểu thức tổng hợp"
+
+msgid "Name to expression. Adds or replaces columns"
+msgstr "Từ tên đến biểu thức. Thêm hoặc thay thế cột"
+
+msgid "Names of channels, which are configured on the server"
+msgstr "Tên của các kênh, được cấu hình trên máy chủ"
+
+msgid "Nearest neighbors"
+msgstr "Láng giềng gần nhất"
+
+msgid "Neural network"
+msgstr "Mạng nơ-ron"
+
+msgid "New column to what it holds"
+msgstr "Từ cột mới đến những gì nó chứa"
+
+msgid "No listed column contains a null"
+msgstr "Không cột nào trong danh sách chứa null"
+
+msgid "Number of rows to keep from the top"
+msgstr "Số hàng cần giữ tính từ đầu"
+
+msgid "Of all rows, such as 0.01 for 1%"
+msgstr "Trong tất cả các hàng, chẳng hạn 0.01 cho 1%"
+
+msgid "Of the SQL warehouse, such as /sql/1.0/warehouses/a1b234c567d8e9fa"
+msgstr "Của SQL warehouse, chẳng hạn /sql/1.0/warehouses/a1b234c567d8e9fa"
+
+msgid "Old name to new name"
+msgstr "Từ tên cũ đến tên mới"
+
+msgid "Old value to new value"
+msgstr "Từ giá trị cũ đến giá trị mới"
+
+msgid "One Polars SQL statement"
+msgstr "Một câu lệnh Polars SQL"
+
+msgid "One SELECT over the datasets, in the place of a dataset"
+msgstr "Một câu SELECT trên các tập dữ liệu, thay cho một tập dữ liệu"
+
+msgid "One dataset. Without a connection it is a snapshot in the store."
+msgstr "Một tập dữ liệu. Nếu không có kết nối, nó là một bản chụp trong kho lưu trữ."
+
+msgid "One file in `reports`: a page to read."
+msgstr "Một tệp trong `reports`: một trang để đọc."
+
+msgid "One flow file. A dataset needs an entry only for what it does not get from a transform."
+msgstr "Một tệp luồng. Tập dữ liệu chỉ cần một mục cho những gì nó không nhận từ phép biến đổi."
+
+msgid "One hidden layer"
+msgstr "Một lớp ẩn"
+
+msgid "One hidden layer, classification"
+msgstr "Một lớp ẩn, phân loại"
+
+msgid "One hidden layer, learned from all series"
+msgstr "Một lớp ẩn, học từ mọi chuỗi"
+
+msgid "One hidden layer, regression"
+msgstr "Một lớp ẩn, hồi quy"
+
+msgid "One new column of a window."
+msgstr "Một cột mới của cửa sổ."
+
+msgid "One or two sentences below the title"
+msgstr "Một hoặc hai câu bên dưới tiêu đề"
+
+msgid "One row per group"
+msgstr "Một hàng cho mỗi nhóm"
+
+msgid "One tree that people can read"
+msgstr "Một cây mà con người đọc được"
+
+msgid "One tree that people can read, classification"
+msgstr "Một cây mà con người đọc được, phân loại"
+
+msgid "One tree that people can read, regression"
+msgstr "Một cây mà con người đọc được, hồi quy"
+
+msgid "One weight per column"
+msgstr "Một trọng số cho mỗi cột"
+
+msgid "One weight per column, classification"
+msgstr "Một trọng số cho mỗi cột, phân loại"
+
+msgid "One weight per column, learned from all series"
+msgstr "Một trọng số cho mỗi cột, học từ mọi chuỗi"
+
+msgid "One weight per column, regression"
+msgstr "Một trọng số cho mỗi cột, hồi quy"
+
+msgid "One weight per column, without a penalty, regression"
+msgstr "Một trọng số cho mỗi cột, không có số hạng phạt, hồi quy"
+
+msgid "Only for a private key that is encrypted"
+msgstr "Chỉ dành cho khóa riêng tư được mã hóa"
+
+msgid "Only for stores other than AWS"
+msgstr "Chỉ dành cho kho lưu trữ khác AWS"
+
+msgid "Only models that people can read, with a search for good parameters"
+msgstr "Chỉ các mô hình mà con người đọc được, kèm việc tìm tham số tốt"
+
+msgid "Only the most similar text, or all of them"
+msgstr "Chỉ văn bản giống nhất, hoặc tất cả"
+
+msgid "Only the nearest place, or all of them"
+msgstr "Chỉ địa điểm gần nhất, hoặc tất cả"
+
+msgid "Only to write: a volume for uploads, such as main.default.staging"
+msgstr "Chỉ khi ghi: một volume để tải lên, chẳng hạn main.default.staging"
+
+msgid "Only when the catalog gives no access to its bucket, like the rest"
+msgstr "Chỉ khi danh mục không cấp quyền truy cập bucket của nó, như các mục còn lại"
+
+msgid "Oracle Database, without the client of Oracle."
+msgstr "Oracle Database, không cần client của Oracle."
+
+msgid "Orders the rows."
+msgstr "Sắp xếp các hàng."
+
+msgid "Over how many of the last steps it sees the mean and the spread. Empty chooses"
+msgstr "Mô hình thấy trung bình và độ phân tán qua bao nhiêu bước cuối. Để trống thì tự chọn"
+
+msgid "Parameters behind the ?, such as since: ${run.date}. A list sends one several times"
+msgstr "Các tham số đứng sau dấu ?, chẳng hạn since: ${run.date}. Một danh sách gửi một tham số nhiều lần"
+
+msgid "Parameters behind the question mark, such as utm_source. A new column for each"
+msgstr "Các tham số đứng sau dấu hỏi, chẳng hạn utm_source. Mỗi tham số một cột mới"
+
+msgid "Part, which is an output port, to fraction"
+msgstr "Từ phần, tức một cổng đầu ra, đến tỷ lệ"
+
+msgid "Parts of a date as sine and cosine, so that December is next to January"
+msgstr "Các phần của ngày dưới dạng sin và cos, để tháng Mười hai nằm cạnh tháng Một"
+
+msgid "Port to the dataset it reads"
+msgstr "Từ cổng đến tập dữ liệu mà nó đọc"
+
+msgid "Port to the dataset it writes"
+msgstr "Từ cổng đến tập dữ liệu mà nó ghi"
+
+msgid "PostgreSQL, SQLite, or any other database that Polars has a driver for."
+msgstr "PostgreSQL, SQLite, hoặc bất kỳ cơ sở dữ liệu nào khác mà Polars có trình điều khiển."
+
+msgid "Python code. Its last function with type hints is what runs"
+msgstr "Mã Python. Hàm cuối cùng có type hint là hàm được chạy"
+
+msgid "Quick"
+msgstr "Nhanh"
+
+msgid "Random forest"
+msgstr "Rừng ngẫu nhiên"
+
+msgid "Reads dates and times that are written as text"
+msgstr "Đọc ngày và giờ được viết dưới dạng văn bản"
+
+msgid "Remarks that stand on the canvas"
+msgstr "Các ghi chú nằm trên khung vẽ"
+
+msgid "Removes blanks at the start and the end"
+msgstr "Gỡ khoảng trắng ở đầu và cuối"
+
+msgid "Repeats the last value"
+msgstr "Lặp lại giá trị cuối"
+
+msgid "Repeats the last week, day or year"
+msgstr "Lặp lại tuần, ngày hoặc năm trước"
+
+msgid "Replaces nulls by a value or a strategy"
+msgstr "Thay null bằng một giá trị hoặc một chiến lược"
+
+msgid "Replaces the values of a column by a list of new ones"
+msgstr "Thay các giá trị của một cột theo danh sách giá trị mới"
+
+msgid "Replaces values by their SHA-256 hash. Equal values stay equal"
+msgstr "Thay giá trị bằng mã băm SHA-256. Các giá trị bằng nhau vẫn bằng nhau"
+
+msgid "Ridge regression"
+msgstr "Hồi quy ridge"
+
+msgid "Rightly left alone"
+msgstr "Bỏ qua đúng"
+
+msgid "Round groups, each around its middle. Fast, and a good start"
+msgstr "Các nhóm tròn, mỗi nhóm quanh tâm của nó. Nhanh, và là khởi đầu tốt"
+
+msgid "Rounds numbers"
+msgstr "Làm tròn số"
+
+msgid "Rows with the same key are either learned from or measured on"
+msgstr "Các hàng có cùng khóa hoặc đều dùng để học, hoặc đều dùng để đo"
+
+msgid "Rows with the same key land in the same part on every build"
+msgstr "Các hàng có cùng khóa rơi vào cùng một phần ở mọi lượt dựng"
+
+msgid "Rules that replace a prediction. The first one that is true for a row counts"
+msgstr "Các quy tắc thay thế dự đoán. Quy tắc đầu tiên đúng với hàng sẽ được áp dụng"
+
+msgid "Rules that say which events go to which channels"
+msgstr "Các quy tắc cho biết sự kiện nào được gửi đến kênh nào"
+
+msgid "Runs a Python function: its own, or one of the project.\n\nThe arguments of the function are the input ports, and its results the output ports."
+msgstr "Chạy một hàm Python: hàm riêng của nó, hoặc một hàm của dự án.\n\nCác đối số của hàm là các cổng đầu vào, và kết quả của hàm là các cổng đầu ra."
+
+msgid "Runs and pays for the queries, and holds the tables that name no other project"
+msgstr "Chạy và chi trả cho các truy vấn, và chứa các bảng không nêu tên dự án khác"
+
+msgid "Scores rows with a model. Keeps the input columns and adds the prediction."
+msgstr "Chấm điểm các hàng bằng một mô hình. Giữ các cột đầu vào và thêm dự đoán."
+
+msgid "Searches for good parameters of what learns from all series"
+msgstr "Tìm các tham số tốt cho những mô hình học từ mọi chuỗi"
+
+msgid "Seconds that one answer may take"
+msgstr "Số giây tối đa cho một phản hồi"
+
+msgid "Sent with every request. A secret belongs in the sign-in"
+msgstr "Được gửi kèm mọi yêu cầu. Bí mật phải nằm trong phần đăng nhập"
+
+msgid "Shows each color as its share of the whole"
+msgstr "Hiện mỗi màu theo tỷ lệ của nó trong tổng thể"
+
+msgid "Smaller values become this one"
+msgstr "Các giá trị nhỏ hơn sẽ thành giá trị này"
+
+msgid "Smallest change against the current version"
+msgstr "Thay đổi nhỏ nhất so với phiên bản hiện hành"
+
+msgid "Snowflake."
+msgstr "Snowflake."
+
+msgid "Sorts numbers into a few ranges"
+msgstr "Chia các số vào một vài khoảng"
+
+msgid "Starts by a call to an address that is made on the server"
+msgstr "Bắt đầu khi có lệnh gọi đến một địa chỉ được tạo trên máy chủ"
+
+msgid "Starts when a run of this trigger has succeeded"
+msgstr "Bắt đầu khi một lượt chạy của trình kích hoạt này đã thành công"
+
+msgid "Starts when data has changed"
+msgstr "Bắt đầu khi dữ liệu đã thay đổi"
+
+msgid "Statistical"
+msgstr "Thống kê"
+
+msgid "Steps between the last known value and the first forecast, for values that arrive late"
+msgstr "Số bước giữa giá trị đã biết cuối cùng và dự báo đầu tiên, cho các giá trị đến muộn"
+
+msgid "Steps in a row with the same group are shown under its name"
+msgstr "Các bước liên tiếp có cùng nhóm được hiện dưới tên của nhóm"
+
+msgid "Such as 2d, counted back from the end of the run date"
+msgstr "Chẳng hạn 2d, đếm lùi từ cuối ngày chạy"
+
+msgid "Such as EU. Empty takes the one of the tables that are read"
+msgstr "Chẳng hạn EU. Để trống thì lấy vị trí của các bảng được đọc"
+
+msgid "Such as db.example.com"
+msgstr "Chẳng hạn db.example.com"
+
+msgid "Such as dbc-a1b2345c-d6e7.cloud.databricks.com"
+msgstr "Chẳng hạn dbc-a1b2345c-d6e7.cloud.databricks.com"
+
+msgid "Such as gender. They need not be features"
+msgstr "Chẳng hạn giới tính. Chúng không nhất thiết là đặc trưng"
+
+msgid "Such as myorg-account123"
+msgstr "Chẳng hạn myorg-account123"
+
+msgid "Such as postgresql://user@host:5432/name, without the password"
+msgstr "Chẳng hạn postgresql://user@host:5432/name, không kèm mật khẩu"
+
+msgid "Such as roc_auc"
+msgstr "Chẳng hạn roc_auc"
+
+msgid "Such as server.database.windows.net"
+msgstr "Chẳng hạn server.database.windows.net"
+
+msgid "Such as sftp.example.com"
+msgstr "Chẳng hạn sftp.example.com"
+
+msgid "Such as steps.models:fit_churn"
+msgstr "Chẳng hạn steps.models:fit_churn"
+
+msgid "Such as: at least 90% of the customers on the free plan are predicted to leave."
+msgstr "Chẳng hạn: ít nhất 90% khách hàng dùng gói miễn phí được dự đoán là sẽ rời bỏ."
+
+msgid "Such as: every trip starts at a station that the table of the stations has."
+msgstr "Chẳng hạn: mọi chuyến đi đều bắt đầu ở một trạm có trong bảng các trạm."
+
+msgid "Such as: the mean amount lies between 20 and 80."
+msgstr "Chẳng hạn: số tiền trung bình nằm giữa 20 và 80."
+
+msgid "Such as: the number of rows is about the same as in the last builds."
+msgstr "Chẳng hạn: số hàng gần giống như trong các lượt dựng gần đây."
+
+msgid "Support vector machine"
+msgstr "Máy vectơ hỗ trợ"
+
+msgid "Swaps rows and columns"
+msgstr "Hoán đổi hàng và cột"
+
+msgid "Swaps rows and columns."
+msgstr "Hoán đổi hàng và cột."
+
+msgid "Takes the host, the path and the parameters of a web address"
+msgstr "Lấy host, đường dẫn và các tham số của một địa chỉ web"
+
+msgid "Takes the length, the first item or a text from a list, or sorts it"
+msgstr "Lấy độ dài, phần tử đầu tiên hoặc một văn bản từ danh sách, hoặc sắp xếp danh sách"
+
+msgid "Takes the part of a text that fits a pattern"
+msgstr "Lấy phần của văn bản khớp với một mẫu"
+
+msgid "Takes the sample from each group of these columns"
+msgstr "Lấy mẫu từ mỗi nhóm của các cột này"
+
+msgid "Takes the year, the weekday and other parts of a date"
+msgstr "Lấy năm, thứ và các phần khác của ngày"
+
+msgid "Terms such as `spend DESC NULLS LAST`"
+msgstr "Các biểu thức như `spend DESC NULLS LAST`"
+
+msgid "The JSON key. Empty uses the machine's credentials"
+msgstr "Khóa JSON. Để trống thì dùng thông tin xác thực của máy"
+
+msgid "The average of deep trees"
+msgstr "Trung bình của nhiều cây sâu"
+
+msgid "The average of deep trees, classification"
+msgstr "Trung bình của nhiều cây sâu, phân loại"
+
+msgid "The average of deep trees, learned from all series"
+msgstr "Trung bình của nhiều cây sâu, học từ mọi chuỗi"
+
+msgid "The average of deep trees, regression"
+msgstr "Trung bình của nhiều cây sâu, hồi quy"
+
+msgid "The bearer token"
+msgstr "Bearer token"
+
+msgid "The bounds from which a check warns. They lie inside of the ones from which it fails."
+msgstr "Các giới hạn mà từ đó kiểm tra sẽ cảnh báo. Chúng nằm bên trong các giới hạn mà từ đó kiểm tra thất bại."
+
+msgid "The catalog of the tables that name no other one, such as main"
+msgstr "Danh mục của các bảng không nêu tên danh mục khác, chẳng hạn main"
+
+msgid "The class that is good to get, such as a loan. Empty is the second of two classes"
+msgstr "Lớp có lợi khi nhận được, chẳng hạn một khoản vay. Để trống là lớp thứ hai trong hai lớp"
+
+msgid "The column here"
+msgstr "Cột bên này"
+
+msgid "The column on the horizontal axis. Every kind but figure needs it"
+msgstr "Cột trên trục ngang. Mọi loại trừ figure đều cần"
+
+msgid "The column that gets the distance"
+msgstr "Cột nhận khoảng cách"
+
+msgid "The column that gets the name of the bin"
+msgstr "Cột nhận tên của khoảng"
+
+msgid "The column that gets the number"
+msgstr "Cột nhận con số"
+
+msgid "The column that gets the old names"
+msgstr "Cột nhận các tên cũ"
+
+msgid "The column that gets the similarity"
+msgstr "Cột nhận độ tương tự"
+
+msgid "The column that gets the value"
+msgstr "Cột nhận giá trị"
+
+msgid "The column that is measured. Counting rows needs none"
+msgstr "Cột được đo. Khi đếm hàng thì không cần"
+
+msgid "The column there that holds polygons, as GeoJSON or WKT"
+msgstr "Cột bên kia chứa các đa giác, dạng GeoJSON hoặc WKT"
+
+msgid "The column there. between takes two of them, the lowest value and the highest one"
+msgstr "Cột bên kia. between cần hai cột, giá trị thấp nhất và giá trị cao nhất"
+
+msgid "The column whose values become columns"
+msgstr "Cột có giá trị trở thành cột"
+
+msgid "The column whose values become the names of the new columns"
+msgstr "Cột có giá trị trở thành tên của các cột mới"
+
+msgid "The column with the date or the time"
+msgstr "Cột chứa ngày hoặc giờ"
+
+msgid "The column with the lists"
+msgstr "Cột chứa các danh sách"
+
+msgid "The columns and the rows of a table that somebody typed in or pasted."
+msgstr "Các cột và hàng của một bảng do ai đó nhập tay hoặc dán vào."
+
+msgid "The columns of latitude and longitude here"
+msgstr "Các cột vĩ độ và kinh độ bên này"
+
+msgid "The columns of latitude and longitude there"
+msgstr "Các cột vĩ độ và kinh độ bên kia"
+
+msgid "The columns of numbers to look at"
+msgstr "Các cột số cần xem xét"
+
+msgid "The columns to change"
+msgstr "Các cột cần thay đổi"
+
+msgid "The columns to compute it for"
+msgstr "Các cột cần tính biểu thức"
+
+msgid "The connection it lives in, which makes it external"
+msgstr "Kết nối chứa nó, khiến nó thành tập dữ liệu bên ngoài"
+
+msgid "The database that the query runs in"
+msgstr "Cơ sở dữ liệu mà truy vấn chạy trong đó"
+
+msgid "The dataset or the transform that it stands beside"
+msgstr "Tập dữ liệu hoặc phép biến đổi mà nó nằm bên cạnh"
+
+msgid "The dataset that has every value"
+msgstr "Tập dữ liệu có mọi giá trị"
+
+msgid "The dataset that it shows"
+msgstr "Tập dữ liệu mà nó hiện"
+
+msgid "The dataset to use in the place of this deprecated one"
+msgstr "Tập dữ liệu dùng thay cho tập không dùng nữa này"
+
+msgid "The datasets to build"
+msgstr "Các tập dữ liệu cần dựng"
+
+msgid "The date or the time of a row"
+msgstr "Ngày hoặc giờ của một hàng"
+
+msgid "The date or the time that says which step a row belongs to"
+msgstr "Ngày hoặc giờ cho biết một hàng thuộc bước nào"
+
+msgid "The directory"
+msgstr "Thư mục"
+
+msgid "The end, such as another column or ${run.date}"
+msgstr "Điểm cuối, chẳng hạn một cột khác hoặc ${run.date}"
+
+msgid "The environment in which a person approves the new snapshot"
+msgstr "Môi trường mà ở đó một người phê duyệt bản chụp mới"
+
+msgid "The expression is true for every row"
+msgstr "Biểu thức đúng với mọi hàng"
+
+msgid "The folder, such as /exports. Empty is the one of the user"
+msgstr "Thư mục, chẳng hạn /exports. Để trống là thư mục của người dùng"
+
+msgid "The header `Link` of the answer names the next page, as GitHub does it."
+msgstr "Header `Link` của phản hồi nêu trang tiếp theo, theo cách của GitHub."
+
+msgid "The header or the parameter for the key, such as X-API-Key"
+msgstr "Header hoặc tham số dành cho khóa, chẳng hạn X-API-Key"
+
+msgid "The input to compare with, by its port"
+msgstr "Đầu vào để so sánh, theo cổng của nó"
+
+msgid "The input to join, by its port"
+msgstr "Đầu vào cần nối, theo cổng của nó"
+
+msgid "The input with the areas, by its port"
+msgstr "Đầu vào chứa các khu vực, theo cổng của nó"
+
+msgid "The inputs to append, by their ports"
+msgstr "Các đầu vào cần nối thêm, theo cổng của chúng"
+
+msgid "The item to look for"
+msgstr "Phần tử cần tìm"
+
+msgid "The key of the server, or its fingerprint with SHA256 in front. A test shows it"
+msgstr "Khóa của máy chủ, hoặc dấu vân tay của nó với SHA256 ở trước. Khi thử kết nối sẽ thấy"
+
+msgid "The key of the service"
+msgstr "Khóa của dịch vụ"
+
+msgid "The label column"
+msgstr "Cột chứa giá trị thực"
+
+msgid "The largest distance. Without it, every pair of rows is compared"
+msgstr "Khoảng cách lớn nhất. Nếu không có, mọi cặp hàng đều được so sánh"
+
+msgid "The largest item comes first"
+msgstr "Phần tử lớn nhất đứng đầu"
+
+msgid "The largest value. Empty is 0.2 for psi and 0.1 for the others"
+msgstr "Giá trị lớn nhất. Để trống là 0.2 cho psi và 0.1 cho các thước đo khác"
+
+msgid "The least similarity of a match, from 0 to 1, which is the same text"
+msgstr "Độ tương tự thấp nhất để khớp, từ 0 đến 1, trong đó 1 là cùng một văn bản"
+
+msgid "The listed columns identify each row"
+msgstr "Các cột trong danh sách định danh từng hàng"
+
+msgid "The metric to choose by. Empty is mase: the error as a multiple of what a series changes from one season to the next. A function of the project is one, too"
+msgstr "Chỉ số dùng để chọn. Để trống là mase: lỗi tính theo bội số của mức một chuỗi thay đổi từ mùa này sang mùa sau. Một hàm của dự án cũng dùng được"
+
+msgid "The metric to optimize and to compare versions by. A function of the project is one, too"
+msgstr "Chỉ số cần tối ưu và dùng để so sánh các phiên bản. Một hàm của dự án cũng dùng được"
+
+msgid "The name of each result. {column} alone replaces the column"
+msgstr "Tên của mỗi kết quả. Chỉ riêng {column} thì thay thế cột"
+
+msgid "The new value of all others. Without it they stay"
+msgstr "Giá trị mới của mọi giá trị khác. Nếu không có, chúng giữ nguyên"
+
+msgid "The newest value of a time column is recent enough"
+msgstr "Giá trị mới nhất của một cột thời gian đủ gần đây"
+
+msgid "The number of rows, or a statistic of a column"
+msgstr "Số hàng, hoặc một thống kê của một cột"
+
+msgid "The number of the first page"
+msgstr "Số của trang đầu tiên"
+
+msgid "The number to forecast"
+msgstr "Con số cần dự báo"
+
+msgid "The order of the rows. Empty leaves them as they are"
+msgstr "Thứ tự của các hàng. Để trống thì giữ nguyên thứ tự"
+
+msgid "The parameter that takes the mark. An address needs none"
+msgstr "Tham số nhận điểm đánh dấu. Với một địa chỉ thì không cần"
+
+msgid "The parameter that takes the number"
+msgstr "Tham số nhận số trang"
+
+msgid "The parameter that takes the number of rows to skip"
+msgstr "Tham số nhận số hàng cần bỏ qua"
+
+msgid "The row count is within bounds"
+msgstr "Số hàng nằm trong giới hạn"
+
+msgid "The row count or a statistic is about the same as in the last builds"
+msgstr "Số hàng hoặc một thống kê gần giống như trong các lượt dựng gần đây"
+
+msgid "The rows it is for. It can use prediction and probability"
+msgstr "Các hàng được áp dụng. Có thể dùng prediction và probability"
+
+msgid "The rows that both tables have, or the ones that the other table lacks"
+msgstr "Các hàng mà cả hai bảng đều có, hoặc các hàng mà bảng kia không có"
+
+msgid "The rows that it is expected of. Empty is every row"
+msgstr "Các hàng cần thỏa điều này. Để trống là mọi hàng"
+
+msgid "The rows themselves, for a small table that is typed in"
+msgstr "Chính các hàng, cho một bảng nhỏ được nhập tay"
+
+msgid "The same as `max`, for the measure psi"
+msgstr "Giống như `max`, cho thước đo psi"
+
+msgid "The service of the database, such as FREEPDB1"
+msgstr "Dịch vụ của cơ sở dữ liệu, chẳng hạn FREEPDB1"
+
+msgid "The smallest share of rows, such as 0.9"
+msgstr "Tỷ lệ hàng nhỏ nhất, chẳng hạn 0.9"
+
+msgid "The start: a column, or an expression"
+msgstr "Điểm đầu: một cột, hoặc một biểu thức"
+
+msgid "The statistic. distinct is the number of distinct values, and fits any column"
+msgstr "Thống kê. distinct là số giá trị riêng biệt, và phù hợp với mọi cột"
+
+msgid "The steps, applied in order to the input `data`"
+msgstr "Các bước, áp dụng theo thứ tự lên đầu vào `data`"
+
+msgid "The tables of Unity Catalog, through a SQL warehouse of Databricks."
+msgstr "Các bảng của Unity Catalog, qua một SQL warehouse của Databricks."
+
+msgid "The tables of an Apache Iceberg catalog, such as Polaris, Lakekeeper, Unity Catalog or AWS Glue."
+msgstr "Các bảng của một danh mục Apache Iceberg, chẳng hạn Polaris, Lakekeeper, Unity Catalog hoặc AWS Glue."
+
+msgid "The text between two parts, such as a comma"
+msgstr "Văn bản giữa hai phần, chẳng hạn dấu phẩy"
+
+msgid "The text here"
+msgstr "Văn bản bên này"
+
+msgid "The text there"
+msgstr "Văn bản bên kia"
+
+msgid "The text to find"
+msgstr "Văn bản cần tìm"
+
+msgid "The time or number column to match on"
+msgstr "Cột thời gian hoặc cột số dùng để ghép"
+
+msgid "The value of all other rows"
+msgstr "Giá trị của mọi hàng còn lại"
+
+msgid "The value of the rows for which it is the first true one"
+msgstr "Giá trị của các hàng mà đây là điều kiện đúng đầu tiên"
+
+msgid "The values that one parameter may take in a search."
+msgstr "Các giá trị mà một tham số có thể nhận trong khi tìm kiếm."
+
+msgid "The values to turn into columns. Empty finds them in the data, so the columns are known after a build"
+msgstr "Các giá trị cần chuyển thành cột. Để trống thì tìm chúng trong dữ liệu, nên các cột chỉ biết được sau một lượt dựng"
+
+msgid "The warehouse in the catalog"
+msgstr "Warehouse trong danh mục"
+
+msgid "These events go to these channels."
+msgstr "Các sự kiện này được gửi đến các kênh này."
+
+msgid "Theta"
+msgstr "Theta"
+
+msgid "Those values. Empty finds them in the data, so the columns are known after a build"
+msgstr "Các giá trị đó. Để trống thì tìm chúng trong dữ liệu, nên các cột chỉ biết được sau một lượt dựng"
+
+msgid "Three algorithms as they are. A first answer in seconds"
+msgstr "Ba thuật toán ở dạng mặc định. Câu trả lời đầu tiên trong vài giây"
+
+msgid "To read from a database or a service: always, never or an interval such as 1h"
+msgstr "Khi đọc từ cơ sở dữ liệu hoặc dịch vụ: always, never hoặc một khoảng thời gian như 1h"
+
+msgid "To read: a new column with the file that each row comes from"
+msgstr "Khi đọc: một cột mới chứa tệp mà mỗi hàng đến từ đó"
+
+msgid "To read: a query that runs in the database"
+msgstr "Khi đọc: một truy vấn chạy trong cơ sở dữ liệu"
+
+msgid "To read: what to ask a web service, or the address of a file there"
+msgstr "Khi đọc: những gì cần hỏi một dịch vụ web, hoặc địa chỉ của một tệp ở đó"
+
+msgid "Transforms a table with an ordered list of ops.\n\nJoins read the other inputs by their port, and an op can write the rows it leaves out to an output of its own."
+msgstr "Biến đổi một bảng bằng danh sách thao tác theo thứ tự.\n\nPhép nối đọc các đầu vào khác theo cổng của chúng, và một thao tác có thể ghi các hàng bị bỏ ra vào đầu ra riêng."
+
+msgid "Transforms data with one Polars SQL statement. Every input is a table, named by its port."
+msgstr "Biến đổi dữ liệu bằng một câu lệnh Polars SQL. Mỗi đầu vào là một bảng, có tên theo cổng của nó."
+
+msgid "Tries sets of parameters and keeps the best one"
+msgstr "Thử các bộ tham số và giữ bộ tốt nhất"
+
+msgid "Trims texts and changes their case"
+msgstr "Cắt khoảng trắng của văn bản và đổi chữ hoa/thường"
+
+msgid "Turns columns into rows"
+msgstr "Chuyển cột thành hàng"
+
+msgid "Turns columns into rows."
+msgstr "Chuyển cột thành hàng."
+
+msgid "Turns several blanks in a row into one"
+msgstr "Gộp nhiều khoảng trắng liên tiếp thành một"
+
+msgid "Turns the fields of JSON objects into columns"
+msgstr "Chuyển các trường của đối tượng JSON thành cột"
+
+msgid "Turns the values of a column into columns"
+msgstr "Chuyển các giá trị của một cột thành cột"
+
+msgid "Turns the values of a column into columns."
+msgstr "Chuyển các giá trị của một cột thành cột."
+
+msgid "Two algorithms that learn from all series, against the last season. A first answer in seconds"
+msgstr "Hai thuật toán học từ mọi chuỗi, so với mùa trước. Câu trả lời đầu tiên trong vài giây"
+
+msgid "Up to some thousand rows"
+msgstr "Tối đa vài nghìn hàng"
+
+msgid "Up to some thousand rows, classification"
+msgstr "Tối đa vài nghìn hàng, phân loại"
+
+msgid "Up to some thousand rows, regression"
+msgstr "Tối đa vài nghìn hàng, hồi quy"
+
+msgid "Weights for the columns that matter"
+msgstr "Trọng số cho các cột quan trọng"
+
+msgid "Weights for the columns that matter, regression"
+msgstr "Trọng số cho các cột quan trọng, hồi quy"
+
+msgid "What a missing value becomes with `missing: constant`"
+msgstr "Giá trị thiếu trở thành gì với `missing: constant`"
+
+msgid "What a missing value becomes. Empty is the median, and for a category a value of its own"
+msgstr "Giá trị thiếu trở thành gì. Để trống là trung vị, còn với hạng mục là một giá trị riêng"
+
+msgid "What a step without a value gets. Without it, it stays empty"
+msgstr "Bước không có giá trị nhận gì. Nếu không đặt, bước đó vẫn trống"
+
+msgid "What a step without a value gets: a straight line between its neighbours, the last value before it, zero, or nothing (empty)"
+msgstr "Bước không có giá trị nhận gì: một đường thẳng giữa các giá trị lân cận, giá trị cuối trước đó, số 0, hoặc không gì cả (để trống)"
+
+msgid "What becomes of one column when its rows are brought to regular steps."
+msgstr "Một cột trở thành gì khi các hàng của nó được đưa về các bước đều đặn."
+
+msgid "What becomes of several values. A list gives a set of columns for each"
+msgstr "Nhiều giá trị trở thành gì. Một danh sách cho ra một bộ cột cho mỗi mục"
+
+msgid "What clusters are called, by their number. The largest one is 1. Others are called Cluster 2"
+msgstr "Tên của các cụm, theo số thứ tự. Cụm lớn nhất là 1. Các cụm khác có tên như Cluster 2"
+
+msgid "What comes after the address of the connection, such as orders"
+msgstr "Phần đứng sau địa chỉ của kết nối, chẳng hạn orders"
+
+msgid "What comes first"
+msgstr "Phần nào đứng trước"
+
+msgid "What comes in its place. Empty removes it"
+msgstr "Phần thay vào chỗ đó. Để trống thì gỡ bỏ"
+
+msgid "What counts for one column. It takes what it leaves out from the check, as long as both measure the same."
+msgstr "Những gì áp dụng cho một cột. Phần bỏ trống được lấy từ kiểm tra, miễn là cả hai dùng cùng thước đo."
+
+msgid "What each list becomes"
+msgstr "Mỗi danh sách trở thành gì"
+
+msgid "What every address starts with, such as https://api.example.com/v2"
+msgstr "Phần đầu của mọi địa chỉ, chẳng hạn https://api.example.com/v2"
+
+msgid "What fills the new columns"
+msgstr "Những gì điền vào các cột mới"
+
+msgid "What follows from the last values and errors, after the season"
+msgstr "Những gì suy ra từ các giá trị và lỗi cuối, sau khi tách mùa"
+
+msgid "What has been used for decades. Each series is looked at alone, so no other column counts"
+msgstr "Những phương pháp đã dùng hàng chục năm. Mỗi chuỗi được xét riêng, nên các cột khác không được tính đến"
+
+msgid "What hides a character"
+msgstr "Ký tự dùng để che"
+
+msgid "What is compared, and how long it is searched"
+msgstr "So sánh những gì, và tìm trong bao lâu"
+
+msgid "What is compared, how long it is searched, and whether the best compete together"
+msgstr "So sánh những gì, tìm trong bao lâu, và các thuật toán tốt nhất có cùng tham gia so sánh không"
+
+msgid "What is expected of a row, such as prediction = 'urgent'"
+msgstr "Điều kỳ vọng ở một hàng, chẳng hạn prediction = 'urgent'"
+
+msgid "What is said for these rows instead"
+msgstr "Kết quả thay thế cho các hàng này"
+
+msgid "What is taken of the column"
+msgstr "Lấy gì từ cột"
+
+msgid "What it is computed from. A number of rows needs none"
+msgstr "Được tính từ những gì. Với số hàng thì không cần"
+
+msgid "What it says"
+msgstr "Nội dung"
+
+msgid "What it shows, in this order"
+msgstr "Những gì báo cáo hiện, theo thứ tự này"
+
+msgid "What must be true of two rows besides equal keys."
+msgstr "Điều phải đúng với hai hàng ngoài các khóa bằng nhau."
+
+msgid "What of a date becomes a number. Weekdays count from Monday, 1"
+msgstr "Phần nào của ngày trở thành số. Thứ trong tuần được đếm từ thứ Hai là 1"
+
+msgid "What one row of each kind brings in. A cost is a negative number. Positive is the second of two classes."
+msgstr "Một hàng của mỗi loại mang lại bao nhiêu. Chi phí là số âm. Dương tính là lớp thứ hai trong hai lớp."
+
+msgid "What right and wrong predictions are worth. Gives the metric profit, per row"
+msgstr "Dự đoán đúng và sai có giá trị bao nhiêu. Cho ra chỉ số profit, tính trên mỗi hàng"
+
+msgid "What similar rows had"
+msgstr "Những gì các hàng tương tự đã có"
+
+msgid "What similar rows had, classification"
+msgstr "Những gì các hàng tương tự đã có, phân loại"
+
+msgid "What similar rows had, regression"
+msgstr "Những gì các hàng tương tự đã có, hồi quy"
+
+msgid "What stands between the items of the text"
+msgstr "Phần nằm giữa các phần tử của văn bản"
+
+msgid "What takes a second person"
+msgstr "Những gì cần người thứ hai"
+
+msgid "What takes a second person. The one on `main` counts, so no branch can switch it off for itself."
+msgstr "Những gì cần người thứ hai. Cài đặt trên `main` có hiệu lực, nên không nhánh nào tự tắt được cho mình."
+
+msgid "What the column is compared with. null and not_null need none"
+msgstr "Cột được so sánh với gì. null và not_null thì không cần"
+
+msgid "What the column override says. Empty is the expression"
+msgstr "Cột override cho biết gì. Để trống là biểu thức"
+
+msgid "What the credential asks for, such as PRINCIPAL_ROLE:ALL for Polaris"
+msgstr "Thông tin xác thực yêu cầu những gì, chẳng hạn PRINCIPAL_ROLE:ALL cho Polaris"
+
+msgid "What the function fits. It decides the metrics and how rows are held out"
+msgstr "Hàm huấn luyện loại mô hình nào. Điều này quyết định các chỉ số và cách để riêng các hàng"
+
+msgid "What the model learns. It decides which algorithms fit"
+msgstr "Mô hình học gì. Điều này quyết định thuật toán nào phù hợp"
+
+msgid "What the page is called"
+msgstr "Tên của trang"
+
+msgid "What the step is for"
+msgstr "Bước này dùng để làm gì"
+
+msgid "What the values are. Empty follows the type of the column: a string is a category"
+msgstr "Các giá trị là gì. Để trống thì theo kiểu của cột: chuỗi ký tự là hạng mục"
+
+msgid "What to ask a web service for, and where the rows are in its answer."
+msgstr "Những gì cần hỏi một dịch vụ web, và các hàng nằm ở đâu trong phản hồi."
+
+msgid "Where it stands on the axis of what is measured"
+msgstr "Nằm ở đâu trên trục của giá trị được đo"
+
+msgid "Where one bin ends and the next one starts"
+msgstr "Nơi một khoảng kết thúc và khoảng tiếp theo bắt đầu"
+
+msgid "Where the credential gets its token. Empty asks the catalog"
+msgstr "Nơi thông tin xác thực lấy token. Để trống thì hỏi danh mục"
+
+msgid "Where the mark is in the answer, such as meta.next. The last page has none"
+msgstr "Điểm đánh dấu nằm ở đâu trong phản hồi, chẳng hạn meta.next. Trang cuối không có"
+
+msgid "Where the rows are in JSON, such as data.items. Empty: the whole answer"
+msgstr "Các hàng nằm ở đâu trong JSON, chẳng hạn data.items. Để trống: toàn bộ phản hồi"
+
+msgid "Whether an empty text stays or becomes null"
+msgstr "Văn bản trống được giữ nguyên hay thành null"
+
+msgid "Whether others should build on it. What reads a deprecated dataset gets a warning"
+msgstr "Người khác có nên dựa vào nó hay không. Nơi đọc một tập dữ liệu không dùng nữa sẽ nhận cảnh báo"
+
+msgid "Whether the average of the best three competes, too. Empty follows the preset"
+msgstr "Trung bình của ba thuật toán tốt nhất có cùng tham gia so sánh không. Để trống thì theo thiết lập sẵn"
+
+msgid "Whether the best three also compete together: as their average (blend), or with a small model on top (stack). Empty follows the preset"
+msgstr "Ba thuật toán tốt nhất có cùng tham gia so sánh khi kết hợp không: bằng trung bình của chúng (blend), hoặc bằng một mô hình nhỏ ở trên (stack). Để trống thì theo thiết lập sẵn"
+
+msgid "Whether what is measured has a logarithmic axis"
+msgstr "Giá trị được đo có trục logarit hay không"
+
+msgid "Whether é stays or becomes e"
+msgstr "é được giữ nguyên hay thành e"
+
+msgid "Which groups are compared, and by what."
+msgstr "Những nhóm nào được so sánh, và theo gì."
+
+msgid "Which of the last values a model for all series sees. 1 is the last one. Empty chooses"
+msgstr "Mô hình cho mọi chuỗi thấy những giá trị cuối nào. 1 là giá trị cuối cùng. Để trống thì tự chọn"
+
+msgid "Which share of the rows is expected to be unusual. So many of them are marked"
+msgstr "Tỷ lệ hàng dự kiến là bất thường. Bấy nhiêu hàng sẽ bị đánh dấu"
+
+msgid "Who answers for it: a person, a team or an address"
+msgstr "Ai chịu trách nhiệm: một người, một nhóm hoặc một địa chỉ"
+
+msgid "Whoever started a run cannot decide its approvals. Somebody else has to"
+msgstr "Người bắt đầu lượt chạy không được quyết định các phê duyệt của nó. Cần người khác quyết định"
+
+msgid "Words to find it by"
+msgstr "Các từ giúp tìm ra nó"
+
+msgid "Worker pool to run on"
+msgstr "Pool worker để chạy"
+
+msgid "XGBoost"
+msgstr "XGBoost"
+
+msgid "`datenstrecke.yaml`"
+msgstr "`datenstrecke.yaml`"
+
+msgid "diagonal keeps columns that only one side has. relaxed finds a common type"
+msgstr "diagonal giữ cả các cột chỉ có ở một bên. relaxed tìm một kiểu chung"
+
+msgid "explicit runs the transform only when it or one of its outputs is a build target"
+msgstr "explicit chỉ chạy phép biến đổi khi chính nó hoặc một đầu ra của nó là đích của lượt dựng"
+
+msgid "false keeps no snapshot: what reads it reads through it"
+msgstr "false thì không giữ bản chụp: nơi đọc nó đọc xuyên qua nó"
+
+msgid "false leaves the step out, as if it were not there"
+msgstr "false thì bỏ bước này ra, như thể nó không có ở đó"
+
+msgid "false leaves the transform out of every build. What it wrote before stays"
+msgstr "false thì mọi lượt dựng bỏ qua phép biến đổi. Những gì nó đã ghi trước đây vẫn còn"
+
+msgid "figure is one number, without an axis"
+msgstr "figure là một con số, không có trục"
+
+msgid "left also keeps rows without a match"
+msgstr "left giữ cả các hàng không có hàng khớp"
+
+msgid "mark adds a column NAME_outlier, clip takes the bound, null clears the value"
+msgstr "mark thêm cột NAME_outlier, clip lấy giới hạn, null xóa trống giá trị"
+
+msgid "standard gives mean 0 and deviation 1, min_max the range 0 to 1, robust uses median and quartiles"
+msgstr "standard cho trung bình 0 và độ lệch 1, min_max cho khoảng từ 0 đến 1, robust dùng trung vị và tứ phân vị"
+
+msgid "verified also checks the certificate of the server"
+msgstr "verified kiểm tra cả chứng chỉ của máy chủ"
+
+msgid "verified uses TLS and checks the certificate of the server"
+msgstr "verified dùng TLS và kiểm tra chứng chỉ của máy chủ"
+
+msgid "A column by which readers narrow down what the page shows. Nothing changes in the file when they do."
+msgstr "Một cột mà người đọc dùng để thu hẹp những gì trang hiện. Khi họ làm vậy, không có gì thay đổi trong tệp."
+
+msgid "A column. The rows with the same value have totals of their own"
+msgstr "Một cột. Các hàng có cùng giá trị có tổng riêng"
+
+msgid "A key in a header or in the query, a bearer token, a user with a password, or OAuth 2.0"
+msgstr "Khóa trong header hoặc trong truy vấn, bearer token, người dùng với mật khẩu, hoặc OAuth 2.0"
+
+msgid "A number below a column of a table, taken of all its rows."
+msgstr "Một con số bên dưới một cột của bảng, tính từ mọi hàng của nó."
+
+msgid "A sentence below the heading, such as how a number is counted"
+msgstr "Một câu bên dưới tiêu đề, chẳng hạn cách tính một con số"
+
+msgid "Colors of cells. The first rule that fits a cell counts"
+msgstr "Màu của các ô. Quy tắc đầu tiên khớp với ô sẽ được áp dụng"
+
+msgid "Colors the cells of a column: all of them by how high their number is, or the ones that fit a rule."
+msgstr "Tô màu các ô của một cột: tất cả theo độ lớn của số, hoặc những ô khớp với một quy tắc."
+
+msgid "Columns of numbers that are shown as their share of the total of all rows"
+msgstr "Các cột số được hiện theo tỷ lệ trong tổng của mọi hàng"
+
+msgid "Draws a frame around the nodes that share it. sales/cleaning is one in another"
+msgstr "Vẽ một khung quanh các nút có cùng nhóm. sales/cleaning là nhóm nằm trong nhóm khác"
+
+msgid "E-mail channels that get the report with its numbers when a build in prod has renewed its data"
+msgstr "Các kênh email nhận báo cáo kèm các con số khi một lượt dựng trong prod đã làm mới dữ liệu của nó"
+
+msgid "Files in Nextcloud, ownCloud, or on another server that speaks WebDAV."
+msgstr "Các tệp trong Nextcloud, ownCloud, hoặc trên máy chủ khác dùng WebDAV."
+
+msgid "Files, tables of a lake or datasets of other projects that this one reads"
+msgstr "Tệp, bảng của data lake hoặc tập dữ liệu của dự án khác mà dự án này đọc"
+
+msgid "For POST: the values to send, such as filter: {since: ${run.date}}"
+msgstr "Với POST: các giá trị cần gửi, chẳng hạn filter: {since: ${run.date}}"
+
+msgid "For POST: true says that it changes nothing in the service, so a build may try it several times"
+msgstr "Với POST: true cho biết yêu cầu không thay đổi gì trong dịch vụ, nên lượt dựng có thể thử nhiều lần"
+
+msgid "For POST: whether the body is JSON, or a form as a web page sends it"
+msgstr "Với POST: body là JSON, hay một biểu mẫu như trang web gửi đi"
+
+msgid "For a figure: a column with times. It then shows the last period, and how it changed"
+msgstr "Với số liệu chính: một cột chứa thời gian. Khi đó nó hiện kỳ gần nhất và mức thay đổi"
+
+msgid "How a rule compares. Without it, the color goes from pale to strong"
+msgstr "Cách một quy tắc so sánh. Nếu không có, màu đi từ nhạt đến đậm"
+
+msgid "How many of the 12 columns it takes"
+msgstr "Chiếm bao nhiêu trong 12 cột"
+
+msgid "How many rows it takes"
+msgstr "Chiếm bao nhiêu hàng"
+
+msgid "How old its snapshot in prod may get, such as 26h. The server tells when it is older"
+msgstr "Bản chụp trong prod được cũ tối đa bao lâu, chẳng hạn 26h. Máy chủ báo khi nó cũ hơn"
+
+msgid "In Nextcloud an app password, which can be taken back alone"
+msgstr "Với Nextcloud là một mật khẩu ứng dụng, có thể thu hồi riêng"
+
+msgid "Leaves the heading out on the page, for more room below it"
+msgstr "Bỏ tiêu đề trên trang để có thêm chỗ bên dưới"
+
+msgid "Lines across the chart, such as a target. A figure is compared with the first one"
+msgstr "Các đường ngang qua biểu đồ, chẳng hạn một mục tiêu. Số liệu chính được so sánh với đường đầu tiên"
+
+msgid "Only for a database behind an SSH server: the address of that one"
+msgstr "Chỉ dành cho cơ sở dữ liệu nằm sau một máy chủ SSH: địa chỉ của máy chủ đó"
+
+msgid "POST sends a body, as a search or GraphQL wants it"
+msgstr "POST gửi một body, như tìm kiếm hoặc GraphQL yêu cầu"
+
+msgid "Seconds to wait for the next piece of an answer"
+msgstr "Số giây chờ phần tiếp theo của một phản hồi"
+
+msgid "The ID that the service gave to this client"
+msgstr "ID mà dịch vụ đã cấp cho client này"
+
+msgid "The WebDAV address, such as https://cloud.example.com/remote.php/dav/files/etl. Nextcloud shows it in the settings of its files"
+msgstr "Địa chỉ WebDAV, chẳng hạn https://cloud.example.com/remote.php/dav/files/etl. Nextcloud hiện địa chỉ này trong phần cài đặt của mục tệp"
+
+msgid "The column in which it starts, from 0 to 11"
+msgstr "Cột bắt đầu, từ 0 đến 11"
+
+msgid "The column that it is about"
+msgstr "Cột được nói đến"
+
+msgid "The column whose cells have a color"
+msgstr "Cột có các ô được tô màu"
+
+msgid "The column. It counts for every item that has it"
+msgstr "Cột. Có hiệu lực với mọi mục có cột này"
+
+msgid "The first rows of a dataset or of a query, with what they add up to."
+msgstr "Các hàng đầu tiên của một tập dữ liệu hoặc truy vấn, kèm tổng của chúng."
+
+msgid "The folder, such as exports. Empty is everything at the address"
+msgstr "Thư mục, chẳng hạn exports. Để trống là mọi thứ ở địa chỉ đó"
+
+msgid "The key of the SSH server, or its fingerprint with SHA256 in front. A test shows it"
+msgstr "Khóa của máy chủ SSH, hoặc dấu vân tay của nó với SHA256 ở trước. Khi thử kết nối sẽ thấy"
+
+msgid "The last row: a number for all rows, also the ones that are not shown"
+msgstr "Hàng cuối cùng: một con số cho mọi hàng, kể cả những hàng không được hiện"
+
+msgid "The projects that may read its snapshot in prod, or true for every project on the server"
+msgstr "Các dự án được đọc bản chụp của nó trong prod, hoặc true cho mọi dự án trên máy chủ"
+
+msgid "The row in which it starts, from 0. A row is 40 pixels high"
+msgstr "Hàng bắt đầu, tính từ 0. Mỗi hàng cao 40 pixel"
+
+msgid "The secret that belongs to the ID"
+msgstr "Bí mật đi cùng ID"
+
+msgid "To read: a dataset that another project shares, as PROJECT/DATASET. It needs no connection"
+msgstr "Khi đọc: một tập dữ liệu mà dự án khác chia sẻ, theo dạng PROJECT/DATASET. Không cần kết nối"
+
+msgid "What a rule compares the cells with"
+msgstr "Giá trị mà quy tắc dùng để so sánh với các ô"
+
+msgid "What readers can filter the page by. Everybody who sees its numbers sees the values of the column"
+msgstr "Những gì người đọc có thể dùng để lọc trang. Ai thấy các con số của trang cũng thấy các giá trị của cột"
+
+msgid "What the filter is called, when that is not the name of the column"
+msgstr "Tên của bộ lọc, khi khác với tên của cột"
+
+msgid "What the token is for. Several are parted by a space"
+msgstr "Token dùng để làm gì. Nhiều mục thì cách nhau bằng dấu cách"
+
+msgid "Where OAuth hands out tokens, such as https://example.com/token"
+msgstr "Nơi OAuth cấp token, chẳng hạn https://example.com/token"
+
+msgid "Where an item stands on the grid of a page, and how large it is there."
+msgstr "Vị trí của một mục trên lưới của trang và kích thước của nó ở đó."
+
+msgid "Where it stands on the page and how large it is. Without it, items follow each other"
+msgstr "Vị trí trên trang và kích thước. Nếu không có, các mục nối tiếp nhau"
+
+msgid "Where the parameter goes. In a JSON body, page.after is the part after of page"
+msgstr "Tham số được đặt ở đâu. Trong một body JSON, page.after là phần after của page"
+
+msgid "Whether a build may send a POST, which can change something in the service"
+msgstr "Lượt dựng có được gửi POST hay không, vì POST có thể thay đổi điều gì đó trong dịch vụ"
+
+msgid "Which color"
+msgstr "Màu nào"

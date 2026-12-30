@@ -200,7 +200,7 @@ function Detail({ node, versions, card }: DetailProps) {
             t`Checks`,
             shown.checks.length
               ? t`${shown.checks.filter((check) => check.status === "passed").length} of ${shown.checks.length}`
-              : t`None`,
+              : t({ message: "None", context: "checks" }),
             broken(shown)
               ? t`This version cannot be promoted`
               : shown.checks.length

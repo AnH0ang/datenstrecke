@@ -3561,9 +3561,13 @@ msgid "Building"
 msgstr "Wird gebaut"
 
 #: src/pages/changes/ui/ChangesPage.tsx
-#: src/pages/triggers/ui/TriggersPage.tsx
 msgid "Builds"
 msgstr "Builds"
+
+#: src/pages/triggers/ui/TriggersPage.tsx
+msgctxt "what a trigger builds"
+msgid "Builds"
+msgstr "Baut"
 
 #: src/widgets/assistant/ui/TryBar.tsx
 msgid "Builds what changed, and compares it with prod."
@@ -3736,6 +3740,10 @@ msgstr "Lauf abbrechen"
 #: src/shared/i18n/words.ts
 msgid "cancelled"
 msgstr "abgebrochen"
+
+#: src/pages/run-list/ui/RunListPage.tsx
+msgid "Cancelled"
+msgstr "Abgebrochen"
 
 #: src/pages/model-detail/ui/Leaderboard.tsx
 msgid "Candidate"
@@ -4943,6 +4951,10 @@ msgstr "Aktuell. {built}"
 #: src/pages/model-detail/ui/CompareTab.tsx
 msgid "Curves of the class"
 msgstr "Kurven der Klasse"
+
+#: src/pages/triggers/ui/CronField.tsx
+msgid "Daily"
+msgstr "Täglich"
 
 #: src/pages/appearance/model/options.ts
 #: src/widgets/app-shell/ui/UserMenu.tsx
@@ -6328,6 +6340,7 @@ msgstr "fehlgeschlagen"
 #: src/pages/flow-editor/model/find.ts
 #: src/pages/project-settings/ui/AssistantSettings.tsx
 #: src/pages/project-settings/ui/PackageProgress.tsx
+#: src/pages/run-list/ui/RunListPage.tsx
 #: src/widgets/assistant/ui/TryCard.tsx
 msgid "Failed"
 msgstr "Fehlgeschlagen"
@@ -7393,6 +7406,10 @@ msgstr "Stunde"
 #: src/widgets/node-form/model/words.ts
 msgid "Hour"
 msgstr "Stunde"
+
+#: src/pages/triggers/ui/CronField.tsx
+msgid "Hourly"
+msgstr "Stündlich"
 
 #: src/widgets/evaluation-report/ui/ForecastReport.tsx
 msgid "How <0/> changes with the number of steps ahead"
@@ -9312,6 +9329,10 @@ msgstr "Monat"
 msgid "Month"
 msgstr "Monat"
 
+#: src/pages/triggers/ui/CronField.tsx
+msgid "Monthly"
+msgstr "Monatlich"
+
 #: src/pages/flow-editor/ui/Toolbar.tsx
 #: src/pages/reports/report-detail/ui/ReportReader.tsx
 #: src/shared/ui/breadcrumb.tsx
@@ -10285,11 +10306,15 @@ msgstr "keine"
 
 #: src/entities/comparison/model/comparison.ts
 #: src/pages/account/ui/AccountPage.tsx
-#: src/pages/model-detail/ui/ModelDetailPage.tsx
 #: src/pages/project-settings/ui/PackageForm.tsx
 #: src/widgets/assistant/model/proof.ts
 #: src/widgets/connection-form/model/connection-types.ts
 #: src/widgets/node-form/ui/NodeForm.tsx
+msgid "None"
+msgstr "Keine"
+
+#: src/pages/model-detail/ui/ModelDetailPage.tsx
+msgctxt "checks"
 msgid "None"
 msgstr "Keine"
 
@@ -12795,6 +12820,7 @@ msgstr "läuft"
 #: src/pages/appearance/ui/Preview.tsx
 #: src/pages/notebook-detail/ui/NotebookDetailPage.tsx
 #: src/pages/project-settings/ui/PackageProgress.tsx
+#: src/pages/run-list/ui/RunListPage.tsx
 msgid "Running"
 msgstr "Läuft"
 
@@ -14101,6 +14127,7 @@ msgid "succeeded"
 msgstr "erfolgreich"
 
 #: src/pages/appearance/ui/Preview.tsx
+#: src/pages/run-list/ui/RunListPage.tsx
 msgid "Succeeded"
 msgstr "Erfolgreich"
 
@@ -16825,6 +16852,10 @@ msgstr "Wochentag"
 #: src/widgets/node-form/model/words.ts
 msgid "Weekend"
 msgstr "Wochenende"
+
+#: src/pages/triggers/ui/CronField.tsx
+msgid "Weekly"
+msgstr "Wöchentlich"
 
 #: src/widgets/node-form/ui/NodeForm.tsx
 msgid "Weight of a row"

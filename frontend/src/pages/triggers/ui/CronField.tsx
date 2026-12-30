@@ -5,9 +5,10 @@ import { Field, FieldDescription, FieldError, FieldLabel } from "@/shared/ui/fie
 import { Input } from "@/shared/ui/input";
 import { ToggleGroup, ToggleGroupItem } from "@/shared/ui/toggle-group";
 
-import { inWords } from "../model/draft";
+import { inWords } from "../model/schedule";
 
 const COMMON = { hourly: "0 * * * *", daily: "0 5 * * *", weekly: "0 5 * * 1", monthly: "0 3 1 * *" };
+const COMMON_TITLES = { hourly: t`Hourly`, daily: t`Daily`, weekly: t`Weekly`, monthly: t`Monthly` };
 
 /** A cron expression, with the common ones to choose from and the schedule in words. */
 export function CronField({ value, onChange }: { value: string; onChange: (cron: string) => void }) {
@@ -25,9 +26,9 @@ export function CronField({ value, onChange }: { value: string; onChange: (cron:
         value={Object.entries(COMMON).find(([, common]) => common === value)?.[0] ?? ""}
         onValueChange={(name) => name && onChange(COMMON[name as keyof typeof COMMON])}
       >
-        {Object.keys(COMMON).map((name) => (
-          <ToggleGroupItem key={name} value={name} className="capitalize">
-            {name}
+        {Object.entries(COMMON_TITLES).map(([name, title]) => (
+          <ToggleGroupItem key={name} value={name}>
+            {title}
           </ToggleGroupItem>
         ))}
       </ToggleGroup>

@@ -1,6 +1,8 @@
 import { useMemo } from "react";
 import { create } from "zustand";
 
+import { language } from "@/shared/i18n";
+
 import { useMedia } from "../media";
 import { readable } from "./accent";
 
@@ -21,11 +23,15 @@ export type Appearance = {
   outlines: "bold" | "fine";
 };
 
+/** These two have no Vietnamese letters, and a browser would take each of them out of another font. */
+const NOT_VIETNAMESE = new Set<Appearance["font"]>(["dm-sans", "atkinson"]);
+export const fontFits = (font: Appearance["font"]) => language !== "vi" || !NOT_VIETNAMESE.has(font);
+
 export const DEFAULT_APPEARANCE: Appearance = {
   mode: "system",
   palette: "paper",
   accent: "#4da2ff",
-  font: "dm-sans",
+  font: fontFits("dm-sans") ? "dm-sans" : "inter",
   codeFont: "geist-mono",
   textSize: "default",
   density: "comfortable",
@@ -38,7 +44,8 @@ const DARK = "(prefers-color-scheme: dark)";
 
 function stored(): Partial<Appearance> {
   try {
-    return JSON.parse(localStorage.getItem(KEY) ?? "{}") as Partial<Appearance>;
+    const { font, ...others } = JSON.parse(localStorage.getItem(KEY) ?? "{}") as Partial<Appearance>;
+    return font && fontFits(font) ? { font, ...others } : others;
   } catch {
     return {};
   }

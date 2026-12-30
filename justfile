@@ -114,8 +114,8 @@ gen-api-client: gen-api-schema
 [group('gen')]
 gen-messages:
     pnpm --dir frontend messages
-    DATABASE_URL= DJANGO_DEBUG=on uv run --no-sync python manage.py makemessages --locale de --no-wrap --add-location file --ignore frontend --ignore '*/tests/*'
-    DATABASE_URL= DJANGO_DEBUG=on uv run --no-sync python manage.py compilemessages --locale de --ignore .venv --ignore frontend
+    DATABASE_URL= DJANGO_DEBUG=on uv run --no-sync python manage.py makemessages --locale de --locale es --locale vi --no-wrap --add-location file --ignore frontend --ignore '*/tests/*'
+    DATABASE_URL= DJANGO_DEBUG=on uv run --no-sync python manage.py compilemessages --locale de --locale es --locale vi --ignore .venv --ignore frontend
 
 # --- lint ---------------------------------------------------------------
 

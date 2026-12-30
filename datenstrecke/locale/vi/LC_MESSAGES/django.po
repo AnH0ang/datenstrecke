@@ -1,0 +1,943 @@
+# The texts of the server. `just gen-messages` adds new ones, and compiles them.
+msgid ""
+msgstr ""
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-30 15:12+0000\n"
+"Language: vi\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+#: datenstrecke/access/models.py
+msgid "Bind a role to a user or to a group"
+msgstr "Gán vai trò cho một người dùng hoặc một nhóm"
+
+#: datenstrecke/access/scopes.py
+msgid "See the project and its settings"
+msgstr "Xem dự án và cài đặt của nó"
+
+#: datenstrecke/access/scopes.py
+msgid "Change project settings"
+msgstr "Thay đổi cài đặt dự án"
+
+#: datenstrecke/access/scopes.py
+msgid "Delete the project"
+msgstr "Xóa dự án"
+
+#: datenstrecke/access/scopes.py
+msgid "Read files, the graph and diffs"
+msgstr "Đọc tệp, đồ thị và các khác biệt"
+
+#: datenstrecke/access/scopes.py
+msgid "Commit YAML files to unprotected branches"
+msgstr "Commit các tệp YAML vào những nhánh không được bảo vệ"
+
+#: datenstrecke/access/scopes.py
+msgid "Commit Python files, code in flows, notebooks and dependencies"
+msgstr "Commit các tệp Python, mã trong luồng, notebook và gói phụ thuộc"
+
+#: datenstrecke/access/scopes.py
+msgid "Merge into main"
+msgstr "Hợp nhất vào main"
+
+#: datenstrecke/access/scopes.py
+msgid "Start builds"
+msgstr "Bắt đầu lượt dựng"
+
+#: datenstrecke/access/scopes.py
+msgid "See runs, plans and logs"
+msgstr "Xem lượt chạy, kế hoạch và nhật ký"
+
+#: datenstrecke/access/scopes.py
+msgid "Cancel runs"
+msgstr "Hủy lượt chạy"
+
+#: datenstrecke/access/scopes.py
+msgid "Approve or reject waiting snapshots"
+msgstr "Phê duyệt hoặc từ chối các bản chụp đang chờ"
+
+#: datenstrecke/access/scopes.py
+msgid "See schemas, statistics, correlations, check results, lineage and reports for viewers"
+msgstr "Xem lược đồ, thống kê, tương quan, kết quả kiểm tra, nguồn gốc dữ liệu và báo cáo cho người xem"
+
+#: datenstrecke/access/scopes.py
+msgid "See rows, draw charts and run queries"
+msgstr "Xem các hàng, vẽ biểu đồ và chạy truy vấn"
+
+#: datenstrecke/access/scopes.py
+msgid "Download whole snapshots and the results of queries"
+msgstr "Tải xuống toàn bộ bản chụp và kết quả truy vấn"
+
+#: datenstrecke/access/scopes.py
+msgid "See model versions and metrics"
+msgstr "Xem các phiên bản và chỉ số của mô hình"
+
+#: datenstrecke/access/scopes.py
+msgid "Write notes, tags and the card of a model"
+msgstr "Viết ghi chú, tag và thẻ của mô hình"
+
+#: datenstrecke/access/scopes.py
+msgid "Move a model pointer forward or back"
+msgstr "Di chuyển con trỏ mô hình tới hoặc lui"
+
+#: datenstrecke/access/scopes.py
+msgid "Open notebook sessions"
+msgstr "Mở phiên notebook"
+
+#: datenstrecke/access/scopes.py
+msgid "Pause and resume triggers, and make the addresses that start them"
+msgstr "Tạm dừng và tiếp tục trình kích hoạt, và tạo các địa chỉ khởi động chúng"
+
+#: datenstrecke/access/scopes.py
+msgid "See connection names and non-secret settings"
+msgstr "Xem tên kết nối và các cài đặt không bí mật"
+
+#: datenstrecke/access/scopes.py
+msgid "Run builds that read or write through connections"
+msgstr "Chạy các lượt dựng đọc hoặc ghi qua kết nối"
+
+#: datenstrecke/access/scopes.py
+msgid "Create and change connections and their secrets"
+msgstr "Tạo và thay đổi kết nối cùng bí mật của chúng"
+
+#: datenstrecke/access/scopes.py
+msgid "Chat with the assistant, which sends parts of the project to a language model"
+msgstr "Trò chuyện với trợ lý, vốn gửi một phần dự án đến mô hình ngôn ngữ"
+
+#: datenstrecke/access/scopes.py
+msgid "See role bindings"
+msgstr "Xem việc gán vai trò"
+
+#: datenstrecke/access/scopes.py
+msgid "Change role bindings"
+msgstr "Thay đổi việc gán vai trò"
+
+#: datenstrecke/access/scopes.py
+msgid "Create and revoke tokens and service accounts"
+msgstr "Tạo và thu hồi token và tài khoản dịch vụ"
+
+#: datenstrecke/access/scopes.py
+msgid "Read the audit log"
+msgstr "Đọc nhật ký kiểm toán"
+
+#: datenstrecke/access/scopes.py
+msgid "Create projects"
+msgstr "Tạo dự án"
+
+#: datenstrecke/access/scopes.py
+msgid "Create and change custom roles"
+msgstr "Tạo và thay đổi vai trò tùy chỉnh"
+
+#: datenstrecke/access/scopes.py
+msgid "Name and describe pools"
+msgstr "Đặt tên và mô tả pool"
+
+#: datenstrecke/access/scopes.py
+msgid "Administer the instance"
+msgstr "Quản trị máy chủ"
+
+#: datenstrecke/access/scopes.py
+msgid "Sees everything but rows and secrets"
+msgstr "Xem mọi thứ trừ các hàng và bí mật"
+
+#: datenstrecke/access/scopes.py
+msgid "Builds flows without code"
+msgstr "Dựng luồng mà không cần mã"
+
+#: datenstrecke/access/scopes.py
+msgid "Writes code and notebooks as well"
+msgstr "Viết cả mã và notebook"
+
+#: datenstrecke/access/scopes.py
+msgid "Publishes, approves and keeps prod healthy"
+msgstr "Xuất bản, phê duyệt và giữ cho prod hoạt động tốt"
+
+#: datenstrecke/access/scopes.py
+msgid "Every scope of a project"
+msgstr "Mọi quyền của một dự án"
+
+#: datenstrecke/access/scopes.py
+msgid "Creates projects"
+msgstr "Tạo dự án"
+
+#: datenstrecke/access/scopes.py
+msgid "Every scope on the instance and in every project"
+msgstr "Mọi quyền trên máy chủ và trong mọi dự án"
+
+#: datenstrecke/access/scopes.py
+msgid "What the built-in trigger account needs"
+msgstr "Những gì tài khoản trình kích hoạt có sẵn cần"
+
+#: datenstrecke/access/services.py
+#, python-brace-format
+msgid "You do not hold {scope}, so you cannot grant it"
+msgstr "Bạn không có quyền {scope} nên không cấp được quyền này"
+
+#: datenstrecke/access/services.py
+#, python-brace-format
+msgid "{name} is a role of the instance"
+msgstr "{name} là một vai trò của máy chủ"
+
+#: datenstrecke/access/services.py
+msgid "A service account belongs to one project"
+msgstr "Tài khoản dịch vụ thuộc về một dự án"
+
+#: datenstrecke/access/services.py
+msgid "This is the last instance administrator"
+msgstr "Đây là quản trị viên cuối cùng của máy chủ"
+
+#: datenstrecke/access/services.py
+#, python-brace-format
+msgid "Unknown scope {value}"
+msgstr "Quyền không xác định {value}"
+
+#: datenstrecke/access/services.py
+msgid "Preset roles cannot be edited"
+msgstr "Không sửa được các vai trò có sẵn"
+
+#: datenstrecke/access/services.py
+msgid "Preset roles cannot be deleted"
+msgstr "Không xóa được các vai trò có sẵn"
+
+#: datenstrecke/access/services.py
+msgid "The role is still in use. Remove its bindings first"
+msgstr "Vai trò vẫn đang được dùng. Hãy gỡ các lần gán của nó trước"
+
+#: datenstrecke/api/base.py
+msgid "Name the environment"
+msgstr "Hãy nêu tên môi trường"
+
+#: datenstrecke/api/permissions.py
+#, python-brace-format
+msgid "Missing scope {scope}"
+msgstr "Thiếu quyền {scope}"
+
+#: datenstrecke/assistant/instructions.py
+#, python-brace-format
+msgid "No part {value}"
+msgstr "Không có phần {value}"
+
+#: datenstrecke/assistant/problems.py
+msgid "The key is wrong"
+msgstr "Khóa không đúng"
+
+#: datenstrecke/assistant/problems.py
+msgid "The key may not do this"
+msgstr "Khóa không được phép làm việc này"
+
+#: datenstrecke/assistant/problems.py
+msgid "No such model or address"
+msgstr "Không có mô hình hoặc địa chỉ này"
+
+#: datenstrecke/assistant/problems.py
+#, python-brace-format
+msgid "The language model answered {status}"
+msgstr "Mô hình ngôn ngữ trả về {status}"
+
+#: datenstrecke/assistant/problems.py
+#, python-brace-format
+msgid "The language model gave no answer: {error}"
+msgstr "Mô hình ngôn ngữ không trả lời: {error}"
+
+#: datenstrecke/assistant/selectors.py
+#, python-brace-format
+msgid "Unknown type {type}"
+msgstr "Loại không xác định {type}"
+
+#: datenstrecke/assistant/services/answers.py
+msgid "These are no messages of the AI SDK"
+msgstr "Đây không phải là tin nhắn của AI SDK"
+
+#: datenstrecke/assistant/services/answers.py
+#, python-brace-format
+msgid "This chat can hold rows, which {name} may not see. Start a new chat"
+msgstr "Cuộc trò chuyện này có thể chứa các hàng mà {name} không được xem. Hãy bắt đầu cuộc trò chuyện mới"
+
+#: datenstrecke/assistant/services/change_drafts.py
+#, python-brace-format
+msgid "{branch} changes nothing yet"
+msgstr "{branch} chưa thay đổi gì"
+
+#: datenstrecke/assistant/services/change_drafts.py
+msgid "The assistant is busy with other people. Try again in a moment"
+msgstr "Trợ lý đang bận với người khác. Hãy thử lại sau giây lát"
+
+#: datenstrecke/assistant/services/change_drafts.py
+#, python-brace-format
+msgid "No answer within {patience} seconds"
+msgstr "Không có trả lời trong {patience} giây"
+
+#: datenstrecke/authentication/apis/passwords.py
+msgid "A token cannot change the password"
+msgstr "Token không thể đổi mật khẩu"
+
+#: datenstrecke/authentication/apis/second_factors.py
+msgid "A token cannot change how you sign in"
+msgstr "Token không thể thay đổi cách bạn đăng nhập"
+
+#: datenstrecke/authentication/apis/second_factors.py
+msgid "Turn your own one off on the Account page, with a code"
+msgstr "Hãy tắt yếu tố của chính bạn ở trang Tài khoản, bằng một mã"
+
+#: datenstrecke/authentication/apis/session.py
+#: datenstrecke/authentication/services/passwords.py
+msgid "Sign in through the identity provider"
+msgstr "Hãy đăng nhập qua nhà cung cấp danh tính"
+
+#: datenstrecke/authentication/apis/session.py
+msgid "The e-mail address or the password is wrong"
+msgstr "Địa chỉ email hoặc mật khẩu không đúng"
+
+#: datenstrecke/authentication/apis/tokens.py
+msgid "A token cannot create tokens"
+msgstr "Token không thể tạo token"
+
+#: datenstrecke/authentication/forms.py
+msgid "Too many attempts. Try again later."
+msgstr "Quá nhiều lần thử. Hãy thử lại sau."
+
+#: datenstrecke/authentication/forms.py
+msgid "This account has a second factor. Sign in to the Studio, then open this page again."
+msgstr "Tài khoản này có yếu tố thứ hai. Hãy đăng nhập vào Studio rồi mở lại trang này."
+
+#: datenstrecke/authentication/services/invitations.py
+msgid "A token cannot invite anybody. Add this person in the Studio"
+msgstr "Token không thể mời ai. Hãy thêm người này trong Studio"
+
+#: datenstrecke/authentication/services/invitations.py
+msgid "A token cannot invite anybody"
+msgstr "Token không thể mời ai"
+
+#: datenstrecke/authentication/services/invitations.py
+msgid "This member has an account already"
+msgstr "Thành viên này đã có tài khoản"
+
+#: datenstrecke/authentication/services/invitations.py
+msgid "The e-mail could not be sent. Ask an administrator of the instance to invite them"
+msgstr "Không gửi được email. Hãy nhờ quản trị viên của máy chủ mời họ"
+
+#: datenstrecke/authentication/services/invitations.py
+msgid "No mail server is set up. Ask an administrator of the instance to invite them"
+msgstr "Chưa thiết lập máy chủ email. Hãy nhờ quản trị viên của máy chủ mời họ"
+
+#: datenstrecke/authentication/services/invitations.py
+msgid "The e-mail could not be sent. Ask them to sign in with this address"
+msgstr "Không gửi được email. Hãy yêu cầu họ đăng nhập bằng địa chỉ này"
+
+#: datenstrecke/authentication/services/invitations.py
+msgid "No mail server is set up. Ask them to sign in with this address"
+msgstr "Chưa thiết lập máy chủ email. Hãy yêu cầu họ đăng nhập bằng địa chỉ này"
+
+#: datenstrecke/authentication/services/invitations.py
+msgid "This link does not work any more. Ask for a new invitation"
+msgstr "Liên kết này không còn hoạt động. Hãy xin lời mời mới"
+
+#: datenstrecke/authentication/services/passwords.py
+#: datenstrecke/authentication/services/second_factors.py
+msgid "You sign in without a password"
+msgstr "Bạn đăng nhập mà không dùng mật khẩu"
+
+#: datenstrecke/authentication/services/passwords.py
+msgid "The current password is wrong"
+msgstr "Mật khẩu hiện tại không đúng"
+
+#: datenstrecke/authentication/services/passwords.py
+msgid "This installation sends no e-mail. Ask an administrator"
+msgstr "Bản cài đặt này không gửi email. Hãy hỏi quản trị viên"
+
+#: datenstrecke/authentication/services/passwords.py
+msgid "Choose a new password for datenstrecke"
+msgstr "Đặt mật khẩu mới cho datenstrecke"
+
+#: datenstrecke/authentication/services/passwords.py
+#, python-brace-format
+msgid "Somebody asked for a new password for your account at {studio}."
+msgstr "Ai đó đã yêu cầu mật khẩu mới cho tài khoản của bạn tại {studio}."
+
+#: datenstrecke/authentication/services/passwords.py
+msgid "Choose a new password"
+msgstr "Đặt mật khẩu mới"
+
+#: datenstrecke/authentication/services/passwords.py
+#, python-brace-format
+msgid "The link works once, for {minutes} minutes. If you did not ask for it, ignore this message. Your password stays as it is."
+msgstr "Liên kết dùng được một lần, trong {minutes} phút. Nếu bạn không yêu cầu, hãy bỏ qua thư này. Mật khẩu của bạn vẫn giữ nguyên."
+
+#: datenstrecke/authentication/services/passwords.py
+msgid "This link does not work any more. Ask for a new one"
+msgstr "Liên kết này không còn hoạt động. Hãy yêu cầu liên kết mới"
+
+#: datenstrecke/authentication/services/second_factors.py
+msgid "You have a second factor already. Turn it off first"
+msgstr "Bạn đã có yếu tố thứ hai. Hãy tắt nó trước"
+
+#: datenstrecke/authentication/services/second_factors.py
+msgid "The password is wrong"
+msgstr "Mật khẩu không đúng"
+
+#: datenstrecke/authentication/services/second_factors.py
+msgid "This code is wrong. Check the clock of your phone"
+msgstr "Mã này không đúng. Hãy kiểm tra đồng hồ trên điện thoại của bạn"
+
+#: datenstrecke/authentication/services/second_factors.py
+msgid "This code is wrong, or it was used before"
+msgstr "Mã này không đúng, hoặc đã được dùng trước đây"
+
+#: datenstrecke/authentication/services/second_factors.py
+#, python-brace-format
+msgid "Too many wrong codes. Wait {minutes} minutes, or enter a recovery code"
+msgstr "Quá nhiều mã sai. Hãy chờ {minutes} phút, hoặc nhập một mã khôi phục"
+
+#: datenstrecke/authentication/services/second_factors.py
+#, python-brace-format
+msgid "Too many wrong codes. Wait {hours} hours, or enter a recovery code"
+msgstr "Quá nhiều mã sai. Hãy chờ {hours} giờ, hoặc nhập một mã khôi phục"
+
+#: datenstrecke/authentication/services/second_factors.py
+msgid "Your account has no second factor"
+msgstr "Tài khoản của bạn không có yếu tố thứ hai"
+
+#: datenstrecke/authentication/services/second_factors.py
+msgid "This took too long. Start again with your password"
+msgstr "Thao tác mất quá nhiều thời gian. Hãy bắt đầu lại bằng mật khẩu"
+
+#: datenstrecke/authentication/services/sign_ups.py
+msgid "Nobody can sign up here. Ask an administrator for an invitation"
+msgstr "Không ai đăng ký được ở đây. Hãy xin quản trị viên một lời mời"
+
+#: datenstrecke/authentication/services/sign_ups.py
+msgid "You have an account at datenstrecke already"
+msgstr "Bạn đã có tài khoản tại datenstrecke"
+
+#: datenstrecke/authentication/services/sign_ups.py
+#, python-brace-format
+msgid "Somebody wanted to sign up with this address at {studio}, but it has an account."
+msgstr "Ai đó muốn đăng ký bằng địa chỉ này tại {studio}, nhưng địa chỉ đã có tài khoản."
+
+#: datenstrecke/authentication/services/sign_ups.py
+msgid "Sign in"
+msgstr "Đăng nhập"
+
+#: datenstrecke/authentication/services/sign_ups.py
+#, python-brace-format
+msgid "If you forgot your password, choose a new one at {address}. If that was not you, ignore this message."
+msgstr "Nếu bạn quên mật khẩu, hãy đặt mật khẩu mới tại {address}. Nếu đó không phải là bạn, hãy bỏ qua thư này."
+
+#: datenstrecke/authentication/services/sign_ups.py
+msgid "Confirm your e-mail address for datenstrecke"
+msgstr "Xác nhận địa chỉ email của bạn cho datenstrecke"
+
+#: datenstrecke/authentication/services/sign_ups.py
+#, python-brace-format
+msgid "You are almost done. Confirm your address to create your account at {studio}."
+msgstr "Sắp xong rồi. Hãy xác nhận địa chỉ để tạo tài khoản tại {studio}."
+
+#: datenstrecke/authentication/services/sign_ups.py
+msgid "Confirm your address"
+msgstr "Xác nhận địa chỉ"
+
+#: datenstrecke/authentication/services/sign_ups.py
+#, python-brace-format
+msgid "The link works once, for {hours} hours. If you did not sign up, ignore this message. There is no account without the link."
+msgstr "Liên kết dùng được một lần, trong {hours} giờ. Nếu bạn không đăng ký, hãy bỏ qua thư này. Không có tài khoản nào được tạo nếu không dùng liên kết."
+
+#: datenstrecke/authentication/services/sign_ups.py
+msgid "This link does not work any more. Sign in, or ask for a new one"
+msgstr "Liên kết này không còn hoạt động. Hãy đăng nhập, hoặc yêu cầu liên kết mới"
+
+#: datenstrecke/authentication/services/tokens.py
+#, python-brace-format
+msgid "{label} does not hold {scope} in any environment"
+msgstr "{label} không có quyền {scope} trong môi trường nào"
+
+#: datenstrecke/authentication/services/tokens.py
+#, python-brace-format
+msgid "{label} does not hold {scope} here"
+msgstr "{label} không có quyền {scope} ở đây"
+
+#: datenstrecke/authentication/services/tokens.py
+#, python-brace-format
+msgid "You do not hold {scope} wherever {label} does"
+msgstr "Bạn không có quyền {scope} ở mọi nơi mà {label} có"
+
+#: datenstrecke/connections/models.py
+#, python-brace-format
+msgid "This project may no longer use the shared connection {name}"
+msgstr "Dự án này không còn được dùng kết nối chung {name}"
+
+#: datenstrecke/connections/models.py datenstrecke/connections/services.py
+#, python-brace-format
+msgid "The shared connection {name} has nothing for {kind}"
+msgstr "Kết nối chung {name} không có gì cho {kind}"
+
+#: datenstrecke/connections/selectors.py
+msgid "Create a branch first. Dev bindings are used on branches"
+msgstr "Hãy tạo một nhánh trước. Cấu hình dev được dùng trên các nhánh"
+
+#: datenstrecke/connections/services.py
+msgid "`project` is built in. Upload files to it instead"
+msgstr "`project` là kết nối có sẵn. Hãy tải tệp lên đó"
+
+#: datenstrecke/connections/services.py
+#, python-brace-format
+msgid "This project may use no shared connection {name}"
+msgstr "Dự án này không được dùng kết nối chung nào tên {name}"
+
+#: datenstrecke/connections/services.py
+#, python-brace-format
+msgid "Unknown connection type {type_name}{value}"
+msgstr "Loại kết nối không xác định {type_name}{value}"
+
+#: datenstrecke/connections/services.py
+msgid "Everybody can see the address. The password belongs into the field for it, which is encrypted"
+msgstr "Mọi người đều thấy được địa chỉ. Mật khẩu phải nằm trong trường dành cho nó, vốn được mã hóa"
+
+#: datenstrecke/connections/services.py
+#, python-brace-format
+msgid "The connection leads somewhere else now, so its secrets have to be given again: {again}"
+msgstr "Kết nối giờ dẫn đến nơi khác, nên phải nhập lại các bí mật của nó: {again}"
+
+#: datenstrecke/connections/services.py
+msgid "The folder must stay inside the data folder of the project"
+msgstr "Thư mục phải nằm bên trong thư mục dữ liệu của dự án"
+
+#: datenstrecke/connections/services.py
+#, python-brace-format
+msgid "No project {unknown}"
+msgstr "Không có dự án {unknown}"
+
+#: datenstrecke/connections/services.py
+msgid "A folder on the server belongs to one project"
+msgstr "Thư mục trên máy chủ thuộc về một dự án"
+
+#: datenstrecke/connections/services.py
+#, python-brace-format
+msgid "{projects} would lose this connection"
+msgstr "{projects} sẽ mất kết nối này"
+
+#: datenstrecke/connections/services.py
+msgid "Let a project use it first, because a test runs in the Python environment of a project"
+msgstr "Hãy cho một dự án dùng kết nối trước, vì việc thử chạy trong môi trường Python của một dự án"
+
+#: datenstrecke/connections/services.py
+msgid "Give an e-mail address"
+msgstr "Hãy nhập một địa chỉ email"
+
+#: datenstrecke/connections/services.py
+msgid "Give the address of the webhook"
+msgstr "Hãy nhập địa chỉ của webhook"
+
+#: datenstrecke/explorations/apis/explorations.py
+msgid "Give either node or query"
+msgstr "Hãy cung cấp node hoặc query, không phải cả hai"
+
+#: datenstrecke/explorations/apis/explorations.py
+msgid "A query reads the current snapshots"
+msgstr "Truy vấn đọc các bản chụp hiện hành"
+
+#: datenstrecke/flows/selectors.py
+msgid "Only flows, flow tests and the manifest can be tried before they are saved"
+msgstr "Chỉ luồng, kiểm thử luồng và manifest mới thử được trước khi lưu"
+
+#: datenstrecke/flows/selectors.py
+msgid "Only flows and the manifest can be tried before they are saved"
+msgstr "Chỉ luồng và manifest mới thử được trước khi lưu"
+
+#: datenstrecke/flows/selectors.py
+#, python-brace-format
+msgid "{node} has errors. Fix them to see its code"
+msgstr "{node} có lỗi. Hãy sửa để xem mã của nó"
+
+#: datenstrecke/flows/services.py
+msgid "The interactive pool is offline, so previews and checks do not work"
+msgstr "Pool tương tác đang ngoại tuyến, nên xem trước và kiểm tra không hoạt động"
+
+#: datenstrecke/integrations/runtime.py
+msgid "The project has no uv.lock. Lock its dependencies first"
+msgstr "Dự án không có uv.lock. Hãy khóa các gói phụ thuộc trước"
+
+#: datenstrecke/integrations/runtime.py
+#, python-brace-format
+msgid "The Python environment cannot be installed: {reason}"
+msgstr "Không cài đặt được môi trường Python: {reason}"
+
+#: datenstrecke/integrations/templates/integrations/mail.html
+msgid "If the button does nothing, copy this address into your browser:"
+msgstr "Nếu nút bấm không có tác dụng, hãy sao chép địa chỉ này vào trình duyệt:"
+
+#: datenstrecke/integrations/temporal.py
+msgid "The workflow service cannot be reached"
+msgstr "Không kết nối được với dịch vụ workflow"
+
+#: datenstrecke/integrations/temporal.py
+msgid "This took too long and was stopped"
+msgstr "Thao tác mất quá nhiều thời gian và đã bị dừng"
+
+#: datenstrecke/integrations/temporal.py datenstrecke/runs/services/runs.py
+msgid "The run has already ended"
+msgstr "Lượt chạy đã kết thúc"
+
+#: datenstrecke/notebooks/services.py
+msgid "The session has already stopped"
+msgstr "Phiên đã dừng"
+
+#: datenstrecke/packages/requirements.py
+msgid "pyproject.toml: {text!r} is not a dependency"
+msgstr "pyproject.toml: {text!r} không phải là gói phụ thuộc"
+
+#: datenstrecke/packages/requirements.py
+msgid "{name!r} is not the name of a package"
+msgstr "{name!r} không phải là tên của một gói"
+
+#: datenstrecke/packages/requirements.py
+msgid "{version!r} is not a version. Write one such as 2.1 or >=2,<3"
+msgstr "{version!r} không phải là phiên bản. Hãy viết chẳng hạn 2.1 hoặc >=2,<3"
+
+#: datenstrecke/packages/requirements.py
+msgid "{extra!r} is not the name of an extra"
+msgstr "{extra!r} không phải là tên của một extra"
+
+#: datenstrecke/packages/requirements.py
+#, python-brace-format
+msgid "{name} stands in pyproject.toml in a way that only a person can change. Edit it in Files"
+msgstr "{name} được ghi trong pyproject.toml theo cách chỉ con người mới sửa được. Hãy sửa ở trang Tệp"
+
+#: datenstrecke/packages/selectors.py
+#, python-brace-format
+msgid "The project has no {manifest}"
+msgstr "Dự án không có {manifest}"
+
+#: datenstrecke/packages/services.py
+msgid "The version of datenstrecke comes from the server"
+msgstr "Phiên bản của datenstrecke do máy chủ quyết định"
+
+#: datenstrecke/packages/services.py
+msgid "The project runs on datenstrecke, so it can't be removed"
+msgstr "Dự án chạy trên datenstrecke nên không gỡ được gói này"
+
+#: datenstrecke/packages/services.py datenstrecke/projects/services/commits.py
+msgid "main changes only through a publish. Edit on a branch"
+msgstr "main chỉ thay đổi qua việc xuất bản. Hãy sửa trên một nhánh"
+
+#: datenstrecke/packages/services.py
+#, python-brace-format
+msgid "{manifest} on {branch} does not name {name}"
+msgstr "{manifest} trên {branch} không nêu tên {name}"
+
+#: datenstrecke/packages/services.py
+#, python-brace-format
+msgid "Another change of the packages is still running on {branch}. Wait until it has ended"
+msgstr "Một thay đổi gói khác vẫn đang chạy trên {branch}. Hãy chờ đến khi nó kết thúc"
+
+#: datenstrecke/packages/services.py
+msgid "The interactive pool is offline, so packages can't be changed"
+msgstr "Pool tương tác đang ngoại tuyến nên không thay đổi được các gói"
+
+#: datenstrecke/projects/apis/projects.py
+#, python-brace-format
+msgid "Write {project} to delete the project"
+msgstr "Hãy nhập {project} để xóa dự án"
+
+#: datenstrecke/projects/repositories.py
+#, python-brace-format
+msgid "Cannot clone {url}: {error}"
+msgstr "Không clone được {url}: {error}"
+
+#: datenstrecke/projects/repositories.py
+#, python-brace-format
+msgid "{url} has no commits yet"
+msgstr "{url} chưa có commit nào"
+
+#: datenstrecke/projects/repositories.py
+#, python-brace-format
+msgid "{name} is not a valid branch name"
+msgstr "{name} không phải là tên nhánh hợp lệ"
+
+#: datenstrecke/projects/repositories.py
+#, python-brace-format
+msgid "No branch or commit {ref}"
+msgstr "Không có nhánh hoặc commit {ref}"
+
+#: datenstrecke/projects/repositories.py
+#, python-brace-format
+msgid "No file {path} on {ref}"
+msgstr "Không có tệp {path} trên {ref}"
+
+#: datenstrecke/projects/repositories.py
+#, python-brace-format
+msgid "{path} is not a text file"
+msgstr "{path} không phải là tệp văn bản"
+
+#: datenstrecke/projects/repositories.py
+msgid "The branch has a newer commit. Load it and try again"
+msgstr "Nhánh có một commit mới hơn. Hãy tải lại rồi thử lần nữa"
+
+#: datenstrecke/projects/repositories.py
+#, python-brace-format
+msgid "The branch {name} exists already"
+msgstr "Nhánh {name} đã tồn tại"
+
+#: datenstrecke/projects/repositories.py
+#, python-brace-format
+msgid "Cannot create {name}: {error}"
+msgstr "Không tạo được {name}: {error}"
+
+#: datenstrecke/projects/repositories.py
+#, python-brace-format
+msgid "No branch {name}"
+msgstr "Không có nhánh {name}"
+
+#: datenstrecke/projects/repositories.py
+#, python-brace-format
+msgid "{one} and {other} have no common history"
+msgstr "{one} và {other} không có lịch sử chung"
+
+#: datenstrecke/projects/repositories.py
+msgid "The first commit cannot be reverted, because nothing came before it"
+msgstr "Không hoàn nguyên được commit đầu tiên, vì trước nó không có gì"
+
+#: datenstrecke/projects/repositories.py
+msgid "Later commits changed the same lines. Edit the files instead"
+msgstr "Các commit sau đã thay đổi cùng những dòng. Hãy sửa trực tiếp các tệp"
+
+#: datenstrecke/projects/repositories.py
+msgid "Nothing is left to revert"
+msgstr "Không còn gì để hoàn nguyên"
+
+#: datenstrecke/projects/selectors/changes.py
+#: datenstrecke/projects/services/merge_requests.py
+#: datenstrecke/projects/services/reviews.py
+#: datenstrecke/runs/services/contracts.py
+#: datenstrecke/runs/services/publishing.py
+#, python-brace-format
+msgid "No branch {branch}"
+msgstr "Không có nhánh {branch}"
+
+#: datenstrecke/projects/services/branches.py
+msgid "main cannot be deleted"
+msgstr "Không xóa được main"
+
+#: datenstrecke/projects/services/branches.py
+msgid "main is always up to date with itself"
+msgstr "main luôn mới nhất so với chính nó"
+
+#: datenstrecke/projects/services/branches.py
+msgid "Conflict markers are left in the text"
+msgstr "Trong văn bản vẫn còn dấu xung đột"
+
+#: datenstrecke/projects/services/branches.py
+msgid "Both sides changed the same lines"
+msgstr "Cả hai bên đã thay đổi cùng những dòng"
+
+#: datenstrecke/projects/services/branches.py
+msgid "Publish a branch, not main"
+msgstr "Hãy xuất bản một nhánh, không phải main"
+
+#: datenstrecke/projects/services/branches.py
+msgid "main has changed the same lines. Update the branch first"
+msgstr "main đã thay đổi cùng những dòng. Hãy cập nhật nhánh trước"
+
+#: datenstrecke/projects/services/commits.py
+msgid "{path!r} is not a valid path"
+msgstr "{path!r} không phải là đường dẫn hợp lệ"
+
+#: datenstrecke/projects/services/commits.py
+#, python-brace-format
+msgid "{path} has a newer version on {branch}. Merge it into your edit"
+msgstr "{path} có phiên bản mới hơn trên {branch}. Hãy hợp nhất nó vào bản bạn đang sửa"
+
+#: datenstrecke/projects/services/commits.py
+msgid "main changes only through a publish"
+msgstr "main chỉ thay đổi qua việc xuất bản"
+
+#: datenstrecke/projects/services/commits.py
+#, python-brace-format
+msgid "A project needs {manifest}"
+msgstr "Dự án cần có {manifest}"
+
+#: datenstrecke/projects/services/copies.py
+#, python-brace-format
+msgid "The data of {slug} could not be copied: {error}"
+msgstr "Không sao chép được dữ liệu của {slug}: {error}"
+
+#: datenstrecke/projects/services/copies.py
+#, python-brace-format
+msgid "{manifest} of {slug} can't be read: {message}"
+msgstr "Không đọc được {manifest} của {slug}: {message}"
+
+#: datenstrecke/projects/services/copies.py
+#, python-brace-format
+msgid "{manifest} of {slug} has errors. Correct them first"
+msgstr "{manifest} của {slug} có lỗi. Hãy sửa trước"
+
+#: datenstrecke/projects/services/demos.py
+msgid "Many people are opening a demo right now. Try again in a moment"
+msgstr "Hiện có nhiều người đang mở dự án mẫu. Hãy thử lại sau giây lát"
+
+#: datenstrecke/projects/services/projects.py
+msgid "The address has changed, so the token has to be given again"
+msgstr "Địa chỉ đã thay đổi nên phải nhập lại token"
+
+#: datenstrecke/projects/services/projects.py
+#, python-brace-format
+msgid "{readers} read datasets that {slug} shares, and could no longer build them"
+msgstr "{readers} đọc các tập dữ liệu mà {slug} chia sẻ, và sẽ không dựng được chúng nữa"
+
+#: datenstrecke/projects/services/remotes.py
+msgid "Give an https address without a user name or password"
+msgstr "Hãy nhập một địa chỉ https không có tên người dùng hay mật khẩu"
+
+#: datenstrecke/projects/services/reviews.py
+#, python-brace-format
+msgid "{branch} has a newer commit. Look at it first"
+msgstr "{branch} có một commit mới hơn. Hãy xem nó trước"
+
+#: datenstrecke/projects/services/reviews.py
+#: datenstrecke/runs/services/publishing.py
+msgid "The branch changes nothing"
+msgstr "Nhánh không thay đổi gì"
+
+#: datenstrecke/projects/services/reviews.py
+msgid "Only a person can approve a branch"
+msgstr "Chỉ con người mới phê duyệt được nhánh"
+
+#: datenstrecke/projects/services/reviews.py
+#: datenstrecke/runs/services/publishing.py
+#, python-brace-format
+msgid "Nobody can approve {branch}, because a commit on it does not say which person stands behind it"
+msgstr "Không ai phê duyệt được {branch}, vì một commit trên đó không cho biết ai đứng sau nó"
+
+#: datenstrecke/projects/services/reviews.py
+#, python-brace-format
+msgid "You have a commit on {branch}, or made the token that wrote one, so somebody else has to approve it"
+msgstr "Bạn có commit trên {branch}, hoặc đã tạo token ghi một commit ở đó, nên cần người khác phê duyệt"
+
+#: datenstrecke/projects/services/uploads.py
+msgid "{name!r} is not a valid file name"
+msgstr "{name!r} không phải là tên tệp hợp lệ"
+
+#: datenstrecke/projects/services/uploads.py
+#, python-brace-format
+msgid "No file {name}"
+msgstr "Không có tệp {name}"
+
+#: datenstrecke/registry/services/cards.py
+#, python-brace-format
+msgid "{node} is not a model that was trained"
+msgstr "{node} không phải là mô hình đã được huấn luyện"
+
+#: datenstrecke/registry/services/pointers.py
+#, python-brace-format
+msgid "This version failed a check in {environment}: {label}"
+msgstr "Phiên bản này không đạt một kiểm tra trong {environment}: {label}"
+
+#: datenstrecke/registry/services/questions.py
+msgid "Say what is wanted: an outcome, or min or max"
+msgstr "Hãy cho biết bạn muốn gì: một kết quả, hoặc min hoặc max"
+
+#: datenstrecke/registry/services/questions.py
+msgid "Upload a CSV, Excel (.xlsx) or Parquet file"
+msgstr "Hãy tải lên tệp CSV, Excel (.xlsx) hoặc Parquet"
+
+#: datenstrecke/registry/services/questions.py
+#, python-brace-format
+msgid "The file is larger than {value} MB. Score it with a predict transform"
+msgstr "Tệp lớn hơn {value} MB. Hãy chấm điểm tệp bằng một phép biến đổi predict"
+
+#: datenstrecke/reports/apis.py
+msgid "This is no JSON"
+msgstr "Đây không phải là JSON"
+
+#: datenstrecke/reports/selectors.py
+#, python-brace-format
+msgid "No report {name}"
+msgstr "Không có báo cáo {name}"
+
+#: datenstrecke/reports/services/sending.py
+#, python-brace-format
+msgid "The report {name} did not reach {missing}"
+msgstr "Báo cáo {name} không đến được {missing}"
+
+#: datenstrecke/runs/selectors/approvals.py
+msgid "A person who did not start the run has to decide"
+msgstr "Cần một người không bắt đầu lượt chạy này quyết định"
+
+#: datenstrecke/runs/selectors/approvals.py
+msgid "You made the token that started the run, so somebody else has to decide"
+msgstr "Bạn đã tạo token bắt đầu lượt chạy, nên cần người khác quyết định"
+
+#: datenstrecke/runs/selectors/approvals.py
+msgid "Nobody can decide, because the token that started the run does not say who made it"
+msgstr "Không ai quyết định được, vì token bắt đầu lượt chạy không cho biết ai đã tạo nó"
+
+#: datenstrecke/runs/selectors/exports.py
+#, python-brace-format
+msgid "{node} has no rows in {environment}"
+msgstr "{node} không có hàng trong {environment}"
+
+#: datenstrecke/runs/selectors/exports.py
+msgid "{name} has {total:,} rows, and Excel takes {sheet_rows:,}. Download it as CSV or Parquet"
+msgstr "{name} có {total:,} hàng, mà Excel chỉ nhận {sheet_rows:,}. Hãy tải xuống dưới dạng CSV hoặc Parquet"
+
+#: datenstrecke/runs/selectors/triggers.py
+#, python-brace-format
+msgid "No trigger {name} on main"
+msgstr "Không có trình kích hoạt {name} trên main"
+
+#: datenstrecke/runs/selectors/webhooks.py
+msgid "This address is unknown, or it was taken back"
+msgstr "Địa chỉ này không xác định, hoặc đã bị thu hồi"
+
+#: datenstrecke/runs/services/approvals.py
+#, python-brace-format
+msgid "{node} does not wait for an approval"
+msgstr "{node} không chờ phê duyệt"
+
+#: datenstrecke/runs/services/contracts.py
+#: datenstrecke/runs/services/publishing.py
+msgid "main has newer commits. Update the branch first"
+msgstr "main có các commit mới hơn. Hãy cập nhật nhánh trước"
+
+#: datenstrecke/runs/services/pools.py
+msgid "Every installation needs this pool"
+msgstr "Mọi bản cài đặt đều cần pool này"
+
+#: datenstrecke/runs/services/publishing.py
+#, python-brace-format
+msgid "{branch} needs the approval of somebody who has no commit on it"
+msgstr "{branch} cần phê duyệt của người không có commit trên đó"
+
+#: datenstrecke/runs/services/publishing.py
+#, python-brace-format
+msgid "The check in prod failed. {message}"
+msgstr "Kiểm tra trong prod đã thất bại. {message}"
+
+#: datenstrecke/runs/services/publishing.py
+#, python-brace-format
+msgid "{texts}. Publishing it needs the approval of somebody who has no commit on {branch}"
+msgstr "{texts}. Để xuất bản, cần phê duyệt của người không có commit trên {branch}"
+
+#: datenstrecke/runs/services/publishing.py
+#, python-brace-format
+msgid "{broken} of {tests} flow tests fail. {name}: {reason}"
+msgstr "{broken} trên {tests} kiểm thử luồng thất bại. {name}: {reason}"
+
+#: datenstrecke/runs/services/triggers.py
+#, python-brace-format
+msgid "The trigger {name} is paused"
+msgstr "Trình kích hoạt {name} đang tạm dừng"
+
+#: datenstrecke/runs/services/triggers.py
+#, python-brace-format
+msgid "A run of the trigger {name} is still going"
+msgstr "Một lượt chạy của trình kích hoạt {name} vẫn đang diễn ra"
+
+#: datenstrecke/runs/services/webhooks.py
+#, python-brace-format
+msgid "The trigger {name} has no `webhook: true` on main"
+msgstr "Trình kích hoạt {name} không có `webhook: true` trên main"
+
+#: datenstrecke/users/services.py
+msgid "Triggers need this account"
+msgstr "Các trình kích hoạt cần tài khoản này"
