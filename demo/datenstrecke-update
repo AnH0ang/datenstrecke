@@ -1,0 +1,123 @@
+#!/usr/bin/env bash
+# Deploys the newest commit on main of datenstrecke through Dokploy, once its image exists. A release is one of them.
+# datenstrecke-update.timer runs it every 2 minutes. Log: journalctl -u datenstrecke-update
+#
+# CI pushes the image sha-<commit> for each commit on main that passes. No image means that the commit failed, or that
+# its run isn't done yet. Dokploy takes the Compose file from main, and the tag of the image from files/image.env.
+#
+# On and off: the Autodeploy switch of the service in Dokploy. Each deployment gets a backup first.
+# To stay on a release instead: set the branch in Dokploy to its tag, such as v0.7.0, empty image.env, and deploy.
+set -euo pipefail
+umask 077
+export GIT_TERMINAL_PROMPT=0
+
+REPO=AnH0ang/datenstrecke
+IMAGE=ghcr.io/anh0ang/datenstrecke
+APP=datenstrecke-w38qcn
+HOST=demo.datenstrecke.com
+DIR=${DIR:-/etc/dokploy/compose/$APP}
+BACKUPS=${BACKUPS:-/var/backups/datenstrecke}
+WAIT=${WAIT:-900} # seconds that a deployment may take
+
+exec 9>"${LOCK:-/run/lock/datenstrecke-update}"
+flock -n 9 || { echo "Another update is running"; exit 0; }
+
+fail() { echo "$*" >&2; exit 1; }
+dokploy_db() { docker exec -i "$(docker ps -qf name=dokploy-postgres.1)" psql -U dokploy -d dokploy -v ON_ERROR_STOP=1 -v app="$APP" -Atq "$@"; }
+app_db() { docker exec -i "$APP-postgres-1" psql -U postgres -d datenstrecke -v ON_ERROR_STOP=1 -Atq "$@"; }
+newest() { timeout 30 git ls-remote "https://github.com/$REPO.git" refs/heads/main | cut -f1; }
+tag_set() { printf '# The image of the deployed commit. /usr/local/sbin/datenstrecke-update writes this file.\nDATENSTRECKE_IMAGE_TAG=%s\n' "$1" >"$DIR/files/image.env"; }
+# The version whose proxy is running. Compose starts the proxy last, once the migrations are through and the API is healthy.
+running() { docker ps --filter "name=^$APP-proxy-1\$" --format '{{.Label "datenstrecke.version"}}'; }
+answers() { curl -fsS -m 10 -o /dev/null -H "Host: $HOST" http://localhost/api/v1/session; }
+temporal() { sed -nE 's/.*temporalio\/server:1\.([0-9]+).*/\1/p'; }
+
+row=$(dokploy_db <<<'select "composeId", "autoDeploy", "composeStatus", "refreshToken", "customGitBranch" from compose where "appName" = :'"'app'")
+IFS='|' read -r id auto status token branch <<<"$row"
+[ -n "$id" ] || fail "Dokploy has no service $APP"
+
+[ "$auto" = t ] || { echo "Autodeploy is off in Dokploy"; exit 0; }
+[ "$branch" = main ] || { echo "Dokploy deploys '$branch' and not main"; exit 0; }
+case $status in
+  done | error) ;; # after a commit that didn't come up, the next one may be the fix
+  running) echo "Dokploy is deploying right now"; exit 0 ;;
+  *) echo "The service is stopped in Dokploy (status: $status)"; exit 0 ;;
+esac
+
+commit=$(newest)
+[[ $commit =~ ^[0-9a-f]{40}$ ]] || fail "GitHub did not name the newest commit on main"
+tag=sha-$commit
+short=${commit:0:7}
+tried=$(sed -n 's/^DATENSTRECKE_IMAGE_TAG=//p' "$DIR/files/image.env")
+
+if [ "$tried" = "$tag" ]; then
+  [ "$(running)" = "$tag" ] || fail "$short was deployed, but it is not running. See its log in Dokploy. The next commit on main is tried again"
+  answers || fail "$short is running, but $HOST does not answer"
+  echo "$short is the newest commit on main"
+  exit 0
+fi
+
+docker manifest inspect "$IMAGE:$tag" >/dev/null 2>&1 || { echo "$short is on main, but it has no image (yet)"; exit 0; }
+
+# Temporal has to go through each minor version. That only matters if nothing was deployed for a long time.
+has=$(docker inspect -f '{{.Config.Image}}' "$APP-temporal-1" | temporal)
+wants=$(curl -fsS -m 30 --retry 2 "https://raw.githubusercontent.com/$REPO/$commit/docker-compose.yml" | temporal)
+[ "$wants" -ge "$has" ] && [ "$wants" -le $((has + 1)) ] || fail "Temporal can't go from 1.$has to 1.$wants at once. Deploy a release in between"
+
+# An update ends notebook sessions without saving them. They end by themselves half an hour after their tab is closed.
+open=$(app_db <<<"select count(*) from notebooks_notebooksession
+  where status in ('starting', 'running') and coalesce(seen_at, created_at) > now() - interval '5 minutes'")
+[ "$open" = 0 ] || { echo "$short waits for $open open notebook session(s)"; exit 0; }
+
+echo "Updating from ${tried:-the release of the Compose file} to $tag"
+docker pull -q "$IMAGE:$tag"
+
+backup=$BACKUPS/$(date -u +%Y%m%dT%H%M%SZ)-before-$short
+rm -rf "$BACKUPS/.partial"
+mkdir -p "$BACKUPS/.partial"
+docker exec "$APP-postgres-1" pg_dumpall -U postgres | gzip >"$BACKUPS/.partial/postgres.sql.gz"
+# 1 means that a file changed meanwhile, which is fine: the dump of the database is older than the files it names.
+tar -C /var/lib/docker/volumes -czf "$BACKUPS/.partial/volumes.tar.gz" "$APP"_{repos,store,data,mlartifacts} || [ $? = 1 ]
+cp "$DIR/code/.env" "$BACKUPS/.partial/env"
+cp "$DIR/files/docker-compose.dokploy.yml" "$DIR/files/image.env" "$BACKUPS/.partial/"
+git -C "$DIR/code" rev-parse HEAD >"$BACKUPS/.partial/commit"
+
+# Dokploy clones the newest commit, so a merge during the backup would mix its Compose file with this image.
+[ "$(newest)" = "$commit" ] || { echo "main has moved on from $short, so the next commit is up"; exit 0; }
+
+mv "$BACKUPS/.partial" "$backup"
+since=$(date -u +%Y-%m-%dT%H:%M:%S.000Z)
+tag_set "$tag"
+# Dokploy's own hook for deployments. It answers 301 if the branch is the wrong one.
+code=$(jq -n --arg id "$commit" '{ref: "refs/heads/main", commits: [], head_commit: {id: $id, message: "Commit \($id[:7]) on main, deployed automatically"}}' |
+  curl -sS -m 30 -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' -H 'X-GitHub-Event: push' --data-binary @- "http://localhost:3000/api/deploy/compose/$token") || code=none
+if [ "$code" != 200 ]; then
+  tag_set "$tried"
+  rm -r -- "$backup"
+  fail "Dokploy did not accept the deployment (HTTP $code). Nothing has changed"
+fi
+echo "Backup: $backup"
+# Keeps the newest 5, and the last one of each day for 7 days.
+find "$BACKUPS" -mindepth 1 -maxdepth 1 -type d -name '*Z-before-*' -printf '%f\n' | sort -r |
+  awk '{ day = substr($0, 1, 8); last = !(day in seen); seen[day]; days += last } NR > 5 && !(last && days <= 7)' |
+  while read -r old; do rm -r -- "$BACKUPS/$old"; done
+
+state=""
+deadline=$((SECONDS + WAIT))
+while [ "$SECONDS" -lt "$deadline" ]; do
+  state=$(dokploy_db -v id="$id" -v since="$since" <<<'select status from deployment where "composeId" = :'"'id'"' and "createdAt" >= :'"'since'"' order by "createdAt" desc limit 1')
+  case $state in done | error) break ;; esac
+  sleep 5
+done
+[ "$state" = done ] || fail "The deployment of $short did not finish (status: ${state:-none}). See its log in Dokploy. Backup: $backup"
+
+for _ in $(seq 30); do
+  if [ "$(running)" = "$tag" ] && answers 2>/dev/null; then
+    echo "$short is running"
+    cloned=$(git -C "$DIR/code" rev-parse HEAD)
+    [ "$cloned" = "$commit" ] || echo "Its Compose file is already the one of ${cloned:0:7}, whose image follows"
+    exit 0
+  fi
+  sleep 2
+done
+fail "$short was deployed, but $HOST does not answer. Backup: $backup"
