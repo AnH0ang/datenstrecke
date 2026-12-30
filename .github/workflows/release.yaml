@@ -1,34 +1,120 @@
 name: Release
+# What happens to a commit on main: it is checked, and it becomes an image. If it is a release, the image and the package
+# of this run are published under its version. Nothing is built twice.
 on:
   push:
     branches: [main]
 
 permissions: {}
 
-# One run after the other, so that two merges in a row don't write the same pull request at once.
-concurrency:
-  group: ${{ github.workflow }}
-  cancel-in-progress: false
-
 jobs:
-  # Keeps a pull request open with the next version and its changelog. Merging it tags main and publishes the release.
+  ci:
+    permissions:
+      contents: read
+    uses: ./.github/workflows/ci.yaml
+
+  # sha-<commit>, for each commit that passes. The demo waits for this tag, so it means "ready to deploy".
+  # Docker's own workflow: a native runner for each platform, one manifest for both, and signed attestations.
+  image:
+    needs: ci
+    permissions:
+      contents: read
+      id-token: write # signs the attestations
+      packages: write # pushes to ghcr.io
+    uses: docker/github-builder/.github/workflows/build.yml@v1
+    with:
+      platforms: linux/amd64,linux/arm64
+      output: image
+      push: true
+      cache: true
+      sbom: true
+      meta-images: ghcr.io/anh0ang/datenstrecke
+      meta-tags: type=sha,format=long
+      set-meta-labels: true
+    secrets:
+      registry-auths: |
+        - registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+  # Keeps a pull request open with the next version and its changelog. Merging it tags main and drafts the release.
   release-please:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    # One after the other, because each run writes the same pull request.
+    concurrency:
+      group: release-please
+      queue: max
     permissions:
-      actions: write # starts the workflows of the images and of PyPI
-      contents: write # pushes the branch of the pull request, tags and publishes the release
+      contents: write # pushes the branch of the pull request, tags and drafts the release
       issues: write # creates the labels that mark a release as pending or done
       pull-requests: write
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
     steps:
       - uses: googleapis/release-please-action@v5
-        id: release
-      # GitHub starts no workflow for a tag that a workflow pushed, so this one starts them.
-      - if: steps.release.outputs.release_created
+      # The version of this commit, if it is a release. The action itself looks at the newest commit, which can be a later
+      # one, and it says nothing when the job runs again.
+      - id: tag
         run: |
-          gh workflow run images.yaml --ref "$TAG"
-          gh workflow run pypi.yaml --ref "$TAG"
+          tag=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/v" \
+            --jq '.[] | select(.object.sha == env.GITHUB_SHA) | .ref | ltrimstr("refs/tags/")')
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
         env:
-          GH_REPO: ${{ github.repository }}
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ steps.release.outputs.tag_name }}
+
+  # Names the image after the version, adds the Compose files to the release, and only then makes the release public. The
+  # file for a laptop is both files in one, with the passwords filled in, so that it starts without a .env file. Only its
+  # port stays a variable.
+  publish:
+    needs: [image, release-please]
+    if: needs.release-please.outputs.tag
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write # adds the files to the release, and publishes it
+      packages: write # tags the image
+    env:
+      IMAGE: ghcr.io/anh0ang/datenstrecke
+      TAG: ${{ needs.release-please.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - run: docker buildx imagetools create --tag "$IMAGE:$TAG" --tag "$IMAGE:latest" "$IMAGE:sha-$GITHUB_SHA"
+      - uses: docker/setup-compose-action@v2
+        with:
+          version: latest # without it, the action keeps the runner's own Compose, which doesn't know pre_start
+      - run: |
+          docker compose -f docker-compose.yml -f docker-compose.local.yml config |
+            sed -E 's#(published: "|http://localhost:)8080#\1${DATENSTRECKE_PORT:-8080}#' > "$RUNNER_TEMP/docker-compose.local.yml"
+          grep -q 'published: "${DATENSTRECKE_PORT:-8080}"' "$RUNNER_TEMP/docker-compose.local.yml"
+        env:
+          DJANGO_SECRET_KEY: only-for-this-computer
+          POSTGRES_PASSWORD: datenstrecke
+      - run: |
+          gh release upload "$TAG" docker-compose.yml "$RUNNER_TEMP/docker-compose.local.yml" --clobber
+          gh release edit "$TAG" --draft=false
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  # PyPI trusts this file and this environment, so there is no token.
+  pypi:
+    needs: [image, release-please]
+    if: needs.release-please.outputs.tag
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      id-token: write # signs in to PyPI, and signs the attestations
+    environment:
+      name: pypi
+      url: https://pypi.org/project/datenstrecke/
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: package
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1

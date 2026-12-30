@@ -218,6 +218,21 @@ To look around in the stack, open `http://localhost:8090` and sign in with `admi
 - **Sample projects** are fixtures: `churn`, `bikeshare` and `playground`. The first test that asks for one creates it through the API, which takes a minute or two. After that it stays in the stack, so run `just e2e-down` after a change to an example or to `e2e/samples.py`.
 - **Tests only read them**, and the screenshots show them too. A test that writes takes the fixture `branch`, a branch of `churn` that no other test uses, so tests run side by side.
 
+## CI
+
+A pull request and `main` run the same recipes as a developer. The workflows are in `.github/workflows`:
+
+| Workflow            | When                                       | What it does                                                                            |
+| ------------------- | ------------------------------------------ | --------------------------------------------------------------------------------------- |
+| `ci.yaml`           | On a pull request, and from `release.yaml` | Runs `just verify` and `just test`, and builds the Python package                       |
+| `pull-request.yaml` | On a pull request                          | Checks that the title is a [conventional commit](https://www.conventionalcommits.org)   |
+| `docs.yaml`         | After a change to the documentation        | Builds the site, and publishes it from `main`                                           |
+| `release.yaml`      | On each commit on `main`                   | Runs `ci.yaml`, pushes the image of the commit, and keeps the [release](#release) going |
+
+Each commit on `main` that passes gets the image `ghcr.io/anh0ang/datenstrecke:sha-<commit>`, with the full ID of the commit. No image means that the commit failed, or that its run isn't done yet. So a server that follows `main` waits for the image of the newest commit, and then starts the Compose file of that commit with `DATENSTRECKE_IMAGE_TAG=sha-<commit>`. CI never calls a server.
+
+Dependabot opens a pull request each week for new versions of the actions. For the lockfiles, run `just upgrade`.
+
 ## Release
 
 [release-please](https://github.com/googleapis/release-please) makes the releases from the commits on `main`:
@@ -225,9 +240,10 @@ To look around in the stack, open `http://localhost:8090` and sign in with `admi
 1. Merge pull requests as usual, with **Squash and merge** and a title that is a [conventional commit](https://www.conventionalcommits.org), such as `feat(server): Log what services do`. CI checks the title.
 2. `.github/workflows/release.yaml` keeps a pull request open with the title `chore(main): release X.Y.Z`. It holds the changelog and the new version in `pyproject.toml`, `uv.lock`, `docker-compose.yml` and the `Chart.yaml` of the Helm chart.
 3. To run the checks on it, click **Approve workflows to run**. GitHub asks for that because a workflow opened the pull request.
-4. Merge it. The workflow then tags `main` as `vX.Y.Z` and publishes the release on GitHub with its changelog.
-5. It also starts `.github/workflows/images.yaml` on the new tag. That builds the image `datenstrecke` for amd64 and arm64, and pushes it to `ghcr.io/anh0ang` as `vX.Y.Z` and `latest`. Then it adds `docker-compose.yml` and `docker-compose.local.yml`, which run the image of `vX.Y.Z`, to the release for people to download. If a build fails, re-run its failed jobs soon: until then, the release has no file to download.
-6. And it starts `.github/workflows/pypi.yaml` on the new tag. That builds the Python package and publishes it to [PyPI](https://pypi.org/project/datenstrecke/) as `X.Y.Z`. PyPI never takes the same version twice, so a mistake in a published package needs a new release.
+4. Merge it. The workflow then tags `main` as `vX.Y.Z` and drafts the release with its changelog.
+5. Once the commit has passed and has its image, the same run publishes both. The image gets the tags `vX.Y.Z` and `latest`. The Python package goes to [PyPI](https://pypi.org/project/datenstrecke/) as `X.Y.Z`. The release gets `docker-compose.yml` and `docker-compose.local.yml` for people to download, and becomes public. Nothing is built again, so a release is what CI has tested.
+
+If a job fails, re-run the failed jobs of that run. The release stays a draft, which nobody else sees, until its image and its files are there. PyPI never takes the same version twice, so a mistake in a published package needs a new release.
 
 | Title                                                       | Version before 1.0                                | Version from 1.0 on |
 | ----------------------------------------------------------- | ------------------------------------------------- | ------------------- |
@@ -244,7 +260,7 @@ The workflow needs two settings of the repository. Under **Settings** > **Action
 
 GitHub creates the package of the image as private. To let everybody pull it without signing in, change its visibility to public in its settings, once. A public package can't become private again.
 
-PyPI needs no token. It trusts the workflow, once the owner of the project on PyPI has added it as a [trusted publisher](https://docs.pypi.org/trusted-publishers/) with the owner `AnH0ang`, the repository `datenstrecke`, the workflow `pypi.yaml` and the environment `pypi`. Before the first release there is no project yet, so add it as a [pending publisher](https://docs.pypi.org/trusted-publishers/creating-a-project-through-oidc/) for the name `datenstrecke`. If a release came first, add the publisher and re-run the failed job.
+PyPI needs no token. It trusts the workflow, once the owner of the project on PyPI has added it as a [trusted publisher](https://docs.pypi.org/trusted-publishers/) with the owner `AnH0ang`, the repository `datenstrecke`, the workflow `release.yaml` and the environment `pypi`. Before the first release there is no project yet, so add it as a [pending publisher](https://docs.pypi.org/trusted-publishers/creating-a-project-through-oidc/) for the name `datenstrecke`. If a release came first, add the publisher and re-run the failed job.
 
 ## Not built yet
 
