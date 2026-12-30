@@ -1,10 +1,11 @@
-"""What goes wrong in `prod` without an event of its own: a run that goes on for too long, a trigger that never fired.
+"""What goes wrong in `prod` without an event of its own: a run that goes on for too long, a trigger that never fired,
+a dataset that nobody has built for too long.
 
 A schedule asks every few minutes. It runs on the interactive pool, so that it also works when no worker of the default
 pool is left.
 """
 
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 import structlog
@@ -16,10 +17,12 @@ from datenstrecke.integrations import temporal
 from datenstrecke.projects.models import MAIN, PROD, Project
 from datenstrecke.projects.selectors.projects import definition_get, manifest_get
 from datenstrecke.runs.models import NodeExecution, Run, TriggerState
+from datenstrecke.runs.notify import Notify
 from datenstrecke.runs.selectors.lateness import run_overlaps, run_times
+from datenstrecke.runs.selectors.nodes import NodeState, node_state_list
 from datenstrecke.runs.selectors.triggers import schedule_id
-from datenstrecke.runs.services.alerts import alert_open
-from datenstrecke.runs.services.notifications import run_notify, trigger_missed_notify
+from datenstrecke.runs.services.alerts import alert_close, alert_open
+from datenstrecke.runs.services.notifications import dataset_age_notify, run_notify, trigger_missed_notify
 
 logger = structlog.get_logger(__name__)
 
@@ -31,7 +34,7 @@ def lateness_schedule() -> None:
 
 
 def lateness_check(*, now: datetime | None = None) -> None:
-    """Look at every project with a rule that asks for one of the two events."""
+    """Look at every project with a rule that asks for one of these events."""
     now = now or timezone.now()
     schedules: dict[str, datetime | None] | None = None
     for project in Project.objects.filter(channels__isnull=False).distinct():
@@ -43,6 +46,8 @@ def lateness_check(*, now: datetime | None = None) -> None:
             if manifest and "trigger_missed" in wanted:
                 schedules = temporal.schedule_list("trigger:") if schedules is None else schedules
                 triggers_missed_check(project=project, manifest=manifest, schedules=schedules, now=now)
+            if manifest and "dataset_outdated" in wanted:
+                datasets_outdated_check(project=project, rules=manifest.notify, now=now)
         except Exception:
             # Whatever is wrong with one project, the others still want to know.
             logger.exception("lateness was not checked", project=project.slug)
@@ -98,6 +103,46 @@ def obstacle(*, project: Project, state: TriggerState) -> str:
     return ""
 
 
+def datasets_outdated_check(*, project: Project, rules: list[Notify], now: datetime) -> None:
+    """Compare the age of what `prod` holds with what the datasets promise. Told once, and once when it is over."""
+    promised = {state.node: state for state in node_state_list(project=project, environment=PROD, now=now)}
+    promised = {name: state for name, state in promised.items() if state.max_age and state.built_at}
+    outdated = [state for state in promised.values() if state.outdated]
+    for state in outdated:
+        alert = alert_open(project=project, event="dataset_outdated", subject=state.node)
+        text = "\n".join(filter(None, [age_in_words(state=state, now=now), hindrance(state=state)]))
+        dataset_age_notify(
+            project=project, rules=rules, event="dataset_outdated", state=state, text=text, alerts=[alert]
+        )
+    over = project.alerts.filter(event="dataset_outdated").exclude(subject__in=[state.node for state in outdated])
+    for name in [*over.values_list("subject", flat=True)]:
+        # Without a promise, there is nothing to say about its age any more.
+        if alert_close(project=project, events=["dataset_outdated"], subject=name) and (state := promised.get(name)):
+            text = age_in_words(state=state, now=now)
+            dataset_age_notify(project=project, rules=rules, event="dataset_fresh", state=state, text=text)
+
+
+def age_in_words(*, state: NodeState, now: datetime) -> str:
+    assert state.built_at
+    built, whose = (
+        state.built_at.astimezone(UTC),
+        "Its snapshot" if state.snapshot else f"The snapshot of {state.dataset}",
+    )
+    age = in_words(now - built)
+    return f"{whose} is from {built:%Y-%m-%d %H:%M} UTC, {age} ago. It may get {state.max_age} old"
+
+
+def hindrance(*, state: NodeState) -> str:
+    """What the last build of an outdated dataset says about the reason."""
+    if state.last is None or state.snapshot is None or state.last.created_at < state.snapshot.built_at:
+        return ""
+    if state.last.status == NodeExecution.Status.WAITING:
+        return "A newer snapshot waits for an approval"
+    return f"Its last build failed: {state.last.error}" if state.last.status == NodeExecution.Status.FAILED else ""
+
+
 def in_words(duration: timedelta) -> str:
     hours, minutes = divmod(round(duration.total_seconds() / 60), 60)
+    if hours >= 48:
+        return f"{hours // 24} d {hours % 24} h"
     return f"{hours} h {minutes} min" if hours else f"{minutes} min" if minutes else "less than a minute"

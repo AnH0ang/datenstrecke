@@ -5,7 +5,8 @@
   <p>
     <a href="https://anh0ang.github.io/datenstrecke/">Documentation</a> ·
     <a href="https://anh0ang.github.io/datenstrecke/quickstart/">Quickstart</a> ·
-    <a href="https://anh0ang.github.io/datenstrecke/self-hosting/docker-compose/">Self-hosting</a>
+    <a href="https://anh0ang.github.io/datenstrecke/self-hosting/docker-compose/">Self-hosting</a> ·
+    <a href="https://demo.datenstrecke.com">Demo</a>
   </p>
 </div>
 
@@ -129,6 +130,8 @@ If you know another tool, start with [Coming from KNIME](https://anh0ang.github.
 
 ## Getting started
 
+A demo of the Studio runs at [demo.datenstrecke.com](https://demo.datenstrecke.com). Anybody can sign up there, and a new account sees a project once somebody gives it a role in it. To try everything right away, run datenstrecke yourself:
+
 **With the Studio**, you need [Docker](https://docs.docker.com/get-docker/) with Compose 5.3 or newer. One command starts everything:
 
 ```bash
@@ -150,7 +153,7 @@ cd churn && uv run datenstrecke build
 
 ## Contributing
 
-[CONTRIBUTING.md](CONTRIBUTING.md) says how to start the stack from the sources, and describes the repository, the recipes for development and what is not built yet.
+[CONTRIBUTING.md](CONTRIBUTING.md) says how to start the stack from the sources, and describes the repository, the recipes for development and what is not built yet. If you find a security hole, please report it as [SECURITY.md](SECURITY.md) says, and not in a public issue.
 
 ## License
 

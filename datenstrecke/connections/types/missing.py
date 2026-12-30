@@ -9,5 +9,8 @@ class MissingConnection:
     def __init__(self, reason: str) -> None:
         self.reason = reason
 
+    def close(self) -> None:
+        return
+
     def __getattr__(self, name: str) -> Any:
         raise DefinitionError(self.reason, field="connection")

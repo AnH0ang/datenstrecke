@@ -27,6 +27,7 @@ export function useFileSave({ quiet = false } = {}) {
         ),
         client.invalidateQueries({ queryKey: flowFileListQueryKey({ path, query: { ref: branch } }) }),
         client.invalidateQueries({ queryKey: [{ _id: "fileList" }] }),
+        client.invalidateQueries({ queryKey: [{ _id: "agentsFileGet" }] }),
         client.invalidateQueries({ queryKey: [{ _id: "branchList" }] }),
         client.invalidateQueries({ queryKey: [{ _id: "reportList" }] }),
       ]);

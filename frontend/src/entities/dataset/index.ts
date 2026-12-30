@@ -10,5 +10,6 @@ export {
   TRUST,
   type Trust,
 } from "./model/labels";
+export { AgeBadge } from "./ui/AgeBadge";
 export { TagLinks } from "./ui/TagLinks";
 export { TrustBadge } from "./ui/TrustBadge";

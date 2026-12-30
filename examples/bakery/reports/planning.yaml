@@ -47,10 +47,15 @@ items:
   - type: table
     title: The first days of the baking plan
     query: |
-      SELECT day, shop, product, expected, trays
+      SELECT day, product, SUM(expected) AS expected, SUM(trays) AS trays
       FROM baking_plan
-      ORDER BY day, shop, product
-    rows: 10
+      GROUP BY day, product
+      ORDER BY day, product
+    rows: 15   # three days of five products
+    totals:
+      - column: expected
+      - column: trays
+    subtotals: day
     width: half
 
   - type: chart

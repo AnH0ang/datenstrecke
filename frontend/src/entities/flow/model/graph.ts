@@ -70,8 +70,10 @@ export type FlowNode = {
   declared: boolean;
   /** Of a dataset: the transform that writes it and the port it comes from. */
   writer?: { name: string; port: string };
-  /** Of a dataset: whether it lives in a connection. */
+  /** Of a dataset: whether it lives in a connection, or in another project. */
   external: boolean;
+  /** Of a dataset: whether it is one that another project shares. */
+  foreign: boolean;
   /** Of a dataset: whether its rows stand in the flow, because somebody typed them in. */
   typed: boolean;
   /** Of a transform: whether a build runs it. */
@@ -100,6 +102,8 @@ export type FlowGraph = {
 export const NOTE_COLORS = ["yellow", "blue", "green", "pink"] as const;
 export type NoteColor = (typeof NOTE_COLORS)[number];
 export const MANIFEST = "datenstrecke.yaml";
+/** Rules of the project for the assistant and other agents. The server reads this one file and no other. */
+export const AGENTS = "AGENTS.md";
 export const TRANSFORM_TYPES: BuiltIn[] = [
   "query",
   "filter",
@@ -252,6 +256,7 @@ export function graphDerive(files: Files, valid: Files = {}, functions: Function
         value: inner,
         declared: true,
         external: false,
+        foreign: false,
         typed: false,
         enabled: inner.enabled !== false,
         inputs: slots(names(inner.inputs), signature.inputs, signature.more),
@@ -305,7 +310,8 @@ export function graphDerive(files: Files, valid: Files = {}, functions: Function
       value,
       declared,
       ...(writer ? { writer: { name: writer.name, port: writer.port } } : {}),
-      external: typeof value.connection === "string" && value.connection !== "",
+      external: (typeof value.connection === "string" && value.connection !== "") || value.dataset !== undefined,
+      foreign: value.dataset !== undefined,
       typed: isObject(value.values),
       enabled: true,
       inputs: [],

@@ -1,10 +1,11 @@
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { useNavigate, useSearch } from "@tanstack/react-router";
+import { useLocation, useNavigate, useSearch } from "@tanstack/react-router";
 import { cn } from "cn";
-import { ChartColumnIcon, HistoryIcon, PlayIcon, Table2Icon } from "lucide-react";
+import { ChartColumnIcon, HistoryIcon, LinkIcon, PlayIcon, Table2Icon } from "lucide-react";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { toast } from "sonner";
 
 import { useEnvironment } from "@/entities/environment";
 import { queryRun } from "@/shared/api";
@@ -25,6 +26,7 @@ import { CodeEditor } from "@/widgets/code-editor";
 import { DataTable } from "@/widgets/data-table";
 import { AddToReport } from "@/widgets/report-add";
 
+import { queryLink, queryLinkRead } from "../model/link";
 import type { QuerySearch } from "../model/search";
 import { FlowAdd } from "./FlowAdd";
 import { ResultMenu } from "./ResultMenu";
@@ -38,6 +40,7 @@ const startOf = (name: string) => `SELECT *\nFROM ${name}\nLIMIT 100\n`;
 export function QueryPage() {
   const { project, env, path, query, allowed } = useEnvironment();
   const start = useSearch({ strict: false }) as QuerySearch;
+  const { hash, state } = useLocation();
   const navigate = useNavigate();
   const [text, store] = useStored(`query:${project}`, "");
   // The keys for running can come before the page has drawn the last letter.
@@ -50,22 +53,33 @@ export function QueryPage() {
   const [asked, setAsked] = useState<{ query: string; at: number } | null>(null);
   const [view, setView] = useState("table");
   const [chart, setChart] = useState<ChartSpec | null>(null);
+  const keep = (query: string) => setRecent([query, ...recent.filter((item) => item !== query)].slice(0, KEPT));
   const sources = useSources();
   const blocked = allowed("dataset:preview");
 
+  /** Whether the query in the editor came with the address, and nobody has run it yet. */
+  const [linked, setLinked] = useState(false);
+
   useEffect(() => {
-    if (!start.dataset && !start.query) return;
-    setText(start.query ?? startOf(start.dataset ?? ""));
-    if (start.query) {
-      setChart(start.chart ?? null);
-      setView(start.chart ? "chart" : "table");
-      // Somebody who opens a query of a report wants its result.
-      setAsked({ query: start.query, at: Date.now() });
-    }
+    if (!start.dataset && !start.query && !hash) return;
+    const given = hash ? queryLinkRead(hash) : start;
+    if (given) {
+      const { dataset = "", query: wanted = startOf(dataset), chart: drawn } = given;
+      // What was in the editor is not lost.
+      if (text.trim() && text !== wanted) keep(text);
+      setText(wanted);
+      setLinked(given.query !== undefined);
+      if (given.query) {
+        setChart(drawn ?? null);
+        setView(drawn ? "chart" : "table");
+        // Somebody who opens a query of a report wants its result.
+        setAsked(state.run ? { query: given.query, at: Date.now() } : null);
+      }
+    } else toast.error(t`The link is not complete, so its query cannot be read. Ask for it again`);
     // The address has done its part, and a reload keeps what was typed since.
-    void navigate({ to: ".", search: { env }, replace: true });
+    void navigate({ to: ".", search: { env }, hash: "", state: {}, replace: true });
     // oxlint-disable-next-line react/exhaustive-deps
-  }, [start.dataset, start.query]);
+  }, [start.dataset, start.query, hash]);
 
   const { data, error, isFetching } = useQuery({
     queryKey: ["query", project, env, asked],
@@ -84,7 +98,18 @@ export function QueryPage() {
     const written = newest.current;
     if (!written.trim() || blocked) return;
     setAsked({ query: written, at: Date.now() });
-    setRecent([written, ...recent.filter((item) => item !== written)].slice(0, KEPT));
+    keep(written);
+  };
+  const share = async () => {
+    const page = `${window.location.origin}${window.location.pathname}?${new URLSearchParams({ env })}`;
+    const link = queryLink(page, newest.current, view === "chart" && fits ? fits : undefined);
+    if (!link) return void toast.error(t`The query is too long for a link. Add it to a report to share it`);
+    try {
+      await navigator.clipboard.writeText(link);
+    } catch {
+      return void toast.error(t`The browser did not allow the copy`, { description: link });
+    }
+    toast.success(t`Link copied`, { description: t`It opens this query for everybody who has access to the project` });
   };
   useCommands([
     { id: "query-run", title: t`Run the query`, group: "Query", shortcut: "mod+enter", run, disabled: blocked },
@@ -120,6 +145,9 @@ export function QueryPage() {
                 ))}
               </DropdownMenuContent>
             </DropdownMenu>
+            <Button variant="outline" disabled={!text.trim()} onClick={() => void share()}>
+              <LinkIcon /> <Trans>Copy link</Trans>
+            </Button>
             <FlowAdd query={text} sources={sources.data ?? []} />
             <ActionButton blocked={blocked} disabled={!text.trim()} onClick={run}>
               {isFetching ? <Spinner /> : <PlayIcon />} <Trans context="verb">Run</Trans>
@@ -128,7 +156,7 @@ export function QueryPage() {
           </>
         }
       />
-      <div className="grid items-start gap-6 lg:grid-cols-[250px_minmax(0,1fr)]">
+      <div data-guide="query" className="grid items-start gap-6 lg:grid-cols-[250px_minmax(0,1fr)]">
         <TableList
           sources={sources}
           onInsert={(name) => setText(text.trim() ? `${text.trimEnd()} ${name}` : startOf(name))}
@@ -174,7 +202,9 @@ export function QueryPage() {
                 <p className="p-10 text-center text-sm text-muted-foreground">
                   {isFetching
                     ? t`Running the query…`
-                    : t`Run a query to see its rows, or click a dataset to start one.`}
+                    : linked
+                      ? t`This query came with a link. Read it, and then click Run to see its rows.`
+                      : t`Run a query to see its rows, or click a dataset to start one.`}
                 </p>
               )
             ) : view === "table" || !fits ? (

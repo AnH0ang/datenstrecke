@@ -30,6 +30,7 @@ export {
   transformsOf,
 } from "./model/edits";
 export {
+  AGENTS,
   checkKey,
   connectionProblem,
   EMPTY_FLOW,
@@ -59,7 +60,10 @@ export {
   type TransformType,
   type Value,
 } from "./model/graph";
+export { type FlowTest, flowTestsAdd, flowTestsRead, isFlowTests, isTestable } from "./model/flow-tests";
+export { collapsedMove, groupLabel, groupMove, groupPath, groupsAround } from "./model/groups";
 export { linkRead } from "./model/links";
+export { filesNewer, filesShared, type Newest } from "./model/rebase";
 export { isNumber, type Param, paramProblem, paramsOf, paramTyped } from "./model/params";
 export { type Plugin, flowSchemaOptions, pluginOf } from "./model/plugins";
 export {
@@ -73,6 +77,7 @@ export {
   outputsNamed,
   type Port,
 } from "./model/ports";
+export { aspectsOf, proposalsLeft } from "./model/proposals";
 export { singleField, singleOp, singleSet } from "./model/single";
 export { codeRead } from "./model/python";
 export { type Carried, columnCarry, columnRename, type Known } from "./model/carry";
@@ -93,7 +98,7 @@ export {
 } from "./model/table";
 export { sqlName } from "./model/sql";
 export { stepsAlone, stepsCopy, stepsPaste } from "./model/steps";
-export { changedFiles, overridesOf, useFlowDocument, useLeaveWarning } from "./model/store";
+export { changedFiles, overridesOf, useFlowDocument } from "./model/store";
 export { useBranchGraph, useFlowGraph, useFunctions, usePlugins } from "./model/use-graph";
 export { isTraining, type Place, WHOLE } from "./model/follow";
 export { type ColumnLineage, columnLineage, type Gap, type Hop, type Use } from "./model/lineage";

@@ -7,6 +7,7 @@ from rest_framework import serializers
 from rest_framework.response import Response
 
 from datenstrecke.access.scopes import Scope
+from datenstrecke.access.selectors import scope_granted
 from datenstrecke.api.base import BaseApi
 from datenstrecke.api.request import Request
 from datenstrecke.api.utils import inline_serializer
@@ -170,6 +171,12 @@ class ChartCreateApi(BaseApi):
                 "label": serializers.CharField(allow_blank=True, default=""),
             },
             help_text="Lines across the chart, such as a target",
+        )
+        trend = serializers.CharField(
+            allow_blank=True,
+            default="",
+            trim_whitespace=False,
+            help_text="For a figure: a column with dates. The answer then has a point for each period",
         )
 
         def validate(self, attrs: dict) -> dict:
@@ -335,13 +342,14 @@ class RelationListApi(BaseApi):
 class RequestTryApi(BaseApi):
     """Send one request to a web service through its connection, and see the answer as it came.
 
-    It helps to find out where the rows are. A secret that the service repeats is blanked out.
+    It helps to find out where the rows are. A secret that the service repeats is blanked out. A POST can change
+    something in the service, so it takes the scopes of a build as well.
     """
 
     scope = Scope.DATASET_PREVIEW
 
     class InputSerializer(serializers.Serializer):
-        request = serializers.DictField(help_text="As in a dataset: path, params, rows and pages")
+        request = serializers.DictField(help_text="As in a dataset, such as path, params, body, rows and pages")
         format = serializers.CharField(allow_null=True, default=None, help_text="Told by the answer when omitted")
         options = serializers.DictField(default=dict)
 
@@ -368,6 +376,15 @@ class RequestTryApi(BaseApi):
         serializer = self.InputSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
+        asked = serializer.validated_data["request"]
+        if asked.get("method", "GET") != "GET":
+            path = str(asked.get("path", "")).partition("?")[0]
+            self.audit_target = f"{name}: {asked['method']} {''.join(filter(str.isprintable, path))}".rstrip()
+            for scope in (Scope.FLOW_RUN, Scope.CONNECTION_USE):
+                if not scope_granted(
+                    user=request.user, scope=scope, project=project, environment=self.env, token=request.auth
+                ):
+                    self.permission_denied(request, message=f"Missing scope {scope}")
         answer = request_try(
             project=project_get(slug=project), environment=self.env, connection=name, **serializer.validated_data
         )

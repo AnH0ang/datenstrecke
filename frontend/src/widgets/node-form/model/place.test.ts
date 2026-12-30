@@ -6,8 +6,9 @@ const FILE = "flows/main.yaml";
 const flow = (body: string) => ({ [FILE]: `datasets:\n  orders:\n    connection: api\n${body}` });
 
 test("a connection says what its datasets name", () => {
-  expect(["rest", "sftp", "iceberg", "other", undefined].map(placeKindOf)).toEqual([
+  expect(["rest", "sftp", "webdav", "iceberg", "other", undefined].map(placeKindOf)).toEqual([
     "request",
+    "path",
     "path",
     "table",
     undefined,

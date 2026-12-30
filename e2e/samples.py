@@ -6,10 +6,9 @@ from pathlib import Path
 from tempfile import gettempdir
 from typing import NamedTuple
 
-import httpx
 from filelock import FileLock
 
-from e2e.api import STACK, Api
+from e2e.api import Api, person
 
 # The branch that a new project opens on. Each sample has one.
 BRANCH = "first-steps"
@@ -88,14 +87,13 @@ def playground(api: Api) -> None:
 
 
 def colleague(api: Api) -> Api:
-    """A service account that may edit the flows of the project."""
-    account = api.post(f"{api.project}/service-accounts/create", {"name": "colleague"})["id"]
+    """Another person, who may edit the flows of the project. What a service account commits would count as a commit of
+    the administrator, who makes its token."""
+    email = "colleague@example.com"
+    client = person("Kim Colleague", email, "also-only-for-e2e")
     roles = {role["name"]: role["id"] for role in api.get(f"{api.project}/members")["roles"]}
-    member = {"kind": "service", "principal": account, "role": roles["developer"]}
+    member = {"kind": "person", "principal": email, "role": roles["developer"]}
     api.post(f"{api.project}/members/create", member)
-    token = {"name": "commit", "scopes": ["flow:read", "flow:write"]}
-    secret = api.post(f"{api.project}/service-accounts/{account}/tokens", token)["secret"]
-    client = httpx.Client(base_url=STACK, timeout=200, headers={"Authorization": f"Bearer {secret}"})
     return Api(client, api.project.removeprefix("/projects/"))
 
 

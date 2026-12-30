@@ -1,4 +1,4 @@
-import { t } from "@lingui/core/macro";
+import { plural, t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { useEnvironment } from "@/entities/environment";
-import { manifestSet } from "@/entities/flow";
+import { manifestSet, useFlowDocument } from "@/entities/flow";
 import { useInstanceAllowed } from "@/entities/session";
 import { useManifest } from "@/features/file-save";
 import { ProjectCopy } from "@/features/project-copy";
@@ -17,6 +17,7 @@ import {
   projectListQueryKey,
   projectSyncMutation,
   projectUpdateMutation,
+  readerListOptions,
 } from "@/shared/api";
 import { url, useAppForm, useStore, wholeNumber } from "@/shared/form";
 import { ActionButton, Ago, Confirm, Loaded, Name, Page, PageHeader, StatusBadge } from "@/shared/kit";
@@ -24,6 +25,7 @@ import { FieldGroup } from "@/shared/ui/field";
 import { Input } from "@/shared/ui/input";
 
 import { Section } from "./Section";
+import { listed } from "@/shared/lib/format";
 import { textOf } from "@/shared/lib/text";
 
 export function GeneralSettings() {
@@ -57,12 +59,17 @@ export function GeneralSettings() {
   const remove = useMutation({
     ...projectDeleteMutation(),
     onSuccess: async () => {
+      useFlowDocument.getState().discard();
       await navigate({ to: "/" });
       await client.invalidateQueries({ queryKey: projectListQueryKey() });
       toast.success(t`${project} is deleted`);
     },
     onError: failed,
   });
+  /** The other projects that lose something. */
+  const { data: read } = useQuery({ ...readerListOptions({ path }), enabled: !allowed("flow:read") });
+  const readers = [...new Set(read?.readers.map((reader) => reader.project))];
+  const lost = [...new Set(read?.readers.map((reader) => reader.dataset))].join(", ");
   const written = textOf(manifest.value.description);
   const about = useAppForm({
     defaultValues: { text: written },
@@ -179,7 +186,7 @@ export function GeneralSettings() {
                     <field.TextField
                       id="remote-token"
                       label={t`Access token`}
-                      description={t`It can be replaced but never read back.`}
+                      description={t`It can be replaced but never read back. A new address needs it again.`}
                       type="password"
                       autoComplete="off"
                       placeholder={t`Unchanged`}
@@ -276,10 +283,20 @@ export function GeneralSettings() {
         open={deleting}
         onOpenChange={setDeleting}
         title={t`Delete ${project} for good?`}
-        description={t`The repository, all data and all history are gone at once.`}
+        description={[
+          t`The repository, all data and all history are gone at once.`,
+          ...(readers.length
+            ? [
+                plural(readers.length, {
+                  one: `${listed(readers)} reads datasets of this project, and can no longer build them: ${lost}.`,
+                  other: `${listed(readers)} read datasets of this project, and can no longer build them: ${lost}.`,
+                }),
+              ]
+            : []),
+        ].join(" ")}
         action={t`Delete project`}
         destructive
-        onConfirm={() => remove.mutate({ path, body: { confirm: project } })}
+        onConfirm={() => remove.mutate({ path, body: { confirm: project, despite_readers: readers.length > 0 } })}
       />
     </Page>
   );

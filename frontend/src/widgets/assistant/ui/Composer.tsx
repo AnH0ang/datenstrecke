@@ -2,7 +2,7 @@ import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { cn } from "cn";
 import { ArrowUpIcon, SquareIcon } from "lucide-react";
-import { type KeyboardEvent, useRef, useState } from "react";
+import { type KeyboardEvent, type ReactNode, useRef, useState } from "react";
 
 import { type FlowGraph, NodeTile } from "@/entities/flow";
 import { IconButton } from "@/shared/kit";
@@ -34,10 +34,13 @@ export function Composer({
   assistant,
   graph,
   selected,
+  children,
 }: {
   assistant: Assistant;
   graph: FlowGraph;
   selected: string[];
+  /** What to know before somebody writes. */
+  children: ReactNode;
 }) {
   const { models, model, building, busy, locked } = assistant;
   const field = useRef<HTMLTextAreaElement>(null);
@@ -108,6 +111,7 @@ export function Composer({
           ))}
         </div>
       )}
+      {children}
       <div className="rounded-lg border bg-secondary-background has-[textarea:focus-visible]:ring-2 has-[textarea:focus-visible]:ring-ring has-[textarea:focus-visible]:ring-offset-2 has-[textarea:focus-visible]:ring-offset-background">
         {selected.length > 0 && (
           <div className="flex flex-wrap gap-1 px-3 pt-2" title={t`What is selected on the canvas goes along`}>

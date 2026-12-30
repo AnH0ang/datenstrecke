@@ -5,8 +5,9 @@ import { DefaultChatTransport, lastAssistantMessageIsCompleteWithToolCalls, type
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
-import { useEnvironment } from "@/entities/environment";
-import { checkOptions, type Files, overridesOf, useFlowDocument } from "@/entities/flow";
+import { branchOf, useEnvironment } from "@/entities/environment";
+import { changedFiles, checkOptions, type Files, overridesOf, useFlowDocument } from "@/entities/flow";
+import { flowMerge } from "@/features/file-save";
 import { type Handover, useHandover } from "@/features/run-explain";
 import {
   branchListOptions,
@@ -16,22 +17,25 @@ import {
   conversationListQueryKey,
   csrfHeaders,
   errorText,
-  languageModelListOptions,
 } from "@/shared/api";
 import { useStored } from "@/shared/lib/storage";
 
 import { type Change, changesOf } from "./changes";
-import type { Proposal } from "./descriptions";
-import type { Code, Desk } from "./desk";
+import type { Code, Desk, Drafts } from "./desk";
 import { brokenDrop, type Exchange, exchangesOf, sightWrite, stepsOf, unsentOf, wordsOf } from "./messages";
-import { type Failure, failureRead, shownAs } from "./runs";
-import { TOOLS } from "./tools";
+import { proofFacts } from "./proof";
+import { checkFacts, cleanerAt, type Failure, failureRead, shownAs } from "./runs";
+import { toolRun, TOOLS } from "./tools";
+import { type Try, tryKey, tryStart, unsavedIn, useTries } from "./tries";
+import { useLanguageModel } from "./use-language-model";
+import { useProof } from "./use-proof";
 
 /** Steps of the model for one question, before somebody has to say that it may go on. */
 const MOST_STEPS = 25;
 
 /** What one answer did to the flow. */
 type Turn = {
+  env: string;
   before: Files;
   after: Files | null;
   /** Somebody edited the flow in between, so going back would lose that. */
@@ -39,6 +43,11 @@ type Turn = {
   undone: boolean;
 };
 export type Edited = { changes: Change[]; undone: boolean; blocked: string | undefined };
+
+/** What the model proposes and nobody has answered yet. */
+export type Reviewed = {
+  [Kind in keyof Drafts]: { kind: Kind; items: Drafts[Kind][]; answer: (taken: Drafts[Kind][]) => void };
+}[keyof Drafts];
 
 /** A conversation that this page has open or had open, and what its callbacks share while it runs. */
 type Talk = {
@@ -81,14 +90,11 @@ export function useAssistant({ open, flow, file, selected, problems }: Looking &
   const { project, env, branch, isMain, path, allowed, locked } = useEnvironment();
   const client = useQueryClient();
   const denied = allowed("assistant:use");
-  const [wanted, setWanted] = useStored(`assistant-model:${project}`, "");
   const [building, setBuilding] = useStored("assistant-builds", true);
   const [used, setUsed] = useState(false);
   const enabled = (open || used) && !denied;
 
-  const listed = useQuery({ ...languageModelListOptions({ path }), enabled });
-  const models = listed.data?.language_models ?? [];
-  const model = models.find((item) => item.name === wanted) ?? models[0];
+  const { listed, models, model, setWanted } = useLanguageModel(enabled);
   // It is read once. From then on, this page knows more than the server.
   const latest = conversationLatestOptions({ path });
   const known = useQuery({
@@ -106,9 +112,10 @@ export function useAssistant({ open, flow, file, selected, problems }: Looking &
   const [turns, setTurns] = useState<Record<string, Turn>>({});
   const [running, setRunning] = useState(0);
   const [asked, setAsked] = useState<{ codes: Code[]; answer: (allowed: boolean) => void } | null>(null);
-  const [reviewed, setReviewed] = useState<{ proposals: Proposal[]; answer: (taken: Proposal[]) => void } | null>(null);
+  const [reviewed, setReviewed] = useState<Reviewed | null>(null);
   const [listing, setListing] = useState(false);
   const files = useFlowDocument((state) => state.files);
+  const base = useFlowDocument((state) => state.base);
 
   const [talks] = useState(() => new Map<string, Talk>());
   const [first] = useState(() => crypto.randomUUID());
@@ -123,6 +130,7 @@ export function useAssistant({ open, flow, file, selected, problems }: Looking &
     open: flow,
     flow: file,
     seesRows: (model?.sees_rows ?? false) && !allowed("dataset:preview"),
+    editing: live.current.editing,
     client,
     edit: (change) => {
       const document = useFlowDocument.getState();
@@ -145,18 +153,18 @@ export function useAssistant({ open, flow, file, selected, problems }: Looking &
         talk.refuse = () => answer(false);
         setAsked({ codes, answer });
       }),
-    review: (proposals) =>
-      new Promise((resolve) => {
-        const answer = (taken: Proposal[]) => {
+    review: <Kind extends keyof Drafts>(kind: Kind, items: Drafts[Kind][]) =>
+      new Promise<Drafts[Kind][]>((resolve) => {
+        const answer = (taken: Drafts[Kind][]) => {
           setReviewed(null);
           resolve(taken);
         };
         talk.refuse = () => answer([]);
-        setReviewed({ proposals, answer });
+        setReviewed({ kind, items, answer } as unknown as Reviewed);
       }),
   });
-  const live = useRef({ deskOf, model: "", editing: false });
-  live.current = { deskOf, model: model?.name ?? "", editing: building && !locked };
+  const live = useRef({ deskOf, model: "", editing: false, branch });
+  live.current = { deskOf, model: model?.name ?? "", editing: building && !locked, branch };
 
   /** A conversation of this page, which is made when it is not there yet. */
   const talkOf = (id: string, messages: UIMessage[] = []): Talk => {
@@ -173,6 +181,7 @@ export function useAssistant({ open, flow, file, selected, problems }: Looking &
           body: {
             language_model: live.current.model,
             editing: live.current.editing,
+            branch: live.current.branch,
             messages: unsentOf(all),
           },
         }),
@@ -187,15 +196,14 @@ export function useAssistant({ open, flow, file, selected, problems }: Looking &
         void client.invalidateQueries({ queryKey: conversationListQueryKey({ path: { project } }) });
       },
       onToolCall: ({ toolCall: { toolName, toolCallId, input } }) => {
-        const tool = TOOLS[toolName];
         // The server answers the others itself.
-        if (!tool) return;
+        if (!TOOLS[toolName]) return;
         setRunning((count) => count + 1);
         // One after the other, because each edit starts from the one before.
         talk.queue = talk.queue.then(async () => {
           try {
             if (talk.stopped) throw new Error("The person stopped this");
-            const output = await tool.run(tool.input.parse(input), live.current.deskOf(talk));
+            const output = await toolRun(toolName, input, live.current.deskOf(talk));
             void chat.addToolOutput({ tool: toolName, toolCallId, output });
           } catch (error) {
             void chat.addToolOutput({ state: "output-error", tool: toolName, toolCallId, errorText: errorText(error) });
@@ -225,6 +233,9 @@ export function useAssistant({ open, flow, file, selected, problems }: Looking &
   // The page takes the unsaved flow along, so an answer that goes on would have nothing to work on.
   useEffect(() => () => void chat.stop(), [chat]);
 
+  const commit = useFlowDocument((state) => state.commit);
+  const unsaved = useMemo(() => unsavedIn(base, files), [base, files]);
+  const dirty = changedFiles(base, files).length > 0;
   const busy = status === "submitted" || status === "streaming" || running > 0;
   const capped =
     !busy &&
@@ -232,7 +243,28 @@ export function useAssistant({ open, flow, file, selected, problems }: Looking &
     stepsOf(messages.at(-1)) >= talk.limit &&
     lastAssistantMessageIsCompleteWithToolCalls({ messages });
 
+  const exchanges: Exchange[] = useMemo(() => exchangesOf(messages), [messages]);
+  // Everything that somebody tried in this conversation, by the place of the question.
+  const kept = useTries((state) => state.tries);
+  const tries: (Try | undefined)[] = exchanges.map((_, place) => kept[tryKey(chat.id, place)]);
+  const newest = tries.findLastIndex(Boolean);
+  const newestKey = tryKey(chat.id, newest);
+  const { proof } = useProof(newestKey, enabled ? tries[newest] : undefined);
+  /** What came out of the last try, if the model has not read it. It is told no value that it may not see. */
+  const triedRead = async (): Promise<object | undefined> => {
+    const tried = tries[newest];
+    if (!tried || tried.told || !proof) return undefined;
+    const desk = deskOf(talk);
+    const clean = await cleanerAt(desk, tried.commit);
+    if (tried.proof) useTries.getState().change(newestKey, { told: true });
+    const facts = proofFacts(proof, clean, (check) => checkFacts(check, clean));
+    return { branch: branchOf(tried.env), run: tried.run, edited_since: tried.commit !== commit || dirty, ...facts };
+  };
+
   const send = async (text: string, { talk: to = talk, failure, build = false }: Sending = {}) => {
+    if (!trying.isPending) trying.reset();
+    // Without it, the answer only knows less.
+    const tried = to === talk ? await triedRead().catch(() => undefined) : undefined;
     const last = to.chat.messages.findLast((item) => item.role === "user");
     const unanswered = to.saved || !last ? undefined : wordsOf(last);
     const id = crypto.randomUUID();
@@ -243,14 +275,14 @@ export function useAssistant({ open, flow, file, selected, problems }: Looking &
     Object.assign(to, { turn: id, stopped: false, saved: false, limit: MOST_STEPS });
     setUsed(true);
     setListing(false);
-    setTurns((all) => ({ ...all, [id]: { before: files, after: null, mixed: false, undone: false } }));
+    setTurns((all) => ({ ...all, [id]: { env, before: files, after: null, mixed: false, undone: false } }));
     await to.chat.sendMessage({
       id,
       role: "user",
       parts: [
         {
           type: "text",
-          text: sightWrite({ branch, flow, selected, problems, branches, failure, unanswered }),
+          text: sightWrite({ branch, flow, selected, problems, branches, failure, tried, unanswered }),
         },
         { type: "text", text },
       ],
@@ -359,7 +391,19 @@ export function useAssistant({ open, flow, file, selected, problems }: Looking &
     setTurns((all) => ({ ...all, [id]: { ...turn, undone: true } }));
   };
 
-  const exchanges: Exchange[] = useMemo(() => exchangesOf(messages), [messages]);
+  const trying = useMutation({
+    mutationFn: ({ key, before }: { env: string; key: string; before: Files | undefined }) =>
+      tryStart({ client, project, env, branch }, key, before),
+  });
+  const merging = useMutation({
+    mutationFn: () => flowMerge({ client, project, branch }),
+    onSuccess: (conflict) => {
+      trying.reset();
+      if (conflict) toast.warning(t`Both sides changed the same lines. Resolve the marked places in the YAML view`);
+      else toast.success(t`Merged with the newer version. Nothing is saved yet, so look at it and try it again`);
+    },
+    onError: (failure) => toast.error(errorText(failure)),
+  });
   const last = editedBy[exchanges.at(-1)?.id ?? ""];
   return {
     denied,
@@ -375,6 +419,21 @@ export function useAssistant({ open, flow, file, selected, problems }: Looking &
     locked,
     exchanges,
     editedBy,
+    /** Saves the edits of the person who clicks and builds them, once for each click. */
+    tries,
+    tryIt: (place: number) =>
+      trying.mutate({ env, key: tryKey(chat.id, place), before: turns[exchanges[place]?.id ?? ""]?.before }),
+    /** Whether an answer worked on the branch that is open. One about another branch is no edit here. */
+    isHere: (place: number) => (turns[exchanges[place]?.id ?? ""]?.env ?? tries[place]?.env) === env,
+    trying: {
+      pending: trying.isPending,
+      error: trying.variables?.env === env ? trying.error : null,
+      blocked: locked ?? allowed("flow:run") ?? allowed("connection:use") ?? allowed("run:read"),
+      unsaved,
+      dirty,
+      merge: () => merging.mutate(),
+      merging: merging.isPending,
+    },
     /** The nodes that the last answer added or changed, for a mark on the canvas. */
     touched: useMemo(
       () =>

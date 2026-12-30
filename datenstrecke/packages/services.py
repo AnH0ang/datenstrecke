@@ -87,6 +87,7 @@ def package_change_start(
         name=requirement.name,
         requirement=requirement.written(),
         actor=actor,
+        token_maker=actor.token_maker,
     )
     change.full_clean()
     change.save()
@@ -123,8 +124,9 @@ def package_change_execute(*, change_id: str, beat: Callable[[], None]) -> str:
 
     A package that can't be installed is never committed, so that no build of the branch fails because of it.
     """
-    change = PackageChange.objects.select_related("project", "actor").get(id=change_id)
+    change = PackageChange.objects.select_related("project", "actor", "token_maker").get(id=change_id)
     slug, branch = change.project.slug, change.branch
+    change.actor.token_maker = change.token_maker
 
     def step(status: str, **more: Any) -> None:
         data = {"status": status, **more}

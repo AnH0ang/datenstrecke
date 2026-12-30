@@ -2,7 +2,7 @@ from rest_framework import authentication, exceptions
 from rest_framework.request import Request
 
 from datenstrecke.authentication.models import Token
-from datenstrecke.authentication.services import token_use
+from datenstrecke.authentication.services.tokens import token_use
 from datenstrecke.users.models import User
 
 

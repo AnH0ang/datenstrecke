@@ -60,6 +60,8 @@ def branch_publish(
 ) -> dict[str, Any]:
     """Merge a branch into `main`, which is production. Call this only when the user asked for it.
 
-    The server first checks the branch with the settings of production and runs its flow tests.
+    The server first checks the branch with the settings of production and runs its flow tests. It refuses a branch
+    that takes a column away from a certified dataset, until somebody else has approved it in the Studio. `missing` are
+    projects that the files share a dataset with or read one from, and that do not exist: tell the user about them.
     """
     return api.post("merges", body={"branch": branch, "build": build})

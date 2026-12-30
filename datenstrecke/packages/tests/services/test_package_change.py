@@ -2,6 +2,7 @@ import tomllib
 
 import pytest
 
+from datenstrecke.authentication.tests.utils import service_sign_in
 from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.integrations import temporal
 from datenstrecke.packages.models import PackageChange
@@ -33,6 +34,11 @@ def test_a_package_is_locked_installed_and_committed(packed, change, settings):
     assert [path.name for path in settings.ENVIRONMENTS_DIR.rglob("site-packages/tiny.py")] == ["tiny.py"]
     assert "Resolved" in done.log
     assert "Installed" in done.log
+
+
+def test_whoever_made_the_token_stands_behind_the_commit(packed, owner, change):
+    done = change(package_set, actor=service_sign_in(packed, owner), name="tiny", version="", extras=[])
+    assert (done.commit, head().author, head().committer) == (head().id, "ci", owner.email)
 
 
 def test_another_version_replaces_the_entry(packed, change):

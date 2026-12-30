@@ -15,7 +15,7 @@ import {
 import { type ReactNode, useMemo, useState } from "react";
 import { toast } from "sonner";
 
-import { columnKind, type Filter, TrustBadge } from "@/entities/dataset";
+import { AgeBadge, columnKind, type Filter, TrustBadge } from "@/entities/dataset";
 import { useEnvironment } from "@/entities/environment";
 import { flowName, nodeColor, NodeIcon, ProjectMarkdown, useCheck } from "@/entities/flow";
 import { CheckBadge, CheckChart, CheckList, hasRows, reasonText, valueText } from "@/entities/run";
@@ -51,6 +51,7 @@ import { ExportMenu } from "./ExportMenu";
 import { Lineage } from "./Lineage";
 import { OlderNote, OlderSnapshot } from "./OlderSnapshot";
 import { SchemaCard } from "./SchemaCard";
+import { SharingCard } from "./SharingCard";
 import { SnapshotsTab } from "./SnapshotsTab";
 
 const NO_FILTERS: Filter[] = [];
@@ -119,7 +120,7 @@ function Detail({ data, older }: { data: NodeGetOutput; older?: SnapshotGetOutpu
     retry: false,
   });
   const columns = (asked && profile.data?.columns) || (older ?? data).columns;
-  const total = (asked && profile.data?.rows) || (snapshot?.rows ?? 0);
+  const total = (asked && profile.data?.rows) || (snapshot?.rows ?? state.origin?.rows ?? 0);
   const aged = columns.some((column) => columnKind(column.type) === "number" && column.zeros === null);
   // The check knows the columns of a dataset that is not built.
   const types = useMemo(
@@ -159,10 +160,14 @@ function Detail({ data, older }: { data: NodeGetOutput; older?: SnapshotGetOutpu
       : {}),
     ...(place
       ? {
-          [place.written ? t`Written to` : t`Read from`]: (
-            <span className="font-mono text-[0.8125rem]">{place.connection}</span>
-          ),
-          [t`Target`]:
+          ...(place.connection
+            ? {
+                [place.written ? t`Written to` : t`Read from`]: (
+                  <span className="font-mono text-[0.8125rem]">{place.connection}</span>
+                ),
+              }
+            : {}),
+          [state.dataset ? t`Read from` : t`Target`]:
             place.target === "query" ? (
               t`a query`
             ) : (
@@ -173,6 +178,8 @@ function Detail({ data, older }: { data: NodeGetOutput; older?: SnapshotGetOutpu
           ...(place.written ? { [t`Mode`]: place.mode } : {}),
         }
       : {}),
+    // What is read in place is as old as it is there.
+    ...(state.origin ? { [t({ message: "Built", context: "when" })]: <Ago at={state.origin.built_at} /> } : {}),
     [t`Flow`]: flowName(state.flow),
   };
   const explore = useMutation({
@@ -199,6 +206,7 @@ function Detail({ data, older }: { data: NodeGetOutput; older?: SnapshotGetOutpu
                 {step.settled ? t`Current` : t`Stale: ${reasonText(step.reason)}`}
               </StatusBadge>
             )}
+            {!older && <AgeBadge state={state} />}
           </>
         }
         description={state.description && <ProjectMarkdown text={state.description} />}
@@ -265,7 +273,11 @@ function Detail({ data, older }: { data: NodeGetOutput; older?: SnapshotGetOutpu
         }
       />
       <Tabs value={tab} onValueChange={(next) => show({ tab: next as Tab })} className="gap-6">
-        <TabsList variant="line" className="max-w-full justify-start overflow-x-auto overflow-y-hidden">
+        <TabsList
+          data-guide="dataset-tabs"
+          variant="line"
+          className="max-w-full justify-start overflow-x-auto overflow-y-hidden"
+        >
           <TabsTrigger value="overview">
             <Trans>Overview</Trans>
           </TabsTrigger>
@@ -417,6 +429,7 @@ function Detail({ data, older }: { data: NodeGetOutput; older?: SnapshotGetOutpu
               </Card>
             )}
             <LabelsCard state={state} />
+            <SharingCard state={state} readers={data.readers} />
             <Card className="gap-4 py-5">
               <CardHeader className="px-5">
                 <CardTitle>
@@ -515,7 +528,7 @@ function Detail({ data, older }: { data: NodeGetOutput; older?: SnapshotGetOutpu
             onPair={(a, b) => show({ tab: "charts", chart: specPair(typeOf(a), typeOf(b)) })}
           />
         </TabsContent>
-        <TabsContent value="checks" className="space-y-6">
+        <TabsContent value="checks" data-guide="dataset-checks" className="space-y-6">
           {state.checks.length ? (
             <Card className="gap-4 py-5">
               <CardHeader className="px-5">

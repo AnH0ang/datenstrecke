@@ -72,6 +72,86 @@ def test_add_connect_delete_undo_save_and_build(page: Page, branch: str) -> None
     expect(built).to_have_attribute("aria-label", re.compile("Built"), timeout=60_000)
 
 
+def test_group_nodes_in_a_group_collapse_both_and_rename_them(page: Page, api: Api, branch: str) -> None:
+    open_flow(page, branch)
+
+    def group(node: str, name: str) -> None:
+        card(page, node).click()
+        page.keyboard.press("ControlOrMeta+g")
+        dialog = page.get_by_role("dialog")
+        dialog.get_by_label("Name").fill(name)
+        dialog.get_by_role("button", name="Group", exact=True).click()
+        expect(dialog).to_have_count(0)
+
+    group("events", "customers")
+    group("activity", "customers/recent")
+    group("summarize_activity", "customers / recent")
+    page.keyboard.press("Escape")
+
+    # The inner group becomes a card in the frame of the outer one, and the outer one hides both.
+    page.get_by_role("button", name="Collapse recent").click()
+    expect(card(page, "box:customers/recent")).to_be_visible()
+    expect(card(page, "summarize_activity")).to_have_count(0)
+    expect(card(page, "events")).to_be_visible()
+    page.get_by_role("button", name="Collapse customers").click()
+    expect(card(page, "box:customers")).to_be_visible()
+    expect(card(page, "events")).to_have_count(0)
+    card(page, "box:customers").click()
+    expect(card(page, "box:customers/recent")).to_be_visible()
+
+    # Another path takes everything in the group along, and what is collapsed stays so.
+    page.get_by_role("button", name="Actions for customers").click()
+    page.get_by_role("menuitem", name="Rename or move").click()
+    page.get_by_role("dialog").get_by_label("Name").fill("people")
+    page.get_by_role("dialog").get_by_role("button", name="Save").click()
+    expect(card(page, "box:people/recent")).to_be_visible()
+    save(page, "Group what is about customers")
+    file = api.get(f"{api.project}/files/flows/features.yaml", ref=branch)["content"]
+    assert file.count("group: people/recent") == 2
+    assert file.count("group: people\n") == 1
+
+    # Without its frame, the nodes of the inner group are in the outer one.
+    card(page, "box:people/recent").click(button="right")
+    page.get_by_role("menuitem", name="Ungroup").click()
+    expect(card(page, "summarize_activity")).to_be_visible()
+    expect(page.get_by_role("button", name="Collapse people")).to_be_visible()
+    expect(page.get_by_role("button", name="Collapse recent")).to_have_count(0)
+
+
+def test_take_over_what_somebody_else_has_saved(page: Page, api: Api, branch: str) -> None:
+    open_flow(page, branch)
+    card(page, "bin_recency").click()
+    page.keyboard.press("d")
+    expect(card(page, "bin_recency").locator("[data-role=transform]")).to_have_attribute(
+        "aria-label", re.compile("Disabled")
+    )
+
+    # Both sides change the same file in other lines, and the other side saves first.
+    largest = ("ORDER BY churn_rate DESC", "ORDER BY customers DESC")
+    api.edit(branch, "flows/features.yaml", *largest, "List the largest plans first")
+    api.edit(branch, "flows/model.yaml", "datasets:\n", "datasets:\n  # New here.\n", "Say something about the model")
+    newer = page.get_by_role("status").filter(has_text="saved a newer version of")
+    # The page asks for a newer version twice a minute.
+    expect(newer).to_be_visible(timeout=45_000)
+    newer.get_by_role("button", name="See the change").click()
+    dialog = page.get_by_role("dialog")
+    expect(dialog.get_by_text("List the largest plans first")).to_be_visible()
+    expect(dialog.get_by_text("ORDER BY customers DESC")).to_be_visible()
+    dialog.get_by_role("radio", name="flows/model.yaml").click()
+    expect(dialog.get_by_text("# New here.")).to_be_visible()
+    dialog.get_by_role("button", name="Take it into my edit").click()
+    expect(newer).to_have_count(0)
+
+    # Undo takes back the own edit alone. With it again, both are saved.
+    page.keyboard.press("Escape")
+    page.get_by_role("button", name="Undo").click()
+    page.get_by_role("button", name="Redo").click()
+    save(page, "Leave out the bins")
+    saved = api.get(f"{api.project}/files/flows/features.yaml", ref=branch)["content"]
+    assert "ORDER BY customers DESC" in saved
+    assert "enabled: false" in saved
+
+
 def test_the_port_of_a_dataset_adds_a_transform_with_a_click_or_with_a_wire_that_is_let_go(
     page: Page, branch: str
 ) -> None:

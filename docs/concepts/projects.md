@@ -34,6 +34,7 @@ churn/
 | Path | Holds |
 | --- | --- |
 | `README.md` | What the project is for and where to start, as Markdown. The **Overview** page shows it. See [Describe a project](#describe-a-project). |
+| `AGENTS.md` | Optional: rules for the assistant and for other AI agents that change the project. See [Give the project rules](../build/assistant.md#give-the-project-rules). |
 | `datenstrecke.yaml` | The manifest. It names the project and defines parameters, triggers, and the notification rules. See the [manifest reference](../reference/manifest.md). |
 | `flows/*.yaml` | The flows. Each file holds a description, datasets, and transforms. See [Flows and nodes](flows-and-nodes.md). |
 | `steps/*.py` | Python functions that `python` and `train_python` transforms run, and that notebooks and tests can use. A `python` transform can also hold its code itself. See [Write a Python transform](../build/python-steps.md). |
@@ -100,7 +101,8 @@ What the copy gets:
 | --- | --- |
 | Files | Everything on `main`, with its history. The first commit of the copy changes the name in the manifest. Other branches stay behind. |
 | Uploaded files, and the folders of `local` connections | Copied if you choose it. The copy has its own files, so a change in one project doesn't reach the other. |
-| Connections | Copied with their settings and without their secrets. Except for `local` folders, they lead to the same places as before. |
+| Connections | Copied with their settings and without their secrets. For one that leads to a [shared connection](../self-hosting/shared-connections.md), an administrator has to let the copy use it. Except for `local` folders, they lead to the same places as before. |
+| [Datasets of other projects](../operate/share-data.md) | Not readable, because the other project shares them with the original by its name. The Studio lists them, so that you can ask for them. |
 | Triggers | Copied and paused, so that nothing runs by itself. Resume them on the **Triggers** page. A trigger that is [started by a call](../operate/triggers.md#by-a-call-from-outside) needs a new address. |
 | Snapshots, models, and runs | Not copied. A build makes the data and the models again. |
 | Members, tokens, notification channels, and models of the assistant | Not copied. You're the administrator of the copy. |
@@ -120,6 +122,7 @@ Flow files and reports get completion and validation from the schema of the file
 ![The Files page with the file tree of the project on the left and flows/features.yaml open in the editor](../images/files.png)
 
 Every save is a commit on the branch that you work on. The `main` branch is read-only and changes only when you [publish a branch](../operate/publish.md).
+A dot marks a file with unsaved edits. Before you leave the page, the Studio asks whether to discard them.
 
 ## The Python environment
 

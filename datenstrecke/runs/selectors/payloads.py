@@ -3,21 +3,33 @@ from typing import Any
 from django.conf import settings
 from django.utils import timezone
 
-from datenstrecke.connections.selectors import connection_resolve
+from datenstrecke.catalog.selectors.offers import shared_paths
+from datenstrecke.catalog.selectors.sharing import shared_resolve
+from datenstrecke.connections.selectors import connection_resolve, shared_binding_resolve
 from datenstrecke.projects.models import Project
 from datenstrecke.runs.selectors.snapshots import pointers_get
 
 
 def payload_get(
-    *, project: Project, environment: str, commit: str, **values: Any
-) -> tuple[dict[str, Any], dict[str, str]]:
-    """The payload of a runtime task and the secrets that go beside it."""
-    bindings, secrets = connection_resolve(project=project, environment=environment)
+    *, project: Project, environment: str, commit: str, tested: dict[str, str] | None = None, **values: Any
+) -> tuple[dict[str, Any], dict[str, dict[str, str]]]:
+    """The payload of a runtime task, and beside it the secrets of each connection.
+
+    `tested` names a shared connection that is tried out, and then the payload holds no other one.
+    """
+    if tested:
+        bindings, secrets = shared_binding_resolve(**tested)
+    else:
+        bindings, secrets = connection_resolve(project=project, environment=environment)
+    # A step reads the snapshots that its plan has found. Any other task looks for the current ones.
+    pinned = values["plan"]["shared"] if values.get("plan") else None
+    named = pinned or shared_paths(project=project, commit=commit, overrides=values.get("overrides", {}))
     payload = {
         "project": project.slug,
         "store": settings.DATENSTRECKE_STORE,
         "environment": environment,
         "connections": bindings,
+        "shared": shared_resolve(project=project, paths=named, pinned=pinned),
         "current": pointers_get(project=project, environment=environment),
         "tracking_uri": settings.MLFLOW_TRACKING_URI,
         "workspace": project.slug,

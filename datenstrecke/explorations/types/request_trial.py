@@ -77,7 +77,7 @@ class RequestTrial(BaseExploration):
         request = connection.request(place)
         asked = request.pages.first() if request.pages else {}
         with (web := connection.web(1)).client:
-            answer = web.ask(connection.address(request, asked))
+            answer = web.ask(connection.question(request, asked))
         found = TrialAnswer(
             address=connection.hidden(str(answer.url)),
             status=answer.status,
@@ -91,7 +91,7 @@ class RequestTrial(BaseExploration):
             found.text = connection.hidden(json.dumps(shortened(body), indent=2, ensure_ascii=False))[:SHOWN]
             found.lists = [RowList(path=branch.path, rows=branch.rows) for branch in branches_find(body)]
         try:
-            connection.accept(answer)
+            connection.accept(answer, request)
             body, frame = connection.read(answer, place, request)
             found.rows = frame.height
             found.columns = [Column(name=name, type=str(dtype)) for name, dtype in frame.schema.items()]
@@ -99,7 +99,7 @@ class RequestTrial(BaseExploration):
             words = ", ".join(f"{name}={value}" for name, value in step.items()) if isinstance(step, dict) else step
             found.next = connection.hidden(words or "")
         except (DefinitionError, StepError, PolarsError, OSError) as error:
-            found.error = message_of(error)
+            found.error = connection.hidden(message_of(error))
         return found
 
 

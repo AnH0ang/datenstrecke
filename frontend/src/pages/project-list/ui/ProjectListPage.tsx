@@ -1,7 +1,7 @@
 import { plural, t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { cn } from "cn";
 import {
   ClockIcon,
@@ -13,10 +13,10 @@ import {
   SearchIcon,
   StarIcon,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { RunBadge } from "@/entities/run";
-import { useInstanceAllowed } from "@/entities/session";
+import { useInstanceAllowed, useSession } from "@/entities/session";
 import { ProjectCopy } from "@/features/project-copy";
 import { projectListOptions, type ProjectRow } from "@/shared/api";
 import {
@@ -37,12 +37,18 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/sha
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
 import { ToggleGroup, ToggleGroupItem } from "@/shared/ui/toggle-group";
 
-import { NewProject } from "./NewProject";
+import { NewProject, type Way } from "./NewProject";
+import { Welcome } from "./Welcome";
 
 const Health = ({ project }: { project: ProjectRow }) => {
   const { last_run: run, failing_checks: failing, waiting } = project.health;
   return (
     <div className="flex flex-wrap gap-1.5">
+      {project.demo && (
+        <StatusBadge tone="info">
+          <Trans>Demo</Trans>
+        </StatusBadge>
+      )}
       {run ? (
         <RunBadge status={run.status} waiting={waiting > 0} />
       ) : (
@@ -84,7 +90,21 @@ const LastRun = ({ project }: { project: ProjectRow }) =>
 export function ProjectListPage() {
   const projects = useQuery({ ...projectListOptions(), refetchInterval: 15_000 });
   const allowed = useInstanceAllowed();
-  const [creating, setCreating] = useState(false);
+  const { data: session } = useSession();
+  // The guide leads here with the dialog open.
+  const { new: asked = false } = useSearch({ from: "/_app/" });
+  const navigate = useNavigate({ from: "/" });
+  const [way, setWay] = useState<Way | null>(asked ? "empty" : null);
+  const [start, setStart] = useState<Way>(way ?? "git");
+  const open = (from: Way) => {
+    setStart(from);
+    setWay(from);
+  };
+  useEffect(() => {
+    if (!asked) return;
+    open("empty");
+    void navigate({ search: {}, replace: true });
+  }, [asked, navigate]);
   const [copying, setCopying] = useState<ProjectRow | null>(null);
   const [search, setSearch] = useState("");
   const [view, setView] = useStored<"grid" | "list">("projects-view", "grid");
@@ -92,7 +112,7 @@ export function ProjectListPage() {
   const star = (slug: string) =>
     setStars(stars.includes(slug) ? stars.filter((item) => item !== slug) : [...stars, slug]);
   const create = (
-    <ActionButton blocked={allowed("project:create")} onClick={() => setCreating(true)}>
+    <ActionButton blocked={allowed("project:create")} onClick={() => open("git")}>
       <PlusIcon /> <Trans>New project</Trans>
     </ActionButton>
   );
@@ -121,6 +141,17 @@ export function ProjectListPage() {
       <CopyPlusIcon />
     </IconButton>
   );
+  const dialog = (
+    <NewProject key={start} start={start} open={way !== null} onOpenChange={(stays) => !stays && setWay(null)} />
+  );
+  if (projects.data?.projects.length === 0 && !allowed("project:create")) {
+    return (
+      <>
+        <Welcome onNew={open} />
+        {dialog}
+      </>
+    );
+  }
   return (
     <Page>
       <PageHeader
@@ -130,18 +161,12 @@ export function ProjectListPage() {
       />
       <Loaded query={projects}>
         {({ projects: all }) => {
-          if (!all.length && allowed("project:create")) {
-            return (
-              <EmptyState icon={FolderKanbanIcon} title={t`No access yet`}>
-                <Trans>Ask an administrator to add you to a project.</Trans>
-              </EmptyState>
-            );
-          }
           if (!all.length) {
             return (
-              <EmptyState icon={FolderKanbanIcon} title={t`No projects yet`} action={create}>
+              <EmptyState icon={FolderKanbanIcon} title={t`No access yet`}>
                 <Trans>
-                  Start with the churn example. It trains a model on demo data, and every part of it can be changed.
+                  Ask an administrator to add {session?.user?.email || "you"} to a project, or to give you the role
+                  project-creator. This page then shows what you can open.
                 </Trans>
               </EmptyState>
             );
@@ -283,7 +308,7 @@ export function ProjectListPage() {
           );
         }}
       </Loaded>
-      <NewProject open={creating} onOpenChange={setCreating} />
+      {dialog}
       <ProjectCopy source={copying} onClose={() => setCopying(null)} />
     </Page>
   );

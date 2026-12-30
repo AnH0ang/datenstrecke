@@ -1,5 +1,43 @@
 # Changelog
 
+## [0.6.0](https://github.com/AnH0ang/datenstrecke/compare/v0.5.0...v0.6.0) (2026-12-30)
+
+
+### Features
+
+* Let newcomers start by themselves, with a demo project and a guide ([#129](https://github.com/AnH0ang/datenstrecke/issues/129)) ([7342bc9](https://github.com/AnH0ang/datenstrecke/commit/7342bc9944e53a58cec35ec9019e36dd348d53ab))
+
+## [0.5.0](https://github.com/AnH0ang/datenstrecke/compare/v0.4.0...v0.5.0) (2026-12-29)
+
+
+### ⚠ BREAKING CHANGES
+
+* The modules of `datenstrecke.engine` have new paths, such as `datenstrecke.transforms`, `datenstrecke.ops`, `datenstrecke.checks` and `datenstrecke.connections.types`. A plugin has to import from there, and so does a forecast notebook that was exported before.
+
+### Features
+
+* Add an example project that forecasts the sales of a bakery ([#107](https://github.com/AnH0ang/datenstrecke/issues/107)) ([25ec02c](https://github.com/AnH0ang/datenstrecke/commit/25ec02c5492ec86a47e504ce75ec05fc4ba16d09))
+* Invite people, and look after accounts and runs of a team ([#123](https://github.com/AnH0ang/datenstrecke/issues/123)) ([50933f4](https://github.com/AnH0ang/datenstrecke/commit/50933f4550bc08a43ebdd1ddaa84c7b81a2068a0))
+* Let people check what the assistant says and does ([#121](https://github.com/AnH0ang/datenstrecke/issues/121)) ([591a863](https://github.com/AnH0ang/datenstrecke/commit/591a86311bf6530d093cf7ed3556be38572d8c0b))
+* Make reports something that people use ([#124](https://github.com/AnH0ang/datenstrecke/issues/124)) ([aef1627](https://github.com/AnH0ang/datenstrecke/commit/aef1627ce0a1094f057c509b9a0d6dcddcd41db2))
+* Prove a change before people rely on it ([#120](https://github.com/AnH0ang/datenstrecke/issues/120)) ([9cf7717](https://github.com/AnH0ang/datenstrecke/commit/9cf77179b2f844ff281c2a98f02d4ed3149e9134))
+* Read from more places, and share data and connections between projects ([#125](https://github.com/AnH0ang/datenstrecke/issues/125)) ([a8448a7](https://github.com/AnH0ang/datenstrecke/commit/a8448a7cbab68acee36ae31af9752dd00310a8d9))
+* Start the Studio with one command, and help newcomers ([#113](https://github.com/AnH0ang/datenstrecke/issues/113)) ([4784db0](https://github.com/AnH0ang/datenstrecke/commit/4784db08b98fc04244fedd564f2d72ad65fef564))
+* Take friction out of everyday work in the Studio ([#122](https://github.com/AnH0ang/datenstrecke/issues/122)) ([43ddb66](https://github.com/AnH0ang/datenstrecke/commit/43ddb6661fa57cf10465cd709fd71a15efb26607))
+
+
+### Bug Fixes
+
+* Close gaps in who can open an account and give roles ([#119](https://github.com/AnH0ang/datenstrecke/issues/119)) ([a54a674](https://github.com/AnH0ang/datenstrecke/commit/a54a6740bb1edd5eec2eda746766ac75c0cd30cd))
+* End every run, warn before edits are lost, and close a gap in reviews ([#117](https://github.com/AnH0ang/datenstrecke/issues/117)) ([266691a](https://github.com/AnH0ang/datenstrecke/commit/266691aa01d4b2bcb6e20de936e4240513eb8db4))
+* Keep the plan of a build inside of its project ([#118](https://github.com/AnH0ang/datenstrecke/issues/118)) ([c6c9a9f](https://github.com/AnH0ang/datenstrecke/commit/c6c9a9fc0161cfaf1f44852db343f28fc1275d2b))
+* Let the workers start again ([#114](https://github.com/AnH0ang/datenstrecke/issues/114)) ([562a284](https://github.com/AnH0ang/datenstrecke/commit/562a2843d93a9dcf3ab82ee13220f19c56293f2a))
+
+
+### Code Refactoring
+
+* Split the engine over the apps ([#112](https://github.com/AnH0ang/datenstrecke/issues/112)) ([84f665f](https://github.com/AnH0ang/datenstrecke/commit/84f665f26585186bc25e1ce84aebbab4728b4bcb))
+
 ## [0.4.0](https://github.com/AnH0ang/datenstrecke/compare/v0.3.0...v0.4.0) (2026-12-28)
 
 

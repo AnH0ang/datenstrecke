@@ -49,6 +49,7 @@ def branch_update(*, project: Project, branch: str, resolutions: dict[str, str],
         message=f"Update {branch} from main",
         author=actor.label,
         email=actor.email,
+        person=actor.token_maker,
         resolutions=cleaned,
     )
     if merged.commit is None:
@@ -65,7 +66,13 @@ def branch_merge(*, project: Project, branch: str, commit: str, actor: User) -> 
     title = request.title if request else f"Publish {branch}"
     message = f"{title}\n\n{request.description}".strip() if request else title
     merged = repositories.merge(
-        project.slug, source=commit, target=MAIN, message=message, author=actor.label, email=actor.email
+        project.slug,
+        source=commit,
+        target=MAIN,
+        message=message,
+        author=actor.label,
+        email=actor.email,
+        person=actor.token_maker,
     )
     if merged.commit is None:
         paths = [{"code": "conflict", "detail": path, "attr": None} for path in merged.conflicts]

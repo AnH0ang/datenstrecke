@@ -8,7 +8,7 @@ import signal
 import subprocess
 import tempfile
 import time
-from collections.abc import Callable, Generator
+from collections.abc import Callable, Generator, Mapping
 from contextlib import contextmanager, suppress
 from pathlib import Path
 from typing import Any
@@ -19,7 +19,7 @@ from django.utils.translation import gettext_noop as _
 
 from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.integrations.uv import problem_of
-from datenstrecke.runs.payload import PAYLOAD
+from datenstrecke.runs.payload import PAYLOAD, secrets_write
 
 logger = structlog.get_logger(__name__)
 
@@ -174,8 +174,11 @@ def process_wait(
         return process.returncode, os.pread(log.fileno(), 100_000, max(read - 100_000, 0)).decode(errors="replace")
 
 
-def process_environment(home: str, secrets: dict[str, str]) -> dict[str, str]:
-    """What project code sees. Nothing of the server's own environment is passed on."""
+def process_environment(home: str, secrets: Mapping[str, Mapping[str, str]]) -> dict[str, str]:
+    """What project code sees. Nothing of the server's own environment is passed on.
+
+    `secrets` are those of each connection, by field.
+    """
     # A folder that holds only the datenstrecke package, so that a project never imports the server's settings.
     package = settings.ENVIRONMENTS_DIR / "package"
     package.mkdir(parents=True, exist_ok=True)
@@ -196,7 +199,9 @@ def process_environment(home: str, secrets: dict[str, str]) -> dict[str, str]:
         "MPLCONFIGDIR": str(settings.ENVIRONMENTS_DIR / "matplotlib"),
         # A wrong address should fail in seconds, not after the minutes that MLflow waits by default.
         "MLFLOW_HTTP_REQUEST_MAX_RETRIES": "3",
-        **secrets,
+        # Off, unless the operator has said otherwise.
+        "MLFLOW_DISABLE_TELEMETRY": os.environ.get("MLFLOW_DISABLE_TELEMETRY", "true"),
+        **secrets_write(secrets),
     }
 
 
@@ -204,7 +209,7 @@ def runtime_run(
     *,
     checkout: Path,
     payload: dict[str, Any],
-    secrets: dict[str, str],
+    secrets: Mapping[str, Mapping[str, str]],
     beat: Callable[[], None] = nothing,
     output: Callable[[str], None] = nothing,
 ) -> dict[str, Any]:

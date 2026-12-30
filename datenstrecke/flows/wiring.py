@@ -99,6 +99,14 @@ def dataset_check(project: Project, name: str) -> Iterator[Diagnostic]:
         yield project.diagnostic(name, f"{writer} writes {name}, so it cannot have values of its own", "values")
     for field_name, message in spec.values.problems() if spec.values else []:
         yield project.diagnostic(name, message, f"values.{field_name}")
+    if writer and spec.dataset is not None:
+        message = f"A dataset of another project can only be read, but {writer} writes {name}"
+        yield project.diagnostic(name, message, "dataset")
+    if spec.dataset and project.manifest and spec.dataset.split("/")[0] == project.manifest.project:
+        message = f"{spec.dataset} is part of this project. Read {spec.dataset.split('/')[1]} by its name"
+        yield project.diagnostic(name, message, "dataset")
+    if spec.shared:
+        yield from shared_check(project, name)
     if writer and spec.request is not None:
         message = f"A request reads from a web service, but {writer} writes {name}. Give a table or a path"
         yield project.diagnostic(name, message, "request")
@@ -108,11 +116,15 @@ def dataset_check(project: Project, name: str) -> Iterator[Diagnostic]:
     if writer and spec.stored is False and project.stored(name):
         what = "An external dataset" if spec.external else article(kind).capitalize()
         yield project.diagnostic(name, f"{what} always keeps a snapshot. Remove `stored: false`", "stored")
-    if spec.checks and not project.stored(name):
+    if not project.stored(name):
         # A file that is read keeps no snapshot unless it is asked to. Anything else keeps one unless told not to.
         fix = "Remove `stored: false`" if spec.stored is False else "Set `stored: true`"
-        message = f"Checks need a snapshot. {fix}, or check a dataset that reads this one"
-        yield project.diagnostic(name, message, "checks")
+        if spec.checks:
+            message = f"Checks need a snapshot. {fix}, or check a dataset that reads this one"
+            yield project.diagnostic(name, message, "checks")
+        if spec.max_age and not spec.dataset:
+            message = f"Only a snapshot has an age. {fix}, or give max_age to a dataset that reads this one"
+            yield project.diagnostic(name, message, "max_age")
     known = writer is None or project.signatures[writer].outputs is not None
     for index, check in enumerate(spec.checks):
         if isinstance(check, Metric) and known and kind == "table":
@@ -125,6 +137,19 @@ def dataset_check(project: Project, name: str) -> Iterator[Diagnostic]:
             yield from awaited_check(project, name, against, at)
         elif against and against != "previous":
             yield from reference_check(project, name, against, at)
+
+
+def shared_check(project: Project, name: str) -> Iterator[Diagnostic]:
+    """Whether there is something that another project can read."""
+    spec, kind = project.datasets[name], project.kinds[name]
+    if kind != "table":
+        yield project.diagnostic(name, f"Only a table can be shared, and {name} is {article(kind)}", "shared")
+    elif not project.stored(name):
+        fix = "Remove `stored: false`" if spec.stored is False else "Set `stored: true`"
+        yield project.diagnostic(name, f"Other projects read a snapshot. {fix} to share {name}", "shared")
+    elif spec.mode != "replace":
+        message = f"{name} is written with mode {spec.mode}, so a snapshot holds one build and cannot be shared"
+        yield project.diagnostic(name, message, "shared")
 
 
 def awaited_check(project: Project, name: str, against: str, at: str) -> Iterator[Diagnostic]:

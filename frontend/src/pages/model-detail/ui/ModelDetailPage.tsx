@@ -7,7 +7,7 @@ import { BrainCircuitIcon, ExternalLinkIcon, WorkflowIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
-import { TrustBadge } from "@/entities/dataset";
+import { AgeBadge, TrustBadge } from "@/entities/dataset";
 import { useEnvironment } from "@/entities/environment";
 import { useInstanceAllowed } from "@/entities/session";
 import { BuildButton } from "@/features/build-start";
@@ -134,6 +134,7 @@ function Detail({ node, versions, card }: DetailProps) {
               <StatusBadge tone="neutral">{t`No version in ${env}`}</StatusBadge>
             )}
             <TrustBadge trust={state?.trust ?? ""} />
+            {state && <AgeBadge state={state} />}
           </>
         }
         description={
@@ -179,7 +180,7 @@ function Detail({ node, versions, card }: DetailProps) {
         }
       />
       {state && <DeprecatedNote state={state} />}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div data-guide="model-figures" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {[
           ...(!shown.target
             ? figuresOf(shown)
@@ -216,7 +217,11 @@ function Detail({ node, versions, card }: DetailProps) {
         ))}
       </div>
       <Tabs value={tab} onValueChange={setTab} className="gap-6">
-        <TabsList variant="line" className="max-w-full justify-start overflow-x-auto overflow-y-hidden">
+        <TabsList
+          data-guide="model-tabs"
+          variant="line"
+          className="max-w-full justify-start overflow-x-auto overflow-y-hidden"
+        >
           {found && <TabsTrigger value="found">{found}</TabsTrigger>}
           <TabsTrigger value="versions">
             <Trans>Versions</Trans>

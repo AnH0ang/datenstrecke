@@ -17,6 +17,16 @@ def test_runs_are_listed_and_filtered(shop, owner, client_of):
     assert client.get(address).json()["errors"][0]["attr"] == "env"
 
 
+def test_own_runs_come_from_every_project(shop, owner, client_of):
+    own, other = RunFactory(project=shop, created_by=owner, targets=["totals"]), RunFactory(created_by=owner)
+    RunFactory(project=shop)
+    found = client_of(owner).get(reverse("api:runs:run-own-list")).json()["runs"]
+    assert [(run["id"], run["project"], run["targets"]) for run in found] == [
+        (str(other.id), other.project.slug, []),
+        (str(own.id), "shop", ["totals"]),
+    ]
+
+
 def test_a_run_shows_its_steps(shop, owner, client_of):
     run = RunFactory(project=shop, created_by=owner)
     NodeExecutionFactory(run=run, node="sum_up", outputs=["totals"], status=NodeExecution.Status.RUNNING)

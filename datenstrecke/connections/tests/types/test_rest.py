@@ -12,6 +12,7 @@ from typing import Any
 import polars as pl
 import pytest
 
+from datenstrecke.connections.tests.types.test_inside import OUTSIDE
 from datenstrecke.connections.tests.types.web_service import Service, serving
 from datenstrecke.connections.types import Place, web
 from datenstrecke.connections.types.request import Request
@@ -137,7 +138,7 @@ def test_variables_reach_the_path_and_the_parameters(service):
     assert params == {"sort": "id", "tag": ["x", "y"], "since": "2026-12-28", "kind": ["a", "b"], "open": "true"}
 
 
-@pytest.mark.parametrize("path", ["../admin", "https://example.com/x"])
+@pytest.mark.parametrize("path", ["../admin", "https://example.com/x", *OUTSIDE])
 def test_a_path_stays_below_the_address_of_the_connection(service, path):
     with pytest.raises(DefinitionError, match="must come after"):
         read(service, path=path)

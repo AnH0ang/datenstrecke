@@ -1,14 +1,15 @@
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
-import { Link, Outlet, useLocation, useNavigate, useParams } from "@tanstack/react-router";
+import { Link, Outlet, useLocation, useNavigate, useParams, useSearch } from "@tanstack/react-router";
+import { cn } from "cn";
 import { ChevronLeftIcon, ChevronsUpDownIcon, FolderKanbanIcon, InboxIcon, SearchIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { useEnvironment } from "@/entities/environment";
-import { useLeaveWarning } from "@/entities/flow";
 import { useInstanceAllowed } from "@/entities/session";
 import { BranchSwitch } from "@/features/branch-switch";
+import { GuideMenu } from "@/features/guide";
 import { inboxListOptions, projectListOptions } from "@/shared/api";
 import { useCommandRegistry, useCommands } from "@/shared/lib/commands";
 import { useStored } from "@/shared/lib/storage";
@@ -44,6 +45,7 @@ import { Breadcrumbs } from "./Breadcrumbs";
 import { ACTIONS_ID } from "./HeaderActions";
 import { HelpMenu } from "./HelpMenu";
 import { type Entry, type Group, INSTANCE, PERSONAL, PROJECT, SETTINGS } from "./navigation";
+import { UnsavedFlow } from "./UnsavedFlow";
 import { UserMenu } from "./UserMenu";
 
 const matches = (entry: Entry, path: string, project: string) => {
@@ -156,6 +158,8 @@ function NavigationCommands({ project }: { project: string }) {
 export function AppShell({ children }: { children: ReactNode }) {
   const { project = "" } = useParams({ strict: false }) as { project?: string };
   const { pathname } = useLocation();
+  // A page that somebody looks at from afar, such as a report, has the whole screen.
+  const { full = false } = useSearch({ strict: false }) as { full?: boolean };
   const { env } = useEnvironment();
   // The canvas needs the width, so its pages keep a state of their own, which starts collapsed.
   const canvas = project !== "" && /^\/projects\/[^/]+(\/edit\/.*)?\/?$/.test(pathname);
@@ -167,10 +171,14 @@ export function AppShell({ children }: { children: ReactNode }) {
   const page = [...(settings ? SETTINGS : project ? PROJECT : INSTANCE), ...PERSONAL]
     .flatMap((group) => group.entries)
     .find((entry) => matches(entry, pathname, project));
-  useLeaveWarning();
   return (
-    <SidebarProvider open={open} onOpenChange={setOpen} className="h-svh print:block print:h-auto">
+    <SidebarProvider
+      open={open}
+      onOpenChange={setOpen}
+      className={cn("h-svh print:block print:h-auto", full && "*:data-[slot=sidebar]:hidden!")}
+    >
       <NavigationCommands project={project} />
+      <UnsavedFlow />
       <Sidebar collapsible="icon" className="print:hidden">
         <SidebarHeader>
           <SidebarMenu className="gap-2">
@@ -227,14 +235,20 @@ export function AppShell({ children }: { children: ReactNode }) {
                 {(inbox?.items.length ?? 0) > 0 && <SidebarMenuBadge>{inbox?.items.length}</SidebarMenuBadge>}
               </SidebarMenuItem>
             )}
-            <HelpMenu page={page} />
+            <GuideMenu />
+            <HelpMenu page={page} project={project} />
             <UserMenu />
           </SidebarMenu>
         </SidebarFooter>
       </Sidebar>
       <SidebarInset className="min-w-0 overflow-hidden print:overflow-visible">
         {/* On a phone, the actions of a page get a line of their own. */}
-        <header className="flex min-h-14 shrink-0 items-center gap-2 border-b bg-card px-4 max-md:flex-wrap max-md:py-2 print:hidden">
+        <header
+          className={cn(
+            "flex min-h-14 shrink-0 items-center gap-2 border-b bg-card px-4 has-data-wrap:flex-wrap has-data-wrap:py-2 max-md:flex-wrap max-md:py-2 print:hidden",
+            full && "hidden",
+          )}
+        >
           <SidebarTrigger className="-ml-1" />
           <Breadcrumbs />
           {project && <BranchSwitch />}

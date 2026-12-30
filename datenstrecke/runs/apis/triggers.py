@@ -4,11 +4,11 @@ from uuid import UUID
 from django.urls import reverse
 from rest_framework import serializers
 from rest_framework.response import Response
-from rest_framework.throttling import SimpleRateThrottle
 
 from datenstrecke.access.scopes import Scope
 from datenstrecke.api.base import BaseApi
 from datenstrecke.api.request import Request
+from datenstrecke.api.throttling import BaseClientThrottle
 from datenstrecke.api.utils import inline_serializer
 from datenstrecke.common.utils import get_object
 from datenstrecke.projects.selectors.projects import project_get
@@ -162,7 +162,7 @@ class TriggerWebhookDeleteApi(BaseApi):
         return Response(data)
 
 
-class WebhookThrottle(SimpleRateThrottle):
+class WebhookThrottle(BaseClientThrottle):
     """Calls from one address, right or wrong. Each process of the API counts for itself."""
 
     rate = "60/min"

@@ -97,17 +97,17 @@ Read a project:
 
 | Tool | What it does |
 | --- | --- |
-| `project_get` | Shows the project, its branches, and the health of `prod`. |
+| `project_get` | Shows the project, its branches, the health of `prod`, and the [rules of the project](../build/assistant.md#give-the-project-rules) for agents. |
 | `file_list`, `file_get` | List the files of a branch and read one. |
 | `graph_get` | Shows the datasets and transforms, and how they connect. |
 | `schema_get` | Explains the fields of flow files, the manifest, checks, and reports. |
-| `connection_list`, `connection_browse` | Show the connections without their secrets, and the files and tables in them. |
+| `connection_list`, `connection_browse` | Show the connections without their secrets, the files and tables in them, and the datasets that [other projects share](../operate/share-data.md). What another project has written about a dataset is cut, and marked as its words. |
 | `dataset_list`, `dataset_get` | Show what a branch holds: snapshots, statistics, checks, metrics, and lineage. The list can be filtered by [owner, tag, and label](../operate/datasets.md#say-who-answers-for-a-dataset). |
 | `model_get` | Compares the versions of a model. |
 | `model_training_get`, `model_code_get` | Show how a version was trained: the candidates, the best trials, the metrics, what it found without a target, and the code. |
 | `run_list`, `run_get`, `log_get` | Show runs, their steps, and their logs. |
 | `plan_create` | Shows what a build would do, and why. |
-| `change_get` | Shows the diff between a branch and `main`, and whether a person still has to approve it. |
+| `change_get` | Shows the diff between a branch and `main`, and whether the project still waits for a person to approve it. |
 | `test_run` | Runs the [flow tests](../build/flow-tests.md). |
 
 [Explore the data](../operate/explore-data.md):
@@ -121,12 +121,21 @@ Read a project:
 
 There is no tool for charts, because `query_run` gives an agent the same numbers.
 
+[Compare a branch with `main`](../operate/compare-data.md#compare-a-branch-with-prod), once it's built:
+
+| Tool | What it does |
+| --- | --- |
+| `data_change_list` | Lists the tables that hold something else on the branch than in `prod`, with their rows and the columns that are new, gone, or of another type. |
+| `comparison_create` | Counts the rows of one table that were added, removed, and changed, and names the columns that differ, with the statistics that are not the same. |
+
+Both need `dataset:read` on the branch and in `prod`. They show no rows, and at most 50 columns.
+
 Work on a branch:
 
 | Tool | What it does |
 | --- | --- |
 | `branch_create`, `branch_update` | Create a branch, and merge the newest `main` into it. |
-| `check_run` | Validates a branch, also with flow files that aren't saved yet. |
+| `check_run` | Validates a branch, also with flow files that aren't saved yet. Those need `flow:write`. |
 | `preview_create` | Shows the first rows of a dataset or of what a transform would write, also with flow files that aren't saved yet. |
 | `profile_run` | Shows the statistics of a preview, and suggests the next [ops](ops.md) for it. |
 | `commit_create` | Saves files as one commit. |
@@ -138,10 +147,12 @@ Change data or `prod`:
 | Tool | What it does |
 | --- | --- |
 | `run_create`, `run_cancel` | Start and stop a build. |
-| `branch_publish` | Merges a branch into `main`. |
+| `branch_publish` | Merges a branch into `main`. The server refuses it as it does in the Studio, for example if a [certified dataset](../operate/publish.md#certified-datasets) loses a column. |
 | `model_pointer_move` | Makes a version of a model the current one. |
 
 Each tool tells the client whether it only reads, and whether it can change something for good. Many clients use this to decide when they ask you first.
+
+A project can have rules for agents in a file `AGENTS.md`. `project_get` hands them over, up to 10,000 characters, because it's the tool that an agent calls first. They say how the project names and builds things, and allow nothing that the token doesn't.
 
 An agent can't decide [approvals](../operate/approvals.md) or [approve a branch](../operate/publish.md#ask-for-a-second-person), because both wait for a person. There are also no tools for members, tokens, the secrets of connections, and the deletion of projects.
 

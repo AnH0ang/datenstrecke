@@ -10,10 +10,13 @@ import {
   errorText,
   instanceMemberCreateMutation,
   instanceMemberDeleteMutation,
+  instanceMemberInviteMutation,
   instanceMemberListOptions,
 } from "@/shared/api";
 import { ActionButton, Loaded, Page, PageHeader } from "@/shared/kit";
 import { MemberTable } from "@/widgets/member-table";
+
+import { SecondFactorsCard } from "./SecondFactorsCard";
 
 export function AccessPage() {
   const allowed = useInstanceAllowed();
@@ -25,6 +28,7 @@ export function AccessPage() {
     onError: (error: unknown) => toast.error(errorText(error)),
   };
   const add = useMutation({ ...instanceMemberCreateMutation(), ...settings });
+  const invite = useMutation({ ...instanceMemberInviteMutation(), onError: settings.onError });
   const remove = useMutation({ ...instanceMemberDeleteMutation(), ...settings });
   return (
     <Page>
@@ -47,10 +51,12 @@ export function AccessPage() {
             adding={adding}
             onAdding={setAdding}
             onAdd={(binding, done) => add.mutate({ body: { ...binding, environments: "all" } }, { onSuccess: done })}
+            onInvite={(binding, done) => invite.mutate({ path: { binding: binding.id } }, { onSuccess: done })}
             onRemove={(binding) => remove.mutate({ path: { binding: binding.id } })}
           />
         )}
       </Loaded>
+      <SecondFactorsCard />
     </Page>
   );
 }

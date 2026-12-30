@@ -1,4 +1,4 @@
-from datenstrecke.authentication.services import token_create, token_use
+from datenstrecke.authentication.services.tokens import token_create, token_use
 
 
 def test_an_expired_token_is_nobody(shop, owner):

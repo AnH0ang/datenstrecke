@@ -13,6 +13,8 @@ just dev       # the whole stack, with live reload
 
 `just dev` prints the address of the Studio. Sign in with `DATENSTRECKE_ADMIN_EMAIL` and `DATENSTRECKE_ADMIN_PASSWORD` from `.env`.
 
+It also prints the address of a mailbox, [Mailpit](https://mailpit.axllent.org), where every mail of the stack ends, such as the link to sign up. Nothing leaves your computer. To send through a real provider, set `MAIL_PROVIDER` in `.env`.
+
 The stack is behind [portless](https://portless.sh), so that several checkouts can run side by side. For one plain port, `http://localhost:8080`, start it with `PORTLESS=0 just dev`. To change the port, set `DATENSTRECKE_PORT` in `.env`.
 
 ## Repository
@@ -21,6 +23,7 @@ The stack is behind [portless](https://portless.sh), so that several checkouts c
 | ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `datenstrecke/*`                   | The apps, one for each topic, after the [HackSoft Django Styleguide](https://github.com/HackSoftware/Django-Styleguide). An app holds its topic whole: its part of the engine, and what the server adds to it. See [The engine](#the-engine) and [Django apps](#django-apps)                                                                                                                                                                                                           |
 | `datenstrecke/mcp`                 | The MCP server for AI agents, a client of the HTTP API. A tool is a function in `tools`, listed in `tools/__init__.py` by what it can change                                                                                                                                                                                                                                                                                                                                           |
+| `datenstrecke/releases`            | The Django app that looks once a day for a newer release. Its workflow runs on the interactive pool                                                                                                                                                                                                                                                                                                                                                                                    |
 | `datenstrecke/frontend`            | The Django app that serves the Studio: its page, and where the page finds the files that Vite serves or has built                                                                                                                                                                                                                                                                                                                                                                      |
 | `config`                           | Settings of the server                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `frontend`                         | The Studio, in Feature-Sliced Design with shadcn/ui in the style of [neobrutalism.dev](https://www.neobrutalism.dev). What a person fills in and sends is a [TanStack Form](https://tanstack.com/form), with the hook, the fields and the checks from `src/shared/form`. Django serves it through [django-vite](https://github.com/MrBin99/django-vite): the built files in a release, and in development the ones of the Vite server, which the proxy puts at `/static/studio/`       |
@@ -43,20 +46,31 @@ Adding a transform type, an op, a check or a connection means adding one file to
 | The trees of another library                           | `learning/trees`                | `BaseTreeReader`                                                                                                                                                                                                                      | Which estimators it reads, and their nodes                                                                           |
 | A question about a version that needs the model itself | `registry/questions`            | `BaseQuestion`                                                                                                                                                                                                                        | Its answer. An endpoint in `datenstrecke/registry` asks it on the interactive pool                                   |
 | An object store                                        | `connections/types`             | `BaseFileConnection`                                                                                                                                                                                                                  | Its address and its credentials                                                                                      |
-| A database with a driver of its own                    | `connections/types`             | `BaseRowsConnection` when SQLAlchemy speaks its SQL, otherwise `BaseDriverConnection`                                                                                                                                                 | How to connect, and the query that lists its tables. Its driver is an extra in `pyproject.toml`                      |
+| Files on a server that Polars has no way to            | `connections/types`             | `BaseFetchedConnection`                                                                                                                                                                                                               | Its file system, as fsspec wants it, and how a file gets there                                                       |
+| A database with a driver of its own                    | `connections/types`             | `BaseRowsConnection` when SQLAlchemy speaks its SQL, otherwise `BaseDriverConnection`                                                                                                                                                 | How to connect, and the query that lists its tables. Its driver is an extra in `pyproject.toml`. It connects to what `way` answers, so that an SSH server can stand in front of it                      |
 | Any other connection                                   | `connections/types`             | `BaseConnection`                                                                                                                                                                                                                      | How it reads, writes and lists                                                                                       |
-| A way to the next page of a web service                | `connections/types/pages`       | `BasePages`                                                                                                                                                                                                                           | The parameters or the address of the next page. Its name in the Studio is in `widgets/node-form/ui/RequestField.tsx` |
+| A way to the next page of a web service                | `connections/types/pages`       | `BaseParamPages` when a parameter chooses the page, otherwise `BasePages`                                                                                                                                                                                                                           | The parameters or the address of the next page. Its name in the Studio is in `widgets/node-form/ui/RequestField.tsx` |
 | A command of the command line                          | `cli/management/commands`       | `BaseWorkspaceCommand` for one that reads the project in an environment, `BaseProjectCommand` for one that only needs the folder, otherwise `BaseCliCommand`                                                                          | Its arguments, and what it prints. Its page is `docs/reference/cli.md`                                               |
 
 A Python package can add the same four families from outside, through entry points. `docs/build/plugins.md` says how, and a test runs its example. The base classes are what plugins derive from, so a change to one of them can break a plugin.
 
 A check also needs its title and its starting values in the Studio, in `frontend/src/widgets/node-form/model/checks.ts`, and its fields in `ui/CheckForm.tsx` beside it. Without them, it can only be edited as YAML.
 
-A connection type also needs its name and its group in the Studio: `frontend/src/pages/project-settings/model/connection-types.ts`.
+A dataset of another project is no connection type: `connections/types/shared.py` reads it from what the server puts into the payload, and nobody can make such a connection. Who may read what is in `catalog/selectors/offers.py`, which snapshots are meant for whom in `meant.py` beside it, and who reads what in `sharing.py`.
+
+What a connection opens and has to let go of, such as a tunnel, ends in its method `close`, which is called after each step and each task.
+
+`secrets` of a connection type names the fields that are encrypted, and `tuning` the ones that do not decide who gets the secrets, such as a folder or a timeout. After a change of any other field, the server asks for the secrets again. A new field counts as one of those until it is in `tuning`.
+
+A connection type also needs its name and its group in the Studio: `frontend/src/widgets/connection-form/model/connection-types.ts`.
 
 A file format is an entry in the list of `connections/types/formats.py`. An algorithm that the form offers and that `train_auto` compares is an entry in the list of `learning/algorithms.py`, one for clusters in `learning/unlabeled/clusterers.py`, and one for forecasts in `learning/forecasting/forecasters.py`.
 
-A kind of language model for the assistant is a class in `datenstrecke/assistant/providers` that derives from `BaseProvider`. Name it in `TYPES` of `assistant/apis/language_models.py` and in the Studio's `LanguageModelForm.tsx`. A tool of the assistant is a class in `datenstrecke/assistant/tools`, which is what the model knows about it, and a function in `frontend/src/widgets/assistant/model/tools.ts`, which does it in the browser. A test compares the two. What can quote a value of a row, such as an error or a log, goes through `model/masking.ts` when the model may not see rows.
+A kind of language model for the assistant is a class in `datenstrecke/assistant/providers` that derives from `BaseProvider`. Name it in `TYPES` of `assistant/apis/language_models.py` and in the Studio's `LanguageModelForm.tsx`. A tool of the assistant is a class in `datenstrecke/assistant/tools`, which is what the model knows about it, and a function in `frontend/src/widgets/assistant/model/tools.ts`, which does it in the browser. A test compares the two, also in what a tool may do: one that changes something says `changes`, and one whose answer holds rows says `shows_rows`. The server doesn't offer such a tool where it isn't allowed, and `toolRun` refuses it as well, so no text in a file or a cell gets further. What can quote a value of a row, such as an error or a log, goes through `model/masking.ts` when the model may not see rows.
+
+The assistant saves and builds nothing. **Try it on this branch** does both for one click of a person, in `model/tries.ts`. Its card comes from `model/proof.ts`, which takes every number from the API. What nobody has checked is a gap there, and never left out.
+
+What the model drafts goes through `review` of `model/desk.ts` and is shown before anything happens, exactly as it would be saved. Checks come from the suggestions of the engine (`model/checks.ts`), flow tests run first (`model/test-drafts.ts`), and the rows of a query card come from the API (`model/queries.ts`).
 
 A kind of channel for notifications is a class in `datenstrecke/connections/channels` that derives from `BaseWebhookKind`, or from `BaseChannelKind` when it takes no JSON. Name it in `Channel.Kind`, in `config/settings/rest.py` and in the Studio's `channel-kinds.ts`. An event that a rule can name is in `runs/notify.py`, with its title in `runs/services/notifications.py` and in the Studio's `rules.ts`.
 
@@ -66,7 +80,7 @@ What the Studio asks about rows outside of a flow, such as a chart or a correlat
 
 The lineage of a column is worked out in the browser, by `frontend/src/entities/flow/model/follow.ts`. It knows an op that names its new columns in `into`, or that the check of the flow knows the columns of. An op that makes columns in another way needs a case in `opFollow`.
 
-An item of a report is a class in `reports/items`, which derives from `BaseDataItem` when it shows data. The Studio draws it in `pages/reports/report-detail/ui/ReportItemCard.tsx`. A kind of chart is a case of `Drawing` in `explorations/types/drawing.py`, which charts and reports share, and is drawn by `ChartPlot.tsx` in `widgets/chart-builder`. Which settings go together stands in both, in `problems` and in `allows` of `model/spec.ts`.
+An item of a report is a class in `reports/items`, which derives from `BaseDataItem` when it shows data. The Studio draws it in `pages/reports/report-detail/ui/ReportItemCard.tsx`. A report that goes out by email shows it as a figure, a table or a text, in `item_block` of `reports/email/letter.py`. A kind of chart is a case of `Drawing` in `explorations/types/drawing.py`, which charts and reports share, and is drawn by `ChartPlot.tsx` in `widgets/chart-builder`. In an email, it is the small table of `reports/email/charts.py`. Which settings go together stands in both, in `problems` and in `allows` of `model/spec.ts`.
 
 The type of a field of an op decides its control in the Studio. The types in `ops/fields.py` and `ops/pick.py` tell a column from an expression, a condition or a port. An op also needs an entry in the menu: its title, its group and what a new one starts with, in `frontend/src/widgets/node-form/model/ops.ts`. A form of its own is only worth it for a builder, such as the one of `case`.
 
@@ -77,6 +91,8 @@ A function that the Studio completes and explains in expressions is an entry in 
 Then use the addition in `examples/bikeshare`, where people look up how something is written. `test_bikeshare.py` names what is missing.
 
 A theme of the Studio is two hues and how strong they are, as a rule for `data-palette` in `frontend/src/app/colors.css`. How light each surface is stays the same, which keeps the text readable. A font is a package of Fontsource and a rule in `fonts.css`. Both need their name in `shared/lib/appearance/store.ts` and in `pages/appearance/model/options.ts`. Write the size of a text in `rem`, so that it follows the text size, except on what is laid out in pixels, such as the canvas (`in-pixels` in `shape.css`).
+
+A part of the guide for newcomers is an entry in `frontend/src/features/guide/model/chapters.ts`. Each of its steps names a page and an element there, which has the name as `data-guide`. Keep a part to four steps at most, and write each step so that it also fits a project other than the demo.
 
 A template is a class in `projects/templates`, with its files in `examples`. Name it in `projects/templates/__init__.py`, in `config/settings/rest.py` and in the Studio's `NewProject.tsx`.
 
@@ -108,7 +124,7 @@ The engine is what runs in the environment of a project: on a worker of the serv
 | `catalog`            | What a deprecated dataset means for its readers (`labels.py`)                                                                                                                                 |
 | `projects`           | A project folder on a laptop (`local.py`), the templates and the rules of a review                                                                                                            |
 
-- **It never imports the server, and not Django either.** A worker runs it with the lockfile of the project, and nothing of the server is in there. What an app holds beside its part of the engine belongs to the server: the modules that the guide names (`models`, `services`, `selectors`, `apis`, `urls`, `admin` and `filters`), `activities` and `workflows` for Temporal, and a few of its own, such as `projects/repositories.py`, `registry/documents` and `connections/channels`.
+- **It never imports the server, and not Django either.** A worker runs it with the lockfile of the project, and nothing of the server is in there. What an app holds beside its part of the engine belongs to the server: the modules that the guide names (`models`, `services`, `selectors`, `apis`, `urls`, `admin` and `filters`), `activities`, `workflows` and `tracing` for Temporal, and a few of its own, such as `projects/repositories.py`, `registry/documents`, `reports/email` and `connections/channels`.
 - **The [import contracts](#import-contracts) hold the line.** They fail when a module of the engine reaches Django or another library of the server, and when one of the lower apps imports a higher one.
 - **From `core` to `transforms`, an app knows only the ones above it in the table,** except that checks read the numbers that `snapshots` keeps. From `flows` on, the apps know each other, because a flow names something of every app and the runtime answers for all of them. Plugins are loaded when `flows` is imported, so an app that flows build on would break that by importing `flows`.
 - **It may not need a new library,** because it runs with the lockfile of each project. A library that only some projects need is an extra in `pyproject.toml` and is imported inside the function that uses it.
@@ -131,7 +147,7 @@ After a change to a text, run `just gen-messages` and fill in what is empty in t
 - **A word of the API,** such as the status of a run, goes through `word(…)` from `shared/i18n`. Numbers and dates go through `shared/lib/format.ts`.
 - **A field of a transform or an op** is called in its form as in the flow file. Add a new name to `NAMES` in `widgets/node-form/model/words.ts`, or a better label to the `LABELS` of the form, else it stays in English.
 - **On the server,** mark the text of an `ApplicationError` with `_("…")`, and give what stands in it as `values`: `ApplicationError(_("No branch {name}"), values={"name": name})`. The message itself stays in English, for logs and for what is stored, because other people read it too. Only the API translates it, for whoever asked.
-- **In English everywhere** are commit messages, what goes to the language model of the assistant, logs, notifications, and what the engine says about a flow or a run.
+- **In English everywhere** are commit messages, logs, notifications and e-mails, what the engine says about a flow or a run, and what is written only for the language model of the assistant. In `widgets/assistant/model`, look at who reads a text before you mark it.
 
 For another language, add it to `LANGUAGES` in `config/django/base.py` and in `frontend/src/shared/i18n/language.ts`, to `lingui.config.ts`, and to the recipe `gen-messages`.
 
@@ -220,8 +236,24 @@ uv run playwright install chromium
 
 To look around in the stack, open `http://localhost:8090` and sign in with `admin@example.com` and `only-for-e2e`.
 
+- **Mails** end in a Mailpit of the stack, at `http://localhost:8091`. `mail_link` in `e2e/api.py` waits for one and gives the link in it.
 - **Sample projects** are fixtures: `churn`, `bikeshare` and `playground`. The first test that asks for one creates it through the API, which takes a minute or two. After that it stays in the stack, so run `just e2e-down` after a change to an example or to `e2e/samples.py`.
 - **Tests only read them**, and the screenshots show them too. A test that writes takes the fixture `branch`, a branch of `churn` that no other test uses, so tests run side by side.
+
+## CI
+
+A pull request and `main` run the same recipes as a developer. The workflows are in `.github/workflows`:
+
+| Workflow            | When                                       | What it does                                                                            |
+| ------------------- | ------------------------------------------ | --------------------------------------------------------------------------------------- |
+| `ci.yaml`           | On a pull request, and from `release.yaml` | Runs `just verify` and `just test`, and builds the Python package                       |
+| `pull-request.yaml` | On a pull request                          | Checks that the title is a [conventional commit](https://www.conventionalcommits.org)   |
+| `docs.yaml`         | After a change to the documentation        | Builds the site, and publishes it from `main`                                           |
+| `release.yaml`      | On each commit on `main`                   | Runs `ci.yaml`, pushes the image of the commit, and keeps the [release](#release) going |
+
+Each commit on `main` that passes gets the image `ghcr.io/anh0ang/datenstrecke:sha-<commit>`, with the full ID of the commit. No image means that the commit failed, or that its run isn't done yet. So a server that follows `main` waits for the image of the newest commit, and then starts the Compose file of that commit with `DATENSTRECKE_IMAGE_TAG=sha-<commit>`. CI never calls a server.
+
+Dependabot opens a pull request each week for new versions of the actions. For the lockfiles, run `just upgrade`.
 
 ## Release
 
@@ -230,9 +262,10 @@ To look around in the stack, open `http://localhost:8090` and sign in with `admi
 1. Merge pull requests as usual, with **Squash and merge** and a title that is a [conventional commit](https://www.conventionalcommits.org), such as `feat(server): Log what services do`. CI checks the title.
 2. `.github/workflows/release.yaml` keeps a pull request open with the title `chore(main): release X.Y.Z`. It holds the changelog and the new version in `pyproject.toml`, `uv.lock`, `docker-compose.yml` and the `Chart.yaml` of the Helm chart.
 3. To run the checks on it, click **Approve workflows to run**. GitHub asks for that because a workflow opened the pull request.
-4. Merge it. The workflow then tags `main` as `vX.Y.Z` and publishes the release on GitHub with its changelog.
-5. It also starts `.github/workflows/images.yaml` on the new tag. That builds the image `datenstrecke` for amd64 and arm64, and pushes it to `ghcr.io/anh0ang` as `vX.Y.Z` and `latest`. Then it adds `docker-compose.yml` and `docker-compose.local.yml`, which run the image of `vX.Y.Z`, to the release for people to download. If a build fails, re-run its failed jobs soon: until then, the release has no file to download.
-6. And it starts `.github/workflows/pypi.yaml` on the new tag. That builds the Python package and publishes it to [PyPI](https://pypi.org/project/datenstrecke/) as `X.Y.Z`. PyPI never takes the same version twice, so a mistake in a published package needs a new release.
+4. Merge it. The workflow then tags `main` as `vX.Y.Z` and drafts the release with its changelog.
+5. Once the commit has passed and has its image, the same run publishes both. The image gets the tags `vX.Y.Z` and `latest`. The Python package goes to [PyPI](https://pypi.org/project/datenstrecke/) as `X.Y.Z`. The release gets `docker-compose.yml` and `docker-compose.local.yml` for people to download, and becomes public. Nothing is built again, so a release is what CI has tested.
+
+If a job fails, re-run the failed jobs of that run. The release stays a draft, which nobody else sees, until its image and its files are there. PyPI never takes the same version twice, so a mistake in a published package needs a new release.
 
 | Title                                                       | Version before 1.0                                | Version from 1.0 on |
 | ----------------------------------------------------------- | ------------------------------------------------- | ------------------- |
@@ -249,9 +282,9 @@ The workflow needs two settings of the repository. Under **Settings** > **Action
 
 GitHub creates the package of the image as private. To let everybody pull it without signing in, change its visibility to public in its settings, once. A public package can't become private again.
 
-PyPI needs no token. It trusts the workflow, once the owner of the project on PyPI has added it as a [trusted publisher](https://docs.pypi.org/trusted-publishers/) with the owner `AnH0ang`, the repository `datenstrecke`, the workflow `pypi.yaml` and the environment `pypi`. Before the first release there is no project yet, so add it as a [pending publisher](https://docs.pypi.org/trusted-publishers/creating-a-project-through-oidc/) for the name `datenstrecke`. If a release came first, add the publisher and re-run the failed job.
+PyPI needs no token. It trusts the workflow, once the owner of the project on PyPI has added it as a [trusted publisher](https://docs.pypi.org/trusted-publishers/) with the owner `AnH0ang`, the repository `datenstrecke`, the workflow `release.yaml` and the environment `pypi`. Before the first release there is no project yet, so add it as a [pending publisher](https://docs.pypi.org/trusted-publishers/creating-a-project-through-oidc/) for the name `datenstrecke`. If a release came first, add the publisher and re-run the failed job.
 
 ## Not built yet
 
 - Partitions and backfills
-- Online serving, lineage across projects, OpenLineage events and shared datasets
+- Online serving, a picture of the lineage across projects, and OpenLineage events

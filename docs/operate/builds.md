@@ -32,6 +32,8 @@ If the button reads **Everything is current**, there's nothing to do.
 
 To follow the build, click **Open run** in the message that appears, or go to **Runs**.
 
+You don't have to wait for it. When a build that you started ends, a message says how it went, on whatever page of the Studio you are, also in another project. The message of a failed build stays until you close it. Runs of triggers and of other people send no such message. To hear of those, [set up notifications](notifications.md).
+
 ## Options of a build
 
 | Option | Effect |
@@ -55,20 +57,23 @@ A run has one of the following states:
 | `queued` | The run waits to be planned. |
 | `running` | Steps are running, or a dataset waits for an approval. |
 | `succeeded` | Every step finished and every blocking check passed. |
-| `failed` | A step failed, or a blocking check failed. |
+| `failed` | The run could not be planned, a step failed, or a blocking check failed. |
 | `cancelled` | Somebody cancelled the run. |
 
 Each step of a run ends in one of these states: `built`, `reused`, `kept`, `inlined`, `failed`, or `skipped`. A step is skipped when a step that it needs failed.
 
 The datasets of one step become current together. If a blocking check fails on one of them, the step fails, and none of them becomes current.
 
-To stop a run, click **Cancel run**. Snapshots that are already written stay, so a later build reuses them.
+To stop a run, click **Cancel run**. The run ends when all of its running steps have stopped, which can take a few seconds. Snapshots that are already written stay, so a later build reuses them.
 
 ## Fix a failed run
 
 1. On the page of the run, click the failed step and read its log and its error. If the project has a language model, click **Explain** to let the [assistant](../build/assistant.md#find-out-why-a-build-failed) say what the cause is.
 1. Fix the cause: the flow, the code, or the data.
-1. Click **Build again**.
+1. Click **Build again**. The plan has the targets, the parameters, the date, and the force switch of the run, and you can change all but the targets.
+1. Click **Build**.
+
+If a parameter of the run doesn't exist anymore, or has another type now, the plan says that its value is left out.
 
 Steps that finished are reused, so the new run goes on where the failed one stopped.
 

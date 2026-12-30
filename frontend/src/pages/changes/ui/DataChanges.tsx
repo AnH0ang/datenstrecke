@@ -5,6 +5,7 @@ import { cn } from "cn";
 import { GitCompareArrowsIcon } from "lucide-react";
 import { useState } from "react";
 
+import { type Compared, comparisonOptions, summary } from "@/entities/comparison";
 import { useEnvironment } from "@/entities/environment";
 import { useCheck } from "@/entities/flow";
 import { useAllowed } from "@/entities/session";
@@ -15,7 +16,7 @@ import { Button } from "@/shared/ui/button";
 import { Card, CardAction, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
 import { Spinner } from "@/shared/ui/spinner";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
-import { type Compared, comparisonOptions, ComparisonSheet, RowsChanged, summary } from "@/widgets/snapshot-comparison";
+import { ComparisonSheet, RowsChanged } from "@/widgets/snapshot-comparison";
 
 type Change = DataChangeListOutput["changes"][number];
 

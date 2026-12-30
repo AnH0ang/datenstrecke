@@ -21,6 +21,9 @@ import { Button } from "@/shared/ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
 import { Field, FieldLabel } from "@/shared/ui/field";
 
+import { PasswordCard } from "./PasswordCard";
+import { SecondFactorCard } from "./SecondFactorCard";
+
 export function AccountPage() {
   const { data: session } = useSession();
   const client = useQueryClient();
@@ -62,7 +65,7 @@ export function AccountPage() {
   );
   return (
     <Page>
-      <PageHeader title={t`Account`} description={t`Your profile comes from the identity provider.`} />
+      <PageHeader title={t`Account`} description={t`Your profile, how you sign in, and your tokens.`} />
       <Card className="gap-4 py-5">
         <CardHeader className="px-5">
           <CardTitle>
@@ -79,6 +82,12 @@ export function AccountPage() {
           />
         </CardContent>
       </Card>
+      {session?.password_sign_in && user?.has_password && (
+        <>
+          <PasswordCard />
+          <SecondFactorCard />
+        </>
+      )}
       <Card className="gap-4 overflow-hidden pt-5 pb-0">
         <CardHeader className="px-5">
           <CardTitle>

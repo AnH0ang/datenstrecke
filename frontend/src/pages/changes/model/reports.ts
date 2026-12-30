@@ -27,6 +27,18 @@ export function reportsUsing(loss: Loss, before: Files, after: Files): ReportUse
   });
 }
 
+export type Sent = { title: string; to: string[] };
+
+/** The reports that a branch sends to somebody who does not get them today. */
+export const reportsSent = (files: Pick<ChangeGetOutput["files"][number], "path" | "before" | "after">[]): Sent[] =>
+  files
+    .filter((file) => isReport(file.path))
+    .flatMap((file) => {
+      const [before, after] = [reportRead(file.before ?? ""), reportRead(file.after ?? "")];
+      const to = after?.send_to.filter((name) => !before?.send_to.includes(name)) ?? [];
+      return to.length ? [{ title: after?.title || file.path, to }] : [];
+    });
+
 /** The files of the reports on `main` and on the branch. Without something that goes away, nobody asks for them. */
 export function useReportFiles(change: ChangeGetOutput, wanted: boolean): { before: Files; after: Files } {
   const { path, branch } = useEnvironment();

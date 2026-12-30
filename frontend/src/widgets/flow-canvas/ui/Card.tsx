@@ -190,7 +190,7 @@ function DataCard({ data, selected }: NodeProps<CardNode>) {
           {detail === "full" && (
             <div className="flex min-h-0 flex-1 flex-col justify-center gap-0.5 px-2.5">
               <div className="flex items-center gap-1 truncate text-xs text-muted-foreground">
-                {card.place && <PlugIcon className="size-3 shrink-0" aria-label={t`Lives in a connection`} />}
+                {card.place && <PlugIcon className="size-3 shrink-0" aria-label={t`Lives outside of the project`} />}
                 <span className="truncate">{card.detail}</span>
               </div>
               {card.look !== "stub" && (

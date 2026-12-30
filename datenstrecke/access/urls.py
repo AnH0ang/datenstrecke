@@ -12,10 +12,14 @@ urlpatterns = [
     path(
         "instance/members/<uuid:binding>/delete", apis.InstanceMemberDeleteApi.as_view(), name="instance-member-delete"
     ),
+    path(
+        "instance/members/<uuid:binding>/invite", apis.InstanceMemberInviteApi.as_view(), name="instance-member-invite"
+    ),
     path("instance/audit", apis.InstanceAuditListApi.as_view(), name="instance-audit-list"),
     path("projects/<slug:project>/scopes", apis.ScopeListApi.as_view(), name="scope-list"),
     path("projects/<slug:project>/members", apis.MemberListApi.as_view(), name="member-list"),
     path("projects/<slug:project>/members/create", apis.MemberCreateApi.as_view(), name="member-create"),
+    path("projects/<slug:project>/members/<uuid:binding>/invite", apis.MemberInviteApi.as_view(), name="member-invite"),
     path("projects/<slug:project>/members/<uuid:binding>/delete", apis.MemberDeleteApi.as_view(), name="member-delete"),
     path(
         "projects/<slug:project>/principals/<uuid:principal>/scopes",

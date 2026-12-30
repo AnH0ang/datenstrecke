@@ -1,12 +1,14 @@
 from config.env import BASE_DIR, env
+from config.settings.tracing import OPENTELEMETRY
 
 DEBUG = env.bool("DJANGO_DEBUG", default=False)
 SECRET_KEY = env.str("DJANGO_SECRET_KEY", default="only-for-development" if DEBUG else env.NOTSET)
 HOST = env.str("DATENSTRECKE_HOST", default="")
 # In development Django accepts every .localhost name when the list is empty.
 ALLOWED_HOSTS = [HOST, "localhost"] if HOST and not HOST.startswith(":") else []
-# Where people reach the Studio, for links in messages. Development does not know its own name.
-STUDIO_URL = f"https://{HOST}" if ALLOWED_HOSTS else ""
+# Where people reach the Studio, for links in messages. It never comes from a request, whose host anybody can choose.
+# Development does not know its own name, so there it is empty.
+STUDIO_URL = env.str("DATENSTRECKE_STUDIO_URL", default="").rstrip("/") or (f"https://{HOST}" if ALLOWED_HOSTS else "")
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -21,6 +23,7 @@ INSTALLED_APPS = [
     "allauth.socialaccount",
     "allauth.socialaccount.providers.github",
     "allauth.socialaccount.providers.openid_connect",
+    "anymail",
     "rest_framework",
     "drf_spectacular",
     "drf_standardized_errors",
@@ -36,15 +39,18 @@ INSTALLED_APPS = [
     "datenstrecke.connections",
     "datenstrecke.flows",
     "datenstrecke.runs",
+    "datenstrecke.reports",
     "datenstrecke.registry",
     "datenstrecke.notebooks",
     "datenstrecke.packages",
     "datenstrecke.assistant",
+    "datenstrecke.releases",
     "datenstrecke.frontend",
 ]
 
 MIDDLEWARE = [
     "datenstrecke.metrics.middleware.MetricsMiddleware",
+    *(["datenstrecke.integrations.telemetry.RequestTracing"] if OPENTELEMETRY else []),
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
@@ -87,6 +93,12 @@ AUTH_PASSWORD_VALIDATORS = [
 ]
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
+# Only the limits on tries use it, in each process of the API. The default size of 300 entries is so small that somebody
+# with a second address could push the count of the first one out.
+CACHES = {
+    "default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache", "OPTIONS": {"MAX_ENTRIES": 100_000}},
+}
+
 LANGUAGE_CODE = "en"
 # The Studio has the same ones, in `shared/i18n/language.ts`. The cookie that it sets counts before the browser.
 LANGUAGES = [("en", "English"), ("de", "Deutsch")]
@@ -111,6 +123,7 @@ from config.settings.logging import *  # noqa: E402, F403
 from config.settings.mail import *  # noqa: E402, F403
 from config.settings.mlflow import *  # noqa: E402, F403
 from config.settings.oidc import *  # noqa: E402, F403
+from config.settings.releases import *  # noqa: E402, F403
 from config.settings.rest import *  # noqa: E402, F403
 from config.settings.store import *  # noqa: E402, F403
 from config.settings.temporal import *  # noqa: E402, F403

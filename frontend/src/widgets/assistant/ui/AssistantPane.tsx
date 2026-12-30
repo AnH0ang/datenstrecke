@@ -10,13 +10,17 @@ import type { LanguageModel } from "@/shared/api";
 import { EmptyState, ErrorState, IconButton, Loading } from "@/shared/kit";
 import { Button } from "@/shared/ui/button";
 
-import { stepIn } from "../model/messages";
+import { stepIn, usageSum } from "../model/messages";
+import { tryKey } from "../model/tries";
 import type { Assistant } from "../model/use-assistant";
 import { Answer } from "./Answer";
 import { ChatList } from "./ChatList";
+import { CheckDrafts } from "./CheckDrafts";
 import { Composer } from "./Composer";
 import { FixOnBranch } from "./FixOnBranch";
 import { Review } from "./Review";
+import { Rules } from "./Rules";
+import { TestDrafts } from "./TestDrafts";
 
 const hostOf = ({ config }: LanguageModel) =>
   config.base_url && URL.canParse(config.base_url) ? new URL(config.base_url).host : "api.anthropic.com";
@@ -58,6 +62,11 @@ export function AssistantPane({
   useEffect(() => {
     if (following) scroller.current?.scrollTo({ top: scroller.current.scrollHeight });
   }, [exchanges, busy, following, assistant.asked]);
+  // The answer whose edit is on the canvas now. An older one is part of the flow that this one started from.
+  const newest = exchanges.findLastIndex(({ id }, index) => {
+    const edited = assistant.editedBy[id];
+    return assistant.tries[index] !== undefined || (edited !== undefined && !edited.undone);
+  });
   // The step whose failure was explained last. On main, somebody has to go to a branch to fix it.
   const failure = exchanges.findLast((item) => item.failure)?.failure;
 
@@ -136,11 +145,19 @@ export function AssistantPane({
           <Answer
             key={exchange.id}
             exchange={exchange}
+            whole={
+              index > 0 && index === exchanges.length - 1 ? usageSum(exchanges.map((item) => item.usage)) : undefined
+            }
             edited={assistant.editedBy[exchange.id]}
+            tried={assistant.tries[index]}
+            tryId={tryKey(assistant.id, index)}
+            trying={index === newest && assistant.isHere(index) ? assistant.trying : undefined}
+            unsaved={assistant.trying.dirty}
             busy={busy && index === exchanges.length - 1}
             graph={graph}
             onPick={onPick}
             onUndo={() => assistant.undo(exchange.id)}
+            onTry={() => assistant.tryIt(index)}
           />
         ))}
         {assistant.asked && (
@@ -171,11 +188,22 @@ export function AssistantPane({
             </div>
           </div>
         )}
-        {assistant.reviewed && (
+        {assistant.reviewed?.kind === "descriptions" && (
           <Review
-            proposals={assistant.reviewed.proposals}
+            proposals={assistant.reviewed.items}
             graph={graph}
             onPick={onPick}
+            onAnswer={assistant.reviewed.answer}
+          />
+        )}
+        {assistant.reviewed?.kind === "checks" && (
+          <CheckDrafts drafts={assistant.reviewed.items} onAnswer={assistant.reviewed.answer} />
+        )}
+        {assistant.reviewed?.kind === "tests" && (
+          <TestDrafts
+            drafts={assistant.reviewed.items}
+            seesRows={model.sees_rows}
+            unsaved={assistant.trying.dirty}
             onAnswer={assistant.reviewed.answer}
           />
         )}
@@ -213,7 +241,9 @@ export function AssistantPane({
           </Button>
         </div>
       )}
-      <Composer assistant={assistant} graph={graph} selected={selected} />
+      <Composer assistant={assistant} graph={graph} selected={selected}>
+        <Rules start={exchanges.length === 0} />
+      </Composer>
     </section>
   );
 }

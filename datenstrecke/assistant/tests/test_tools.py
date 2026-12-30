@@ -19,6 +19,12 @@ def test_the_studio_runs_every_tool_with_its_fields(tool):
     assert set(re.findall(r"(\w+): z\.", text)) == set(tool.model_fields)
 
 
+@pytest.mark.parametrize("tool", TOOLS, ids=lambda tool: tool.label())
+def test_the_studio_holds_the_same_limits_as_the_server(tool):
+    found = re.search(rf"^  {tool.label()}: tool\(\{{\n(.*?)^  \}}\)", STUDIO, re.MULTILINE | re.DOTALL)
+    assert ("changes: true" in found[1], "showsRows: true" in found[1]) == (tool.changes, tool.shows_rows)
+
+
 def test_a_definition_describes_the_tool():
     definition = TOOLS[0].definition()
     assert definition.name == "flow_get"

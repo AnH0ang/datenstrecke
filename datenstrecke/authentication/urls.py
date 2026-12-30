@@ -1,34 +1,66 @@
 from django.urls import path
 
-from datenstrecke.authentication import apis
+from datenstrecke.authentication.apis import (
+    invitations,
+    passwords,
+    second_factors,
+    service_accounts,
+    session,
+    sign_ups,
+    tokens,
+)
 
 urlpatterns = [
-    path("session", apis.SessionGetApi.as_view(), name="session-get"),
-    path("session/create", apis.SessionCreateApi.as_view(), name="session-create"),
-    path("session/delete", apis.SessionDeleteApi.as_view(), name="session-delete"),
-    path("account/create", apis.AccountCreateApi.as_view(), name="account-create"),
-    path("tokens", apis.TokenListApi.as_view(), name="token-list"),
-    path("tokens/create", apis.TokenCreateApi.as_view(), name="token-create"),
-    path("tokens/<uuid:token>/revoke", apis.TokenRevokeApi.as_view(), name="token-revoke"),
-    path("projects/<slug:project>/service-accounts", apis.ServiceAccountListApi.as_view(), name="service-account-list"),
+    path("session", session.SessionGetApi.as_view(), name="session-get"),
+    path("session/create", session.SessionCreateApi.as_view(), name="session-create"),
+    path("session/confirm", session.SessionConfirmApi.as_view(), name="session-confirm"),
+    path("session/delete", session.SessionDeleteApi.as_view(), name="session-delete"),
+    path("account/sign-up", sign_ups.SignUpGetApi.as_view(), name="sign-up-get"),
+    path("account/sign-up/begin", sign_ups.SignUpBeginApi.as_view(), name="sign-up-begin"),
+    path("account/create", sign_ups.AccountCreateApi.as_view(), name="account-create"),
+    path("account/password/change", passwords.PasswordChangeApi.as_view(), name="password-change"),
+    path("account/password/forget", passwords.PasswordForgetApi.as_view(), name="password-forget"),
+    path("account/password/reset", passwords.PasswordResetApi.as_view(), name="password-reset"),
+    path("account/second-factor", second_factors.SecondFactorGetApi.as_view(), name="second-factor-get"),
+    path("account/second-factor/begin", second_factors.SecondFactorBeginApi.as_view(), name="second-factor-begin"),
+    path(
+        "account/second-factor/confirm", second_factors.SecondFactorConfirmApi.as_view(), name="second-factor-confirm"
+    ),
+    path("account/second-factor/remove", second_factors.SecondFactorRemoveApi.as_view(), name="second-factor-remove"),
+    path("instance/second-factors", second_factors.SecondFactorListApi.as_view(), name="second-factor-list"),
+    path(
+        "instance/second-factors/<uuid:account>/remove",
+        second_factors.SecondFactorTakeApi.as_view(),
+        name="second-factor-take",
+    ),
+    path("invitation", invitations.InvitationGetApi.as_view(), name="invitation-get"),
+    path("invitation/accept", invitations.InvitationAcceptApi.as_view(), name="invitation-accept"),
+    path("tokens", tokens.TokenListApi.as_view(), name="token-list"),
+    path("tokens/create", tokens.TokenCreateApi.as_view(), name="token-create"),
+    path("tokens/<uuid:token>/revoke", tokens.TokenRevokeApi.as_view(), name="token-revoke"),
+    path(
+        "projects/<slug:project>/service-accounts",
+        service_accounts.ServiceAccountListApi.as_view(),
+        name="service-account-list",
+    ),
     path(
         "projects/<slug:project>/service-accounts/create",
-        apis.ServiceAccountCreateApi.as_view(),
+        service_accounts.ServiceAccountCreateApi.as_view(),
         name="service-account-create",
     ),
     path(
         "projects/<slug:project>/service-accounts/<uuid:account>/delete",
-        apis.ServiceAccountDeleteApi.as_view(),
+        service_accounts.ServiceAccountDeleteApi.as_view(),
         name="service-account-delete",
     ),
     path(
         "projects/<slug:project>/service-accounts/<uuid:account>/tokens",
-        apis.ServiceTokenCreateApi.as_view(),
+        service_accounts.ServiceTokenCreateApi.as_view(),
         name="service-token-create",
     ),
     path(
         "projects/<slug:project>/tokens/<uuid:token>/revoke",
-        apis.ServiceTokenRevokeApi.as_view(),
+        service_accounts.ServiceTokenRevokeApi.as_view(),
         name="service-token-revoke",
     ),
 ]

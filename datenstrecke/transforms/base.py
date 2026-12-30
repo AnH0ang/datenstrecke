@@ -64,7 +64,9 @@ class BaseTransform(BaseTyped, ABC):
     gives: ClassVar[dict[str, Kind]] = {DATA: "table"}
 
     description: str = Field(default="", description="Markdown, shown on the canvas and in search")
-    group: str | None = Field(default=None, description="Draws a frame around the nodes that share it")
+    group: str | None = Field(
+        default=None, description="Draws a frame around the nodes that share it. sales/cleaning is one in another"
+    )
     inputs: dict[Name, Name] = Field(default={}, description="Port to the dataset it reads")
     outputs: dict[Name, Name] = Field(min_length=1, description="Port to the dataset it writes")
     rebuild: Literal["auto", "explicit"] | None = Field(

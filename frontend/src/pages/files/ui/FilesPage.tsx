@@ -11,17 +11,18 @@ import {
   LockIcon,
   PlusIcon,
   SaveIcon,
+  SparklesIcon,
   Trash2Icon,
 } from "lucide-react";
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
-import { useEnvironment } from "@/entities/environment";
-import { EMPTY_FLOW, isFlow, MANIFEST, useCheck } from "@/entities/flow";
+import { branchKey, useEnvironment } from "@/entities/environment";
+import { AGENTS, EMPTY_FLOW, isFlow, MANIFEST, useCheck } from "@/entities/flow";
 import { useFileSave } from "@/features/file-save";
 import { errorText, fileGetOptions, fileListOptions, testRunMutation } from "@/shared/api";
 import { Form, useAppForm } from "@/shared/form";
-import { ActionButton, Confirm, EmptyState, ErrorState, IconButton, StatusBadge } from "@/shared/kit";
+import { ActionButton, Confirm, EmptyState, ErrorState, IconButton, StatusBadge, UnsavedGuard } from "@/shared/kit";
 import { useCommands } from "@/shared/lib/commands";
 import { bytes } from "@/shared/lib/format";
 import { NARROW, useMedia } from "@/shared/lib/media";
@@ -56,6 +57,8 @@ const STARTS: Record<string, string> = {
   yaml: EMPTY_FLOW,
 };
 const EMPTY_REPORT = "title: New report\nitems: []\n";
+/** Headings that help to write one. A model reads all of it, so nothing here can be mistaken for a rule. */
+const EMPTY_AGENTS = "# Rules for this project\n\n## Names\n\n## How we build\n\n## Ask a person first\n";
 
 function Folder({
   tree,
@@ -125,34 +128,24 @@ export function FilesPage() {
   const [creating, setCreating] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const save = useFileSave();
+  const create = (target: string, content: string, onSuccess: () => void) =>
+    save.mutate({ message: `Add ${target}`, files: [{ path: target, content, base_hash: null }] }, { onSuccess });
   const creation = useAppForm({
     defaultValues: { path: "" },
     onSubmit: ({ value, formApi }) => {
       const target = value.path.trim();
       const start = target.startsWith("reports/")
         ? EMPTY_REPORT
-        : isFlow(target)
-          ? STARTS.yaml
-          : (STARTS[target.split(".").at(-1) ?? ""] ?? "\n");
-      save.mutate(
-        {
-          message: `Add ${target}`,
-          files: [
-            {
-              path: target,
-              content: target.startsWith("tests/") && target.endsWith(".yaml") ? "{}\n" : (start ?? "\n"),
-              base_hash: null,
-            },
-          ],
-        },
-        {
-          onSuccess: () => {
-            setCreating(false);
-            formApi.reset();
-            go(target);
-          },
-        },
-      );
+        : target === AGENTS
+          ? EMPTY_AGENTS
+          : isFlow(target)
+            ? STARTS.yaml
+            : (STARTS[target.split(".").at(-1) ?? ""] ?? "\n");
+      create(target, target.startsWith("tests/") && target.endsWith(".yaml") ? "{}\n" : (start ?? "\n"), () => {
+        setCreating(false);
+        formApi.reset();
+        go(target);
+      });
     },
   });
   const tests = useMutation({
@@ -214,7 +207,9 @@ export function FilesPage() {
       disabled: allowed("flow:run"),
     },
   ]);
-  if (list.error) return <ErrorState error={list.error} retry={() => void list.refetch()} className="m-6 border" />;
+  // An error that comes later must not hide the drafts, or whoever leaves the page loses them unasked.
+  if (list.error && !changed.size)
+    return <ErrorState error={list.error} retry={() => void list.refetch()} className="m-6 border" />;
   const markers = (check.data?.diagnostics ?? [])
     .filter((item) => item.file === open && !dirty)
     .map((item) => ({ line: item.line, message: item.message, severity: item.severity }));
@@ -290,7 +285,27 @@ export function FilesPage() {
                 </div>
               )}
             </div>
-            {list.data && !entry ? (
+            {list.data && !entry && open === AGENTS ? (
+              <EmptyState
+                icon={SparklesIcon}
+                title={t`No rules for the assistant yet`}
+                className="border-0"
+                action={
+                  <ActionButton
+                    blocked={lock}
+                    disabled={save.isPending}
+                    onClick={() => create(AGENTS, EMPTY_AGENTS, () => undefined)}
+                  >
+                    <PlusIcon /> <Trans>Create {AGENTS}</Trans>
+                  </ActionButton>
+                }
+              >
+                <Trans>
+                  Say how things are named and built in this project. The assistant and other agents read it on every
+                  branch that has the file.
+                </Trans>
+              </EmptyState>
+            ) : list.data && !entry ? (
               <EmptyState icon={FileIcon} title={t`No file ${open} on ${branch}`} className="border-0" />
             ) : file.error ? (
               <ErrorState error={file.error} className="border-0" />
@@ -327,7 +342,10 @@ export function FilesPage() {
                 <Trans>New file</Trans>
               </DialogTitle>
               <DialogDescription>
-                <Trans>Flows live in flows/, Python steps in steps/, tests in tests/, reports in reports/.</Trans>
+                <Trans>
+                  Flows live in flows/, Python steps in steps/, tests in tests/, reports in reports/. {AGENTS} holds the
+                  rules for the assistant.
+                </Trans>
               </DialogDescription>
             </DialogHeader>
             <creation.Field name="path">
@@ -368,8 +386,20 @@ export function FilesPage() {
         onConfirm={() =>
           save.mutate(
             { message: `Delete ${open}`, files: [{ path: open, content: null, base_hash: entry?.hash ?? null }] },
-            { onSuccess: () => go(MANIFEST) },
+            {
+              onSuccess: () => {
+                setDrafts(({ [open]: _, ...rest }) => rest);
+                go(MANIFEST);
+              },
+            },
           )
+        }
+      />
+      <UnsavedGuard
+        unsaved={changed.size > 0}
+        warning={(next, current) =>
+          (next.pathname !== current.pathname || branchKey(next) !== branchKey(current)) &&
+          t`These edits are not saved: ${[...changed].join(", ")}. Leaving this page discards them.`
         }
       />
       <span className={cn("sr-only")} aria-live="polite">

@@ -10,7 +10,9 @@ from typing import Any
 import polars as pl
 import pytest
 
+from datenstrecke.connections.tests.types.sftp_server import serving
 from datenstrecke.connections.types import BaseConnection, Place
+from datenstrecke.core.exceptions import DefinitionError
 
 pytestmark = pytest.mark.servers
 
@@ -215,3 +217,43 @@ def test_a_rest_catalog_takes_other_columns_again_and_again(lake):
         lake.sink(pl.LazyFrame({"id": ids, "last": [ids[0]] * 2}), merge)
     assert lake.scan(merge).collect().sort("id").rows() == [(1, 1), (2, 2), (3, 2)]
     assert [entry.name for entry in lake.browse()] == ["shop.merged", "shop.orders"]
+
+
+def test_it_is_reached_through_an_ssh_server(server, tmp_path):
+    with serving(tmp_path) as ssh:
+        given = {"ssh_host": "127.0.0.1", "ssh_port": ssh.port, "ssh_user": "etl", "ssh_password": "hush"}
+        behind = server.model_copy(update={**given, "ssh_host_key": ssh.key.fingerprint})
+        place = Place(table="through_ssh")
+        behind.sink(FRAME.lazy(), place)
+        assert behind.scan(place).collect().height == 3
+        assert ssh.sessions == 1
+        behind.close()
+    assert server.scan(place).collect().height == 3
+
+
+@pytest.mark.xdist_group("server-nextcloud")
+def test_nextcloud_takes_files_and_says_when_they_change():
+    from testcontainers.core.container import DockerContainer
+
+    container = DockerContainer("nextcloud:32-apache").with_exposed_ports(80)
+    given = {"SQLITE_DATABASE": "nextcloud", "NEXTCLOUD_ADMIN_USER": "etl", "NEXTCLOUD_ADMIN_PASSWORD": PASSWORD}
+    for key, value in given.items():
+        container = container.with_env(key, value)
+    with container:
+        address = f"http://localhost:{container.get_exposed_port(80)}/remote.php/dav/files/etl"
+        connection = BaseConnection.parse({"type": "webdav", "url": address, "user": "etl", "password": PASSWORD})
+        wait(connection.browse)
+        place = Place(path="Exports 2026/Größe #1.parquet")
+        frame = FRAME.select("id", "name", "day")
+        connection.sink(frame.lazy(), place)
+        before = connection.state(place)
+        assert connection.scan(place).collect().equals(frame)
+        assert connection.state(place) == before
+        connection.sink(frame.head(1).lazy(), place)
+        assert connection.state(place) != before
+        assert connection.scan(Place(path="Exports 2026/*.parquet")).collect().height == 1
+        assert [entry.path for entry in connection.browse("Exports 2026")] == [place.path]
+        with pytest.raises(DefinitionError, match="needs an app password"):
+            BaseConnection.parse({**connection.model_dump(), "password": "wrong"}).browse()
+        with pytest.raises(DefinitionError, match="WebDAV"):
+            BaseConnection.parse({**connection.model_dump(), "url": address.split("/remote")[0]}).browse()

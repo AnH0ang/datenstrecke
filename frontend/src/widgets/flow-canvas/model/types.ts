@@ -41,11 +41,12 @@ export type CanvasCard = {
   written?: boolean | undefined;
   /** Of a dataset: no transform can read it, so nothing can be added after it. */
   closed?: boolean | undefined;
-  /** Of a dataset: the connection it lives in. */
+  /** Of a dataset: the connection it lives in, or the dataset of another project that it is. */
   place?: string | undefined;
   /** Of a dataset: it keeps no snapshot, so what reads it reads through it. */
   hollow?: boolean | undefined;
-  group?: string | undefined;
+  /** The groups around it, from the outermost to its own. */
+  groups?: string[] | undefined;
   /** A node of another flow, or a collapsed group. */
   look?: "stub" | "box" | undefined;
   /** No build runs it. */
@@ -67,7 +68,7 @@ export type CanvasNote = {
   color: NoteColor;
   /** The card that it is about, which it stands beside until somebody moves it. */
   about?: string | undefined;
-  group?: string | undefined;
+  groups?: string[] | undefined;
 };
 
 /** Which part of the graph is hidden, seen from a card. */

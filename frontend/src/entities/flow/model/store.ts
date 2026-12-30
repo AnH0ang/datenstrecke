@@ -1,9 +1,7 @@
-import { useEffect } from "react";
 import { create } from "zustand";
 
 import type { Files } from "./graph";
-
-type Base = Record<string, { hash: string | null; content: string }>;
+import { type Base, filesNewer, filesRebase, type Newest } from "./rebase";
 
 type FlowDocument = {
   /** Project and branch that the document belongs to. */
@@ -21,6 +19,8 @@ type FlowDocument = {
   redo: () => void;
   discard: () => void;
   saved: (commit: string, files: { path: string; hash: string | null; content: string | null }[]) => void;
+  /** Put the edit on a newer version of the branch. `merged` has the files that both sides changed. */
+  rebase: (commit: string, newest: Newest, merged: Files) => void;
 };
 
 const BURST = 1000;
@@ -88,6 +88,23 @@ export const useFlowDocument = create<FlowDocument>((set) => ({
       }
       return { commit, base, files };
     }),
+  rebase: (commit, newest, merged) =>
+    set(({ base, files, past, future }) => {
+      const newer = filesNewer(base, newest);
+      // Undo must not bring back an older text of what somebody else has changed, so such a step is left out.
+      const steps = (states: Files[]) =>
+        states
+          .filter((state) => newer.every(({ path, before }) => state[path] === before))
+          .map((state) => filesRebase(base, state, newest, {}));
+      return {
+        commit,
+        base: Object.fromEntries(newest.map(({ path, hash, content }) => [path, { hash, content }])),
+        files: filesRebase(base, files, newest, merged),
+        past: steps(past),
+        future: steps(future),
+        lastEdit: { tag: "", at: 0 },
+      };
+    }),
 }));
 
 /** Paths whose text differs from the branch. A deleted file has no text. */
@@ -106,14 +123,3 @@ export const overridesOf = (base: Base, files: Files): Record<string, string> =>
   Object.fromEntries(
     changedFiles(base, files).flatMap(({ path, content }) => (content === null ? [] : [[path, content]])),
   );
-
-/** Asks before the page is left with unsaved edits, which live in no other place. */
-export const useLeaveWarning = () =>
-  useEffect(() => {
-    const warn = (event: BeforeUnloadEvent) => {
-      const { base, files } = useFlowDocument.getState();
-      if (changedFiles(base, files).length) event.preventDefault();
-    };
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, []);

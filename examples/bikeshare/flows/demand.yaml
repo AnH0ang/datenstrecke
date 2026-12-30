@@ -7,6 +7,7 @@ datasets:
     owner: Data team
     tags: [trips, stations]
     trust: certified
+    shared: [city-planning]   # a project on the same server that may read it
     checks:
       - unique: [station_id, day]
       - expr: trips >= 0
@@ -26,7 +27,7 @@ datasets:
 
   baseline_model:
     description: Expects what was usual on the same weekday.
-    group: models
+    group: models/baseline   # a group in the group models
 
   demand_evaluation:
     checks:
@@ -39,6 +40,8 @@ datasets:
 
   demand_forecast:
     description: The coming week, in a file of its own for each day on which it was made.
+    owner: Data team
+    max_age: 26h   # it is made every night, and the operations hear of a night without one
     connection: warehouse
     path: forecast/${run.date}.parquet
     checks:
@@ -181,7 +184,7 @@ transforms:
   fit_baseline:
     type: python
     description: A function that returns a model. It gets versions like any other.
-    group: models
+    group: models/baseline
     inputs: {train: demand_train}
     outputs: {model: baseline_model}
     rebuild: explicit   # like a train transform, only on request

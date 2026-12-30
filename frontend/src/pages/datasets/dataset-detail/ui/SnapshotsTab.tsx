@@ -3,6 +3,7 @@ import { Trans } from "@lingui/react/macro";
 import { EyeIcon, GitCompareArrowsIcon, Table2Icon } from "lucide-react";
 import { useState } from "react";
 
+import type { Compared } from "@/entities/comparison";
 import { useEnvironment } from "@/entities/environment";
 import type { NodeGetOutput } from "@/shared/api";
 import { EmptyState, StatusBadge } from "@/shared/kit";
@@ -10,7 +11,7 @@ import { bytes, count, moment } from "@/shared/lib/format";
 import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
-import { type Compared, ComparisonSheet } from "@/widgets/snapshot-comparison";
+import { ComparisonSheet } from "@/widgets/snapshot-comparison";
 
 type Snapshot = NodeGetOutput["history"][number];
 type Props = {

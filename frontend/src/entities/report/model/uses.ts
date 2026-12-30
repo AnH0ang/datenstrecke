@@ -5,6 +5,7 @@ import { t } from "@lingui/core/macro";
 import { type Place, sqlNames, sqlRename, sqlTables } from "@/entities/flow/@x/report";
 
 import type { ReportItem } from "./report";
+import { listingColumns } from "./table";
 
 /** The settings of a chart that name a column. */
 const COLUMNS = ["x", "row", "y", "color"];
@@ -25,7 +26,12 @@ export const itemsUsing = (items: ReportItem[], dataset: string, column: string)
 function itemUses(item: ReportItem, dataset: string, column: string): boolean {
   if (item.dataset !== dataset) return false;
   const filters = Array.isArray(item.filters) ? (item.filters as { column?: unknown }[]) : [];
-  return !column || COLUMNS.some((name) => item[name] === column) || filters.some((filter) => filter.column === column);
+  return (
+    !column ||
+    COLUMNS.some((name) => item[name] === column) ||
+    filters.some((filter) => filter.column === column) ||
+    listingColumns(item).includes(column)
+  );
 }
 
 function queryUses(query: string, dataset: string, column: string): boolean {

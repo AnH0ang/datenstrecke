@@ -5,6 +5,7 @@ import { cn } from "cn";
 import { ArrowRightIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
 
+import { comparisonOptions, type Compared, type Kind, type Rules, RULES, type Side } from "@/entities/comparison";
 import type { ComparisonCreateOutput } from "@/shared/api";
 import { Ago, Loading, Name, Problem, StatusDot, type Tone } from "@/shared/kit";
 import { count, moment, share } from "@/shared/lib/format";
@@ -14,7 +15,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/shared/ui/sheet";
 import { Spinner } from "@/shared/ui/spinner";
 
-import { comparisonOptions, type Compared, type Kind, type Rules, RULES, type Side } from "../model/comparison";
 import { ColumnTable } from "./ColumnTable";
 import { DifferenceRows } from "./DifferenceRows";
 import { KeyPicker } from "./KeyPicker";

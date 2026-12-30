@@ -8,5 +8,5 @@ sources:
   - https://github.com/AnH0ang/datenstrecke
 kubeVersion: ">=1.27.0-0"
 # release-please writes both. The chart has the version of the release that it installs.
-version: 0.4.0 # x-release-please-version
-appVersion: "0.4.0" # x-release-please-version
+version: 0.6.0 # x-release-please-version
+appVersion: "0.6.0" # x-release-please-version

@@ -11,6 +11,7 @@ from datenstrecke.api.utils import inline_serializer
 from datenstrecke.projects.models import PROD
 from datenstrecke.projects.selectors.projects import project_get
 from datenstrecke.projects.services.copies import project_copy
+from datenstrecke.projects.services.demos import demo_open
 from datenstrecke.projects.services.projects import project_create, project_delete, project_update
 from datenstrecke.projects.services.remotes import remote_push
 from datenstrecke.projects.templates import TEMPLATES
@@ -33,6 +34,7 @@ class ProjectListApi(BaseApi):
                 "keep_snapshots": serializers.IntegerField(source="project.keep_snapshots"),
                 "keep_days": serializers.IntegerField(source="project.keep_days"),
                 "created_at": serializers.DateTimeField(source="project.created_at"),
+                "demo": serializers.BooleanField(source="project.demo"),
                 "health": inline_serializer(
                     fields={
                         "last_run": inline_serializer(
@@ -90,6 +92,20 @@ class ProjectCreateApi(BaseApi):
         return Response(data)
 
 
+class DemoOpenApi(BaseApi):
+    """The demo project of the caller. The first call creates it from the churn example and builds it in `prod`."""
+
+    scope = Scope.PROJECT_CREATE
+
+    class OutputSerializer(serializers.Serializer):
+        slug = serializers.CharField()
+
+    def post(self, request: Request) -> Response:
+        project = demo_open(actor=request.user)
+        data = self.OutputSerializer(project).data
+        return Response(data)
+
+
 class ProjectGetApi(BaseApi):
     """One project, with the git host it is connected to and which old snapshots it keeps."""
 
@@ -105,6 +121,7 @@ class ProjectGetApi(BaseApi):
         keep_snapshots = serializers.IntegerField()
         keep_days = serializers.IntegerField()
         created_at = serializers.DateTimeField()
+        demo = serializers.BooleanField(help_text="Whether a newcomer looks around in it")
 
     def get(self, request: Request, project: str) -> Response:
         found = project_get(slug=project)
@@ -192,6 +209,14 @@ class ProjectCopyApi(BaseApi):
             child=serializers.CharField(), help_text="Connections that need their secrets again"
         )
         paused = serializers.ListField(child=serializers.CharField(), help_text="Triggers that wait to be resumed")
+        not_shared = serializers.ListField(
+            child=serializers.CharField(),
+            help_text="Datasets of other projects, as `PROJECT/DATASET`, that are shared with the original by its name",
+        )
+        refused = serializers.ListField(
+            child=serializers.CharField(),
+            help_text="Connections that lead to a shared one, which an administrator has to let the copy use",
+        )
 
     def scopes_needed(self, request: Request) -> list[Scope]:
         return [Scope.FLOW_READ, Scope.CONNECTION_READ]
@@ -244,6 +269,9 @@ class ProjectDeleteApi(BaseApi):
 
     class InputSerializer(serializers.Serializer):
         confirm = serializers.CharField(help_text="The key of the project")
+        despite_readers = serializers.BooleanField(
+            default=False, help_text="Also if other projects read its shared datasets. Their builds fail afterwards"
+        )
 
     class OutputSerializer(serializers.Serializer):
         deleted = serializers.BooleanField()
@@ -256,6 +284,6 @@ class ProjectDeleteApi(BaseApi):
             raise serializers.ValidationError(
                 {"confirm": format_lazy(_("Write {project} to delete the project"), project=project)}
             )
-        project_delete(project=project_get(slug=project))
+        project_delete(project=project_get(slug=project), despite_readers=serializer.validated_data["despite_readers"])
         data = self.OutputSerializer({"deleted": True}).data
         return Response(data)

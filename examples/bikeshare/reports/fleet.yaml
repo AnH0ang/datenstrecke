@@ -1,6 +1,8 @@
 title: State of the bikes
 description: What waits for a repair, and which bikes are likely to be next.
+send_to: [workshop]   # an e-mail channel, which gets it after each build with new data
 
+# Every item has its place on a page of twelve columns. Dragging them in the Studio writes these lines.
 items:
   - type: chart
     title: Urgent tickets
@@ -8,7 +10,7 @@ items:
     filters:
       - {column: prediction, op: eq, value: urgent}
     kind: figure
-    width: third
+    place: {x: 0, y: 0, width: 3, height: 4}
 
   - type: chart
     title: Bikes at risk
@@ -16,13 +18,13 @@ items:
     filters:
       - {column: probability, op: ge, value: 0.3}
     kind: figure
-    width: third
+    place: {x: 0, y: 4, width: 3, height: 4}
 
   - type: chart
     title: Open tickets
     dataset: tickets_open
     kind: figure
-    width: third
+    place: {x: 0, y: 8, width: 3, height: 4}
 
   - type: chart
     title: How likely the bikes are to break down
@@ -31,7 +33,7 @@ items:
     x: probability
     bins: 10
     log: true   # most bikes are fine, and the few others would hardly show
-    width: half
+    place: {x: 3, y: 0, width: 9, height: 12}
 
   - type: chart
     title: Trips of a bike, for each model
@@ -40,7 +42,7 @@ items:
     x: model
     y: trips
     limit: 8
-    width: half
+    place: {x: 0, y: 12, width: 6, height: 9}
 
   - type: chart
     title: Age and use of each bike
@@ -49,7 +51,7 @@ items:
     x: age_days
     y: trips
     color: model
-    width: half
+    place: {x: 6, y: 12, width: 6, height: 9}
 
   - type: table
     title: Most likely to break down
@@ -58,4 +60,6 @@ items:
       FROM bike_risks
       ORDER BY probability DESC
     rows: 10
-    width: half
+    colors:
+      - {column: probability, op: ge, value: 0.3, color: red}   # goes to the workshop
+    place: {x: 0, y: 21, width: 12, height: 12}

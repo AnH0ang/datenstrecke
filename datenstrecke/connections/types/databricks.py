@@ -13,6 +13,7 @@ class Databricks(BaseDriverConnection):
     """The tables of Unity Catalog, through a SQL warehouse of Databricks."""
 
     secrets: ClassVar[tuple[str, ...]] = ("token",)
+    tuning: ClassVar[tuple[str, ...]] = ("catalog", "volume")
     dialect: ClassVar[str] = "databricks"
     module: ClassVar[str] = "databricks.sql"
     package: ClassVar[str] = "databricks-sql-connector[pyarrow]"

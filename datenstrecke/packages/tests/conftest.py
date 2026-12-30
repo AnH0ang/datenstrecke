@@ -72,9 +72,9 @@ def worker(monkeypatch):
 def change(packed, owner, worker, django_capture_on_commit_callbacks):
     """Start a change and let the worker do it."""
 
-    def call(service, **values):
+    def call(service, actor=owner, **values):
         with django_capture_on_commit_callbacks(execute=True):
-            started = service(project=packed, branch="work", actor=owner, **values)
+            started = service(project=packed, branch="work", actor=actor, **values)
         worker()
         started.refresh_from_db()
         return started

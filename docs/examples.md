@@ -17,7 +17,35 @@ To create one in the Studio, click **New project** on the **Projects** page, sel
 uvx datenstrecke init bikeshare --template bikeshare
 ```
 
-The next section shows the bakery example. The rest of this page is a tour of the bike share example.
+The next sections show the demo project and the bakery example. The rest of this page is a tour of the bike share example.
+
+## Look around in the demo project
+
+The demo project is the churn example, ready to look at. Everybody who may [create projects](reference/scopes.md) has one of their own:
+
+- **Without a project**, the first page of the Studio offers it. Click **Open the demo**.
+- **Later**, click **Help** in the sidebar, and then click **Guide through the demo project**.
+
+The first time, the Studio creates the project and starts to build it in `prod`, which takes about a minute. After that, the same button opens the project that you have. It has the badge **Demo** and is a normal project otherwise: change what you like, and delete it when you don't need it anymore. The next click makes a new one.
+
+A guide comes with it, as **Getting started** on the **Overview** page and in the sidebar. Each part takes about a minute and points at what it explains:
+
+![The canvas of the demo project, and beside it the first step of the guide, which says how to read a flow](images/guide.png)
+
+| Part | Shows |
+| --- | --- |
+| **Read a flow** | Datasets, transforms, and what a build does |
+| **Look into the data** | The page of a dataset, its checks, and SQL |
+| **Judge a model** | The measures of a version, and why it decides as it does |
+| **Share the results** | A report |
+| **Follow what ran** | Runs, and every check in one place |
+| **Change something safely** | Branches, and how a change reaches `prod` |
+| **Let it run by itself** | Triggers and notifications |
+| **Start a project of your own** | The way to your own data |
+
+Take the parts in any order. Those about data open when the first build has ended. To put the guide away, click **Getting started** in the sidebar, and then click **Hide**. **Help** brings it back.
+
+Somebody who can't create projects, such as a colleague who was invited to one, gets the guide in the project that is open: **Help** calls it **Guide through this project**. The browser remembers how far you are.
 
 ## Forecast with the bakery example
 
@@ -43,7 +71,7 @@ The two models show two kinds of forecasts:
 
 A build takes about half a minute. Then try this:
 
-- **Read the plan.** The report **What comes next** shows the sales so far and the expected ones, and the trays for each shop.
+- **Read the plan.** The report **What comes next** shows the sales so far and the expected ones, and the trays for each day.
 - **Try other plans.** On the page of `sales_model`, [change the discount](models/forecast.md#try-other-plans) of the coming days and compare both forecasts.
 - **Plan a promotion.** Add a line to `promotions.csv`, which is an uploaded file in the Studio and in the folder `data` on a laptop. Then build `baking_plan` again. The model isn't trained again for that.
 - **Take less risk.** With the parameter `buffer`, you choose how far the plan goes toward the upper end of the range.
@@ -185,18 +213,25 @@ The demo data ends on the day before you create the project. Some days later, th
 | Parameters of every type, with other values in `prod` and on branches | `datenstrecke.yaml` |
 | A transform that is left out of every build | `export_repairs` in `triage` |
 | Notes on the canvas | `weekdays` in `demand` and `classes` in `triage` |
+| A group of nodes in another group | `fit_baseline` in `demand` |
 | A trigger with parameters of its own | `saturday_workshop` in `datenstrecke.yaml` |
 | Triggers that start on new files, on the result of a query, after another trigger, and by a call | `new_reports`, `fleet_changed`, `repair_times`, and `tickets_sent` in `datenstrecke.yaml` |
 | Rules that send some events to one group and some to another | `notify` in `datenstrecke.yaml` |
 | Tests with several inputs, several outputs, and lists | `tests/` |
 | A notebook that reads datasets and a model | `notebooks/explore_demand.py` |
 | Reports with every kind of chart, one of them for viewers | `reports/demand.yaml` and `reports/fleet.yaml` |
+| Tables with totals, subtotals, shares, and colors | `reports/demand.yaml` |
+| Filters for readers, and a key figure with a trend and a goal | `reports/demand.yaml` |
+| A page on which every item has its place | `reports/fleet.yaml` |
+| A report that goes out by email after a build | `reports/fleet.yaml` |
 | Owners, tags, and certified datasets | `trips` in `sources` and `station_days` in `demand` |
+| A dataset that [another project may read](operate/share-data.md) | `station_days` in `demand` |
 | A deprecated dataset that names its replacement | `station_days_sample` in `demand` |
 | What takes a second person, turned off | `review` in `datenstrecke.yaml` |
 | A README with links to flows and datasets | `README.md` |
+| [Rules](build/assistant.md#give-the-project-rules) for the assistant and other agents | `AGENTS.md` |
 
-The example leaves out what needs an account or a server, such as the [connections](reference/connections.md) to S3, Google Cloud Storage, and Azure, to an SFTP server, and to a web service. To try one, change where the connection `warehouse` leads. The flows stay as they are.
+The example leaves out what needs an account or a server, such as the [connections](reference/connections.md) to S3, Google Cloud Storage, and Azure, to an SFTP server, to Nextcloud, and to a web service. To try one, change where the connection `warehouse` leads. The flows stay as they are.
 
 ## Related pages
 

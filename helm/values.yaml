@@ -11,7 +11,13 @@ existingSecret: datenstrecke
 config: {}
   # DATENSTRECKE_ADMIN_EMAIL: you@example.com
   # DATENSTRECKE_PASSWORD_SIGN_IN: "true"
+  # Whether strangers can make an account. Without it they can, and also create projects, whose code runs on the workers.
+  # Members come in by an invitation either way.
+  # DATENSTRECKE_SIGN_UP: "false"
   # DATENSTRECKE_STORE: gs://acme-datenstrecke/store
+  # The key goes into the Secret, as MAIL_OPTIONS: api_key=re_...
+  # MAIL_PROVIDER: resend
+  # MAIL_FROM: datenstrecke@example.com
   # OIDC_SERVER_URL: https://login.example.com
   # OIDC_CLIENT_ID: datenstrecke
 
@@ -74,7 +80,8 @@ proxy:
   image:
     repository: caddy
     tag: "2.11.9"
-  # The addresses of the ingress controller or gateway. The proxy believes the scheme that they forward.
+  # The addresses of the ingress controller or gateway. The proxy believes the scheme and the client that they forward.
+  # With another proxy in front of them, such as a CDN, also set DATENSTRECKE_PROXY_HOPS to "3" in `config`.
   trustedProxies: private_ranges
   resources: {}
 

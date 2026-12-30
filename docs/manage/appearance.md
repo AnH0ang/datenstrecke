@@ -42,6 +42,7 @@ These stay in English:
 
 - What the engine reports about a flow or a run, such as an error of the check, the result of a data check, and logs.
 - What a project shares with everybody, such as the names of nodes, commit messages, and [notifications](../operate/notifications.md).
+- E-mails, such as the link for a new password, an invitation, or a report.
 
 In a condition, an expression, or a field for a number, write a point for the decimals in every language, such as `0.5`.
 

@@ -1,5 +1,5 @@
 from datenstrecke.authentication.selectors import token_list, token_list_services
-from datenstrecke.authentication.services import token_create
+from datenstrecke.authentication.services.tokens import token_create
 from datenstrecke.projects.tests.factories import ProjectFactory
 from datenstrecke.users.services import service_account_create
 

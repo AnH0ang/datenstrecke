@@ -51,5 +51,8 @@ def test_every_operation_declares_who_may_call_it():
         "AccountCreateApi", "SessionGetApi", "SessionCreateApi", "SessionDeleteApi", "TokenListApi", "TokenCreateApi",
         "TokenRevokeApi", "RoleListApi", "ScopeListApi", "ProjectListApi", "InboxListApi", "PoolListApi",
         "GateMlflowApi", "GateNotebookApi", "FlowSchemaGetApi", "ManifestSchemaGetApi", "ConnectionSchemaGetApi",
-        "CheckSchemaGetApi", "ReportSchemaGetApi", "TriggerWebhookCallApi", "CatalogSearchApi",
+        "CheckSchemaGetApi", "ReportSchemaGetApi", "TriggerWebhookCallApi", "CatalogSearchApi", "RunOwnListApi",
+        "InvitationGetApi", "InvitationAcceptApi", "PasswordChangeApi", "PasswordForgetApi", "PasswordResetApi",
+        "SessionConfirmApi", "SecondFactorGetApi", "SecondFactorBeginApi", "SecondFactorConfirmApi",
+        "SecondFactorRemoveApi", "SignUpBeginApi", "SignUpGetApi",
     }  # fmt: skip

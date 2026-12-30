@@ -10,11 +10,12 @@ import polars.selectors as cs
 from datenstrecke.connections.types.column_types import column_type
 from datenstrecke.connections.types.drivers import BaseDriverConnection
 from datenstrecke.connections.types.merging import STAGE, merge_statements
+from datenstrecke.connections.types.tunneled import BaseTunneledConnection
 
 BATCH = 10_000
 
 
-class BaseRowsConnection(BaseDriverConnection, ABC):
+class BaseRowsConnection(BaseDriverConnection, BaseTunneledConnection, ABC):
     stage: ClassVar[str] = STAGE
     stage_prefixes: ClassVar[list[str]] = ["TEMPORARY"]
     """What makes the table for new rows a temporary one, besides its name."""

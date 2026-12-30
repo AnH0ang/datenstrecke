@@ -11,8 +11,10 @@ import { ActionButton, Ago, StatusBadge } from "@/shared/kit";
 import { shortHash } from "@/shared/lib/format";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
 
-/** Whether somebody else has approved the branch, and the way to do it. It is there if the project asks for it. */
-export function ReviewCard({ change }: { change: ChangeGetOutput }) {
+import type { Asked } from "../model/contract";
+
+/** Whether somebody else has approved the branch, and the way to do it. It is there if somebody has to. */
+export function ReviewCard({ change, asked }: { change: ChangeGetOutput; asked: Asked }) {
   const { path, project, branch } = useEnvironment();
   const prod = useAllowed(project, "prod");
   const { data: session } = useSession();
@@ -29,7 +31,8 @@ export function ReviewCard({ change }: { change: ChangeGetOutput }) {
     defaultValues: { comment: "" },
     onSubmit: ({ value }) => approve.mutate({ path, body: { branch, commit: change.head, ...value } }),
   });
-  const { required, missing, authors, approvals } = change.review;
+  const { authors, nameless, approvals } = change.review;
+  const { required, missing, because } = asked;
   if (!required) return null;
   const own = authors.includes(session?.user?.email.toLowerCase() ?? "");
   return (
@@ -39,13 +42,29 @@ export function ReviewCard({ change }: { change: ChangeGetOutput }) {
           <Trans>Review</Trans>
         </CardTitle>
         <CardDescription>
-          {missing ? t`Somebody without a commit on the branch has to approve it` : t`Approved as it is now`}
+          {nameless
+            ? t`Nobody can approve the branch`
+            : missing
+              ? t`Somebody without a commit on the branch has to approve it`
+              : t`Approved as it is now`}
         </CardDescription>
         <CardAction>
           <StatusBadge tone={missing ? "warning" : "success"}>{missing ? t`Waiting` : t`Approved`}</StatusBadge>
         </CardAction>
       </CardHeader>
       <CardContent className="space-y-4 px-5 text-sm">
+        {because.length > 0 && (
+          <div>
+            <p>
+              <Trans>Others count on these datasets, and this branch takes something away from them:</Trans>
+            </p>
+            <ul className="mt-1 list-disc pl-4 wrap-break-word text-muted-foreground">
+              {because.map((reason) => (
+                <li key={reason}>{reason}</li>
+              ))}
+            </ul>
+          </div>
+        )}
         {approvals.length > 0 && (
           <ul className="space-y-3">
             {approvals.map((item) => (
@@ -66,7 +85,7 @@ export function ReviewCard({ change }: { change: ChangeGetOutput }) {
                   </span>
                 </div>
                 {item.comment && <p className="wrap-break-word whitespace-pre-wrap">{item.comment}</p>}
-                {!item.counts && (
+                {item.commit !== change.head && (
                   <p className="text-warning-ink">
                     <Trans>The branch has changed since, so this does not count any more.</Trans>
                   </p>
@@ -76,9 +95,19 @@ export function ReviewCard({ change }: { change: ChangeGetOutput }) {
           </ul>
         )}
         {missing &&
-          (own ? (
+          (nameless ? (
             <p className="text-muted-foreground">
-              <Trans>You have a commit on this branch. Send its address to somebody who may publish.</Trans>
+              <Trans>
+                A commit on this branch does not say which person stands behind it, such as one that came with an old
+                service token. Make a new token, and bring the changes onto a new branch.
+              </Trans>
+            </p>
+          ) : own ? (
+            <p className="text-muted-foreground">
+              <Trans>
+                You have a commit on this branch, or made the token that wrote one. Send its address to somebody who may
+                publish.
+              </Trans>
             </p>
           ) : (
             <Form form={form} className="space-y-3">

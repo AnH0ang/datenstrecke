@@ -12,11 +12,16 @@ x-server: &server
     MLFLOW_TRACKING_URI: http://mlflow:5000/mlflow
     MLFLOW_DISABLE_AGENT_HINT: "1"
     DATENSTRECKE_HOST: localhost
+    DATENSTRECKE_STUDIO_URL: http://localhost:${E2E_PORT:-8090}
+    DATENSTRECKE_RELEASE_CHECK: "false"           # tests ask nobody outside
     DATENSTRECKE_SECURE_COOKIES: "false"          # plain HTTP
     DATENSTRECKE_STORE: /var/lib/datenstrecke/store
     DATENSTRECKE_PASSWORD_SIGN_IN: "true"
     DATENSTRECKE_ADMIN_EMAIL: admin@example.com   # as in e2e/api.py
     DATENSTRECKE_ADMIN_PASSWORD: only-for-e2e
+    SMTP_HOST: mail
+    SMTP_PORT: "1025"
+    SMTP_SECURITY: none
 
 services:
   proxy:
@@ -29,6 +34,12 @@ services:
     image: ${COMPOSE_PROJECT_NAME}-server
     build: .
     environment: *environment
+
+  # Where e2e/api.py reads the mails that people get.
+  mail:
+    image: axllent/mailpit:v1.35.1
+    ports:
+      - "127.0.0.1:${E2E_MAIL_PORT:-8091}:8025"
 
   worker: *server
   worker-interactive: *server

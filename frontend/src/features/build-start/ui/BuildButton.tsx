@@ -5,7 +5,8 @@ import { type ComponentProps, useState } from "react";
 import { useEnvironment } from "@/entities/environment";
 import { ActionButton } from "@/shared/kit";
 
-import { BuildDialog, type BuildRequest } from "./BuildDialog";
+import type { BuildRequest } from "../model/request";
+import { BuildDialog } from "./BuildDialog";
 
 type Props = Pick<ComponentProps<typeof ActionButton>, "size" | "variant" | "className"> & {
   targets?: string[];

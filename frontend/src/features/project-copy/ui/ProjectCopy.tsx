@@ -2,7 +2,7 @@ import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { CalendarClockIcon, KeyRoundIcon } from "lucide-react";
+import { CalendarClockIcon, KeyRoundIcon, Share2Icon, WaypointsIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { useAllowed } from "@/entities/session";
@@ -43,14 +43,14 @@ function CopyForm({ source, onClose }: { source: Source; onClose: () => void }) 
   const blocked = useAllowed(source.slug, "prod")("dataset:export");
   const enter = (project: string) => {
     onClose();
-    return navigate({ to: "/projects/$project", params: { project }, search: { env: BRANCH } });
+    void navigate({ to: "/projects/$project", params: { project }, search: { env: BRANCH } });
   };
   const copy = useMutation({
     ...projectCopyMutation(),
-    onSuccess: async ({ slug, without_secrets: open, paused }) => {
+    onSuccess: async ({ slug, without_secrets: open, paused, not_shared: closed, refused }) => {
       await branchCreate({ path: { project: slug }, body: { name: BRANCH, start: "main" }, throwOnError: true });
       await client.invalidateQueries({ queryKey: projectListQueryKey() });
-      if (!open.length && !paused.length) await enter(slug);
+      if (!open.length && !paused.length && !closed.length && !refused.length) enter(slug);
     },
   });
   const form = useAppForm({
@@ -58,7 +58,7 @@ function CopyForm({ source, onClose }: { source: Source; onClose: () => void }) 
     onSubmit: ({ value: { slug, description, data } }) =>
       copy.mutate({ path: { project: source.slug }, body: { slug, description, data: data && !blocked } }),
   });
-  if (copy.data) return <Ready copied={copy.data} onEnter={() => void enter(copy.data.slug)} onClose={onClose} />;
+  if (copy.data) return <Ready copied={copy.data} onEnter={() => enter(copy.data.slug)} onClose={onClose} />;
   return (
     <Form form={form} className="grid gap-6">
       <DialogHeader>
@@ -152,7 +152,7 @@ const Names = ({ of }: { of: string[] }) => (
 
 /** The copy is there, but something in it waits for a person. */
 function Ready({
-  copied: { slug, without_secrets: open, paused },
+  copied: { slug, without_secrets: open, paused, not_shared: closed, refused },
   onEnter,
   onClose,
 }: {
@@ -184,6 +184,16 @@ function Ready({
         </Link>
       ),
       names: paused,
+    },
+    {
+      icon: <WaypointsIcon className="size-4" />,
+      title: t`Ask an administrator to let it use the shared connections behind these`,
+      names: refused,
+    },
+    {
+      icon: <Share2Icon className="size-4" />,
+      title: t`Ask for these datasets to be shared with ${slug} as well`,
+      names: closed,
     },
   ];
   return (

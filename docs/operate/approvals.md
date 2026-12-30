@@ -67,7 +67,11 @@ review:
   approval: true
 ```
 
-The person who started the run then sees the request in the inbox and can't decide it. A service account can't decide it either. A run that a [trigger](triggers.md) started belongs to nobody, so every person with the scope can decide. That also holds for a [call from outside](triggers.md#by-a-call-from-outside): nobody knows who has called, so whoever has the address can start a build and approve it.
+The person who started the run then sees the request in the inbox and can't decide it. A service account can't decide it either.
+
+If a service account started the run, the person who made its token can't decide. If the token is older than the record of who made it, nobody can: make a new token, and start the run again.
+
+A run that a [trigger](triggers.md) started belongs to nobody, because the built-in `trigger` account has no person behind it. So every person with the scope can decide. That also holds for a [call from outside](triggers.md#by-a-call-from-outside): nobody knows who has called, so whoever has the address can start a build and approve it.
 
 The setting on `main` counts, so a branch can't turn it off for its own builds. No role is exempt from it. If you are the only person who can approve, turn the setting off again, which takes a publish.
 

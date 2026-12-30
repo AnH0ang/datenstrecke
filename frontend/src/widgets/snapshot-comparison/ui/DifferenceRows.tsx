@@ -5,6 +5,7 @@ import { cn } from "cn";
 import { ArrowRightIcon, ChevronLeftIcon, ChevronRightIcon, XIcon } from "lucide-react";
 import { useState } from "react";
 
+import type { Compared, Kind, Rules } from "@/entities/comparison";
 import { useAllowed } from "@/entities/session";
 import { differenceList } from "@/shared/api";
 import { language, word } from "@/shared/i18n";
@@ -14,7 +15,6 @@ import { count } from "@/shared/lib/format";
 import { Button } from "@/shared/ui/button";
 import { Spinner } from "@/shared/ui/spinner";
 
-import type { Compared, Kind, Rules } from "../model/comparison";
 import { differencesRead, type Pair } from "../model/differences";
 
 const PAGE = 100;

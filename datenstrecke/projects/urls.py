@@ -3,8 +3,9 @@ from django.urls import path
 from datenstrecke.projects.apis.branches import BranchCreateApi, BranchDeleteApi, BranchListApi, BranchUpdateApi
 from datenstrecke.projects.apis.changes import BranchApproveApi, ChangeGetApi, MergeRequestSetApi
 from datenstrecke.projects.apis.commits import CommitCreateApi, CommitListApi, CommitRevertApi
-from datenstrecke.projects.apis.files import FileGetApi, FileListApi, FileMergeApi, FlowFileListApi
+from datenstrecke.projects.apis.files import AgentsFileGetApi, FileGetApi, FileListApi, FileMergeApi, FlowFileListApi
 from datenstrecke.projects.apis.projects import (
+    DemoOpenApi,
     HealthGetApi,
     ProjectCopyApi,
     ProjectCreateApi,
@@ -17,6 +18,8 @@ from datenstrecke.projects.apis.projects import (
 from datenstrecke.projects.apis.uploads import UploadCreateApi, UploadDeleteApi, UploadListApi
 
 urlpatterns = [
+    # Not below `projects`, where it would take the place of a project with this key.
+    path("demo/open", DemoOpenApi.as_view(), name="demo-open"),
     path("projects", ProjectListApi.as_view(), name="project-list"),
     path("projects/create", ProjectCreateApi.as_view(), name="project-create"),
     path("projects/<slug:project>", ProjectGetApi.as_view(), name="project-get"),
@@ -32,6 +35,7 @@ urlpatterns = [
     path("projects/<slug:project>/files", FileListApi.as_view(), name="file-list"),
     path("projects/<slug:project>/files/merge", FileMergeApi.as_view(), name="file-merge"),
     path("projects/<slug:project>/files/<path:path>", FileGetApi.as_view(), name="file-get"),
+    path("projects/<slug:project>/agents-file", AgentsFileGetApi.as_view(), name="agents-file-get"),
     path("projects/<slug:project>/flow-files", FlowFileListApi.as_view(), name="flow-file-list"),
     path("projects/<slug:project>/history", CommitListApi.as_view(), name="commit-list"),
     path("projects/<slug:project>/commits", CommitCreateApi.as_view(), name="commit-create"),

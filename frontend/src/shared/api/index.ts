@@ -50,6 +50,7 @@ export type {
   RoleListOutputRoles as Role,
   RoleListOutputScopes as Scope,
   RunGetOutputNodes as Execution,
+  SharedConnectionListOutputConnections as SharedConnection,
   TokenListOutputTokens as Token,
 } from "./generated/types.gen";
 export { cursorPages } from "./pages";

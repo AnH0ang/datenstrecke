@@ -40,8 +40,9 @@ class Run(BaseTimed, BaseModel):
     usual_durations: dict[str, float]
     """By step, in seconds. Only `run_get_detail` sets it."""
     created_by_id: uuid.UUID
-    needs_other: bool
-    """Whether somebody else than the reader has to decide its approvals. Only `run_get_detail` sets it."""
+    token_maker_id: uuid.UUID | None
+    refusal: str
+    """Why the reader may not decide its approvals. Only `run_get_detail` sets it."""
 
     project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="runs")
     environment = models.CharField(max_length=128)
@@ -58,9 +59,15 @@ class Run(BaseTimed, BaseModel):
     started_at = models.DateTimeField(null=True, blank=True)
     finished_at = models.DateTimeField(null=True, blank=True)
     created_by = models.ForeignKey(User, on_delete=models.PROTECT, related_name="+")
+    token_maker = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    """The person who made the token of the service account that started it."""
 
     class Meta:
         indexes = [models.Index(fields=["project", "environment", "-created_at"])]
+
+    @property
+    def needs_other(self) -> bool:
+        return bool(self.refusal)
 
 
 class NodeExecution(BaseTimed, BaseModel):
@@ -278,7 +285,7 @@ class Alert(BaseModel):
     project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="alerts")
     event = models.CharField(max_length=32)
     subject = models.CharField(max_length=300)
-    """What it is about: a build, a check, a run or a trigger, depending on the event."""
+    """What it is about: a build, a check, a run, a trigger, a dataset or a report, depending on the event."""
     told = models.JSONField(default=list, blank=True)
     """The names of the channels that took the message."""
 

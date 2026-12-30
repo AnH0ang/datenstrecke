@@ -6,7 +6,7 @@ import polars as pl
 from pydantic import Field
 
 from datenstrecke.core.exceptions import DefinitionError
-from datenstrecke.core.family import BaseSpec
+from datenstrecke.core.family import BaseSpec, unset
 from datenstrecke.core.messages import column_missing
 from datenstrecke.explorations.types.answer import ChartAnswer, RowAxis, finite, points_of, written
 from datenstrecke.explorations.types.axis import Axis, Every, axis_of
@@ -47,7 +47,14 @@ class Drawing(BaseSpec):
     limit: int = Field(default=20, ge=1, le=100, description="For text: how many values, the highest first")
     share: bool = Field(default=False, description="Shows each color as its share of the whole")
     log: bool = Field(default=False, description="Whether what is measured has a logarithmic axis")
-    references: list[Reference] = Field(default=[], description="Lines across the chart, such as a target")
+    references: list[Reference] = Field(
+        default=[], description="Lines across the chart, such as a target. A figure is compared with the first one"
+    )
+    trend: str = Field(
+        default="",
+        exclude_if=unset,
+        description="For a figure: a column with times. It then shows the last period, and how it changed",
+    )
 
     def problems(self) -> Iterator[tuple[str, str]]:
         """Fields that don't fit together, each with a message."""
@@ -67,14 +74,16 @@ class Drawing(BaseSpec):
             yield "share", "Shares need bars or areas with a color, and a number of rows or a sum"
         if self.log and (self.kind not in AXIS - {"area"} or stacked):
             yield "log", "A logarithmic axis can't show areas, or bars that stand on each other"
-        if self.references and (self.kind not in AXIS or self.share):
+        if self.references and (self.kind == "heatmap" or self.share):
             yield "references", "Only a chart with an axis for its values can have a line across it"
+        if self.trend and self.kind != "figure":
+            yield "trend", "Only a key figure has a trend"
 
     def draw(self, frame: pl.LazyFrame) -> ChartAnswer:
         for field, message in self.problems():
             raise DefinitionError(message, field=field)
         schema = frame.collect_schema()
-        for field in ("x", "y", "color", "row"):
+        for field in ("x", "y", "color", "row", "trend"):
             name = getattr(self, field)
             if name and name not in schema:
                 raise DefinitionError(column_missing(name, schema), field=field)
@@ -133,10 +142,18 @@ class Drawing(BaseSpec):
         return data.filter(pl.col(name).is_in(places)), places, max(len(found) - self.limit, 0)
 
     def figure(self, frame: pl.LazyFrame, schema: pl.Schema) -> ChartAnswer:
-        """One number for all rows."""
-        data = frame.select(value=pl.col(self.y or schema.names()[0]))
-        found = data.select(finite(self.value(schema)).alias("y")).collect()
-        return self.answer(Axis("category", pl.lit("")), [], found, [""], frame, left_out=0)
+        """One number for all rows, or one for each period of its trend."""
+        value = finite(self.value(schema)).alias("y")
+        if not self.trend:
+            found = frame.select(value=pl.col(self.y or schema.names()[0])).select(value).collect()
+            return self.answer(Axis("category", pl.lit("")), [], found, [""], frame, left_out=0)
+        dtype = schema[self.trend]
+        if not (dtype == pl.Date or isinstance(dtype, pl.Datetime)):
+            raise DefinitionError(f"A trend needs dates, and {self.trend} is of the type {dtype}", field="trend")
+        frame = frame.drop_nulls(self.trend)
+        axis = axis_of(frame, self.trend, bins=self.bins, every=self.every, spaced=True)
+        found = frame.select(x=axis.place, value=pl.col(self.y or self.trend)).group_by("x").agg(value).collect()
+        return self.answer(axis, axis.places or [], found, [""], frame, left_out=0)
 
     def value(self, schema: pl.Schema) -> pl.Expr:
         """What is measured, from the column `value`."""

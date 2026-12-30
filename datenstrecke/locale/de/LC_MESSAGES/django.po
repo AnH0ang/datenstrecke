@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 10:42+0000\n"
+"POT-Creation-Date: 2026-12-30 13:36+0000\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -176,11 +176,6 @@ msgstr "Sie haben {scope} nicht und können es deshalb nicht vergeben"
 
 #: datenstrecke/access/services.py
 #, python-brace-format
-msgid "{principal} has no account. Ask them to sign up first"
-msgstr "{principal} hat kein Konto. Bitten Sie darum, sich zuerst zu registrieren"
-
-#: datenstrecke/access/services.py
-#, python-brace-format
 msgid "{name} is a role of the instance"
 msgstr "{name} ist eine Rolle der Instanz"
 
@@ -259,31 +254,168 @@ msgstr "Das sind keine Nachrichten des AI SDK"
 msgid "This chat can hold rows, which {name} may not see. Start a new chat"
 msgstr "Dieser Chat kann Zeilen enthalten, die {name} nicht sehen darf. Beginnen Sie einen neuen Chat"
 
-#: datenstrecke/authentication/apis.py
+#: datenstrecke/assistant/services/change_drafts.py
+#, python-brace-format
+msgid "{branch} changes nothing yet"
+msgstr "{branch} ändert noch nichts"
+
+#: datenstrecke/assistant/services/change_drafts.py
+msgid "The assistant is busy with other people. Try again in a moment"
+msgstr "Der Assistent ist gerade mit anderen beschäftigt. Versuchen Sie es gleich noch einmal"
+
+#: datenstrecke/assistant/services/change_drafts.py
+#, python-brace-format
+msgid "No answer within {patience} seconds"
+msgstr "Keine Antwort innerhalb von {patience} Sekunden"
+
+#: datenstrecke/authentication/apis/passwords.py
+msgid "A token cannot change the password"
+msgstr "Ein Token kann das Passwort nicht ändern"
+
+#: datenstrecke/authentication/apis/second_factors.py
+msgid "A token cannot change how you sign in"
+msgstr "Ein Token kann nicht ändern, wie Sie sich anmelden"
+
+#: datenstrecke/authentication/apis/second_factors.py
+msgid "Turn your own one off on the Account page, with a code"
+msgstr "Schalten Sie Ihren eigenen auf der Seite Konto mit einem Code aus"
+
+#: datenstrecke/authentication/apis/session.py
+#: datenstrecke/authentication/services/passwords.py
 msgid "Sign in through the identity provider"
 msgstr "Melden Sie sich über den Identitätsanbieter an"
 
-#: datenstrecke/authentication/apis.py
+#: datenstrecke/authentication/apis/session.py
 msgid "The e-mail address or the password is wrong"
 msgstr "Die E-Mail-Adresse oder das Passwort ist falsch"
 
-#: datenstrecke/authentication/apis.py
+#: datenstrecke/authentication/apis/tokens.py
 msgid "A token cannot create tokens"
 msgstr "Ein Token kann keine Tokens anlegen"
 
-#: datenstrecke/authentication/services.py
-msgid "Accounts come from the identity provider"
-msgstr "Konten kommen vom Identitätsanbieter"
+#: datenstrecke/authentication/forms.py
+msgid "Too many attempts. Try again later."
+msgstr "Zu viele Versuche. Versuchen Sie es später noch einmal."
 
-#: datenstrecke/authentication/services.py
+#: datenstrecke/authentication/forms.py
+msgid "This account has a second factor. Sign in to the Studio, then open this page again."
+msgstr "Dieses Konto hat einen zweiten Faktor. Melden Sie sich im Studio an und öffnen Sie dann diese Seite noch einmal."
+
+#: datenstrecke/authentication/services/invitations.py
+msgid "A token cannot invite anybody. Add this person in the Studio"
+msgstr "Ein Token kann niemanden einladen. Fügen Sie diese Person im Studio hinzu"
+
+#: datenstrecke/authentication/services/invitations.py
+msgid "A token cannot invite anybody"
+msgstr "Ein Token kann niemanden einladen"
+
+#: datenstrecke/authentication/services/invitations.py
+msgid "This member has an account already"
+msgstr "Dieses Mitglied hat schon ein Konto"
+
+#: datenstrecke/authentication/services/invitations.py
+msgid "The e-mail could not be sent. Ask an administrator of the instance to invite them"
+msgstr "Die E-Mail konnte nicht gesendet werden. Bitten Sie einen Administrator der Instanz, die Person einzuladen"
+
+#: datenstrecke/authentication/services/invitations.py
+msgid "No mail server is set up. Ask an administrator of the instance to invite them"
+msgstr "Es ist kein Mailserver eingerichtet. Bitten Sie einen Administrator der Instanz, die Person einzuladen"
+
+#: datenstrecke/authentication/services/invitations.py
+msgid "The e-mail could not be sent. Ask them to sign in with this address"
+msgstr "Die E-Mail konnte nicht gesendet werden. Bitten Sie die Person, sich mit dieser Adresse anzumelden"
+
+#: datenstrecke/authentication/services/invitations.py
+msgid "No mail server is set up. Ask them to sign in with this address"
+msgstr "Es ist kein Mailserver eingerichtet. Bitten Sie die Person, sich mit dieser Adresse anzumelden"
+
+#: datenstrecke/authentication/services/invitations.py
+msgid "This link does not work any more. Ask for a new invitation"
+msgstr "Dieser Link funktioniert nicht mehr. Bitten Sie um eine neue Einladung"
+
+#: datenstrecke/authentication/services/passwords.py
+#: datenstrecke/authentication/services/second_factors.py
+msgid "You sign in without a password"
+msgstr "Sie melden sich ohne Passwort an"
+
+#: datenstrecke/authentication/services/passwords.py
+msgid "The current password is wrong"
+msgstr "Das aktuelle Passwort ist falsch"
+
+#: datenstrecke/authentication/services/passwords.py
+msgid "This installation sends no e-mail. Ask an administrator"
+msgstr "Diese Installation verschickt keine E-Mails. Fragen Sie einen Administrator"
+
+#: datenstrecke/authentication/services/passwords.py
+msgid "This link does not work any more. Ask for a new one"
+msgstr "Dieser Link funktioniert nicht mehr. Fordern Sie einen neuen an"
+
+#: datenstrecke/authentication/services/second_factors.py
+msgid "You have a second factor already. Turn it off first"
+msgstr "Sie haben schon einen zweiten Faktor. Schalten Sie ihn zuerst aus"
+
+#: datenstrecke/authentication/services/second_factors.py
+msgid "The password is wrong"
+msgstr "Das Passwort ist falsch"
+
+#: datenstrecke/authentication/services/second_factors.py
+msgid "This code is wrong. Check the clock of your phone"
+msgstr "Dieser Code ist falsch. Prüfen Sie die Uhr Ihres Telefons"
+
+#: datenstrecke/authentication/services/second_factors.py
+msgid "This code is wrong, or it was used before"
+msgstr "Dieser Code ist falsch oder wurde schon verwendet"
+
+#: datenstrecke/authentication/services/second_factors.py
+#, python-brace-format
+msgid "Too many wrong codes. Wait {minutes} minutes, or enter a recovery code"
+msgstr "Zu viele falsche Codes. Warten Sie {minutes} Minuten oder geben Sie einen Wiederherstellungscode ein"
+
+#: datenstrecke/authentication/services/second_factors.py
+#, python-brace-format
+msgid "Too many wrong codes. Wait {hours} hours, or enter a recovery code"
+msgstr "Zu viele falsche Codes. Warten Sie {hours} Stunden oder geben Sie einen Wiederherstellungscode ein"
+
+#: datenstrecke/authentication/services/second_factors.py
+msgid "Your account has no second factor"
+msgstr "Ihr Konto hat keinen zweiten Faktor"
+
+#: datenstrecke/authentication/services/second_factors.py
+msgid "This took too long. Start again with your password"
+msgstr "Das hat zu lange gedauert. Beginnen Sie noch einmal mit Ihrem Passwort"
+
+#: datenstrecke/authentication/services/sign_ups.py
+msgid "Nobody can sign up here. Ask an administrator for an invitation"
+msgstr "Hier kann sich niemand registrieren. Bitten Sie einen Administrator um eine Einladung"
+
+#: datenstrecke/authentication/services/sign_ups.py
+msgid "This link does not work any more. Sign in, or ask for a new one"
+msgstr "Dieser Link funktioniert nicht mehr. Melden Sie sich an oder fordern Sie einen neuen an"
+
+#: datenstrecke/authentication/services/tokens.py
 #, python-brace-format
 msgid "{label} does not hold {scope} in any environment"
 msgstr "{label} hat {scope} in keiner Umgebung"
 
-#: datenstrecke/authentication/services.py
+#: datenstrecke/authentication/services/tokens.py
 #, python-brace-format
 msgid "{label} does not hold {scope} here"
 msgstr "{label} hat {scope} hier nicht"
+
+#: datenstrecke/authentication/services/tokens.py
+#, python-brace-format
+msgid "You do not hold {scope} wherever {label} does"
+msgstr "Sie haben {scope} nicht überall dort, wo {label} es hat"
+
+#: datenstrecke/connections/models.py
+#, python-brace-format
+msgid "This project may no longer use the shared connection {name}"
+msgstr "Dieses Projekt darf die geteilte Verbindung {name} nicht mehr verwenden"
+
+#: datenstrecke/connections/models.py datenstrecke/connections/services.py
+#, python-brace-format
+msgid "The shared connection {name} has nothing for {kind}"
+msgstr "Die geteilte Verbindung {name} hat nichts für {kind}"
 
 #: datenstrecke/connections/selectors.py
 msgid "Create a branch first. Dev bindings are used on branches"
@@ -295,8 +427,8 @@ msgstr "`project` ist eingebaut. Laden Sie stattdessen Dateien dorthin hoch"
 
 #: datenstrecke/connections/services.py
 #, python-brace-format
-msgid "{name} is too close to the name of another connection"
-msgstr "{name} ist dem Namen einer anderen Verbindung zu ähnlich"
+msgid "This project may use no shared connection {name}"
+msgstr "Dieses Projekt darf keine geteilte Verbindung {name} verwenden"
 
 #: datenstrecke/connections/services.py
 #, python-brace-format
@@ -304,8 +436,35 @@ msgid "Unknown connection type {type_name}{value}"
 msgstr "Unbekannter Verbindungstyp {type_name}{value}"
 
 #: datenstrecke/connections/services.py
+msgid "Everybody can see the address. The password belongs into the field for it, which is encrypted"
+msgstr "Die Adresse können alle sehen. Das Passwort gehört in das Feld dafür, das verschlüsselt ist"
+
+#: datenstrecke/connections/services.py
+#, python-brace-format
+msgid "The connection leads somewhere else now, so its secrets have to be given again: {again}"
+msgstr "Die Verbindung führt jetzt woandershin, deshalb müssen ihre Geheimnisse noch einmal eingegeben werden: {again}"
+
+#: datenstrecke/connections/services.py
 msgid "The folder must stay inside the data folder of the project"
 msgstr "Der Ordner muss im Datenordner des Projekts bleiben"
+
+#: datenstrecke/connections/services.py
+#, python-brace-format
+msgid "No project {unknown}"
+msgstr "Kein Projekt {unknown}"
+
+#: datenstrecke/connections/services.py
+msgid "A folder on the server belongs to one project"
+msgstr "Ein Ordner auf dem Server gehört zu einem einzigen Projekt"
+
+#: datenstrecke/connections/services.py
+#, python-brace-format
+msgid "{projects} would lose this connection"
+msgstr "Diese Projekte würden die Verbindung verlieren: {projects}"
+
+#: datenstrecke/connections/services.py
+msgid "Let a project use it first, because a test runs in the Python environment of a project"
+msgstr "Lassen Sie sie zuerst von einem Projekt verwenden, denn ein Test läuft in der Python-Umgebung eines Projekts"
 
 #: datenstrecke/connections/services.py
 msgid "Give an e-mail address"
@@ -322,6 +481,10 @@ msgstr "Geben Sie entweder node oder query an"
 #: datenstrecke/explorations/apis/explorations.py
 msgid "A query reads the current snapshots"
 msgstr "Eine Abfrage liest die aktuellen Snapshots"
+
+#: datenstrecke/flows/selectors.py
+msgid "Only flows, flow tests and the manifest can be tried before they are saved"
+msgstr "Nur Flows, Flow-Tests und das Manifest lassen sich vor dem Speichern ausprobieren"
 
 #: datenstrecke/flows/selectors.py
 msgid "Only flows and the manifest can be tried before they are saved"
@@ -487,6 +650,7 @@ msgstr "Es gibt nichts mehr rückgängig zu machen"
 #: datenstrecke/projects/selectors/changes.py
 #: datenstrecke/projects/services/merge_requests.py
 #: datenstrecke/projects/services/reviews.py
+#: datenstrecke/runs/services/contracts.py
 #: datenstrecke/runs/services/publishing.py
 #, python-brace-format
 msgid "No branch {branch}"
@@ -549,6 +713,19 @@ msgstr "{manifest} von {slug} lässt sich nicht lesen: {message}"
 msgid "{manifest} of {slug} has errors. Correct them first"
 msgstr "{manifest} von {slug} hat Fehler. Beheben Sie sie zuerst"
 
+#: datenstrecke/projects/services/demos.py
+msgid "Many people are opening a demo right now. Try again in a moment"
+msgstr "Gerade öffnen viele eine Demo. Versuchen Sie es gleich noch einmal"
+
+#: datenstrecke/projects/services/projects.py
+msgid "The address has changed, so the token has to be given again"
+msgstr "Die Adresse hat sich geändert, deshalb muss das Token noch einmal eingegeben werden"
+
+#: datenstrecke/projects/services/projects.py
+#, python-brace-format
+msgid "{readers} read datasets that {slug} shares, and could no longer build them"
+msgstr "Andere Projekte lesen Datensätze, die {slug} teilt, und könnten sie nicht mehr bauen: {readers}"
+
 #: datenstrecke/projects/services/remotes.py
 msgid "Give an https address without a user name or password"
 msgstr "Geben Sie eine https-Adresse ohne Benutzernamen und Passwort an"
@@ -568,9 +745,15 @@ msgid "Only a person can approve a branch"
 msgstr "Nur eine Person kann einen Branch freigeben"
 
 #: datenstrecke/projects/services/reviews.py
+#: datenstrecke/runs/services/publishing.py
 #, python-brace-format
-msgid "You have a commit on {branch}, so somebody else has to approve it"
-msgstr "Sie haben einen Commit auf {branch}, deshalb muss ihn jemand anderes freigeben"
+msgid "Nobody can approve {branch}, because a commit on it does not say which person stands behind it"
+msgstr "Niemand kann {branch} freigeben, weil ein Commit darauf nicht sagt, welche Person dahintersteht"
+
+#: datenstrecke/projects/services/reviews.py
+#, python-brace-format
+msgid "You have a commit on {branch}, or made the token that wrote one, so somebody else has to approve it"
+msgstr "Sie haben einen Commit auf {branch} oder das Token angelegt, das einen geschrieben hat, deshalb muss ihn jemand anderes freigeben"
 
 #: datenstrecke/projects/services/uploads.py
 msgid "{name!r} is not a valid file name"
@@ -604,10 +787,31 @@ msgstr "Laden Sie eine CSV-, Excel- (.xlsx) oder Parquet-Datei hoch"
 msgid "The file is larger than {value} MB. Score it with a predict transform"
 msgstr "Die Datei ist größer als {value} MB. Bewerten Sie sie mit einer predict-Transformation"
 
+#: datenstrecke/reports/apis.py
+msgid "This is no JSON"
+msgstr "Das ist kein JSON"
+
 #: datenstrecke/reports/selectors.py
 #, python-brace-format
 msgid "No report {name}"
 msgstr "Kein Bericht {name}"
+
+#: datenstrecke/reports/services/sending.py
+#, python-brace-format
+msgid "The report {name} did not reach {missing}"
+msgstr "Der Bericht {name} hat diese Kanäle nicht erreicht: {missing}"
+
+#: datenstrecke/runs/selectors/approvals.py
+msgid "A person who did not start the run has to decide"
+msgstr "Das muss jemand entscheiden, der den Lauf nicht gestartet hat"
+
+#: datenstrecke/runs/selectors/approvals.py
+msgid "You made the token that started the run, so somebody else has to decide"
+msgstr "Sie haben das Token angelegt, das den Lauf gestartet hat, deshalb muss jemand anderes entscheiden"
+
+#: datenstrecke/runs/selectors/approvals.py
+msgid "Nobody can decide, because the token that started the run does not say who made it"
+msgstr "Niemand kann entscheiden, weil das Token, das den Lauf gestartet hat, nicht sagt, wer es angelegt hat"
 
 #: datenstrecke/runs/selectors/exports.py
 #, python-brace-format
@@ -632,17 +836,14 @@ msgstr "Diese Adresse ist unbekannt oder wurde zurückgezogen"
 msgid "{node} does not wait for an approval"
 msgstr "{node} wartet nicht auf eine Freigabe"
 
-#: datenstrecke/runs/services/approvals.py
-msgid "A person who did not start the run has to decide"
-msgstr "Das muss jemand entscheiden, der den Lauf nicht gestartet hat"
+#: datenstrecke/runs/services/contracts.py
+#: datenstrecke/runs/services/publishing.py
+msgid "main has newer commits. Update the branch first"
+msgstr "main hat neuere Commits. Aktualisieren Sie zuerst den Branch"
 
 #: datenstrecke/runs/services/pools.py
 msgid "Every installation needs this pool"
 msgstr "Jede Installation braucht diesen Pool"
-
-#: datenstrecke/runs/services/publishing.py
-msgid "main has newer commits. Update the branch first"
-msgstr "main hat neuere Commits. Aktualisieren Sie zuerst den Branch"
 
 #: datenstrecke/runs/services/publishing.py
 #, python-brace-format
@@ -653,6 +854,11 @@ msgstr "{branch} braucht die Freigabe von jemandem ohne Commit darauf"
 #, python-brace-format
 msgid "The check in prod failed. {message}"
 msgstr "Die Prüfung in prod ist fehlgeschlagen. {message}"
+
+#: datenstrecke/runs/services/publishing.py
+#, python-brace-format
+msgid "{texts}. Publishing it needs the approval of somebody who has no commit on {branch}"
+msgstr "{texts}. Zum Veröffentlichen braucht es die Freigabe von jemandem ohne Commit auf {branch}"
 
 #: datenstrecke/runs/services/publishing.py
 #, python-brace-format
@@ -678,5 +884,10 @@ msgstr "Der Trigger {name} hat auf main kein `webhook: true`"
 msgid "Triggers need this account"
 msgstr "Trigger brauchen dieses Konto"
 
-#~ msgid "Not found."
-#~ msgstr "Nicht gefunden."
+#, python-brace-format
+#~ msgid "{principal} has no account. Ask them to sign up first"
+#~ msgstr "{principal} hat kein Konto. Bitten Sie darum, sich zuerst zu registrieren"
+
+#, python-brace-format
+#~ msgid "{name} is too close to the name of another connection"
+#~ msgstr "{name} ist dem Namen einer anderen Verbindung zu ähnlich"

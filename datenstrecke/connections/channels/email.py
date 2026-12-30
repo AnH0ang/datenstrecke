@@ -8,6 +8,6 @@ class Email(BaseChannelKind):
 
     def send(self, *, target: str, url: str, message: Message) -> None:
         if "default" not in mailers:
-            raise OSError("No mail server is set up. An administrator can set SMTP_HOST")
+            raise OSError("No mail server is set up. An administrator can set MAIL_PROVIDER or SMTP_HOST")
         text = f"{message.text}\n\n{message.link}" if message.link else message.text
-        send_mail(message.title, text, None, [target])
+        send_mail(message.title, text, None, [target], html_message=message.html or None)

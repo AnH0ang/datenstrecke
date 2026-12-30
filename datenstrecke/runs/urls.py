@@ -5,8 +5,15 @@ from datenstrecke.runs.apis.checks import CheckListApi, CheckProposalListApi
 from datenstrecke.runs.apis.inbox import InboxListApi
 from datenstrecke.runs.apis.nodes import NodeExportApi, NodeGetApi, NodeListApi
 from datenstrecke.runs.apis.pools import PoolDeleteApi, PoolListApi, PoolSetApi
-from datenstrecke.runs.apis.publishing import BranchPublishApi
-from datenstrecke.runs.apis.runs import LogListApi, RunCancelApi, RunCreateApi, RunGetApi, RunListApi
+from datenstrecke.runs.apis.publishing import BranchPublishApi, ContractGetApi
+from datenstrecke.runs.apis.runs import (
+    LogListApi,
+    RunCancelApi,
+    RunCreateApi,
+    RunGetApi,
+    RunListApi,
+    RunOwnListApi,
+)
 from datenstrecke.runs.apis.snapshots import SnapshotGetApi
 from datenstrecke.runs.apis.system import SystemGetApi
 from datenstrecke.runs.apis.triggers import (
@@ -20,12 +27,14 @@ from datenstrecke.runs.apis.triggers import (
 
 urlpatterns = [
     path("inbox", InboxListApi.as_view(), name="inbox-list"),
+    path("runs/own", RunOwnListApi.as_view(), name="run-own-list"),
     path("pools", PoolListApi.as_view(), name="pool-list"),
     path("pools/set", PoolSetApi.as_view(), name="pool-set"),
     path("pools/<uuid:pool>/delete", PoolDeleteApi.as_view(), name="pool-delete"),
     path("instance/system", SystemGetApi.as_view(), name="system-get"),
     path("projects/<slug:project>/build", RunCreateApi.as_view(), name="run-create"),
     path("projects/<slug:project>/merges", BranchPublishApi.as_view(), name="branch-publish"),
+    path("projects/<slug:project>/changes/contract", ContractGetApi.as_view(), name="contract-get"),
     path("projects/<slug:project>/runs", RunListApi.as_view(), name="run-list"),
     path("projects/<slug:project>/runs/<uuid:run>", RunGetApi.as_view(), name="run-get"),
     path("projects/<slug:project>/runs/<uuid:run>/logs", LogListApi.as_view(), name="log-list"),

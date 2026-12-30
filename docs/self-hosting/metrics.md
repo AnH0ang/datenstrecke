@@ -1,6 +1,6 @@
 ---
 title: "Monitor an installation"
-description: "Let Prometheus read how many runs there are, what waits for a worker, and how the API answers."
+description: "Let Prometheus read how many runs there are, what waits for a worker, and how the API answers. Send a trace of each run to OpenTelemetry."
 ---
 
 The API has numbers about the installation for [Prometheus](https://prometheus.io) and for tools that read the same format.
@@ -101,6 +101,87 @@ groups:
 To use the file, mount it into the container and name it under `rule_files` in `prometheus.yml`.
 
 To tell the people of a project about a failed run, use its [notifications](../operate/notifications.md) instead.
+
+## Traces of runs
+
+A trace shows where the time of a run went: from the request that started it, over the plan, to each step.
+The API and the workers send one trace for each run to a collector of [OpenTelemetry](https://opentelemetry.io), such as Jaeger, Grafana Tempo, or the service of a cloud.
+
+Traces are off until you name a collector. Until then, no code of OpenTelemetry is loaded.
+
+### Send traces with Docker Compose
+
+This example runs [Jaeger](https://www.jaegertracing.io) next to the stack, and keeps the traces in its memory. If you have a collector already, skip the first step.
+
+1. Add Jaeger in a file that an update leaves alone:
+
+    ```yaml title="docker-compose.override.yml"
+    services:
+      jaeger:
+        image: jaegertracing/jaeger:latest
+        ports:
+          - "127.0.0.1:16686:16686"
+    ```
+
+1. Name the collector. It must speak OTLP over HTTP, usually on port 4318:
+
+    ```bash title=".env"
+    OTEL_EXPORTER_OTLP_ENDPOINT=http://jaeger:4318
+    ```
+
+1. Apply the change:
+
+    ```bash
+    docker compose up -d
+    ```
+
+1. Start a build. When it has ended, open `http://localhost:16686` on the server and look for the service `datenstrecke`.
+
+### Send traces on Kubernetes
+
+```yaml title="values.yaml"
+config:
+  OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector.monitoring:4318
+```
+
+### What a trace holds
+
+| Span | Covers |
+| --- | --- |
+| `build` | The whole run, from when it was asked for to its end. All others are inside of it. |
+| `request` | The request to the API that started the run. A run of a trigger has none. |
+| `plan` | The plan, with the installation of the Python environment if there was none. |
+| `step NAME` | One attempt of a step. A step that is retried, or that goes on after an approval, has one for each attempt. |
+
+Each span has attributes that you can search for:
+
+| Attribute | Meaning |
+| --- | --- |
+| `datenstrecke.run` | The ID of the run, as in the address of its page. |
+| `datenstrecke.project`, `datenstrecke.trigger` | The project, and the trigger if one started the run. |
+| `datenstrecke.environment` | `prod`, or `dev` for every branch. |
+| `datenstrecke.outcome` | How it ended, such as `succeeded`, `built`, `reused`, `waiting`, `failed`, or `retried` for an attempt that comes again. |
+| `datenstrecke.step`, `datenstrecke.step.type`, `datenstrecke.step.action`, `datenstrecke.step.attempt` | The name and the type of the step, what the plan wanted to do with it, and the number of the attempt. |
+| `datenstrecke.pool` | The pool of the worker. |
+| `error.type` | The kind of error that stopped an attempt. |
+
+A span never holds a value of your data, SQL, the text of an error, a secret, or the name of a person. For the text of an error, look at the page of the run.
+
+The log lines of the API and the workers about a run have the fields `trace_id` and `span_id`, so you get from a line to its trace and back.
+
+### Variables
+
+The API and the workers read the [usual variables](https://opentelemetry.io/docs/languages/sdk-configuration/) of OpenTelemetry. Docker Compose passes these on from `.env`. For others, add them to the services in `docker-compose.override.yml`.
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | | The address of the collector. An empty value turns traces off. The protocol is always `http/protobuf`. |
+| `OTEL_EXPORTER_OTLP_HEADERS` | | Headers for the collector, such as `Authorization=Bearer%20abc`. |
+| `OTEL_SERVICE_NAME` | `datenstrecke` | The name of the service. |
+| `OTEL_RESOURCE_ATTRIBUTES` | | More attributes for each span, such as `deployment.environment.name=production`. |
+| `OTEL_TRACES_SAMPLER`, `OTEL_TRACES_SAMPLER_ARG` | `parentbased_always_on` | Which runs leave a trace. For one in ten, set `parentbased_traceidratio` and `0.1`. |
+
+If the collector can't be reached, runs go on as usual. The log says that spans are missing.
 
 ## Related pages
 

@@ -2,10 +2,16 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
 
+from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.flows.flow import MANIFEST, flow_files
 from datenstrecke.flows.loading import project_load
 from datenstrecke.projects import repositories
 from datenstrecke.projects.models import Project
+
+AGENTS = "AGENTS.md"
+"""Rules of a project for whoever changes it with a language model. Only this one file, in the root of the project."""
+LONGEST = 10_000
+"""Characters of it that a model gets. They go along with every step of an answer."""
 
 
 @dataclass(frozen=True)
@@ -21,6 +27,18 @@ class TextFile:
     path: str
     hash: str
     content: str
+
+
+@dataclass(frozen=True)
+class AgentsFile:
+    text: str
+    """Empty if the project has no such file."""
+    size: int
+    """Characters of the whole file."""
+
+    @property
+    def cut(self) -> bool:
+        return self.size > LONGEST
 
 
 def path_is_code(path: str) -> bool:
@@ -52,6 +70,18 @@ def file_list(*, project: Project, ref: str) -> Listing:
 def file_get(*, project: Project, ref: str, path: str) -> TextFile:
     content, digest = repositories.file_read(project.slug, ref, path)
     return TextFile(path, digest, content)
+
+
+def agents_file_get(*, project: Project, ref: str) -> AgentsFile:
+    """The rules for language models of a branch, up to the last whole line that fits."""
+    try:
+        text = repositories.file_read(project.slug, ref, AGENTS)[0].strip()
+    except ApplicationError as error:
+        if error.code not in ("unknown_file", "binary_file"):
+            raise
+        text = ""
+    fits = text if len(text) <= LONGEST else text[:LONGEST].rsplit("\n", 1)[0]
+    return AgentsFile(text=fits, size=len(text))
 
 
 def flow_file_list(*, project: Project, ref: str) -> Listing:

@@ -48,7 +48,38 @@ If the branch removes a column, or gives it another type, the section **Columns 
 
 The section also names the datasets that lose the column along with the first one, and the ones that are written to a connection. Who reads those outside of datenstrecke isn't known.
 
-This is a hint and doesn't stop you from publishing. Only a report that still names a column that is gone does, because it is an error of the check. To compare the columns, you need `dataset:read` in `prod`.
+For most datasets, this is a hint and doesn't stop you from publishing. Two cases do:
+
+- A report still names a column that is gone. That is an error of the check.
+- The dataset, or one that loses the column along with it, is [certified](#certified-datasets) or [shared with other projects](#shared-datasets). The column then has the badge **Needs an approval**.
+
+To compare the columns, you need `dataset:read` in `prod`.
+
+### Certified datasets
+
+A dataset with the label [**Certified**](datasets.md#say-who-answers-for-a-dataset) is a promise to the people who read it. A branch that breaks the promise needs the [approval](#approve-a-branch) of somebody who has no commit on it, also in a project that doesn't ask for a second person otherwise:
+
+| The branch | Needs an approval |
+| --- | --- |
+| Removes a column, or gives it another name | Yes. Whoever reads the old name finds nothing. |
+| Gives a column another type | Yes |
+| Removes the dataset, or gives it another name | Yes |
+| Adds a column | No |
+| Changes values, but no column | No. Look at [the rows that differ](compare-data.md#compare-a-branch-with-prod). |
+
+The label on `main` counts, so a branch can't take it away for itself first. To take it away, publish that alone. It needs no approval, and it shows up in the history of `main` for everybody.
+The columns are compared with the connections and the parameters of `prod`. It doesn't matter how the branch changes them: also a change to a transform or a source further up counts.
+
+What Python code returns is known only after a build. If the branch changes such code above a certified dataset, build the branch before you publish it. Otherwise nobody can tell whether a column goes away, and the branch needs an approval as well.
+
+The section **Review** says what is taken away. A project without certified and shared datasets sees nothing of this.
+
+### Shared datasets
+
+A dataset that is [shared with other projects](share-data.md) keeps its columns in the same way, whether it's certified or not. Whoever wants to change it sees which projects read it.
+A branch also needs an approval if a project that reads a dataset today could no longer do that.
+
+Sharing a dataset with another project needs no approval. The section **Before publishing** says so, because whoever can build in that project gets to see the rows.
 
 ## What must pass before publishing
 
@@ -58,11 +89,13 @@ The **Before publishing** section shows three conditions, and whether [columns g
 - **The flow tests pass.** They run with the parameters of the branch. A branch without tests passes. See [Test a flow](../build/flow-tests.md).
 - **The branch is up to date with `main`.** If `main` has newer commits, click **Update from main**. If both sides changed the same lines, the page shows the conflict. Keep what is right, remove the conflict markers, and click **Update with this**.
 
-If the project [asks for a second person](#ask-for-a-second-person), an approval is needed as well.
+If the project [asks for a second person](#ask-for-a-second-person), or if a [certified](#certified-datasets) or [shared](#shared-datasets) dataset loses a column, an approval is needed as well.
+
+The section also names each [report that goes out by email](reports.md#send-a-report-by-email) to somebody who doesn't get it yet. That doesn't stop you, but whoever gets it sees its numbers.
 
 ## Ask for a second person
 
-A project can ask that nobody publishes alone. A branch then needs the approval of a person who has no commit on it.
+A project can ask that nobody publishes alone. Every branch then needs the approval of a person who has no commit on it, and not only one that takes something away from a [certified dataset](#certified-datasets).
 
 To turn this on:
 
@@ -71,6 +104,10 @@ To turn this on:
 1. Click **Save**, and then publish the branch.
 
 The setting is a part of the [manifest](../reference/manifest.md#review), and the one on `main` counts. A branch that turns it off therefore needs an approval itself.
+
+!!! note
+
+    An approval comes from a second account, and datenstrecke can't tell whether that's a second person. If the installation has a mail server, whoever adds members, such as an `admin` of the project, can also [invite](../manage/members.md#invite-somebody-without-an-account) another email address of their own. The [audit log](../manage/audit-log.md) shows who added which address, and which account approved.
 
 ### Approve a branch
 
@@ -86,6 +123,10 @@ Whoever has the `flow:publish` scope can approve, and publish afterwards. The pr
 An approval counts for the commit that you looked at. After a newer commit, the branch needs a new one. That includes an update from `main`, and whoever clicks **Update from main** has a commit on the branch.
 Who has a commit is told by the email address of the commit.
 
+A [service account](../manage/members.md#service-accounts) has no address. Its commits name the person who made its token as their committer, and that person counts as an author, also after the token is revoked. So nobody can approve alone what they committed with a token of their own.
+
+If a commit names no person, nobody can approve the branch. That's the case if it came with a service token that is older than this record, or from an account without an email address. Make a new token, and bring the changes onto a new branch.
+
 ### Publish without an approval
 
 At least two people have to hold the `flow:publish` scope. If the other one is away, or if you are the only person on the instance, an administrator of the instance can go on alone:
@@ -93,11 +134,11 @@ At least two people have to hold the `flow:publish` scope. If the other one is a
 1. On the **Changes** page, select **Publish without a review**.
 1. Click **Publish to prod**.
 
-This takes the `instance:admin` scope. The administrator of a project can't do it. The [audit log](../manage/audit-log.md) records each approval, and each publish without one.
+This also works when a certified dataset loses a column. It takes the `instance:admin` scope. The administrator of a project can't do it. The [audit log](../manage/audit-log.md) records each approval, and each publish without one.
 
 ## Publish
 
-1. Optional: Under **Describe it**, enter a title and a description. The title becomes the message of the merge.
+1. Optional: Under **Describe it**, enter a title and a description. The title becomes the message of the merge. If a language model is connected, **Draft it** [writes both](../build/assistant.md#describe-a-branch-before-you-publish-it) for you to correct.
 1. Optional: To publish without building, clear the **Build prod right after publishing** checkbox.
 1. Click **Publish to prod**.
 1. In the dialog, click **Publish**.
@@ -122,6 +163,8 @@ A project can push its branches to a repository on a git host, such as GitHub.
 1. Click **Save**.
 
 Every publish then pushes the branches. To push at once, click **Push now**. A push that fails is shown on this page and doesn't stop a publish.
+
+Whoever can read the repository there sees the name and the email address of everybody with a commit. For a commit of a service account, that's the person who made its token.
 
 ## Delete a branch after publishing
 

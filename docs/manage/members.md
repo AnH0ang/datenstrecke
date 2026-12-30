@@ -15,7 +15,7 @@ A binding applies to all environments, to `prod` only, or to branches only, whic
 1. Click **Add member**.
 1. Under **Who**, choose **Person**, **Group**, or **Service account**, and pick one.
 
-    To add a person who hasn't signed in yet, enter their email address. Where people sign up with a password, they need to sign up first.
+    To add a person who has no account yet, enter their email address. See [Invite somebody without an account](#invite-somebody-without-an-account).
 
 1. Choose a role.
 1. Under **Environments**, choose **All**, **prod**, or **Branches**.
@@ -24,10 +24,40 @@ A binding applies to all environments, to `prod` only, or to branches only, whic
 ![The Add a member dialog with the choice between person, group, and service account, a role, and the environments](../images/member-add.png)
 
 The binding takes effect at once. A member can hold several roles, and their scopes add up.
-You can give only scopes that you hold yourself.
+You can give only scopes that you hold yourself, in the environments where you hold them. With a [token](tokens.md), you can give only what the token holds as well.
 
-To see what a member can do in total, including roles from groups and from the instance, click **Scopes** in their row.
-To take a role away, click **Remove**.
+If the installation has a [mail server](../self-hosting/configuration.md#email), a person gets an email that says who gave them which role, with a link to the project.
+
+To see what a member can do in total, including roles from groups and from the instance, open the menu at the end of their row and click **Scopes**.
+To take a role away, click **Remove** in the same menu.
+
+## Invite somebody without an account
+
+Add the person by their email address, like any other member. How they come in depends on how people sign in:
+
+| Sign-in | What the person gets |
+| --- | --- |
+| With a password | An invitation: a link with which they choose a password. That makes their account and signs them in. |
+| Only through an identity provider, Google, GitHub, or GitLab | An email with a link to the project. They sign in as usual, with the address that you entered. |
+
+Until then, the list shows **Has not signed in yet** below their address.
+
+The link of an invitation works once, for 7 days. It stops working when you take the role away.
+If it expired or got lost, open the menu at the end of the row and click **Invite again**. The person gets a new link, and yours from before stops working.
+
+You need to be signed in to the Studio for this. A [token](tokens.md) can give a role to people who have an account, but it can't add anybody who still has to make one. The account would outlive the token. Only if the identity provider of your company is the one way to sign in, a token can add new people too, because the provider decides who comes in.
+
+### Pass on a link without a mail server
+
+Without a mail server, or if the email couldn't be sent, only an administrator of the instance can pass the link on. If you aren't one, give the role as usual, and then ask an administrator to do the following:
+
+1. Go to **Settings** > **Members** of the project.
+1. Open the menu at the end of the person's row, and click **Invite again**.
+1. Copy the link, which the Studio shows once, and send it to the person.
+
+!!! warning
+
+    Whoever opens the link gets the account, with every role that the person gets later. Send it only to the person themselves. The [audit log](audit-log.md) records who was invited, and that a link was shown.
 
 ## Preset roles
 
@@ -67,6 +97,8 @@ A service account is a member that isn't a person. Use one for CI and for other 
 1. On the **Members** page, under **Service accounts**, enter a name, such as `ci`, and click **Add**.
 1. Click **Add member**, choose **Service account**, and give the account a role.
 1. In the row of the account, click **New token**.
+
+Whoever makes a token stands behind what the account does with it. If the project [asks for a second person](../operate/publish.md#ask-for-a-second-person), that's the person who can't approve it.
 
 Every project has a built-in service account named `trigger`, which runs the [triggers](../operate/triggers.md).
 

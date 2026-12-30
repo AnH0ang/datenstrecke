@@ -3,23 +3,29 @@
 # whatever needs another file of the repository.
 # Development adds docker-compose.dev.yml, which builds the images from the checkout instead.
 x-server: &server
-  image: ghcr.io/anh0ang/datenstrecke:v0.4.0   # x-release-please-version
+  image: ghcr.io/anh0ang/datenstrecke:${DATENSTRECKE_IMAGE_TAG:-v0.6.0}   # x-release-please-version
   restart: unless-stopped
   environment: &environment
     DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?Set DJANGO_SECRET_KEY in .env}
     DJANGO_DEBUG: ${DJANGO_DEBUG:-false}
     DATABASE_URL: postgres://postgres:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/datenstrecke
     DATENSTRECKE_HOST: ${DATENSTRECKE_HOST:-localhost}
+    DATENSTRECKE_PROXY_HOPS: ${DATENSTRECKE_PROXY_HOPS:-2}
+    DATENSTRECKE_STUDIO_URL: ${DATENSTRECKE_STUDIO_URL:-}
     DATENSTRECKE_STORE: ${DATENSTRECKE_STORE:-/var/lib/datenstrecke/store}
     DATENSTRECKE_ENCRYPTION_KEYS: ${DATENSTRECKE_ENCRYPTION_KEYS:-datenstrecke}
     DATENSTRECKE_PASSWORD_SIGN_IN: ${DATENSTRECKE_PASSWORD_SIGN_IN:-false}
+    DATENSTRECKE_SIGN_UP: ${DATENSTRECKE_SIGN_UP:-true}
+    DATENSTRECKE_SIGN_UP_PROJECTS: ${DATENSTRECKE_SIGN_UP_PROJECTS:-true}
     DATENSTRECKE_ADMIN_EMAIL: ${DATENSTRECKE_ADMIN_EMAIL:-}
     DATENSTRECKE_ADMIN_PASSWORD: ${DATENSTRECKE_ADMIN_PASSWORD:-}
     DATENSTRECKE_LANGUAGE_MODEL_HOSTS: ${DATENSTRECKE_LANGUAGE_MODEL_HOSTS:-}
     DATENSTRECKE_ASSISTANT_ANSWERS: ${DATENSTRECKE_ASSISTANT_ANSWERS:-6}
+    DATENSTRECKE_RELEASE_CHECK: ${DATENSTRECKE_RELEASE_CHECK:-true}
     TEMPORAL_ADDRESS: temporal:7233
     MLFLOW_TRACKING_URI: http://mlflow:5000/mlflow
     MLFLOW_DISABLE_AGENT_HINT: "1"
+    MLFLOW_DISABLE_TELEMETRY: ${MLFLOW_DISABLE_TELEMETRY:-true}
     OIDC_SERVER_URL: ${OIDC_SERVER_URL:-}
     OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:-}
     OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:-}
@@ -31,6 +37,16 @@ x-server: &server
     GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-}
     GITLAB_CLIENT_ID: ${GITLAB_CLIENT_ID:-}
     GITLAB_CLIENT_SECRET: ${GITLAB_CLIENT_SECRET:-}
+    # Without a value, these are not set at all. OpenTelemetry has no use for an empty one.
+    OTEL_EXPORTER_OTLP_ENDPOINT:
+    OTEL_EXPORTER_OTLP_HEADERS:
+    OTEL_RESOURCE_ATTRIBUTES:
+    OTEL_SERVICE_NAME:
+    OTEL_TRACES_SAMPLER:
+    OTEL_TRACES_SAMPLER_ARG:
+    MAIL_PROVIDER: ${MAIL_PROVIDER:-}
+    MAIL_OPTIONS: ${MAIL_OPTIONS:-}
+    MAIL_FROM: ${MAIL_FROM:-}
     SMTP_HOST: ${SMTP_HOST:-}
     SMTP_PORT: ${SMTP_PORT:-587}
     SMTP_SECURITY: ${SMTP_SECURITY:-starttls}
@@ -57,9 +73,9 @@ services:
     environment:
       DATENSTRECKE_HOST: ${DATENSTRECKE_HOST:-localhost}
       DATENSTRECKE_TRUSTED_PROXIES: ${DATENSTRECKE_TRUSTED_PROXIES:-127.0.0.1/32}
-    # Compose does not notice a changed config, but it does notice a label. So each release gets a new proxy.
+    # Compose does not notice a changed config, but it does notice a label. So each version gets a new proxy.
     labels:
-      datenstrecke.version: v0.4.0   # x-release-please-version
+      datenstrecke.version: ${DATENSTRECKE_IMAGE_TAG:-v0.6.0}   # x-release-please-version
     configs:
       - source: caddyfile
         target: /etc/caddy/Caddyfile
@@ -200,6 +216,7 @@ services:
       - --allowed-hosts=*
     environment:
       MLFLOW_DISABLE_AGENT_HINT: "1"
+      MLFLOW_DISABLE_TELEMETRY: ${MLFLOW_DISABLE_TELEMETRY:-true}   # it sends usage data to its makers by default
       MLFLOW_SERVER_ENABLE_JOB_EXECUTION: "false"   # eight processes for scoring LLM traces, a gigabyte in all
     volumes:
       - mlartifacts:/mlartifacts

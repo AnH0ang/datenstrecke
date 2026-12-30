@@ -43,6 +43,13 @@ class BaseApi(APIView):
     def scopes_needed(self, request: Request) -> list[Scope]:
         return [self.scope] if self.scope else []
 
+    def check_throttles(self, request: Any) -> None:
+        """One limit that is reached is enough. The ones after it count nothing then, or a single client could fill the
+        room for the counts with the addresses that it makes up."""
+        for throttle in self.get_throttles():
+            if not throttle.allow_request(request, self):
+                self.throttled(request, throttle.wait())  # type: ignore[arg-type]
+
     def initial(self, request: Any, *args: Any, **kwargs: Any) -> None:
         super().initial(request, *args, **kwargs)
         if self.scope in ENVIRONMENT_SCOPES and "env" not in request.query_params:

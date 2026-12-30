@@ -1,5 +1,4 @@
 import { t } from "@lingui/core/macro";
-import { Trans } from "@lingui/react/macro";
 import { PlusIcon, XIcon } from "lucide-react";
 import { useState } from "react";
 
@@ -14,10 +13,15 @@ type Draft = { value: string; label: string };
 const draftOf = ({ value, label = "" }: Reference): Draft => ({ value: String(value), label });
 const isNumber = (text: string) => text.trim() !== "" && Number.isFinite(Number(text));
 
-type Props = { references: Reference[]; onChange: (references: Reference[]) => void };
+type Props = {
+  references: Reference[];
+  onChange: (references: Reference[]) => void;
+  /** A key figure has no axis to draw a line across. It is compared with one number, its goal. */
+  goal?: boolean;
+};
 
 /** The lines across a chart. One counts as soon as it has a number, and what is half typed stays here. */
-export function ReferenceList({ references, onChange }: Props) {
+export function ReferenceList({ references, onChange, goal = false }: Props) {
   const [drafts, setDrafts] = useState(() => references.map(draftOf));
   const set = (next: Draft[]) => {
     setDrafts(next);
@@ -30,9 +34,7 @@ export function ReferenceList({ references, onChange }: Props) {
   return (
     <div className="min-w-0 space-y-1.5">
       <Label asChild>
-        <span>
-          <Trans>Lines</Trans>
-        </span>
+        <span>{goal ? t`Goal` : t`Lines`}</span>
       </Label>
       {drafts.map((draft, index) => (
         // A line has no name of its own.
@@ -41,7 +43,7 @@ export function ReferenceList({ references, onChange }: Props) {
             value={draft.value}
             inputMode="decimal"
             placeholder={t`Value`}
-            aria-label={t`Value of line ${index + 1}`}
+            aria-label={goal ? t`Value of the goal` : t`Value of line ${index + 1}`}
             aria-invalid={draft.value !== "" && !isNumber(draft.value)}
             className="w-20 shrink-0"
             onChange={(event) => set(drafts.with(index, { ...draft, value: event.target.value }))}
@@ -49,17 +51,22 @@ export function ReferenceList({ references, onChange }: Props) {
           <Input
             value={draft.label}
             placeholder={t`Name, such as Goal`}
-            aria-label={t`Name of line ${index + 1}`}
+            aria-label={goal ? t`Name of the goal` : t`Name of line ${index + 1}`}
             onChange={(event) => set(drafts.with(index, { ...draft, label: event.target.value }))}
           />
-          <IconButton label={t`Remove the line`} onClick={() => set(drafts.toSpliced(index, 1))}>
+          <IconButton
+            label={goal ? t`Remove the goal` : t`Remove the line`}
+            onClick={() => set(drafts.toSpliced(index, 1))}
+          >
             <XIcon />
           </IconButton>
         </div>
       ))}
-      <Button variant="outline" size="sm" onClick={() => setDrafts([...drafts, { value: "", label: "" }])}>
-        <PlusIcon /> <Trans>Add a line</Trans>
-      </Button>
+      {!(goal && drafts.length) && (
+        <Button variant="outline" size="sm" onClick={() => setDrafts([...drafts, { value: "", label: "" }])}>
+          <PlusIcon /> {goal ? t`Add a goal` : t`Add a line`}
+        </Button>
+      )}
     </div>
   );
 }

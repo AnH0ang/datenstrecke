@@ -5,6 +5,8 @@ import structlog
 from django.db import transaction
 from django.utils.translation import gettext_noop as _
 
+from datenstrecke.catalog.selectors.offers import offers_find, sharing_get
+from datenstrecke.connections.selectors import connections_refused
 from datenstrecke.connections.services import connections_copy
 from datenstrecke.core.documents import DocumentError, document_dump, document_load
 from datenstrecke.core.exceptions import ApplicationError
@@ -13,7 +15,7 @@ from datenstrecke.flows.flow import MANIFEST
 from datenstrecke.projects import repositories
 from datenstrecke.projects.models import MAIN, Project
 from datenstrecke.projects.selectors.projects import definition_get
-from datenstrecke.projects.services.projects import project_describe, project_members_create
+from datenstrecke.projects.services.projects import key_check, project_describe, project_members_create
 from datenstrecke.runs.services.triggers import triggers_hold
 from datenstrecke.users.models import User
 
@@ -27,6 +29,10 @@ class Copied:
     """The connections that need their secrets again."""
     paused: list[str]
     """The triggers that wait until somebody resumes them."""
+    not_shared: list[str]
+    """The datasets of other projects that the original may read and the copy may not, as `PROJECT/DATASET`."""
+    refused: list[str]
+    """The connections that lead to a shared one, which the copy may not use yet."""
 
 
 @transaction.atomic
@@ -40,6 +46,7 @@ def project_copy(*, source: Project, slug: str, description: str, data: bool, ac
     """
     project = Project(slug=slug, keep_snapshots=source.keep_snapshots, keep_days=source.keep_days, created_by=actor)
     project.full_clean()
+    key_check(project=project, actor=actor)
     project.save()
     try:
         repositories.repository_copy(source.slug, slug)
@@ -62,7 +69,16 @@ def project_copy(*, source: Project, slug: str, description: str, data: bool, ac
             ) from error
         raise
     logger.info("project copied", project=slug, source=source.slug, data=data)
-    return Copied(project=project, without_secrets=without_secrets, paused=paused)
+    # Who may read a dataset is named by its project, so nobody gets at one by copying a project that may.
+    read = {*sharing_get(source.slug).reads.values()}
+    lost = {*offers_find(project=source, paths=read)} - {*offers_find(project=project, paths=read)}
+    return Copied(
+        project=project,
+        without_secrets=without_secrets,
+        paused=paused,
+        not_shared=sorted(lost),
+        refused=connections_refused(project=project),
+    )
 
 
 def manifest_rename(*, project: Project, source: Project, description: str, actor: User) -> None:

@@ -6,8 +6,8 @@ paths:
   /account/create:
     post:
       operationId: account_create
-      description: Sign up and in with a password. The account sees no project until
-        somebody gives it a role.
+      description: Sign up with the link from a mail, and sign in with the new account.
+        The link works once.
       tags:
       - authentication
       requestBody:
@@ -25,6 +25,201 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/AccountCreateOutput'
+          description: ''
+  /account/password/change:
+    post:
+      operationId: password_change
+      description: Choose another password. Every other session of the caller ends,
+        and tokens go on working.
+      tags:
+      - authentication
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordChangeInputRequest'
+        required: true
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PasswordChangeOutput'
+          description: ''
+  /account/password/forget:
+    post:
+      operationId: password_forget
+      description: Ask for a link to choose a new password. The answer is the same
+        whether the address has an account or not.
+      tags:
+      - authentication
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordForgetInputRequest'
+        required: true
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PasswordForgetOutput'
+          description: ''
+  /account/password/reset:
+    post:
+      operationId: password_reset
+      description: Choose a new password with the link from a mail. It ends every
+        session, and the person signs in afterwards.
+      tags:
+      - authentication
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordResetInputRequest'
+        required: true
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PasswordResetOutput'
+          description: ''
+  /account/second-factor:
+    get:
+      operationId: second_factor_get
+      description: Whether the caller has a second factor, and how many recovery codes
+        are left.
+      tags:
+      - authentication
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SecondFactorGetOutput'
+          description: ''
+  /account/second-factor/begin:
+    post:
+      operationId: second_factor_begin
+      description: Make a key for an authenticator app. It changes nothing before
+        a code confirms it.
+      tags:
+      - authentication
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SecondFactorBeginOutput'
+          description: ''
+  /account/second-factor/confirm:
+    post:
+      operationId: second_factor_confirm
+      description: Turn the second factor on with a first code. Every other session
+        of the caller ends, and tokens go on working.
+      tags:
+      - authentication
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SecondFactorConfirmInputRequest'
+        required: true
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SecondFactorConfirmOutput'
+          description: ''
+  /account/second-factor/remove:
+    post:
+      operationId: second_factor_remove
+      description: Turn the own second factor off, with a code of the app or a recovery
+        code.
+      tags:
+      - authentication
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SecondFactorRemoveInputRequest'
+        required: true
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SecondFactorRemoveOutput'
+          description: ''
+  /account/sign-up:
+    post:
+      operationId: sign_up_get
+      description: Which address a link is for. It takes a POST, because an address
+        ends up in logs.
+      tags:
+      - authentication
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SignUpGetInputRequest'
+        required: true
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SignUpGetOutput'
+          description: ''
+  /account/sign-up/begin:
+    post:
+      operationId: sign_up_begin
+      description: Ask for a link to make an account. The answer is the same whether
+        the address has an account or not.
+      tags:
+      - authentication
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SignUpBeginInputRequest'
+        required: true
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SignUpBeginOutput'
           description: ''
   /catalog/search:
     get:
@@ -61,6 +256,23 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CatalogSearchOutput'
+          description: ''
+  /demo/open:
+    post:
+      operationId: demo_open
+      description: The demo project of the caller. The first call creates it from
+        the churn example and builds it in `prod`.
+      tags:
+      - projects
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DemoOpenOutput'
           description: ''
   /gates/mlflow:
     get:
@@ -165,6 +377,110 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaginatedInstanceAuditListOutputList'
           description: ''
+  /instance/connections:
+    get:
+      operationId: shared_connection_list
+      description: The connections that are kept for several projects, with who may
+        use them and who does.
+      tags:
+      - connections
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SharedConnectionListOutput'
+          description: ''
+  /instance/connections/{name}:
+    post:
+      operationId: shared_connection_set
+      description: |-
+        Create or change a connection for several projects. A secret that is left out keeps its value.
+
+        What it has for `prod` is only used in `prod`, and what it has for branches only there.
+      parameters:
+      - in: path
+        name: name
+        schema:
+          type: string
+        required: true
+      tags:
+      - connections
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SharedConnectionSetInputRequest'
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SharedConnectionSetOutput'
+          description: ''
+  /instance/connections/{name}/delete:
+    post:
+      operationId: shared_connection_delete
+      description: Delete a shared connection with its secrets. A project that uses
+        it has no binding afterwards.
+      parameters:
+      - in: path
+        name: name
+        schema:
+          type: string
+        required: true
+      tags:
+      - connections
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SharedConnectionDeleteInputRequest'
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SharedConnectionDeleteOutput'
+          description: ''
+  /instance/connections/{name}/test:
+    post:
+      operationId: shared_connection_test
+      description: List the root of a shared connection, from a worker, in the Python
+        environment of a project that may use it.
+      parameters:
+      - in: path
+        name: name
+        schema:
+          type: string
+        required: true
+      tags:
+      - connections
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SharedConnectionTestInputRequest'
+        required: true
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SharedConnectionTestOutput'
+          description: ''
   /instance/members:
     get:
       operationId: instance_member_list
@@ -206,6 +522,30 @@ paths:
               schema:
                 $ref: '#/components/schemas/InstanceMemberDeleteOutput'
           description: ''
+  /instance/members/{binding}/invite:
+    post:
+      operationId: instance_member_invite
+      description: Invite somebody with a role on the instance, who has never signed
+        in, once more.
+      parameters:
+      - in: path
+        name: binding
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - access
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InstanceMemberInviteOutput'
+          description: ''
   /instance/members/create:
     post:
       operationId: instance_member_create
@@ -229,6 +569,46 @@ paths:
               schema:
                 $ref: '#/components/schemas/InstanceMemberCreateOutput'
           description: ''
+  /instance/second-factors:
+    get:
+      operationId: second_factor_list
+      description: Everybody who signs in with a second factor.
+      tags:
+      - authentication
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SecondFactorListOutput'
+          description: ''
+  /instance/second-factors/{account}/remove:
+    post:
+      operationId: second_factor_take
+      description: Take the second factor away from somebody who has lost it. The
+        password alone is enough again.
+      parameters:
+      - in: path
+        name: account
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - authentication
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SecondFactorTakeOutput'
+          description: ''
   /instance/system:
     get:
       operationId: system_get
@@ -245,6 +625,52 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/SystemGetOutput'
+          description: ''
+  /invitation:
+    post:
+      operationId: invitation_get
+      description: What the link of an invitation is for. It takes a POST, because
+        an address ends up in logs.
+      tags:
+      - authentication
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InvitationGetInputRequest'
+        required: true
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvitationGetOutput'
+          description: ''
+  /invitation/accept:
+    post:
+      operationId: invitation_accept
+      description: Choose a password, which makes the account that an invitation is
+        for, and sign in. The link works once.
+      tags:
+      - authentication
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InvitationAcceptInputRequest'
+        required: true
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvitationAcceptOutput'
           description: ''
   /pools:
     get:
@@ -348,6 +774,36 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProjectGetOutput'
+          description: ''
+  /projects/{project}/agents-file:
+    get:
+      operationId: agents_file_get
+      description: 'The rules of a project for language models: `AGENTS.md` in its
+        root, as the assistant and other agents get it.'
+      parameters:
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      - in: query
+        name: ref
+        schema:
+          type: string
+          minLength: 1
+          default: main
+        description: Branch or commit
+      tags:
+      - projects
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentsFileGetOutput'
           description: ''
   /projects/{project}/audit:
     get:
@@ -612,6 +1068,70 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ChangeGetOutput'
+          description: ''
+  /projects/{project}/change-drafts:
+    post:
+      operationId: change_draft_create
+      description: |-
+        Let a language model write the title and the description of a branch, out of what the branch changes.
+
+        Nothing is saved. The answer also holds the facts that the model got.
+      parameters:
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - assistant
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangeDraftCreateInputRequest'
+        required: true
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChangeDraftCreateOutput'
+          description: ''
+  /projects/{project}/changes/contract:
+    get:
+      operationId: contract_get
+      description: |-
+        What a branch does to the datasets that are certified on `main` or shared with other projects there: columns that
+        go away or get another type, and projects that may no longer read them.
+
+        If there is anything, somebody who has no commit on the branch has to approve it before it can be published. It
+        takes the scope `dataset:read` in `prod`.
+      parameters:
+      - in: query
+        name: branch
+        schema:
+          type: string
+          minLength: 1
+        required: true
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - runs
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractGetOutput'
           description: ''
   /projects/{project}/changes/data:
     get:
@@ -982,8 +1502,10 @@ paths:
   /projects/{project}/connections/{name}:
     post:
       operationId: connection_set
-      description: Define a connection and its bindings. A secret that is left out
-        keeps its value.
+      description: |-
+        Define a connection and its bindings. A secret that is left out keeps its value.
+
+        `{"shared": NAME}` as a binding names a shared connection, in the place of settings and secrets of its own.
       parameters:
       - in: path
         name: name
@@ -1085,7 +1607,8 @@ paths:
       description: |-
         Send one request to a web service through its connection, and see the answer as it came.
 
-        It helps to find out where the rows are. A secret that the service repeats is blanked out.
+        It helps to find out where the rows are. A secret that the service repeats is blanked out. A POST can change
+        something in the service, so it takes the scopes of a build as well.
       parameters:
       - in: query
         name: env
@@ -1900,6 +2423,35 @@ paths:
               schema:
                 $ref: '#/components/schemas/MemberDeleteOutput'
           description: ''
+  /projects/{project}/members/{binding}/invite:
+    post:
+      operationId: member_invite
+      description: Invite a member who has never signed in once more. A link from
+        before stops working.
+      parameters:
+      - in: path
+        name: binding
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - access
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemberInviteOutput'
+          description: ''
   /projects/{project}/members/create:
     post:
       operationId: member_create
@@ -1964,7 +2516,8 @@ paths:
       description: |-
         Merge a branch into `main`, after its flow tests and its check with the connections of `prod` pass.
 
-        If the project asks for it, somebody who has no commit on the branch has to approve it first.
+        Somebody who has no commit on the branch has to approve it first if the project asks for it, or if a certified
+        dataset loses a column.
       parameters:
       - in: path
         name: project
@@ -3660,6 +4213,64 @@ paths:
                 type: string
                 format: binary
           description: ''
+  /projects/{project}/readers:
+    get:
+      operationId: reader_list
+      description: Which projects read the shared datasets of this one, on their `main`.
+        Their builds fail without them.
+      parameters:
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - catalog
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReaderListOutput'
+          description: ''
+  /projects/{project}/report-draft:
+    post:
+      operationId: report_draft
+      description: The numbers of items as they are being edited, one answer for each.
+        Nothing is saved.
+      parameters:
+      - in: query
+        name: env
+        schema:
+          type: string
+        description: Environment name
+        required: true
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - reports
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReportDraftInputRequest'
+        required: true
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportDraftOutput'
+          description: ''
   /projects/{project}/reports:
     get:
       operationId: report_list
@@ -3699,6 +4310,15 @@ paths:
         They can show values of single rows, so they need `dataset:preview`. In `prod`, `dataset:read` is enough for a
         report that says so in its file.
       parameters:
+      - in: query
+        name: choices
+        schema:
+          type: string
+          minLength: 1
+          default: '[]'
+        description: 'What to choose in the filters of the report, as a JSON list.
+          Each entry has a column, and either values, or the ends low and high: [{"column":
+          "district", "values": ["north"]}, {"column": "day", "low": "2026-01-01"}]'
       - in: query
         name: env
         schema:
@@ -4095,6 +4715,55 @@ paths:
               schema:
                 $ref: '#/components/schemas/ServiceAccountCreateOutput'
           description: ''
+  /projects/{project}/shared:
+    get:
+      operationId: shared_list
+      description: |-
+        The datasets that other projects share with this one, with what they hold in `prod`.
+
+        A dataset reads one with its field `dataset`. Which projects may do that stands on `main` of the project that owns
+        it.
+      parameters:
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - catalog
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SharedListOutput'
+          description: ''
+  /projects/{project}/shared-connections:
+    get:
+      operationId: lent_connection_list
+      description: The shared connections that a project may use, which an administrator
+        of the instance keeps.
+      parameters:
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - connections
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LentConnectionListOutput'
+          description: ''
   /projects/{project}/steps:
     get:
       operationId: step_list
@@ -4163,8 +4832,19 @@ paths:
         schema:
           type: string
         required: true
+      - in: query
+        name: ref
+        schema:
+          type: string
+          default: ''
+        description: Branch or commit. That of env when omitted
       tags:
       - flows
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TestRunInputRequest'
       security:
       - token: []
       - session: []
@@ -4574,6 +5254,23 @@ paths:
               schema:
                 $ref: '#/components/schemas/RoleCreateOutput'
           description: ''
+  /runs/own:
+    get:
+      operationId: run_own_list
+      description: 'What the caller has started in any project: the runs that are
+        going on, then the ones that ended last.'
+      tags:
+      - runs
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RunOwnListOutput'
+          description: ''
   /schema/check.json:
     get:
       operationId: check_schema_get
@@ -4679,6 +5376,29 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/SessionGetOutput'
+          description: ''
+  /session/confirm:
+    post:
+      operationId: session_confirm
+      description: 'The second step of a sign-in: a code of the authenticator app,
+        or a recovery code.'
+      tags:
+      - authentication
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SessionConfirmInputRequest'
+        required: true
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionConfirmOutput'
           description: ''
   /session/create:
     post:
@@ -4820,13 +5540,13 @@ components:
     AccountCreateInputRequest:
       type: object
       properties:
-        name:
+        secret:
           type: string
           minLength: 1
-          maxLength: 150
-        email:
+          description: 'What the link has behind its #'
+          maxLength: 1024
+        name:
           type: string
-          format: email
           minLength: 1
           maxLength: 150
         password:
@@ -4834,9 +5554,9 @@ components:
           minLength: 1
           maxLength: 128
       required:
-      - email
       - name
       - password
+      - secret
     AccountCreateOutput:
       type: object
       properties:
@@ -4870,6 +5590,22 @@ components:
       - inline
       - keep
       type: string
+    AgentsFileGetOutput:
+      type: object
+      properties:
+        text:
+          type: string
+          description: Empty if there is no such file
+        size:
+          type: integer
+          description: Characters of the whole file
+        cut:
+          type: boolean
+          description: Whether the file is longer than what a model gets
+      required:
+      - cut
+      - size
+      - text
     AnswerCreateInputRequest:
       type: object
       properties:
@@ -4879,6 +5615,11 @@ components:
         editing:
           type: boolean
           description: Whether the assistant gets the tools that change the flow
+        branch:
+          type: string
+          minLength: 1
+          default: main
+          description: The branch that is open. Its AGENTS.md goes along
         trigger:
           allOf:
           - $ref: '#/components/schemas/TriggerEnum'
@@ -4960,6 +5701,11 @@ components:
       - scope
       - target
       - token
+    BindingKind:
+      enum:
+      - prod
+      - dev
+      type: string
     BlankEnum:
       enum:
       - ''
@@ -5106,8 +5852,7 @@ components:
         unreviewed:
           type: boolean
           default: false
-          description: Without the approval that the project asks for. Takes the scope
-            `instance:admin`
+          description: Without the approval that is missing. Takes the scope `instance:admin`
       required:
       - branch
     BranchPublishOutput:
@@ -5119,8 +5864,15 @@ components:
           type: string
           format: uuid
           nullable: true
+        missing:
+          type: array
+          items:
+            type: string
+          description: Projects that the files name in `shared` or in a dataset, and
+            that do not exist
       required:
       - commit
+      - missing
       - run
     BranchUpdateInputRequest:
       type: object
@@ -5205,6 +5957,60 @@ components:
       - project
       - tags
       - trust
+    ChangeDraftCreateInputRequest:
+      type: object
+      properties:
+        language_model:
+          type: string
+          minLength: 1
+        branch:
+          type: string
+          minLength: 1
+        about:
+          type: string
+          default: ''
+          description: What else the model should know, such as columns that go away
+          maxLength: 20000
+      required:
+      - branch
+      - language_model
+    ChangeDraftCreateOutput:
+      type: object
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        sent:
+          type: string
+          description: The facts, as the model got them
+        usage:
+          allOf:
+          - $ref: '#/components/schemas/ChangeDraftCreateOutputUsage'
+          description: Tokens, as the model counts them
+      required:
+      - description
+      - sent
+      - title
+      - usage
+    ChangeDraftCreateOutputUsage:
+      type: object
+      properties:
+        input:
+          type: integer
+        output:
+          type: integer
+        cached:
+          type: integer
+          description: Part of the input
+        unreported:
+          type: integer
+          description: Steps for which the model gave no number
+      required:
+      - cached
+      - input
+      - output
+      - unreported
     ChangeGetOutput:
       type: object
       properties:
@@ -5315,7 +6121,12 @@ components:
           type: array
           items:
             type: string
-          description: Addresses of everybody with a commit on the branch
+          description: Addresses of everybody with a commit on the branch, also through
+            a token that they made
+        nameless:
+          type: boolean
+          description: A commit does not say which person stands behind it, so nobody
+            can approve the branch
         approvals:
           type: array
           items:
@@ -5324,6 +6135,7 @@ components:
       - approvals
       - authors
       - missing
+      - nameless
       - required
     ChangeGetOutputReviewApprovals:
       type: object
@@ -5561,6 +6373,11 @@ components:
           items:
             $ref: '#/components/schemas/ChartCreateInputReferencesRequest'
           description: Lines across the chart, such as a target
+        trend:
+          type: string
+          default: ''
+          description: 'For a figure: a column with dates. The answer then has a point
+            for each period'
       required:
       - kind
     ChartCreateOutput:
@@ -6359,6 +7176,12 @@ components:
           type: array
           items:
             type: string
+        shared:
+          type: string
+          description: The shared connection that stands in for own settings
+        refusal:
+          type: string
+          description: Why that one cannot be used any more
         tested_at:
           type: string
           format: date-time
@@ -6368,7 +7191,9 @@ components:
       required:
       - config
       - kind
+      - refusal
       - secrets
+      - shared
       - test_error
       - tested_at
       - type
@@ -6422,6 +7247,12 @@ components:
           type: array
           items:
             type: string
+        shared:
+          type: string
+          description: The shared connection that stands in for own settings
+        refusal:
+          type: string
+          description: Why that one cannot be used any more
         tested_at:
           type: string
           format: date-time
@@ -6431,7 +7262,9 @@ components:
       required:
       - config
       - kind
+      - refusal
       - secrets
+      - shared
       - test_error
       - tested_at
       - type
@@ -6460,6 +7293,54 @@ components:
       - entries
       - error
       - ok
+    ContractGetOutput:
+      type: object
+      properties:
+        breaches:
+          type: array
+          items:
+            $ref: '#/components/schemas/ContractGetOutputBreaches'
+        unknown:
+          type: array
+          items:
+            type: string
+          description: Datasets whose new columns nobody can tell before the branch
+            has built them
+      required:
+      - breaches
+      - unknown
+    ContractGetOutputBreaches:
+      type: object
+      properties:
+        dataset:
+          type: string
+        column:
+          type: string
+          description: Empty if the whole dataset goes away
+        before:
+          type: string
+          description: Its type in `prod`
+        after:
+          type: string
+          description: Its new type. Empty if it goes away
+        certified:
+          type: boolean
+        readers:
+          type: array
+          items:
+            type: string
+          description: The projects that read it
+        unshared:
+          type: boolean
+          description: It stays, and these projects may no longer read it
+      required:
+      - after
+      - before
+      - certified
+      - column
+      - dataset
+      - readers
+      - unshared
     ConversationDeleteOutput:
       type: object
       properties:
@@ -6619,6 +7500,13 @@ components:
       - after
       - before
       - name
+    DemoOpenOutput:
+      type: object
+      properties:
+        slug:
+          type: string
+      required:
+      - slug
     DiagnosticSeverity:
       enum:
       - error
@@ -7203,6 +8091,9 @@ components:
           type: boolean
           description: The project wants somebody to decide who did not start the
             run
+        refusal:
+          type: string
+          description: 'If somebody else has to decide: why the caller may not'
       required:
       - can_decide
       - created_at
@@ -7211,6 +8102,7 @@ components:
       - needs_other
       - node
       - project
+      - refusal
       - run
       - text
     InstanceAuditListOutput:
@@ -7289,19 +8181,38 @@ components:
           type: string
         email:
           type: string
+        pending:
+          type: boolean
+          description: A person who has never signed in
         created_at:
           type: string
           format: date-time
+        mail:
+          allOf:
+          - $ref: '#/components/schemas/MailEnum'
+          description: Whether an e-mail told the person
+        link:
+          type: string
+          description: An invitation that no e-mail took along, for an instance:admin,
+            once
+        stuck:
+          type: boolean
+          description: Whether an administrator of the instance has to invite the
+            person
       required:
       - created_at
       - email
       - environments
       - id
       - kind
+      - link
+      - mail
       - name
+      - pending
       - principal_id
       - role
       - role_id
+      - stuck
     InstanceMemberDeleteOutput:
       type: object
       properties:
@@ -7309,6 +8220,25 @@ components:
           type: boolean
       required:
       - deleted
+    InstanceMemberInviteOutput:
+      type: object
+      properties:
+        mail:
+          allOf:
+          - $ref: '#/components/schemas/MailEnum'
+          description: Whether an e-mail told the person
+        link:
+          type: string
+          description: An invitation that no e-mail took along, for an instance:admin,
+            once
+        stuck:
+          type: boolean
+          description: Whether an administrator of the instance has to invite the
+            person
+      required:
+      - link
+      - mail
+      - stuck
     InstanceMemberListOutput:
       type: object
       properties:
@@ -7316,6 +8246,9 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/InstanceMemberListOutputBindings'
+        invitations:
+          type: boolean
+          description: Whether somebody who never signed in can be invited again
         principals:
           type: array
           items:
@@ -7326,6 +8259,7 @@ components:
             $ref: '#/components/schemas/InstanceMemberListOutputRoles'
       required:
       - bindings
+      - invitations
       - principals
       - roles
     InstanceMemberListOutputBindings:
@@ -7349,6 +8283,9 @@ components:
           type: string
         email:
           type: string
+        pending:
+          type: boolean
+          description: A person who has never signed in
         created_at:
           type: string
           format: date-time
@@ -7359,6 +8296,7 @@ components:
       - id
       - kind
       - name
+      - pending
       - principal_id
       - role
       - role_id
@@ -7403,6 +8341,83 @@ components:
       - name
       - preset
       - scopes
+    InvitationAcceptInputRequest:
+      type: object
+      properties:
+        secret:
+          type: string
+          minLength: 1
+          description: 'What the link has behind its #'
+          maxLength: 128
+        name:
+          type: string
+          minLength: 1
+          maxLength: 150
+        password:
+          type: string
+          minLength: 1
+          maxLength: 128
+      required:
+      - name
+      - password
+      - secret
+    InvitationAcceptOutput:
+      type: object
+      properties:
+        user:
+          $ref: '#/components/schemas/InvitationAcceptOutputUser'
+      required:
+      - user
+    InvitationAcceptOutputUser:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+        name:
+          type: string
+        groups:
+          type: array
+          items:
+            type: string
+      required:
+      - email
+      - groups
+      - id
+      - name
+    InvitationGetInputRequest:
+      type: object
+      properties:
+        secret:
+          type: string
+          minLength: 1
+          description: 'What the link has behind its #'
+          maxLength: 128
+      required:
+      - secret
+    InvitationGetOutput:
+      type: object
+      properties:
+        email:
+          type: string
+        role:
+          type: string
+        project:
+          type: string
+          default: ''
+          description: Empty for a role on the instance
+        invited_by:
+          type: string
+          default: ''
+        expires_at:
+          type: string
+          format: date-time
+      required:
+      - email
+      - expires_at
+      - role
     LanguageModelDeleteOutput:
       type: object
       properties:
@@ -7540,6 +8555,44 @@ components:
       required:
       - error
       - ok
+    LentConnectionListOutput:
+      type: object
+      properties:
+        connections:
+          type: array
+          items:
+            $ref: '#/components/schemas/LentConnectionListOutputConnections'
+      required:
+      - connections
+    LentConnectionListOutputConnections:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        bindings:
+          type: array
+          items:
+            $ref: '#/components/schemas/LentConnectionListOutputConnectionsBindings'
+      required:
+      - bindings
+      - description
+      - name
+    LentConnectionListOutputConnectionsBindings:
+      type: object
+      properties:
+        kind:
+          type: string
+        type:
+          type: string
+        config:
+          type: object
+          additionalProperties: {}
+      required:
+      - config
+      - kind
+      - type
     LogListOutput:
       type: object
       properties:
@@ -7550,6 +8603,12 @@ components:
       required:
       - cursor
       - text
+    MailEnum:
+      enum:
+      - none
+      - sent
+      - failed
+      type: string
     MemberCreateInputRequest:
       type: object
       properties:
@@ -7591,19 +8650,38 @@ components:
           type: string
         email:
           type: string
+        pending:
+          type: boolean
+          description: A person who has never signed in
         created_at:
           type: string
           format: date-time
+        mail:
+          allOf:
+          - $ref: '#/components/schemas/MailEnum'
+          description: Whether an e-mail told the person
+        link:
+          type: string
+          description: An invitation that no e-mail took along, for an instance:admin,
+            once
+        stuck:
+          type: boolean
+          description: Whether an administrator of the instance has to invite the
+            person
       required:
       - created_at
       - email
       - environments
       - id
       - kind
+      - link
+      - mail
       - name
+      - pending
       - principal_id
       - role
       - role_id
+      - stuck
     MemberDeleteOutput:
       type: object
       properties:
@@ -7611,6 +8689,25 @@ components:
           type: boolean
       required:
       - deleted
+    MemberInviteOutput:
+      type: object
+      properties:
+        mail:
+          allOf:
+          - $ref: '#/components/schemas/MailEnum'
+          description: Whether an e-mail told the person
+        link:
+          type: string
+          description: An invitation that no e-mail took along, for an instance:admin,
+            once
+        stuck:
+          type: boolean
+          description: Whether an administrator of the instance has to invite the
+            person
+      required:
+      - link
+      - mail
+      - stuck
     MemberListOutput:
       type: object
       properties:
@@ -7618,6 +8715,9 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/MemberListOutputBindings'
+        invitations:
+          type: boolean
+          description: Whether somebody who never signed in can be invited again
         principals:
           type: array
           items:
@@ -7628,6 +8728,7 @@ components:
             $ref: '#/components/schemas/MemberListOutputRoles'
       required:
       - bindings
+      - invitations
       - principals
       - roles
     MemberListOutputBindings:
@@ -7651,6 +8752,9 @@ components:
           type: string
         email:
           type: string
+        pending:
+          type: boolean
+          description: A person who has never signed in
         created_at:
           type: string
           format: date-time
@@ -7661,6 +8765,7 @@ components:
       - id
       - kind
       - name
+      - pending
       - principal_id
       - role
       - role_id
@@ -9471,6 +10576,11 @@ components:
           - $ref: '#/components/schemas/NodeGetOutputPlace'
           nullable: true
           description: Where an external dataset lives
+        readers:
+          type: array
+          items:
+            $ref: '#/components/schemas/NodeGetOutputReaders'
+          description: Who reads it in other projects, on their `main`
         target:
           type: string
           description: The label column of a model that is trained on it, directly
@@ -9484,6 +10594,7 @@ components:
       - downstream
       - history
       - place
+      - readers
       - report
       - state
       - target
@@ -9683,9 +10794,10 @@ components:
       properties:
         connection:
           type: string
+          description: Empty for one of another project
         target:
           type: string
-          description: The path, the table or `query`
+          description: The path, the table, `query`, or a dataset of another project
         mode:
           type: string
           description: How a transform writes it
@@ -9697,6 +10809,17 @@ components:
       - mode
       - target
       - written
+    NodeGetOutputReaders:
+      type: object
+      properties:
+        project:
+          type: string
+        name:
+          type: string
+          description: What it is called there
+      required:
+      - name
+      - project
     NodeGetOutputState:
       type: object
       properties:
@@ -9728,6 +10851,13 @@ components:
         instead:
           type: string
           description: What to use for a deprecated dataset
+        max_age:
+          type: string
+          description: 'Of a dataset: how old its snapshot in `prod` may get, such
+            as `26h`'
+        outdated:
+          type: boolean
+          description: Its snapshot is older than that. Only in `prod`
         transform:
           type: string
           description: 'Of a dataset: the transform that writes it'
@@ -9739,6 +10869,19 @@ components:
         connection:
           type: string
           description: Of an external dataset
+        dataset:
+          type: string
+          description: The dataset of another project that it is, as `PROJECT/DATASET`
+        shared_with:
+          type: array
+          items:
+            type: string
+          description: The projects that may read it. `*` is every project
+        origin:
+          allOf:
+          - $ref: '#/components/schemas/NodeGetOutputStateOrigin'
+          nullable: true
+          description: The snapshot of the other project, if it is read in place
         snapshot:
           allOf:
           - $ref: '#/components/schemas/NodeGetOutputStateSnapshot'
@@ -9776,6 +10919,7 @@ components:
       - checks
       - columns
       - connection
+      - dataset
       - description
       - flow
       - instead
@@ -9784,11 +10928,15 @@ components:
       - last_error
       - last_run
       - last_status
+      - max_age
       - metrics
       - node
+      - origin
+      - outdated
       - outputs
       - owner
       - role
+      - shared_with
       - snapshot
       - tags
       - transform
@@ -9837,6 +10985,21 @@ components:
       - status
       - type
       - value
+    NodeGetOutputStateOrigin:
+      type: object
+      properties:
+        fingerprint:
+          type: string
+        rows:
+          type: integer
+          nullable: true
+        built_at:
+          type: string
+          format: date-time
+      required:
+      - built_at
+      - fingerprint
+      - rows
     NodeGetOutputStateSnapshot:
       type: object
       properties:
@@ -9913,6 +11076,13 @@ components:
         instead:
           type: string
           description: What to use for a deprecated dataset
+        max_age:
+          type: string
+          description: 'Of a dataset: how old its snapshot in `prod` may get, such
+            as `26h`'
+        outdated:
+          type: boolean
+          description: Its snapshot is older than that. Only in `prod`
         transform:
           type: string
           description: 'Of a dataset: the transform that writes it'
@@ -9924,6 +11094,19 @@ components:
         connection:
           type: string
           description: Of an external dataset
+        dataset:
+          type: string
+          description: The dataset of another project that it is, as `PROJECT/DATASET`
+        shared_with:
+          type: array
+          items:
+            type: string
+          description: The projects that may read it. `*` is every project
+        origin:
+          allOf:
+          - $ref: '#/components/schemas/NodeListOutputNodesOrigin'
+          nullable: true
+          description: The snapshot of the other project, if it is read in place
         snapshot:
           allOf:
           - $ref: '#/components/schemas/NodeListOutputNodesSnapshot'
@@ -9961,6 +11144,7 @@ components:
       - checks
       - columns
       - connection
+      - dataset
       - description
       - flow
       - instead
@@ -9969,11 +11153,15 @@ components:
       - last_error
       - last_run
       - last_status
+      - max_age
       - metrics
       - node
+      - origin
+      - outdated
       - outputs
       - owner
       - role
+      - shared_with
       - snapshot
       - tags
       - transform
@@ -10022,6 +11210,21 @@ components:
       - status
       - type
       - value
+    NodeListOutputNodesOrigin:
+      type: object
+      properties:
+        fingerprint:
+          type: string
+        rows:
+          type: integer
+          nullable: true
+        built_at:
+          type: string
+          format: date-time
+      required:
+      - built_at
+      - fingerprint
+      - rows
     NodeListOutputNodesSnapshot:
       type: object
       properties:
@@ -10286,6 +11489,9 @@ components:
       - path
       - status
       - url
+    NullEnum:
+      enum:
+      - null
     PackageAction:
       enum:
       - set
@@ -10577,6 +11783,69 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/RunListOutput'
+    PasswordChangeInputRequest:
+      type: object
+      properties:
+        current:
+          type: string
+          minLength: 1
+          maxLength: 128
+        password:
+          type: string
+          minLength: 1
+          maxLength: 128
+      required:
+      - current
+      - password
+    PasswordChangeOutput:
+      type: object
+      properties:
+        changed:
+          type: boolean
+      required:
+      - changed
+    PasswordForgetInputRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          minLength: 1
+      required:
+      - email
+    PasswordForgetOutput:
+      type: object
+      properties:
+        asked:
+          type: boolean
+      required:
+      - asked
+    PasswordResetInputRequest:
+      type: object
+      properties:
+        secret:
+          type: string
+          minLength: 1
+          description: 'What the link has behind its #'
+          maxLength: 256
+        password:
+          type: string
+          minLength: 1
+          maxLength: 128
+        revoke_tokens:
+          type: boolean
+          default: false
+          description: Whether the tokens of the person end too
+      required:
+      - password
+      - secret
+    PasswordResetOutput:
+      type: object
+      properties:
+        changed:
+          type: boolean
+      required:
+      - changed
     PlanCreateInputRequest:
       type: object
       properties:
@@ -11075,10 +12344,24 @@ components:
           items:
             type: string
           description: Triggers that wait to be resumed
+        not_shared:
+          type: array
+          items:
+            type: string
+          description: Datasets of other projects, as `PROJECT/DATASET`, that are
+            shared with the original by its name
+        refused:
+          type: array
+          items:
+            type: string
+          description: Connections that lead to a shared one, which an administrator
+            has to let the copy use
       required:
       - description
       - id
+      - not_shared
       - paused
+      - refused
       - slug
       - without_secrets
     ProjectCreateInputRequest:
@@ -11150,6 +12433,11 @@ components:
           type: string
           minLength: 1
           description: The key of the project
+        despite_readers:
+          type: boolean
+          default: false
+          description: Also if other projects read its shared datasets. Their builds
+            fail afterwards
       required:
       - confirm
     ProjectDeleteOutput:
@@ -11184,8 +12472,12 @@ components:
         created_at:
           type: string
           format: date-time
+        demo:
+          type: boolean
+          description: Whether a newcomer looks around in it
       required:
       - created_at
+      - demo
       - description
       - id
       - keep_days
@@ -11228,10 +12520,13 @@ components:
         created_at:
           type: string
           format: date-time
+        demo:
+          type: boolean
         health:
           $ref: '#/components/schemas/ProjectListOutputProjectsHealth'
       required:
       - created_at
+      - demo
       - description
       - health
       - id
@@ -11396,6 +12691,31 @@ components:
           default: 1000
       required:
       - query
+    ReaderListOutput:
+      type: object
+      properties:
+        readers:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReaderListOutputReaders'
+      required:
+      - readers
+    ReaderListOutputReaders:
+      type: object
+      properties:
+        dataset:
+          type: string
+          description: Of this project
+        project:
+          type: string
+          description: The project that reads it
+        name:
+          type: string
+          description: What it is called there
+      required:
+      - dataset
+      - name
+      - project
     RelationListOutput:
       type: object
       properties:
@@ -11448,6 +12768,258 @@ components:
       - correlation_ratio
       - cramers_v
       type: string
+    ReportDraftInputRequest:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+          description: Items as they would stand in the file of a report
+          maxItems: 100
+      required:
+      - items
+    ReportDraftOutput:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReportDraftOutputItems'
+      required:
+      - items
+    ReportDraftOutputItems:
+      type: object
+      properties:
+        datasets:
+          type: array
+          items:
+            type: string
+          description: What it reads
+        built_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: When the oldest snapshot behind it was built. null when everything
+            was read just now
+        chart:
+          allOf:
+          - $ref: '#/components/schemas/ReportDraftOutputItemsChart'
+          nullable: true
+          description: The numbers behind a chart. One without an axis has a single
+            point
+        table:
+          allOf:
+          - $ref: '#/components/schemas/ReportDraftOutputItemsTable'
+          nullable: true
+        error:
+          type: string
+          description: Why it has no numbers
+      required:
+      - built_at
+      - chart
+      - datasets
+      - error
+      - table
+    ReportDraftOutputItemsChart:
+      type: object
+      properties:
+        axis:
+          $ref: '#/components/schemas/ChartAxis'
+        places:
+          type: array
+          items: {}
+        step:
+          type: number
+          format: double
+          nullable: true
+        every:
+          type: string
+        row_axis:
+          allOf:
+          - $ref: '#/components/schemas/ReportDraftOutputItemsChartRowAxis'
+          nullable: true
+        series:
+          type: array
+          items:
+            type: string
+        points:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReportDraftOutputItemsChartPoints'
+        rows:
+          type: integer
+        drawn:
+          type: integer
+          nullable: true
+        left_out:
+          type: integer
+      required:
+      - axis
+      - drawn
+      - every
+      - left_out
+      - places
+      - points
+      - row_axis
+      - rows
+      - series
+      - step
+    ReportDraftOutputItemsChartPoints:
+      type: object
+      properties:
+        x:
+          nullable: true
+        y:
+          type: number
+          format: double
+          nullable: true
+        series:
+          type: string
+        row:
+          nullable: true
+        low:
+          type: number
+          format: double
+          nullable: true
+        q25:
+          type: number
+          format: double
+          nullable: true
+        q75:
+          type: number
+          format: double
+          nullable: true
+        high:
+          type: number
+          format: double
+          nullable: true
+      required:
+      - high
+      - low
+      - q25
+      - q75
+      - row
+      - series
+      - x
+      - y
+    ReportDraftOutputItemsChartRowAxis:
+      type: object
+      properties:
+        axis:
+          $ref: '#/components/schemas/ChartAxis'
+        places:
+          type: array
+          items: {}
+        step:
+          type: number
+          format: double
+          nullable: true
+        every:
+          type: string
+        left_out:
+          type: integer
+      required:
+      - axis
+      - every
+      - left_out
+      - places
+      - step
+    ReportDraftOutputItemsTable:
+      type: object
+      properties:
+        columns:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReportDraftOutputItemsTableColumns'
+        rows:
+          type: array
+          items:
+            type: array
+            items: {}
+        total:
+          type: integer
+          description: All rows, also the ones that are not shown
+        totals:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReportDraftOutputItemsTableTotals'
+          description: A number for all rows, below its column
+        subtotals:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReportDraftOutputItemsTableSubtotals'
+      required:
+      - columns
+      - rows
+      - subtotals
+      - total
+      - totals
+    ReportDraftOutputItemsTableColumns:
+      type: object
+      properties:
+        name:
+          type: string
+        type:
+          type: string
+        whole:
+          type: number
+          format: double
+          nullable: true
+          description: The total of all rows, for a column that is shown as its share
+            of it
+      required:
+      - name
+      - type
+      - whole
+    ReportDraftOutputItemsTableSubtotals:
+      type: object
+      properties:
+        after:
+          type: integer
+          description: How many of the rows that are shown stand above it
+        column:
+          type: string
+          description: The column whose value the rows share
+        totals:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReportDraftOutputItemsTableSubtotalsTotals'
+      required:
+      - after
+      - column
+      - totals
+    ReportDraftOutputItemsTableSubtotalsTotals:
+      type: object
+      properties:
+        column:
+          type: string
+        measure:
+          type: string
+        value:
+          type: number
+          format: double
+          nullable: true
+      required:
+      - column
+      - measure
+      - value
+    ReportDraftOutputItemsTableTotals:
+      type: object
+      properties:
+        column:
+          type: string
+        measure:
+          type: string
+        value:
+          type: number
+          format: double
+          nullable: true
+      required:
+      - column
+      - measure
+      - value
     ReportGetOutput:
       type: object
       properties:
@@ -11455,8 +13027,55 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ReportGetOutputItems'
+        filters:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReportGetOutputFilters'
+          description: What readers can filter the report by
       required:
+      - filters
       - items
+    ReportGetOutputFilters:
+      type: object
+      properties:
+        column:
+          type: string
+        label:
+          type: string
+        kind:
+          $ref: '#/components/schemas/ReportGetOutputFiltersKindEnum'
+        values:
+          type: array
+          items:
+            type: string
+          description: What there is to choose from
+        more:
+          type: boolean
+          description: Whether the column has more values than are listed
+        low:
+          type: string
+          description: The lowest number, or the first day
+        high:
+          type: string
+          description: The highest number, or the last day
+        error:
+          type: string
+          description: Why nobody can filter by it
+      required:
+      - column
+      - error
+      - high
+      - kind
+      - label
+      - low
+      - more
+      - values
+    ReportGetOutputFiltersKindEnum:
+      enum:
+      - choice
+      - number
+      - time
+      type: string
     ReportGetOutputItems:
       type: object
       properties:
@@ -11481,6 +13100,11 @@ components:
           allOf:
           - $ref: '#/components/schemas/ReportGetOutputItemsTable'
           nullable: true
+        unfiltered:
+          type: array
+          items:
+            type: string
+          description: The columns that were filtered by, and that it doesn't have
         error:
           type: string
           description: Why it has no numbers
@@ -11490,6 +13114,7 @@ components:
       - datasets
       - error
       - table
+      - unfiltered
     ReportGetOutputItemsChart:
       type: object
       properties:
@@ -11609,10 +13234,21 @@ components:
         total:
           type: integer
           description: All rows, also the ones that are not shown
+        totals:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReportGetOutputItemsTableTotals'
+          description: A number for all rows, below its column
+        subtotals:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReportGetOutputItemsTableSubtotals'
       required:
       - columns
       - rows
+      - subtotals
       - total
+      - totals
     ReportGetOutputItemsTableColumns:
       type: object
       properties:
@@ -11620,9 +13256,63 @@ components:
           type: string
         type:
           type: string
+        whole:
+          type: number
+          format: double
+          nullable: true
+          description: The total of all rows, for a column that is shown as its share
+            of it
       required:
       - name
       - type
+      - whole
+    ReportGetOutputItemsTableSubtotals:
+      type: object
+      properties:
+        after:
+          type: integer
+          description: How many of the rows that are shown stand above it
+        column:
+          type: string
+          description: The column whose value the rows share
+        totals:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReportGetOutputItemsTableSubtotalsTotals'
+      required:
+      - after
+      - column
+      - totals
+    ReportGetOutputItemsTableSubtotalsTotals:
+      type: object
+      properties:
+        column:
+          type: string
+        measure:
+          type: string
+        value:
+          type: number
+          format: double
+          nullable: true
+      required:
+      - column
+      - measure
+      - value
+    ReportGetOutputItemsTableTotals:
+      type: object
+      properties:
+        column:
+          type: string
+        measure:
+          type: string
+        value:
+          type: number
+          format: double
+          nullable: true
+      required:
+      - column
+      - measure
+      - value
     ReportListOutput:
       type: object
       properties:
@@ -11646,6 +13336,12 @@ components:
         viewers:
           type: boolean
           description: Whether people who may not see rows see its numbers in prod
+        send_to:
+          type: array
+          items:
+            type: string
+          description: E-mail channels that get it when a build in prod has renewed
+            its data
         items:
           type: integer
         problem:
@@ -11657,6 +13353,7 @@ components:
       - items
       - name
       - problem
+      - send_to
       - title
       - viewers
     RequestTryInputRequest:
@@ -11665,7 +13362,7 @@ components:
         request:
           type: object
           additionalProperties: {}
-          description: 'As in a dataset: path, params, rows and pages'
+          description: As in a dataset, such as path, params, body, rows and pages
         format:
           type: string
           nullable: true
@@ -12152,6 +13849,9 @@ components:
           type: boolean
           description: An approval waits, and the project wants somebody to decide
             who did not start the run
+        refusal:
+          type: string
+          description: 'If somebody else has to decide: why the caller may not'
         usual_durations:
           type: object
           additionalProperties:
@@ -12172,6 +13872,7 @@ components:
       - needs_other
       - nodes
       - params
+      - refusal
       - run_date
       - started_at
       - starter
@@ -12388,6 +14089,51 @@ components:
       - status
       - targets
       - trigger
+    RunOwnListOutput:
+      type: object
+      properties:
+        runs:
+          type: array
+          items:
+            $ref: '#/components/schemas/RunOwnListOutputRuns'
+      required:
+      - runs
+    RunOwnListOutputRuns:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        project:
+          type: string
+        environment:
+          type: string
+        targets:
+          type: array
+          items:
+            type: string
+        status:
+          $ref: '#/components/schemas/RunStatus'
+        created_at:
+          type: string
+          format: date-time
+        finished_at:
+          type: string
+          format: date-time
+          nullable: true
+        duration:
+          type: number
+          format: double
+          nullable: true
+      required:
+      - created_at
+      - duration
+      - environment
+      - finished_at
+      - id
+      - project
+      - status
+      - targets
     RunStatus:
       enum:
       - queued
@@ -12418,6 +14164,109 @@ components:
       required:
       - dev
       - prod
+    SecondFactorBeginOutput:
+      type: object
+      properties:
+        key:
+          type: string
+          description: For an app that scans nothing
+        picture:
+          type: string
+          description: The key as a QR code, for the address of an image
+      required:
+      - key
+      - picture
+    SecondFactorConfirmInputRequest:
+      type: object
+      properties:
+        password:
+          type: string
+          minLength: 1
+          maxLength: 128
+        code:
+          type: string
+          minLength: 1
+          maxLength: 32
+        revoke_tokens:
+          type: boolean
+          default: false
+          description: Whether the tokens of the caller end too
+      required:
+      - code
+      - password
+    SecondFactorConfirmOutput:
+      type: object
+      properties:
+        recovery_codes:
+          type: array
+          items:
+            type: string
+          description: Shown once
+      required:
+      - recovery_codes
+    SecondFactorGetOutput:
+      type: object
+      properties:
+        since:
+          type: string
+          format: date-time
+          nullable: true
+          description: Empty without a second factor
+        recovery_codes:
+          type: integer
+      required:
+      - recovery_codes
+      - since
+    SecondFactorListOutput:
+      type: object
+      properties:
+        accounts:
+          type: array
+          items:
+            $ref: '#/components/schemas/SecondFactorListOutputAccounts'
+      required:
+      - accounts
+    SecondFactorListOutputAccounts:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        email:
+          type: string
+        since:
+          type: string
+          format: date-time
+      required:
+      - email
+      - id
+      - name
+      - since
+    SecondFactorRemoveInputRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          minLength: 1
+          maxLength: 32
+      required:
+      - code
+    SecondFactorRemoveOutput:
+      type: object
+      properties:
+        removed:
+          type: boolean
+      required:
+      - removed
+    SecondFactorTakeOutput:
+      type: object
+      properties:
+        removed:
+          type: boolean
+      required:
+      - removed
     ServiceAccountCreateInputRequest:
       type: object
       properties:
@@ -12605,6 +14454,46 @@ components:
           type: boolean
       required:
       - revoked
+    SessionConfirmInputRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          minLength: 1
+          maxLength: 32
+      required:
+      - code
+    SessionConfirmOutput:
+      type: object
+      properties:
+        user:
+          $ref: '#/components/schemas/SessionConfirmOutputUser'
+        wrong_codes:
+          type: integer
+          description: How many wrong codes came with the right password since the
+            last sign-in. 0 for a few of them
+      required:
+      - user
+      - wrong_codes
+    SessionConfirmOutputUser:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+        name:
+          type: string
+        groups:
+          type: array
+          items:
+            type: string
+      required:
+      - email
+      - groups
+      - id
+      - name
     SessionCreateInputRequest:
       type: object
       properties:
@@ -12622,8 +14511,14 @@ components:
       type: object
       properties:
         user:
-          $ref: '#/components/schemas/SessionCreateOutputUser'
+          allOf:
+          - $ref: '#/components/schemas/SessionCreateOutputUser'
+          nullable: true
+        second_factor:
+          type: boolean
+          description: Whether `session_confirm` has to follow with a code
       required:
+      - second_factor
       - user
     SessionCreateOutputUser:
       type: object
@@ -12664,17 +14559,27 @@ components:
             type: string
         password_sign_in:
           type: boolean
+        password_reset:
+          type: boolean
+          description: Whether a forgotten password can be replaced by e-mail
         sign_up:
           type: boolean
+          description: Whether anybody can make an account with a password, once a
+            mail has proven the address
+        sign_up_projects:
+          type: boolean
+          description: Whether who signs up can create projects
         providers:
           type: array
           items:
             $ref: '#/components/schemas/SessionGetOutputProviders'
       required:
       - instance_scopes
+      - password_reset
       - password_sign_in
       - providers
       - sign_up
+      - sign_up_projects
       - user
     SessionGetOutputProviders:
       type: object
@@ -12686,9 +14591,13 @@ components:
         url:
           type: string
           description: Where a form of the sign-in page posts to
+        sign_up:
+          type: boolean
+          description: Whether it also lets in who has no account yet
       required:
       - id
       - name
+      - sign_up
       - url
     SessionGetOutputUser:
       type: object
@@ -12704,9 +14613,12 @@ components:
           type: array
           items:
             type: string
+        has_password:
+          type: boolean
       required:
       - email
       - groups
+      - has_password
       - id
       - name
     SessionStatus:
@@ -12716,6 +14628,267 @@ components:
       - stopped
       - failed
       type: string
+    SharedConnectionDeleteInputRequest:
+      type: object
+      properties:
+        despite_projects:
+          type: boolean
+          default: false
+          description: Also if projects use it
+    SharedConnectionDeleteOutput:
+      type: object
+      properties:
+        deleted:
+          type: boolean
+      required:
+      - deleted
+    SharedConnectionListOutput:
+      type: object
+      properties:
+        connections:
+          type: array
+          items:
+            $ref: '#/components/schemas/SharedConnectionListOutputConnections'
+      required:
+      - connections
+    SharedConnectionListOutputConnections:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        everywhere:
+          type: boolean
+          description: Every project may use it
+        projects:
+          type: array
+          items:
+            type: string
+        bindings:
+          type: array
+          items:
+            $ref: '#/components/schemas/SharedConnectionListOutputConnectionsBindings'
+        users:
+          type: array
+          items:
+            $ref: '#/components/schemas/SharedConnectionListOutputConnectionsUsers'
+      required:
+      - bindings
+      - description
+      - everywhere
+      - name
+      - projects
+      - users
+    SharedConnectionListOutputConnectionsBindings:
+      type: object
+      properties:
+        kind:
+          type: string
+        type:
+          type: string
+        config:
+          type: object
+          additionalProperties: {}
+        secrets:
+          type: array
+          items:
+            type: string
+        tested_at:
+          type: string
+          format: date-time
+          nullable: true
+        test_error:
+          type: string
+      required:
+      - config
+      - kind
+      - secrets
+      - test_error
+      - tested_at
+      - type
+    SharedConnectionListOutputConnectionsUsers:
+      type: object
+      properties:
+        project:
+          type: string
+        connection:
+          type: string
+          description: Its name there
+        kind:
+          type: string
+        refusal:
+          type: string
+          description: Why it does not work there any more
+      required:
+      - connection
+      - kind
+      - project
+      - refusal
+    SharedConnectionSetInputRequest:
+      type: object
+      properties:
+        description:
+          type: string
+          default: ''
+          maxLength: 200
+        everywhere:
+          type: boolean
+          default: false
+          description: Let every project use it
+        projects:
+          type: array
+          items:
+            type: string
+            minLength: 1
+          description: The projects that may use it
+        prod:
+          type: object
+          additionalProperties: {}
+          nullable: true
+        dev:
+          type: object
+          additionalProperties: {}
+          nullable: true
+        despite_projects:
+          type: boolean
+          default: false
+          description: Also if a project that uses it loses it. Its builds fail afterwards
+    SharedConnectionSetOutput:
+      type: object
+      properties:
+        name:
+          type: string
+        bindings:
+          type: array
+          items:
+            $ref: '#/components/schemas/SharedConnectionSetOutputBindings'
+      required:
+      - bindings
+      - name
+    SharedConnectionSetOutputBindings:
+      type: object
+      properties:
+        kind:
+          type: string
+        type:
+          type: string
+      required:
+      - kind
+      - type
+    SharedConnectionTestInputRequest:
+      type: object
+      properties:
+        kind:
+          $ref: '#/components/schemas/BindingKind'
+      required:
+      - kind
+    SharedConnectionTestOutput:
+      type: object
+      properties:
+        ok:
+          type: boolean
+        error:
+          type: string
+        entries:
+          type: integer
+      required:
+      - entries
+      - error
+      - ok
+    SharedListOutput:
+      type: object
+      properties:
+        datasets:
+          type: array
+          items:
+            $ref: '#/components/schemas/SharedListOutputDatasets'
+      required:
+      - datasets
+    SharedListOutputDatasets:
+      type: object
+      properties:
+        project:
+          type: string
+        dataset:
+          type: string
+        description:
+          type: string
+        owner:
+          type: string
+        trust:
+          nullable: true
+          oneOf:
+          - $ref: '#/components/schemas/Trust'
+          - $ref: '#/components/schemas/NullEnum'
+        rows:
+          type: integer
+          nullable: true
+          description: null as long as nobody has built it
+        built_at:
+          type: string
+          format: date-time
+          nullable: true
+        columns:
+          type: array
+          items:
+            $ref: '#/components/schemas/SharedListOutputDatasetsColumns'
+      required:
+      - built_at
+      - columns
+      - dataset
+      - description
+      - owner
+      - project
+      - rows
+      - trust
+    SharedListOutputDatasetsColumns:
+      type: object
+      properties:
+        name:
+          type: string
+        type:
+          type: string
+        description:
+          type: string
+      required:
+      - description
+      - name
+      - type
+    SignUpBeginInputRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          minLength: 1
+          maxLength: 150
+      required:
+      - email
+    SignUpBeginOutput:
+      type: object
+      properties:
+        asked:
+          type: boolean
+      required:
+      - asked
+    SignUpGetInputRequest:
+      type: object
+      properties:
+        secret:
+          type: string
+          minLength: 1
+          description: 'What the link has behind its #'
+          maxLength: 1024
+      required:
+      - secret
+    SignUpGetOutput:
+      type: object
+      properties:
+        email:
+          type: string
+      required:
+      - email
     SnapshotGetOutput:
       type: object
       properties:
@@ -12912,6 +15085,10 @@ components:
       properties:
         version:
           type: string
+        release:
+          allOf:
+          - $ref: '#/components/schemas/SystemGetOutputRelease'
+          nullable: true
         store:
           type: string
         snapshots:
@@ -12922,9 +15099,26 @@ components:
           type: integer
       required:
       - bytes
+      - release
       - runs
       - snapshots
       - store
+      - version
+    SystemGetOutputRelease:
+      type: object
+      properties:
+        version:
+          type: string
+          description: A newer release than the one that runs here
+        notes:
+          type: string
+          description: The address of the page that says what is new in it
+        guide:
+          type: string
+          description: The address of the page that says how to update
+      required:
+      - guide
+      - notes
       - version
     Template:
       enum:
@@ -12933,6 +15127,16 @@ components:
       - bakery
       - bikeshare
       type: string
+    TestRunInputRequest:
+      type: object
+      description: Unsaved text of flows, of the manifest and of files in `tests/`,
+        by path.
+      properties:
+        overrides:
+          type: object
+          additionalProperties:
+            type: string
+            minLength: 1
     TestRunOutput:
       type: object
       properties:

@@ -28,11 +28,10 @@ import {
   useState,
 } from "react";
 
-import { nodeColor, type NoteColor } from "@/entities/flow";
+import { groupLabel, nodeColor, type NoteColor } from "@/entities/flow";
 import { IconButton } from "@/shared/kit";
 import {
   type Direction,
-  frameAround,
   GRID,
   type Layout,
   type LayoutGraph,
@@ -45,6 +44,7 @@ import {
 
 import { type Box, boxAt, boxNear, draftBox, landing, shiftInto, spotBehind } from "../model/draft";
 import { BODY, handlesOf, IN, noteSize, OUT, sizeOf } from "../model/geometry";
+import { framesOf } from "../model/frames";
 import { follow, useMoved } from "../model/moved";
 import type { CanvasCard, CanvasDraft, CanvasEdge, CanvasNote, Side } from "../model/types";
 import { PRESS } from "./AddPort";
@@ -218,10 +218,10 @@ function Canvas(props: Props) {
         ...cards.map((card) => ({
           id: card.id,
           size: sizeOf(card),
-          group: card.group,
+          groups: card.groups,
           ...handlesOf(card, vertical),
         })),
-        ...notes.map((note) => ({ id: note.id, size: noteSize(note.text), group: note.group, about: note.about })),
+        ...notes.map((note) => ({ id: note.id, size: noteSize(note.text), groups: note.groups, about: note.about })),
       ],
       edges: [
         ...new Map(
@@ -318,34 +318,31 @@ function Canvas(props: Props) {
         },
       ];
     });
-    // A frame is drawn around where its members are now, so it follows a member that is dragged.
-    const members = new Map<string, Box[]>();
-    for (const node of [...shown, ...remarks]) {
-      const group = node.type === "card" ? node.data.card.group : node.data.note.group;
-      const box = { ...node.position, width: node.width ?? 0, height: node.height ?? 0 };
-      if (group) members.set(group, [...(members.get(group) ?? []), box]);
-    }
-    const frames: FrameNode[] = [...members].map(([group, inside]) => {
-      const { x, y, width, height } = frameAround(inside);
-      return {
-        id: `frame:${group}`,
-        type: "frame",
-        position: { x, y },
-        width,
-        height,
-        measured: { width, height },
-        data: {
-          label: group,
-          onToggle: toggle,
-          onOpen: groupsOpen ? open : undefined,
-          onMenu: groupsAct ? groupMenu : undefined,
-        },
-        selectable: false,
-        draggable: false,
-        focusable: false,
-        zIndex: -1,
-      };
-    });
+    const boxed = [...shown, ...remarks].map((node) => ({
+      groups: (node.type === "card" ? node.data.card.groups : node.data.note.groups) ?? [],
+      box: { ...node.position, width: node.width ?? 0, height: node.height ?? 0 },
+    }));
+    const frames = framesOf(boxed).map(({ group, around, depth, x, y, width, height }): FrameNode => ({
+      id: `frame:${group}`,
+      type: "frame",
+      position: { x, y },
+      width,
+      height,
+      measured: { width, height },
+      data: {
+        group,
+        label: groupLabel(group, around),
+        inner: depth > 0,
+        onToggle: toggle,
+        onOpen: groupsOpen ? open : undefined,
+        onMenu: groupsAct ? groupMenu : undefined,
+      },
+      selectable: false,
+      draggable: false,
+      focusable: false,
+      // Below every wire, and an inner frame on the one around it.
+      zIndex: depth - 1000,
+    }));
     // A note is on top of what it was dragged over. React Flow raises a selected card by a thousand.
     return [
       ...frames,
@@ -591,6 +588,7 @@ function Canvas(props: Props) {
     <ReactFlow
       ref={view}
       data-canvas
+      data-guide="canvas"
       nodes={nodes}
       edges={wires}
       nodeTypes={nodeTypes}
@@ -619,7 +617,7 @@ function Canvas(props: Props) {
         event.preventDefault();
         const at = { x: event.clientX, y: event.clientY };
         if (node.type === "card") props.onMenu?.(node.id, at);
-        else if (node.type === "frame") props.onGroupMenu?.(node.data.label, at);
+        else if (node.type === "frame") props.onGroupMenu?.(node.data.group, at);
       }}
       onPaneContextMenu={(event) => {
         if (!props.onPaneMenu) return;

@@ -1,11 +1,10 @@
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
-import { Link, useNavigate, useSearch } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import { PlugIcon, SearchIcon, Table2Icon } from "lucide-react";
-import { useState } from "react";
 
-import { labelsFit, TagLinks, TrustBadge } from "@/entities/dataset";
+import { AgeBadge, labelsFit, TagLinks, TrustBadge } from "@/entities/dataset";
 import { useEnvironment } from "@/entities/environment";
 import { flowName, NodeIcon, NodeTile, useCheck } from "@/entities/flow";
 import { CheckBadge, reasonText } from "@/entities/run";
@@ -18,7 +17,11 @@ import { InputGroup, InputGroupAddon, InputGroupInput } from "@/shared/ui/input-
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
 import { ToggleGroup, ToggleGroupItem } from "@/shared/ui/toggle-group";
 
+import { type State, STATES, useDatasetSearch } from "../model/search";
 import { LabelFilters } from "./LabelFilters";
+
+/** Stands for no state, because a choice cannot be empty. */
+const ALL = "all";
 
 /** The step that brings a dataset up to date: the transform that writes it, or its own read. */
 const stepOf = (node: NodeState) => node.transform || node.node;
@@ -32,11 +35,7 @@ export function DatasetListPage() {
   const { path, query, project, env } = useEnvironment();
   const nodes = useQuery(nodeListOptions({ path, query }));
   const check = useCheck();
-  const [search, setSearch] = useState("");
-  const [state, setState] = useState("all");
-  const { owner, tag, trust } = useSearch({ from: "/_app/projects/$project/datasets/" });
-  const navigate = useNavigate();
-  const filter = { ...(owner ? { owner } : {}), ...(tag ? { tag } : {}), ...(trust ? { trust } : {}) };
+  const { text, setText, state, labels, set } = useDatasetSearch();
   return (
     <Page>
       <PageHeader
@@ -59,7 +58,7 @@ export function DatasetListPage() {
                 <Trans>Every dataset of a flow that holds rows or metrics shows up here.</Trans>
               </EmptyState>
             );
-          const typed = search.trim().toLowerCase();
+          const typed = text.trim().toLowerCase();
           const step = (node: NodeState) => check.data?.steps[stepOf(node)];
           const shown = datasets
             .map((node) => ({
@@ -70,14 +69,14 @@ export function DatasetListPage() {
               ({ node, hits }) =>
                 !typed ||
                 hits.length > 0 ||
-                `${node.node} ${node.description} ${node.flow} ${node.transform} ${node.connection} ${node.owner} ${node.tags.join(" ")}`
+                `${node.node} ${node.description} ${node.flow} ${node.transform} ${node.connection} ${node.dataset} ${node.owner} ${node.tags.join(" ")}`
                   .toLowerCase()
                   .includes(typed),
             )
-            .filter(({ node }) => labelsFit(node, filter))
+            .filter(({ node }) => labelsFit(node, labels))
             .filter(
               ({ node }) =>
-                state === "all" ||
+                !state ||
                 (state === "stale"
                   ? step(node)?.settled === false
                   : node.check_status === "failed" || node.check_status === "warned"),
@@ -92,33 +91,30 @@ export function DatasetListPage() {
                   </InputGroupAddon>
                   <InputGroupInput
                     placeholder={t`Name, description, column or transform`}
-                    value={search}
-                    onChange={(event) => setSearch(event.target.value)}
+                    value={text}
+                    onChange={(event) => setText(event.target.value)}
                     aria-label={t`Search datasets`}
                   />
                 </InputGroup>
                 <ToggleGroup
                   type="single"
                   variant="outline"
-                  value={state}
-                  onValueChange={(value) => value && setState(value)}
+                  value={state ?? ALL}
+                  onValueChange={(value) => value && set({ state: value === ALL ? undefined : (value as State) })}
                 >
-                  <ToggleGroupItem value="all">
+                  <ToggleGroupItem value={ALL}>
                     <Trans>All</Trans>
                   </ToggleGroupItem>
-                  <ToggleGroupItem value="stale">
-                    <Trans>Stale</Trans>
-                  </ToggleGroupItem>
-                  <ToggleGroupItem value="failing">
-                    <Trans>Failing checks</Trans>
-                  </ToggleGroupItem>
+                  {Object.entries(STATES).map(([value, title]) => (
+                    <ToggleGroupItem key={value} value={value}>
+                      {title}
+                    </ToggleGroupItem>
+                  ))}
                 </ToggleGroup>
                 <LabelFilters
                   datasets={datasets}
-                  filter={filter}
-                  onFilter={(next) =>
-                    void navigate({ to: ".", search: ({ env: kept }) => ({ ...(kept ? { env: kept } : {}), ...next }) })
-                  }
+                  filter={labels}
+                  onFilter={(next) => set({ owner: undefined, tag: undefined, trust: undefined, ...next })}
                 />
               </div>
               <Card className="overflow-hidden py-0">
@@ -197,12 +193,15 @@ export function DatasetListPage() {
                                   <span className="truncate">{node.transform}</span>
                                 </Link>
                               </Hint>
-                            ) : node.connection ? (
+                            ) : node.connection || node.dataset ? (
                               <span className="flex items-center gap-1.5 text-muted-foreground">
                                 <PlugIcon className="size-3.5 shrink-0" aria-hidden />
                                 <span className="truncate">
                                   <Trans>
-                                    read from <span className="font-mono text-[0.8125rem]">{node.connection}</span>
+                                    read from{" "}
+                                    <span className="font-mono text-[0.8125rem]">
+                                      {node.connection || node.dataset}
+                                    </span>
                                   </Trans>
                                 </span>
                               </span>
@@ -226,41 +225,46 @@ export function DatasetListPage() {
                             </TableCell>
                           )}
                           <TableCell>
-                            {!current ? (
-                              <StatusBadge tone="neutral">
-                                {node.snapshot ? t`Built` : node.transform ? t`Never built` : t`Read in place`}
-                              </StatusBadge>
-                            ) : current.action === "inline" ? (
-                              <Hint
-                                text={
-                                  node.transform
-                                    ? t`It keeps no snapshot. What reads it reads through it`
-                                    : node.connection
-                                      ? t`It is read from its connection each time and keeps no snapshot`
-                                      : t`Its rows stand in the flow, so there is nothing to build`
-                                }
-                              >
-                                <span className="relative">
-                                  <StatusBadge tone="neutral">
-                                    {node.transform
-                                      ? t`Read through`
-                                      : node.connection
-                                        ? t`Read in place`
-                                        : t`Typed in`}
-                                  </StatusBadge>
-                                </span>
-                              </Hint>
-                            ) : (
-                              <Hint text={reasonText(current.reason)}>
-                                <span className="relative">
-                                  <StatusBadge
-                                    tone={current.settled ? "success" : node.snapshot ? "warning" : "neutral"}
-                                  >
-                                    {current.settled ? t`Current` : node.snapshot ? t`Stale` : t`Never built`}
-                                  </StatusBadge>
-                                </span>
-                              </Hint>
-                            )}
+                            <span className="flex flex-wrap gap-1.5">
+                              {!current ? (
+                                <StatusBadge tone="neutral">
+                                  {node.snapshot ? t`Built` : node.transform ? t`Never built` : t`Read in place`}
+                                </StatusBadge>
+                              ) : current.action === "inline" ? (
+                                <Hint
+                                  text={
+                                    node.transform
+                                      ? t`It keeps no snapshot. What reads it reads through it`
+                                      : node.connection || node.dataset
+                                        ? node.dataset
+                                          ? t`It is read from its project each time and keeps no snapshot`
+                                          : t`It is read from its connection each time and keeps no snapshot`
+                                        : t`Its rows stand in the flow, so there is nothing to build`
+                                  }
+                                >
+                                  <span className="relative">
+                                    <StatusBadge tone="neutral">
+                                      {node.transform
+                                        ? t`Read through`
+                                        : node.connection || node.dataset
+                                          ? t`Read in place`
+                                          : t`Typed in`}
+                                    </StatusBadge>
+                                  </span>
+                                </Hint>
+                              ) : (
+                                <Hint text={reasonText(current.reason)}>
+                                  <span className="relative">
+                                    <StatusBadge
+                                      tone={current.settled ? "success" : node.snapshot ? "warning" : "neutral"}
+                                    >
+                                      {current.settled ? t`Current` : node.snapshot ? t`Stale` : t`Never built`}
+                                    </StatusBadge>
+                                  </span>
+                                </Hint>
+                              )}
+                              <AgeBadge state={node} />
+                            </span>
                           </TableCell>
                           <TableCell>
                             {node.check_status === "none" ? (
@@ -270,15 +274,20 @@ export function DatasetListPage() {
                             )}
                           </TableCell>
                           <TableCell className="text-right tabular-nums">
-                            {node.snapshot?.rows !== undefined && node.snapshot?.rows !== null
-                              ? count(node.snapshot.rows)
+                            {typeof (node.snapshot ?? node.origin)?.rows === "number"
+                              ? count((node.snapshot ?? node.origin)?.rows ?? 0)
                               : "–"}
                           </TableCell>
                           <TableCell className="text-right tabular-nums">
                             {node.snapshot ? bytes(node.snapshot.size) : "–"}
                           </TableCell>
                           <TableCell className="text-muted-foreground">
-                            <Ago at={node.snapshot?.built_at} className="relative" />
+                            <Ago at={(node.snapshot ?? node.origin)?.built_at} className="relative" />
+                            {node.max_age && (
+                              <span className="block text-xs">
+                                <Trans>at most {node.max_age} old</Trans>
+                              </span>
+                            )}
                           </TableCell>
                         </TableRow>
                       );

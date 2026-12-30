@@ -3,7 +3,7 @@ from uuid import UUID
 from django.utils.crypto import constant_time_compare
 from django.utils.translation import gettext_noop as _
 
-from datenstrecke.authentication.services import token_digest
+from datenstrecke.authentication.services.tokens import token_digest
 from datenstrecke.core.exceptions import NotFoundError
 from datenstrecke.runs.models import TriggerWebhook
 

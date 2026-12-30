@@ -20,6 +20,8 @@ Each class of a plugin derives from a base class of the engine. An entry point i
 | A connection type | `datenstrecke.connections` | `BaseFileConnection` in `datenstrecke.connections.types.files` for files, otherwise `BaseConnection` in `datenstrecke.connections.types` | Its field `type` |
 
 The fields of a class are its settings. They are [Pydantic](https://docs.pydantic.dev) fields: a field without a default is required, and its `description` is the help text in the form.
+A connection type names its secret fields in `secrets`. When any other field changes, the server asks for the secrets again, so that nobody can send them to another address. Name the fields that lead nowhere else in `tuning`, such as `tuning = ("root", "timeout")`.
+
 The built-in types are written the same way, so the folders `transforms`, `ops`, `checks`, and `connections/types` of [the package](https://github.com/AnH0ang/datenstrecke/tree/main/datenstrecke) hold more examples.
 
 ## Write a plugin

@@ -1,6 +1,7 @@
 export {
   type ChartSpec,
   type ColumnType,
+  MEASURES,
   specFit,
   specMissing,
   specPair,

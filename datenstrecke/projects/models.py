@@ -52,6 +52,8 @@ class Project(BaseModel):
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
     )
+    demo = models.BooleanField(default=False)
+    """Whether a newcomer looks around in it. Each person has one at most."""
 
     def __str__(self) -> str:
         return self.slug

@@ -11,6 +11,8 @@ class Message:
     text: str
     link: str = ""
     """Where a person sees more. Empty when the installation does not know its address."""
+    html: str = ""
+    """The same as a page, with its link, for an e-mail. Empty when the text says everything."""
     event: dict[str, Any] = field(default_factory=dict)
     """The same for a program."""
 

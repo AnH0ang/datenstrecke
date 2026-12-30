@@ -9,6 +9,7 @@ import { isMissing, isSignedOut, sessionGetQueryKey } from "@/shared/api";
 import { Loading, Page } from "@/shared/kit";
 import { TooltipProvider } from "@/shared/ui/tooltip";
 
+import "./messages";
 import { routeTree } from "./routeTree.gen";
 
 const queryClient: QueryClient = new QueryClient({

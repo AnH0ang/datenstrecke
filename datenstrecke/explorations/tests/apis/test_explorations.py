@@ -5,7 +5,7 @@ import pytest
 from django.urls import reverse
 
 from datenstrecke.access.models import AuditEntry
-from datenstrecke.access.tests.factories import BindingFactory
+from datenstrecke.access.tests.factories import BindingFactory, RoleFactory
 from datenstrecke.connections.services import connection_set
 from datenstrecke.connections.tests.types.web_service import serving
 from datenstrecke.integrations.store import store_open
@@ -118,6 +118,41 @@ def test_a_request_is_tried_without_its_secret(shop, owner, inline, client_of):
         assert (wrong.status_code, len(service.asked)) == (400, 1)
         assert "request.pages" in wrong.json()["errors"][0]["detail"]
         assert client.post(address("request-try", "other"), asked, format="json").status_code == 400
+
+
+def test_a_post_is_tried_by_who_may_build_and_where_the_connection_allows_it(shop, inline, client_of):
+    """It can change something in the service, so seeing rows is not enough, whatever the request says."""
+    asked = {"request": {"method": "POST", "path": "orders?key=1", "read_only": True}}
+    looker, builder, elsewhere = UserFactory(), UserFactory(), UserFactory()
+    for user, role in (
+        (looker, RoleFactory(scopes=["dataset:preview"])),
+        (elsewhere, RoleFactory(scopes=["dataset:*"])),
+    ):
+        BindingFactory(user=user, role=role, project=shop)
+    BindingFactory(user=elsewhere, role_name="analyst", project=shop, environments="prod")
+    BindingFactory(user=builder, role_name="analyst", project=shop, environments="dev")
+    with serving() as service:
+        service.answer = lambda path, params, headers: [{"id": 1}]
+        binding = {"type": "rest", "url": service.url, "allow_post": True}
+        connection_set(project=shop, name="api", description="", bindings={"dev": binding})
+        for user in (looker, elsewhere):
+            refused = client_of(user).post(address("request-try", "api"), asked, format="json")
+            assert (refused.status_code, refused.json()["errors"][0]["detail"]) == (403, "Missing scope flow:run")
+        assert client_of(looker).post(address("request-try", "api"), {"request": {}}, format="json").status_code == 200
+        assert [method for method, *_ in service.asked] == ["GET"]
+        found = client_of(builder).post(address("request-try", "api"), asked, format="json").json()
+        assert (found["rows"], [method for method, *_ in service.asked]) == (1, ["GET", "POST"])
+        entries = AuditEntry.objects.filter(operation="request_try").order_by("created_at")
+        assert [*entries.values_list("target", "outcome")] == [
+            ("api: POST orders", "denied"),
+            ("api: POST orders", "denied"),
+            ("api", "allowed"),
+            ("api: POST orders", "allowed"),
+        ]
+        connection_set(project=shop, name="api", description="", bindings={"dev": {**binding, "allow_post": False}})
+        refused = client_of(builder).post(address("request-try", "api"), asked, format="json")
+        assert (refused.status_code, len(service.asked)) == (400, 2)
+        assert "This connection sends no POST" in refused.json()["errors"][0]["detail"]
 
 
 @pytest.mark.parametrize("name", ["row-list", "query-run", "chart-create", "request-try"])

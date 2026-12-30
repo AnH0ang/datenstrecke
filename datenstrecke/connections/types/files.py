@@ -9,6 +9,7 @@ import polars as pl
 
 from datenstrecke.connections.types.base import BaseConnection, Entry
 from datenstrecke.connections.types.formats import Format, Options, Storage, files_at, format_of
+from datenstrecke.connections.types.inside import leaves
 from datenstrecke.connections.types.place import Place
 from datenstrecke.core.exceptions import DefinitionError
 from datenstrecke.core.hashing import digest
@@ -26,7 +27,7 @@ class BaseFileConnection(BaseConnection):
         return self.base()
 
     def locate(self, path: str) -> str:
-        if ".." in PurePosixPath(path).parts or path.startswith("/"):
+        if path.startswith("/") or leaves(path):
             raise DefinitionError(f"{path} must stay inside the connection", field="path")
         return f"{self.base().rstrip('/')}/{path}"
 

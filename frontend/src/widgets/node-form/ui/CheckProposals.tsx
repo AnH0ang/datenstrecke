@@ -5,12 +5,10 @@ import { PlusIcon, SparklesIcon } from "lucide-react";
 import { useState } from "react";
 
 import { useEnvironment } from "@/entities/environment";
-import type { Value } from "@/entities/flow";
+import { proposalsLeft, type Value } from "@/entities/flow";
 import { checkProposalListOptions } from "@/shared/api";
 import { Loaded } from "@/shared/kit";
 import { Button } from "@/shared/ui/button";
-
-import { proposalsLeft } from "../model/checks";
 
 /** Checks that the current rows of a dataset pass already, each with what speaks for it. */
 export function CheckProposals({

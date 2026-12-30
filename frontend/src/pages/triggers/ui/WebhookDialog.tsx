@@ -1,7 +1,6 @@
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { CopyIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -13,12 +12,10 @@ import {
   triggerWebhookCreateMutation,
   triggerWebhookDeleteMutation,
 } from "@/shared/api";
-import { ActionButton, Ago, Confirm, Name } from "@/shared/kit";
+import { ActionButton, Ago, Confirm, CopyField, Name } from "@/shared/kit";
 import { Alert, AlertDescription, AlertTitle } from "@/shared/ui/alert";
 import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
-import { Field, FieldLabel } from "@/shared/ui/field";
-import { Input } from "@/shared/ui/input";
 
 type Props = { trigger: TriggerListOutputTriggers | undefined; blocked: string | undefined; onClose: () => void };
 
@@ -75,8 +72,8 @@ function Address({ trigger, blocked, onClose }: Props & { trigger: TriggerListOu
               <Trans>It cannot be shown again. If you lose it, make a new one.</Trans>
             </AlertDescription>
           </Alert>
-          <Copied id="webhook-address" label={t`Address`} text={make.data.url} />
-          <Copied id="webhook-example" label={t`Example`} text={exampleOf(make.data.url, trigger.params)} />
+          <CopyField id="webhook-address" label={t`Address`} text={make.data.url} />
+          <CopyField id="webhook-example" label={t`Example`} text={exampleOf(make.data.url, trigger.params)} />
         </div>
       ) : (
         <p className="text-sm text-muted-foreground">
@@ -133,23 +130,3 @@ function Address({ trigger, blocked, onClose }: Props & { trigger: TriggerListOu
 /** For a shell, where a quote inside the quotes needs an escape. */
 const exampleOf = (url: string, params: Record<string, string>) =>
   `curl --request POST --header "Content-Type: application/json" --data '${JSON.stringify({ params }).replaceAll("'", "'\\''")}' "${url}"`;
-
-const Copied = ({ id, label, text }: { id: string; label: string; text: string }) => (
-  <Field>
-    <FieldLabel htmlFor={id}>{label}</FieldLabel>
-    <div className="flex gap-2">
-      <Input id={id} readOnly value={text} className="font-mono text-xs" onFocus={(event) => event.target.select()} />
-      <Button
-        type="button"
-        variant="outline"
-        aria-label={t`Copy: ${label}`}
-        onClick={() => {
-          void navigator.clipboard.writeText(text);
-          toast.success(t`Copied`);
-        }}
-      >
-        <CopyIcon /> <Trans>Copy</Trans>
-      </Button>
-    </div>
-  </Field>
-);

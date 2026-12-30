@@ -543,7 +543,7 @@ export function nodesPaste(files: Files, file: string, text: string): { files: F
   let result = files;
   for (const [name, value] of Object.entries(data)) {
     // A dataset that nothing in the clipboard writes is pasted only when it has rows of its own.
-    if (!(name in names) && !value.connection && !value.values) continue;
+    if (!(name in names) && !value.connection && !value.values && !value.dataset) continue;
     result = datasetAdd(result, file, fresh(name), structuredClone(value));
     if (!Object.values(transforms).some((item) => Object.values((item.outputs ?? {}) as object).includes(name)))
       pasted.push(fresh(name));

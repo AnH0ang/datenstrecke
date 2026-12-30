@@ -18,6 +18,7 @@ from datenstrecke.integrations.runtime import runtime_run
 from datenstrecke.projects import repositories
 from datenstrecke.projects.models import Project
 from datenstrecke.projects.selectors.projects import definition_get, environment_commit
+from datenstrecke.reports.services.sending import reports_dispatch
 from datenstrecke.runs.models import Approval, NodeExecution, Run
 from datenstrecke.runs.plan import Plan, targets_resolve
 from datenstrecke.runs.selectors.payloads import payload_get
@@ -76,6 +77,7 @@ def run_create(
         force=force,
         trigger=trigger,
         created_by=actor,
+        token_maker=actor.token_maker,
     )
     run.full_clean()
     run.save()
@@ -168,6 +170,12 @@ def run_plan(*, run_id: str, beat: Callable[[], None]) -> list[Step]:
     ]
 
 
+def run_fail(*, run_id: str, error: str) -> None:
+    """The infrastructure failed more often than the planning may be retried. `run_finish` then ends the run."""
+    Run.objects.filter(id=run_id).update(error=error[:1000])
+    logger.error("run could not be planned after the last attempt", run=run_id, error=error)
+
+
 def run_finish(*, run_id: str, cancelled: bool) -> str:
     run = Run.objects.select_related("project", "created_by").filter(id=run_id).first()
     if run is None:
@@ -200,4 +208,5 @@ def run_finish(*, run_id: str, cancelled: bool) -> str:
         duration=round(run.duration or 0, 2),
     )
     run_end_notify(run=run)
+    reports_dispatch(run=run)
     return run.status

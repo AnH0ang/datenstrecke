@@ -23,6 +23,7 @@ import { useManifest } from "@/features/file-save";
 import {
   errorText,
   graphGetOptions,
+  runOwnListQueryKey,
   triggerListOptions,
   type TriggerListOutputTriggers,
   triggerPauseMutation,
@@ -72,8 +73,10 @@ export function TriggersPage() {
   });
   const run = useMutation({
     ...triggerRunMutation(),
-    onSuccess: ({ id }) =>
-      void navigate({ to: "/projects/$project/runs/$run", params: { project, run: id }, search: { env: "prod" } }),
+    onSuccess: ({ id }) => {
+      void client.invalidateQueries({ queryKey: runOwnListQueryKey() });
+      void navigate({ to: "/projects/$project/runs/$run", params: { project, run: id }, search: { env: "prod" } });
+    },
     onError: failed,
   });
   // What is written on the branch, next to what runs from main.
@@ -132,7 +135,7 @@ export function TriggersPage() {
                   </AlertDescription>
                 </Alert>
               )}
-              <Card className="overflow-hidden py-0">
+              <Card data-guide="triggers" className="overflow-hidden py-0">
                 <Table>
                   <TableHeader>
                     <TableRow>

@@ -1,6 +1,6 @@
 [project]
 name = "datenstrecke"
-version = "0.4.0"
+version = "0.6.0"
 description = "The low-code studio for Polars pipelines and machine learning, with every step in git."
 readme = "README.md"
 license = "Apache-2.0"
@@ -46,6 +46,8 @@ mcp = ["mcp>=2.4"]
 # the API server and the Temporal workers
 server = [
   "django-allauth[socialaccount]>=65.23",
+  # sends mail through the API of a provider, such as Resend
+  "django-anymail>=15.3",
   "django-environ>=0.14",
   "django-fernet-encrypted-fields>=0.4",
   "django-filter>=26.2",
@@ -54,12 +56,17 @@ server = [
   "drf-spectacular>=0.30",
   "drf-standardized-errors[openapi]>=0.16",
   "granian>=2.8",
+  "markdown-it-py>=4.4",
   "mlflow-skinny>=3.19",
   "numpy>=2.3",
+  "opentelemetry-exporter-otlp-proto-http>=1.46",
+  "opentelemetry-sdk>=1.46",
   "prometheus-client>=0.24",
   "psycopg[binary,pool]>=3.3",
   "pydantic-ai-slim[anthropic,openai,ui]>=2.84",
   "pygit2>=1.21",
+  # draws the QR code of a second factor
+  "segno>=1.6",
   "structlog>=26.1",
   "temporalio>=1.38",
   "whitenoise>=6.11",
@@ -150,7 +157,7 @@ source_modules = [
   "datenstrecke.steps",
   "datenstrecke.transforms",
 ]
-forbidden_modules = ["django", "rest_framework", "structlog", "temporalio"]
+forbidden_modules = ["django", "opentelemetry", "rest_framework", "structlog", "temporalio"]
 # Django runs the commands of the command line, and a test may use anything.
 ignored_imports = ["datenstrecke.cli.** -> django", "datenstrecke.**.tests.** -> **"]
 

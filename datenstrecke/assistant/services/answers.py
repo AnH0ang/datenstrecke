@@ -28,12 +28,19 @@ SEATS = BoundedSemaphore(settings.ASSISTANT_ANSWERS)
 
 
 def answer_stream(
-    *, project: Project, user: User, language_model: LanguageModel, editing: bool, question: dict[str, Any]
+    *,
+    project: Project,
+    user: User,
+    language_model: LanguageModel,
+    editing: bool,
+    rules: str,
+    question: dict[str, Any],
 ) -> Iterator[str]:
     """One step of an answer, in the stream protocol of the AI SDK.
 
     `question` is what the hook of the Studio sends: the conversation, and the new message or the results of tools. An
-    answer that calls tools ends there. The Studio runs them and asks again with the results.
+    answer that calls tools ends there. The Studio runs them and asks again with the results. `rules` are the ones of
+    the project. They change what the model is told, and never which tools it gets.
     """
     from pydantic_ai import UsageLimits
 
@@ -54,7 +61,7 @@ def answer_stream(
     async def pieces() -> AsyncIterator[str]:
         async with provider.connect() as model:
             adapter = StudioAdapter(
-                agent=agent_build(model=model, editing=editing, sees_rows=language_model.sees_rows),
+                agent=agent_build(model=model, editing=editing, sees_rows=language_model.sees_rows, rules=rules),
                 run_input=run_input,
                 sdk_version=7,
                 # Nobody can attach files, so nobody can make the server fetch one either.
@@ -86,7 +93,7 @@ def answer_stream(
     return seated()
 
 
-def agent_build(*, model: "Model", editing: bool, sees_rows: bool) -> Any:
+def agent_build(*, model: "Model", editing: bool, sees_rows: bool, rules: str) -> Any:
     from pydantic_ai import Agent, DeferredToolRequests, ModelRetry
     from pydantic_ai.toolsets import ExternalToolset
 
@@ -106,7 +113,7 @@ def agent_build(*, model: "Model", editing: bool, sees_rows: bool) -> Any:
     return Agent(
         model,
         output_type=[str, DeferredToolRequests],
-        instructions=instructions_get(editing=editing, sees_rows=sees_rows),
+        instructions=instructions_get(editing=editing, sees_rows=sees_rows, rules=rules),
         tools=[schema_get],
         toolsets=[ExternalToolset([tool.definition() for tool in offered])],
     )

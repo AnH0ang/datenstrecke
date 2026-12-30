@@ -10,16 +10,21 @@
 
 import { Route as rootRouteImport } from "./routes/__root";
 import { Route as AppRouteImport } from "./routes/_app";
+import { Route as ForgotPasswordRouteImport } from "./routes/forgot-password";
+import { Route as InvitationRouteImport } from "./routes/invitation";
+import { Route as NewPasswordRouteImport } from "./routes/new-password";
 import { Route as SignInRouteImport } from "./routes/sign-in";
 import { Route as SignUpRouteImport } from "./routes/sign-up";
 import { Route as AppIndexRouteImport } from "./routes/_app/index";
 import { Route as AppAccessRouteImport } from "./routes/_app/access";
 import { Route as AppAccountRouteImport } from "./routes/_app/account";
 import { Route as AppAppearanceRouteImport } from "./routes/_app/appearance";
+import { Route as AppConnectionsRouteImport } from "./routes/_app/connections";
 import { Route as AppInboxRouteImport } from "./routes/_app/inbox";
 import { Route as AppPoolsRouteImport } from "./routes/_app/pools";
 import { Route as AppRolesRouteImport } from "./routes/_app/roles";
 import { Route as AppSystemRouteImport } from "./routes/_app/system";
+import { Route as SignUpConfirmRouteImport } from "./routes/sign-up_.confirm";
 import { Route as AppProjectsProjectRouteImport } from "./routes/_app/projects/$project";
 import { Route as AppProjectsProjectIndexRouteImport } from "./routes/_app/projects/$project/index";
 import { Route as AppProjectsProjectChangesRouteImport } from "./routes/_app/projects/$project/changes";
@@ -53,6 +58,21 @@ const AppRoute = AppRouteImport.update({
   id: "/_app",
   getParentRoute: () => rootRouteImport,
 } as any);
+const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
+  id: "/forgot-password",
+  path: "/forgot-password",
+  getParentRoute: () => rootRouteImport,
+} as any);
+const InvitationRoute = InvitationRouteImport.update({
+  id: "/invitation",
+  path: "/invitation",
+  getParentRoute: () => rootRouteImport,
+} as any);
+const NewPasswordRoute = NewPasswordRouteImport.update({
+  id: "/new-password",
+  path: "/new-password",
+  getParentRoute: () => rootRouteImport,
+} as any);
 const SignInRoute = SignInRouteImport.update({
   id: "/sign-in",
   path: "/sign-in",
@@ -83,6 +103,11 @@ const AppAppearanceRoute = AppAppearanceRouteImport.update({
   path: "/appearance",
   getParentRoute: () => AppRoute,
 } as any);
+const AppConnectionsRoute = AppConnectionsRouteImport.update({
+  id: "/connections",
+  path: "/connections",
+  getParentRoute: () => AppRoute,
+} as any);
 const AppInboxRoute = AppInboxRouteImport.update({
   id: "/inbox",
   path: "/inbox",
@@ -102,6 +127,11 @@ const AppSystemRoute = AppSystemRouteImport.update({
   id: "/system",
   path: "/system",
   getParentRoute: () => AppRoute,
+} as any);
+const SignUpConfirmRoute = SignUpConfirmRouteImport.update({
+  id: "/sign-up_/confirm",
+  path: "/sign-up/confirm",
+  getParentRoute: () => rootRouteImport,
 } as any);
 const AppProjectsProjectRoute = AppProjectsProjectRouteImport.update({
   id: "/projects/$project",
@@ -270,15 +300,20 @@ const AppProjectsProjectSettingsPythonRoute =
 
 export interface FileRoutesByFullPath {
   "/": typeof AppIndexRoute;
+  "/forgot-password": typeof ForgotPasswordRoute;
+  "/invitation": typeof InvitationRoute;
+  "/new-password": typeof NewPasswordRoute;
   "/sign-in": typeof SignInRoute;
   "/sign-up": typeof SignUpRoute;
   "/access": typeof AppAccessRoute;
   "/account": typeof AppAccountRoute;
   "/appearance": typeof AppAppearanceRoute;
+  "/connections": typeof AppConnectionsRoute;
   "/inbox": typeof AppInboxRoute;
   "/pools": typeof AppPoolsRoute;
   "/roles": typeof AppRolesRoute;
   "/system": typeof AppSystemRoute;
+  "/sign-up/confirm": typeof SignUpConfirmRoute;
   "/projects/$project": typeof AppProjectsProjectRouteWithChildren;
   "/projects/$project/changes": typeof AppProjectsProjectChangesRoute;
   "/projects/$project/checks": typeof AppProjectsProjectChecksRoute;
@@ -309,15 +344,20 @@ export interface FileRoutesByFullPath {
   "/projects/$project/runs/": typeof AppProjectsProjectRunsIndexRoute;
 }
 export interface FileRoutesByTo {
+  "/forgot-password": typeof ForgotPasswordRoute;
+  "/invitation": typeof InvitationRoute;
+  "/new-password": typeof NewPasswordRoute;
   "/sign-in": typeof SignInRoute;
   "/sign-up": typeof SignUpRoute;
   "/access": typeof AppAccessRoute;
   "/account": typeof AppAccountRoute;
   "/appearance": typeof AppAppearanceRoute;
+  "/connections": typeof AppConnectionsRoute;
   "/inbox": typeof AppInboxRoute;
   "/pools": typeof AppPoolsRoute;
   "/roles": typeof AppRolesRoute;
   "/system": typeof AppSystemRoute;
+  "/sign-up/confirm": typeof SignUpConfirmRoute;
   "/": typeof AppIndexRoute;
   "/projects/$project/changes": typeof AppProjectsProjectChangesRoute;
   "/projects/$project/checks": typeof AppProjectsProjectChecksRoute;
@@ -350,15 +390,20 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport;
   "/_app": typeof AppRouteWithChildren;
+  "/forgot-password": typeof ForgotPasswordRoute;
+  "/invitation": typeof InvitationRoute;
+  "/new-password": typeof NewPasswordRoute;
   "/sign-in": typeof SignInRoute;
   "/sign-up": typeof SignUpRoute;
   "/_app/access": typeof AppAccessRoute;
   "/_app/account": typeof AppAccountRoute;
   "/_app/appearance": typeof AppAppearanceRoute;
+  "/_app/connections": typeof AppConnectionsRoute;
   "/_app/inbox": typeof AppInboxRoute;
   "/_app/pools": typeof AppPoolsRoute;
   "/_app/roles": typeof AppRolesRoute;
   "/_app/system": typeof AppSystemRoute;
+  "/sign-up_/confirm": typeof SignUpConfirmRoute;
   "/_app/": typeof AppIndexRoute;
   "/_app/projects/$project": typeof AppProjectsProjectRouteWithChildren;
   "/_app/projects/$project/changes": typeof AppProjectsProjectChangesRoute;
@@ -393,15 +438,20 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath;
   fullPaths:
     | "/"
+    | "/forgot-password"
+    | "/invitation"
+    | "/new-password"
     | "/sign-in"
     | "/sign-up"
     | "/access"
     | "/account"
     | "/appearance"
+    | "/connections"
     | "/inbox"
     | "/pools"
     | "/roles"
     | "/system"
+    | "/sign-up/confirm"
     | "/projects/$project"
     | "/projects/$project/changes"
     | "/projects/$project/checks"
@@ -432,15 +482,20 @@ export interface FileRouteTypes {
     | "/projects/$project/runs/";
   fileRoutesByTo: FileRoutesByTo;
   to:
+    | "/forgot-password"
+    | "/invitation"
+    | "/new-password"
     | "/sign-in"
     | "/sign-up"
     | "/access"
     | "/account"
     | "/appearance"
+    | "/connections"
     | "/inbox"
     | "/pools"
     | "/roles"
     | "/system"
+    | "/sign-up/confirm"
     | "/"
     | "/projects/$project/changes"
     | "/projects/$project/checks"
@@ -472,15 +527,20 @@ export interface FileRouteTypes {
   id:
     | "__root__"
     | "/_app"
+    | "/forgot-password"
+    | "/invitation"
+    | "/new-password"
     | "/sign-in"
     | "/sign-up"
     | "/_app/access"
     | "/_app/account"
     | "/_app/appearance"
+    | "/_app/connections"
     | "/_app/inbox"
     | "/_app/pools"
     | "/_app/roles"
     | "/_app/system"
+    | "/sign-up_/confirm"
     | "/_app/"
     | "/_app/projects/$project"
     | "/_app/projects/$project/changes"
@@ -514,8 +574,12 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren;
+  ForgotPasswordRoute: typeof ForgotPasswordRoute;
+  InvitationRoute: typeof InvitationRoute;
+  NewPasswordRoute: typeof NewPasswordRoute;
   SignInRoute: typeof SignInRoute;
   SignUpRoute: typeof SignUpRoute;
+  SignUpConfirmRoute: typeof SignUpConfirmRoute;
 }
 
 declare module "@tanstack/react-router" {
@@ -525,6 +589,27 @@ declare module "@tanstack/react-router" {
       path: "";
       fullPath: "/";
       preLoaderRoute: typeof AppRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/forgot-password": {
+      id: "/forgot-password";
+      path: "/forgot-password";
+      fullPath: "/forgot-password";
+      preLoaderRoute: typeof ForgotPasswordRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/invitation": {
+      id: "/invitation";
+      path: "/invitation";
+      fullPath: "/invitation";
+      preLoaderRoute: typeof InvitationRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/new-password": {
+      id: "/new-password";
+      path: "/new-password";
+      fullPath: "/new-password";
+      preLoaderRoute: typeof NewPasswordRouteImport;
       parentRoute: typeof rootRouteImport;
     };
     "/sign-in": {
@@ -569,6 +654,13 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof AppAppearanceRouteImport;
       parentRoute: typeof AppRoute;
     };
+    "/_app/connections": {
+      id: "/_app/connections";
+      path: "/connections";
+      fullPath: "/connections";
+      preLoaderRoute: typeof AppConnectionsRouteImport;
+      parentRoute: typeof AppRoute;
+    };
     "/_app/inbox": {
       id: "/_app/inbox";
       path: "/inbox";
@@ -596,6 +688,13 @@ declare module "@tanstack/react-router" {
       fullPath: "/system";
       preLoaderRoute: typeof AppSystemRouteImport;
       parentRoute: typeof AppRoute;
+    };
+    "/sign-up_/confirm": {
+      id: "/sign-up_/confirm";
+      path: "/sign-up/confirm";
+      fullPath: "/sign-up/confirm";
+      preLoaderRoute: typeof SignUpConfirmRouteImport;
+      parentRoute: typeof rootRouteImport;
     };
     "/_app/projects/$project": {
       id: "/_app/projects/$project";
@@ -871,6 +970,7 @@ interface AppRouteChildren {
   AppAccessRoute: typeof AppAccessRoute;
   AppAccountRoute: typeof AppAccountRoute;
   AppAppearanceRoute: typeof AppAppearanceRoute;
+  AppConnectionsRoute: typeof AppConnectionsRoute;
   AppInboxRoute: typeof AppInboxRoute;
   AppPoolsRoute: typeof AppPoolsRoute;
   AppRolesRoute: typeof AppRolesRoute;
@@ -883,6 +983,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppAccessRoute: AppAccessRoute,
   AppAccountRoute: AppAccountRoute,
   AppAppearanceRoute: AppAppearanceRoute,
+  AppConnectionsRoute: AppConnectionsRoute,
   AppInboxRoute: AppInboxRoute,
   AppPoolsRoute: AppPoolsRoute,
   AppRolesRoute: AppRolesRoute,
@@ -895,8 +996,12 @@ const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren);
 
 const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
+  ForgotPasswordRoute: ForgotPasswordRoute,
+  InvitationRoute: InvitationRoute,
+  NewPasswordRoute: NewPasswordRoute,
   SignInRoute: SignInRoute,
   SignUpRoute: SignUpRoute,
+  SignUpConfirmRoute: SignUpConfirmRoute,
 };
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

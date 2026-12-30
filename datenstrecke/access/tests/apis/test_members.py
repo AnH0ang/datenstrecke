@@ -1,7 +1,9 @@
 from django.urls import reverse
+from rest_framework.test import APIClient
 
 from datenstrecke.access.models import Role
-from datenstrecke.access.tests.factories import BindingFactory
+from datenstrecke.access.tests.factories import BindingFactory, RoleFactory
+from datenstrecke.authentication.services.tokens import token_create
 from datenstrecke.users.tests.factories import UserFactory
 
 
@@ -11,7 +13,7 @@ def test_a_member_is_added_listed_and_removed(shop, owner, client_of):
     added = client.post(reverse("api:access:member-create", args=["shop"]), body, format="json").json()
     assert (added["name"], added["role"], added["environments"]) == ("Pat", "viewer", "all")
     listed = client.get(reverse("api:access:member-list", args=["shop"])).json()
-    assert added in listed["bindings"]
+    assert added["id"] in [binding["id"] for binding in listed["bindings"]]
     assert client.post(reverse("api:access:member-delete", args=["shop", added["id"]])).json() == {"deleted": True}
     assert client.post(reverse("api:access:member-delete", args=["shop", added["id"]])).status_code == 404
 
@@ -21,6 +23,17 @@ def test_a_role_of_the_instance_is_refused(shop, owner, client_of):
     body = {"kind": "person", "principal": UserFactory().email, "role": str(role.id)}
     refused = client_of(owner).post(reverse("api:access:member-create", args=["shop"]), body, format="json")
     assert refused.json()["errors"][0]["code"] == "instance_role"
+
+
+def test_a_token_adds_members_with_the_roles_that_it_holds(shop, owner):
+    scopes = ["member:write", "member:read"]
+    _, secret = token_create(owner=owner, project=shop, name="ci", scopes=scopes, days=5)
+    client = APIClient(headers={"Authorization": f"Bearer {secret}"})
+    body = {"kind": "person", "principal": UserFactory().email, "role": str(Role.objects.get(name="viewer").id)}
+    address = reverse("api:access:member-create", args=["shop"])
+    assert client.post(address, body, format="json").json()["errors"][0]["code"] == "grant_ceiling"
+    small = {**body, "role": str(RoleFactory(scopes=["member:read"]).id)}
+    assert client.post(address, small, format="json").status_code == 200
 
 
 def test_a_lead_adds_members_with_the_roles_the_lead_holds(shop, client_of):

@@ -20,7 +20,7 @@ import {
 } from "@/shared/ui/field";
 import { RadioGroup, RadioGroupItem } from "@/shared/ui/radio-group";
 
-type Way = "example" | "empty" | "git";
+export type Way = "example" | "empty" | "git";
 type Example = Exclude<Template, "empty">;
 
 const WAYS: { key: Way; icon: LucideIcon; title: string; hint: string }[] = [
@@ -35,7 +35,10 @@ const EXAMPLES: { key: Example; title: string; hint: string }[] = [
   { key: "bikeshare", title: t`Bike share`, hint: t`Seven flows and eight models that use every feature.` },
 ];
 
-export function NewProject({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+type Props = { open: boolean; onOpenChange: (open: boolean) => void; start?: Way };
+
+/** `start` is what is selected at first. */
+export function NewProject({ open, onOpenChange, start = "git" }: Props) {
   const client = useQueryClient();
   const navigate = useNavigate();
   const create = useMutation({
@@ -50,12 +53,12 @@ export function NewProject({ open, onOpenChange }: { open: boolean; onOpenChange
         body: { name: branch, start: "main" },
         throwOnError: true,
       });
-      await navigate({ to: "/projects/$project", params: { project: project.slug }, search: { env: branch } });
+      void navigate({ to: "/projects/$project", params: { project: project.slug }, search: { env: branch } });
     },
   });
   const form = useAppForm({
     defaultValues: {
-      way: "git" as Way,
+      way: start,
       example: "churn" as Example,
       slug: "",
       description: "",

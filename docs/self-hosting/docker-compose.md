@@ -45,6 +45,7 @@ You need two files: the Compose file of a release, and a `.env` file with your v
     DATENSTRECKE_ADMIN_EMAIL=you@example.com
     DATENSTRECKE_ADMIN_PASSWORD=$(openssl rand -hex 24)
     DATENSTRECKE_PASSWORD_SIGN_IN=true
+    DATENSTRECKE_SIGN_UP=false
     DJANGO_SECRET_KEY=$(openssl rand -hex 24)
     POSTGRES_PASSWORD=$(openssl rand -hex 24)
     EOF
@@ -53,7 +54,14 @@ You need two files: the Compose file of a release, and a `.env` file with your v
 
     If you choose the password of PostgreSQL yourself, use only letters and digits, because it becomes part of a URL.
 
-1. Choose how people sign in. With the values above, the first administrator signs in with the password from `.env`. For an identity provider, set the `OIDC_` variables and turn password sign-in off. For Google, GitHub, or GitLab, set their client ID and secret. See [Sign-in](sign-in.md).
+1. Choose how people sign in. With the values above, the first administrator signs in with the password from `.env`, and nobody can sign up. Other people come in when a member [invites them](../manage/members.md#invite-somebody-without-an-account). For an identity provider, set the `OIDC_` variables and turn password sign-in off. For Google, GitHub, or GitLab, set their client ID and secret. See [Sign-in](sign-in.md).
+1. Set up email, so that people get invitations and can replace a forgotten password. For Resend, add the following values. For other providers and for a mail server, see [Email](configuration.md#email).
+
+    ```bash title=".env"
+    MAIL_PROVIDER=resend
+    MAIL_OPTIONS=api_key=re_...
+    MAIL_FROM=datenstrecke@example.com
+    ```
 
 Keep your values in `.env` and out of `docker-compose.yml`, because an update replaces that file. For every variable, see [Configuration](configuration.md).
 

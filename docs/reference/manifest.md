@@ -118,7 +118,7 @@ One rule, or a list of rules. Each rule has two fields:
 
 | Field | Required | Description |
 | --- | --- | --- |
-| `when` | Yes | A list of events: `run_failed`, `run_recovered`, `run_slow`, `run_succeeded`, `check_failed`, `check_warned`, `approval_waiting`, and `trigger_missed`. |
+| `when` | Yes | A list of events: `run_failed`, `run_recovered`, `run_slow`, `run_succeeded`, `check_failed`, `check_warned`, `approval_waiting`, `trigger_missed`, and `dataset_outdated`. |
 | `to` | Yes | A list of channel names. The channels are configured on the server. |
 
 ## review
@@ -135,6 +135,8 @@ review:
 | --- | --- | --- |
 | `publish` | `false` | A branch is published only after somebody without a commit on it has approved it. |
 | `approval` | `false` | Whoever started a run can't decide its [approvals](../operate/approvals.md). |
+
+Whatever `publish` says, a branch that takes a column away from a [certified dataset](../operate/publish.md#certified-datasets) needs an approval.
 
 The manifest on `main` counts, for every branch and in every environment. A branch that changes these fields is still published by the rules on `main`.
 The command line doesn't look at them, because it builds for one person on a laptop.

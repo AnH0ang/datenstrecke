@@ -38,6 +38,10 @@ class NodeListApi(BaseApi):
                 "tags": serializers.ListField(child=serializers.CharField()),
                 "trust": serializers.ChoiceField(choices=["certified", "deprecated"], allow_blank=True),
                 "instead": serializers.CharField(allow_blank=True, help_text="What to use for a deprecated dataset"),
+                "max_age": serializers.CharField(
+                    allow_blank=True, help_text="Of a dataset: how old its snapshot in `prod` may get, such as `26h`"
+                ),
+                "outdated": serializers.BooleanField(help_text="Its snapshot is older than that. Only in `prod`"),
                 "transform": serializers.CharField(
                     allow_blank=True, help_text="Of a dataset: the transform that writes it"
                 ),
@@ -45,6 +49,21 @@ class NodeListApi(BaseApi):
                     child=serializers.CharField(), help_text="Of a transform: what it writes"
                 ),
                 "connection": serializers.CharField(allow_blank=True, help_text="Of an external dataset"),
+                "dataset": serializers.CharField(
+                    allow_blank=True, help_text="The dataset of another project that it is, as `PROJECT/DATASET`"
+                ),
+                "shared_with": serializers.ListField(
+                    child=serializers.CharField(), help_text="The projects that may read it. `*` is every project"
+                ),
+                "origin": inline_serializer(
+                    allow_null=True,
+                    help_text="The snapshot of the other project, if it is read in place",
+                    fields={
+                        "fingerprint": serializers.CharField(),
+                        "rows": serializers.IntegerField(allow_null=True),
+                        "built_at": serializers.DateTimeField(),
+                    },
+                ),
                 "snapshot": inline_serializer(
                     allow_null=True,
                     fields={
@@ -113,6 +132,10 @@ class NodeGetApi(BaseApi):
                 "tags": serializers.ListField(child=serializers.CharField()),
                 "trust": serializers.ChoiceField(choices=["certified", "deprecated"], allow_blank=True),
                 "instead": serializers.CharField(allow_blank=True, help_text="What to use for a deprecated dataset"),
+                "max_age": serializers.CharField(
+                    allow_blank=True, help_text="Of a dataset: how old its snapshot in `prod` may get, such as `26h`"
+                ),
+                "outdated": serializers.BooleanField(help_text="Its snapshot is older than that. Only in `prod`"),
                 "transform": serializers.CharField(
                     allow_blank=True, help_text="Of a dataset: the transform that writes it"
                 ),
@@ -120,6 +143,21 @@ class NodeGetApi(BaseApi):
                     child=serializers.CharField(), help_text="Of a transform: what it writes"
                 ),
                 "connection": serializers.CharField(allow_blank=True, help_text="Of an external dataset"),
+                "dataset": serializers.CharField(
+                    allow_blank=True, help_text="The dataset of another project that it is, as `PROJECT/DATASET`"
+                ),
+                "shared_with": serializers.ListField(
+                    child=serializers.CharField(), help_text="The projects that may read it. `*` is every project"
+                ),
+                "origin": inline_serializer(
+                    allow_null=True,
+                    help_text="The snapshot of the other project, if it is read in place",
+                    fields={
+                        "fingerprint": serializers.CharField(),
+                        "rows": serializers.IntegerField(allow_null=True),
+                        "built_at": serializers.DateTimeField(),
+                    },
+                ),
                 "snapshot": inline_serializer(
                     allow_null=True,
                     fields={
@@ -233,10 +271,20 @@ class NodeGetApi(BaseApi):
             allow_null=True,
             help_text="Where an external dataset lives",
             fields={
-                "connection": serializers.CharField(),
-                "target": serializers.CharField(help_text="The path, the table or `query`"),
+                "connection": serializers.CharField(allow_blank=True, help_text="Empty for one of another project"),
+                "target": serializers.CharField(
+                    help_text="The path, the table, `query`, or a dataset of another project"
+                ),
                 "mode": serializers.CharField(help_text="How a transform writes it"),
                 "written": serializers.BooleanField(help_text="False for a dataset that is only read"),
+            },
+        )
+        readers = inline_serializer(
+            many=True,
+            help_text="Who reads it in other projects, on their `main`",
+            fields={
+                "project": serializers.CharField(),
+                "name": serializers.CharField(help_text="What it is called there"),
             },
         )
         target = serializers.CharField(

@@ -10,6 +10,7 @@ from datenstrecke.core.formatting import document_format
 from datenstrecke.drift import column_compare
 from datenstrecke.flows.flowtest import flow_tests_run
 from datenstrecke.projects.tests.folders import Folder
+from datenstrecke.reports.reading import report_read
 
 pytestmark = pytest.mark.xdist_group("example")
 
@@ -35,6 +36,12 @@ def test_the_scores_are_in_the_warehouse(built_example: Folder) -> None:
     scores = pl.read_parquet(built_example.root / "data/warehouse/ml/churn_scores.parquet")
     assert (scores.height, "probability" in scores.columns) == (1_500, True)
     assert built_example.project().kinds["evaluation"] == "evaluation"
+
+
+def test_every_item_of_the_report_has_numbers(built_example: Folder) -> None:
+    items = report_read(built_example.workspace(), "churn").items
+    assert [item.error for item in items if item.error] == []
+    assert all(item.table or (item.chart and item.chart.points) for item in items)
 
 
 def test_check_is_clean_and_knows_the_schemas(built_example: Folder) -> None:

@@ -188,11 +188,36 @@ If you look at one flow, the bar also says how many hits are in the others. Clic
 
 The address of the page holds the search, so you can send it to a teammate.
 
+## Group nodes
+
+A group is a frame around datasets and transforms that belong together. It changes nothing in the data, and nothing is built again.
+
+1. Select the nodes. To select several, hold <kbd>Shift</kbd> and drag a box around them.
+1. Press <kbd>Cmd+G</kbd>, or click **Group** in their menu.
+1. Enter a name, and then click **Group**.
+
+A group can hold other groups. To put one into another, name both with a slash between them: `sales/cleaning` is the group `cleaning` in the group `sales`. In the flow file, this path stands in the field `group` of each node:
+
+```yaml title="flows/main.yaml"
+transforms:
+  drop_duplicates:
+    type: unique
+    group: sales/cleaning
+```
+
+The menu in the frame of a group acts on everything in it, at every level:
+
+- **Build**, **Build with everything after**, and **Disable** take all nodes of the group.
+- **Rename or move** gives the group another name, or another path to move it into another group.
+- **Ungroup** takes only this frame away. Its nodes and the groups in it go into the group around it.
+
+If a group holds nothing but one other group, the two share a frame.
+
 ## Show less of a large flow
 
 Everything in this section affects only what your browser shows.
 
-- **To collapse a group**, click the arrow in its frame. The group becomes one card, which shows the worst state of its members. To expand it, click the card. **Collapse all groups** is in the **More** menu of the toolbar.
+- **To collapse a group**, click the arrow in its frame. The group becomes one card, which hides everything in it, also other groups, and shows the worst state of its members. To expand it, click the card. **Collapse all groups** is in the **More** menu of the toolbar.
 - **To hide everything before or after a node**, select it and press <kbd>[</kbd> or <kbd>]</kbd>, or use its menu. A number at the corner of the node says how many nodes are hidden there. To bring them back, click the number.
 
 ![The canvas with a note beside the dataset features_binned, a hatched disabled transform, and a number for the nodes that are hidden after features_binned](../images/canvas-views.png)
@@ -235,6 +260,7 @@ To edit any file of the project, including Python files and tests, click **Files
 ## Save your edits
 
 Edits stay in your browser until you save them. A build doesn't include unsaved edits.
+You can visit other pages of the project in between. Before you switch to another branch or project, or close the tab, the Studio asks whether to discard them.
 
 1. Click **Save**.
 1. In the **Message** field, enter what changes, and why.
@@ -244,7 +270,18 @@ Edits stay in your browser until you save them. A build doesn't include unsaved 
 
 The Studio writes one commit with the changed files to your branch. `prod` doesn't change before you [publish the branch](../operate/publish.md).
 
-If somebody saved a newer version of a file while you edited it, the dialog offers **Merge it into my edit**. If both sides changed the same lines, resolve the marked places in the YAML view, and then save again.
+### When somebody else saves the same branch
+
+Without unsaved edits, the canvas shows the newer version within half a minute.
+
+With unsaved edits, your version stays, and a bar above the canvas says who saved and when:
+
+- **See the change** shows what is different, file by file, and the messages of the commits.
+- **Take it into my edit** puts your edits on top of the newer version. Nothing is saved yet, so you can look at the result first.
+
+If you save without taking it, files that only one of you changed are no problem. For a file that both changed, the **Save** dialog offers **Merge it into my edit**.
+
+In both cases, changes to different lines are merged. If both sides changed the same lines, resolve the marked places in the YAML view, and then save. **Undo** never goes back behind the newer version, so nobody's work is lost by accident.
 
 ## Work faster with the keyboard
 

@@ -187,7 +187,9 @@ function Dataset({
               ? ` ${t({ message: "to", context: "written to a connection" })} `
               : ` ${t({ message: "from", context: "read from a connection" })} `}
             <code>
-              {textOf(value.connection)}/{textOf(value.path ?? value.table, "query")}
+              {node.foreign
+                ? textOf(value.dataset)
+                : `${textOf(value.connection)}/${textOf(value.path ?? value.table, "query")}`}
             </code>
           </>
         )}

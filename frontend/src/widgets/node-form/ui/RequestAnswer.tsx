@@ -1,5 +1,5 @@
 import { plural, t } from "@lingui/core/macro";
-import { Plural, Trans } from "@lingui/react/macro";
+import { Trans } from "@lingui/react/macro";
 import { cn } from "cn";
 
 import type { Answer } from "@/shared/api";
@@ -46,10 +46,9 @@ export function RequestAnswer({ answer, rows, paged, onRows }: Props) {
         <FieldError className="wrap-break-word">{answer.error}</FieldError>
       ) : (
         <p>
-          <Trans>
-            <Plural value={answer.rows ?? 0} one="# row" other="# rows" /> with{" "}
-            <Plural value={answer.columns.length} one="# column" other="# columns" />
-          </Trans>
+          {answer.rows === 0
+            ? t`No rows. The columns come from the schema check, or from the last snapshot`
+            : t`${plural(answer.rows ?? 0, { one: "# row", other: "# rows" })} with ${plural(answer.columns.length, { one: "# column", other: "# columns" })}`}
           {paged && `. ${answer.next ? t`The next page: ${answer.next}` : t`This is the only page`}`}
         </p>
       )}

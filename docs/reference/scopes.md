@@ -41,6 +41,8 @@ Scope names are stable: new ones are added, and none is renamed.
 
 `code:write` is separate from `flow:write` on purpose. Without code, a flow can only do what the transform types allow. Python code runs on a worker with the access of that worker.
 
+Checking, previewing, or profiling a flow that isn't saved yet takes `flow:write`, as saving it does, because the flow decides what the connections of the project are asked for. Without that scope, you can check and preview what is on a branch.
+
 A flow can hold code in the field `code` of a `python` transform. Changing that code takes `code:write`, and so does checking or previewing code that isn't saved yet. With `flow:write` alone, you can change everything around the code, connect the transform to other datasets, and delete it.
 
 ## Instance scopes
@@ -52,7 +54,7 @@ These scopes apply to the installation, not to one project. Give them on the **A
 | `project:create` | Create projects, and [copy](../concepts/projects.md#copy-a-project) those that you can read. |
 | `role:write` | Create and change custom roles. |
 | `pool:write` | Name and describe pools. |
-| `instance:admin` | Administer the instance, and publish a branch [without the approval](../operate/publish.md#publish-without-an-approval) that its project asks for. |
+| `instance:admin` | Administer the instance, and publish a branch [without the approval](../operate/publish.md#publish-without-an-approval) that it needs. |
 
 ## Scopes that depend on the environment
 
@@ -101,6 +103,8 @@ Two more preset roles are meant for the instance:
 | --- | --- |
 | `project-creator` | `project:create` |
 | `instance-admin` | Every scope, on the instance and in every project |
+
+Whoever signs up without an invitation gets `project-creator`, unless the operator [turns that off](../self-hosting/sign-in.md#decide-who-can-create-projects).
 
 The built-in `trigger` role holds `flow:run` and `connection:use`. The `trigger` service account of each project has it in `prod`.
 

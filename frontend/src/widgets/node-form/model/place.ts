@@ -6,7 +6,7 @@ import { textOf } from "@/shared/lib/text";
 /** What leads to the rows: a path of files, a table or a query, or a request to a web service. */
 export type PlaceKind = "path" | "table" | "request";
 
-const FILES = new Set(["local", "s3", "gcs", "azure", "sftp"]);
+const FILES = new Set(["local", "s3", "gcs", "azure", "sftp", "webdav"]);
 
 /** What a connection of a type holds. Nobody knows that of a type that a package adds, or of one without a binding. */
 export function placeKindOf(type: string | undefined): PlaceKind | undefined {

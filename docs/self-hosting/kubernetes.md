@@ -38,7 +38,7 @@ The chart reads every secret value from a Kubernetes Secret that you create. It 
       --from-literal=POSTGRES_PASSWORD="$(openssl rand -hex 24)"
     ```
 
-    Every key of the Secret becomes an environment variable of the API and the workers. Add other secret values, such as `OIDC_CLIENT_SECRET` and `SMTP_PASSWORD`, in the same way.
+    Every key of the Secret becomes an environment variable of the API and the workers. Add other secret values, such as `OIDC_CLIENT_SECRET`, `MAIL_OPTIONS`, and `SMTP_PASSWORD`, in the same way.
 
 !!! warning
 
@@ -62,6 +62,7 @@ The chart reads every secret value from a Kubernetes Secret that you create. It 
     config:
       DATENSTRECKE_ADMIN_EMAIL: you@example.com
       DATENSTRECKE_PASSWORD_SIGN_IN: "true"
+      DATENSTRECKE_SIGN_UP: "false"
 
     ingress:
       enabled: true
@@ -71,7 +72,11 @@ The chart reads every secret value from a Kubernetes Secret that you create. It 
       tlsSecret: datenstrecke-tls
     ```
 
+    With these values, nobody can sign up. Other people come in when a member [invites them](../manage/members.md#invite-somebody-without-an-account).
+
     For an identity provider, set the `OIDC_` variables and turn password sign-in off. See [Sign-in](sign-in.md).
+
+    To send invitations and links for a new password, set `MAIL_PROVIDER` and `MAIL_FROM` here, and `MAIL_OPTIONS` with the key in the Secret. See [Email](configuration.md#email).
 
     For a cluster with the Gateway API, set `httpRoute` instead of `ingress`:
 
@@ -121,6 +126,10 @@ The ingress or the gateway must let the following through:
 - Uploads as large as your data files
 
 The proxy believes the scheme and the client address that the ingress forwards, if the ingress has a private address. If its pods have other addresses, such as `100.64.0.0/10`, name them in `proxy.trustedProxies`. Otherwise signing in fails.
+
+If people reach the ingress from private addresses, such as over a VPN, set `proxy.trustedProxies` to the range of the ingress pods alone. The limit on tries to sign in counts for each client address, and somebody whose own address is in a trusted range can make another one up.
+
+If there's another proxy in front of the ingress, such as a content delivery network, set `DATENSTRECKE_PROXY_HOPS` to `"3"` in `config`. Otherwise everybody who comes through the same server of it shares one limit. See [Configuration](configuration.md#host).
 
 ### Try it without an ingress
 

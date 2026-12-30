@@ -12,6 +12,7 @@ import {
   errorText,
   memberCreateMutation,
   memberDeleteMutation,
+  memberInviteMutation,
   memberListOptions,
   principalScopeListOptions,
   roleListOptions,
@@ -48,6 +49,7 @@ export function MembersSettings() {
   };
   const settings = { onSuccess: refresh, onError: failed };
   const add = useMutation({ ...memberCreateMutation(), ...settings });
+  const invite = useMutation({ ...memberInviteMutation(), onError: failed });
   const remove = useMutation({ ...memberDeleteMutation(), ...settings });
   const create = useMutation({ ...serviceAccountCreateMutation(), ...settings });
   const drop = useMutation({ ...serviceAccountDeleteMutation(), ...settings });
@@ -84,6 +86,7 @@ export function MembersSettings() {
             adding={adding}
             onAdding={setAdding}
             onAdd={(binding, done) => add.mutate({ path, body: binding }, { onSuccess: done })}
+            onInvite={(binding, done) => invite.mutate({ path: { ...path, binding: binding.id } }, { onSuccess: done })}
             onRemove={(binding) => remove.mutate({ path: { ...path, binding: binding.id } })}
             onInspect={setInspected}
           />

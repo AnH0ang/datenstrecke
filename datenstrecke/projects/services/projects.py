@@ -4,13 +4,19 @@ from typing import Any
 
 import structlog
 from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.utils.translation import gettext_noop as _
 
 from datenstrecke.access.models import Role, RoleBinding
+from datenstrecke.access.selectors import instance_admin
 from datenstrecke.access.services import binding_set
+from datenstrecke.catalog.selectors.offers import key_awaited
+from datenstrecke.catalog.selectors.sharing import reader_list
 from datenstrecke.common.services import model_update
 from datenstrecke.connections.services import connection_set
 from datenstrecke.core.documents import document_dump, document_load
+from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.core.formatting import document_format
 from datenstrecke.flows.flow import MANIFEST
 from datenstrecke.flows.loading import project_load
@@ -36,11 +42,18 @@ def project_create(
     template: str = "empty",
     remote_url: str = "",
     remote_token: str = "",
+    demo: bool = False,
 ) -> Project:
     project = Project(
-        slug=slug, description=description, remote_url=remote_url, remote_token=remote_token, created_by=actor
+        slug=slug,
+        description=description,
+        remote_url=remote_url,
+        remote_token=remote_token,
+        created_by=actor,
+        demo=demo,
     )
     project.full_clean()
+    key_check(project=project, actor=actor)
     project.save()
     try:
         repository_fill(project=project, template=template, actor=actor)
@@ -54,6 +67,16 @@ def project_create(
     project_members_create(project=project, actor=actor)
     logger.info("project created", project=slug, template=template, cloned=bool(remote_url))
     return project
+
+
+def key_check(*, project: Project, actor: User) -> None:
+    """A key that another project shares with, or reads from, is worth something before anybody has it.
+
+    Only an administrator of the instance can take it. Everybody else hears what they hear about a key that is in use,
+    or they could find out who shares with whom.
+    """
+    if key_awaited(project.slug) and not instance_admin(user=actor):
+        raise ValidationError({"slug": project.unique_error_message(Project, ("slug",))})
 
 
 def project_members_create(*, project: Project, actor: User) -> None:
@@ -93,15 +116,29 @@ def project_describe(*, project: Project) -> None:
 
 @transaction.atomic
 def project_update(*, project: Project, data: Mapping[str, Any]) -> Project:
+    """Change the settings of a project. The token for the git host goes to no other address than its own."""
     if data.get("remote_url"):
         remote_check(data["remote_url"])
+    moved = data.get("remote_url", project.remote_url) != project.remote_url
+    if moved and project.remote_token and not data.get("remote_token"):
+        if data["remote_url"]:
+            raise ApplicationError(
+                _("The address has changed, so the token has to be given again"), code="secrets_needed"
+            )
+        data = {**data, "remote_token": ""}
     fields = ["remote_url", "remote_token", "keep_snapshots", "keep_days"]
-    project, _ = model_update(instance=project, fields=fields, data=data)
-    return project
+    return model_update(instance=project, fields=fields, data=data)[0]
 
 
 @transaction.atomic
-def project_delete(*, project: Project) -> None:
+def project_delete(*, project: Project, despite_readers: bool = False) -> None:
+    """Delete everything of a project. `despite_readers` says that the projects that read its datasets may break."""
+    readers = [*dict.fromkeys(reader.project for reader in reader_list(project=project))]
+    if readers and not despite_readers:
+        message = _("{readers} read datasets that {slug} shares, and could no longer build them")
+        raise ApplicationError(
+            message, code="has_readers", values={"readers": ", ".join(readers), "slug": project.slug}
+        )
     slug, folder, store = project.slug, project.data_folder, store_open(project.slug)
 
     def files_delete() -> None:

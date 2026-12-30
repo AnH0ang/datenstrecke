@@ -29,15 +29,34 @@ class User(AbstractUser):
         "projects.Project", null=True, blank=True, on_delete=models.CASCADE, related_name="service_accounts"
     )
 
+    password_changed_at = models.DateTimeField(null=True, blank=True)
+    """When the person has chosen the password on the account page or with a link. Empty for the one of a sign-up."""
+    password_reset_at = models.DateTimeField(null=True, blank=True)
+    """When a link from a mail has replaced the password last. It ends every link from before."""
+
+    token_maker: "User | None" = None
+    """For a service account: the person who made the token that a request came with. Only `token_use` sets it, and a
+    worker that finishes what the request has started, from a field with the same name."""
+
     @property
     def label(self) -> str:
-        if self.kind == self.Kind.SERVICE:
-            return self.first_name
-        return self.get_full_name() or self.email or self.username
+        """It goes into messages, so it is one line. People choose their names themselves."""
+        name = self.first_name if self.kind == self.Kind.SERVICE else self.get_full_name()
+        return " ".join(name.split())[:100] or self.email or self.username
 
     @property
     def group_names(self) -> list[str]:
         return list(self.groups.values_list("name", flat=True))
+
+    @property
+    def pending(self) -> bool:
+        """Whether a person was only added by the address so far, and has neither chosen a password nor signed in.
+
+        An account of the Django admin is never pending, because it can do more than anybody who invites. It gets its
+        password on the server.
+        """
+        added = self.kind == self.Kind.PERSON and self.is_active and not (self.is_staff or self.is_superuser)
+        return added and self.last_login is None and not self.has_usable_password()
 
     @property
     def built_in(self) -> bool:

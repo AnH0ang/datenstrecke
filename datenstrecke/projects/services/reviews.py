@@ -18,13 +18,18 @@ def branch_approve(*, project: Project, branch: str, commit: str, comment: str, 
         raise ApplicationError(
             _("{branch} has a newer commit. Look at it first"), code="stale_branch", values={"branch": branch}
         )
-    authors = branch_review_get(project=project, branch=branch, commit=commit).authors
-    if not authors:
+    review = branch_review_get(project=project, branch=branch, commit=commit)
+    if not review.authors:
         raise ApplicationError(_("The branch changes nothing"), code="nothing_to_do")
     if actor.kind != User.Kind.PERSON:
         raise ApplicationError(_("Only a person can approve a branch"), code="not_a_person")
-    if author_is(user=actor, authors=authors):
-        message = _("You have a commit on {branch}, so somebody else has to approve it")
+    if review.nameless:
+        message = _("Nobody can approve {branch}, because a commit on it does not say which person stands behind it")
+        raise ApplicationError(message, code="nameless_commit", values={"branch": branch})
+    if author_is(user=actor, authors=review.authors):
+        message = _(
+            "You have a commit on {branch}, or made the token that wrote one, so somebody else has to approve it"
+        )
         raise ApplicationError(message, code="own_branch", values={"branch": branch})
     values = {"project": project, "branch": branch, "commit": commit, "reviewer": actor}
     approval = BranchApproval.objects.filter(**values).first() or BranchApproval(**values)

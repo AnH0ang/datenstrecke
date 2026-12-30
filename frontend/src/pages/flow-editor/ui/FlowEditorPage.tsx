@@ -72,7 +72,7 @@ import { PreviewPane } from "@/widgets/data-table";
 import { FlowCanvas, type FlowCanvasHandle, type Side } from "@/widgets/flow-canvas";
 
 import type { Addition } from "../model/additions";
-import { cardsBuild, type Color, COLORS, groupsOf, membersOf, statusOf } from "../model/cards";
+import { cardsBuild, type Color, COLORS, framesIn, groupsOf, membersOf, statusOf } from "../model/cards";
 import { useBranchChanges, useLiveRun, useNodeStates, useOpenDocument } from "../model/data";
 import { type Export, EXPORTS, exportSave } from "../model/export";
 import { type Filter, filtersRead, type Wanted } from "../model/find";
@@ -84,6 +84,7 @@ import { AddPicker } from "./AddPicker";
 import { documentOf } from "./FlowDocument";
 import { FindBar } from "./FindBar";
 import { Inspector } from "./Inspector";
+import { NewerVersion } from "./NewerVersion";
 import { ReplaceDialog, type Replacing } from "./ReplaceDialog";
 import { SaveDialog } from "./SaveDialog";
 import { TableDialog, type Typing, typingNew } from "./TableDialog";
@@ -99,6 +100,7 @@ type Menu = { at: Point; group?: string; place?: Point; near?: string | undefine
 type Naming =
   | { kind: "rename"; node: string }
   | { kind: "group"; nodes: string[] }
+  | { kind: "regroup"; group: string }
   | { kind: "move"; nodes: string[] }
   | { kind: "flow" };
 
@@ -123,10 +125,14 @@ export function FlowEditorPage() {
       </Page>
     );
   }
-  return document.ready ? (
-    <Editor />
-  ) : (
-    <Skeleton className="m-4 h-[calc(100%-2rem)]" aria-label={t`Loading the flow`} />
+  if (!document.ready) return <Skeleton className="m-4 h-[calc(100%-2rem)]" aria-label={t`Loading the flow`} />;
+  return (
+    <div className="flex h-full flex-col">
+      {document.newest && <NewerVersion key={document.newest.commit} newest={document.newest} />}
+      <div className="min-h-0 flex-1">
+        <Editor />
+      </div>
+    </div>
   );
 }
 
@@ -368,6 +374,19 @@ function Editor() {
     setCollapsed([...new Set([...collapsed, ...groups])]);
   };
   const groups = groupsOf(graph, flow);
+  /** Gives a group another path, or its members to the group around it. What is collapsed stays so. */
+  const regroup = (group: string, to: string | undefined) => {
+    const members = membersOf(graph, flow, group).flatMap((name) => graph.byName[name] ?? []);
+    edit((before) => flows.groupMove(before, members, group, to));
+    setCollapsed(flows.collapsedMove(collapsed, group, to));
+  };
+  /** Takes nodes out of their groups, each into the one around it. */
+  const ungroup = (names: string[]) => {
+    const frames = framesIn(graph, flow);
+    edit((before) =>
+      names.reduce((result, name) => flows.nodesGroup(result, [name], frames.get(name)?.at(-2)), before),
+    );
+  };
   const closed = groups.filter((group) => collapsed.includes(group));
   const expand = () => setCollapsed(collapsed.filter((group) => !groups.includes(group)));
   /** Leaves out of a build what a build runs, or takes it in again when none of it is part of one. */
@@ -796,9 +815,7 @@ function Editor() {
         },
       )}
       {selected.some((name) => graph.byName[name]?.value.group) &&
-        entry(BoxSelectIcon, t`Ungroup`, () => edit((before) => flows.nodesGroup(before, selected, undefined)), {
-          blocked: locked,
-        })}
+        entry(BoxSelectIcon, t`Ungroup`, () => ungroup(selected), { blocked: locked })}
       {entry(FolderInputIcon, t`Move to a new flow`, () => setNaming({ kind: "move", nodes: selected }), {
         blocked: locked,
       })}
@@ -809,6 +826,8 @@ function Editor() {
   /** What can be done with a group, or with a flow where all of them are shown. */
   const groupItems = (group: string) => {
     const members = membersOf(graph, flow, group);
+    const frames = framesIn(graph, flow).get(members[0] ?? "") ?? [];
+    const around = frames[frames.indexOf(group) - 1];
     const all = switchOf(members);
     const file = flow ? undefined : graph.flows.find((item) => flows.flowName(item.file) === group)?.file;
     return (
@@ -828,9 +847,8 @@ function Editor() {
         {flow && (
           <>
             <DropdownMenuSeparator />
-            {entry(BoxSelectIcon, t`Ungroup`, () => edit((before) => flows.nodesGroup(before, members, undefined)), {
-              blocked: locked,
-            })}
+            {entry(PencilIcon, t`Rename or move`, () => setNaming({ kind: "regroup", group }), { blocked: locked })}
+            {entry(BoxSelectIcon, t`Ungroup`, () => regroup(group, around), { blocked: locked })}
           </>
         )}
       </DropdownMenuContent>
@@ -1268,6 +1286,7 @@ function Editor() {
         )}
         <ActionButton
           size="sm"
+          data-guide="build"
           blocked={allowed("run:read")}
           onClick={() => buildTargets(flow ? [flow] : [], flow ? t`The flow ${flows.flowName(flow)}` : undefined)}
         >
@@ -1477,11 +1496,34 @@ function Editor() {
         open={naming?.kind === "group"}
         onClose={() => setNaming(null)}
         title={t`Group the selection`}
-        description={t`A group is a frame around datasets and transforms. It changes nothing in the data.`}
+        description={t`A group is a frame around datasets and transforms. It changes nothing in the data. For a group inside another one, name both, such as sales/cleaning.`}
         initial={textOf(node?.value.group)}
         taken={[]}
         action={t({ message: "Group", context: "verb" })}
-        onSubmit={(name) => naming?.kind === "group" && edit((before) => flows.nodesGroup(before, naming.nodes, name))}
+        onSubmit={(name) =>
+          naming?.kind === "group" &&
+          edit((before) => flows.nodesGroup(before, naming.nodes, flows.groupPath(name) || undefined))
+        }
+      />
+      <NameDialog
+        free
+        open={naming?.kind === "regroup"}
+        onClose={() => setNaming(null)}
+        title={t`Rename or move ${naming?.kind === "regroup" ? naming.group : ""}`}
+        description={t`To move the group into another one, name both, such as sales/cleaning. What is in the group goes along.`}
+        initial={naming?.kind === "regroup" ? naming.group : ""}
+        taken={[]}
+        action={t`Save`}
+        effect={(name) =>
+          naming?.kind === "regroup" &&
+          flows.groupPath(name) !== naming.group &&
+          groups.includes(flows.groupPath(name)) && (
+            <p className="text-sm text-muted-foreground">
+              <Trans>There is a group {flows.groupPath(name)} already. The two become one.</Trans>
+            </p>
+          )
+        }
+        onSubmit={(name) => naming?.kind === "regroup" && regroup(naming.group, flows.groupPath(name))}
       />
       <NameDialog
         open={naming?.kind === "move" || naming?.kind === "flow"}

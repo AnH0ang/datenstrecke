@@ -1,5 +1,6 @@
 export { Combobox, type Option } from "./Combobox";
 export { Confirm } from "./Confirm";
+export { CopyField } from "./CopyField";
 export { ActionButton, Hint, IconButton } from "./Hint";
 export { Markdown, MarkdownLine } from "./Markdown";
 export { Ago } from "./Moment";
@@ -10,3 +11,4 @@ export { Problem } from "./Problem";
 export { Sortable, SortableGrip, SortableRow } from "./Sortable";
 export { EmptyState, ErrorState, Loaded, Loading } from "./States";
 export { StatusBadge, StatusDot, type Tone } from "./StatusBadge";
+export { UnsavedGuard } from "./UnsavedGuard";

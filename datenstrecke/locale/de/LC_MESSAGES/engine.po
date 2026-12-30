@@ -68,9 +68,6 @@ msgstr "Ein Wald mit zufälligen Schnitten, aus allen Zeitreihen gelernt"
 msgid "A forest with random cuts, regression"
 msgstr "Ein Wald mit zufälligen Schnitten, Regression"
 
-msgid "A key in a header or in the query, a bearer token, or a user with a password"
-msgstr "Ein Schlüssel in einem Header oder in der Abfrage, ein Bearer-Token oder ein Benutzer mit Passwort"
-
 msgid "A line across a chart, such as a target."
 msgstr "Eine Linie quer durch ein Diagramm, etwa ein Ziel."
 
@@ -443,9 +440,6 @@ msgstr "Teilt eine E-Mail-Adresse in Name und Domain auf"
 msgid "Divides rows into named parts. Every part is an output port."
 msgstr "Teilt Zeilen in benannte Teile auf. Jeder Teil ist ein Ausgangsport."
 
-msgid "Draws a frame around the nodes that share it"
-msgstr "Zeichnet einen Rahmen um die Knoten, die sie teilen"
-
 msgid "Empty means every column both sides have, without times and free text"
 msgstr "Leer heißt jede Spalte, die beide Seiten haben, ohne Zeiten und Freitext"
 
@@ -490,9 +484,6 @@ msgstr "Feld zu Polars-Typ, etwa address.city: String. Ein Struct braucht keinen
 
 msgid "Files on a server that is reached over SSH."
 msgstr "Dateien auf einem Server, der über SSH erreichbar ist."
-
-msgid "Files, Delta tables or Iceberg tables that the project reads"
-msgstr "Dateien, Delta-Tabellen oder Iceberg-Tabellen, die das Projekt liest"
 
 msgid "Find it anywhere in a value, only as a whole value, or as a regular expression"
 msgstr "Irgendwo in einem Wert finden, nur als ganzen Wert oder als regulären Ausdruck"
@@ -850,9 +841,6 @@ msgstr "LightGBM"
 
 msgid "Linear regression"
 msgstr "Lineare Regression"
-
-msgid "Lines across the chart, such as a target"
-msgstr "Linien quer durch das Diagramm, etwa ein Ziel"
 
 msgid "List columns to turn into rows"
 msgstr "Listenspalten, die zu Zeilen werden"
@@ -1355,9 +1343,6 @@ msgstr "Die Umgebung, in der eine Person den neuen Snapshot freigibt"
 msgid "The expression is true for every row"
 msgstr "Der Ausdruck gilt für jede Zeile"
 
-msgid "The first rows of a dataset or of a query."
-msgstr "Die ersten Zeilen eines Datensatzes oder einer Abfrage."
-
 msgid "The folder, such as /exports. Empty is the one of the user"
 msgstr "Der Ordner, etwa /exports. Leer ist der des Benutzers"
 
@@ -1810,3 +1795,153 @@ msgstr "verified prüft auch das Zertifikat des Servers"
 
 msgid "verified uses TLS and checks the certificate of the server"
 msgstr "verified verwendet TLS und prüft das Zertifikat des Servers"
+
+msgid "A column by which readers narrow down what the page shows. Nothing changes in the file when they do."
+msgstr "Eine Spalte, nach der Leser einschränken, was die Seite zeigt. In der Datei ändert sich dabei nichts."
+
+msgid "A column. The rows with the same value have totals of their own"
+msgstr "Eine Spalte. Die Zeilen mit demselben Wert haben eigene Summen"
+
+msgid "A key in a header or in the query, a bearer token, a user with a password, or OAuth 2.0"
+msgstr "Ein Schlüssel in einem Header oder in der Abfrage, ein Bearer-Token, ein Benutzer mit Passwort oder OAuth 2.0"
+
+msgid "A number below a column of a table, taken of all its rows."
+msgstr "Eine Zahl unter einer Spalte einer Tabelle, aus allen ihren Zeilen."
+
+msgid "A sentence below the heading, such as how a number is counted"
+msgstr "Ein Satz unter der Überschrift, etwa wie eine Zahl gezählt wird"
+
+msgid "Colors of cells. The first rule that fits a cell counts"
+msgstr "Farben von Zellen. Es gilt die erste Regel, die auf eine Zelle passt"
+
+msgid "Colors the cells of a column: all of them by how high their number is, or the ones that fit a rule."
+msgstr "Färbt die Zellen einer Spalte: alle danach, wie hoch ihre Zahl ist, oder die, auf die eine Regel passt."
+
+msgid "Columns of numbers that are shown as their share of the total of all rows"
+msgstr "Zahlenspalten, die als Anteil an der Summe aller Zeilen gezeigt werden"
+
+msgid "Draws a frame around the nodes that share it. sales/cleaning is one in another"
+msgstr "Zeichnet einen Rahmen um die Knoten, die sie teilen. sales/cleaning liegt in einer anderen"
+
+msgid "E-mail channels that get the report with its numbers when a build in prod has renewed its data"
+msgstr "E-Mail-Kanäle, die den Bericht mit seinen Zahlen bekommen, wenn ein Build in prod seine Daten erneuert hat"
+
+msgid "Files in Nextcloud, ownCloud, or on another server that speaks WebDAV."
+msgstr "Dateien in Nextcloud, ownCloud oder auf einem anderen Server, der WebDAV spricht."
+
+msgid "Files, tables of a lake or datasets of other projects that this one reads"
+msgstr "Dateien, Tabellen eines Lakes oder Datensätze anderer Projekte, die dieses liest"
+
+msgid "For POST: the values to send, such as filter: {since: ${run.date}}"
+msgstr "Für POST: die Werte, die gesendet werden, etwa filter: {since: ${run.date}}"
+
+msgid "For POST: true says that it changes nothing in the service, so a build may try it several times"
+msgstr "Für POST: true besagt, dass es im Dienst nichts ändert, sodass ein Build es mehrmals versuchen darf"
+
+msgid "For POST: whether the body is JSON, or a form as a web page sends it"
+msgstr "Für POST: ob der Body JSON ist oder ein Formular, wie eine Webseite es sendet"
+
+msgid "For a figure: a column with times. It then shows the last period, and how it changed"
+msgstr "Für eine Kennzahl: eine Spalte mit Zeiten. Sie zeigt dann den letzten Zeitraum und wie er sich verändert hat"
+
+msgid "How a rule compares. Without it, the color goes from pale to strong"
+msgstr "Wie eine Regel vergleicht. Ohne diese Angabe geht die Farbe von blass bis kräftig"
+
+msgid "How many of the 12 columns it takes"
+msgstr "Wie viele der 12 Spalten es einnimmt"
+
+msgid "How many rows it takes"
+msgstr "Wie viele Zeilen es einnimmt"
+
+msgid "How old its snapshot in prod may get, such as 26h. The server tells when it is older"
+msgstr "Wie alt der Snapshot in prod werden darf, etwa 26h. Der Server meldet, wenn er älter ist"
+
+msgid "In Nextcloud an app password, which can be taken back alone"
+msgstr "In Nextcloud ein App-Passwort, das sich einzeln zurücknehmen lässt"
+
+msgid "Leaves the heading out on the page, for more room below it"
+msgstr "Lässt die Überschrift auf der Seite weg, damit darunter mehr Platz ist"
+
+msgid "Lines across the chart, such as a target. A figure is compared with the first one"
+msgstr "Linien quer durch das Diagramm, etwa ein Zielwert. Eine Kennzahl wird mit der ersten verglichen"
+
+msgid "Only for a database behind an SSH server: the address of that one"
+msgstr "Nur für eine Datenbank hinter einem SSH-Server: dessen Adresse"
+
+msgid "POST sends a body, as a search or GraphQL wants it"
+msgstr "POST sendet einen Body, wie es eine Suche oder GraphQL verlangt"
+
+msgid "Seconds to wait for the next piece of an answer"
+msgstr "Sekunden, die auf das nächste Stück einer Antwort gewartet wird"
+
+msgid "The ID that the service gave to this client"
+msgstr "Die ID, die der Dienst diesem Client gegeben hat"
+
+msgid "The WebDAV address, such as https://cloud.example.com/remote.php/dav/files/etl. Nextcloud shows it in the settings of its files"
+msgstr "Die WebDAV-Adresse, etwa https://cloud.example.com/remote.php/dav/files/etl. Nextcloud zeigt sie in den Einstellungen seiner Dateien"
+
+msgid "The column in which it starts, from 0 to 11"
+msgstr "Die Spalte, in der es beginnt, von 0 bis 11"
+
+msgid "The column that it is about"
+msgstr "Die Spalte, um die es geht"
+
+msgid "The column whose cells have a color"
+msgstr "Die Spalte, deren Zellen eine Farbe haben"
+
+msgid "The column. It counts for every item that has it"
+msgstr "Die Spalte. Sie gilt für jedes Element, das sie hat"
+
+msgid "The first rows of a dataset or of a query, with what they add up to."
+msgstr "Die ersten Zeilen eines Datensatzes oder einer Abfrage, mit dem, was sie ergeben."
+
+msgid "The folder, such as exports. Empty is everything at the address"
+msgstr "Der Ordner, etwa exports. Leer ist alles unter der Adresse"
+
+msgid "The key of the SSH server, or its fingerprint with SHA256 in front. A test shows it"
+msgstr "Der Schlüssel des SSH-Servers oder sein Fingerabdruck mit SHA256 davor. Ein Test zeigt ihn"
+
+msgid "The last row: a number for all rows, also the ones that are not shown"
+msgstr "Die letzte Zeile: eine Zahl für alle Zeilen, auch für die, die nicht gezeigt werden"
+
+msgid "The projects that may read its snapshot in prod, or true for every project on the server"
+msgstr "Die Projekte, die seinen Snapshot in prod lesen dürfen, oder true für jedes Projekt auf dem Server"
+
+msgid "The row in which it starts, from 0. A row is 40 pixels high"
+msgstr "Die Zeile, in der es beginnt, ab 0. Eine Zeile ist 40 Pixel hoch"
+
+msgid "The secret that belongs to the ID"
+msgstr "Das Geheimnis, das zu der ID gehört"
+
+msgid "To read: a dataset that another project shares, as PROJECT/DATASET. It needs no connection"
+msgstr "Zum Lesen: ein Datensatz, den ein anderes Projekt teilt, als PROJEKT/DATENSATZ. Er braucht keine Verbindung"
+
+msgid "What a rule compares the cells with"
+msgstr "Womit eine Regel die Zellen vergleicht"
+
+msgid "What readers can filter the page by. Everybody who sees its numbers sees the values of the column"
+msgstr "Wonach Leser die Seite filtern können. Alle, die ihre Zahlen sehen, sehen auch die Werte der Spalte"
+
+msgid "What the filter is called, when that is not the name of the column"
+msgstr "Wie der Filter heißt, wenn es nicht der Name der Spalte ist"
+
+msgid "What the token is for. Several are parted by a space"
+msgstr "Wofür das Token gilt. Mehrere werden durch ein Leerzeichen getrennt"
+
+msgid "Where OAuth hands out tokens, such as https://example.com/token"
+msgstr "Wo OAuth Tokens ausgibt, etwa https://example.com/token"
+
+msgid "Where an item stands on the grid of a page, and how large it is there."
+msgstr "Wo ein Element im Raster einer Seite steht und wie groß es dort ist."
+
+msgid "Where it stands on the page and how large it is. Without it, items follow each other"
+msgstr "Wo es auf der Seite steht und wie groß es ist. Ohne diese Angabe folgen die Elemente aufeinander"
+
+msgid "Where the parameter goes. In a JSON body, page.after is the part after of page"
+msgstr "Wohin der Parameter kommt. In einem JSON-Body ist page.after der Teil after von page"
+
+msgid "Whether a build may send a POST, which can change something in the service"
+msgstr "Ob ein Build ein POST senden darf, das im Dienst etwas ändern kann"
+
+msgid "Which color"
+msgstr "Welche Farbe"

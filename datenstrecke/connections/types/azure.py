@@ -10,6 +10,7 @@ class Azure(BaseFileConnection):
     """Azure Blob Storage and Data Lake Storage."""
 
     secrets: ClassVar[tuple[str, ...]] = ("account_key",)
+    tuning: ClassVar[tuple[str, ...]] = ("container",)
     type: Literal["azure"] = "azure"
     container: str = Field(description="Container, with an optional prefix")
     account_name: str

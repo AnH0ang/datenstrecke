@@ -175,6 +175,21 @@ def test_a_query_joins_datasets(sales):
     assert (answer["total"], rows.to_dicts()) == (1, [{"shop": "Köln", "total": 500.0}])
 
 
+@pytest.mark.parametrize(
+    ("query", "read"),
+    [
+        ("SELECT id AS kept FROM sales", ["sales"]),
+        ("SELECT shop FROM kept WHERE id IN (SELECT id FROM sales)", ["sales", "kept"]),
+        ("WITH kept AS (SELECT * FROM sales) SELECT * FROM kept", ["sales"]),
+        ("SELECT 'kept' AS name, ${run.date} AS day", []),
+    ],
+)
+def test_a_name_that_is_only_a_column_is_no_dataset_that_was_read(sales, query, read):
+    asked = BaseExploration.parse({"type": "rows", "query": query})
+    assert asked.explore(sales.workspace()).rows is not None
+    assert sorted(asked.datasets_read(sales.workspace())) == sorted(read)
+
+
 def test_a_query_knows_the_variables(sales):
     assert explore(sales, "rows", query="SELECT ${run.date} AS day")[1].item() == date(2026, 12, 26)
 
@@ -324,6 +339,19 @@ def test_a_heat_map_has_a_value_for_each_pair_of_places(sales):
     assert (few["row_axis"]["places"], few["row_axis"]["left_out"], few["left_out"]) == (["Bonn"], 3, 0)
     with pytest.raises(DefinitionError, match="more than 10,000 cells"):
         explore(sales, "chart", node="kept", kind="heatmap", x="day", row="amount", every="hour", bins=200)
+
+
+def test_a_trend_has_a_number_for_each_period(sales):
+    seen = {"kind": "figure", "trend": "seen", "every": "hour", "y": "amount", "measure": "sum"}
+    answer, _ = explore(sales, "chart", node="kept", **seen)
+    assert (answer["axis"], answer["every"], len(answer["places"])) == ("time", "hour", 6)
+    assert {point["x"][11:13]: point["y"] for point in answer["points"]} == {
+        "00": 10, "01": 20, "02": 30, "03": 40, "04": 500, "05": 0,
+    }  # fmt: skip
+    with pytest.raises(DefinitionError, match="A trend needs dates, and shop is of the type String"):
+        explore(sales, "chart", node="kept", kind="figure", trend="shop")
+    with pytest.raises(DefinitionError, match="Only a key figure has a trend"):
+        explore(sales, "chart", node="kept", kind="bar", x="shop", trend="day")
 
 
 @pytest.mark.parametrize(

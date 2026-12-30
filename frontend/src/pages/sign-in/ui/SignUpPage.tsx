@@ -2,57 +2,96 @@ import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { useMutation } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
+import { useState } from "react";
+import { toast } from "sonner";
 
-import { accountCreateMutation, errorText } from "@/shared/api";
+import { useSession } from "@/entities/session";
+import { errorText, signUpBeginMutation } from "@/shared/api";
 import { email, every, Form, required, useAppForm } from "@/shared/form";
 import { Button } from "@/shared/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
-import { FieldDescription, FieldError, FieldGroup } from "@/shared/ui/field";
+import { FieldDescription, FieldGroup, FieldSeparator } from "@/shared/ui/field";
 
-const FIELDS = [
-  { name: "name", label: t`Name`, type: "text", autoComplete: "name", check: required },
-  { name: "email", label: t`E-mail`, type: "email", autoComplete: "username", check: every(required, email) },
-  { name: "password", label: t`Password`, type: "password", autoComplete: "new-password", check: required },
-] as const;
+import { Entrance } from "./Entrance";
+import { LinkSent } from "./LinkSent";
+import { ProviderButtons } from "./ProviderButtons";
 
+/** The first step to an account: a provider, or an address. The link in the mail leads to the `SignUpConfirmPage`. */
 export function SignUpPage() {
-  const signUp = useMutation({ ...accountCreateMutation(), onSuccess: () => window.location.assign("/") });
+  const { data: session } = useSession();
+  const providers = session?.providers.filter((provider) => provider.sign_up) ?? [];
+  const open = session && (session.sign_up || providers.length > 0);
+  const [sentTo, setSentTo] = useState("");
+  const begin = useMutation({ ...signUpBeginMutation(), onSuccess: (_, { body }) => setSentTo(body.email) });
+  const error = begin.isError ? errorText(begin.error) : undefined;
   const form = useAppForm({
-    defaultValues: { name: "", email: "", password: "" },
-    onSubmit: ({ value }) => signUp.mutate({ body: value }),
+    defaultValues: { email: "" },
+    onSubmit: ({ value }) => begin.mutate({ body: value }),
   });
+  if (sentTo)
+    return (
+      <LinkSent
+        pending={begin.isPending}
+        error={error}
+        onAgain={() => begin.mutate({ body: { email: sentTo } }, { onSuccess: () => toast.success(t`Sent again`) })}
+        onRestart={() => setSentTo("")}
+      >
+        <Trans>
+          A link is on its way to <b>{sentTo}</b>. Open it to choose a password. It works for one day.
+        </Trans>
+      </LinkSent>
+    );
   return (
-    <main className="flex min-h-svh flex-col items-center justify-center paper gap-6 bg-background p-6">
-      <Card className="w-full max-w-sm">
-        <CardHeader>
-          <CardTitle className="text-xl">
-            <Trans>Sign up</Trans>
-          </CardTitle>
-          <CardDescription>
-            <Trans>You see a project once somebody gives you a role in it.</Trans>
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
+    <Entrance
+      title={t`Sign up`}
+      description={
+        open &&
+        (session.sign_up_projects
+          ? t`Look around in a demo project, or start with your own data.`
+          : t`You see a project once somebody gives you a role in it.`)
+      }
+    >
+      <FieldGroup>
+        {providers.length > 0 && <ProviderButtons providers={providers} to="/" />}
+        {providers.length > 0 && session?.sign_up && (
+          <FieldSeparator>
+            <Trans>or</Trans>
+          </FieldSeparator>
+        )}
+        {session?.sign_up && (
           <Form form={form}>
             <FieldGroup>
-              {FIELDS.map(({ name, check, ...input }) => (
-                <form.AppField key={name} name={name} validators={{ onSubmit: check }}>
-                  {(field) => <field.TextField id={name} {...input} />}
-                </form.AppField>
-              ))}
-              {signUp.isError && <FieldError>{errorText(signUp.error)}</FieldError>}
-              <Button type="submit" disabled={signUp.isPending}>
-                <Trans>Sign up</Trans>
+              <form.AppField name="email" validators={{ onSubmit: every(required, email) }}>
+                {(field) => (
+                  <field.TextField
+                    id="email"
+                    label={t`E-mail`}
+                    type="email"
+                    autoComplete="username"
+                    autoFocus
+                    description={t`You get a link that shows that the address is yours.`}
+                    error={error}
+                  />
+                )}
+              </form.AppField>
+              <Button type="submit" disabled={begin.isPending}>
+                <Trans>Go on</Trans>
               </Button>
-              <FieldDescription className="text-center">
-                <Trans>
-                  Have an account? <Link to="/sign-in">Sign in</Link>
-                </Trans>
-              </FieldDescription>
             </FieldGroup>
           </Form>
-        </CardContent>
-      </Card>
-    </main>
+        )}
+        {session && !open && (
+          <p className="text-sm">
+            <Trans>
+              You need an invitation here. Ask an administrator, or somebody who can add members to a project.
+            </Trans>
+          </p>
+        )}
+        <FieldDescription className="text-center">
+          <Trans>
+            Have an account? <Link to="/sign-in">Sign in</Link>
+          </Trans>
+        </FieldDescription>
+      </FieldGroup>
+    </Entrance>
   );
 }

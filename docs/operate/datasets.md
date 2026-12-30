@@ -16,7 +16,9 @@ To narrow it down, do one of the following:
 - Enter a name, a part of a description, or a column name in the search field. The search also finds columns.
 - Click **Stale** to see the datasets whose snapshot doesn't match their definition.
 - Click **Failing checks** to see the datasets with a failed check.
-- Choose an owner, a tag, or a label. These filters show up once a dataset of the project has one. They are part of the address, so you can send the filtered list to somebody.
+- Choose an owner, a tag, or a label. These filters show up once a dataset of the project has one.
+
+The search and all filters are part of the address, so you can send the filtered list to somebody, and going back from a dataset brings you to the same list.
 
 The **State** column shows one of the following values:
 
@@ -27,6 +29,8 @@ The **State** column shows one of the following values:
 | **Never built** | The dataset has no snapshot in this environment. |
 | **Read in place** | A dataset that is read from files. The files are scanned where they are, so there's no snapshot. |
 | **Typed in** | A [typed table](../reference/datasets.md#typed-tables). Its rows stand in the flow file, so there's no snapshot. |
+
+In `prod`, a dataset can also be **Too old**: its snapshot is older than its [highest age](#say-how-old-a-dataset-may-get), which stands below the time of the last build.
 
 To bring everything up to date, click **Build all**.
 
@@ -74,7 +78,7 @@ A dataset can name its owner, have tags to find it by, and carry a label that sa
 
 | Label | Meaning |
 | --- | --- |
-| **Certified** | Somebody has checked it, and others can rely on it. |
+| **Certified** | Somebody has checked it, and others can rely on it. It keeps its columns: a branch that removes one, or changes its type, [needs an approval](publish.md#certified-datasets). |
 | **Deprecated** | Nobody should build on it any more. It can name the dataset to use instead. |
 
 1. Switch to a branch, and open the page of the dataset.
@@ -84,10 +88,23 @@ A dataset can name its owner, have tags to find it by, and carry a label that sa
 1. Optional: Choose a label. For a deprecated dataset, choose what to **Use instead**.
 1. Click **Save**.
 
-The Studio writes them to the flow file as a commit. You can also change them in the inspector of the canvas, under **Owner, tags and label**. For a model, they are on its **Card** tab.
+The Studio writes them to the flow file as a commit. You can also change them in the inspector of the canvas, under **Owner, tags, label and age**. For a model, they are on its **Card** tab.
 They count for everybody once you [publish the branch](publish.md). They aren't part of a fingerprint, so changing them rebuilds nothing.
 
+To let another project read a dataset, see [Share data between projects](share-data.md).
+
 The check warns about each transform, each check, and each [report](reports.md) that reads a deprecated dataset, and names the replacement. Only the transform that makes the replacement out of the old dataset gets none. A warning doesn't stop a build or a publish.
+
+## Say how old a dataset may get
+
+People who read a dataset count on somebody building it. To say how old its snapshot in `prod` may get:
+
+1. Switch to a branch, and open the page of the dataset.
+1. On the **Overview** tab, under **Owner and tags**, click **Add** or **Edit**.
+1. Under **Highest age**, enter a whole number and a unit: `m`, `h`, `d`, or `w`. For a dataset that is built every night, `26h` leaves two hours for a late build.
+1. Click **Save**, and then [publish the branch](publish.md).
+
+When the snapshot gets older than that, the page of the dataset and the list say **Too old**. To get a message as well, add the event **A dataset is too old** to a [rule for notifications](notifications.md#choose-when-to-send). The message names the owner.
 
 ## See the profile of a column
 

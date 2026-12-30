@@ -35,6 +35,8 @@ class PackageChange(BaseModel):
     commit = models.CharField(max_length=40, blank=True)
     """Empty while it runs, and when nothing had to change."""
     actor = models.ForeignKey(User, on_delete=models.CASCADE, related_name="+")
+    token_maker = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    """The person who made the token of the service account that asked, and so stands behind the commit."""
     started_at = models.DateTimeField(null=True, blank=True)
     finished_at = models.DateTimeField(null=True, blank=True)
 

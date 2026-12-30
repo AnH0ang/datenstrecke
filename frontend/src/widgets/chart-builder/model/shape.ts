@@ -119,3 +119,29 @@ export function logAxis(values: (number | null)[]): { domain: [number, number]; 
   const tens = within([1]);
   return { domain, ticks: tens.length >= 3 ? tens : within([1, 2, 5]) };
 }
+
+export type Trend = {
+  value: number | null;
+  /** The period that the value is of. Empty without a trend. */
+  period: string;
+  /** How the value differs from the one before, as a part of that one. */
+  change: number | null;
+  before: string;
+  values: (number | null)[];
+};
+
+/** A key figure: its number, or the one of the last period and how that differs from the period before. */
+export function trendOf(answer: ChartCreateOutput, spec: ChartSpec): Trend {
+  if (!spec.trend) return { value: answer.points[0]?.y ?? null, period: "", change: null, before: "", values: [] };
+  const bars = barsOf(answer, spec);
+  const values = bars.map((bar) => bar.s0 ?? null);
+  const [value = null, last = null] = [values.at(-1), values.at(-2)];
+  return {
+    value,
+    period: bars.at(-1)?.label ?? "",
+    // Nothing is a part of 0.
+    change: value === null || !last ? null : (value - last) / Math.abs(last),
+    before: bars.at(-2)?.label ?? "",
+    values,
+  };
+}

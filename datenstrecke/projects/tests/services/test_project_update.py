@@ -27,3 +27,17 @@ def test_a_project_outlives_who_made_it(django_user_model):
     # The account is gone, so `created_by` is empty. The settings can still be changed.
     project = ProjectFactory(created_by=None)
     assert project_update(project=project, data={"keep_snapshots": 9}).keep_snapshots == 9
+
+
+def test_the_token_of_the_git_host_goes_to_no_other_address(shop):
+    project_update(project=shop, data={"remote_url": "https://git.example.com/shop", "remote_token": "hush"})
+    with pytest.raises(ApplicationError, match="the token has to be given again") as refused:
+        project_update(project=shop, data={"remote_url": "https://evil.example.com/shop"})
+    assert refused.value.code == "secrets_needed"
+    shop.refresh_from_db()
+    assert (shop.remote_url, shop.remote_token) == ("https://git.example.com/shop", "hush")
+    project_update(project=shop, data={"remote_url": "https://git.example.com/shop", "keep_days": 3})
+    assert shop.remote_token == "hush"
+    project_update(project=shop, data={"remote_url": ""})
+    shop.refresh_from_db()
+    assert not shop.remote_token

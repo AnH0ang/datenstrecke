@@ -7,6 +7,7 @@ export PORTLESS_PORT := env("PORTLESS_PORT", "1355")
 
 # The name in .env goes first, because the volumes belong to it.
 project := env("COMPOSE_PROJECT_NAME", lowercase(file_name(justfile_directory())))
+just := quote(just_executable()) + " --justfile " + quote(justfile())
 compose := "portless compose -p " + project + " -f docker-compose.yml -f docker-compose.dev.yml"
 
 # List available recipes
@@ -40,23 +41,26 @@ upgrade: && sync
 # Run the app with hot reload
 [group('dev')]
 dev *args: welcome
-    {{ compose }} up --build --watch --remove-orphans "$@"
+    DATENSTRECKE_STUDIO_URL="${DATENSTRECKE_STUDIO_URL:-$({{ just }} address studio "${DATENSTRECKE_PORT:-8080}")}" {{ compose }} up --build --watch --remove-orphans "$@"
+
+# Where a service of the stack is. The port is for a start without portless
+[private]
+@address name port:
+    if [ "${PORTLESS:-1}" = 0 ]; then echo "http://localhost:$2"; else portless get --no-worktree "$1.{{ project }}"; fi
 
 [private]
 welcome:
     #!/usr/bin/env bash
     set -euo pipefail
-    if [ "${PORTLESS:-1}" = 0 ]; then
-        url="http://localhost:${DATENSTRECKE_PORT:-8080}"
-    else
-        url=$(portless get --no-worktree studio.{{ project }})
-    fi
+    url=$({{ just }} address studio "${DATENSTRECKE_PORT:-8080}")
+    mail=$({{ just }} address mail "${DATENSTRECKE_MAIL_PORT:-8025}")
     echo
     echo "════════════════════════════════════════════════════════════════════════"
     echo
     echo "  🚀 Welcome to datenstrecke!"
     echo
     echo "  Studio     $url"
+    echo "  Mail       $mail (what the app sends to anybody)"
     echo "  API        $url/api/v1/schema/openapi.yaml"
     echo "  MLflow     $url/mlflow/"
     echo "  Temporal   $url/temporal/"

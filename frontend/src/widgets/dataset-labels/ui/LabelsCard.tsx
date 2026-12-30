@@ -3,7 +3,7 @@ import { Trans } from "@lingui/react/macro";
 import { PencilIcon } from "lucide-react";
 import { useState } from "react";
 
-import { TagLinks, TrustBadge } from "@/entities/dataset";
+import { AgeBadge, TagLinks, TrustBadge } from "@/entities/dataset";
 import { useEnvironment } from "@/entities/environment";
 import type { NodeState } from "@/shared/api";
 import { ActionButton, Facts } from "@/shared/kit";
@@ -12,13 +12,13 @@ import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/shared/u
 import { InsteadLink } from "./InsteadLink";
 import { LabelsForm } from "./LabelsForm";
 
-export type Labels = Pick<NodeState, "node" | "kind" | "owner" | "tags" | "trust" | "instead">;
+export type Labels = Pick<NodeState, "node" | "kind" | "owner" | "tags" | "trust" | "instead" | "max_age" | "outdated">;
 
-/** Who answers for a dataset, how it is found, and whether others should build on it. */
+/** Who answers for a dataset, how it is found, whether others should build on it, and how old it may get. */
 export function LabelsCard({ state }: { state: Labels }) {
   const { project, env, locked } = useEnvironment();
   const [editing, setEditing] = useState(false);
-  const empty = !state.owner && !state.tags.length && !state.trust;
+  const empty = !state.owner && !state.tags.length && !state.trust && !state.max_age;
   return (
     <Card className="gap-4 py-5">
       <CardHeader className="px-5">
@@ -48,6 +48,15 @@ export function LabelsCard({ state }: { state: Labels }) {
               ...(state.instead
                 ? {
                     [t`Use instead`]: <InsteadLink kind={state.kind} instead={state.instead} />,
+                  }
+                : {}),
+              ...(state.max_age
+                ? {
+                    [t`Highest age`]: (
+                      <span className="flex items-center gap-2">
+                        {state.max_age} <AgeBadge state={state} />
+                      </span>
+                    ),
                   }
                 : {}),
               ...(state.tags.length ? { [t`Tags`]: <TagLinks project={project} env={env} tags={state.tags} /> } : {}),
