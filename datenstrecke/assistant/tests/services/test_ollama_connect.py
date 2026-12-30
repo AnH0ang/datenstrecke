@@ -27,3 +27,11 @@ def test_without_ollama_a_project_starts_without_a_model(server, shop, owner):
     call_command("setup")
     assert connected(shop) == []
     assert connected(project_create(slug="other", actor=owner)) == []
+
+
+def test_a_list_of_allowed_hosts_does_not_have_to_name_it(server, shop, owner, settings):
+    settings.OLLAMA_MODEL, settings.OLLAMA_URL = "qwen3.5:2b", "http://ollama:11434/v1"
+    settings.LANGUAGE_MODEL_HOSTS = ["api.openai.com"]
+    call_command("setup")
+    assert len(connected(shop)) == 1
+    assert len(connected(project_create(slug="other", actor=owner))) == 1

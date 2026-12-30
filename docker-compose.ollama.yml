@@ -6,6 +6,7 @@ x-ollama: &ollama
 services:
   ollama:
     <<: *ollama
+    restart: unless-stopped
     environment:
       OLLAMA_CONTEXT_LENGTH: "16384"   # with the default of 4096, a flow does not fit beside the instructions
     volumes:
