@@ -13,16 +13,16 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
+      - uses: jdx/mise-action@v5
         with:
           install_args: python uv
       - run: uv build
       # PyPI never takes the same version twice, so a package that doesn't start must not get there.
       - run: uv run --isolated --no-project --with dist/*.whl datenstrecke --help
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      - uses: actions/upload-artifact@v7
         with:
           name: dist
           path: dist/
@@ -39,8 +39,8 @@ jobs:
       name: pypi
       url: https://pypi.org/project/datenstrecke/
     steps:
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      - uses: actions/download-artifact@v8
         with:
           name: dist
           path: dist/
-      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+      - uses: pypa/gh-action-pypi-publish@release/v1

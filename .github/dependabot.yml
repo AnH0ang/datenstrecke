@@ -1,5 +1,5 @@
-# The workflows name each action by its commit, because a tag can be moved to other code. This keeps those commits current,
-# with one pull request a week. The cooldown leaves time to notice a release that somebody has tampered with.
+# The workflows name each action by the tag of its major version, which gets its fixes by itself. This opens one pull request
+# a week when there is a new major version. The cooldown leaves time to notice a release that somebody has tampered with.
 version: 2
 updates:
   - package-ecosystem: github-actions

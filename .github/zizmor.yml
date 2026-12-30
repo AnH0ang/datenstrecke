@@ -1,0 +1,6 @@
+# The workflows name actions by their tags on purpose, and not by commits.
+rules:
+  unpinned-uses:
+    config:
+      policies:
+        "*": ref-pin

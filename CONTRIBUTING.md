@@ -250,15 +250,14 @@ PyPI needs no token. It trusts the workflow, once the owner of the project on Py
 
 `.github/workflows/ci.yaml` runs for every pull request and for every push to `main`:
 
-| Job      | Pull request | `main` | What it does                                                                |
-| -------- | ------------ | ------ | --------------------------------------------------------------------------- |
-| `check`  | Yes          | Yes    | `just verify`                                                               |
-| `test`   | Yes          | Yes    | `just test`                                                                 |
-| `image`  | No           | Yes    | Builds the [image](#images) and pushes it, next to the checks               |
-| `deploy` | No           | Yes    | Lets the [demo](#the-demo) run the image, once all jobs above have finished |
+| Job     | Pull request | `main` | What it does                                                  |
+| ------- | ------------ | ------ | ------------------------------------------------------------- |
+| `check` | Yes          | Yes    | `just verify`                                                 |
+| `test`  | Yes          | Yes    | `just test`                                                   |
+| `image` | No           | Yes    | Builds the [image](#images) and pushes it, next to the checks |
 
 - **A push is one run.** Merging a stack of pull requests pushes all of its commits at once, so only the last one is checked and becomes an image.
-- **Actions are pinned to a commit**, with the version in a comment, because a tag can be moved to other code. Dependabot opens a pull request once a week with the new versions, after they have been out for seven days.
+- **Actions have the tag of their major version**, such as `@v7`, so they get fixes by themselves. Dependabot opens a pull request when there is a new major version, once it has been out for seven days.
 - **`just verify-workflows`** checks the workflows with [actionlint](https://github.com/rhysd/actionlint) and [zizmor](https://docs.zizmor.sh), which finds holes in their security. `just verify` runs it too.
 
 ## Images
@@ -273,30 +272,6 @@ PyPI needs no token. It trusts the workflow, once the owner of the project on Py
 
 - **`latest` is always the newest release**, the one that GitHub marks as **Latest**. A commit on `main` never gets it, and neither does an old release whose workflow runs again.
 - **To try a commit before its release**, set `DATENSTRECKE_IMAGE_TAG` in `.env` to its tag. [Back up the volumes](docs/self-hosting/docker-compose.md#back-up) first, because an older version may not work with the migrated database.
-
-## The demo
-
-[demo.datenstrecke.com](https://demo.datenstrecke.com) runs the newest commit of `main`. The job `deploy` writes the tag of the image into a shared variable of [Dokploy](https://dokploy.com), starts a deployment, and fails if the deployment does. Dokploy takes `docker-compose.yml` from `main`.
-
-- **Only the newest commit is deployed.** If another one was merged meanwhile, the job is skipped, and the run of the other commit deploys both.
-- **Each deployment interrupts the demo** for about a minute, and ends open notebook sessions.
-- **To go back**, revert the commit. An older image may not work with the migrated database.
-- **To pause**, delete the variable `DOKPLOY_URL` on GitHub. Without it, such as in a fork, nothing is deployed.
-
-The job needs the following, all under **Settings** in the repository on GitHub:
-
-| Name                                                             | Where                       | Value                                                                                                                                                                            |
-| ---------------------------------------------------------------- | --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `DOKPLOY_URL`                                                    | Variable of the repository  | The address of Dokploy, without a slash at the end                                                                                                                               |
-| `DOKPLOY_COMPOSE_ID`, `DOKPLOY_ENVIRONMENT_ID`                   | Variables of the repository | The IDs of the service and of its environment in Dokploy                                                                                                                         |
-| `DOKPLOY_API_KEY`                                                | Secret of `demo`            | An API key of Dokploy that is limited to this service, without further permissions                                                                                               |
-| `CLOUDFLARE_ACCESS_CLIENT_ID`, `CLOUDFLARE_ACCESS_CLIENT_SECRET` | Secrets of `demo`           | A [service token](https://developers.cloudflare.com/cloudflare-one/access-controls/service-credentials/service-tokens/), which a **Service Auth** policy lets through to Dokploy |
-
-`demo` is an environment that only `main` can deploy to. In Dokploy, the service has the branch `main` and this line in its environment:
-
-```bash
-DATENSTRECKE_IMAGE_TAG=${{environment.DATENSTRECKE_IMAGE_TAG}}
-```
 
 ## Not built yet
 
