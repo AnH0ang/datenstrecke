@@ -3,16 +3,20 @@ title: Trips in the city
 description: How much people ride, when, and where they start.
 viewers: true   # once published, also for people who may not see single rows
 
+filters:   # what readers can narrow the page down to
+  - {column: district, label: District}
+  - {column: rider, label: Rider}
+
 items:
   - type: chart
     title: Trips
-    dataset: trips
+    dataset: trips_located
     kind: figure
     width: quarter
 
   - type: chart
     title: Bikes in use
-    dataset: trips
+    dataset: trips_located
     kind: figure
     y: bike_id
     measure: distinct
@@ -20,18 +24,22 @@ items:
 
   - type: chart
     title: Minutes of a usual trip
-    dataset: trips
+    dataset: trips_located
     kind: figure
     y: minutes
     measure: median
     width: quarter
 
   - type: chart
-    title: Trips on the best day of a station
+    title: Trips on the last day
     dataset: station_days
     kind: figure
     y: trips
-    measure: max
+    measure: sum
+    trend: day   # next to the day before, with a line of all days
+    every: day
+    references:
+      - {value: 100, label: Goal}
     width: quarter
 
   - type: chart
@@ -62,9 +70,10 @@ items:
 
   - type: chart
     title: Trips by weekday and hour
+    hide_title: true   # the text above says it
     query: |
-      SELECT STRFTIME(started_at, '%u %a') AS weekday, EXTRACT(HOUR FROM started_at) AS hour
-      FROM trips
+      SELECT STRFTIME(started_at, '%u %a') AS weekday, EXTRACT(HOUR FROM started_at) AS hour, district, rider
+      FROM trips_located
     kind: heatmap
     x: hour
     row: weekday
@@ -101,6 +110,7 @@ items:
 
   - type: table
     title: The busiest stations
+    note: Each trip counts for the station where it starts.
     query: |
       SELECT name, district, docks, ROUND(trips_per_day, 1) AS trips_per_day
       FROM stations_ranked

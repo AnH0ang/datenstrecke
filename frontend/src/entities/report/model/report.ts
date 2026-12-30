@@ -9,11 +9,19 @@ export const WIDTHS: Record<Width, string> = {
   full: "Whole row",
 };
 
+/** A column by which readers narrow down a report. */
+export type ReportFilter = { column: string; label?: string };
+
 /** One part of a report as it stands in the file. A chart has its settings beside these fields. */
 export type ReportItem = {
   type: "chart" | "table" | "text";
   title?: string;
+  hide_title?: boolean;
+  /** A sentence below the title. */
+  note?: string;
   width?: Width;
+  /** Where it stands and how large it is. `placeRead` tells whether that makes sense. */
+  place?: unknown;
   dataset?: string;
   query?: string;
   filters?: unknown;
@@ -27,25 +35,30 @@ export type Report = {
   viewers: boolean;
   /** The e-mail channels that get it when its data is new, as the file writes it. */
   send_to: string[];
+  filters: ReportFilter[];
   items: ReportItem[];
 };
 
 const TYPES = ["chart", "table", "text"];
-
-export const widthOf = (item: ReportItem): Width =>
-  item.width && item.width in WIDTHS ? item.width : item.type === "text" ? "full" : "half";
 
 /** A report from its file, or null for text that is none. The engine says what is wrong with it. */
 export function reportRead(text: string): Report | null {
   const document = parseDocument(text, { version: "1.2" });
   const value: unknown = document.errors.length ? null : document.toJS();
   if (typeof value !== "object" || value === null) return null;
-  const { title, description, viewers, send_to, items } = value as Record<string, unknown>;
+  const { title, description, viewers, send_to, filters, items } = value as Record<string, unknown>;
   return {
     title: typeof title === "string" ? title : "",
     description: typeof description === "string" ? description : "",
     viewers: viewers === true,
     send_to: Array.isArray(send_to) ? send_to.filter((name) => typeof name === "string") : [],
+    filters: Array.isArray(filters)
+      ? filters.flatMap((filter: Partial<ReportFilter> | null) =>
+          typeof filter?.column === "string"
+            ? [{ column: filter.column, ...(typeof filter.label === "string" ? { label: filter.label } : {}) }]
+            : [],
+        )
+      : [],
     items: Array.isArray(items)
       ? items.filter((item: Partial<ReportItem> | null): item is ReportItem => TYPES.includes(item?.type ?? ""))
       : [],

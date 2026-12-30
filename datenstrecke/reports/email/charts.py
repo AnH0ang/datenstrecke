@@ -26,7 +26,7 @@ def chart_block(item: ChartItem, answer: ChartAnswer) -> Figure | Grid:
     title = item.title or title_of(item, answer.every)
     match item.kind:
         case "figure":
-            return Figure(title, shown(answer.points[0].y if answer.points else None))
+            return figure_block(item, answer, title)
         case "scatter":
             return Grid(title, note=f"{answer.rows:,} rows, which only a drawing can show")
         case "heatmap":
@@ -35,6 +35,26 @@ def chart_block(item: ChartItem, answer: ChartAnswer) -> Figure | Grid:
             return boxes(item, answer, title)
         case _:
             return bars(item, answer, title)
+
+
+def figure_block(item: ChartItem, answer: ChartAnswer, title: str) -> Figure:
+    """The number, and what it is compared with: the period before, and a goal."""
+    found = {point.x: point.y for point in answer.points}
+    nothing = 0.0 if item.measure in ("count", "sum") else None
+    values = [found.get(place, nothing) for place in answer.places] if item.trend else [*found.values()]
+    now, before = values[-1] if values else None, values[-2] if len(values) > 1 else None
+    notes = []
+    if item.trend and answer.places:
+        notes.append(label(answer.places[-1], answer))
+    if now is not None and before:
+        change = percent((now - before) / abs(before))
+        sign = "+" if now > before and change[0].isdigit() else ""
+        notes.append(f"{sign}{change} from {label(answer.places[-2], answer)}")
+    if item.references:
+        goal = item.references[0]
+        reached = f", {percent(now / goal.value)} of it" if now is not None and goal.value > 0 else ""
+        notes.append(f"{goal.label or 'Goal'}: {figure(goal.value)}{reached}")
+    return Figure(title, shown(now), " · ".join(notes))
 
 
 def bars(item: ChartItem, answer: ChartAnswer, title: str) -> Grid:

@@ -85,8 +85,8 @@ export function ReportListPage() {
                 </div>
               }
             >
-              A report keeps what is worth looking at again, for people who don't build flows. Draw a chart or run a
-              query, then click <strong>Add to report</strong> above it.
+              A report keeps what is worth looking at again, for people who don't build flows. Start with an empty one,
+              or draw a chart or run a query, and click <strong>Add to report</strong> above it.
             </EmptyState>
           )
         }

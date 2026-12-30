@@ -68,6 +68,28 @@ def test_key_figures_stand_together(folder):
     assert letter.html.count('role="presentation"') == 2 + 2
 
 
+def test_a_key_figure_says_what_it_is_compared_with(folder):
+    days = [f"2026-0{month}-10" for month in (1, 1, 2, 3)]
+    orders = pl.DataFrame({"day": days, "amount": [10, 10, 40, 50]}).with_columns(pl.col("day").str.to_date())
+    orders.write_parquet(folder.root / "data/orders.parquet")
+    items = """\
+  - type: chart
+    title: Money
+    note: Without returns
+    dataset: orders
+    kind: figure
+    y: amount
+    measure: sum
+    trend: day
+    every: month
+    references: [{value: 200, label: Plan}]
+"""
+    letter = written(folder, items)
+    note = "Without returns · Mar 2026 · +25.0% from Feb 2026 · Plan: 200, 25.0% of it"
+    assert lines(letter)[2] == f"Money: 50 ({note})"
+    assert note in letter.html
+
+
 def test_a_table_has_its_totals_and_shares(folder):
     items = """\
   - type: table

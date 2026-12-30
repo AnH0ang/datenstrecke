@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 
 import type { ChartCreateOutput } from "@/shared/api";
 
-import { barsOf, boxesOf, cellsOf, dotsOf, logAxis, placeLabel } from "./shape";
+import { barsOf, boxesOf, cellsOf, dotsOf, logAxis, placeLabel, trendOf } from "./shape";
 import { specFit, specMissing, specPair, specRead, specResult, specStart, specTitle } from "./spec";
 
 const EMPTY: ChartCreateOutput = {
@@ -169,4 +169,32 @@ test("two columns have the chart that fits their types", () => {
   expect(specPair(word, flag)).toEqual({ kind: "bar", x: "word", color: "flag" });
   expect(specPair(n, day)).toEqual({ kind: "line", x: "day", y: "n", measure: "mean" });
   expect(specPair(flag, day)).toEqual({ kind: "bar", x: "day", color: "flag" });
+});
+
+test("a trend compares the last period with the one before", () => {
+  const spec = { kind: "figure", x: "", trend: "day", y: "amount", measure: "sum" } as const;
+  const point = { series: "", row: null, low: null, q25: null, q75: null, high: null };
+  const answer = {
+    axis: "time" as const,
+    places: ["2026-01-01", "2026-02-01", "2026-03-01"],
+    step: null,
+    every: "month",
+    row_axis: null,
+    series: [""],
+    points: [
+      { ...point, x: "2026-01-01", y: 10 },
+      { ...point, x: "2026-02-01", y: 40 },
+      { ...point, x: "2026-03-01", y: 30 },
+    ],
+    rows: 3,
+    drawn: null,
+    left_out: 0,
+  };
+  const trend = { value: 30, period: "Mar 2026", change: -0.25, before: "Feb 2026", values: [10, 40, 30] };
+  expect(trendOf(answer, spec)).toEqual(trend);
+  // A period without rows adds up to 0, and nothing is a part of 0.
+  const gap = { ...answer, points: [{ ...point, x: "2026-03-01", y: 30 }] };
+  expect(trendOf(gap, spec)).toMatchObject({ value: 30, change: null, values: [0, 0, 30] });
+  expect(trendOf(gap, { ...spec, measure: "mean" }).values).toEqual([null, null, 30]);
+  expect(trendOf(answer, { kind: "figure", x: "" })).toMatchObject({ value: 10, period: "", values: [] });
 });

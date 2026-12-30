@@ -31,7 +31,7 @@ from datenstrecke.flows.plugins import broken_shown
 from datenstrecke.flows.preview import preview_read
 from datenstrecke.flows.profile import profile_read
 from datenstrecke.registry.questions import BaseQuestion
-from datenstrecke.reports.reading import report_read
+from datenstrecke.reports.reading import draft_read, report_read
 from datenstrecke.runs.executor import step_run
 from datenstrecke.runs.payload import Payload, secrets_read
 from datenstrecke.runs.plan import plan_create
@@ -127,7 +127,10 @@ class Runtime:
         return {**found.values(), "datasets": exploration.datasets_read(self.workspace)}
 
     def run_report(self) -> dict[str, Any]:
-        return values_of(report_read(self.workspace, self.payload.report))
+        return values_of(report_read(self.workspace, self.payload.report, self.payload.choices))
+
+    def run_draft(self) -> dict[str, Any]:
+        return values_of(draft_read(self.workspace, self.payload.items))
 
     def rows_write(self, rows: pl.DataFrame) -> None:
         buffer = io.BytesIO()

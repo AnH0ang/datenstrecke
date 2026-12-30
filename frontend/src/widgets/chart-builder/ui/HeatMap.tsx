@@ -1,8 +1,9 @@
+import { cn } from "cn";
 import { useState } from "react";
 
 import type { ChartCreateOutput } from "@/shared/api";
 import { figure } from "@/shared/lib/format";
-import { useWidth } from "@/shared/lib/hooks/use-width";
+import { useSize } from "@/shared/lib/hooks/use-width";
 
 import { cellsOf } from "../model/shape";
 import { type ChartSpec, MEASURES } from "../model/spec";
@@ -16,12 +17,13 @@ const LETTER = 6.7;
 const short = (text: string, most: number) => (text.length > most ? `${text.slice(0, most - 1)}…` : text);
 
 /** A value for each pair of places, as the strength of one color. */
-export function HeatMap({ spec, answer }: { spec: ChartSpec; answer: ChartCreateOutput }) {
-  const [holder, width] = useWidth<HTMLDivElement>();
+export function HeatMap({ spec, answer, fill }: { spec: ChartSpec; answer: ChartCreateOutput; fill: boolean }) {
+  const [holder, width, room] = useSize<HTMLDivElement>();
   const [pointed, setPointed] = useState<[number, number] | null>(null);
   const { columns, rows, values, low, high } = cellsOf(answer);
   const wide = Math.max((width - LEFT) / Math.max(columns.length, 1), 1);
-  const tall = rows.length > 24 ? 14 : 28;
+  const least = rows.length > 24 ? 14 : 28;
+  const tall = fill ? Math.max((room - TOP - BOTTOM) / Math.max(rows.length, 1), least) : least;
   const height = TOP + rows.length * tall + BOTTOM;
   const gap = wide > 6 ? 2 : 0;
   // As many names below the columns as have room.
@@ -31,7 +33,7 @@ export function HeatMap({ spec, answer }: { spec: ChartSpec; answer: ChartCreate
   const value = values[row]?.[column];
   const measure = spec.measure ?? "count";
   return (
-    <div ref={holder} className="relative w-full" onPointerLeave={() => setPointed(null)}>
+    <div ref={holder} className={cn("relative w-full", fill && "@2xl:h-full")} onPointerLeave={() => setPointed(null)}>
       {width > 0 && (
         <svg
           data-plot

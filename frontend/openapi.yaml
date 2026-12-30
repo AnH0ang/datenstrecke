@@ -4236,6 +4236,41 @@ paths:
               schema:
                 $ref: '#/components/schemas/ReaderListOutput'
           description: ''
+  /projects/{project}/report-draft:
+    post:
+      operationId: report_draft
+      description: The numbers of items as they are being edited, one answer for each.
+        Nothing is saved.
+      parameters:
+      - in: query
+        name: env
+        schema:
+          type: string
+        description: Environment name
+        required: true
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - reports
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReportDraftInputRequest'
+        required: true
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportDraftOutput'
+          description: ''
   /projects/{project}/reports:
     get:
       operationId: report_list
@@ -4275,6 +4310,15 @@ paths:
         They can show values of single rows, so they need `dataset:preview`. In `prod`, `dataset:read` is enough for a
         report that says so in its file.
       parameters:
+      - in: query
+        name: choices
+        schema:
+          type: string
+          minLength: 1
+          default: '[]'
+        description: 'What to choose in the filters of the report, as a JSON list.
+          Each entry has a column, and either values, or the ends low and high: [{"column":
+          "district", "values": ["north"]}, {"column": "day", "low": "2026-01-01"}]'
       - in: query
         name: env
         schema:
@@ -6329,6 +6373,11 @@ components:
           items:
             $ref: '#/components/schemas/ChartCreateInputReferencesRequest'
           description: Lines across the chart, such as a target
+        trend:
+          type: string
+          default: ''
+          description: 'For a figure: a column with dates. The answer then has a point
+            for each period'
       required:
       - kind
     ChartCreateOutput:
@@ -12719,6 +12768,258 @@ components:
       - correlation_ratio
       - cramers_v
       type: string
+    ReportDraftInputRequest:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+          description: Items as they would stand in the file of a report
+          maxItems: 100
+      required:
+      - items
+    ReportDraftOutput:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReportDraftOutputItems'
+      required:
+      - items
+    ReportDraftOutputItems:
+      type: object
+      properties:
+        datasets:
+          type: array
+          items:
+            type: string
+          description: What it reads
+        built_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: When the oldest snapshot behind it was built. null when everything
+            was read just now
+        chart:
+          allOf:
+          - $ref: '#/components/schemas/ReportDraftOutputItemsChart'
+          nullable: true
+          description: The numbers behind a chart. One without an axis has a single
+            point
+        table:
+          allOf:
+          - $ref: '#/components/schemas/ReportDraftOutputItemsTable'
+          nullable: true
+        error:
+          type: string
+          description: Why it has no numbers
+      required:
+      - built_at
+      - chart
+      - datasets
+      - error
+      - table
+    ReportDraftOutputItemsChart:
+      type: object
+      properties:
+        axis:
+          $ref: '#/components/schemas/ChartAxis'
+        places:
+          type: array
+          items: {}
+        step:
+          type: number
+          format: double
+          nullable: true
+        every:
+          type: string
+        row_axis:
+          allOf:
+          - $ref: '#/components/schemas/ReportDraftOutputItemsChartRowAxis'
+          nullable: true
+        series:
+          type: array
+          items:
+            type: string
+        points:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReportDraftOutputItemsChartPoints'
+        rows:
+          type: integer
+        drawn:
+          type: integer
+          nullable: true
+        left_out:
+          type: integer
+      required:
+      - axis
+      - drawn
+      - every
+      - left_out
+      - places
+      - points
+      - row_axis
+      - rows
+      - series
+      - step
+    ReportDraftOutputItemsChartPoints:
+      type: object
+      properties:
+        x:
+          nullable: true
+        y:
+          type: number
+          format: double
+          nullable: true
+        series:
+          type: string
+        row:
+          nullable: true
+        low:
+          type: number
+          format: double
+          nullable: true
+        q25:
+          type: number
+          format: double
+          nullable: true
+        q75:
+          type: number
+          format: double
+          nullable: true
+        high:
+          type: number
+          format: double
+          nullable: true
+      required:
+      - high
+      - low
+      - q25
+      - q75
+      - row
+      - series
+      - x
+      - y
+    ReportDraftOutputItemsChartRowAxis:
+      type: object
+      properties:
+        axis:
+          $ref: '#/components/schemas/ChartAxis'
+        places:
+          type: array
+          items: {}
+        step:
+          type: number
+          format: double
+          nullable: true
+        every:
+          type: string
+        left_out:
+          type: integer
+      required:
+      - axis
+      - every
+      - left_out
+      - places
+      - step
+    ReportDraftOutputItemsTable:
+      type: object
+      properties:
+        columns:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReportDraftOutputItemsTableColumns'
+        rows:
+          type: array
+          items:
+            type: array
+            items: {}
+        total:
+          type: integer
+          description: All rows, also the ones that are not shown
+        totals:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReportDraftOutputItemsTableTotals'
+          description: A number for all rows, below its column
+        subtotals:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReportDraftOutputItemsTableSubtotals'
+      required:
+      - columns
+      - rows
+      - subtotals
+      - total
+      - totals
+    ReportDraftOutputItemsTableColumns:
+      type: object
+      properties:
+        name:
+          type: string
+        type:
+          type: string
+        whole:
+          type: number
+          format: double
+          nullable: true
+          description: The total of all rows, for a column that is shown as its share
+            of it
+      required:
+      - name
+      - type
+      - whole
+    ReportDraftOutputItemsTableSubtotals:
+      type: object
+      properties:
+        after:
+          type: integer
+          description: How many of the rows that are shown stand above it
+        column:
+          type: string
+          description: The column whose value the rows share
+        totals:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReportDraftOutputItemsTableSubtotalsTotals'
+      required:
+      - after
+      - column
+      - totals
+    ReportDraftOutputItemsTableSubtotalsTotals:
+      type: object
+      properties:
+        column:
+          type: string
+        measure:
+          type: string
+        value:
+          type: number
+          format: double
+          nullable: true
+      required:
+      - column
+      - measure
+      - value
+    ReportDraftOutputItemsTableTotals:
+      type: object
+      properties:
+        column:
+          type: string
+        measure:
+          type: string
+        value:
+          type: number
+          format: double
+          nullable: true
+      required:
+      - column
+      - measure
+      - value
     ReportGetOutput:
       type: object
       properties:
@@ -12726,8 +13027,55 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ReportGetOutputItems'
+        filters:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReportGetOutputFilters'
+          description: What readers can filter the report by
       required:
+      - filters
       - items
+    ReportGetOutputFilters:
+      type: object
+      properties:
+        column:
+          type: string
+        label:
+          type: string
+        kind:
+          $ref: '#/components/schemas/ReportGetOutputFiltersKindEnum'
+        values:
+          type: array
+          items:
+            type: string
+          description: What there is to choose from
+        more:
+          type: boolean
+          description: Whether the column has more values than are listed
+        low:
+          type: string
+          description: The lowest number, or the first day
+        high:
+          type: string
+          description: The highest number, or the last day
+        error:
+          type: string
+          description: Why nobody can filter by it
+      required:
+      - column
+      - error
+      - high
+      - kind
+      - label
+      - low
+      - more
+      - values
+    ReportGetOutputFiltersKindEnum:
+      enum:
+      - choice
+      - number
+      - time
+      type: string
     ReportGetOutputItems:
       type: object
       properties:
@@ -12752,6 +13100,11 @@ components:
           allOf:
           - $ref: '#/components/schemas/ReportGetOutputItemsTable'
           nullable: true
+        unfiltered:
+          type: array
+          items:
+            type: string
+          description: The columns that were filtered by, and that it doesn't have
         error:
           type: string
           description: Why it has no numbers
@@ -12761,6 +13114,7 @@ components:
       - datasets
       - error
       - table
+      - unfiltered
     ReportGetOutputItemsChart:
       type: object
       properties:

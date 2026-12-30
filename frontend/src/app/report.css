@@ -1,0 +1,78 @@
+/* The page of a report while it is edited. react-grid-layout places the tiles and draws the handles. */
+@layer components {
+  .report-canvas {
+    user-select: none;
+  }
+  /* The columns show only while something moves over them. */
+  .report-canvas::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: var(--radius);
+    opacity: 0;
+    transition: opacity 150ms;
+    background-image: linear-gradient(
+      to right,
+      color-mix(in oklab, var(--foreground) 6%, transparent) calc(100% - 16px),
+      transparent 0
+    );
+    /* Twelve columns with 16 pixels between them. */
+    background-size: calc((100% + 16px) / 12) 100%;
+  }
+  .report-canvas-busy::before {
+    opacity: 1;
+  }
+  .report-canvas .react-grid-item.react-grid-placeholder {
+    border: 2px dashed var(--ring);
+    border-radius: var(--radius);
+    background: color-mix(in oklab, var(--ring) 15%, transparent);
+    opacity: 1;
+  }
+  .report-canvas .react-grid-item.resizing {
+    z-index: 3;
+  }
+  .report-canvas .react-grid-item > .react-resizable-handle {
+    z-index: 15;
+    width: 14px;
+    height: 14px;
+    margin: 0;
+    transform: none;
+    touch-action: none;
+  }
+  /* The handles are the edges themselves, so nothing is drawn on them but the lower right corner. */
+  .report-canvas .react-grid-item > .react-resizable-handle::after {
+    display: none;
+  }
+  .report-canvas .react-grid-item > .react-resizable-handle-se::after {
+    display: block;
+    right: 4px;
+    bottom: 4px;
+    width: 9px;
+    height: 9px;
+    border-color: var(--muted-foreground);
+    border-bottom-right-radius: 3px;
+  }
+  .report-canvas .react-grid-item > .react-resizable-handle-s {
+    left: 14px;
+    width: calc(100% - 28px);
+    height: 8px;
+  }
+  .report-canvas .react-grid-item > :is(.react-resizable-handle-e, .react-resizable-handle-w) {
+    top: 14px;
+    width: 8px;
+    height: calc(100% - 28px);
+  }
+  @media (pointer: coarse) {
+    .report-canvas .react-grid-item > .react-resizable-handle-se {
+      width: 28px;
+      height: 28px;
+      opacity: 1;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .report-canvas,
+    .report-canvas .react-grid-item {
+      transition: none;
+    }
+  }
+}

@@ -1,188 +1,334 @@
 import {
   ChartColumnIcon,
-  ChevronDownIcon,
   HashIcon,
+  ListFilterIcon,
   type LucideIcon,
   PlusIcon,
+  PresentationIcon,
+  Redo2Icon,
+  SaveIcon,
   Table2Icon,
-  Trash2Icon,
   TypeIcon,
+  Undo2Icon,
 } from "lucide-react";
-import { useRef } from "react";
+import { useState } from "react";
 
-import { type Report, type ReportItem, type Width, widthOf, WIDTHS } from "@/entities/report";
-import { IconButton, Sortable, SortableGrip, SortableRow } from "@/shared/kit";
+import { branchKey, useEnvironment } from "@/entities/environment";
+import type { Report, ReportItem } from "@/entities/report";
+import { useFileSave } from "@/features/file-save";
+import { Confirm, EmptyState, IconButton, Page, Problem, UnsavedGuard } from "@/shared/kit";
+import { shortcutKeys, useCommands } from "@/shared/lib/commands";
 import { Button } from "@/shared/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/card";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/shared/ui/collapsible";
-import { Input } from "@/shared/ui/input";
-import { Label } from "@/shared/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
-import { Switch } from "@/shared/ui/switch";
-import { Textarea } from "@/shared/ui/textarea";
-import { specRead, specTitle } from "@/widgets/chart-builder";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/shared/ui/dropdown-menu";
+import { HeaderActions } from "@/widgets/app-shell";
 
-import type { Column } from "../model/listing";
-import { SendSettings } from "./SendSettings";
-import { TableSettings } from "./TableSettings";
-
-const ICONS: Record<ReportItem["type"], LucideIcon> = { chart: ChartColumnIcon, table: Table2Icon, text: TypeIcon };
-
-/** What an item is called as long as it has no title. */
-const placeholder = (item: ReportItem) => {
-  const spec = item.type === "chart" ? specRead(item) : undefined;
-  return spec ? specTitle(spec) : item.type === "table" ? "Table" : "No title";
-};
+import { draftWrite, itemsOf, type Tile } from "../model/draft";
+import { useDraft } from "../model/use-draft";
+import { useDraftNumbers, useKnownNumbers } from "../model/use-draft-numbers";
+import type { Answer } from "../model/use-report";
+import { useTileClipboard } from "../model/use-tile-clipboard";
+import { FilterEditor } from "./FilterEditor";
+import { ItemDialog } from "./ItemDialog";
+import { ReportCanvas } from "./ReportCanvas";
+import { ReportItemCard, titleOf } from "./ReportItemCard";
+import { ReportSettings } from "./ReportSettings";
 
 type Props = {
   report: Report;
-  /** The columns of a table, once its numbers are there. */
-  columnsOf: (item: ReportItem) => Column[] | undefined;
-  onChange: (change: Partial<Report>) => void;
+  /** The file as it was when the editing began. The server refuses to save over a newer one. */
+  file: { path: string; content: string; hash: string };
+  /** The numbers of what is saved, and the last rows of a table that changed. */
+  answerOf: (item: ReportItem) => Answer | undefined;
+  oldOf: (item: ReportItem) => Answer | undefined;
+  /** Whether the numbers of what is saved are still on their way. */
+  loading: boolean;
+  onClose: () => void;
 };
 
-/** The parts of a report as a list: their order, their size and their titles. The page beside it follows. */
-export function ReportEditor({ report, columnsOf, onChange }: Props) {
-  const { items } = report;
-  // An item has no name, so each one gets a number that it keeps while it moves.
-  const numbers = useRef(new WeakMap<ReportItem, number>());
-  const next = useRef(1);
-  const idOf = (item: ReportItem) => {
-    const known = numbers.current.get(item) ?? next.current++;
-    numbers.current.set(item, known);
-    return known;
+const KINDS: { label: string; icon: LucideIcon; item: ReportItem }[] = [
+  { label: "Chart", icon: ChartColumnIcon, item: { type: "chart" } },
+  { label: "Key figure", icon: HashIcon, item: { type: "chart", kind: "figure", width: "quarter" } },
+  { label: "Table", icon: Table2Icon, item: { type: "table", rows: 10 } },
+  { label: "Text", icon: TypeIcon, item: { type: "text", text: "" } },
+];
+
+/** A report while it is edited: the page itself. Its tools stand in the bar at the top, and on each tile. */
+export function ReportEditor(props: Props) {
+  // What the page fetches in the meantime must not change what is edited.
+  const [{ report, file }] = useState(props);
+  const { answerOf: savedOf, oldOf, loading, onClose } = props;
+  const { knownOf } = useKnownNumbers();
+  const hidden = useEnvironment().allowed("dataset:preview") !== undefined;
+  const rowsOf = (item: ReportItem) => (savedOf(item) ?? knownOf(item) ?? oldOf(item))?.table?.rows.length;
+  const { draft, changed, ...edit } = useDraft(report, rowsOf);
+  const { answerOf, error, pending } = useDraftNumbers(itemsOf(draft), savedOf, loading);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [opened, setOpened] = useState<{ id?: string; item: ReportItem } | null>(null);
+  const [filter, setFilter] = useState<number | null>(null);
+  const [leaving, setLeaving] = useState(false);
+  const save = useFileSave();
+
+  const chosen = draft.tiles.find(({ id }) => id === selected);
+  const nameOf = ({ item }: Tile) => titleOf(item, answerOf(item)) || "text";
+  /** A tile that was added is chosen, and comes into view. */
+  const show = (id: string) => {
+    setSelected(id);
+    requestAnimationFrame(() =>
+      document.querySelector(`[data-tile="${id}"]`)?.scrollIntoView({ block: "nearest", behavior: "smooth" }),
+    );
   };
-  const ids = items.map(idOf);
-  const set = (index: number, change: Partial<ReportItem>) => {
-    const changed = { ...(items[index] as ReportItem), ...change };
-    numbers.current.set(changed, ids[index] as number);
-    onChange({ items: items.with(index, changed) });
+  const add = (item: ReportItem, after?: string) => show(edit.add(item, after));
+  const remove = (id: string) => {
+    edit.remove(id);
+    setSelected(null);
   };
-  const move = (from: number, to: number) => {
-    const moved = items.toSpliced(from, 1);
-    onChange({ items: moved.toSpliced(to, 0, items[from] as ReportItem) });
+  const begin = (item: ReportItem) => (item.type === "text" ? add(item) : setOpened({ item }));
+  const clipboard = useTileClipboard(chosen?.item, (items) =>
+    // A place on another page says nothing here, but the size does.
+    items.forEach((item) => add(item, selected ?? undefined)),
+  );
+
+  const titled = draft.title.trim() !== "";
+  const store = () => {
+    if (!changed) return onClose();
+    save.mutate(
+      {
+        message: `Edit the report ${draft.title.trim()}`,
+        files: [{ path: file.path, content: draftWrite(file.content, draft, report), base_hash: file.hash }],
+      },
+      { onSuccess: onClose },
+    );
   };
+  const filterAdd = () => {
+    edit.set({ filters: [...draft.filters, { column: "" }] });
+    setFilter(draft.filters.length);
+  };
+
+  const group = "Report";
+  const none = chosen ? undefined : "Choose a tile first";
+  useCommands([
+    {
+      id: "report:save",
+      title: "Save the report",
+      group,
+      shortcut: "mod+s",
+      run: store,
+      disabled: titled ? undefined : "Give the report a title first",
+    },
+    {
+      id: "report:undo",
+      title: "Undo",
+      group,
+      shortcut: "mod+z",
+      run: edit.undo,
+      disabled: edit.canUndo ? undefined : "Nothing to undo",
+    },
+    {
+      id: "report:redo",
+      title: "Redo",
+      group,
+      shortcut: "mod+shift+z",
+      run: edit.redo,
+      disabled: edit.canRedo ? undefined : "Nothing to redo",
+    },
+    {
+      id: "report:duplicate",
+      title: "Duplicate the tile",
+      group,
+      shortcut: "mod+d",
+      run: () => chosen && add(chosen.item, chosen.id),
+      disabled: none,
+    },
+    {
+      id: "report:remove",
+      title: "Remove the tile",
+      group,
+      shortcut: "delete",
+      run: () => chosen && remove(chosen.id),
+      disabled: none,
+    },
+    {
+      id: "report:deselect",
+      title: "Choose no tile",
+      group,
+      shortcut: "escape",
+      run: () => setSelected(null),
+      disabled: none,
+    },
+    ...KINDS.map(({ label, item }) => ({
+      id: `report:add-${label}`,
+      title: `Add a ${label.toLowerCase()}`,
+      group,
+      run: () => begin(item),
+    })),
+  ]);
+
   return (
-    // Above the report where there is no room beside it.
-    <Card className="order-first gap-4 py-5 lg:order-0 print:hidden">
-      <CardHeader className="px-5">
-        <CardTitle>Edit the report</CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-4 px-5">
-        <div className="space-y-1.5">
-          <Label htmlFor="report-title">Title</Label>
-          <Input
-            id="report-title"
-            value={report.title}
-            aria-invalid={!report.title.trim()}
-            onChange={(event) => onChange({ title: event.target.value })}
-          />
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="report-description">Description</Label>
-          <Textarea
-            id="report-description"
-            rows={2}
-            value={report.description}
-            onChange={(event) => onChange({ description: event.target.value })}
-          />
-        </div>
-        <div className="flex items-start justify-between gap-3">
-          <div className="space-y-1">
-            <Label htmlFor="report-viewers">For viewers too</Label>
-            <p className="text-xs text-muted-foreground">
-              Once it is published, people who may not see rows see these numbers. A chart or a table can show the
-              values of single rows.
-            </p>
-          </div>
-          <Switch id="report-viewers" checked={report.viewers} onCheckedChange={(viewers) => onChange({ viewers })} />
-        </div>
-        <SendSettings to={report.send_to} onChange={(send_to) => onChange({ send_to })} />
-      </CardContent>
-      <div className="border-y">
-        <Sortable ids={ids} onMove={(id, over) => move(ids.indexOf(id), ids.indexOf(over))}>
-          {items.map((item, index) => {
-            const Icon = item.kind === "figure" ? HashIcon : ICONS[item.type];
-            const name = item.title || placeholder(item);
-            return (
-              <SortableRow
-                key={ids[index]}
-                id={ids[index] as number}
-                className="flex items-start gap-2 border-b border-border/20 bg-card px-3 py-2.5 last:border-b-0"
-              >
-                <SortableGrip label={`Move ${name}`} className="h-9 w-5" />
-                <Icon className="mt-2.5 size-4 shrink-0 text-muted-foreground" />
-                <div className="min-w-0 flex-1 space-y-1.5">
-                  <Input
-                    value={item.title ?? ""}
-                    placeholder={placeholder(item)}
-                    aria-label={`Title of item ${index + 1}`}
-                    onChange={(event) => set(index, { title: event.target.value })}
-                  />
-                  {item.type === "text" && (
-                    <Textarea
-                      rows={4}
-                      value={String(item.text ?? "")}
-                      placeholder="Markdown"
-                      aria-label={`Text of item ${index + 1}`}
-                      onChange={(event) => set(index, { text: event.target.value })}
-                    />
-                  )}
-                  <div className="flex items-center gap-2">
-                    <Select value={widthOf(item)} onValueChange={(width) => set(index, { width: width as Width })}>
-                      <SelectTrigger size="sm" className="flex-1" aria-label={`Width of item ${index + 1}`}>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {Object.entries(WIDTHS).map(([value, label]) => (
-                          <SelectItem key={value} value={value}>
-                            {label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <IconButton label={`Remove ${name}`} onClick={() => onChange({ items: items.toSpliced(index, 1) })}>
-                      <Trash2Icon />
-                    </IconButton>
-                  </div>
-                  {item.type === "table" && (
-                    <Collapsible>
-                      <CollapsibleTrigger asChild>
-                        <Button variant="ghost" size="sm" className="group/settings -ml-2">
-                          <ChevronDownIcon className="transition-transform group-data-[state=open]/settings:rotate-180" />
-                          Totals and colors
-                        </Button>
-                      </CollapsibleTrigger>
-                      <CollapsibleContent>
-                        <TableSettings
-                          item={item}
-                          columns={columnsOf(item) ?? []}
-                          onChange={(change) => set(index, change)}
-                        />
-                      </CollapsibleContent>
-                    </Collapsible>
-                  )}
-                </div>
-              </SortableRow>
-            );
-          })}
-        </Sortable>
-        {items.length === 0 && (
-          <p className="p-5 text-sm text-muted-foreground">
-            Nothing yet. Charts and tables come from the page of a dataset and from the Query page, with{" "}
-            <strong>Add to report</strong>.
-          </p>
-        )}
-      </div>
-      <CardContent className="px-5">
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => onChange({ items: [...items, { type: "text", text: "New text" }] })}
-        >
-          <PlusIcon /> Add a text
+    <Page>
+      <HeaderActions wrap>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button size="sm" variant="outline">
+              <PlusIcon /> Add
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent
+            align="end"
+            // The focus goes to what was added, and not back to the button.
+            onCloseAutoFocus={(event) => event.preventDefault()}
+          >
+            {KINDS.map(({ label, icon: Icon, item }) => (
+              <DropdownMenuItem key={label} onSelect={() => begin(item)}>
+                <Icon /> {label}
+              </DropdownMenuItem>
+            ))}
+            <DropdownMenuSeparator />
+            <DropdownMenuItem disabled={!draft.tiles.some(({ item }) => item.type !== "text")} onSelect={filterAdd}>
+              <ListFilterIcon /> Filter for readers
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+        <IconButton label={`Undo (${shortcutKeys("mod+z").join("")})`} disabled={!edit.canUndo} onClick={edit.undo}>
+          <Undo2Icon />
+        </IconButton>
+        {/* A phone has no room for it. */}
+        <span className="max-sm:hidden">
+          <IconButton
+            label={`Redo (${shortcutKeys("mod+shift+z").join("")})`}
+            disabled={!edit.canRedo}
+            onClick={edit.redo}
+          >
+            <Redo2Icon />
+          </IconButton>
+        </span>
+        <ReportSettings draft={draft} onChange={edit.set} />
+        <Button size="sm" variant="outline" onClick={() => (changed ? setLeaving(true) : onClose())}>
+          Cancel
         </Button>
-      </CardContent>
-    </Card>
+        <Button size="sm" disabled={save.isPending || !titled} onClick={store}>
+          <SaveIcon /> Save
+        </Button>
+      </HeaderActions>
+      <div className="min-w-0 space-y-1">
+        <input
+          aria-label="Title of the report"
+          aria-invalid={!titled}
+          className="-mx-2 block w-[calc(100%+1rem)] rounded-md bg-transparent px-2 text-2xl font-extrabold tracking-tight outline-none hover:bg-muted focus:bg-muted focus-visible:ring-2 focus-visible:ring-ring aria-invalid:ring-2 aria-invalid:ring-destructive"
+          value={draft.title}
+          placeholder="Title of the report"
+          onChange={(event) => edit.set({ title: event.target.value }, "title")}
+        />
+        <textarea
+          aria-label="Description of the report"
+          rows={1}
+          className="-mx-2 block field-sizing-content w-[min(42rem,100%)] resize-none rounded-md bg-transparent px-2 text-sm text-muted-foreground outline-none hover:bg-muted focus:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+          value={draft.description}
+          placeholder="Add a description"
+          onChange={(event) => edit.set({ description: event.target.value }, "description")}
+        />
+      </div>
+      <FilterEditor
+        filters={draft.filters}
+        items={itemsOf(draft)}
+        open={filter}
+        onOpen={setFilter}
+        onChange={(filters, about) => edit.set({ filters }, about)}
+      />
+      <Problem error={error} blocked={undefined} />
+      {draft.tiles.length ? (
+        <ReportCanvas
+          tiles={draft.tiles}
+          rowsOf={rowsOf}
+          selected={selected}
+          onSelect={setSelected}
+          nameOf={nameOf}
+          onArrange={edit.arrange}
+          onChange={edit.change}
+          actionsOf={({ id, item }, places) => ({
+            edit: () => setOpened({ id, item }),
+            duplicate: () => add(item, id),
+            copy: () => void clipboard.copy(item),
+            remove: () => remove(id),
+            change: (change) => edit.change(id, change),
+            widen: (width) => {
+              const at = draft.tiles.findIndex((tile) => tile.id === id);
+              edit.arrange(
+                places.map((place, index) =>
+                  index === at ? { ...place, width, x: Math.min(place.x, 12 - width) } : place,
+                ),
+              );
+            },
+          })}
+        >
+          {({ item }, tileEdit) => (
+            <ReportItemCard
+              item={item}
+              answer={answerOf(item) ?? oldOf(item)}
+              hidden={hidden}
+              pending={pending}
+              aged={false}
+              edit={tileEdit}
+            />
+          )}
+        </ReportCanvas>
+      ) : (
+        <EmptyState
+          icon={PresentationIcon}
+          title="Nothing on this report yet"
+          action={
+            <div className="flex flex-wrap justify-center gap-2">
+              {KINDS.map(({ label, icon: Icon, item }) => (
+                <Button key={label} variant="outline" size="sm" onClick={() => begin(item)}>
+                  <Icon /> {label}
+                </Button>
+              ))}
+            </div>
+          }
+        >
+          Start with a chart, a number, a table, or a text. Afterwards, drag it where it belongs, and pull at its edges
+          to change its size.
+        </EmptyState>
+      )}
+      {opened && (
+        <ItemDialog
+          item={opened.item}
+          isNew={opened.id === undefined}
+          onClose={() => setOpened(null)}
+          onDone={(item) => {
+            if (opened.id === undefined) add(item);
+            else edit.change(opened.id, replaced(opened.item, item));
+            setOpened(null);
+          }}
+        />
+      )}
+      <Confirm
+        open={leaving}
+        onOpenChange={setLeaving}
+        title="Discard your changes?"
+        description="The report stays as it was before you began to edit it."
+        action="Discard"
+        destructive
+        onConfirm={onClose}
+      />
+      <UnsavedGuard
+        unsaved={changed}
+        warning={(next, current) =>
+          (next.pathname !== current.pathname || branchKey(next) !== branchKey(current) || !next.search.edit) &&
+          "The edits of this report are not saved. Leaving it discards them."
+        }
+      />
+    </Page>
   );
 }
+
+/** The whole of a new item as a change of the old one, whose other settings go away. */
+const replaced = (before: ReportItem, after: ReportItem): Partial<ReportItem> => ({
+  ...Object.fromEntries(Object.keys(before).map((key) => [key, undefined])),
+  ...after,
+});

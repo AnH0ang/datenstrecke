@@ -21,7 +21,10 @@ export type ChartSpec = {
   limit?: number;
   share?: boolean;
   log?: boolean;
+  /** Lines across the chart. A key figure is compared with the first one, its goal. */
   references?: Reference[];
+  /** For a key figure: the time by which it changes. */
+  trend?: string;
 };
 export type ColumnType = { name: string; type: string };
 
@@ -86,13 +89,14 @@ export const allows = {
   log: (spec: ChartSpec) =>
     ["line", "scatter", "box"].includes(spec.kind) ||
     (["bar", "histogram"].includes(spec.kind) && !(spec.color && isAdded(spec))),
-  references: (spec: ChartSpec) => !["heatmap", "figure"].includes(spec.kind) && !(spec.share && allows.share(spec)),
+  references: (spec: ChartSpec) => spec.kind !== "heatmap" && !(spec.share && allows.share(spec)),
 };
 
 /** A changed chart without the settings that no longer fit it. */
 export function specFit(spec: ChartSpec): ChartSpec {
-  const { share, log, references, row, ...rest } = spec;
+  const { share, log, references, row, trend, ...rest } = spec;
   const fit: ChartSpec = rest;
+  if (trend && spec.kind === "figure") fit.trend = trend;
   if (row && spec.kind === "heatmap") fit.row = row;
   if (share && allows.share(spec)) fit.share = true;
   if (log && allows.log(spec)) fit.log = true;
@@ -123,6 +127,7 @@ export function specRead(value: unknown): ChartSpec | undefined {
   if (typeof given.bins === "number") spec.bins = given.bins;
   if (typeof given.limit === "number") spec.limit = given.limit;
   if (typeof given.row === "string") spec.row = given.row;
+  if (typeof given.trend === "string") spec.trend = given.trend;
   if (given.share === true) spec.share = true;
   if (given.log === true) spec.log = true;
   const references = referencesRead(given.references);

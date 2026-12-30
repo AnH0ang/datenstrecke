@@ -171,6 +171,12 @@ class ChartCreateApi(BaseApi):
             },
             help_text="Lines across the chart, such as a target",
         )
+        trend = serializers.CharField(
+            allow_blank=True,
+            default="",
+            trim_whitespace=False,
+            help_text="For a figure: a column with dates. The answer then has a point for each period",
+        )
 
         def validate(self, attrs: dict) -> dict:
             if bool(attrs["node"]) == bool(attrs["query"]):

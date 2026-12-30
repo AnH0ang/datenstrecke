@@ -6,11 +6,12 @@ import pytest
 from datenstrecke.cli.tests.utils import Done, command_run
 from datenstrecke.core.exceptions import DefinitionError
 from datenstrecke.core.formatting import document_format
+from datenstrecke.explorations.types.choice import Choice
 from datenstrecke.flows.loading import project_load
 from datenstrecke.projects.tests.folders import Folder
 from datenstrecke.reports.items.chart import ChartItem
 from datenstrecke.reports.loading import reports_load
-from datenstrecke.reports.reading import report_read
+from datenstrecke.reports.reading import draft_read, report_read
 
 FLOW = """\
 datasets:
@@ -87,6 +88,9 @@ def test_a_report_is_checked_with_its_columns(sales):
         ("type: table", "type: tabel", "13: Unknown type tabel. Did you mean table?"),
         ("kind: bar", "kind: bar\n    share: true", "9: Shares need bars or areas with a color"),
         ("title: Sales", "title: ''", "1: title is empty"),
+        ("rows: 2", "place: {x: 8, y: 0, width: 6, height: 4}", "15: It ends in column 14, and the page has 12"),
+        ("rows: 2", "place: {x: 0, y: 0, width: 6}", "15: Missing field height"),
+        ("items:", "filters: [{column: knd}]\nitems:", "2: No item has a column knd. Did you mean kind?"),
         ("items:", "itmes:", "2: Unknown field itmes"),
         ("title: Sales", "title: [", "3: expected the node content"),
     ],
@@ -232,3 +236,101 @@ def test_a_chart_of_a_report_asks_what_the_chart_builder_asks():
 
 def test_files_of_a_project_without_reports_load_as_before():
     assert reports_load(project_load({"datenstrecke.yaml": "version: 2\nproject: shop\n"})) == {}
+
+
+# ------------------------------------------------------------------ filters
+
+FILTERED = """\
+title: Sales
+filters:
+  - {column: kind, label: Kind of thing}
+  - {column: day}
+  - {column: amount}
+items:
+  - {type: table, title: All, query: "SELECT id, kind, amount, day FROM days ORDER BY id"}
+  - {type: chart, title: Large, dataset: days, kind: figure, filters: [{column: amount, op: gt, value: 15}]}
+  - {type: table, title: Counted, query: "SELECT COUNT(*) AS n FROM days"}
+"""
+
+
+@pytest.fixture
+def filtered(folder: Folder) -> Folder:
+    days = pl.Series(["2026-01-01T09:00", "2026-01-02T00:00", "2026-01-02T23:30", None]).str.to_datetime()
+    rows = {"id": [1, 2, 3, 4], "kind": ["a", "b", "a", None], "amount": [10, 20, 30, 40], "day": days}
+    pl.DataFrame(rows).write_parquet(folder.root / "data/days.parquet")
+    folder.write("flows/main.yaml", "datasets:\n  days: {connection: files, path: days.parquet}\n")
+    folder.write("reports/sales.yaml", FILTERED)
+    assert folder.check().diagnostics == []
+    return folder
+
+
+def ids(folder: Folder, **choice: object) -> list[int]:
+    table = report_read(folder.workspace(), "sales", [Choice.model_validate(choice)]).items[0].table
+    assert table
+    return [row[0] for row in table.rows]
+
+
+def test_a_filter_offers_the_values_of_its_column(filtered):
+    kind, day, amount = report_read(filtered.workspace(), "sales").filters
+    assert (kind.label, kind.kind, kind.values, kind.more) == ("Kind of thing", "choice", ["a", "b", "null"], False)
+    assert (day.label, day.kind, day.low, day.high) == ("day", "time", "2026-01-01", "2026-01-02")
+    assert (amount.kind, amount.low, amount.high) == ("number", "10.0", "40.0")
+
+
+def test_a_filter_offers_only_what_the_items_show(filtered):
+    filtered.replace("reports/sales.yaml", "SELECT id, kind, amount, day FROM days", "SELECT id FROM days")
+    # Only the item with the large amounts is left, and it does not show the smallest one.
+    assert report_read(filtered.workspace(), "sales").filters[2].low == "20.0"
+
+
+def test_a_choice_narrows_down_every_item_that_has_the_column(filtered):
+    choices = [Choice(column="kind", values=["a"])]
+    everything, large, counted = report_read(filtered.workspace(), "sales", choices).items
+    assert everything.table
+    assert [row[0] for row in everything.table.rows] == [1, 3]
+    assert large.chart
+    assert large.chart.points[0].y == 1
+    # Its rows are counted before anybody can filter them, and it says so.
+    assert counted.table
+    assert (counted.table.rows, counted.unfiltered) == ([[4]], ["kind"])
+    assert (everything.unfiltered, large.unfiltered) == ([], [])
+
+
+@pytest.mark.parametrize(
+    ("choice", "found"),
+    [
+        ({"column": "kind", "values": ["b", "null"]}, [2, 4]),
+        ({"column": "amount", "low": "20", "high": "30"}, [2, 3]),
+        # The last day counts as a whole.
+        ({"column": "day", "low": "2026-01-02", "high": "2026-01-02"}, [2, 3]),
+        ({"column": "day", "high": "2026-01-01"}, [1]),
+        ({"column": "kind"}, [1, 2, 3, 4]),
+    ],
+)
+def test_a_choice_keeps_values_or_what_lies_between_two(filtered, choice, found):
+    assert ids(filtered, **choice) == found
+
+
+def test_nobody_filters_by_what_the_report_does_not_offer(filtered):
+    with pytest.raises(DefinitionError, match="This report has no filter for id"):
+        ids(filtered, column="id", values=["1"])
+
+
+def test_a_choice_that_fits_no_value_is_told_at_the_item(filtered):
+    items = report_read(filtered.workspace(), "sales", [Choice(column="day", low="soon")]).items
+    assert items[0].error == "'soon' is no date, and day needs one"
+
+
+def test_items_have_numbers_before_they_are_saved(filtered):
+    items = [
+        {"type": "chart", "dataset": "days", "kind": "figure", "place": {"x": 0, "y": 0, "width": 3, "height": 3}},
+        {"type": "chart", "dataset": "days", "kind": "bar"},
+        {"type": "table", "rows": 2},
+        {"type": "text", "text": "Hello"},
+    ]
+    figure, unfinished, empty, text = draft_read(filtered.workspace(), items).items
+    assert figure.chart
+    assert figure.chart.points[0].y == 4
+    assert unfinished.error == "Choose the column on the axis"
+    assert empty.error == "Give either dataset or query"
+    assert (text.chart, text.table, text.error) == (None, None, "")

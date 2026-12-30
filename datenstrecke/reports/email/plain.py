@@ -13,7 +13,7 @@ def letter_text(
 def block_text(block: Block) -> str:
     match block:
         case Figures(items):
-            return "\n".join(f"{item.title}: {item.value}" for item in items)
+            return "\n".join(f"{item.title}: {item.value}" + (f" ({item.note})" if item.note else "") for item in items)
         case Prose(title, text):
             return "\n\n".join(filter(None, [title, text.strip()]))
         case Grid():

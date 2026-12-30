@@ -10,6 +10,7 @@ from pydantic import BaseModel
 
 from datenstrecke.connections.types.shared import SharedSnapshot
 from datenstrecke.explorations.types import BaseExploration
+from datenstrecke.explorations.types.choice import Choice
 from datenstrecke.flows.sample import Sample
 from datenstrecke.learning.tracking import Tracker
 from datenstrecke.runs.plan import Plan
@@ -50,6 +51,7 @@ class Payload(BaseModel):
         "watch",
         "session",
         "report",
+        "draft",
     ]
     project: str
     checkout: str
@@ -76,6 +78,10 @@ class Payload(BaseModel):
     """What is asked about a version of a model. The runtime knows the questions."""
     report: str = ""
     """The name of the report whose numbers are wanted."""
+    choices: list[Choice] = []
+    """What a reader has chosen in the filters of the report."""
+    items: list[dict[str, Any]] = []
+    """Items of a report that are not saved yet, as they would stand in its file."""
     connection: str = ""
     prefix: str = ""
     trigger: str = ""

@@ -49,7 +49,6 @@ const KINDS: Record<ChartKind, { title: string; icon: LucideIcon }> = {
   heatmap: { title: "Heat map", icon: Grid3x3Icon },
   figure: { title: "Key figure", icon: HashIcon },
 };
-const NONE = "(one color)";
 
 type Props = {
   /** What is drawn: a dataset, or an older snapshot of it, or a query over the datasets. */
@@ -96,9 +95,15 @@ export function ChartBuilder({ source, version, columns, filters = [], spec, onS
   const measured = isMeasured(kind);
   const measure = spec.measure ?? "count";
   // The settings of an axis count for both axes of a heat map.
-  const axes = kind === "figure" ? [] : [kindOf(spec.x), ...(kind === "heatmap" && spec.row ? [kindOf(spec.row)] : [])];
+  const times = plain.filter((column) => columnKind(column.type) === "time");
+  const axes =
+    kind === "figure"
+      ? spec.trend
+        ? ["time"]
+        : []
+      : [kindOf(spec.x), ...(kind === "heatmap" && spec.row ? [kindOf(spec.row)] : [])];
   return (
-    <div className="bg-card">
+    <div className="flex min-h-full flex-col bg-card">
       <div className="flex flex-wrap items-center gap-3 border-b px-4 py-3">
         <ToggleGroup
           type="single"
@@ -127,7 +132,7 @@ export function ChartBuilder({ source, version, columns, filters = [], spec, onS
           {actions}
         </div>
       </div>
-      <div className="grid lg:grid-cols-[minmax(0,1fr)_250px]">
+      <div className="grid flex-1 lg:grid-cols-[minmax(0,1fr)_250px]">
         <div className="order-2 min-w-0 lg:order-1">
           <Problem error={missing ? null : error} blocked={blocked} />
           {missing ? (
@@ -196,6 +201,19 @@ export function ChartBuilder({ source, version, columns, filters = [], spec, onS
               )}
             </Setting>
           )}
+          {kind === "figure" && (times.length > 0 || spec.trend) && (
+            <Setting title="Compare over time">
+              {(id) => (
+                <ColumnChoice
+                  id={id}
+                  value={spec.trend ?? ""}
+                  columns={times}
+                  optional="(no comparison)"
+                  onChange={(trend) => set({ trend })}
+                />
+              )}
+            </Setting>
+          )}
           {!["box", "heatmap", "figure"].includes(kind) && (
             <Setting title="Color">
               {(id) => (
@@ -203,14 +221,14 @@ export function ChartBuilder({ source, version, columns, filters = [], spec, onS
                   id={id}
                   value={spec.color ?? ""}
                   columns={colors}
-                  optional
+                  optional="(one color)"
                   onChange={(color) => set({ color })}
                 />
               )}
             </Setting>
           )}
           {kind !== "scatter" && axes.includes("time") && (
-            <Setting title="One place for each">
+            <Setting title={kind === "figure" ? "The last" : "One place for each"}>
               {(id) => (
                 <Choice
                   id={id}
@@ -252,7 +270,13 @@ export function ChartBuilder({ source, version, columns, filters = [], spec, onS
             <Toggled title="Logarithmic axis" value={spec.log ?? false} onChange={(log) => set({ log })} />
           )}
           {allows.references(spec) && (
-            <ReferenceList references={spec.references ?? []} onChange={(references) => set({ references })} />
+            <ReferenceList
+              // What is half typed belongs to one kind of chart.
+              key={kind === "figure" ? "goal" : "lines"}
+              goal={kind === "figure"}
+              references={spec.references ?? []}
+              onChange={(references) => set({ references })}
+            />
           )}
         </div>
       </div>
@@ -317,20 +341,21 @@ function ColumnChoice({
   id: string;
   value: string;
   columns: ColumnType[];
-  optional?: boolean;
+  /** What stands there without a column, for a setting that needs none. */
+  optional?: string;
   onChange: (value: string) => void;
 }) {
   return (
     <Combobox
       id={id}
-      value={optional && !value ? NONE : value}
+      value={optional && !value ? optional : value}
       mono={!optional || Boolean(value)}
       placeholder="Choose a column"
       options={[
-        ...(optional ? [{ value: NONE }] : []),
+        ...(optional ? [{ value: optional }] : []),
         ...columns.map((column) => ({ value: column.name, hint: column.type })),
       ]}
-      onChange={(next) => onChange(optional && next === NONE ? "" : next)}
+      onChange={(next) => onChange(optional && next === optional ? "" : next)}
     />
   );
 }

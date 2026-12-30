@@ -1,13 +1,27 @@
-export { itemsSet, reportSet, reportWrite } from "./model/edits";
+export { itemCopy, itemsPaste, itemsSet, reportSet, reportWrite } from "./model/edits";
+export {
+  COLUMNS,
+  GAP,
+  heightOf,
+  leastOf,
+  type Place,
+  placed,
+  placeRead,
+  placesOf,
+  reading,
+  roomFor,
+  ROW,
+  tidy,
+} from "./model/place";
 export {
   isReport,
   type Report,
   reportFile,
+  type ReportFilter,
   type ReportItem,
   reportName,
   reportRead,
   type Width,
-  widthOf,
   WIDTHS,
 } from "./model/report";
 export {

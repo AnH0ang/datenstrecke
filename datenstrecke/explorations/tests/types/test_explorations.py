@@ -341,6 +341,19 @@ def test_a_heat_map_has_a_value_for_each_pair_of_places(sales):
         explore(sales, "chart", node="kept", kind="heatmap", x="day", row="amount", every="hour", bins=200)
 
 
+def test_a_trend_has_a_number_for_each_period(sales):
+    seen = {"kind": "figure", "trend": "seen", "every": "hour", "y": "amount", "measure": "sum"}
+    answer, _ = explore(sales, "chart", node="kept", **seen)
+    assert (answer["axis"], answer["every"], len(answer["places"])) == ("time", "hour", 6)
+    assert {point["x"][11:13]: point["y"] for point in answer["points"]} == {
+        "00": 10, "01": 20, "02": 30, "03": 40, "04": 500, "05": 0,
+    }  # fmt: skip
+    with pytest.raises(DefinitionError, match="A trend needs dates, and shop is of the type String"):
+        explore(sales, "chart", node="kept", kind="figure", trend="shop")
+    with pytest.raises(DefinitionError, match="Only a key figure has a trend"):
+        explore(sales, "chart", node="kept", kind="bar", x="shop", trend="day")
+
+
 @pytest.mark.parametrize(
     ("values", "number"), [({}, 6), ({"y": "amount", "measure": "max"}, 500), ({"y": "shop", "measure": "distinct"}, 4)]
 )

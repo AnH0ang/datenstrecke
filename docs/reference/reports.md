@@ -43,6 +43,7 @@ items:
 | `description` | Text | One or two sentences below the title. |
 | `viewers` | Boolean | `true` also shows the numbers in `prod` to people who may not see rows. See [Decide who sees the numbers](../operate/reports.md#decide-who-sees-the-numbers). Default: `false`. |
 | `send_to` | List of names | The email channels that get the report, with its numbers, after each build in `prod` that renewed its data. It counts only on `main`. A name that isn't an [email channel](../operate/notifications.md#add-a-channel) of the project gets nothing. See [Send a report by email](../operate/reports.md#send-a-report-by-email). |
+| `filters` | List | The columns by which readers can filter the page. Each one has a `column`, and a `label` if the filter has another name. See [Let readers filter](../operate/reports.md#let-readers-filter). |
 | `items` | List | What the page shows, in this order. |
 
 ## Items
@@ -52,7 +53,29 @@ Every item has a `type`, and these fields:
 | Field | Type | Description |
 | --- | --- | --- |
 | `title` | Text | Its heading. A chart without one says what it shows. |
-| `width` | `quarter`, `third`, `half`, `two_thirds`, or `full` | How much of a row it takes. A small screen shows most items below each other. Default: `half`, and `full` for a text. |
+| `hide_title` | Boolean | `true` leaves the heading out on the page, which gives the rest more room. An email still has it. |
+| `note` | Text | A sentence below the heading, such as how a number is counted. |
+| `place` | `x`, `y`, `width`, and `height` | Where it stands and how large it is. See [Places](#places). |
+| `width` | `quarter`, `third`, `half`, `two_thirds`, or `full` | How much of a row it takes. It counts only without a `place`. Default: `half`, and `full` for a text. |
+
+### Places
+
+A page has 12 columns, and rows that are 40 pixels high. `x` and `y` count columns and rows from 0, and `width` and `height` say how many of them an item takes:
+
+```yaml
+- type: chart
+  dataset: trips
+  kind: figure
+  place: {x: 0, y: 0, width: 3, height: 4}
+```
+
+- **You don't need places** in a file that you write yourself. Items without one follow each other in the order of the file, each as wide as its `width` says and as high as it needs to be. Once somebody arranges the page in the Studio, every item has a place.
+- **An item without a place stands below the ones that have one**, so what you add to the file later is at the end of the page.
+- **The page has no gaps.** An item moves up as far as it can, and down when another one has its place.
+- **A text can be higher than its place.** What is below it then moves down.
+- **A phone and an email** show the items in the order of the file. The Studio writes them in the order in which people read the page.
+
+### What an item shows
 
 A `chart` and a `table` also say what they show:
 
@@ -79,7 +102,8 @@ A `chart` and a `table` also say what they show:
 | `limit` | Integer, 1 to 100 | How many values an axis with text shows, the highest first. Default: `20`. |
 | `share` | Boolean | Shows each color as its share of the whole. For `bar` and `area` with a `color`, and with `count` or `sum`. |
 | `log` | Boolean | A logarithmic axis for what is measured. Not for areas, and not for bars that stand on each other. |
-| `references` | List | Lines across the chart, each with a `value` and a `label`. |
+| `references` | List | Lines across the chart, each with a `value` and a `label`. A `figure` is compared with the first one, as its goal. |
+| `trend` | Column | For a `figure`: a column with dates. The number is then the one of the last period, next to how it changed. `every` says how long a period is. |
 
 | `kind` | Shows |
 | --- | --- |

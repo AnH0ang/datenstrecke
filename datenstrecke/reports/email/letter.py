@@ -1,5 +1,5 @@
 from collections.abc import Iterable, Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 
 from django.template.loader import render_to_string
@@ -57,11 +57,16 @@ def item_block(item: BaseItem, answer: ItemAnswer) -> Block | Figure:
         named = item.title or (title_of(item) if isinstance(item, ChartItem) else "Table")
         return Grid(named, note=f"No numbers: {answer.error}")
     if isinstance(item, ChartItem) and answer.chart:
-        return chart_block(item, answer.chart)
+        return noted(chart_block(item, answer.chart), item.note)
     if isinstance(item, TableItem) and answer.table:
-        return table_block(item, answer.table)
+        return noted(table_block(item, answer.table), item.note)
     # A kind of item that came later than this email.
     return Grid(item.title, note="Only the page of the report shows this")
+
+
+def noted(block: Figure | Grid, note: str) -> Figure | Grid:
+    """With what its author says about it, before what the numbers say themselves."""
+    return replace(block, note=" · ".join(filter(None, [note, block.note])))
 
 
 def blocks_joined(blocks: Iterable[Block | Figure]) -> Iterator[Block]:
