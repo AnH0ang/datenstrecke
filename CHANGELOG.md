@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.0](https://github.com/AnH0ang/datenstrecke/compare/v0.5.0...v0.6.0) (2026-12-30)
+
+
+### Features
+
+* Let newcomers start by themselves, with a demo project and a guide ([#129](https://github.com/AnH0ang/datenstrecke/issues/129)) ([7342bc9](https://github.com/AnH0ang/datenstrecke/commit/7342bc9944e53a58cec35ec9019e36dd348d53ab))
+
 ## [0.5.0](https://github.com/AnH0ang/datenstrecke/compare/v0.4.0...v0.5.0) (2026-12-29)
 
 
