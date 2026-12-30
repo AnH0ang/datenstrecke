@@ -16,7 +16,7 @@ If you sign in through an identity provider, Google, GitHub, or GitLab, you mana
 1. Open the link in the email. It works once, for one day.
 1. Enter your name, choose a password, and click **Create account**.
 
-If you have an account already, the email says so. If no email arrives, check the address, look among the unwanted messages, and click **Send it again**.
+If you have an account already, the email says so. If no email arrives, check the address, look in your spam folder, and click **Send it again**.
 
 If the page says that you need an invitation, ask an administrator, or somebody who can [add members](members.md#invite-somebody-without-an-account) to a project.
 
@@ -43,7 +43,7 @@ The link works once, for one hour. The new password ends every session of yours.
 
 If you asked more than once, every link of the last hour works until you use one of them. A password that you change on the **Account** page doesn't end them either. So whoever knows your old password can't make your link useless.
 
-The page says the same for every address, so that nobody can find out who has an account. If no email arrives, check the address, and look among the unwanted messages. You can ask for up to five links an hour.
+The page says the same for every address, so that nobody can find out who has an account. If no email arrives, check the address, and look in your spam folder. You can ask for up to five links an hour.
 
 If the page says that the installation sends no email, ask an administrator. See [New passwords without a mail server](../self-hosting/sign-in.md#new-passwords-without-a-mail-server).
 
