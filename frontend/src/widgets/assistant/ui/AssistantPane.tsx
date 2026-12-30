@@ -22,8 +22,11 @@ import { Review } from "./Review";
 import { Rules } from "./Rules";
 import { TestDrafts } from "./TestDrafts";
 
+/** Where questions go: a host, or the name of a provider that the installation chose. */
 const hostOf = ({ config }: LanguageModel) =>
-  config.base_url && URL.canParse(config.base_url) ? new URL(config.base_url).host : "api.anthropic.com";
+  config.base_url && URL.canParse(config.base_url)
+    ? new URL(config.base_url).host
+    : config.provider || "api.anthropic.com";
 
 /** First questions that fit what is open. */
 function ideasOf(graph: FlowGraph, selected: string[], building: boolean, failed: boolean): string[] {

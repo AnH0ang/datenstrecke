@@ -28,17 +28,28 @@ def language_model_list(*, project: Project) -> list[LanguageModel]:
 
 def language_model_list_provided(*, project: Project) -> list[LanguageModel]:
     """The models from the settings of the installation, which are stored nowhere."""
+    provider, options = settings.ASSISTANT_PROVIDER, settings.ASSISTANT_OPTIONS
+    if not provider:
+        return []
+    secrets: dict[str, Any]
+    if known := BaseProvider.registry.get(provider):
+        type, secrets = provider, options
+        config = {"base_url": options.get("base_url") or known.home}
+    else:
+        # A project cannot connect this one itself. Pydantic AI knows how to talk to it, and where it is.
+        type, secrets = "named", {"options": options}
+        config = {"base_url": options.get("base_url", ""), "provider": provider}
     return [
         LanguageModel(
             project=project,
             # The name is a part of addresses, and `openai/gpt-5.5` would be two of them.
-            name=re.sub(r"[^a-z0-9_-]+", "-", item["model"].lower()),
-            type=item["type"],
-            config={"model": item["model"], "base_url": item["base_url"]},
-            secrets={"api_key": item["api_key"]},
-            sees_rows=settings.PROVIDED_MODELS_SEE_ROWS,
+            name=re.sub(r"[^a-z0-9_-]+", "-", model.lower()),
+            type=type,
+            config={"model": model, **config},
+            secrets=secrets,
+            sees_rows=settings.ASSISTANT_SEES_ROWS,
         )
-        for item in settings.PROVIDED_MODELS
+        for model in settings.ASSISTANT_MODELS
     ]
 
 

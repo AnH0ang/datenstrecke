@@ -52,6 +52,8 @@ SPECTACULAR_SETTINGS = {
         "PackageStatus": [
             (name, name.title()) for name in ("queued", "locking", "installing", "saving", "done", "failed")
         ],
+        "LanguageModelType": ["openai", "anthropic", "named"],
+        "ConnectedModelType": ["openai", "anthropic"],
         "ChannelKind": ["webhook", "slack", "teams", "discord", "email"],
         "BindingKind": ["prod", "dev"],
         "Environments": ["all", "prod", "dev"],

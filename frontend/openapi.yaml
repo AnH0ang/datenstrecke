@@ -7123,6 +7123,11 @@ components:
       - changed
       - keys
       - removed
+    ConnectedModelType:
+      enum:
+      - openai
+      - anthropic
+      type: string
     ConnectionBrowseOutput:
       type: object
       properties:
@@ -8464,7 +8469,7 @@ components:
         name:
           type: string
         type:
-          $ref: '#/components/schemas/TypeEnum'
+          $ref: '#/components/schemas/LanguageModelType'
         config:
           $ref: '#/components/schemas/LanguageModelListOutputLanguageModelsConfig'
         secrets:
@@ -8499,13 +8504,17 @@ components:
         base_url:
           type: string
           default: ''
+        provider:
+          type: string
+          default: ''
+          description: Which one it is, for the type `named` of the installation
       required:
       - model
     LanguageModelSetInputRequest:
       type: object
       properties:
         type:
-          $ref: '#/components/schemas/TypeEnum'
+          $ref: '#/components/schemas/ConnectedModelType'
         model:
           type: string
           minLength: 1
@@ -8540,7 +8549,7 @@ components:
         name:
           type: string
         type:
-          $ref: '#/components/schemas/TypeEnum'
+          $ref: '#/components/schemas/ConnectedModelType'
         config:
           $ref: '#/components/schemas/LanguageModelSetOutputConfig'
         secrets:
@@ -8583,6 +8592,12 @@ components:
       required:
       - error
       - ok
+    LanguageModelType:
+      enum:
+      - openai
+      - anthropic
+      - named
+      type: string
     LentConnectionListOutput:
       type: object
       properties:
@@ -15616,11 +15631,6 @@ components:
       enum:
       - certified
       - deprecated
-      type: string
-    TypeEnum:
-      enum:
-      - openai
-      - anthropic
       type: string
     UploadCreateInputRequest:
       type: object

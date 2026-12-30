@@ -26,11 +26,14 @@ class LanguageModelListApi(BaseApi):
             many=True,
             fields={
                 "name": serializers.CharField(),
-                "type": serializers.ChoiceField(choices=TYPES),
+                "type": serializers.ChoiceField(choices=[*TYPES, "named"]),
                 "config": inline_serializer(
                     fields={
                         "model": serializers.CharField(),
                         "base_url": serializers.CharField(default=""),
+                        "provider": serializers.CharField(
+                            default="", help_text="Which one it is, for the type `named` of the installation"
+                        ),
                     },
                 ),
                 "secrets": serializers.ListField(child=serializers.CharField(), source="secret_names"),

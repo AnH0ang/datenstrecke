@@ -20,13 +20,14 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Sheet, SheetContent } from "@/shared/ui/sheet";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
 
-import { LanguageModelForm, type ModelDraft, NEW_MODEL, TYPES } from "./LanguageModelForm";
+import { LanguageModelForm, type ModelDraft, NEW_MODEL, type Type, TYPES } from "./LanguageModelForm";
 
 const draftOf = ({ name, type, config, secrets, sees_rows }: LanguageModel): ModelDraft => ({
   known: true,
   secrets,
   name,
-  type,
+  // Nobody can edit one of another kind.
+  type: type as Type,
   model: config.model,
   base_url: config.base_url ?? "",
   api_key: "",
@@ -96,7 +97,8 @@ export function AssistantSettings() {
                       <TableCell>
                         <div className="max-w-72 truncate font-mono text-xs">{item.config.model}</div>
                         <div className="max-w-72 truncate text-xs text-muted-foreground">
-                          {item.config.base_url || TYPES[item.type].label}
+                          {item.config.base_url ||
+                            (item.type === "named" ? item.config.provider : TYPES[item.type].label)}
                         </div>
                       </TableCell>
                       <TableCell>{item.sees_rows ? t`Yes` : t`No`}</TableCell>

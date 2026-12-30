@@ -11,7 +11,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/shared/ui/sheet";
 import { Switch } from "@/shared/ui/switch";
 
-type Type = LanguageModel["type"];
+/** The kinds that a project can connect. Only an installation provides others, by their names. */
+export type Type = Exclude<LanguageModel["type"], "named">;
 export const TYPES: Record<Type, { label: string; home: string; model: string }> = {
   openai: { label: t`OpenAI-compatible`, home: "https://api.openai.com/v1", model: t`The name that the server uses` },
   anthropic: { label: "Anthropic", home: "https://api.anthropic.com", model: t`Such as claude-opus-5-6` },
