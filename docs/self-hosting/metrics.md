@@ -1,6 +1,6 @@
 ---
 title: "Monitor an installation"
-description: "Let Prometheus read how many runs there are, what waits for a worker, and how the API answers. Send a trace of each run to OpenTelemetry."
+description: "Let Prometheus read how many runs there are, what waits for a worker, and how the API answers. Send a trace of each run to OpenTelemetry, and errors to Sentry."
 ---
 
 The API has numbers about the installation for [Prometheus](https://prometheus.io) and for tools that read the same format.
@@ -182,6 +182,70 @@ The API and the workers read the [usual variables](https://opentelemetry.io/docs
 | `OTEL_TRACES_SAMPLER`, `OTEL_TRACES_SAMPLER_ARG` | `parentbased_always_on` | Which runs leave a trace. For one in ten, set `parentbased_traceidratio` and `0.1`. |
 
 If the collector can't be reached, runs go on as usual. The log says that spans are missing.
+
+## Errors in Sentry
+
+[Sentry](https://sentry.io) collects errors of datenstrecke itself, groups them, and tells you about new ones. A server of your own works as well as their service.
+
+It's off until you name a project. Until then, no code of Sentry is loaded, neither on the server nor in the browser.
+
+[Usage data](usage-data.md) in PostHog has errors as well, but only from people who agree, without the text of the error, and without the workers.
+
+### Set it up
+
+1. In Sentry, create two projects: one for the platform **Django**, and one for **React**. Sentry shows a DSN for each, which is the address that errors go to. Skip the steps that change code.
+
+1. Set both addresses:
+
+    === "Docker Compose"
+
+        ```bash title=".env"
+        SENTRY_DSN=https://KEY@o0.ingest.sentry.io/1
+        SENTRY_STUDIO_DSN=https://KEY@o0.ingest.sentry.io/2
+        ```
+
+    === "Kubernetes"
+
+        ```yaml title="values.yaml"
+        config:
+          SENTRY_DSN: https://KEY@o0.ingest.sentry.io/1
+          SENTRY_STUDIO_DSN: https://KEY@o0.ingest.sentry.io/2
+        ```
+
+    Each one works without the other. To keep the browsers of your people from talking to Sentry, leave out `SENTRY_STUDIO_DSN`.
+
+1. Apply the change, such as with `docker compose up -d`.
+
+To try it, send an error from the API. Replace `docker compose exec api` with `kubectl exec deploy/datenstrecke-api --` on Kubernetes:
+
+```bash
+docker compose exec api python manage.py shell -c "import structlog; structlog.get_logger('try').error('A test for Sentry')"
+```
+
+[Monitoring](configuration.md#monitoring) lists the variables for the environment and the release.
+
+### What is reported
+
+| Where | What |
+| --- | --- |
+| API | A request that ends in an error of the server, and each line of the log with the level `error`. |
+| Workers | A bug in a step, a workflow, or a task in the background, and each line of the log with the level `error`. |
+| Studio | An error in the browser, also when the page shows it as **This could not be loaded**. |
+
+Errors of a project aren't reported, such as a failed step or a connection that refuses the password. The people of the project see those on the page of the run. To hear about them, use [notifications](../operate/notifications.md).
+
+### What an event holds
+
+An event has the error with its traceback, the release, and the environment. From the server, it also has the method and the address of the request, or the activity and the ID of the run, and the fields of the line in the log. From the Studio, it also has the browser, and the pages and requests before the error.
+
+It never holds the name, the e-mail address, or the IP address of a person, the body or the query of a request, a cookie, or the value of a variable in the code.
+
+!!! warning
+    The text of an error can quote a value, such as an e-mail address that the database already has. The log of the server has the same text. Sentry can [remove such values](https://docs.sentry.io/security-legal-pii/scrubbing/) before it stores them.
+
+### Read the lines of the Studio
+
+The Studio comes with source maps, so that Sentry can show its code in place of the minified files. Sentry loads them from your installation. If it can't reach the installation from the internet, errors of the Studio still arrive, without readable lines.
 
 ## Related pages
 

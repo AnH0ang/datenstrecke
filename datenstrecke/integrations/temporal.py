@@ -262,8 +262,9 @@ async def worker_run(*, pool: str) -> None:
     client = await Client.connect(settings.TEMPORAL_ADDRESS)
     tracing = [interceptor() for interceptor in collected("tracing", "INTERCEPTORS")] if settings.OPENTELEMETRY else []
     # For each run, the sandbox imports the module of the workflow again, and the packages above it first. In `flows`,
-    # that would load the plugins again, and with them libraries that cannot be imported twice.
-    restrictions = SandboxRestrictions.default.with_passthrough_modules("datenstrecke.flows")
+    # that would load the plugins again, and with them libraries that cannot be imported twice. Sentry reports the error
+    # of a workflow from inside of the sandbox.
+    restrictions = SandboxRestrictions.default.with_passthrough_modules("datenstrecke.flows", "sentry_sdk")
     with ThreadPoolExecutor(settings.WORKER_THREADS) as executor:
         await Worker(
             client,
