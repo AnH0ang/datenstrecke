@@ -101,7 +101,7 @@ CACHES = {
 
 LANGUAGE_CODE = "en"
 # The Studio has the same ones, in `shared/i18n/language.ts`. The cookie that it sets counts before the browser.
-LANGUAGES = [("en", "English"), ("de", "Deutsch")]
+LANGUAGES = [("en", "English"), ("de", "Deutsch"), ("es", "Español"), ("vi", "Tiếng Việt")]
 LOCALE_PATHS = [BASE_DIR / "datenstrecke" / "locale"]
 TIME_ZONE = "UTC"
 USE_TZ = True

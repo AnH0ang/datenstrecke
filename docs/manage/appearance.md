@@ -17,11 +17,11 @@ To switch only between light and dark, click your name and choose a **Mode** fro
 
 | Setting | What it changes |
 | --- | --- |
-| **Interface language** | English or German. Without a choice, the Studio follows the language of your browser. |
+| **Interface language** | English, German, Spanish, or Vietnamese. Without a choice, the Studio follows the language of your browser. |
 | **Mode** | Light, dark, or the one that your operating system uses at the time. |
 | **Theme** | The color of the surfaces, the lines, and the text. Each theme has a light and a dark half. **High contrast** has no tint, and white lines on black in the dark mode. |
 | **Accent** | The color of buttons and of what is selected. Pick one of the six, or enter the code of your own, such as `#7a5cff`. |
-| **Interface font** | The font of labels and texts. **Atkinson** is made for readers with low vision. **System** is the font of your operating system. |
+| **Interface font** | The font of labels and texts. **Atkinson** is made for readers with low vision. **System** is the font of your operating system. In Vietnamese, only the fonts that have its letters are there. |
 | **Code font** | The font of code, tables, and the names of nodes and columns. |
 | **Text size** | The size of the text and of the room around it. |
 | **Density** | The room between things. **Compact** fits more rows of a table on the screen. |

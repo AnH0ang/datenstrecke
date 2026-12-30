@@ -3560,7 +3560,11 @@ msgid "Building"
 msgstr "Building"
 
 #: src/pages/changes/ui/ChangesPage.tsx
+msgid "Builds"
+msgstr "Builds"
+
 #: src/pages/triggers/ui/TriggersPage.tsx
+msgctxt "what a trigger builds"
 msgid "Builds"
 msgstr "Builds"
 
@@ -3735,6 +3739,10 @@ msgstr "Cancel run"
 #: src/shared/i18n/words.ts
 msgid "cancelled"
 msgstr "cancelled"
+
+#: src/pages/run-list/ui/RunListPage.tsx
+msgid "Cancelled"
+msgstr "Cancelled"
 
 #: src/pages/model-detail/ui/Leaderboard.tsx
 msgid "Candidate"
@@ -4942,6 +4950,10 @@ msgstr "Current. {built}"
 #: src/pages/model-detail/ui/CompareTab.tsx
 msgid "Curves of the class"
 msgstr "Curves of the class"
+
+#: src/pages/triggers/ui/CronField.tsx
+msgid "Daily"
+msgstr "Daily"
 
 #: src/pages/appearance/model/options.ts
 #: src/widgets/app-shell/ui/UserMenu.tsx
@@ -6326,6 +6338,7 @@ msgstr "failed"
 #: src/pages/flow-editor/model/find.ts
 #: src/pages/project-settings/ui/AssistantSettings.tsx
 #: src/pages/project-settings/ui/PackageProgress.tsx
+#: src/pages/run-list/ui/RunListPage.tsx
 #: src/widgets/assistant/ui/TryCard.tsx
 msgid "Failed"
 msgstr "Failed"
@@ -7387,6 +7400,10 @@ msgstr "hour"
 #: src/widgets/node-form/model/words.ts
 msgid "Hour"
 msgstr "Hour"
+
+#: src/pages/triggers/ui/CronField.tsx
+msgid "Hourly"
+msgstr "Hourly"
 
 #: src/widgets/evaluation-report/ui/ForecastReport.tsx
 msgid "How <0/> changes with the number of steps ahead"
@@ -9302,6 +9319,10 @@ msgstr "month"
 msgid "Month"
 msgstr "Month"
 
+#: src/pages/triggers/ui/CronField.tsx
+msgid "Monthly"
+msgstr "Monthly"
+
 #: src/pages/flow-editor/ui/Toolbar.tsx
 #: src/pages/reports/report-detail/ui/ReportReader.tsx
 #: src/shared/ui/breadcrumb.tsx
@@ -10275,11 +10296,15 @@ msgstr "none"
 
 #: src/entities/comparison/model/comparison.ts
 #: src/pages/account/ui/AccountPage.tsx
-#: src/pages/model-detail/ui/ModelDetailPage.tsx
 #: src/pages/project-settings/ui/PackageForm.tsx
 #: src/widgets/assistant/model/proof.ts
 #: src/widgets/connection-form/model/connection-types.ts
 #: src/widgets/node-form/ui/NodeForm.tsx
+msgid "None"
+msgstr "None"
+
+#: src/pages/model-detail/ui/ModelDetailPage.tsx
+msgctxt "checks"
 msgid "None"
 msgstr "None"
 
@@ -12781,6 +12806,7 @@ msgstr "running"
 #: src/pages/appearance/ui/Preview.tsx
 #: src/pages/notebook-detail/ui/NotebookDetailPage.tsx
 #: src/pages/project-settings/ui/PackageProgress.tsx
+#: src/pages/run-list/ui/RunListPage.tsx
 msgid "Running"
 msgstr "Running"
 
@@ -14087,6 +14113,7 @@ msgid "succeeded"
 msgstr "succeeded"
 
 #: src/pages/appearance/ui/Preview.tsx
+#: src/pages/run-list/ui/RunListPage.tsx
 msgid "Succeeded"
 msgstr "Succeeded"
 
@@ -16807,6 +16834,10 @@ msgstr "Weekday"
 #: src/widgets/node-form/model/words.ts
 msgid "Weekend"
 msgstr "Weekend"
+
+#: src/pages/triggers/ui/CronField.tsx
+msgid "Weekly"
+msgstr "Weekly"
 
 #: src/widgets/node-form/ui/NodeForm.tsx
 msgid "Weight of a row"

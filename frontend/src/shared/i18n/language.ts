@@ -1,5 +1,5 @@
 import { i18n } from "@lingui/core";
-import { de, enUS, type Locale } from "date-fns/locale";
+import { de, enUS, es, type Locale, vi } from "date-fns/locale";
 
 type Language = {
   name: string;
@@ -12,6 +12,8 @@ type Language = {
 export const LANGUAGES: Record<string, Language> = {
   en: { name: "English", dates: enUS, day: "d MMM" },
   de: { name: "Deutsch", dates: de, day: "d. MMM" },
+  es: { name: "Español", dates: es, day: "d MMM" },
+  vi: { name: "Tiếng Việt", dates: vi, day: "d MMM" },
 };
 
 /** The language of this page. `main.tsx` has loaded it before anything else, and another one needs a new page. */

@@ -132,7 +132,7 @@ The engine is what runs in the environment of a project: on a worker of the serv
 
 ## Languages
 
-The Studio and the server speak English and German. English stands in the code, and the other language in catalogs beside it, which are PO files:
+The Studio and the server speak English, German, Spanish and Vietnamese. English stands in the code, and every other language in catalogs beside it, which are PO files. These are the ones for German, and `es` and `vi` have the same:
 
 | Catalog                                        | Holds                                                                                                                                  |
 | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
@@ -140,7 +140,7 @@ The Studio and the server speak English and German. English stands in the code, 
 | `datenstrecke/locale/de/LC_MESSAGES/django.po` | The errors of the API, the scopes and the preset roles, through the translations of Django                                             |
 | `datenstrecke/locale/de/LC_MESSAGES/engine.po` | The descriptions of the fields in the engine, which are the hints in the forms. The engine itself knows no other language than English |
 
-After a change to a text, run `just gen-messages` and fill in what is empty in the catalogs of the Studio and the server. Then run it once more, because the server reads compiled catalogs. It needs GNU gettext, such as from `brew install gettext`. For a text on the server that resembles an older one, it guesses and marks the entry as `fuzzy`: correct it and remove the mark. A new description in the engine goes into `engine.po` by hand. `just verify` and the tests fail as long as a text lacks its German one.
+After a change to a text, run `just gen-messages` and fill in what is empty in the catalogs of the Studio and the server. Then run it once more, because the server reads compiled catalogs. It needs GNU gettext, such as from `brew install gettext`. For a text on the server that resembles an older one, it guesses and marks the entry as `fuzzy`: correct it and remove the mark. A new description in the engine goes into `engine.po` by hand. `just verify` and the tests fail as long as a text is missing in one of the languages.
 
 - **In the Studio,** write `` t`Save` `` for a text, `<Trans>` for a sentence with elements in it, and `plural(…)` or `<Plural>` for a number of things. Both also work in constants outside of a component, because `main.tsx` loads the language before anything else. For the same reason, another language loads the page again.
 - **Keep a sentence in one piece.** One that is put together from parts, such as `` `${count} rows ${verb}` ``, has no order that fits every language. If a word has two meanings, say which one: `t({ message: "Run", context: "verb" })`.
@@ -150,7 +150,9 @@ After a change to a text, run `just gen-messages` and fill in what is empty in t
 - **An e-mail** is in English, because most of them go to somebody else, whose language nobody knows. Only the links to sign up and to choose a new password are in the language of the request. For such a mail, hand the language to the thread that sends it, and to `mail_send`.
 - **In English everywhere** are commit messages, logs, notifications, what the engine says about a flow or a run, and what is written only for the language model of the assistant. In `widgets/assistant/model`, look at who reads a text before you mark it.
 
-For another language, add it to `LANGUAGES` in `config/django/base.py` and in `frontend/src/shared/i18n/language.ts`, to `lingui.config.ts`, and to the recipe `gen-messages`.
+German says "Sie", Spanish "tú" and Vietnamese "bạn". Vietnamese has one form for every number, so its plurals need only `other`.
+
+For another language, add it to `LANGUAGES` in `config/django/base.py` and in `frontend/src/shared/i18n/language.ts`, to `lingui.config.ts`, and to the recipe `gen-messages`. Add its texts of Monaco (`widgets/code-editor/model/texts.ts`) and of cronstrue (`pages/triggers/model/schedule.ts`), and look up whether the fonts have its letters (`fontFits` in `shared/lib/appearance`).
 
 ## Django apps
 

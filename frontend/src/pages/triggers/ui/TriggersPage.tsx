@@ -146,7 +146,7 @@ export function TriggersPage() {
                         <Trans>Starts</Trans>
                       </TableHead>
                       <TableHead>
-                        <Trans>Builds</Trans>
+                        <Trans context="what a trigger builds">Builds</Trans>
                       </TableHead>
                       <TableHead>
                         <Trans>Next run</Trans>

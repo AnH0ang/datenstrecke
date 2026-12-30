@@ -24,13 +24,16 @@ def test_a_chosen_language_counts_for_the_studio_and_the_server(page: Page) -> N
     expect(page.get_by_role("heading", name="Appearance")).to_be_visible()
 
 
+@pytest.mark.parametrize(
+    ("locale", "title"), [("de-AT", "Datensätze"), ("es-MX", "Conjuntos de datos"), ("vi-VN", "Tập dữ liệu")]
+)
 def test_the_studio_starts_in_the_language_of_the_browser(
-    browser: Browser, base_url: str, signed_in: StorageState, churn: str
+    browser: Browser, base_url: str, signed_in: StorageState, churn: str, locale: str, title: str
 ) -> None:
-    with browser.new_context(base_url=base_url, storage_state=signed_in, locale="de-AT") as context:
+    with browser.new_context(base_url=base_url, storage_state=signed_in, locale=locale) as context:
         page = context.new_page()
         page.goto(f"/projects/{churn}/datasets")
-        expect(page.get_by_role("heading", name="Datensätze")).to_be_visible()
+        expect(page.get_by_role("heading", name=title)).to_be_visible()
 
 
 def test_another_language_asks_before_unsaved_edits_are_lost(page: Page, branch: str) -> None:

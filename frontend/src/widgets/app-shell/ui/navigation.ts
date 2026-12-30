@@ -165,7 +165,7 @@ export const PERSONAL: Group[] = [
         to: "/appearance",
         docs: "manage/appearance",
         icon: PaletteIcon,
-        keywords: ["theme", "dark mode", "color", "font", "language", "sprache"],
+        keywords: ["theme", "dark mode", "color", "font", "language", "sprache", "idioma", "ngôn ngữ"],
       },
     ],
   },
